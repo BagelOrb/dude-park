@@ -155,6 +155,10 @@ stops.
   - α = 1 % gives fewer segments than α = 10 %;
   - gaps cut blocks;
   - inaccurate fixes become Lone.
+- Move colouring ([T20](timeline-and-activity-colors.md)): a Move's class is
+  `intervalClass` over its span with `exclude = {Unknown}`, and its fixes are
+  drawn in that class; test a Move whose majority is Still and one with
+  only Unknown estimates.
 - Performance test: 1 440 fixes (one day, one block) segment in under 1 s
   on the JVM test machine.
 - The map and timeline use segments. T12's tests keep passing, with the stop
