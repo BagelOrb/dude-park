@@ -1,7 +1,11 @@
 package com.bagelorb.dudepark.feature.tracking
 
 import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -26,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
+import com.bagelorb.dudepark.core.backup.RestoreResult
 import com.bagelorb.dudepark.core.ui.mostLikelyText
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -44,6 +49,8 @@ fun TrackingScreen(
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { viewModel.onPermissionResult() }
+
+    val restoreLauncher = rememberLauncherForActivityResult(OpenBackupFile()) { viewModel.onBackupFilePicked(it?.toString()) }
 
     LifecycleResumeEffect(Unit) {
         viewModel.onResumed()
@@ -66,6 +73,7 @@ fun TrackingScreen(
         onStop = viewModel::onStopClicked,
         onOpenGpsCheck = onOpenGpsCheck,
         onOpenMap = onOpenMap,
+        onRestore = { restoreLauncher.launch(BACKUP_MIME_TYPES) },
         modifier = modifier,
     )
 }
@@ -77,6 +85,7 @@ fun TrackingContent(
     onStop: () -> Unit,
     onOpenGpsCheck: () -> Unit,
     onOpenMap: () -> Unit,
+    onRestore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -124,6 +133,9 @@ fun TrackingContent(
             )
             Button(onClick = onOpenMap) { Text(stringResource(R.string.home_open_map)) }
             OutlinedButton(onClick = onOpenGpsCheck) { Text(stringResource(R.string.home_open_gps_check)) }
+            OutlinedButton(onClick = onRestore, enabled = !state.restoreInProgress) { Text(stringResource(R.string.home_restore)) }
+            if (state.restoreInProgress) Text(stringResource(R.string.home_restore_in_progress))
+            state.restoreResult?.let { RestoreMessage(it) }
             state.version?.let {
                 Text(
                     stringResource(R.string.home_version_footer, it.name, it.databaseVersion),
@@ -131,6 +143,36 @@ fun TrackingContent(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun RestoreMessage(result: RestoreResult) {
+    when (result) {
+        is RestoreResult.Restored -> Text(
+            stringResource(
+                R.string.home_restore_done, result.fixesAdded, result.estimatesAdded, result.fixesSkipped + result.estimatesSkipped,
+            ),
+        )
+        is RestoreResult.TooNew ->
+            Text(stringResource(R.string.home_restore_too_new, result.fileVersion, result.appVersion), color = MaterialTheme.colorScheme.error)
+        RestoreResult.Failed -> Text(stringResource(R.string.home_restore_failed), color = MaterialTheme.colorScheme.error)
+        RestoreResult.Unreadable -> Text(stringResource(R.string.home_restore_unreadable), color = MaterialTheme.colorScheme.error)
+    }
+}
+
+private val BACKUP_MIME_TYPES = arrayOf("application/octet-stream", "*/*")
+
+/** The system file picker, opened in `Documents/DudePark/` where the backup copies are. */
+private class OpenBackupFile : ActivityResultContracts.OpenDocument() {
+    override fun createIntent(context: Context, input: Array<String>): Intent {
+        val intent = super.createIntent(context, input)
+        // The document id of the folder on the primary storage; the picker falls back to its default if it can't use it.
+        intent.putExtra(
+            DocumentsContract.EXTRA_INITIAL_URI,
+            Uri.parse("content://com.android.externalstorage.documents/document/primary%3ADocuments%2FDudePark"),
+        )
+        return intent
     }
 }
 

@@ -1,0 +1,46 @@
+package com.bagelorb.dudepark.core.backup
+
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+
+/** Makes the backup copy: snapshots the database and writes the snapshot outside the app. Throws if that fails. */
+interface DatabaseBackup {
+    suspend fun backUp()
+}
+
+/**
+ * Decides when the backup copy is refreshed: when tracking stops, and while tracking at most every [interval],
+ * checked after a fix is saved. A failing backup is passed to [log] and never thrown, so it can't stop tracking.
+ * A failed attempt counts for the interval too, so a broken backup isn't retried with every fix.
+ */
+class BackupRefresher(
+    private val backup: DatabaseBackup,
+    private val clock: Clock,
+    private val interval: Duration = Duration.ofMinutes(30),
+    private val log: (message: String, error: Throwable) -> Unit,
+) {
+    private var lastAttempt: Instant? = null
+
+    suspend fun onFixSaved() {
+        val last = lastAttempt
+        if (last == null || !clock.instant().isBefore(last + interval)) attempt()
+    }
+
+    /** Runs to the end even while the recording is being cancelled. */
+    suspend fun onTrackingStopped() = withContext(NonCancellable) { attempt() }
+
+    private suspend fun attempt() {
+        lastAttempt = clock.instant()
+        try {
+            backup.backUp()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log("Backup copy failed", e)
+        }
+    }
+}

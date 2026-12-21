@@ -12,7 +12,10 @@
   fix it shows the latest **activity estimate** (most likely type and
   confidence, e.g. "Walking (80%)"), or that activity isn't recorded because
   the permission is missing, or that there is no estimate yet. A **Show map**
-  button opens the map.
+  button opens the map. A **Restore from backup** button opens the system
+  file picker (starting in `Documents/DudePark/`); afterwards a message says
+  e.g. "Restored 120 fixes and 40 activity estimates (15 already present)", or
+  why the file was refused (newer database version, not a Dude Park backup).
 - **Map** (T3, `MapScreen` + `MapViewModel`): MapLibre `MapView` in an
   `AndroidView`, OpenFreeMap liberty style, attribution and logo kept visible.
   All stored fixes are red dots joined by a blue line in time order. The

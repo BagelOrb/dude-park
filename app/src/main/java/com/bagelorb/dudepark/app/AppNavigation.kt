@@ -35,6 +35,7 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
                     container.trackingState,
                     container.trackingController,
                     container.locationPrerequisites,
+                    container.databaseRestore,
                     container.appVersion,
                 ),
             )
