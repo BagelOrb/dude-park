@@ -1,6 +1,6 @@
 # Spec: POC location log
 
-**Status:** T1 and T2 done, T3 implemented (awaiting merge); approved for implementation · **Tickets:** T1–T3 below (one PR each), tracked as issues [#1](https://github.com/BagelOrb/dude-park/issues/1), [#2](https://github.com/BagelOrb/dude-park/issues/2), [#3](https://github.com/BagelOrb/dude-park/issues/3)
+**Status:** done: T1 (#5), T2 (#6), T3 (#9) and the robustness follow-up #7 (#8) are merged; not yet verified on a real phone · **Tickets:** T1–T3 below (one PR each), tracked as issues [#1](https://github.com/BagelOrb/dude-park/issues/1), [#2](https://github.com/BagelOrb/dude-park/issues/2), [#3](https://github.com/BagelOrb/dude-park/issues/3)
 
 ## Goal
 Record the phone's GPS position once a minute into an on-device database, and
