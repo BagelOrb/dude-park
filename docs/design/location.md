@@ -69,7 +69,22 @@ available as a debug mode. See [technology](technology.md).
   precise location.
 - No background location: we only read location while the screen is open.
 
-## Activity Recognition (planned)
+## Activity estimates (built in T5)
+While tracking, `LocationRecorder` switches `ActivityUpdates` on (and off in
+its `finally`). `GoogleActivityUpdates` calls
+`ActivityRecognitionClient.requestActivityUpdates(60_000, pendingIntent)`; the
+`PendingIntent` is a mutable broadcast (`FLAG_MUTABLE`, so Play Services can add
+the result on Android 12+) to the non-exported `ActivityEstimateReceiver`. The
+receiver turns each `ActivityRecognitionResult` into an
+[activity estimate](../glossary.md) (`toActivityEstimate`) and saves it with
+`goAsync()` in a coroutine. The estimate that belongs to a fix is the latest one
+at or before the fix, at most 2 minutes earlier (`estimateFor`).
+`ACTIVITY_RECOGNITION` is asked on Start (Android 10+) together with the
+location permissions; without it tracking still runs, `start()` only logs the
+refusal, and the home screen says activity isn't recorded. Only these
+estimates are built so far; the transition API below is still planned.
+
+## Activity Recognition transitions (planned)
 Google Play Services' Activity Recognition Transition API reports when the user
 starts or stops an activity: `IN_VEHICLE`, `ON_BICYCLE`, `WALKING`, `RUNNING`,
 `STILL` (each with an ENTER and EXIT event).

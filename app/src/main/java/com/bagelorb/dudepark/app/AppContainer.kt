@@ -3,7 +3,11 @@ package com.bagelorb.dudepark.app
 import android.content.Context
 import androidx.room.Room
 import com.bagelorb.dudepark.BuildConfig
+import com.bagelorb.dudepark.core.activity.ActivityUpdates
+import com.bagelorb.dudepark.core.activity.GoogleActivityUpdates
+import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LocationFixRepository
+import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.RoomLocationFixRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.location.FusedLocationSource
@@ -29,8 +33,11 @@ class AppContainer(context: Context) {
     private val database = Room.databaseBuilder(appContext, DudeParkDatabase::class.java, DudeParkDatabase.FILE_NAME).build()
     val locationFixRepository: LocationFixRepository = RoomLocationFixRepository(database.locationFixDao())
 
+    val activityEstimateRepository: ActivityEstimateRepository = RoomActivityEstimateRepository(database.activityEstimateDao())
+    private val activityUpdates: ActivityUpdates = GoogleActivityUpdates(appContext, ActivityEstimateReceiver::class.java)
+
     val trackingState = TrackingState()
-    val locationRecorder = LocationRecorder(locationSource, locationFixRepository, trackingState)
+    val locationRecorder = LocationRecorder(locationSource, locationFixRepository, trackingState, activityUpdates)
     val trackingController: TrackingController = ServiceTrackingController(appContext)
     val locationPrerequisites: LocationPrerequisites = AndroidLocationPrerequisites(appContext)
 }

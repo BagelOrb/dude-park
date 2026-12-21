@@ -1,7 +1,10 @@
 package com.bagelorb.dudepark.feature.tracking
 
 import com.bagelorb.dudepark.core.location.LocationAccess
+import com.bagelorb.dudepark.core.model.ActivityEstimate
+import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.AppVersion
+import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationPrerequisites
 import com.bagelorb.dudepark.core.testing.FakeTrackingController
@@ -25,6 +28,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class TrackingViewModelTest {
     private val repository = FakeLocationFixRepository()
+    private val activityRepository = FakeActivityEstimateRepository()
     private val trackingState = TrackingState()
     private val controller = FakeTrackingController()
     private val prerequisites = FakeLocationPrerequisites()
@@ -37,7 +41,7 @@ class TrackingViewModelTest {
 
     private val version = AppVersion(name = "0.2-abc1234", databaseVersion = 7)
 
-    private fun viewModel() = TrackingViewModel(repository, trackingState, controller, prerequisites, version)
+    private fun viewModel() = TrackingViewModel(repository, activityRepository, trackingState, controller, prerequisites, version)
 
     @Test
     fun startsAsNotTrackingWithAnEmptyLog() = runTest {
@@ -229,5 +233,63 @@ class TrackingViewModelTest {
         vm.onStopClicked()
 
         assertEquals(1, controller.stopCalls)
+    }
+
+    @Test
+    fun latestActivityEstimateFollowsTheLog() = runTest {
+        val vm = viewModel()
+        runCurrent()
+        assertNull(vm.uiState.value.latestActivity)
+
+        val newest = ActivityEstimate(Instant.parse("2026-01-01T10:01:00Z"), mapOf(ActivityType.WALKING to 80))
+        activityRepository.save(ActivityEstimate(Instant.parse("2026-01-01T10:00:00Z"), mapOf(ActivityType.STILL to 90)))
+        activityRepository.save(newest)
+        runCurrent()
+
+        assertEquals(newest, vm.uiState.value.latestActivity)
+    }
+
+    @Test
+    fun missingActivityPermissionIsReflectedInTheState() = runTest {
+        prerequisites.activityRecognition = false
+        val vm = viewModel()
+        runCurrent()
+
+        assertFalse(vm.uiState.value.activityPermissionGranted)
+    }
+
+    @Test
+    fun activityPermissionGrantedInSettingsShowsWhenTheScreenResumes() = runTest {
+        prerequisites.activityRecognition = false
+        val vm = viewModel()
+        runCurrent()
+        prerequisites.activityRecognition = true
+        vm.onResumed()
+        runCurrent()
+
+        assertTrue(vm.uiState.value.activityPermissionGranted)
+    }
+
+    @Test
+    fun startWithoutActivityPermissionAsksForItInsteadOfStarting() = runTest {
+        prerequisites.activityRecognition = false
+        val vm = viewModel()
+        vm.onStartClicked()
+        runCurrent()
+
+        assertEquals(0, controller.startCalls)
+        assertTrue(vm.uiState.value.permissionPromptPending)
+    }
+
+    @Test
+    fun deniedActivityPermissionDoesNotPreventTracking() = runTest {
+        prerequisites.activityRecognition = false
+        val vm = viewModel()
+        vm.onStartClicked()
+        vm.onPermissionResult()
+        runCurrent()
+
+        assertEquals(1, controller.startCalls)
+        assertFalse(vm.uiState.value.activityPermissionGranted)
     }
 }

@@ -1,0 +1,161 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 2,
+    "identityHash": "a99dbf56dc96a0e5667aacb958651d6d",
+    "entities": [
+      {
+        "tableName": "location_fix",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `latitude` REAL NOT NULL, `longitude` REAL NOT NULL, `accuracy_meters` REAL, `altitude_meters` REAL, `speed_mps` REAL, `bearing_degrees` REAL, `time_millis` INTEGER NOT NULL, `provider` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "latitude",
+            "columnName": "latitude",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "longitude",
+            "columnName": "longitude",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "accuracyMeters",
+            "columnName": "accuracy_meters",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "altitudeMeters",
+            "columnName": "altitude_meters",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "speedMetersPerSecond",
+            "columnName": "speed_mps",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "bearingDegrees",
+            "columnName": "bearing_degrees",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "timeMillis",
+            "columnName": "time_millis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "provider",
+            "columnName": "provider",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_location_fix_time_millis",
+            "unique": false,
+            "columnNames": [
+              "time_millis"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_location_fix_time_millis` ON `${TABLE_NAME}` (`time_millis`)"
+          }
+        ]
+      },
+      {
+        "tableName": "activity_estimate",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `time_millis` INTEGER NOT NULL, `in_vehicle` INTEGER, `on_bicycle` INTEGER, `on_foot` INTEGER, `walking` INTEGER, `running` INTEGER, `still` INTEGER, `tilting` INTEGER, `unknown` INTEGER)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timeMillis",
+            "columnName": "time_millis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "inVehicle",
+            "columnName": "in_vehicle",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "onBicycle",
+            "columnName": "on_bicycle",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "onFoot",
+            "columnName": "on_foot",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "walking",
+            "columnName": "walking",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "running",
+            "columnName": "running",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "still",
+            "columnName": "still",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "tilting",
+            "columnName": "tilting",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "unknown",
+            "columnName": "unknown",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_activity_estimate_time_millis",
+            "unique": false,
+            "columnNames": [
+              "time_millis"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_activity_estimate_time_millis` ON `${TABLE_NAME}` (`time_millis`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'a99dbf56dc96a0e5667aacb958651d6d')"
+    ]
+  }
+}

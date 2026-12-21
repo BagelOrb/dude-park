@@ -1,8 +1,11 @@
 package com.bagelorb.dudepark.feature.map
 
+import com.bagelorb.dudepark.core.model.ActivityEstimate
+import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.testing.aFix
 import java.time.Instant
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -112,5 +115,27 @@ class MapFeaturesTest {
         )
 
         assertEquals(CameraTarget.Fit(south = 52.00, west = 5.00, north = 52.01, east = 5.01), features.camera)
+    }
+
+    @Test
+    fun eachFixGetsTheEstimateThatBelongsToItOrNone() {
+        val estimate = ActivityEstimate(Instant.parse("2026-01-01T10:00:30Z"), mapOf(ActivityType.WALKING to 80))
+        val later = ActivityEstimate(Instant.parse("2026-01-01T10:02:00Z"), mapOf(ActivityType.STILL to 90))
+
+        val points = buildMapFeatures(
+            listOf(aFix(time = Instant.parse("2026-01-01T10:01:00Z")), aFix(time = Instant.parse("2026-01-01T10:05:00Z"))),
+            listOf(later, estimate),
+        ).points
+
+        assertEquals(listOf<ActivityEstimate?>(estimate, null), points.map { it.activity })
+    }
+
+    @Test
+    fun aFixWithoutAMatchingEstimateHasNone() {
+        val tooOld = ActivityEstimate(Instant.parse("2026-01-01T09:00:00Z"), mapOf(ActivityType.STILL to 90))
+
+        val points = buildMapFeatures(listOf(aFix(time = Instant.parse("2026-01-01T10:00:00Z"))), listOf(tooOld)).points
+
+        assertNull(points.single().activity)
     }
 }

@@ -5,7 +5,11 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LocationFixRepository
+import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
+import com.bagelorb.dudepark.core.model.ActivityEstimate
+import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.data.RoomLocationFixRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.testing.aFix
@@ -30,6 +34,7 @@ import org.robolectric.RobolectricTestRunner
 class MapViewModelTest {
     private lateinit var database: DudeParkDatabase
     private lateinit var repository: LocationFixRepository
+    private lateinit var activityRepository: ActivityEstimateRepository
 
     @Before
     fun setUp() {
@@ -37,6 +42,7 @@ class MapViewModelTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         database = Room.inMemoryDatabaseBuilder(context, DudeParkDatabase::class.java).allowMainThreadQueries().build()
         repository = RoomLocationFixRepository(database.locationFixDao())
+        activityRepository = RoomActivityEstimateRepository(database.activityEstimateDao())
     }
 
     @After
@@ -55,7 +61,7 @@ class MapViewModelTest {
 
     @Test
     fun anEmptyLogGivesLoadedStateWithNoPoints() = runTest {
-        MapViewModel(repository).uiState.test {
+        MapViewModel(repository, activityRepository).uiState.test {
             val features = awaitFeatures()
 
             assertEquals(emptyList<FixPoint>(), features.points)
@@ -65,7 +71,7 @@ class MapViewModelTest {
 
     @Test
     fun theStateIsNotLoadedBeforeTheRepositoryHasEmitted() = runTest {
-        val vm = MapViewModel(repository)
+        val vm = MapViewModel(repository, activityRepository)
 
         assertNull(vm.uiState.value.features)
     }
@@ -73,7 +79,7 @@ class MapViewModelTest {
     @Test
     fun aFixSavedWhileTheMapIsOpenAppearsAsAnotherPoint() = runTest {
         repository.save(aFix(latitude = 1.0, time = Instant.parse("2026-01-01T10:00:00Z")))
-        MapViewModel(repository).uiState.test {
+        MapViewModel(repository, activityRepository).uiState.test {
             assertEquals(1, awaitFeatures().points.size)
 
             repository.save(aFix(latitude = 2.0, time = Instant.parse("2026-01-01T10:01:00Z")))
@@ -81,6 +87,19 @@ class MapViewModelTest {
             val updated = awaitFeatures { it.points.size == 2 }
             assertEquals(listOf(1.0, 2.0), updated.points.map { it.position.latitude })
             assertEquals(listOf(1.0, 2.0), updated.line.map { it.latitude })
+        }
+    }
+
+    @Test
+    fun anEstimateSavedWhileTheMapIsOpenAppearsOnTheMatchingPoint() = runTest {
+        repository.save(aFix(time = Instant.parse("2026-01-01T10:01:00Z")))
+        MapViewModel(repository, activityRepository).uiState.test {
+            assertNull(awaitFeatures().points.single().activity)
+
+            val estimate = ActivityEstimate(Instant.parse("2026-01-01T10:00:30Z"), mapOf(ActivityType.IN_VEHICLE to 75))
+            activityRepository.save(estimate)
+
+            assertEquals(estimate, awaitFeatures { it.points.single().activity != null }.points.single().activity)
         }
     }
 }

@@ -75,6 +75,10 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
+
+    // Robolectric unit tests only see the assets of the main variant, so the exported Room schemas that
+    // MigrationTestHelper reads are packaged into the debug build (a few KB); release builds don't get them.
+    sourceSets["debug"].assets.srcDir("$projectDir/schemas")
 }
 
 ksp {
@@ -111,4 +115,5 @@ dependencies {
     testImplementation(libs.turbine)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.room.testing)
 }

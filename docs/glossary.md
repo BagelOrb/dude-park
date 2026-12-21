@@ -6,6 +6,7 @@ Use these words, with these meanings, in code, tests, docs and UI.
 |------|---------|
 | **Fix** | One position reading: latitude, longitude, time and optional accuracy, altitude, speed, bearing, provider. Code: `LocationFix`. Avoid: point, sample, location (too vague). |
 | **Location log** | All fixes stored on the device, in time order. |
+| **Activity estimate** | Google's guess how the user is moving at one moment: a confidence (0–100) per activity type (in a vehicle, on a bicycle, on foot, walking, running, still, tilting, unknown). Recorded about every minute while tracking. Code: `ActivityEstimate`. The estimate of a fix is the latest one at or before it, at most 2 minutes earlier. |
 | **Tracking** | The app is recording fixes in the background (foreground service running; `TrackingState`). |
 | **Recorder** | The code that stores every fix a location source delivers into the location log (`LocationRecorder`); the tracking service only hosts it. |
 | **Polling interval** | Time between requested fixes (POC: 60 s). |

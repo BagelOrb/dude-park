@@ -31,6 +31,7 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
             val viewModel: TrackingViewModel = viewModel(
                 factory = TrackingViewModel.factory(
                     container.locationFixRepository,
+                    container.activityEstimateRepository,
                     container.trackingState,
                     container.trackingController,
                     container.locationPrerequisites,
@@ -50,7 +51,7 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
             GpsCheckScreen(viewModel)
         }
         composable(Routes.MAP) {
-            val viewModel: MapViewModel = viewModel(factory = MapViewModel.factory(container.locationFixRepository))
+            val viewModel: MapViewModel = viewModel(factory = MapViewModel.factory(container.locationFixRepository, container.activityEstimateRepository))
             MapScreen(viewModel)
         }
     }

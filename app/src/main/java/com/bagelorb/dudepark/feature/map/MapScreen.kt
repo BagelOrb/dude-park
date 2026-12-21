@@ -36,6 +36,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
+import com.bagelorb.dudepark.core.ui.mostLikelyText
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -135,6 +136,9 @@ fun MapContent(features: MapFeatures?, modifier: Modifier = Modifier) {
                         ?.let { stringResource(R.string.gps_accuracy, it) }
                         ?: stringResource(R.string.gps_accuracy_unknown)
                     Text(stringResource(R.string.home_latest_accuracy, accuracy), style = MaterialTheme.typography.bodyMedium)
+                    fix.activity?.mostLikelyText()?.let {
+                        Text(stringResource(R.string.map_fix_activity, it), style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
             }
         }

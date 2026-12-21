@@ -1,6 +1,6 @@
 # Spec: Durable data and activity estimates
 
-**Status:** in progress (T4 done) · **Tickets:** T4 [#12](https://github.com/BagelOrb/dude-park/issues/12),
+**Status:** in progress (T4, T5 done) · **Tickets:** T4 [#12](https://github.com/BagelOrb/dude-park/issues/12),
 T5 [#13](https://github.com/BagelOrb/dude-park/issues/13),
 T6 [#14](https://github.com/BagelOrb/dude-park/issues/14)
 
@@ -94,7 +94,7 @@ mode changes, a release signing key.
 - Docs: [build](../development/build.md) (signing, versions), CLAUDE.md rule
   to regenerate the version table in every PR.
 
-### T5: Record activity estimates (database v2) · #13
+### T5: Record activity estimates (database v2) · #13 (done)
 **Blocked by:** nothing (rebase on T4 if it merged first).
 - `core.model.ActivityEstimate`, `ActivityEstimateEntity`/DAO, database
   version 2 with `AutoMigration(1, 2)`; schema `2.json` exported.

@@ -8,10 +8,13 @@ class FakeLocationPrerequisites(
     var access: LocationAccess = LocationAccess.Precise,
     var notifications: Boolean = true,
     var locationEnabled: Boolean = true,
+    var activityRecognition: Boolean = true,
 ) : LocationPrerequisites {
     override fun locationAccess() = access
 
     override fun notificationsGranted() = notifications
 
     override fun isLocationEnabled() = locationEnabled
+
+    override fun activityRecognitionGranted() = activityRecognition
 }
