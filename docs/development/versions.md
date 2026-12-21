@@ -16,6 +16,7 @@ uses (see [data](../design/data.md)). Newest first.
 
 | Date | Version code | Commit | DB version | Change |
 |------|-------------:|--------|-----------:|--------|
+| 2026-12-21 | 1 | `8a8f3d3` | 1 | docs: order TODO by priority and remove finished items (#16) |
 | 2026-12-21 | 1 | `264523f` | 1 | docs: spec for durable data, versions and activity estimates (#15) |
 | 2026-12-21 | 1 | `d976111` | 1 | chore: package native code for arm64-v8a only (#11) |
 | 2026-12-21 | 1 | `ccf7348` | 1 | docs: mark the POC location log spec as done (#10) |
