@@ -4,6 +4,7 @@ Newest first. Link to the article that explains the decision in more detail.
 
 | Date       | Decision | Details |
 |------------|----------|---------|
+| 2026-12-21 | Map time filter (T10): presets Today, Last 24 hours (default), Last 7 days, All, plus a custom range of whole local days; filtered in the database query; applied before merging stationary periods | [spec](specs/map-time-filter.md) |
 | 2026-12-21 | Explore mode (T9) details beyond the spec: a stationary point is a 10 px dot with a 3 px white ring (a fix: 6 px, 1.5 px), set through per-feature `radius`/`stroke` properties on the one dots layer; the Filters button and the tap card share one column at the top (the card below the button), the empty-state card is centred; the filter key lives in `SavedStateHandle`, and the period's distance test uses haversine on the running mean | [ui](design/ui.md), [spec](specs/map-explore.md) |
 | 2026-12-21 | Bottom bar tabs are Status, Map, Account; Account opens a menu (About first), entries only added once built; each tab is a nested graph with its own back stack, re-tapping pops to its root | [ui](design/ui.md), [spec](specs/tabs-and-accuracy.md) |
 | 2026-12-21 | Map has three planned modes (default: current vehicles' parking; candidates; explore). Explore is built first, with a filter that merges stationary periods (fix within 2 × its accuracy of the period's weighted mean, at most 5 min after the previous fix, accuracy ≤ 100 m) into one point at the period's start time | [spec](specs/map-explore.md) |
