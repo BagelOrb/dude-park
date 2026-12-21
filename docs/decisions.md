@@ -65,3 +65,4 @@ Newest first. Link to the article that explains the decision in more detail.
 | 2026-12-21 | Foreground location only; request fine + coarse at runtime | [location](design/location.md) |
 | 2026-12-21 | CI builds a debug APK on manual trigger only, uploaded as an artifact | [build](development/build.md) |
 | 2026-12-21 | ~~Commit straight to `main`, no PRs~~ (superseded above) | [workflow](development/workflow.md) |
+| 2026-12-21 | The activity legend moves from the Filters sheet to a collapsible card on the map (bottom left, above the attribution), so colours can be read while looking at the track; its expanded state is the setting `map.showLegend` (default on) and it also explains the two T20 line styles; `ActivityLegend` stays for the Timeline | [ui](design/ui.md) |

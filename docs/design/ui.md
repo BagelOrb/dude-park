@@ -97,9 +97,16 @@ for the Timeline, T17). The class of a single fix is the class of its matched
 estimate, Unknown when none matches; a stationary point is coloured by
 `intervalClass` over its whole period, so a stray first estimate doesn't decide
 it. The tap card's "Class: …" line shows the same class as the dot. Colour is never the
-only cue: the tap card has a "Class: …" line and the Filters sheet has a legend
-row of the five classes (swatch plus name, `ActivityLegend`, drawn in the light palette like the dots). Not
+only cue: the tap card has a "Class: …" line and the map carries a legend (below). Not
 yet on screen: the Timeline tab ([T17](../specs/timeline-and-activity-colors.md)).
+
+**Legend overlay** (`MapLegend`). A compact card in the map's bottom-left corner, 64 dp above the map's bottom edge so it clears the
+logo and attribution button, and at the opposite side and end of the screen from the Filters column, the tap card and the compass.
+Collapsed it is a small "Legend" chip; expanded it lists the five classes (`ActivitySwatch`, the same swatch as the dots, plus the
+name) and the two line styles of T20 (a solid line in a class colour, and a dashed grey line for Unknown or a gap), from the pure
+`legendClasses()` and `legendLines()`. Tapping the card toggles it (it consumes the tap, so the map doesn't see it). The state is the
+setting `map.showLegend` (default on, so it survives a restart and can be changed in Account › Settings); `MapViewModel.setShowLegend`
+writes it. Always the light palette on a translucent white card, like the dots. The Filters sheet no longer has a legend.
 
 **Coloured track and regions** (T20, `buildMapFeatures` and `MapLibreAdapter`). A region takes the class
 that occurs most in it by estimate time, Unknown never voting (`intervalClass` with `exclude = {Unknown}`;

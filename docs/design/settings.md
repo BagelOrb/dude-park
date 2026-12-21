@@ -101,6 +101,7 @@ it) and plumbing (`MapViewModel.STOP_TIMEOUT_MILLIS`).
 | `map.customFirstDay`, `map.customLastDay` | date | none | | |
 | `map.hideInaccurate` | bool | true | | |
 | `map.mergeStationary` | bool | true | | |
+| `map.showLegend` | bool | true | | |
 | `detection.accuracyLimitMeters` | int | 50 | 5–500 | m |
 | `detection.significancePercent` | double | 5.0 | 0.1–20 | % |
 | `detection.maxGapMinutes` | int | 5 | 1–60 | min |

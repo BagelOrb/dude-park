@@ -50,7 +50,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
-import com.bagelorb.dudepark.core.ui.ActivityLegend
 import com.bagelorb.dudepark.core.ui.CustomRangeDialog
 import com.bagelorb.dudepark.core.ui.TIME_PRESETS
 import com.bagelorb.dudepark.core.ui.toUtcMillis
@@ -79,6 +78,7 @@ fun MapScreen(viewModel: MapViewModel, modifier: Modifier = Modifier) {
         onMergeStationaryChange = viewModel::setMergeStationary,
         onSignificanceChange = viewModel::setSignificance,
         onAccuracyLimitChange = viewModel::setAccuracyLimit,
+        onShowLegendChange = viewModel::setShowLegend,
     )
     MapContent(state.features, state.filters, state.logIsEmpty, viewModel::today, actions, modifier)
 }
@@ -91,6 +91,8 @@ class FilterActions(
     /** The significance level in percent. */
     val onSignificanceChange: (Double) -> Unit,
     val onAccuracyLimitChange: (Int) -> Unit,
+    /** Expand (true) or collapse (false) the legend on the map. */
+    val onShowLegendChange: (Boolean) -> Unit,
 )
 
 /** The map with the location log on it, the tap card and the empty-state message. */
@@ -194,6 +196,13 @@ fun MapContent(
             FilledTonalButton(onClick = { showFilters = true }) { Text(stringResource(R.string.map_filters, timeFilterShortLabel(filters.time))) }
             selected?.let { TapCard(it, Modifier.padding(top = 8.dp).fillMaxWidth()) }
         }
+        // Bottom left, above the attribution (which sits 8 dp from the bottom of the map, left of the compass-free corner) and clear of
+        // the Filters column at the top; the bottom bar is below the map.
+        MapLegend(
+            expanded = filters.showLegend,
+            onToggle = { actions.onShowLegendChange(!filters.showLegend) },
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = LEGEND_BOTTOM_MARGIN),
+        )
     }
 
     if (showFilters) {
@@ -265,12 +274,6 @@ private fun FiltersSheet(
                     label = { Text(if (filters.time is TimeFilter.Custom) timeFilterShortLabel(filters.time) else stringResource(R.string.map_time_custom)) },
                 )
             }
-            Text(
-                stringResource(R.string.map_legend_title),
-                Modifier.padding(top = 16.dp, bottom = 8.dp),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            ActivityLegend()
             SwitchRow(R.string.map_filter_hide_inaccurate, filters.hideInaccurate, actions.onHideInaccurateChange)
             SwitchRow(R.string.map_filter_merge_stationary, filters.mergeStationary, actions.onMergeStationaryChange)
             TextButton(onClick = { showAdvanced = !showAdvanced }) {
@@ -429,6 +432,9 @@ private class MapViewForwarder(private val mapView: MapView) {
 
 private val TAP_RADIUS = 24.dp
 private val MAP_CONTROL_MARGIN = 8.dp
+
+/** The legend sits above the logo and attribution button (about 48 dp high, 8 dp from the bottom). */
+private val LEGEND_BOTTOM_MARGIN = 64.dp
 
 /** Room for the logo that MapLibre puts left of the attribution button. */
 private val ATTRIBUTION_START_MARGIN = 92.dp
