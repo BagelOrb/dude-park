@@ -67,7 +67,7 @@ below the Filters button in the same column, so they never overlap, and both sta
 clear of the attribution at the bottom and the compass at the right.
 MapLibre `MapView` in an `AndroidView`, OpenFreeMap liberty style,
 attribution and logo kept visible. With the filter off, all stored fixes are dots joined by a
-blue line in time order; with it on the line joins the track points. The camera fits all fixes once when data first
+line in time order; with it on the line joins the track points. The line is coloured by activity (T20, below). The camera fits all fixes once when data first
 arrives (fixes within about 100 m of each other: street-level zoom on their
 middle instead of an extreme fit); after that, new fixes only update the data,
 so panning isn't undone. Each fix with a known, positive accuracy also gets a
@@ -100,6 +100,19 @@ it. The tap card's "Class: …" line shows the same class as the dot. Colour is 
 only cue: the tap card has a "Class: …" line and the Filters sheet has a legend
 row of the five classes (swatch plus name, `ActivityLegend`, drawn in the light palette like the dots). Not
 yet on screen: the Timeline tab ([T17](../specs/timeline-and-activity-colors.md)).
+
+**Coloured track and regions** (T20, `buildMapFeatures` and `MapLibreAdapter`). A region takes the class
+that occurs most in it by estimate time, Unknown never voting (`intervalClass` with `exclude = {Unknown}`;
+Still counts). A stationary point's class uses this rule, so a stop of Still and Unknown estimates is
+Still. The line is one `LinePiece` between each two successive visible points (hidden inaccurate fixes
+are not endpoints, so there are points − 1 pieces): its class is that of the interval from the first
+point's end to the second's start; an empty interval takes the class of the estimate matched to the
+second point; a piece across more than `detection.maxGapMinutes` is Unknown. Lone fixes keep their
+matched estimate's class. The source has one feature per piece with `class` and `color` properties. Four
+layers split on `class`: a 5 dp casing (`#1f1f1f` at 70 %) under a 3 dp line, for solid pieces with round
+caps and joins, and the same pair for Unknown pieces with a dash pattern (dash lengths are in line
+widths: 6 dp on, 6 dp off) and butt caps. The dashed casing is dashed too, so the gaps show the basemap.
+Unknown pieces are grey `#8a8a8a` and dashed, Still pieces solid grey. The line has no tap target.
 
 ## Account (`feature.account`)
 The tab opens the **Account menu** (`AccountMenuScreen`): a list of entries,
