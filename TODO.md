@@ -4,7 +4,7 @@ In priority order. Finished items are removed; the specs and the
 [decision log](docs/decisions.md) keep the history.
 
 ## 1. Build queue (specs done, build in this order)
-- [ ] Then in parallel: T15 [About overview](docs/specs/about-overview.md) (#38) · T12 [stop accuracy and gap bridging](docs/specs/still-period-gaps.md) (#34) · T16 [activity colours](docs/specs/timeline-and-activity-colors.md) (#39)
+- [ ] Then in parallel: T12 [stop accuracy and gap bridging](docs/specs/still-period-gaps.md) (#34) · T16 [activity colours](docs/specs/timeline-and-activity-colors.md) (#39)
 - [ ] Then in parallel: T14 [export and import](docs/specs/data-export.md) (#37) · T18 [track segmentation](docs/specs/track-segmentation.md) (#41)
 - [ ] Then: T17 [Timeline tab](docs/specs/timeline-and-activity-colors.md) (#40, blocked by T13, T14 and T16) · T19 [short pauses](docs/specs/track-segmentation.md) (#42)
 
@@ -17,6 +17,7 @@ In priority order. Finished items are removed; the specs and the
 - [ ] Verify T10 on the real phone: Map › Filters › *Time range*: default *Last 24 hours*, the button reads `Filters · Last 24 h`; each preset changes the points and the camera refits; *Custom…* (first and last day, no future days; cancel keeps the old choice) shows those whole days and the button reads e.g. `Filters · 3–5 Dec`; a range without fixes says "No fixes in this time range" and the camera stays; a new fix still appears while the map is open and doesn't move the camera; the choice survives rotation; merge stationary still works inside the range
 - [ ] Verify T11 on the real phone: Map › Filters: *Hide inaccurate fixes* is on by default and hides fixes worse than 50 m (the dots and circles of vague fixes disappear, and no longer split a still period); *Advanced* opens two chip rows (significance 1/5/10 %, accuracy limit 20/50/100/200 m, defaults 5 % and 50 m); a long still period with one jumped fix becomes one point whose tap card says "· 1 outlier"; walking is not merged; switching the filters changes the map at once and survives rotation
 - [ ] Verify T13 on the real phone: Account › Settings lists Tracking, Map and (collapsed) Detection; a changed number shows a dot and its unit, the dialog refuses values outside the range and has *Reset to default*; Map › Filters shows a "Custom: …" chip for a value that is no preset and its choices survive an app restart; changing *Longest gap in a stop* or the accuracy limit changes the map at once; the fix and activity intervals apply after Stop/Start; overflow *Save to file…* writes `dudepark-settings.json`, *Reset all* then *Load from file…* brings the values back
+- [ ] Verify T15 on the real phone: Account › About shows rows only (no paragraphs) in App, Environment, Permissions and Data; Google Play services version is a number (not "—"), activity recognition says `available` (after revoking Physical activity: `not-granted`), MapLibre 13.8.0, tiles host `tiles.openfreemap.org`; long-press selects a value and *Copy all* pastes every row; last backup says "never" on a fresh install and a time after tracking stops; *Restore from backup* is still at the bottom and works
 - [ ] Verify T12 on the real phone with the 17:28–18:10 stop: one stop, accuracy about ±6 m
 
 ## 2b. Follow-ups

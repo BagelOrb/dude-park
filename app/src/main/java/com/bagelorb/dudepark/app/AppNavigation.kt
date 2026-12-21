@@ -112,6 +112,9 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
                             container.locationPrerequisites,
                             container.databaseRestore,
                             container.appVersion,
+                            container.settingsRepository,
+                            container.backupState,
+                            container.deviceEnvironment,
                             container.backupAvailable,
                         ),
                     )

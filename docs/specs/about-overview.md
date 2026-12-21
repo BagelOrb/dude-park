@@ -1,6 +1,6 @@
 # Spec: About as a plain overview
 
-**Status:** ready · **Ticket:** T15 [#38](https://github.com/BagelOrb/dude-park/issues/38)
+**Status:** built · **Ticket:** T15 [#38](https://github.com/BagelOrb/dude-park/issues/38)
 
 ## Goal
 About becomes a plain key–value overview of what differs from install to
@@ -47,6 +47,10 @@ paragraph text and no buttons.
     `BackupState`, written by `BackupRefresher` after each successful backup.
     It shows "never" until then.
 - Docs: [ui](../design/ui.md), decisions, and TODO (phone verification).
+
+## Status notes
+- Built without the **Imported file** row: it depends on [T14](data-export.md), which adds it (and
+  removes the Restore button from About).
 
 ## Done when
 T15 is merged with green checks, and About shows only rows.

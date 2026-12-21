@@ -35,6 +35,8 @@ android {
         versionCode = appVersionCode
         versionName = appVersionName
         buildConfigField("String", "GIT_SHA", "\"${gitSha ?: "unknown"}\"")
+        // One source for the MapLibre version: gradle/libs.versions.toml; the About overview shows it.
+        buildConfigField("String", "MAPLIBRE_VERSION", "\"${libs.versions.maplibre.get()}\"")
 
         // Only the owner's test phone (Galaxy S25 FE, arm64) is supported for now:
         // packaging one ABI keeps the APK small. See TODO.md before supporting more devices.

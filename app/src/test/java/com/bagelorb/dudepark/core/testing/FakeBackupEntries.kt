@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.core.testing
 
 import com.bagelorb.dudepark.core.backup.BackupEntries
 import com.bagelorb.dudepark.core.backup.BackupState
+import java.time.Instant
 import com.bagelorb.dudepark.core.backup.NewBackupEntry
 import java.io.ByteArrayOutputStream
 import java.io.OutputStream
@@ -30,4 +31,8 @@ class FakeBackupEntries : BackupEntries {
     }
 }
 
-class FakeBackupState(override var installId: String = "install-1", override var fileUri: String? = null) : BackupState
+class FakeBackupState(
+    override var installId: String = "install-1",
+    override var fileUri: String? = null,
+    override var lastBackupAt: Instant? = null,
+) : BackupState

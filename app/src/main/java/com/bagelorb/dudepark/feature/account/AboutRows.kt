@@ -1,0 +1,141 @@
+package com.bagelorb.dudepark.feature.account
+
+import androidx.annotation.StringRes
+import com.bagelorb.dudepark.R
+import com.bagelorb.dudepark.core.location.LocationAccess
+import com.bagelorb.dudepark.core.model.AppVersion
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/**
+ * The current state of the permissions the app uses. Notifications are always true below Android 13,
+ * activity recognition below Android 10 and background location below Android 10, where no runtime permission exists.
+ */
+data class PermissionStates(
+    val location: LocationAccess,
+    val backgroundLocation: Boolean,
+    val notifications: Boolean,
+    val activityRecognition: Boolean,
+)
+
+/** Whether activity estimates can be delivered; when not, the one reason. Without Play services is reported first. */
+enum class ActivityRecognitionStatus { Available, NoPlayServices, NotGranted }
+
+/** Everything the overview shows, as raw values; null means unknown. [AboutRows] turns it into text. */
+data class AboutData(
+    val version: AppVersion,
+    val settingsVersion: Int,
+    val installId: String,
+    val deviceModel: String,
+    val androidRelease: String,
+    val apiLevel: Int,
+    val playServicesVersion: String?,
+    val activityRecognition: ActivityRecognitionStatus,
+    val maplibreVersion: String,
+    val tilesHost: String,
+    val permissions: PermissionStates,
+    val fixCount: Int,
+    val estimateCount: Int,
+    val oldestFix: Instant?,
+    val databaseSizeBytes: Long?,
+    val lastBackupAt: Instant?,
+)
+
+/** The words the values are made of, from `strings.xml` in the app. */
+data class AboutTexts(
+    val missing: String,
+    val never: String,
+    val available: String,
+    val noPlayServices: String,
+    val notGranted: String,
+    val precise: String,
+    val approximate: String,
+    val denied: String,
+    val granted: String,
+)
+
+data class AboutRow(@StringRes val label: Int, val value: String)
+
+data class AboutGroup(@StringRes val title: Int, val rows: List<AboutRow>)
+
+/** Builds the rows of the About overview from [AboutData]: pure, so every formatting rule is unit-tested. */
+object AboutRows {
+    private const val INSTALL_ID_LENGTH = 8
+    private val DATE = DateTimeFormatter.ISO_LOCAL_DATE
+    private val DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+
+    fun build(data: AboutData, texts: AboutTexts, zone: ZoneId): List<AboutGroup> {
+        val permissions = data.permissions
+        fun granted(value: Boolean) = if (value) texts.granted else texts.denied
+        return listOf(
+            AboutGroup(
+                R.string.about_group_app,
+                listOf(
+                    AboutRow(R.string.about_version_name, data.version.name),
+                    AboutRow(R.string.about_version_code, data.version.code.toString()),
+                    AboutRow(R.string.about_commit, data.version.commit),
+                    AboutRow(R.string.about_database_version, data.version.databaseVersion.toString()),
+                    AboutRow(R.string.about_settings_version, data.settingsVersion.toString()),
+                    AboutRow(R.string.about_install_id, data.installId.take(INSTALL_ID_LENGTH)),
+                ),
+            ),
+            AboutGroup(
+                R.string.about_group_environment,
+                listOf(
+                    AboutRow(R.string.about_device_model, data.deviceModel),
+                    AboutRow(R.string.about_android_version, "${data.androidRelease} (API ${data.apiLevel})"),
+                    AboutRow(R.string.about_play_services_version, data.playServicesVersion ?: texts.missing),
+                    AboutRow(
+                        R.string.about_activity_recognition,
+                        when (data.activityRecognition) {
+                            ActivityRecognitionStatus.Available -> texts.available
+                            ActivityRecognitionStatus.NoPlayServices -> texts.noPlayServices
+                            ActivityRecognitionStatus.NotGranted -> texts.notGranted
+                        },
+                    ),
+                    AboutRow(R.string.about_maplibre_version, data.maplibreVersion),
+                    AboutRow(R.string.about_tiles_host, data.tilesHost),
+                ),
+            ),
+            AboutGroup(
+                R.string.about_group_permissions,
+                listOf(
+                    AboutRow(
+                        R.string.about_permission_location,
+                        when (permissions.location) {
+                            LocationAccess.Precise -> texts.precise
+                            LocationAccess.ApproximateOnly -> texts.approximate
+                            LocationAccess.None -> texts.denied
+                        },
+                    ),
+                    AboutRow(R.string.about_permission_background_location, granted(permissions.backgroundLocation)),
+                    AboutRow(R.string.about_permission_notifications, granted(permissions.notifications)),
+                    AboutRow(R.string.about_permission_activity, granted(permissions.activityRecognition)),
+                ),
+            ),
+            AboutGroup(
+                R.string.about_group_data,
+                listOf(
+                    AboutRow(R.string.about_fixes, data.fixCount.toString()),
+                    AboutRow(R.string.about_activity_estimates, data.estimateCount.toString()),
+                    AboutRow(R.string.about_oldest_fix, data.oldestFix?.let { DATE.format(it.atZone(zone)) } ?: texts.missing),
+                    AboutRow(R.string.about_database_size, data.databaseSizeBytes?.let(::formatSize) ?: texts.missing),
+                    AboutRow(R.string.about_last_backup, data.lastBackupAt?.let { DATE_TIME.format(it.atZone(zone)) } ?: texts.never),
+                ),
+            ),
+        )
+    }
+
+    /** All rows as plain text for the clipboard: a title line per group, then `label: value` lines; groups apart by a blank line. */
+    fun toPlainText(groups: List<AboutGroup>, text: (Int) -> String): String = groups.joinToString("\n\n") { group ->
+        (listOf(text(group.title)) + group.rows.map { "${text(it.label)}: ${it.value}" }).joinToString("\n")
+    }
+
+    private fun formatSize(bytes: Long): String = when {
+        bytes < 1024 -> "$bytes B"
+        bytes < 1024 * 1024 -> String.format(Locale.ROOT, "%.1f KB", bytes / 1024.0)
+        else -> String.format(Locale.ROOT, "%.1f MB", bytes / (1024.0 * 1024.0))
+    }
+}
