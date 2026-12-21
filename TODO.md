@@ -10,7 +10,6 @@ In priority order. Finished items are removed; the specs and the
 - [ ] Verify T7 on the real phone: the bottom bar stays visible on every screen (also with 3-button navigation) and the map attribution sits above it; tabs keep their state when switching; re-tapping Status from the GPS check returns to Status; Account › About shows the permission states and *Restore from backup* works from there
 
 ## 2. Next: [Bottom tabs and accuracy circles](docs/specs/tabs-and-accuracy.md)
-- [ ] T8 #21: accuracy circle around each fix on the map
 - [ ] T9 #24: [map explore mode](docs/specs/map-explore.md) with a filter that merges stationary periods (after T7, T8)
 
 ## 3. Owner setup (can't be done by agents)

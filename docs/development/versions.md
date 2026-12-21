@@ -16,6 +16,7 @@ uses (see [data](../design/data.md)). Newest first.
 
 | Date | Version code | Commit | DB version | Change |
 |------|-------------:|--------|-----------:|--------|
+| 2026-12-21 | 1036372 | `bd962e7` | 2 | feat: accuracy circle around each fix on the map (T8) (#23) |
 | 2026-12-21 | 1036368 | `8815454` | 2 | docs: spec for map explore mode and the stationary filter (#25) |
 | 2026-12-21 | 1036360 | `d414be6` | 2 | docs: spec for bottom tabs and accuracy circles (#22) |
 | 2026-12-21 | 1036355 | `2605c6e` | 2 | feat: backup copy outside the app and restore (T6) (#19) |

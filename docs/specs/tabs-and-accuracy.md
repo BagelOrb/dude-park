@@ -80,7 +80,7 @@ Settings, a debug tab, a database explorer (see the
 - Docs: [ui](../design/ui.md), [architecture](../design/architecture.md),
   decisions, TODO.
 
-### T8: Accuracy circle around each fix on the map · #21
+### T8: Accuracy circle around each fix on the map · #21 (done)
 **Blocked by:** nothing.
 - Pure `accuracyCircle(center, radiusMeters, points = 64)` returning a closed
   ring of `GeoPoint`s; included in the map features; drawn by the adapter.

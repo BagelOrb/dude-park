@@ -4,6 +4,10 @@ import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.LocationFix
 import com.bagelorb.dudepark.core.model.estimateFor
 import java.time.Instant
+import kotlin.math.asin
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
 
 data class GeoPoint(val latitude: Double, val longitude: Double)
 
@@ -34,6 +38,8 @@ data class MapFeatures(
     val points: List<FixPoint>,
     /** The track through all points in time order; empty with fewer than two fixes. */
     val line: List<GeoPoint>,
+    /** One closed accuracy ring per fix with a known, positive accuracy, oldest first. */
+    val circles: List<List<GeoPoint>> = emptyList(),
     val camera: CameraTarget,
 )
 
@@ -46,6 +52,9 @@ fun buildMapFeatures(fixes: List<LocationFix>, estimates: List<ActivityEstimate>
     return MapFeatures(
         points = points,
         line = if (positions.size >= 2) positions else emptyList(),
+        circles = points.mapNotNull { p ->
+            p.accuracyMeters?.takeIf { it > 0f }?.let { accuracyCircle(p.position, it.toDouble()) }
+        },
         camera = cameraFor(positions),
     )
 }
@@ -65,3 +74,22 @@ private fun cameraFor(positions: List<GeoPoint>): CameraTarget {
 }
 
 private const val MIN_FIT_SPAN_DEGREES = 0.001
+
+/**
+ * A closed geodesic ring of [radiusMeters] around [center] (the first point equals the last, [points] + 1 in all),
+ * built with the spherical destination-point formula, so it stays circular on the ground at any latitude.
+ */
+fun accuracyCircle(center: GeoPoint, radiusMeters: Double, points: Int = 64): List<GeoPoint> {
+    val lat = Math.toRadians(center.latitude)
+    val lon = Math.toRadians(center.longitude)
+    val angular = radiusMeters / EARTH_RADIUS_METERS
+    val ring = (0 until points).map { i ->
+        val bearing = 2 * Math.PI * i / points
+        val destLat = asin(sin(lat) * cos(angular) + cos(lat) * sin(angular) * cos(bearing))
+        val destLon = lon + atan2(sin(bearing) * sin(angular) * cos(lat), cos(angular) - sin(lat) * sin(destLat))
+        GeoPoint(Math.toDegrees(destLat), Math.toDegrees(destLon))
+    }
+    return ring + ring.first()
+}
+
+private const val EARTH_RADIUS_METERS = 6_371_008.8
