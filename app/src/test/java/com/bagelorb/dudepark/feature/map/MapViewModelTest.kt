@@ -1,0 +1,86 @@
+package com.bagelorb.dudepark.feature.map
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import app.cash.turbine.ReceiveTurbine
+import app.cash.turbine.test
+import com.bagelorb.dudepark.core.data.LocationFixRepository
+import com.bagelorb.dudepark.core.data.RoomLocationFixRepository
+import com.bagelorb.dudepark.core.database.DudeParkDatabase
+import com.bagelorb.dudepark.core.testing.aFix
+import java.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** [MapViewModel] on the real repository and an in-memory Room database. */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+class MapViewModelTest {
+    private lateinit var database: DudeParkDatabase
+    private lateinit var repository: LocationFixRepository
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        database = Room.inMemoryDatabaseBuilder(context, DudeParkDatabase::class.java).allowMainThreadQueries().build()
+        repository = RoomLocationFixRepository(database.locationFixDao())
+    }
+
+    @After
+    fun tearDown() {
+        database.close()
+        Dispatchers.resetMain()
+    }
+
+    /** Room delivers on its own thread, so wait (up to Turbine's timeout) for a state that satisfies [accept]. */
+    private suspend fun ReceiveTurbine<MapUiState>.awaitFeatures(accept: (MapFeatures) -> Boolean = { true }): MapFeatures {
+        while (true) {
+            val features = awaitItem().features
+            if (features != null && accept(features)) return features
+        }
+    }
+
+    @Test
+    fun anEmptyLogGivesLoadedStateWithNoPoints() = runTest {
+        MapViewModel(repository).uiState.test {
+            val features = awaitFeatures()
+
+            assertEquals(emptyList<FixPoint>(), features.points)
+            assertEquals(CameraTarget.Default, features.camera)
+        }
+    }
+
+    @Test
+    fun theStateIsNotLoadedBeforeTheRepositoryHasEmitted() = runTest {
+        val vm = MapViewModel(repository)
+
+        assertNull(vm.uiState.value.features)
+    }
+
+    @Test
+    fun aFixSavedWhileTheMapIsOpenAppearsAsAnotherPoint() = runTest {
+        repository.save(aFix(latitude = 1.0, time = Instant.parse("2026-01-01T10:00:00Z")))
+        MapViewModel(repository).uiState.test {
+            assertEquals(1, awaitFeatures().points.size)
+
+            repository.save(aFix(latitude = 2.0, time = Instant.parse("2026-01-01T10:01:00Z")))
+
+            val updated = awaitFeatures { it.points.size == 2 }
+            assertEquals(listOf(1.0, 2.0), updated.points.map { it.position.latitude })
+            assertEquals(listOf(1.0, 2.0), updated.line.map { it.latitude })
+        }
+    }
+}
