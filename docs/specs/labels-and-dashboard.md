@@ -21,7 +21,7 @@ failure case carries the truth too.
 ## Out of scope
 - Using labels to train or auto-tune the parameters (later; the agreement
   numbers are the first step).
-- Vehicle identities: "Parked" is one label, with no notion of which car.
+- Vehicle identities: a parking mark has no notion of which vehicle.
 - Editing or deleting fixes. The recorded log stays untouched; labels are a
   separate layer.
 
@@ -32,8 +32,8 @@ failure case carries the truth too.
   without Unknown).
 - **Parking mark:** a user-assigned moment and place where a vehicle was
   parked (time, lat, lon, optional note).
-- **Agreement:** the share of labelled time where detection's class equals
-  the label's class.
+- **Agreement:** the share of labelled time, among the time detection gives
+  a class, where detection's class equals the label's class (see T22).
 
 ## T22: Labels core
 - **Storage:** two Room tables in `dudepark.db`, added in the next database
@@ -42,38 +42,73 @@ failure case carries the truth too.
   - `labels(id, startMillis, endMillis, labelClass, note, createdMillis,
     updatedMillis)`;
   - `parking_marks(id, timeMillis, lat, lon, note, createdMillis)`.
-  The backup (T6) carries them because it copies the database, and Restore
-  merges them like fixes (skip exact duplicates).
-- **Invariant:** labels never overlap. The edit operations keep the invariant
-  as pure functions in `domain.labels` (`LabelEdits`), each taking the
-  current list and returning the new list plus an inverse for undo:
-  - `assign(range, class, note?)`: the range gets that class. Overlapping
-    parts of other labels are trimmed or split. Touching labels of the same
-    class and note are joined.
-  - `split(label, at)`: one label becomes two at `at`, both keeping the
-    class.
-  - `merge(a, b)`: two adjacent labels (gap ≤ `detection.maxGapMinutes`)
-    become one, spanning both, with the class of the longer one.
-  - `setClass(label, class)`, `setNote(label, note)`, `delete(label)`;
-  - `resize(label, newStart, newEnd)`, trimming neighbours as `assign` does.
+  The backup (T6) carries them because it copies the database. Restore
+  merges them under one rule: **live labels win**. A backup label is clipped
+  to the time no live label covers, and pieces shorter than the minimum are
+  dropped. Parking marks merge like fixes (skip exact duplicates). Restore
+  clears the undo and redo stacks.
+- **Invariant:** labels never overlap, and none is shorter than 10 s; a
+  shorter remnant of a trim is dropped. The edit operations keep the
+  invariant as pure functions in `domain.labels` (`LabelEdits`). Each takes
+  the labels that are relevant to it and returns a **row diff**: inserted
+  rows, deleted rows, and updated rows with their old values, with ids kept.
+  The diff is the unit of storage (one transaction) and of undo (applying
+  the reverse diff).
+  - **Relevant labels:** the editor loads them from the DAO by time, not
+    from the screen's window. It loads every label overlapping the edit's
+    span widened by `detection.maxGapMinutes` on each side, so an edit at
+    the edge of the visible window still sees its neighbours.
+  - **Adjacent:** label B is adjacent to label A when no other label lies
+    between them and the gap is at most `detection.maxGapMinutes`. The
+    previous and next adjacent labels are defined this way.
+  - **The operations:**
+    - `assign(range, class, note?)`: the range gets that class. Overlapping
+      parts of other labels are trimmed or split. Afterwards, the new label
+      is joined with labels that touch it (gap 0) and have the same class
+      and note.
+    - `clear(range)`: the range loses its labels. Labels overlapping it are
+      trimmed or split, and nothing is joined.
+    - `split(label, at)`: one label becomes two at `at`, both keeping the
+      class and the note, and they are never re-joined. It is refused when
+      either part would be shorter than the minimum.
+    - `merge(label, direction)`: the label and its previous or next adjacent
+      label become one, spanning both and the gap between them. The result
+      takes the class and note of the longer one.
+    - `setClass(label, class)`, `setNote(label, note)`, `delete(label)`.
+    - `resize(label, newStart, newEnd)`: neighbours are trimmed as in
+      `assign`, then same-class touching labels are joined.
+  - Joining happens only inside `assign` and `resize`.
 - **Undo/redo:** `LabelEditor` (in `core.labels`) applies an edit in one
   transaction and keeps an in-memory undo and redo stack of up to 50 steps
-  per app session. Every edit shows a snackbar "Labelled 14:02–14:31 as
+  per app session. Restore and opening or closing an import clear both
+  stacks. Every edit shows a snackbar "Labelled 14:02–14:31 as
   Vehicle · Undo".
 - **Repository:** `LabelRepository.observeBetween(window)`, the same
   window as fixes. Parking marks get the same, with add, move, set note and
   delete.
-- **Agreement (pure, `domain.labels.Agreement`):** over a time window, for
-  each label, intersect it with the detection result (a stop is Still, a
-  Move or line piece has its region class from T20, a lone fix covers
-  nothing). Sum the seconds into a 4×5 confusion matrix: label class by
-  detected class, including Unknown. Agreement is the diagonal over the
-  total labelled seconds with a detected class other than Unknown.
-  Unknown time is reported separately.
+- **Agreement (pure, `domain.labels.Agreement`):** computed over a time
+  window. The detected class of a moment is the class the map draws for it:
+  - **A stationary point, or a T19 pause once built:** its region class from
+    T20, the same colour as its dot.
+  - **A Move (T18) or a line piece:** its region class.
+  - **A recording gap** (a line piece across more than `maxGapMinutes`, so
+    Unknown under T20): Unknown.
+  - **Time covered by no detection item** (before the first fix, after the
+    last, around a lone fix): *not covered*.
+
+  Each label is intersected with these items, and the seconds go into a 4×6
+  confusion matrix: label class by detected class, plus Unknown and not
+  covered. Agreement is the diagonal over the labelled seconds whose
+  detected class is neither Unknown nor not covered. Unknown and not covered
+  are reported separately. With no such seconds, the result is "no
+  labelled time", not 0 %.
 - **Export ([T14](data-export.md)):** the format goes to `formatVersion` 2
-  with two optional arrays, `labels` and `parkingMarks`. The reader accepts
-  1 and 2. An opened import shows the sender's labels read-only (editing is
-  disabled while viewing, with a hint). The golden file gets a v2 twin.
+  with two optional arrays, `labels` and `parkingMarks`. Labels overlapping
+  the export range are exported clipped to it; parking marks inside the
+  range are exported. The reader accepts 1 and 2. An opened import shows
+  the sender's labels read-only (editing is disabled while viewing, with a
+  hint). While an import is open, the sliders and layer toggles change only
+  the in-memory settings, as the other filters do in T14. The golden file gets a v2 twin.
   `docs/design/export-format.md` (added by T14) documents the arrays.
 - **About:** Data group rows "Labels" (count, labelled hours) and "Parking
   marks".
@@ -87,7 +122,8 @@ The Map gains a bottom **control bar** with four parts, all of it in
   - **Drag the playhead:** a cursor dot moves along the track, interpolated
     between fixes, with the time shown above the bar.
   - **Play / pause:** animates the playhead at 1×, 60× (a minute per
-    second) or 600×, and the camera follows the cursor.
+    second) or 600×, and the camera follows the cursor with `moveCamera`
+    on each frame, never queued animations.
   - **Follow live:** while tracking, the camera follows the newest fix
     until the user pans.
 - **Selection:**
@@ -97,16 +133,24 @@ The Map gains a bottom **control bar** with four parts, all of it in
   - Long-press and drag along the track to select a range from the nearest
     fix at the press to the nearest fix at the release. The scrubber
     handles also set or adjust the selection.
-  - The selection is highlighted: a wide translucent band under the track
-    for its span, and dimming of everything outside it.
+  - The selection is highlighted with a wide translucent band under the
+    track for its span. The track's dots and line outside it are dimmed,
+    using a `t` (time) property on the line and dot features and a
+    data-driven opacity. MapLibre can't dim the basemap, so it stays as it
+    is.
+  - While a long-press drag selects, the map's pan and zoom gestures are
+    disabled until release, so the drag doesn't pan the map.
 - **Action sheet** (opens for a selection; every action is undoable through
   T22):
   - **Assign:** Vehicle, Bicycle, On foot or Still as chips, with an
     optional note.
-  - **Split here:** at the selected fix or the playhead, when inside a
-    label.
-  - **Merge with previous** and **Merge with next** label.
-  - **Clear label** for the selection range.
+  - **Split here:** at the selected fix if there is one, otherwise at the
+    playhead. Shown only when that moment is inside a label.
+  - **Merge with previous** and **Merge with next:** these act on the
+    *selected label*, which is the label the selection lies inside, or the
+    label block tapped on the Timeline. Each is shown only when that label
+    has a previous or next adjacent label (T22).
+  - **Clear label:** `clear` over the selection range.
   - **Parking mark here:** at a selected stop's mean position or a fix's
     position.
   - **Zoom to selection**, and **Show in Timeline**.
@@ -116,8 +160,9 @@ The Map gains a bottom **control bar** with four parts, all of it in
     class colour, at 35 % alpha, with its own legend line.
   - **Detection:** the existing dots and line.
   - **Disagreement:** labelled stretches where detection's class differs
-    are outlined with a dashed 2 dp `#1f1f1f` border band. This is shape,
-    not colour, so status colours stay reserved.
+    are outlined with a dashed 2 dp `#1f1f1f` border band, in their own line
+    layer because the dash pattern is not data-driven. This is shape, not
+    colour, so status colours stay reserved.
   - **Parking marks:** a "P" pin.
   - **Segment boundaries:** a short tick across the line where segmentation
     changes Stop and Move (after T18).
@@ -128,7 +173,8 @@ The Map gains a bottom **control bar** with four parts, all of it in
   not a chart, because the counts are the point.
 - **Live tuning:** the Filters sheet's *Advanced* section gets sliders for
   every `detection.*` setting, with min and max from `defaults.json` and a
-  log scale for significance. The map recomputes on release, and the
+  log scale for `detection.significancePercent`. The map recomputes on
+  release, and a new release cancels a recompute still running, and the
   agreement card shows the change: "Agreement 82 % → 88 %". *Reset
   detection* restores the defaults.
 - **Navigation:** buttons for previous and next stop, previous and next
@@ -144,9 +190,15 @@ The Map gains a bottom **control bar** with four parts, all of it in
 These additions go on top of T17.
 
 - **Header:**
-  - a sticky day header with the date and a day summary: time per class (a
-    thin stacked bar, labelled with hours), distance travelled (sum of Move
-    lengths) and the number of stops;
+  - a sticky day header with the date and a day summary:
+    - **Detected time per class:** the region classes of the detection items
+      that day, as in the Agreement definition, drawn as a thin stacked bar
+      labelled with hours.
+    - **Labelled time per class:** a second bar, only when the day has
+      labels.
+    - **Distance travelled:** the sum of the line-piece lengths that are not
+      inside a stop and don't span a recording gap. This needs no T18.
+    - **Number of stops.**
   - chips: *Now*, *Previous day*, *Next day* and a date picker;
   - zoom chips: 1 h, 6 h and 24 h;
   - double-tap to zoom in ×2, centred on the tap.
@@ -187,7 +239,12 @@ These additions go on top of T17.
     - the invariant (no overlaps) as a property test over random edit
       sequences;
     - each edit's inverse restores the list.
-  - `LabelEditor`: undo and redo order; the cap of 50; the transaction.
+  - `clear` over none, inside one label, and across several labels;
+  - `split` followed by nothing: the two parts stay apart, and `split` is
+    refused when a part would be under the minimum;
+  - an edit at a window edge sees a neighbour outside the window;
+  - `LabelEditor`: undo and redo order; the cap of 50; the transaction;
+    stacks cleared by Restore and by opening an import;
   - Agreement:
     - a hand-made case with a known confusion matrix;
     - Unknown is reported separately;
@@ -195,7 +252,10 @@ These additions go on top of T17.
   - Room: a migration test from the previous version; DAO window queries.
   - Export v2: round trip; a v1 file still reads; the golden v2 file.
   - Backup and Restore: restoring merges labels and parking marks without
-    duplicates.
+    duplicates; a backup label overlapping a live one is clipped (live
+    wins);
+  - export clips labels to the range;
+  - the new database version is in the `MigrationTest` seeders;
 - **T23:**
   - scrubber time ↔ x mapping and the interpolated cursor position;
   - the selection rules (fix, stop, line piece and drag range snapping);
@@ -205,7 +265,8 @@ These additions go on top of T17.
   - the agreement card's values from a fake detection and label set;
   - slider mapping (linear and log) and its clamping to `defaults.json`
     ranges;
-  - layer toggles stored as settings.
+  - layer toggles stored as settings;
+  - the disagreement stretches and the dimming opacity from `t`.
 - **T24:**
   - day summary (time per class, distance, stops) over a day that crosses
     DST;
@@ -218,8 +279,10 @@ These additions go on top of T17.
 
 ## Tickets
 ### T22: Ground-truth labels · #55
-**Blocked by:** T21 (#53) only if both bump the database version at once.
-Whichever merges second takes the next version number.
+**Blocked by:** T14 (#37, approved, merging), because T22 changes its
+format, reader and golden file. T21 (#53) also bumps the database version;
+whichever merges second takes the next version number and adds it to the
+`MigrationTest` seeders.
 - Tables, migration, `domain.labels` edits, `LabelEditor`, repositories,
   agreement, export v2, About rows.
 - Docs: [data](../design/data.md), `docs/design/export-format.md` (added by T14),
@@ -233,9 +296,8 @@ first.
   TODO (phone verification).
 
 ### T24: Timeline ease of use · #57
-**Blocked by:** T22 and T17 (#40). It shares the action sheet and
-`SelectionStore` with T23. Whichever merges first creates them, and the
-other reuses them.
+**Blocked by:** T22, T17 (#40) and T23. T23 creates the shared action
+sheet (`core.labels.ui`) and `SelectionStore`, and T24 reuses them.
 - Everything under *T24* above. Docs: [ui](../design/ui.md), decisions,
   TODO (phone verification).
 
