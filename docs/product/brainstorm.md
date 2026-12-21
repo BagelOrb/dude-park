@@ -26,6 +26,17 @@ from driving to walking: that's where the car was parked).
 - Track recurring vehicles: match a mode change to the known location of a
   previous mode change (for example, "you're walking back to where you left the car")
 
+## Map modes
+- Default: only the parking locations of the current vehicles
+- Candidates: parking candidates that didn't pass the default filters
+- Explore: all data, with filters on transport and activity patterns
+  (first one is being built, see [map explore](../specs/map-explore.md))
+
+## Account
+An **Account** tab opens a menu one level deeper. Entries are added only once
+they're built: About (being built), preferences, subscription details,
+active vehicle types, …
+
 ## Settings
 - Preferences
 - Search and detection sensitivity settings

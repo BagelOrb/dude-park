@@ -6,7 +6,8 @@ current: docs change in the same PR as the code they describe.
 ## Product
 - [Brainstorm](product/brainstorm.md): undecided ideas for the final app
 - [Spec: POC location log](specs/poc-location-log.md): record a fix every minute, show it on a map
-- [Spec: Bottom tabs and accuracy circles](specs/tabs-and-accuracy.md): Status/Map/About tabs; accuracy circle per fix
+- [Spec: Map explore mode and the stationary filter](specs/map-explore.md): map modes; merge stationary periods
+- [Spec: Bottom tabs and accuracy circles](specs/tabs-and-accuracy.md): Status/Map/Account tabs; accuracy circle per fix
 - [Spec: Durable data and activity estimates](specs/durable-data.md): data survives updates and uninstalls; versions; activity estimates
 - [Glossary](glossary.md): the words we use
 
