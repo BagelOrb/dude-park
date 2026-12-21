@@ -7,7 +7,11 @@ import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.FillLayer
 import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.PropertyFactory.fillColor
+import org.maplibre.android.style.layers.PropertyFactory.fillOpacity
+import org.maplibre.android.style.layers.PropertyFactory.fillOutlineColor
 import org.maplibre.android.style.layers.PropertyFactory.circleColor
 import org.maplibre.android.style.layers.PropertyFactory.circleRadius
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
@@ -19,6 +23,7 @@ import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
+import org.maplibre.geojson.Polygon
 
 /** Converts [MapFeatures] to MapLibre types and manages the sources and layers they live in. Not unit-tested: needs the native map. */
 internal object MapLibreAdapter {
@@ -27,6 +32,9 @@ internal object MapLibreAdapter {
     private const val DOTS_SOURCE = "fix-dots-source"
     private const val LINE_SOURCE = "fix-line-source"
     private const val LINE_LAYER = "fix-line"
+    private const val CIRCLES_SOURCE = "fix-circles-source"
+    private const val CIRCLES_LAYER = "fix-circles"
+    private const val DOT_COLOR = "#E53935"
 
     /** Feature property holding the position of the fix in [MapFeatures.points]. */
     const val INDEX_PROPERTY = "index"
@@ -41,13 +49,22 @@ internal object MapLibreAdapter {
 
     /** Adds the (empty) sources and the line and dot layers to a freshly loaded [style]. */
     fun addLayers(style: Style) {
+        style.addSource(GeoJsonSource(CIRCLES_SOURCE))
         style.addSource(GeoJsonSource(LINE_SOURCE))
         style.addSource(GeoJsonSource(DOTS_SOURCE))
+        // Accuracy circles go below the line and the dots: dot colour at ~15 % opacity with a thin outline.
+        style.addLayer(
+            FillLayer(CIRCLES_LAYER, CIRCLES_SOURCE).withProperties(
+                fillColor(Color.parseColor(DOT_COLOR)),
+                fillOpacity(0.15f),
+                fillOutlineColor(Color.parseColor(DOT_COLOR)),
+            ),
+        )
         style.addLayer(LineLayer(LINE_LAYER, LINE_SOURCE).withProperties(lineColor(Color.parseColor("#1565C0")), lineWidth(3f)))
         style.addLayer(
             CircleLayer(DOTS_LAYER, DOTS_SOURCE).withProperties(
                 circleRadius(6f),
-                circleColor(Color.parseColor("#E53935")),
+                circleColor(Color.parseColor(DOT_COLOR)),
                 circleStrokeColor(Color.WHITE),
                 circleStrokeWidth(1.5f),
             ),
@@ -58,6 +75,7 @@ internal object MapLibreAdapter {
     fun update(style: Style, features: MapFeatures) {
         style.getSourceAs<GeoJsonSource>(DOTS_SOURCE)?.setGeoJson(dots(features))
         style.getSourceAs<GeoJsonSource>(LINE_SOURCE)?.setGeoJson(line(features))
+        style.getSourceAs<GeoJsonSource>(CIRCLES_SOURCE)?.setGeoJson(circles(features))
     }
 
     fun dots(features: MapFeatures): FeatureCollection = FeatureCollection.fromFeatures(
@@ -67,6 +85,12 @@ internal object MapLibreAdapter {
                 feature.addNumberProperty(TIME_PROPERTY, point.time.toEpochMilli())
                 point.accuracyMeters?.let { feature.addNumberProperty(ACCURACY_PROPERTY, it) }
             }
+        },
+    )
+
+    fun circles(features: MapFeatures): FeatureCollection = FeatureCollection.fromFeatures(
+        features.circles.map { ring ->
+            Feature.fromGeometry(Polygon.fromLngLats(listOf(ring.map { Point.fromLngLat(it.longitude, it.latitude) })))
         },
     )
 

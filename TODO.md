@@ -9,7 +9,6 @@ In priority order. Finished items are removed; the specs and the
 - [ ] Verify T6 on the real phone: after tracking, `Documents/DudePark/dudepark-backup-….db` exists (Files app); uninstall (not keeping data), install the APK again and *Restore from backup* with that file; the fix count comes back; restoring it a second time adds nothing
 
 ## 2. Next: [Bottom tabs and accuracy circles](docs/specs/tabs-and-accuracy.md)
-- [ ] T8 #21: accuracy circle around each fix on the map
 - [ ] T7 #20: bottom tabs Status, Map, Account
 - [ ] T9 #24: [map explore mode](docs/specs/map-explore.md) with a filter that merges stationary periods (after T7, T8)
 
