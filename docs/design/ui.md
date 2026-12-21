@@ -1,14 +1,19 @@
 # User interface
 
-## POC (planned, see [spec](../specs/poc-location-log.md))
-- **Home**: Start/Stop tracking, tracking status, number of stored fixes, the
-  latest fix, and a button to open the map. Explains missing permissions or
-  switched-off location.
+## POC (see [spec](../specs/poc-location-log.md))
+- **Home** (built in T2, `TrackingScreen` + `TrackingViewModel`): tracking
+  status line, Start/Stop button, number of stored fixes, the latest fix
+  (time, latitude, longitude, accuracy) and a **GPS check** button that opens
+  the screen below. Shows a red message when precise location was denied or
+  only approximate location was allowed, or when location is switched off in
+  the system (re-checked each time the screen resumes). Start asks for fine +
+  coarse location and, on Android 13+, notifications. The *open the map*
+  button arrives with T3.
 - **Map**: all stored fixes as dots joined by a line in time order, zoomed to
   fit; tap a dot for time and accuracy.
 - Jetpack Compose with Material 3.
 
-## GPS check screen (home screen until T2)
+## GPS check screen (opened from home since T2)
 
 One Compose screen (`GpsCheckScreen`, state from `GpsCheckViewModel`) with:
 

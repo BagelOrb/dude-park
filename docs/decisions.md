@@ -4,6 +4,12 @@ Newest first. Link to the article that explains the decision in more detail.
 
 | Date       | Decision | Details |
 |------------|----------|---------|
+| 2026-12-21 | Home screen is the tracking screen; the T1 GPS check stays unchanged as a second screen opened by a "GPS check" button (a `rememberSaveable` flag plus `BackHandler`, no Navigation Compose until the map in T3). Its ViewModel searches on creation, so it asks for permission when first opened | [ui](design/ui.md) |
+| 2026-12-21 | `LocationSource` gains `fixes(intervalMillis)`; `FusedLocationSource` implements it with the fused provider and delegates the one-shot reads to the framework `GpsLocationSource` (now a plain class, not an interface implementation) | [location](design/location.md) |
+| 2026-12-21 | `LocationRecorder.run()` is the deep module: it sets `TrackingState` on, saves every fix and sets it off in `finally`; `TrackingService` only hosts it (stops itself if the source fails, e.g. permission revoked). `TrackingController` and `LocationPrerequisites` are the seams that keep Android out of `TrackingViewModel` | [architecture](design/architecture.md) |
+| 2026-12-21 | Start needs precise location; denied notification permission is tolerated (the service still runs, only the notification is hidden). Service is `START_NOT_STICKY`: no restart after the process is killed | [location](design/location.md) |
+| 2026-12-21 | Room (2.8.5, KSP) with exported schema in `app/schemas/`; fix time stored as epoch millis; DB version 1, no migrations yet | [technology](design/technology.md) |
+| 2026-12-21 | Robolectric exclusion of `nativeruntime-dist-compat` removed (downloads work); Room tests run on Robolectric | [testing](development/testing.md) |
 | 2026-12-21 | GPS check rebuilt on Compose + ViewModel; `LocationSource.currentFix()` returns a `FixResult` (fix, permission missing, GPS off, no fix) instead of `LocationFix?`, so the adapter can express error cases; the 60 s timeout lives in the ViewModel | [architecture](design/architecture.md) |
 | 2026-12-21 | Versions managed in a Gradle version catalog (`gradle/libs.versions.toml`); stay on compileSdk 35 with the newest compatible AndroidX/Compose releases | [technology](design/technology.md) |
 | 2026-12-21 | Core library desugaring for `java.time` on minSdk 24; `Clock` injected for time | [technology](design/technology.md) |
