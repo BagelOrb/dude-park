@@ -7,7 +7,7 @@ Newest first. Link to the article that explains the decision in more detail.
 | 2026-12-21 | POC records a high-accuracy fix every 60 s from a foreground service; poor battery accepted for now, **must fix** | [location](design/location.md), [battery](design/battery.md) |
 | 2026-12-21 | Maps: MapLibre Native Android with OpenFreeMap tiles (no API key) | [technology](design/technology.md) |
 | 2026-12-21 | Single `:app` module with packages that mirror the target modules; manual DI via `AppContainer` | [architecture](design/architecture.md) |
-| 2026-12-21 | All changes go through PRs: test-first, fresh-agent two-axis review, squash-merge after `Verdict: APPROVE` and green checks; `main` protected (replaces "commit straight to `main`") | [workflow](development/workflow.md) |
+| 2026-12-21 | All changes go through PRs: test-first, fresh-agent two-axis review, squash-merge after `Verdict: APPROVE` and green checks; branch protection on `main` to be enabled by the owner (replaces "commit straight to `main`") | [workflow](development/workflow.md) |
 | 2026-12-21 | PR checks (unit tests, lint, build) run on every PR; APK build stays manual | [build](development/build.md) |
 | 2026-12-21 | Docs are updated in the same PR as the code they describe | [workflow](development/workflow.md) |
 | 2026-12-21 | Full app stays native Kotlin; planned stack: Compose, Room, WorkManager | [technology](design/technology.md) |

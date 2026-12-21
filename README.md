@@ -1,8 +1,9 @@
 # Dude Park
 
 An Android app that will learn where you switch mode of transport, such as where
-you parked the car. Right now it's a proof of concept that logs your GPS
-position and shows it on a map.
+you parked the car. Right now it's a proof of concept that shows your
+current GPS position; logging positions and showing them on a map is being
+built ([spec](docs/specs/poc-location-log.md)).
 
 > ⚠️ The current version drains the battery: see [battery](docs/design/battery.md).
 

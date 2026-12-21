@@ -29,11 +29,11 @@ and Matt Pocock's [skills](https://github.com/mattpocock/skills):
   skipping style nits.
 - **Keep `CLAUDE.md` short**: only what an agent can't learn from the repo
   (commands, rules, pointers). Architecture and rationale live in `docs/`.
-- **Enforce hard rules deterministically**, not with more emphasis in prose:
-  a `PreToolUse` hook (and branch protection on `main`, once the owner
-  switches it on)
+- **Enforce hard rules deterministically**, not with more emphasis in prose.
+  A `PreToolUse` hook
   (`.claude/hooks/guard-git.sh`) block direct pushes to `main`, force pushes
-  and destructive resets.
+  and destructive resets. Branch protection on `main` is the backstop once
+  the owner switches it on.
 - **Procedures as project skills** in `.claude/skills/` (`tdd`,
   `review-pr`, `ship-ticket`), which point to these docs instead of
   repeating them.

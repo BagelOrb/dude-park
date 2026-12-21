@@ -32,8 +32,10 @@ battery optimisation. **Battery use is knowingly poor in this POC: see
   provider. See [glossary](../glossary.md).
 - **Polling**: fused location provider, `PRIORITY_HIGH_ACCURACY`, interval and
   minimum interval 60 s. Every delivered fix is stored as-is (no filtering).
-- **Permissions**: `ACCESS_FINE_LOCATION` (+ coarse, requested together) and,
-  on Android 13+, `POST_NOTIFICATIONS`. Tapping *Start* requests what's
+- **Permissions**: runtime: `ACCESS_FINE_LOCATION` (+ coarse, requested
+  together) and, on Android 13+, `POST_NOTIFICATIONS`. Manifest only:
+  `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` (Android 14+) and
+  `INTERNET` (map tiles, T3). Tapping *Start* requests what's
   missing; tracking only starts once precise location is granted. If only
   approximate location is granted, explain that precise is needed.
 - **Foreground service** of type `location`, started from the visible app
@@ -57,8 +59,12 @@ identical behaviour, so later tickets only add features.
   `DudeParkApplication` + `AppContainer`; packages as in
   [architecture](../design/architecture.md) (`app`, `core.ui`, `core.model`,
   `core.location`, `feature.tracking`).
+- `core.model.LocationFix` is introduced here (the full field list from
+  *Behaviour details*).
 - The current screen (permission, lat/long, refresh) becomes a Compose screen
-  backed by a ViewModel and a `LocationSource` interface; a
+  backed by a ViewModel and a `LocationSource` interface with a one-shot
+  `suspend fun currentFix(): LocationFix?` (T2 adds `fixes(intervalMillis)`;
+  `currentFix` stays for the GPS check, which later moves to the debug feature); a
   `FakeLocationSource` lives in test `core/testing`.
 - Test setup: JUnit, kotlinx-coroutines-test, Turbine, Robolectric (for later
   Room tests); ViewModel tests through its public state.
@@ -68,7 +74,7 @@ identical behaviour, so later tickets only add features.
 ### T2: Record a fix every minute (tracer bullet) · #2
 **Blocked by:** T1.
 **Delivers:** user stories 1–4, end to end.
-- `core.model.LocationFix`; Room `DudeParkDatabase` (schema exported to
+- Room `DudeParkDatabase` (schema exported to
   `app/schemas/`), `LocationFixEntity`, `LocationFixDao`.
 - `core.data.LocationFixRepository`: `suspend fun save(fix)`,
   `fun observeAll(): Flow<List<LocationFix>>` (oldest first),
