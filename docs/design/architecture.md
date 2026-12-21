@@ -38,8 +38,8 @@ the app is big enough to benefit (build speed, enforced boundaries).
 :core:testing           Test fakes and fixtures shared by all tests
 :domain:detection       Pure Kotlin: mode-change filters, candidate scoring, pruning rules
 :feature:tracking       Foreground tracking service, start/stop UI, status
-:feature:map            Map of fixes, candidates, vehicles, parking
-:feature:history        Lists of fixes / mode changes
+:feature:map            Map of locs, candidates, vehicles, parking
+:feature:history        Lists of locs / mode changes
 :feature:vehicles       Recurring vehicles
 :feature:export         Data export
 :feature:settings       Preferences, detection sensitivities
@@ -80,7 +80,7 @@ app/src/main/java/com/bagelorb/dudepark/
 │   └── ui/             Theme, shared composables
 └── feature/
     ├── tracking/       TrackingService, LocationRecorder, TrackingScreen + ViewModel
-    ├── map/            MapScreen + ViewModel, fixes → map features
+    ├── map/            MapScreen + ViewModel, locs → map features
     └── account/        AccountMenuScreen, SettingsScreen + ViewModel, AboutScreen + ViewModel
 app/src/test/java/com/bagelorb/dudepark/
 ├── core/testing/       Fakes: FakeLocationSource, FakeLocationFixRepository, TestClock
@@ -106,7 +106,7 @@ app/src/test/java/com/bagelorb/dudepark/
   estimates on and off), `GoogleActivityUpdates` (Activity Recognition client + `PendingIntent`) and
   `toActivityEstimate` (pure mapper). `app.ActivityEstimateReceiver` stores each result through the
   `ActivityEstimateRepository` in `AppContainer`. `core.model` gains `ActivityEstimate`/`ActivityType`
-  and `estimateFor` (the fix ↔ estimate match); `core.data` gains `ActivityEstimateRepository`
+  and `estimateFor` (the loc ↔ estimate match); `core.data` gains `ActivityEstimateRepository`
   (`save`, `observeLatest`, `observeAll`).
 - `core.ui`: `DudeParkTheme`, activity labels.
 - `feature.tracking`: `LocationRecorder` (deep module), `TrackingState`,
@@ -120,7 +120,7 @@ app/src/test/java/com/bagelorb/dudepark/
   (`core.environment`: model, Android version, Play services, MapLibre version, tiles host, database size)
   and `DatabaseRestore`.
 
-- `domain.detection` (T9, first use): `TrackPoint` (`Single` fix or `Stationary` point) and the pure
+- `domain.detection` (T9, first use): `TrackPoint` (`Single` loc or `Stationary` point) and the pure
   `mergeStationaryPeriods(fixes, settings)` (T11: χ² join test, one-outlier bridging), `filterInaccurate`, and (T13) `DetectionSettings`, the parameter object built from the `detection.*` settings. Depends on `core.model` and `core.settings`.
 - `feature.map`: `buildMapFeatures` (pure: track points → `MapFeatures`: points,
   time-ordered line, accuracy circles, `CameraTarget` default/single/fit), `MapViewModel`
@@ -152,14 +152,14 @@ created when their first feature arrives, not before.
 ## Data flow (POC)
 
 ```text
-FusedLocationSource ──fixes every 60 s──▶ LocationRecorder ──save──▶ LocationFixRepository ──▶ Room
+FusedLocationSource ──locs every 60 s──▶ LocationRecorder ──save──▶ LocationFixRepository ──▶ Room
    (core.location)                         (feature.tracking,          (core.data)             (core.database)
                                             hosted by TrackingService)
                                                                               │ Flow<List<LocationFix>>
                                                     ┌─────────────────────────┴─────────────┐
                                                     ▼                                       ▼
                                            TrackingViewModel                          MapViewModel
-                                           (count, latest fix)                  (points + track line)
+                                           (count, latest loc)                  (points + track line)
 ```
 
 ## When to split into Gradle modules

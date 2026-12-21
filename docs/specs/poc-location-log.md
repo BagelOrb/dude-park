@@ -16,22 +16,22 @@ battery optimisation. **Battery use is knowingly poor in this POC: see
 
 ## User stories
 1. As a user I can start and stop location tracking from the home screen.
-2. While tracking, the app records one GPS fix about every 60 seconds, also
+2. While tracking, the app records one GPS loc about every 60 seconds, also
    when the screen is off or another app is in front. A persistent
    notification shows that tracking is on and lets me stop it.
-3. Every fix is stored on the device and survives app restarts.
-4. The home screen shows whether tracking is on, how many fixes are stored and
-   the latest fix (time, latitude, longitude, accuracy).
-5. I can open a map that shows all stored fixes as dots connected by a line in
+3. Every loc is stored on the device and survives app restarts.
+4. The home screen shows whether tracking is on, how many locs are stored and
+   the latest loc (time, latitude, longitude, accuracy).
+5. I can open a map that shows all stored locs as dots connected by a line in
    time order, zoomed to fit them. Tapping a dot shows its time and accuracy.
-   The map updates while new fixes arrive.
+   The map updates while new locs arrive.
 
 ## Behaviour details
-- **Fix**: latitude, longitude, accuracy (m, optional), altitude (m, optional),
-  speed (m/s, optional), bearing (deg, optional), time of the fix (UTC instant),
+- **Loc**: latitude, longitude, accuracy (m, optional), altitude (m, optional),
+  speed (m/s, optional), bearing (deg, optional), time of the loc (UTC instant),
   provider. See [glossary](../glossary.md).
 - **Polling**: fused location provider, `PRIORITY_HIGH_ACCURACY`, interval and
-  minimum interval 60 s. Every delivered fix is stored as-is (no filtering).
+  minimum interval 60 s. Every delivered loc is stored as-is (no filtering).
 - **Permissions**: runtime: `ACCESS_FINE_LOCATION` (+ coarse, requested
   together) and, on Android 13+, `POST_NOTIFICATIONS`. Manifest only:
   `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` (Android 14+) and
@@ -43,7 +43,7 @@ battery optimisation. **Battery use is knowingly poor in this POC: see
   the service and removes the notification.
 - **If location is switched off** in system settings, the home screen says so.
 - **Map**: MapLibre Native Android with the OpenFreeMap "liberty" style (no
-  API key). With no fixes, show the map at a default zoom with a "No fixes
+  API key). With no locs, show the map at a default zoom with a "No locs
   recorded yet" message. Attribution must stay visible.
 
 ## Tickets
@@ -73,7 +73,7 @@ identical behaviour, so later tickets only add features.
 - `./gradlew testDebugUnitTest lintDebug assembleDebug` passes locally and in
   the PR checks workflow.
 
-### T2: Record a fix every minute (tracer bullet) · #2 · done
+### T2: Record a loc every minute (tracer bullet) · #2 · done
 **Blocked by:** T1.
 **Delivers:** user stories 1–4, end to end.
 - Room `DudeParkDatabase` (schema exported to
@@ -84,12 +84,12 @@ identical behaviour, so later tickets only add features.
 - `LocationSource.fixes(intervalMillis): Flow<LocationFix>` implemented with
   the fused provider (`callbackFlow`).
 - `feature.tracking.LocationRecorder`: collects the source and saves every
-  fix: the deep module that the foreground `TrackingService` only hosts.
+  loc: the deep module that the foreground `TrackingService` only hosts.
   `TrackingState` (is tracking on) exposed as a `StateFlow` from the container.
-- Home screen: Start/Stop, status, count, latest fix; permission flow incl.
+- Home screen: Start/Stop, status, count, latest loc; permission flow incl.
   notifications.
 - Tests: DAO/repository round-trip on in-memory Room (Robolectric);
-  `LocationRecorder` with `FakeLocationSource` saves each emitted fix;
+  `LocationRecorder` with `FakeLocationSource` saves each emitted loc;
   `TrackingViewModel` state for count/latest/tracking/permission states.
 - As built: the T1 GPS check is a second screen opened from a button on the
   home screen (see the [decision log](../decisions.md)).
@@ -98,10 +98,10 @@ identical behaviour, so later tickets only add features.
 **Blocked by:** T2.
 **Delivers:** user story 5.
 - `feature.map`: `MapScreen` (MapLibre `MapView` in `AndroidView`, lifecycle
-  forwarded), `MapViewModel` exposing the fixes, a pure function turning fixes
+  forwarded), `MapViewModel` exposing the locs, a pure function turning locs
   into map features (points + one line, in time order) and the bounds to fit.
 - Navigation between Home and Map (Navigation Compose).
-- Tests: the fixes → features/bounds function (empty, one fix, many fixes,
+- Tests: the locs → features/bounds function (empty, one loc, many locs,
   ordering); `MapViewModel` updates when the repository emits.
 
 ## Done when
