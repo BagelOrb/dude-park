@@ -5,7 +5,7 @@ In priority order. Finished items are removed; the specs and the
 
 ## 1. Now: [Durable data and activity estimates](docs/specs/durable-data.md)
 - [ ] Verify on the real phone (Galaxy S25 FE): install the T4 APK over the current one; tracking with the screen off (count rises ~1/min), stop from app and notification, map shows dots + line, tap card, attribution visible with 3-button navigation
-- [ ] T5 #13: record activity estimates (database v2, first migration + migration tests)
+- [ ] Verify T5 on the real phone: allow activity recognition on Start; after a few minutes the home screen shows an estimate, and the map tap card shows one per fix
 - [ ] T6 #14: backup copy outside the app and restore
 
 ## 2. Owner setup (can't be done by agents)

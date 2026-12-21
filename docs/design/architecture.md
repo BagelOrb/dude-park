@@ -68,10 +68,11 @@ mechanical.
 app/src/main/java/com/bagelorb/dudepark/
 ├── app/                DudeParkApplication, AppContainer, MainActivity, navigation
 ├── core/
-│   ├── model/          LocationFix
-│   ├── database/       DudeParkDatabase, LocationFixEntity, LocationFixDao
+│   ├── model/          LocationFix, ActivityEstimate, ActivityType, estimateFor
+│   ├── database/       DudeParkDatabase, LocationFixEntity/Dao, ActivityEstimateEntity/Dao
+│   ├── activity/       ActivityUpdates (interface) + GoogleActivityUpdates, toActivityEstimate
 │   ├── location/       LocationSource (interface) + FusedLocationSource
-│   ├── data/           LocationFixRepository (interface) + Room-backed implementation
+│   ├── data/           LocationFixRepository, ActivityEstimateRepository (interfaces) + Room-backed implementations
 │   └── ui/             Theme, shared composables
 └── feature/
     ├── tracking/       TrackingService, LocationRecorder, TrackingScreen + ViewModel
@@ -81,7 +82,7 @@ app/src/test/java/com/bagelorb/dudepark/
 └── …                   Tests mirror the main package of the code under test
 ```
 
-**Built so far (T1–T3):**
+**Built so far (T1–T3, T5):**
 - `app`: `DudeParkApplication`, `AppContainer` (database, repository, sources,
   recorder, `TrackingState`, controller), `MainActivity`, `AppNavigation` (the `NavHost`: home, GPS check, map; the only place that knows
   several features).
@@ -97,7 +98,13 @@ app/src/test/java/com/bagelorb/dudepark/
   switch; Android implementation `AndroidLocationPrerequisites`). `FixResult`
   (`Fix`, `PermissionMissing`, `GpsOff`, `NoFix`) lets adapters report
   platform failures without exceptions or Android types leaking into ViewModels.
-- `core.ui`: `DudeParkTheme`.
+- `core.activity` (T5): `ActivityUpdates` (`start`, `stop`; the seam that switches Google's activity
+  estimates on and off), `GoogleActivityUpdates` (Activity Recognition client + `PendingIntent`) and
+  `toActivityEstimate` (pure mapper). `app.ActivityEstimateReceiver` stores each result through the
+  `ActivityEstimateRepository` in `AppContainer`. `core.model` gains `ActivityEstimate`/`ActivityType`
+  and `estimateFor` (the fix ↔ estimate match); `core.data` gains `ActivityEstimateRepository`
+  (`save`, `observeLatest`, `observeAll`).
+- `core.ui`: `DudeParkTheme`, activity labels.
 - `feature.tracking`: `LocationRecorder` (deep module), `TrackingState`,
   `TrackingService` (hosts the recorder), `TrackingController` +
   `ServiceTrackingController`, `TrackingViewModel` + `TrackingScreen` (home),

@@ -24,10 +24,23 @@ app's private storage. The location log never goes to cloud backup
   [versions](../development/versions.md).
 - A backup file from an older version is migrated when it is restored.
 
+## Migration tests
+`MigrationTest` (`app/src/test/.../core/database/`) runs on Robolectric with
+Room's `MigrationTestHelper`. For every version from 1 up to
+`DudeParkDatabase.VERSION` it creates that version's database from its
+exported schema, fills it with sample fixes, migrates to the newest version
+with schema validation and checks the fixes. **When you raise the version, add
+the new version to the `seeders` map in that test** (a test fails if one is
+missing); the loop then covers the new migration. The schemas reach the test as
+assets: `app/build.gradle.kts` adds `app/schemas` to the `debug` assets,
+because Robolectric only sees the main variant's assets (the JSON files, a few
+KB, are also packaged in the debug APK).
+
 ## Database versions
 | DB version | Changes | Migration |
 |------------|---------|-----------|
 | 1 | `location_fix` table | — |
+| 2 | `activity_estimate` table (time, one nullable confidence column per activity type) | `AutoMigration(1, 2)` |
 
 Which app versions and commits use which database version:
 [versions](../development/versions.md).
