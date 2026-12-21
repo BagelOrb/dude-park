@@ -1,0 +1,211 @@
+package com.bagelorb.dudepark.feature.tracking
+
+import com.bagelorb.dudepark.core.location.LocationAccess
+import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
+import com.bagelorb.dudepark.core.testing.FakeLocationPrerequisites
+import com.bagelorb.dudepark.core.testing.FakeTrackingController
+import com.bagelorb.dudepark.core.testing.aFix
+import java.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class TrackingViewModelTest {
+    private val repository = FakeLocationFixRepository()
+    private val trackingState = TrackingState()
+    private val controller = FakeTrackingController()
+    private val prerequisites = FakeLocationPrerequisites()
+
+    @Before
+    fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun viewModel() = TrackingViewModel(repository, trackingState, controller, prerequisites)
+
+    @Test
+    fun startsAsNotTrackingWithAnEmptyLog() = runTest {
+        val vm = viewModel()
+        runCurrent()
+
+        val state = vm.uiState.value
+        assertFalse(state.isTracking)
+        assertEquals(0, state.storedFixCount)
+        assertNull(state.latestFix)
+        assertNull(state.problem)
+    }
+
+    @Test
+    fun countAndLatestFixFollowTheLog() = runTest {
+        val vm = viewModel()
+        runCurrent()
+        repository.save(aFix(latitude = 1.0, time = Instant.parse("2026-01-01T10:00:00Z")))
+        repository.save(aFix(latitude = 2.0, time = Instant.parse("2026-01-01T10:01:00Z")))
+        runCurrent()
+
+        assertEquals(2, vm.uiState.value.storedFixCount)
+        assertEquals(2.0, vm.uiState.value.latestFix?.latitude)
+    }
+
+    @Test
+    fun trackingStatusFollowsTrackingState() = runTest {
+        val vm = viewModel()
+        runCurrent()
+        trackingState.set(true)
+        runCurrent()
+
+        assertTrue(vm.uiState.value.isTracking)
+    }
+
+    @Test
+    fun startWithEverythingGrantedStartsTracking() = runTest {
+        val vm = viewModel()
+        vm.onStartClicked()
+
+        assertEquals(1, controller.startCalls)
+        assertFalse(vm.uiState.value.permissionPromptPending)
+    }
+
+    @Test
+    fun startWithoutLocationPermissionAsksForItInsteadOfStarting() = runTest {
+        prerequisites.access = LocationAccess.None
+        val vm = viewModel()
+        vm.onStartClicked()
+        runCurrent()
+
+        assertEquals(0, controller.startCalls)
+        assertTrue(vm.uiState.value.permissionPromptPending)
+    }
+
+    @Test
+    fun startWithoutNotificationPermissionAsksForItToo() = runTest {
+        prerequisites.notifications = false
+        val vm = viewModel()
+        vm.onStartClicked()
+        runCurrent()
+
+        assertEquals(0, controller.startCalls)
+        assertTrue(vm.uiState.value.permissionPromptPending)
+    }
+
+    @Test
+    fun promptIsClearedOnceShown() = runTest {
+        prerequisites.access = LocationAccess.None
+        val vm = viewModel()
+        vm.onStartClicked()
+        runCurrent()
+        vm.onPermissionPromptShown()
+        runCurrent()
+
+        assertFalse(vm.uiState.value.permissionPromptPending)
+    }
+
+    @Test
+    fun grantingPreciseLocationStartsTracking() = runTest {
+        prerequisites.access = LocationAccess.None
+        val vm = viewModel()
+        vm.onStartClicked()
+        prerequisites.access = LocationAccess.Precise
+        vm.onPermissionResult()
+        runCurrent()
+
+        assertEquals(1, controller.startCalls)
+        assertNull(vm.uiState.value.problem)
+    }
+
+    @Test
+    fun deniedNotificationsDoNotPreventTracking() = runTest {
+        prerequisites.notifications = false
+        val vm = viewModel()
+        vm.onStartClicked()
+        vm.onPermissionResult()
+        runCurrent()
+
+        assertEquals(1, controller.startCalls)
+    }
+
+    @Test
+    fun deniedLocationIsExplainedAndTrackingDoesNotStart() = runTest {
+        prerequisites.access = LocationAccess.None
+        val vm = viewModel()
+        vm.onStartClicked()
+        vm.onPermissionResult()
+        runCurrent()
+
+        assertEquals(0, controller.startCalls)
+        assertEquals(TrackingProblem.PermissionDenied, vm.uiState.value.problem)
+    }
+
+    @Test
+    fun approximateOnlyLocationIsExplainedAndTrackingDoesNotStart() = runTest {
+        prerequisites.access = LocationAccess.ApproximateOnly
+        val vm = viewModel()
+        vm.onStartClicked()
+        vm.onPermissionResult()
+        runCurrent()
+
+        assertEquals(0, controller.startCalls)
+        assertEquals(TrackingProblem.ApproximateOnly, vm.uiState.value.problem)
+    }
+
+    @Test
+    fun startWhileLocationIsSwitchedOffReportsItAndDoesNotStart() = runTest {
+        prerequisites.locationEnabled = false
+        val vm = viewModel()
+        vm.onStartClicked()
+        runCurrent()
+
+        assertEquals(0, controller.startCalls)
+        assertEquals(TrackingProblem.LocationOff, vm.uiState.value.problem)
+    }
+
+    @Test
+    fun switchedOffLocationIsShownWhenTheScreenResumesAndClearsWhenBackOn() = runTest {
+        val vm = viewModel()
+        runCurrent()
+        prerequisites.locationEnabled = false
+        vm.onResumed()
+        runCurrent()
+        assertEquals(TrackingProblem.LocationOff, vm.uiState.value.problem)
+
+        prerequisites.locationEnabled = true
+        vm.onResumed()
+        runCurrent()
+        assertNull(vm.uiState.value.problem)
+    }
+
+    @Test
+    fun permissionProblemClearsWhenTheUserGrantsInSystemSettings() = runTest {
+        prerequisites.access = LocationAccess.None
+        val vm = viewModel()
+        vm.onStartClicked()
+        vm.onPermissionResult()
+        runCurrent()
+        prerequisites.access = LocationAccess.Precise
+        vm.onResumed()
+        runCurrent()
+
+        assertNull(vm.uiState.value.problem)
+    }
+
+    @Test
+    fun stopStopsTracking() = runTest {
+        val vm = viewModel()
+        vm.onStopClicked()
+
+        assertEquals(1, controller.stopCalls)
+    }
+}
