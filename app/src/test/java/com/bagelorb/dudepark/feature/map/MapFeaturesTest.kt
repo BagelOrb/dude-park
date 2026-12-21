@@ -89,4 +89,28 @@ class MapFeaturesTest {
 
         assertEquals(CameraTarget.Single(GeoPoint(52.0, 5.0)), features.camera)
     }
+
+    @Test
+    fun fixesUnder100MetresApartGetAStreetLevelCameraOnTheirMiddleInsteadOfAnExtremeFit() {
+        val features = buildMapFeatures(
+            listOf(
+                aFix(latitude = 52.0000, longitude = 5.0000, time = Instant.parse("2026-01-01T10:00:00Z")),
+                aFix(latitude = 52.0009765625, longitude = 5.0009765625, time = Instant.parse("2026-01-01T10:01:00Z")),
+            ),
+        )
+
+        assertEquals(CameraTarget.Single(GeoPoint(52.00048828125, 5.00048828125)), features.camera)
+    }
+
+    @Test
+    fun fixesAboutAKilometreApartAreStillFitted() {
+        val features = buildMapFeatures(
+            listOf(
+                aFix(latitude = 52.00, longitude = 5.00, time = Instant.parse("2026-01-01T10:00:00Z")),
+                aFix(latitude = 52.01, longitude = 5.01, time = Instant.parse("2026-01-01T10:01:00Z")),
+            ),
+        )
+
+        assertEquals(CameraTarget.Fit(south = 52.00, west = 5.00, north = 52.01, east = 5.01), features.camera)
+    }
 }

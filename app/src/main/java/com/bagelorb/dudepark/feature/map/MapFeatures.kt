@@ -46,5 +46,12 @@ private fun cameraFor(positions: List<GeoPoint>): CameraTarget {
     val north = positions.maxOf { it.latitude }
     val west = positions.minOf { it.longitude }
     val east = positions.maxOf { it.longitude }
-    return if (south == north && west == east) CameraTarget.Single(positions.first()) else CameraTarget.Fit(south, west, north, east)
+    // Fixes closer than this (about 100 m) would make a fit zoom to the maximum: look at their middle instead.
+    return if (north - south < MIN_FIT_SPAN_DEGREES && east - west < MIN_FIT_SPAN_DEGREES) {
+        CameraTarget.Single(GeoPoint((south + north) / 2, (west + east) / 2))
+    } else {
+        CameraTarget.Fit(south, west, north, east)
+    }
 }
+
+private const val MIN_FIT_SPAN_DEGREES = 0.001

@@ -5,6 +5,8 @@ import android.content.res.Configuration
 import android.graphics.RectF
 import android.os.Bundle
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -64,6 +67,25 @@ fun MapContent(features: MapFeatures?, modifier: Modifier = Modifier) {
     var cameraPlaced by remember { mutableStateOf(false) }
     val currentFeatures by rememberUpdatedState(features)
     val tapRadiusPx = with(LocalDensity.current) { TAP_RADIUS.toPx() }
+
+    // Edge-to-edge: the MapView sits under the system bars, so keep its logo, attribution and compass clear of them.
+    val density = LocalDensity.current
+    val bars = WindowInsets.systemBars
+    val layoutDirection = LocalLayoutDirection.current
+    LaunchedEffect(map, bars, density, layoutDirection) {
+        val readyMap = map ?: return@LaunchedEffect
+        with(density) {
+            val left = bars.getLeft(this, layoutDirection)
+            val top = bars.getTop(this)
+            val right = bars.getRight(this, layoutDirection)
+            val bottom = bars.getBottom(this)
+            val margin = MAP_CONTROL_MARGIN.roundToPx()
+            val attributionStart = ATTRIBUTION_START_MARGIN.roundToPx()
+            readyMap.uiSettings.setLogoMargins(left + margin, 0, 0, bottom + margin)
+            readyMap.uiSettings.setAttributionMargins(left + attributionStart, 0, 0, bottom + margin)
+            readyMap.uiSettings.setCompassMargins(0, top + margin, right + margin, 0)
+        }
+    }
 
     LaunchedEffect(mapView) {
         mapView.getMapAsync { loaded ->
@@ -105,7 +127,8 @@ fun MapContent(features: MapFeatures?, modifier: Modifier = Modifier) {
             }
         }
         selected?.let { fix ->
-            Card(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp).fillMaxWidth()) {
+            // At the top, so it never covers the attribution (a licence requirement) at the bottom; the end padding keeps the compass free.
+            Card(Modifier.align(Alignment.TopStart).safeDrawingPadding().padding(start = 16.dp, top = 16.dp, end = 72.dp).fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
                     Text(stringResource(R.string.map_fix_time, TIME_FORMAT.format(fix.time)), style = MaterialTheme.typography.bodyLarge)
                     val accuracy = fix.accuracyMeters
@@ -199,6 +222,10 @@ private class MapViewForwarder(private val mapView: MapView) {
 }
 
 private val TAP_RADIUS = 24.dp
+private val MAP_CONTROL_MARGIN = 8.dp
+
+/** Room for the logo that MapLibre puts left of the attribution button. */
+private val ATTRIBUTION_START_MARGIN = 92.dp
 
 private val TIME_FORMAT: DateTimeFormatter =
     DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault())
