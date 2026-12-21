@@ -27,7 +27,9 @@ app's private storage. The location log never goes to cloud backup
 - **When:** `BackupRefresher` (called by `LocationRecorder`) backs up when
   tracking stops and, while tracking, after a saved fix if the last attempt
   was ≥ 30 minutes ago. A failure is logged and ignored; it never stops
-  tracking.
+  tracking. After each successful backup `BackupRefresher` writes `lastBackupAt` to the
+  persisted `BackupState`; About shows it ("never" until then; not written on Android 10 and older,
+  where there is no backup copy).
 - **Restore:** *Restore from backup* on the About screen (Account tab) picks a file with the
   system picker; `BackupRestorer` copies it to the cache, reads
   `PRAGMA user_version` (newer than `DudeParkDatabase.VERSION` → refused,

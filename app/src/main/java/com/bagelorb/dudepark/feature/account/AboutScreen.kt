@@ -1,34 +1,43 @@
 package com.bagelorb.dudepark.feature.account
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.backup.RestoreResult
-import com.bagelorb.dudepark.core.location.LocationAccess
+import java.time.ZoneId
 
 /** The About tab: wires the ViewModel and the system file picker to [AboutContent]. */
 @Composable
@@ -46,65 +55,58 @@ fun AboutScreen(viewModel: AboutViewModel, modifier: Modifier = Modifier) {
 
 @Composable
 fun AboutContent(state: AboutUiState, onRestore: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            modifier = Modifier.statusBarsPadding().padding(24.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
-            Text(stringResource(R.string.about_description), style = MaterialTheme.typography.bodyLarge)
-            Text(
-                stringResource(R.string.about_version, state.version.name, state.version.commit, state.version.databaseVersion),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-
-            Section(R.string.about_uses_title)
-            PermissionRow(R.string.about_permission_location, locationText(state.permissions.location), state.permissions.location == LocationAccess.Precise)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                PermissionRow(R.string.about_permission_notifications, grantedText(state.permissions.notifications), state.permissions.notifications)
+    val texts = AboutTexts(
+        missing = stringResource(R.string.about_value_missing),
+        never = stringResource(R.string.about_value_never),
+        available = stringResource(R.string.about_value_available),
+        noPlayServices = stringResource(R.string.about_value_no_play_services),
+        notGranted = stringResource(R.string.about_value_not_granted),
+        precise = stringResource(R.string.about_value_precise),
+        approximate = stringResource(R.string.about_value_approximate),
+        denied = stringResource(R.string.about_value_denied),
+        granted = stringResource(R.string.about_value_granted),
+    )
+    val groups = AboutRows.build(state.data, texts, ZoneId.systemDefault())
+    val context = LocalContext.current
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets.statusBars,
+        topBar = {
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.account_menu_about), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                TextButton(onClick = {
+                    val text = AboutRows.toPlainText(groups) { context.getString(it) }
+                    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("About", text))
+                }) { Text(stringResource(R.string.about_copy_all)) }
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                PermissionRow(R.string.about_permission_activity, grantedText(state.permissions.activityRecognition), state.permissions.activityRecognition)
+        },
+    ) { padding ->
+        SelectionContainer {
+            Column(Modifier.padding(padding).padding(horizontal = 16.dp).verticalScroll(rememberScrollState())) {
+                groups.forEach { group ->
+                    Text(
+                        stringResource(group.title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
+                    )
+                    group.rows.forEach { row ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                            Text(stringResource(row.label), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(row.value, Modifier.weight(1f), textAlign = TextAlign.End)
+                        }
+                    }
+                }
+                // T14 moves this to Account › Data and removes it here.
+                Column(Modifier.padding(vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onRestore, enabled = !state.restoreInProgress) { Text(stringResource(R.string.about_restore)) }
+                    if (state.restoreInProgress) Text(stringResource(R.string.about_restore_in_progress))
+                    state.restoreResult?.let { RestoreMessage(it) }
+                }
             }
-            Text(stringResource(R.string.about_service_fused), style = MaterialTheme.typography.bodyMedium)
-            Text(stringResource(R.string.about_service_activity), style = MaterialTheme.typography.bodyMedium)
-            Text(stringResource(R.string.about_service_tiles), style = MaterialTheme.typography.bodyMedium)
-
-            Section(R.string.about_data_title)
-            Text(stringResource(R.string.about_data_counts, state.fixCount, state.estimateCount))
-            Text(stringResource(if (state.backupAvailable) R.string.about_backup_location else R.string.about_backup_unavailable))
-            OutlinedButton(onClick = onRestore, enabled = !state.restoreInProgress) { Text(stringResource(R.string.about_restore)) }
-            if (state.restoreInProgress) Text(stringResource(R.string.about_restore_in_progress))
-            state.restoreResult?.let { RestoreMessage(it) }
         }
     }
 }
-
-@Composable
-private fun Section(@StringRes title: Int) {
-    Text(stringResource(title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
-}
-
-@Composable
-private fun PermissionRow(@StringRes name: Int, state: String, ok: Boolean) {
-    Text(
-        stringResource(R.string.about_permission_row, stringResource(name), state),
-        color = if (ok) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.error,
-    )
-}
-
-@Composable
-private fun locationText(access: LocationAccess) = stringResource(
-    when (access) {
-        LocationAccess.Precise -> R.string.about_permission_granted
-        LocationAccess.ApproximateOnly -> R.string.about_permission_approximate_only
-        LocationAccess.None -> R.string.about_permission_denied
-    },
-)
-
-@Composable
-private fun grantedText(granted: Boolean) =
-    stringResource(if (granted) R.string.about_permission_granted else R.string.about_permission_denied)
 
 @Composable
 private fun RestoreMessage(result: RestoreResult) {

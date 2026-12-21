@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.core.backup
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -34,5 +35,13 @@ class SharedPreferencesBackupStateTest {
         SharedPreferencesBackupState.of(context).fileUri = "content://media/external/file/42"
 
         assertEquals("content://media/external/file/42", SharedPreferencesBackupState.of(context).fileUri)
+    }
+
+    @Test
+    fun theLastBackupTimeIsRememberedAcrossInstances() {
+        assertNull(SharedPreferencesBackupState.of(context).lastBackupAt)
+        SharedPreferencesBackupState.of(context).lastBackupAt = Instant.parse("2026-03-05T14:02:03Z")
+
+        assertEquals(Instant.parse("2026-03-05T14:02:03Z"), SharedPreferencesBackupState.of(context).lastBackupAt)
     }
 }

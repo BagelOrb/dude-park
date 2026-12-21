@@ -104,6 +104,20 @@ class LocationFixRepositoryTest {
     }
 
     @Test
+    fun oldestIsNullWhenEmpty() = runTest {
+        assertNull(repository.observeOldest().first())
+    }
+
+    @Test
+    fun oldestIsTheEarliestByTimeNotTheFirstSaved() = runTest {
+        val oldest = aFix(latitude = 1.0, time = Instant.parse("2026-01-01T10:00:00Z"))
+        repository.save(aFix(latitude = 9.0, time = Instant.parse("2026-01-01T10:05:00Z")))
+        repository.save(oldest)
+
+        assertEquals(oldest, repository.observeOldest().first())
+    }
+
+    @Test
     fun observeAllEmitsAgainWhenAFixIsSaved() = runTest {
         repository.observeAll().test {
             assertEquals(emptyList<LocationFix>(), awaitItem())
