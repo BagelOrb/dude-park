@@ -16,6 +16,7 @@ uses (see [data](../design/data.md)). Newest first.
 
 | Date | Version code | Commit | DB version | Change |
 |------|-------------:|--------|-----------:|--------|
+| 2026-12-21 | 1036343 | `f1f5352` | 2 | feat: record activity estimates (T5) (#18) |
 | 2026-12-21 | 1036335 | `df3299b` | 1 | feat: stable signing and automatic app versions (T4) (#17) |
 | 2026-12-21 | 1 | `8a8f3d3` | 1 | docs: order TODO by priority and remove finished items (#16) |
 | 2026-12-21 | 1 | `264523f` | 1 | docs: spec for durable data, versions and activity estimates (#15) |
