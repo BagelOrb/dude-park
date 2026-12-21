@@ -57,9 +57,9 @@ the current ones; anything else changes nothing.
   `DetectionSettings.from`; `significanceFraction` is the only place percent
   becomes a fraction. Tests build it from the defaults file
   (`testDetection`), which they read from the source tree.
-- `LocationRecorder` reads the fix and activity intervals when `run()` starts,
+- `LocationRecorder` reads the loc and activity intervals when `run()` starts,
   so a change applies after Stop/Start. `BackupRefresher` reads its interval on
-  every saved fix (live). `GpsCheckViewModel` reads the timeout at each search.
+  every saved loc (live). `GpsCheckViewModel` reads the timeout at each search.
 - `MapViewModel` keeps no state of its own: the filters are `map.*` and
   `detection.*` settings, so they survive a restart, and a change in the
   Settings screen reaches the map at once through the flow.

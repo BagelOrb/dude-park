@@ -9,7 +9,7 @@
   and wakes the device every minute, whatever the user is doing.
 - Accepted on purpose so we can collect real data and see it on a map first.
 
-## Direction for the fix
+## Direction for the loc
 - Let Activity Recognition (cheap, accelerometer-based) decide *when* GPS is
   needed: poll fast only around likely mode changes, slowly or not at all
   while `STILL`.

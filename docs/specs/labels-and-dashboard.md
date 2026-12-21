@@ -22,7 +22,7 @@ failure case carries the truth too.
 - Using labels to train or auto-tune the parameters (later; the agreement
   numbers are the first step).
 - Vehicle identities: a parking mark has no notion of which vehicle.
-- Editing or deleting fixes. The recorded log stays untouched; labels are a
+- Editing or deleting locs. The recorded log stays untouched; labels are a
   separate layer.
 
 ## Terms (added to the [glossary](../glossary.md))
@@ -45,7 +45,7 @@ failure case carries the truth too.
   The backup (T6) carries them because it copies the database. Restore
   merges them under one rule: **live labels win**. A backup label is clipped
   to the time no live label covers, and pieces shorter than the minimum are
-  dropped. Parking marks merge like fixes (skip exact duplicates). Restore
+  dropped. Parking marks merge like locs (skip exact duplicates). Restore
   clears the undo and redo stacks.
 - **Invariant:** labels never overlap, and none is shorter than 10 s; a
   shorter remnant of a trim is dropped. The edit operations keep the
@@ -84,7 +84,7 @@ failure case carries the truth too.
   stacks. Every edit shows a snackbar "Labelled 14:02–14:31 as
   Vehicle · Undo".
 - **Repository:** `LabelRepository.observeBetween(window)`, the same
-  window as fixes. Parking marks get the same, with add, move, set note and
+  window as locs. Parking marks get the same, with add, move, set note and
   delete.
 - **Agreement (pure, `domain.labels.Agreement`):** computed over a time
   window. The detected class of a moment is the class the map draws for it:
@@ -93,8 +93,8 @@ failure case carries the truth too.
   - **A Move (T18) or a line piece:** its region class.
   - **A recording gap** (a line piece across more than `maxGapMinutes`, so
     Unknown under T20): Unknown.
-  - **Time covered by no detection item** (before the first fix, after the
-    last, around a lone fix): *not covered*.
+  - **Time covered by no detection item** (before the first loc, after the
+    last, around a lone loc): *not covered*.
 
   Each label is intersected with these items, and the seconds go into a 4×6
   confusion matrix: label class by detected class, plus Unknown and not
@@ -120,18 +120,18 @@ The Map gains a bottom **control bar** with four parts, all of it in
 - **Time scrubber:** a slim range bar over the current time range, with two
   handles for the selection and a playhead.
   - **Drag the playhead:** a cursor dot moves along the track, interpolated
-    between fixes, with the time shown above the bar.
+    between locs, with the time shown above the bar.
   - **Play / pause:** animates the playhead at 1×, 60× (a minute per
     second) or 600×, and the camera follows the cursor with `moveCamera`
     on each frame, never queued animations.
-  - **Follow live:** while tracking, the camera follows the newest fix
+  - **Follow live:** while tracking, the camera follows the newest loc
     until the user pans.
 - **Selection:**
-  - Tap a dot, a stop or a line piece to select its period (a fix: its
+  - Tap a dot, a stop or a line piece to select its period (a loc: its
     moment; a stop: its period; a line piece: A's end to B's start). A Move
     from T18 selects its span.
   - Long-press and drag along the track to select a range from the nearest
-    fix at the press to the nearest fix at the release. The scrubber
+    loc at the press to the nearest loc at the release. The scrubber
     handles also set or adjust the selection.
   - The selection is highlighted with a wide translucent band under the
     track for its span. The track's dots and line outside it are dimmed,
@@ -144,14 +144,14 @@ The Map gains a bottom **control bar** with four parts, all of it in
   T22):
   - **Assign:** Vehicle, Bicycle, On foot or Still as chips, with an
     optional note.
-  - **Split here:** at the selected fix if there is one, otherwise at the
+  - **Split here:** at the selected loc if there is one, otherwise at the
     playhead. Shown only when that moment is inside a label.
   - **Merge with previous** and **Merge with next:** these act on the
     *selected label*, which is the label the selection lies inside, or the
     label block tapped on the Timeline. Each is shown only when that label
     has a previous or next adjacent label (T22).
   - **Clear label:** `clear` over the selection range.
-  - **Parking mark here:** at a selected stop's mean position or a fix's
+  - **Parking mark here:** at a selected stop's mean position or a loc's
     position.
   - **Zoom to selection**, and **Show in Timeline**.
 - **Layers** (toggles in the Filters sheet under *Layers*, saved as
@@ -180,11 +180,11 @@ The Map gains a bottom **control bar** with four parts, all of it in
 - **Navigation:** buttons for previous and next stop, previous and next
   disagreement, and previous and next label. Each one moves the playhead
   and the camera.
-- **Fix inspector:** the tap card for a single fix gets an *Inspect* action.
+- **Loc inspector:** the tap card for a single loc gets an *Inspect* action.
   It shows every stored column (time with seconds, lat and lon to 6
   decimals, accuracy, altitude, speed, bearing, provider), all activity
   confidences of the matched estimate and that estimate's age, and the
-  distance and time to the previous and next fix.
+  distance and time to the previous and next loc.
 
 ## T24: Timeline ease of use
 These additions go on top of T17.
@@ -207,8 +207,8 @@ These additions go on top of T17.
   - **Detection:** the Track column from T17, renamed.
   - **Labels:** user labels as solid class-coloured blocks, with the note
     as text when the block is tall enough.
-  - **Speed:** a sparkline of GPS speed, or the distance between fixes over
-    time where the fix has no speed. It has one axis, 0 to the window's
+  - **Speed:** a sparkline of GPS speed, or the distance between locs over
+    time where the loc has no speed. It has one axis, 0 to the window's
     maximum, with the maximum printed.
   - **Gaps** in recording, longer than `detection.maxGapMinutes`, are
     hatched across all lanes.
@@ -216,7 +216,7 @@ These additions go on top of T17.
     and detection differ. Previous and next arrows jump between them.
 - **Editing on the Timeline:**
   - Long-press and drag vertically to select a time range. The handles snap
-    to fixes and to label and segment edges within 12 dp.
+    to locs and to label and segment edges within 12 dp.
   - The selection opens the same action sheet as the Map, from a shared
     `core.labels.ui` composable.
   - A tap on a label block selects that label.
@@ -258,7 +258,7 @@ These additions go on top of T17.
   - the new database version is in the `MigrationTest` seeders;
 - **T23:**
   - scrubber time ↔ x mapping and the interpolated cursor position;
-  - the selection rules (fix, stop, line piece and drag range snapping);
+  - the selection rules (loc, stop, line piece and drag range snapping);
   - the action availability rules: Split only inside a label, Merge only
     with an adjacent label;
   - next and previous navigation over stops, labels and disagreements;
@@ -271,7 +271,7 @@ These additions go on top of T17.
   - day summary (time per class, distance, stops) over a day that crosses
     DST;
   - zoom chips and double-tap anchoring;
-  - snapping of the range selection to fixes and edges;
+  - snapping of the range selection to locs and edges;
   - lane layout widths;
   - gap hatching intervals;
   - speed fallback from distance over time;
