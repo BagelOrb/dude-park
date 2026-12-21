@@ -12,7 +12,8 @@
 ## Now: [POC location log](docs/specs/poc-location-log.md)
 - [x] T1 (#1): Architecture skeleton (Compose, packages, test setup)
 - [x] T2 (#2): Record a fix every minute (Room, foreground service, home screen)
-- [x] T3 (#3): Show the log on a map (MapLibre): implemented, awaiting merge
+- [x] T3 (#3): Show the log on a map (MapLibre)
+- [ ] Verify on a real phone: tracking with the screen off (count rises ~1/min), stop from app and notification, map shows dots + line, tap card, attribution visible with 3-button navigation
 - [x] #7: Tracking service robustness fixes (source errors surfaced, startForeground guarded, safe stop, no backup)
 
 ## POC follow-ups (from the reviews of #8 and #9)
