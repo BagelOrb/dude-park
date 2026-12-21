@@ -1,0 +1,47 @@
+package com.bagelorb.dudepark.core.settings
+
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/** The migration framework: one pure function per version step, like the database's. */
+class SettingsMigrationTest {
+    private val values: Map<String, JsonElement> = mapOf("a" to JsonPrimitive(1))
+
+    private val identity = SettingsMigration(from = 1) { it }
+    private val rename = SettingsMigration(from = 2) { old -> old.mapKeys { (key, _) -> if (key == "a") "b" else key } }
+
+    @Test
+    fun theCurrentVersionNeedsNoMigration() {
+        assertEquals(values, SettingsMigrations.migrate(1, values, target = 1, steps = emptyList()))
+    }
+
+    @Test
+    fun anIdentityStepKeepsTheValues() {
+        assertEquals(values, SettingsMigrations.migrate(1, values, target = 2, steps = listOf(identity)))
+    }
+
+    @Test
+    fun stepsRunInOrderFromTheFilesVersion() {
+        val migrated = SettingsMigrations.migrate(1, values, target = 3, steps = listOf(rename, identity))
+
+        assertEquals(mapOf<String, JsonElement>("b" to JsonPrimitive(1)), migrated)
+    }
+
+    @Test
+    fun aFileAlreadyPastAStepSkipsIt() {
+        assertEquals(values, SettingsMigrations.migrate(2, values, target = 3, steps = listOf(rename.copy(from = 1), identity.copy(from = 2))))
+    }
+
+    @Test
+    fun aMissingStepMeansTheFileCannotBeMigrated() {
+        assertNull(SettingsMigrations.migrate(1, values, target = 3, steps = listOf(identity)))
+    }
+
+    @Test
+    fun aNewerFileIsLeftAsItIs() {
+        assertEquals(values, SettingsMigrations.migrate(9, values, target = 1, steps = emptyList()))
+    }
+}
