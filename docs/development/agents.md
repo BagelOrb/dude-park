@@ -16,6 +16,18 @@ how we use them; the short rules they must follow are in
 Implementation and review run on a fast model (Sonnet); planning and
 merging stay with the orchestrator.
 
+## Lessons learned
+- **Agents running at the same time must not share one clone.** On 2026-12-21 a
+  reviewer switched the shared clone to `main` while the orchestrator had a
+  docs branch checked out, so the orchestrator's next commit went to `main`
+  and was pushed directly (ae63c51, a one-line docs fix). Give each agent its
+  own worktree (`git worktree add`), and check `git branch --show-current`
+  before committing.
+- **The guard hook only loads when the agent's session runs inside this repo**
+  (`.claude/settings.json` is project-scoped). An orchestrator started
+  outside the repo isn't protected by it, which is one more reason the owner
+  should switch on branch protection (see [TODO](../../TODO.md)).
+
 ## Practices we apply
 From Anthropic's [Claude Code best practices](https://code.claude.com/docs/en/best-practices)
 and Matt Pocock's [skills](https://github.com/mattpocock/skills):
