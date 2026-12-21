@@ -33,6 +33,11 @@
     <string name="home_failure_location_unavailable">Tracking stopped: the location provider failed (is Google Play Services available?). Try starting again.</string>
     <string name="home_open_gps_check">GPS check</string>
 
+    <string name="home_open_map">Show map</string>
+
+    <string name="map_empty">No fixes recorded yet.</string>
+    <string name="map_fix_time">Time: %1$s</string>
+
     <string name="tracking_channel_name">Tracking</string>
     <string name="tracking_notification_title">Dude Park is tracking your location</string>
     <string name="tracking_notification_text">Recording a position about every minute.</string>

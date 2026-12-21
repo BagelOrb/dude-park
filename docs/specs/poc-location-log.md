@@ -1,6 +1,6 @@
 # Spec: POC location log
 
-**Status:** T1 and T2 done; approved for implementation · **Tickets:** T1–T3 below (one PR each), tracked as issues [#1](https://github.com/BagelOrb/dude-park/issues/1), [#2](https://github.com/BagelOrb/dude-park/issues/2), [#3](https://github.com/BagelOrb/dude-park/issues/3)
+**Status:** T1 and T2 done, T3 implemented (awaiting merge); approved for implementation · **Tickets:** T1–T3 below (one PR each), tracked as issues [#1](https://github.com/BagelOrb/dude-park/issues/1), [#2](https://github.com/BagelOrb/dude-park/issues/2), [#3](https://github.com/BagelOrb/dude-park/issues/3)
 
 ## Goal
 Record the phone's GPS position once a minute into an on-device database, and
@@ -94,7 +94,7 @@ identical behaviour, so later tickets only add features.
 - As built: the T1 GPS check is a second screen opened from a button on the
   home screen (see the [decision log](../decisions.md)).
 
-### T3: Show the log on a map · #3
+### T3: Show the log on a map · #3 · implemented, awaiting merge
 **Blocked by:** T2.
 **Delivers:** user story 5.
 - `feature.map`: `MapScreen` (MapLibre `MapView` in `AndroidView`, lifecycle

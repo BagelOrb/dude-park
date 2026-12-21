@@ -12,8 +12,17 @@
 ## Now: [POC location log](docs/specs/poc-location-log.md)
 - [x] T1 (#1): Architecture skeleton (Compose, packages, test setup)
 - [x] T2 (#2): Record a fix every minute (Room, foreground service, home screen)
+- [x] T3 (#3): Show the log on a map (MapLibre): implemented, awaiting merge
 - [x] #7: Tracking service robustness fixes (source errors surfaced, startForeground guarded, safe stop, no backup)
-- [ ] T3 (#3): Show the log on a map (MapLibre)
+
+## POC follow-ups (from the reviews of #8 and #9)
+- [ ] Map: with no network (or a tile-server outage) the style never loads, so the map is blank and the dots/line aren't drawn; fall back to an empty inline style or handle the style-load failure.
+- [ ] Map: camera, "fitted" flag and selected dot are lost on rotation/recreation (`remember`, `onCreate(null)`); save them.
+- [ ] Tracking: a failure to save a fix (Room error) is reported as `LocationUnavailable` ("provider failed"); scope the catch to the source or add a storage failure reason.
+- [ ] Tracking: a refused foreground start (`IllegalStateException`) is reported as `PermissionRevoked`; give it its own reason.
+- [ ] Tracking: a failure message stays on screen until the next successful start (also while the permission prompt is up); clear it when Start is tapped.
+- [ ] Tracking: `ACTION_STOP` on a fresh service briefly posts and removes the notification (flicker).
+- [ ] Map: the tap card reuses the home screen's accuracy string; give it its own.
 
 ## Done
 - [x] Single-screen GPS check app with refresh

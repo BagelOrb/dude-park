@@ -7,10 +7,16 @@
   the screen below. Shows a red message when precise location was denied or
   only approximate location was allowed, or when location is switched off in
   the system (re-checked each time the screen resumes). Start asks for fine +
-  coarse location and, on Android 13+, notifications. The *open the map*
-  button arrives with T3.
-- **Map**: all stored fixes as dots joined by a line in time order, zoomed to
-  fit; tap a dot for time and accuracy.
+  coarse location and, on Android 13+, notifications. A **Show map** button
+  opens the map.
+- **Map** (T3, `MapScreen` + `MapViewModel`): MapLibre `MapView` in an
+  `AndroidView`, OpenFreeMap liberty style, attribution and logo kept visible.
+  All stored fixes are red dots joined by a blue line in time order. The
+  camera fits all fixes once when data first arrives (fixes within about
+  100 m of each other: street-level zoom on their middle instead of an extreme fit); after that, new fixes only update the data, so panning isn't
+  undone. Tapping a dot (24 dp tolerance) shows a card with its time and
+  accuracy; it sits at the top, so it never covers the attribution at the bottom. The logo, attribution and compass margins follow the system-bar insets (the map is edge-to-edge). With no fixes the map shows the default view (the Netherlands) and
+  a card "No fixes recorded yet." Back returns to the home screen.
 - Jetpack Compose with Material 3.
 
 ## GPS check screen (opened from home since T2)
