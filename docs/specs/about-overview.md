@@ -16,7 +16,7 @@ paragraph text and no buttons.
 | App | Version name · Version code · Commit · Database version · Settings version · Install ID (first 8 characters) |
 | Environment | Device model · Android version (API level) · Google Play services version · Activity recognition (`available`, `no-play-services` or `not-granted`) · MapLibre version · Map tiles host |
 | Permissions | Location (precise / approximate / denied) · Background location · Notifications · Physical activity |
-| Data | Fixes · Activity estimates · Oldest fix date · Database size · Last backup (or "never") · Imported file (name, or "none") |
+| Data | Locs · Activity estimates · Oldest loc date · Database size · Last backup (or "never") · Imported file (name, or "none") |
 
 - **Selecting values:** values are selectable, so they can be copied into a
   chat. *Copy all* in the top bar copies every row as plain text.

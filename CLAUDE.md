@@ -27,6 +27,7 @@ Android app (Kotlin, single `:app` module). Docs index: `docs/README.md`.
 - Follow `docs/development/coding-standards.md` and the package/dependency rules
   in `docs/design/architecture.md` (`feature` → `core`, never `feature` → `feature`).
 - Use the words in `docs/glossary.md`.
+- A GPS position reading is a *loc* (plural *locs*), never a "fix". User-facing sentences may say "location".
 - Tunable numbers are settings in `assets/settings/defaults.json`, never constants in code
   (`docs/design/settings.md`).
 
@@ -39,3 +40,5 @@ Android app (Kotlin, single `:app` module). Docs index: `docs/README.md`.
 - Keep `README.md` short: what the app does and how to get the APK.
 - Regenerate `docs/development/versions.md` in every PR (`python3 scripts/version-table.py`).
 - New ideas go in `docs/product/brainstorm.md`; specs in `docs/specs/`.
+- `TODO.md` holds only work an agent can (partly) do. Never add "verify on the
+  real phone" items: the owner verifies on the phone.

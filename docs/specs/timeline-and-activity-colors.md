@@ -1,6 +1,6 @@
 # Spec: Activity colours and the Timeline tab
 
-**Status:** T16 done, T17 built (phone check in TODO), T20 done except its Move part (in T18; phone check in TODO) · **Tickets:** T16 [#39](https://github.com/BagelOrb/dude-park/issues/39) (done), T17 [#40](https://github.com/BagelOrb/dude-park/issues/40) (built), T20 [#49](https://github.com/BagelOrb/dude-park/issues/49) (done)
+**Status:** T16 done, T17 built, T20 done except its Move part (in T18; phone check in TODO) · **Tickets:** T16 [#39](https://github.com/BagelOrb/dude-park/issues/39) (done), T17 [#40](https://github.com/BagelOrb/dude-park/issues/40) (built), T20 [#49](https://github.com/BagelOrb/dude-park/issues/49) (done)
 
 ## Goal
 Show Google's activity estimates (recorded since T5) as colours: on the map,
@@ -55,9 +55,9 @@ everyone (colour-vision deficiency):
   estimate is Unknown. The map and the timeline bars both use this rule; it
   replaces `mostLikely()` for colouring. Example: WALKING 40, RUNNING 30,
   STILL 45 gives On foot (70 against 45).
-- **Class of a fix:** the class of the estimate matched to the fix, using the
+- **Class of a loc:** the class of the estimate matched to the loc, using the
   same match as the tap card (the latest estimate at most
-  `detection.estimateMaxAgeMinutes` before the fix). No match means Unknown.
+  `detection.estimateMaxAgeMinutes` before the loc). No match means Unknown.
 - **Class of an interval** (a stationary point, a pause, a Move, "most
   time"): `intervalClass`, defined once in `core.ui.ActivityClass` (or
   `domain`) and reused by [T19](track-segmentation.md).
@@ -78,7 +78,7 @@ everyone (colour-vision deficiency):
   ring described under *Relief*. The accuracy circles stay neutral. The track
   line is coloured by activity since T20 (below).
 - **Terms:** *activity class* is one of the five classes above, the colouring
-  unit for estimates, fixes and intervals. It is also added to the
+  unit for estimates, locs and intervals. It is also added to the
   [glossary](../glossary.md).
 
 ## Coloured track and regions (T20)
@@ -99,17 +99,17 @@ interval varies.
 - **Regions:**
   - a stationary point (or a T19 pause): its period;
   - a line piece between two successive *visible* map points A and B (after
-    hiding inaccurate fixes): from A's end time (a stationary point's end, a
-    fix's time) to B's start time. If that interval is empty (B starts at or
+    hiding inaccurate locs): from A's end time (a stationary point's end, a
+    loc's time) to B's start time. If that interval is empty (B starts at or
     before A ends), the piece takes the class of the estimate matched to B
     with the same exclude rule. If B starts more than
     `detection.maxGapMinutes` after A ends, the piece is Unknown: a gap in
     the recording makes no claim;
-  - a Move from segmentation: its time span; its fixes are drawn in the
+  - a Move from segmentation: its time span; its locs are drawn in the
     Move's class instead of their own matched estimate, because one estimate
-    per fix is noisier than the majority over the Move. This part is built in
+    per loc is noisier than the majority over the Move. This part is built in
     T18 (see its ticket), not here.
-- **Lone fixes** (not in a stop or Move) keep the class of their matched
+- **Lone locs** (not in a stop or Move) keep the class of their matched
   estimate (T16).
 - **Line style:**
   - each piece is drawn in its class colour (light palette, as the dots), 3 dp
@@ -144,8 +144,8 @@ interval varies.
     Bicycle, On foot, Still, Unknown. An empty or all-zero estimate is one
     Unknown segment. There is a 2 px surface gap between segments.
   - **Track (our detection)** (24 dp): a band coloured by what detection made
-    of the GPS fixes. Stationary periods are drawn grey, single or moving
-    fixes as thin ticks in their class colour. It uses the full detection
+    of the GPS locs. Stationary periods are drawn grey, single or moving
+    locs as thin ticks in their class colour. It uses the full detection
     pipeline (segmentation, bridging, pauses), which is merged before T17.
 - **Range and zoom:**
   - The range is the map's time filter (the shared `map.timeRange`
@@ -158,10 +158,10 @@ interval varies.
   - Zoom and scroll live in `TimelineViewModel`, so they survive tab
     switches and rotation.
 - **Tap:**
-  - A tap in the Track column hits the nearest fix or stop within 24 dp. A tap
+  - A tap in the Track column hits the nearest loc or stop within 24 dp. A tap
     in the Activity column shows the estimate covering that time.
   - The card shows the time, the estimate's full list of types with
-    confidences, and the stop or fix there. *Show on map* opens the Map tab
+    confidences, and the stop or loc there. *Show on map* opens the Map tab
     centred on that point.
   - When nothing is hit, the card shows the time and "No data", and *Show on
     map* is disabled.
@@ -187,7 +187,7 @@ interval varies.
   - the one-class rule: WALKING 40, RUNNING 30, STILL 45 gives On foot; ties
     break Vehicle > Bicycle > On foot > Still > Unknown; an empty or all-zero
     estimate is Unknown;
-  - the class of a fix (match and no match);
+  - the class of a loc (match and no match);
   - `intervalClass`: validity until the next estimate or the max age,
     clipping to the interval, the argmax with the tie order, and no coverage
     gives Unknown;
@@ -206,12 +206,12 @@ interval varies.
   - a line piece's interval is A's end to B's start; an empty interval uses
     the estimate matched to B; a piece across more than `maxGapMinutes` is
     Unknown;
-  - hidden fixes are not line endpoints; the feature count is visible points
-    − 1; lone fixes keep their matched class;
+  - hidden locs are not line endpoints; the feature count is visible points
+    − 1; lone locs keep their matched class;
   - the line features carry `class` and `color`; Unknown pieces are in the
     dashed layer's filter only.
 - The line layers (casing, solid, dashed Unknown) with data-driven colour.
-- Docs: [ui](../design/ui.md), decisions, TODO (phone verification).
+- Docs: [ui](../design/ui.md), decisions.
 
 ### T17: Timeline tab · #40
 **Blocked by:** T16 (#39) for the colours, T13 (#36) for the shared
@@ -228,7 +228,7 @@ time-range setting, and T14 (#37) for `DataSource` (all done).
     from Timeline returns to Status.
 - The tab with its `TIMELINE` route and icon, the Canvas timeline, the tap
   card and *Show on map*.
-- Docs: [ui](../design/ui.md), decisions, TODO (phone verification).
+- Docs: [ui](../design/ui.md), decisions.
 
 ## Done when
 T16, T17 and T20 are merged with green checks and the docs describe what was

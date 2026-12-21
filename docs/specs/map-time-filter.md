@@ -4,7 +4,7 @@
 
 ## Goal
 Explore mode gets a second filter: show only the data from a chosen time
-range. The database grows by ~1,440 fixes a day; a time range keeps the map
+range. The database grows by ~1,440 locs a day; a time range keeps the map
 readable and fast, and lets you look at one trip or one day.
 
 ## Out of scope
@@ -19,8 +19,8 @@ saving the range across app restarts (comes with preferences).
 3. The **Filters** button shows the chosen range (e.g. `Filters · Last 24 h`,
    `Filters · 3–5 Dec`), so I always know what I'm looking at.
 4. When the range changes, the camera fits the points in the new range.
-5. When the range holds no fixes but the log does, the map says so ("No
-   fixes in this time range") and the camera stays where it is; the
+5. When the range holds no locs but the log does, the map says so ("No
+   locs in this time range") and the camera stays where it is; the
    empty-log message stays for an empty log (`observeCount() == 0`).
 
 ## Behaviour details
@@ -35,7 +35,7 @@ saving the range across app restarts (comes with preferences).
     the last day (both local). The stored choice is the two dates
     (`LocalDate`), not millis, so it means the same days after a time-zone
     change.
-  An open end means new fixes keep appearing while the map is open. The
+  An open end means new locs keep appearing while the map is open. The
   start of a relative window is computed when the filter is chosen or the map
   screen starts collecting; it is not re-computed every minute.
 - **Pure model.** `feature.map.TimeFilter` (sealed: `Today`,
@@ -48,7 +48,7 @@ saving the range across app restarts (comes with preferences).
   `time_millis`, ordered as `observeAll`); null bounds are passed as
   `Long.MIN_VALUE` / `Long.MAX_VALUE`. Activity estimates are read from
   `from − MAX_ESTIMATE_AGE` on (2 min, `ActivityEstimateMatching.kt`), so
-  the first fix still gets its estimate.
+  the first loc still gets its estimate.
 - **Order with the other filter.** The time window is applied first, then
   *Merge stationary periods*; a stationary period crossing the window start
   is cut at the start.
@@ -68,7 +68,7 @@ saving the range across app restarts (comes with preferences).
   (`Today`, `Last 24 h`, `Last 7 days`, `All`); Custom as a localized short
   date range (one date when first == last). Strings in resources.
 - **Camera.** Fit the points again when the time filter changes (not when a
-  new fix arrives, and not when only the stationary switch changes): key the
+  new loc arrives, and not when only the stationary switch changes): key the
   "camera placed" flag on `filters.time` and fit to the first features
   emitted for the new window, never the previous window's features.
 
@@ -88,9 +88,9 @@ saving the range across app restarts (comes with preferences).
   Last 24 hours; choosing a range re-queries with the new window; the choice
   survives a new view model on the same `SavedStateHandle` (preset and
   custom); merge-stationary still applies inside the window.
-- Missing test from the #27 review: 8 fixes one minute apart at one spot
+- Missing test from the #27 review: 8 locs one minute apart at one spot
   merge into one period of 8 (catches measuring the gap from the period's
-  first fix).
+  first loc).
 - Filters sheet section, button label, date-range dialog, empty-range
   message, camera refit.
 - Docs: [ui](../design/ui.md), glossary (time filter), decisions, TODO

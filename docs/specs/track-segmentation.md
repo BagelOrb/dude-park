@@ -1,13 +1,13 @@
 # Spec: Statistical track segmentation
 
-**Status:** ready · **Tickets:** T18 [#41](https://github.com/BagelOrb/dude-park/issues/41), T19 [#42](https://github.com/BagelOrb/dude-park/issues/42)
+**Status:** T18 being revised (statistics), T19 postponed by the owner · **Tickets:** T18 [#41](https://github.com/BagelOrb/dude-park/issues/41), T19 [#42](https://github.com/BagelOrb/dude-park/issues/42)
 
 ## Goal
 Find the most likely explanation of the GPS track as a sequence of **stops**
 and **movement**, with one significance level α.
 
-The current merge grows a stop greedily, one fix at a time. A slow walk whose
-fixes are close together compared with their accuracy (for example 50 m/min
+The current merge grows a stop greedily, one loc at a time. A slow walk whose
+locs are close together compared with their accuracy (for example 50 m/min
 at ±40 m) therefore becomes a chain of small stops. This spec replaces the
 greedy *joining* step with an optimal segmentation that compares a stop model
 against a movement model.
@@ -30,23 +30,23 @@ stops.
   these segments later.
 
 ## Model (T18)
-- **Coordinates:** east and north in metres from the block's first fix,
+- **Coordinates:** east and north in metres from the block's first loc,
   using an equirectangular projection (exact enough over a few km).
-- **Fix error:** fix i has σᵢ = accuracyᵢ / 1.510 per axis (T11) and
+- **Loc error:** loc i has σᵢ = accuracyᵢ / 1.510 per axis (T11) and
   weight wᵢ = 1/σᵢ².
-- **Two segment models** for a run of fixes i..j:
+- **Two segment models** for a run of locs i..j:
   - **Stop:** a constant position, the weighted mean. It has k = 2
     parameters. Its misfit is χ²_S = Σ wᵢ |pᵢ − p̄|².
   - **Movement:** constant velocity, fitted by weighted least squares of east
     and north against time. It has k = 4 parameters and needs at least 3
-    fixes. Its misfit is χ²_M = Σ wᵢ |pᵢ − (a + b·tᵢ)|².
+    locs. Its misfit is χ²_M = Σ wᵢ |pᵢ − (a + b·tᵢ)|².
 - **Correlated errors:** the misfit is scaled by κ = n_eff / n. This uses the
-  n_eff of [T12](still-period-gaps.md), so correlated fixes don't count as
+  n_eff of [T12](still-period-gaps.md), so correlated locs don't count as
   independent evidence.
 - **Penalty from α:** each parameter costs c/2, with c = −2 ln α (the χ² with
   2 degrees of freedom at α, as in T11). A segment's cost is
   κ·χ² + c·k/2. With this cost:
-  - movement beats a stop over the same fixes exactly when
+  - movement beats a stop over the same locs exactly when
     κ·(χ²_S − χ²_M) > c, which is the likelihood-ratio test for a velocity
     ≠ 0 at level α;
   - splitting one stop in two (+2 parameters) wins exactly when it lowers
@@ -57,7 +57,7 @@ stops.
   split point (multiple comparisons):
   - With independent errors, κ over-corrects, so splits are rare.
   - With correlated errors (AR(1)) a still phone does get split. Simulation at
-    α = 5 %, 200 fixes, ±15 m, 1 fix/min:
+    α = 5 %, 200 locs, ±15 m, 1 loc/min:
 
     | ρ | P(one segment) |
     |---|----------------|
@@ -76,29 +76,29 @@ stops.
   - Each segment's cost is O(1) from prefix sums of w, w·x, w·y, w·x²,
     w·y², w·t, w·t², w·t·x, w·t·y and min(Δt, τ). Time is block-relative, in
     seconds, as doubles (epoch millis squared would lose precision).
-- **Blocks:** the track is first cut into blocks wherever two fixes are more
+- **Blocks:** the track is first cut into blocks wherever two locs are more
   than `detection.maxGapMinutes` apart. No segment spans such a gap, and
   T12's bridging handles gaps between stops. Each block costs O(m²) for m
-  fixes, which is fine for days of continuous tracking. The work runs on
+  locs, which is fine for days of continuous tracking. The work runs on
   `Dispatchers.Default`.
-- **Fixes without usable accuracy** (none, ≤ 0, or above
+- **Locs without usable accuracy** (none, ≤ 0, or above
   `detection.maxJoinAccuracyMeters`) are left out of the fit and shown as
-  `Lone` fixes. They are excluded from the DP, so they have no cost. With
-  *Hide inaccurate fixes* on, they are already gone.
+  `Lone` locs. They are excluded from the DP, so they have no cost. With
+  *Hide inaccurate locs* on, they are already gone.
 - **Limitation:** a constant-velocity Move fits a car's turns poorly and
   yields chains of short Moves. That is fine, because only Stops matter.
 - **Pipeline order:**
-  1. hide inaccurate fixes (they become Lone);
+  1. hide inaccurate locs (they become Lone);
   2. segment (T18);
   3. bridge (T12);
   4. classify pauses (T19) on the bridged sequence.
 - **Result:** `segmentTrack(fixes, settings): List<TrackSegment>`, where a
   `TrackSegment` is one of:
-  - **`Stop`** (2 or more fixes), which becomes a stationary point after
+  - **`Stop`** (2 or more locs), which becomes a stationary point after
     T12 bridging;
-  - **`Move`** (3 or more fixes), whose fixes are drawn as single fixes and
+  - **`Move`** (3 or more locs), whose locs are drawn as single locs and
     which carries its velocity;
-  - **`Lone`** (a single fix).
+  - **`Lone`** (a single loc).
 
   `mergeStationaryPeriods` becomes segmentation followed by T12 bridging.
   The Timeline's Track column ([T17](timeline-and-activity-colors.md)) draws
@@ -109,9 +109,9 @@ stops.
   ([T16](timeline-and-activity-colors.md)) over the Move with `exclude = {Still,
   Unknown}`; if nothing else remains, the class is Unknown.
 - **Neighbours:** the nearest Move before and after the stop (on the bridged
-  sequence), skipping Lone fixes, with no other Stop between, and each gap at
+  sequence), skipping Lone locs, with no other Stop between, and each gap at
   most `detection.maxGapMinutes`. The same key serves for the block cut and
-  for this adjacency. A Lone fix is never a pause.
+  for this adjacency. A Lone loc is never a pause.
 - **Pause:** a Stop between two Moves of the same class (not Unknown) is a
   pause when either:
   - it is shorter than `detection.minStopMinutes` (default 3), for any
@@ -122,7 +122,7 @@ stops.
     The long-pause rule applies to Vehicle only: a 10-minute stop between two
     On foot Moves is a bench or a shop, not a pause.
 - **Filter:** the explore filter **Hide short pauses** is on by default.
-  - On: a pause is not a stationary point. Its fixes are drawn as small
+  - On: a pause is not a stationary point. Its locs are drawn as small
     grey dots in the track line, and its tap card says "Pause (<class>)" with
     start, end and duration.
   - Off: it is a normal stationary point.
@@ -145,21 +145,21 @@ stops.
     that failed on the phone;
   - a walk along an L-shaped path gives no Stop;
   - stop, walk, stop gives Stop, Move, Stop, with change points within one
-    fix of the truth;
+    loc of the truth;
   - a slow drift below the test's power stays a Stop (documented);
-  - **required:** a seeded AR(1) still phone (ρ = 0.82, ±15 m, 1 fix/min,
-    200 fixes, 200 seeds) ends as one stationary point after segmentation
+  - **required:** a seeded AR(1) still phone (ρ = 0.82, ±15 m, 1 loc/min,
+    200 locs, 200 seeds) ends as one stationary point after segmentation
     plus T12 bridging in at least 95 % of seeds. If the implementer cannot
-    reach that, they report it and do not loosen the test (candidate fixes
+    reach that, they report it and do not loosen the test (candidate locs
     are in TODO);
   - α = 1 % gives fewer segments than α = 10 %;
   - gaps cut blocks;
-  - inaccurate fixes become Lone.
+  - inaccurate locs become Lone.
 - Move colouring ([T20](timeline-and-activity-colors.md)): a Move's class is
-  `intervalClass` over its span with `exclude = {Unknown}`, and its fixes are
+  `intervalClass` over its span with `exclude = {Unknown}`, and its locs are
   drawn in that class; test a Move whose majority is Still and one with
   only Unknown estimates.
-- Performance test: 1 440 fixes (one day, one block) segment in under 1 s
+- Performance test: 1 440 locs (one day, one block) segment in under 1 s
   on the JVM test machine.
 - The map and timeline use segments. T12's tests keep passing, with the stop
   inputs now coming from segmentation.
@@ -184,7 +184,7 @@ stops.
   - On foot – 2-minute stop – On foot is a pause;
   - Vehicle before and On foot after is not a pause;
   - an Unknown class on both sides is not a pause;
-  - a Lone fix between two Vehicle moves is not a pause;
+  - a Lone loc between two Vehicle moves is not a pause;
   - the chain runs through bridging: a stop that swallowed a short Move is
     classified from the bridged sequence.
 - The filter switch, the pause drawing and the tap card, and the timeline

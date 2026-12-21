@@ -3,9 +3,9 @@ package com.bagelorb.dudepark.feature.timeline
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.MapFocus
 import com.bagelorb.dudepark.core.ui.ActivityClass
-import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.core.ui.activityClass
 import com.bagelorb.dudepark.core.ui.intervalClass
+import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Duration
 import java.time.Instant
 
@@ -15,11 +15,11 @@ data class TimelineLayout(val widthPx: Float, val gutterPx: Float, val trackPx: 
     val trackStartPx: Float get() = widthPx - trackPx
 }
 
-/** One thing in the Track column: a fix (start = end) or a stationary period, with its class. */
+/** One thing in the Track column: a loc (start = end) or a stationary period, with its class. */
 data class TrackMark(val point: TrackPoint, val startMillis: Long, val endMillis: Long, val activityClass: ActivityClass)
 
 /**
- * The Track column's marks, in time order. A fix is in the class of its matched estimate (the latest one at or before it, at most [maxAge]
+ * The Track column's marks, in time order. A loc is in the class of its matched estimate (the latest one at or before it, at most [maxAge]
  * earlier, the rule of the map's tap card), Unknown without one; a stationary period is in the `intervalClass` of its span.
  */
 fun trackMarks(points: List<TrackPoint>, estimates: List<ActivityEstimate>, maxAge: Duration): List<TrackMark> {
@@ -34,7 +34,27 @@ fun trackMarks(points: List<TrackPoint>, estimates: List<ActivityEstimate>, maxA
     }
 }
 
-/** [estimateFor] on estimates sorted by time, by binary search, so thousands of fixes stay cheap. */
+/**
+ * The marks that overlap `[fromMillis, toMillis]`, by binary search. Marks are in time order and don't overlap (a stop's locs are inside
+ * the stop), so their ends are in order too.
+ */
+fun List<TrackMark>.visibleMarks(fromMillis: Long, toMillis: Long): List<TrackMark> {
+    var low = 0
+    var high = size
+    while (low < high) {
+        val mid = (low + high) ushr 1
+        if (this[mid].endMillis >= fromMillis) high = mid else low = mid + 1
+    }
+    val first = low
+    high = size
+    while (low < high) {
+        val mid = (low + high) ushr 1
+        if (this[mid].startMillis > toMillis) high = mid else low = mid + 1
+    }
+    return subList(first, low)
+}
+
+/** [estimateFor] on estimates sorted by time, by binary search, so thousands of locs stay cheap. */
 private fun List<ActivityEstimate>.matchedTo(time: Instant, maxAge: Duration): ActivityEstimate? {
     var low = 0
     var high = size
@@ -45,9 +65,9 @@ private fun List<ActivityEstimate>.matchedTo(time: Instant, maxAge: Duration): A
     return getOrNull(low - 1)?.takeIf { it.time >= time.minus(maxAge) }
 }
 
-/** What a tap found: the tapped time, the estimate covering it (or the hit mark's start) and the fix or stop within reach, each possibly null. */
+/** What a tap found: the tapped time, the estimate covering it (or the hit mark's start) and the loc or stop within reach, each possibly null. */
 data class TimelineHit(val timeMillis: Long, val estimate: ActivityEstimate?, val mark: TrackMark?) {
-    /** Where *Show on map* goes: the hit fix, or the mean position of the hit stop, at its start; null when no fix or stop was hit. */
+    /** Where *Show on map* goes: the hit loc, or the mean position of the hit stop, at its start; null when no loc or stop was hit. */
     fun mapFocus(): MapFocus? = when (val point = mark?.point) {
         null -> null
         is TrackPoint.Single -> MapFocus(point.fix.latitude, point.fix.longitude, point.time)
@@ -56,8 +76,8 @@ data class TimelineHit(val timeMillis: Long, val estimate: ActivityEstimate?, va
 }
 
 /**
- * The tap at ([x], [y]): null in the gutter. In the Activity column the estimate covering that time and the nearest fix or stop within
- * [hitRadiusPx] (measured along the time axis); in the Track column only the nearest fix or stop within [hitRadiusPx], whose estimate is added.
+ * The tap at ([x], [y]): null in the gutter. In the Activity column the estimate covering that time and the nearest loc or stop within
+ * [hitRadiusPx] (measured along the time axis); in the Track column only the nearest loc or stop within [hitRadiusPx], whose estimate is added.
  */
 fun hitTest(
     x: Float,
@@ -71,10 +91,15 @@ fun hitTest(
 ): TimelineHit? {
     if (x < layout.activityStartPx) return null
     val time = viewport.timeAt(y, heightPx)
-    val mark = marks
-        .map { it to distancePx(y, it, viewport, heightPx) }
-        .filter { it.second <= hitRadiusPx }
-        .minByOrNull { it.second }?.first
+    var mark: TrackMark? = null
+    var nearest = Float.MAX_VALUE
+    for (candidate in marks) {
+        val distance = distancePx(y, candidate, viewport, heightPx)
+        if (distance <= hitRadiusPx && distance < nearest) {
+            mark = candidate
+            nearest = distance
+        }
+    }
     val estimateTime = if (x >= layout.trackStartPx) mark?.startMillis ?: time else time
     val estimate = bars.visibleIn(estimateTime, estimateTime + 1).firstOrNull()?.estimate
     return TimelineHit(time, estimate, mark)

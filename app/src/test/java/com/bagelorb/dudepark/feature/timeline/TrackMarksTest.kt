@@ -82,4 +82,19 @@ class TrackMarksTest {
     fun theSummaryIsNullWhenNothingIsRecordedInTheSpan() {
         assertEquals(null, visibleSummary(viewport, estimateBars(listOf(estimate(-60, ActivityType.STILL)), maxAge), maxAge))
     }
+
+    @Test
+    fun theVisibleCullOfMarksKeepsOnlyThoseOverlappingTheSpan() {
+        val points = listOf(
+            TrackPoint.Single(aFix(time = at(0))),
+            TrackPoint.Stationary(52.0, 5.0, at(2), at(5), 4, 8f),
+            TrackPoint.Single(aFix(time = at(7))),
+            TrackPoint.Single(aFix(time = at(9))),
+        )
+        val marks = trackMarks(points, emptyList(), maxAge)
+
+        val visible = marks.visibleMarks(at(4).toEpochMilli(), at(8).toEpochMilli())
+
+        assertEquals(listOf(at(2).toEpochMilli(), at(7).toEpochMilli()), visible.map { it.startMillis })
+    }
 }

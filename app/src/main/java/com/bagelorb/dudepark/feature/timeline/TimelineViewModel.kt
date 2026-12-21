@@ -36,7 +36,7 @@ import kotlinx.coroutines.flow.update
 data class TimelineData(
     val bars: List<EstimateBar>,
     val marks: List<TrackMark>,
-    /** The start of the oldest fix or estimate inside the range (an estimate kept from before the range counts from the range's start), or null without data. */
+    /** The start of the oldest loc or estimate inside the range (an estimate kept from before the range counts from the range's start), or null without data. */
     val oldestMillis: Long?,
     val estimateMaxAge: Duration,
 )
@@ -68,7 +68,7 @@ class TimelineViewModel(
     private val view = MutableStateFlow(View(TimelineViewport.initial(clock.millis()), followNow = true))
 
     /**
-     * The one place the Timeline reads the log: the fixes and the estimates of [window]. The repositories and settings are those of the
+     * The one place the Timeline reads the log: the locs and the estimates of [window]. The repositories and settings are those of the
      * `DataSource` (T14), so the tab shows the user's own data or an opened export, as the map does.
      */
     private fun observeLog(window: TimeWindow, estimateMaxAge: Duration): Flow<Pair<List<LocationFix>, List<ActivityEstimate>>> =
@@ -143,7 +143,7 @@ class TimelineViewModel(
     }
 }
 
-/** The earliest of the first fix and the first estimate; an estimate kept from before [windowStartMillis] counts from the window's start. */
+/** The earliest of the first loc and the first estimate; an estimate kept from before [windowStartMillis] counts from the window's start. */
 private fun oldestMillis(fixList: List<LocationFix>, estimateList: List<ActivityEstimate>, windowStartMillis: Long?): Long? {
     val times = fixList.map { it.time.toEpochMilli() } + estimateList.map { maxOf(it.time.toEpochMilli(), windowStartMillis ?: Long.MIN_VALUE) }
     return times.minOrNull()

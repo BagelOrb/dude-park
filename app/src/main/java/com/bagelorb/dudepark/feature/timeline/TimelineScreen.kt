@@ -174,7 +174,10 @@ private fun TimelineCanvas(
     val transformState = rememberTransformableState { zoomChange, _, _ -> onZoom(zoomChange, focalY, size.height.toFloat()) }
 
     val from = viewport.topMillis - viewport.spanMillis
-    val summary = timelineSummary(viewport, data, zone)
+    val timeFormat = remember(zone) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(zone) }
+    val dateFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
+    // The description only changes when the span's minutes or its class do, not on every scroll frame.
+    val summary = timelineSummary(viewport, data, timeFormat)
 
     Canvas(
         Modifier
@@ -204,9 +207,9 @@ private fun TimelineCanvas(
             },
     ) {
         val bars = data.bars.visibleIn(from, viewport.topMillis)
-        drawGutter(viewport, layout, zone, measurer, colors.onSurfaceVariant, colors.outlineVariant, colors.primary)
+        drawGutter(viewport, layout, zone, timeFormat, dateFormat, measurer, colors.onSurfaceVariant, colors.outlineVariant, colors.primary)
         bars.forEach { drawBar(it, viewport, layout, dark, Color(ActivityColors.surface(dark))) }
-        data.marks.filter { it.endMillis >= from && it.startMillis <= viewport.topMillis }.forEach { drawMark(it, viewport, layout, dark) }
+        data.marks.visibleMarks(from, viewport.topMillis).forEach { drawMark(it, viewport, layout, dark) }
         selectedMillis?.let {
             val y = viewport.yOf(it, size.height.toFloat())
             drawLine(colors.primary, Offset(layout.gutterPx, y), Offset(layout.widthPx, y), strokeWidth = 1.dp.toPx())
@@ -214,17 +217,18 @@ private fun TimelineCanvas(
     }
 }
 
-/** "Timeline 14:00–16:00, mostly Vehicle": the span on screen and the class most of it is in. */
+/** "Timeline 14:00–16:00, mostly Vehicle": the span on screen and the class most of it is in; recomputed only when the span's minutes change. */
 @Composable
-private fun timelineSummary(viewport: TimelineViewport, data: TimelineData, zone: ZoneId): String {
-    val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(zone)
-    val start = time.format(Instant.ofEpochMilli(viewport.topMillis - viewport.spanMillis))
-    val end = time.format(Instant.ofEpochMilli(viewport.topMillis))
-    val activityClass = visibleSummary(viewport, data.bars, data.estimateMaxAge)
+private fun timelineSummary(viewport: TimelineViewport, data: TimelineData, time: DateTimeFormatter): String {
+    val topMinute = viewport.topMillis / MILLIS_PER_MINUTE
+    val (span, activityClass) = remember(data, topMinute, viewport.spanMillis, time) {
+        val range = time.format(Instant.ofEpochMilli(viewport.topMillis - viewport.spanMillis)) to time.format(Instant.ofEpochMilli(viewport.topMillis))
+        range to visibleSummary(viewport, data.bars, data.estimateMaxAge)
+    }
     return if (activityClass == null) {
-        stringResource(R.string.timeline_summary_empty, start, end)
+        stringResource(R.string.timeline_summary_empty, span.first, span.second)
     } else {
-        stringResource(R.string.timeline_summary, start, end, stringResource(activityClass.label()))
+        stringResource(R.string.timeline_summary, span.first, span.second, stringResource(activityClass.label()))
     }
 }
 
@@ -232,6 +236,8 @@ private fun DrawScope.drawGutter(
     viewport: TimelineViewport,
     layout: TimelineLayout,
     zone: ZoneId,
+    timeFormat: DateTimeFormatter,
+    dateFormat: DateTimeFormatter,
     measurer: TextMeasurer,
     labelColor: Color,
     tickColor: Color,
@@ -240,8 +246,6 @@ private fun DrawScope.drawGutter(
     val height = size.height
     val from = viewport.topMillis - viewport.spanMillis
     val label = TextStyle(fontSize = 10.sp, color = labelColor)
-    val timeFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(zone)
-    val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
 
     ticks(from, viewport.topMillis, tickStepMinutes(viewport.spanMillis, height, TICK_MIN_GAP.toPx()), zone).forEach { tick ->
         val y = viewport.yOf(tick.timeMillis, height)
@@ -361,6 +365,7 @@ private fun HitCard(hit: TimelineHit, onShowOnMap: (MapFocus) -> Unit, modifier:
     }
 }
 
+private const val MILLIS_PER_MINUTE = 60_000L
 private val GUTTER_WIDTH = 48.dp
 private val TRACK_WIDTH = 24.dp
 private val TRACK_GAP = 8.dp

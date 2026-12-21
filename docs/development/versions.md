@@ -16,6 +16,7 @@ uses (see [data](../design/data.md)). Newest first.
 
 | Date | Version code | Commit | DB version | Change |
 |------|-------------:|--------|-----------:|--------|
+| 2026-12-21 | 1036710 | `8d31d26` | 2 | Call a GPS reading a loc, not a fix (#60) |
 | 2026-12-21 | 1036696 | `0c43d4e` | 2 | docs: spec T22–T24 labels, map dashboard controls, Timeline ease of use; TODO without phone checks (#58) |
 | 2026-12-21 | 1036691 | `d9889cc` | 2 | docs: spec T21 settings carry over; T19 later; adaptive sampling noted (#54) |
 | 2026-12-21 | 1036686 | `9829222` | 2 | feat: data export, import viewer and Data menu (T14) (#51) |
