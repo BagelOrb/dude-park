@@ -25,7 +25,7 @@ The user's settings survive the same events as the recorded data:
   - `SettingsRepository` hands the new file text to a `SettingsMirror` seam
     after every change, reset and load from a file (an export included,
     since it goes through the same apply). The Room implementation writes
-    the row on an IO coroutine. A mirror write never blocks `apply()` and
+    the row on an IO coroutine, through one serial queue (conflated: only the latest text is written), so an older write can never land last. A mirror write never blocks `apply()` and
     never makes it fail: an error is logged, and the next sync repairs it.
   - **Sync points:** the row is also written at app start and just before
     each backup snapshot (`VACUUM INTO`), so a user who never opens Settings
@@ -52,7 +52,7 @@ The user's settings survive the same events as the recorded data:
   4. Apply with a new `SettingsRepository.importText(text)`, through
      `SettingsFormat`: unknown keys are ignored, invalid values fall back,
      and an older `version` goes through `SettingsMigrations`. Applying
-     writes `settings.json` and the mirror row. Unreadable snapshot JSON
+     writes `settings.json` and the mirror row. Unreadable snapshot JSON (`SettingsFormat.readFile` returns null)
      leaves the settings alone and says so; the data restore still counts.
 - **Layout changes** (already a rule in
   [settings design](../design/settings.md), restated here because restore
