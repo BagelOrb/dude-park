@@ -94,8 +94,7 @@ there (the code it extends).
 - The mirror table and its migration, the repository writes, and the
   restore step with its dialog.
 - Docs: [data](../design/data.md), [settings design](../design/settings.md),
-  decisions, TODO (phone verification: uninstall, reinstall, restore brings
-  back a changed setting).
+  decisions.
 
 ## Done when
-T21 is merged with green checks, and the phone check passes.
+T21 is merged with green checks.

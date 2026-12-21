@@ -1,6 +1,6 @@
 # Spec: Export and import data files
 
-**Status:** built (T14); phone verification is open in [TODO](../../TODO.md) · **Ticket:** T14 [#37](https://github.com/BagelOrb/dude-park/issues/37)
+**Status:** built (T14) · **Ticket:** T14 [#37](https://github.com/BagelOrb/dude-park/issues/37)
 
 ## Goal
 Share a failure case. One tap writes a time range of the recorded data, the

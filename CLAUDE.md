@@ -39,3 +39,5 @@ Android app (Kotlin, single `:app` module). Docs index: `docs/README.md`.
 - Keep `README.md` short: what the app does and how to get the APK.
 - Regenerate `docs/development/versions.md` in every PR (`python3 scripts/version-table.py`).
 - New ideas go in `docs/product/brainstorm.md`; specs in `docs/specs/`.
+- `TODO.md` holds only work an agent can (partly) do. Never add "verify on the
+  real phone" items: the owner verifies on the phone.

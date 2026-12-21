@@ -1,6 +1,6 @@
 # Spec: Durable data and activity estimates
 
-**Status:** done (T4–T6 merged); phone verification is still open in [TODO](../../TODO.md) · **Tickets:** T4 [#12](https://github.com/BagelOrb/dude-park/issues/12),
+**Status:** done (T4–T6 merged) · **Tickets:** T4 [#12](https://github.com/BagelOrb/dude-park/issues/12),
 T5 [#13](https://github.com/BagelOrb/dude-park/issues/13),
 T6 [#14](https://github.com/BagelOrb/dude-park/issues/14)
 
