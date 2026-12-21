@@ -71,7 +71,7 @@ signal.
 **Blocked by:** T7 (#20) and T8 (#23), which change the map screen.
 - `domain.detection.mergeStationaryPeriods` + `TrackPoint`, built
   test-first. Tests: empty; one fix; two close fixes merge with the weighted
-  mean and the first time; a fix farther than its accuracy ends the period;
+  mean and the first time;
   a fix outside 2 × accuracy ends the period, one just inside joins; a gap
   over 5 minutes ends it; a fix without accuracy, with accuracy ≤ 0 or above
   100 m splits periods; walking at 1 fix/min merges nothing, also with 20 m
