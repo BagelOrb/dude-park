@@ -5,6 +5,7 @@ In priority order. Finished items are removed; the specs and the
 
 ## 1. Build queue (specs done, build in this order)
 - [ ] Then in parallel: T14 [export and import](docs/specs/data-export.md) (#37) · T18 [track segmentation](docs/specs/track-segmentation.md) (#41)
+- [ ] Then: T20 [coloured track and regions](docs/specs/timeline-and-activity-colors.md) (#49)
 - [ ] Then: T17 [Timeline tab](docs/specs/timeline-and-activity-colors.md) (#40, blocked by T13, T14 and T16) · T19 [short pauses](docs/specs/track-segmentation.md) (#42)
 
 ## 2. Verify on the real phone (Galaxy S25 FE)

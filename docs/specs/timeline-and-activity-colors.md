@@ -1,6 +1,6 @@
 # Spec: Activity colours and the Timeline tab
 
-**Status:** T16 done, T17 ready · **Tickets:** T16 [#39](https://github.com/BagelOrb/dude-park/issues/39) (done), T17 [#40](https://github.com/BagelOrb/dude-park/issues/40) (blocked by T13, T14 and T16)
+**Status:** T16 done, T20 ready (its Move part is in T18), T17 ready · **Tickets:** T16 [#39](https://github.com/BagelOrb/dude-park/issues/39) (done), T17 [#40](https://github.com/BagelOrb/dude-park/issues/40) (blocked by T13, T14 and T16), T20 [#49](https://github.com/BagelOrb/dude-park/issues/49)
 
 ## Goal
 Show Google's activity estimates (recorded since T5) as colours: on the map,
@@ -75,11 +75,55 @@ everyone (colour-vision deficiency):
   A stop is usually Still. A stop that Google calls Vehicle is a red flag
   worth seeing.
 - **Map:** the dots' fill is the class colour, with the outline and surface
-  ring described under *Relief*. The track line and the accuracy circles stay
-  neutral, so that colour means only activity.
+  ring described under *Relief*. The accuracy circles stay neutral. The track
+  line is coloured by activity since T20 (below).
 - **Terms:** *activity class* is one of the five classes above, the colouring
   unit for estimates, fixes and intervals. It is also added to the
   [glossary](../glossary.md).
+
+## Coloured track and regions (T20)
+A region of track on the map takes the label that occurs most in it, and
+Unknown is never a vote: one Walking estimate among Unknown ones makes the
+region On foot. Most-occurring is measured as estimate validity time, which
+equals the count for estimates at a fixed interval and stays right when the
+interval varies.
+- **Region class (map only):** `intervalClass(start, end, estimates, maxAge,
+  exclude = {Unknown})`. If no other class remains, the region is Unknown.
+  Still is kept: a region where Google mostly said Still is drawn Still.
+  (T19's *transport* class also excludes Still, because it asks which
+  transport surrounds a stop; T20 shows what happened.)
+- **Change to T16:** stationary points on the map now use this rule too, so a
+  stop with Still and Unknown estimates is Still, not Unknown. The Timeline
+  (T17) keeps showing Unknown estimates as they are, since it shows the raw
+  estimates.
+- **Regions:**
+  - a stationary point (or a T19 pause): its period;
+  - a line piece between two successive *visible* map points A and B (after
+    hiding inaccurate fixes): from A's end time (a stationary point's end, a
+    fix's time) to B's start time. If that interval is empty (B starts at or
+    before A ends), the piece takes the class of the estimate matched to B
+    with the same exclude rule. If B starts more than
+    `detection.maxGapMinutes` after A ends, the piece is Unknown: a gap in
+    the recording makes no claim;
+  - a Move from segmentation: its time span; its fixes are drawn in the
+    Move's class instead of their own matched estimate, because one estimate
+    per fix is noisier than the majority over the Move. This part is built in
+    T18 (see its ticket), not here.
+- **Lone fixes** (not in a stop or Move) keep the class of their matched
+  estimate (T16).
+- **Line style:**
+  - each piece is drawn in its class colour (light palette, as the dots), 3 dp
+    wide with round caps and joins, over a 5 dp casing in the outline colour
+    (`#1f1f1f` at 70 %), so the colour reads on the light basemap;
+  - Still pieces are solid Still grey. Unknown pieces are `#8a8a8a` and
+    **dashed** (2 dp dash, 2 dp gap), so Still and Unknown differ by more than
+    colour. MapLibre's dash pattern is not data-driven, so the line uses two
+    layers filtered on the class property (solid, and dashed for Unknown) over
+    one casing layer;
+  - the line source holds one feature per piece (points − 1 features) with a
+    `class` and a `color` property, rebuilt when the filters change, as the
+    dots are.
+- **Tap card:** unchanged (the line has no tap target).
 
 ## Timeline tab (T17)
 - **Tabs:** four tabs: Status, Map, **Timeline**, Account. The icon is
@@ -151,6 +195,23 @@ everyone (colour-vision deficiency):
 - The legend (colour and name) in the Filters sheet.
 - Docs: [ui](../design/ui.md), glossary (activity class), decisions.
 
+### T20: Coloured track and regions · #49
+**Blocked by:** T16 (#39, done). The Move part belongs to T18 (#41).
+- Test-first:
+  - a stop of Still and Unknown estimates is Still; of Unknown only is
+    Unknown; one Walking among Unknowns is On foot; ties follow the tie order;
+  - the majority is by time, not count (a 1-minute Walking estimate and three
+    10-second Still estimates is On foot);
+  - a line piece's interval is A's end to B's start; an empty interval uses
+    the estimate matched to B; a piece across more than `maxGapMinutes` is
+    Unknown;
+  - hidden fixes are not line endpoints; the feature count is visible points
+    − 1; lone fixes keep their matched class;
+  - the line features carry `class` and `color`; Unknown pieces are in the
+    dashed layer's filter only.
+- The line layers (casing, solid, dashed Unknown) with data-driven colour.
+- Docs: [ui](../design/ui.md), decisions, TODO (phone verification).
+
 ### T17: Timeline tab · #40
 **Blocked by:** T16 (#39) for the colours, T13 (#36) for the shared
 time-range setting, and T14 (#37) for `DataSource`.
@@ -169,5 +230,5 @@ time-range setting, and T14 (#37) for `DataSource`.
 - Docs: [ui](../design/ui.md), decisions, TODO (phone verification).
 
 ## Done when
-T16 and T17 are merged with green checks and the docs describe what was
+T16, T17 and T20 are merged with green checks and the docs describe what was
 built.

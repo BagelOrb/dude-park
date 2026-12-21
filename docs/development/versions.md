@@ -16,6 +16,7 @@ uses (see [data](../design/data.md)). Newest first.
 
 | Date | Version code | Commit | DB version | Change |
 |------|-------------:|--------|-----------:|--------|
+| 2026-12-21 | 1036643 | `b3093c3` | 2 | feat: stop accuracy from combined fixes and gap bridging (T12) (#47) |
 | 2026-12-21 | 1036639 | `8257d27` | 2 | feat: activity classes and colours on the map (T16) (#46) |
 | 2026-12-21 | 1036633 | `b39d97f` | 2 | feat: About as a key-value overview (T15) (#45) |
 | 2026-12-21 | 1036619 | `64bf960` | 2 | feat: settings file and Settings screen (T13) (#44) |
