@@ -6,10 +6,10 @@ In priority order. Finished items are removed; the specs and the
 ## 1. Build queue (specs done, build in this order)
 - [ ] Then in parallel: T14 [export and import](docs/specs/data-export.md) (#37) · T18 [track segmentation](docs/specs/track-segmentation.md) (#41)
 - [ ] Then: T20 [coloured track and regions](docs/specs/timeline-and-activity-colors.md) (#49)
-- [ ] Then: T17 [Timeline tab](docs/specs/timeline-and-activity-colors.md) (#40, blocked by T13, T14 and T16) · T19 [short pauses](docs/specs/track-segmentation.md) (#42)
+- [ ] Then: T17 [Timeline tab](docs/specs/timeline-and-activity-colors.md) (#40) · T21 [settings carry over](docs/specs/settings-carry-over.md) (#53, after T14)
 
 ## 2. Verify on the real phone (Galaxy S25 FE)
-- [ ] Verify on the real phone (Galaxy S25 FE): install the T4 APK over the current one; tracking with the screen off (count rises ~1/min), stop from app and notification, map shows dots + line, tap card, attribution visible with 3-button navigation
+- [ ] Verify on the real phone (Galaxy S25 FE): ~~install the T4 APK over the current one~~ (confirmed by the owner: newer APKs install over older ones and keep the data); tracking with the screen off (count rises ~1/min), stop from app and notification, map shows dots + line, tap card, attribution visible with 3-button navigation
 - [ ] Verify T5 on the real phone: allow activity recognition on Start; after a few minutes the Status tab shows an estimate, and the map tap card shows one per fix
 - [ ] Verify T6 on the real phone: after tracking, `Documents/DudePark/dudepark-backup-….db` exists (Files app); uninstall (not keeping data), install the APK again and *Restore from backup* (Account › About) with that file; the fix count comes back; restoring it a second time adds nothing
 - [ ] Verify T7 on the real phone: the bottom bar stays visible on every screen (also with 3-button navigation) and the map attribution sits above it; tabs keep their state when switching; re-tapping Status from the GPS check returns to Status; Account › About shows the permission states and *Restore from backup* works from there
@@ -22,10 +22,10 @@ In priority order. Finished items are removed; the specs and the
 - [ ] Verify T12 on the real phone with the 17:28–18:10 stop: the two stops merge into one stationary point of 24 fixes, whose circle is smaller (about ±5 m) than either stop's before; the tap card shows that accuracy; a trip away and back (activity estimate in a vehicle) keeps two stops; Account › Settings › Detection has the three new settings (*Error correlation time*, *Longest gap bridged between stops*, *Confidence that counts as moving*)
 
 ## 2b. Follow-ups
+- [ ] Later (owner's call): T19 [short pauses](docs/specs/track-segmentation.md) (#42), filtering traffic-light stops between stretches of the same transport; specced, not scheduled
 - [ ] Follow-up: estimate τ (`detection.errorCorrelationMinutes`) from the user's still periods; check that long stops' shrunk σ doesn't keep separate visits to one spot apart too often
 - [ ] Timeline accessibility: per-item semantics for the Canvas (it only has a summary contentDescription now)
 - [ ] Segmentation: if the required AR(1) still-phone test fails or the phone shows splits, try a ln(m) change-point penalty (c·ln(m)/2 per segment for the free change point) and a minimum displacement for a Move
-- [ ] Settings survive an uninstall (copy the settings file next to the backup, restore with it)
 
 ## 3. Owner setup (can't be done by agents)
 - [ ] Protect `main` in GitHub settings: require a PR, require the `checks`
@@ -37,6 +37,9 @@ In priority order. Finished items are removed; the specs and the
   fixed before any real-world use. The fix uses Activity Recognition
   transitions (ENTER/EXIT events) to only poll GPS around movement. See
   [battery](docs/design/battery.md).
+- [ ] Later, a larger feature: adaptive GPS sampling, with the interval chosen
+  from the activity estimate and from the movement the GPS itself shows
+  (see [brainstorm](docs/product/brainstorm.md)).
 
 ## 5. POC follow-ups (from the reviews of #8 and #9)
 - [ ] Tracking: report the real failure reason. A Room error while saving a
