@@ -21,6 +21,9 @@ Android app (Kotlin, single `:app` module). Docs index: `docs/README.md`.
   `gh api` REST commands in `docs/development/workflow.md`.
 
 ## Code
+- Data must survive updates: never change the signing key or lower the version
+  code; a database version bump always ships a migration plus a migration test,
+  never destructive fallback (`docs/design/data.md`).
 - Follow `docs/development/coding-standards.md` and the package/dependency rules
   in `docs/design/architecture.md` (`feature` → `core`, never `feature` → `feature`).
 - Use the words in `docs/glossary.md`.
@@ -32,4 +35,6 @@ Android app (Kotlin, single `:app` module). Docs index: `docs/README.md`.
   chain of links (normally via `docs/README.md`). When you add, rename or move
   a doc, update the links so this stays true.
 - Keep `README.md` short: what the app does and how to get the APK.
+- Regenerate `docs/development/versions.md` in every PR (`python3 scripts/version-table.py`,
+  from T4 on).
 - New ideas go in `docs/product/brainstorm.md`; specs in `docs/specs/`.

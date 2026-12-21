@@ -6,12 +6,14 @@ current: docs change in the same PR as the code they describe.
 ## Product
 - [Brainstorm](product/brainstorm.md): undecided ideas for the final app
 - [Spec: POC location log](specs/poc-location-log.md): record a fix every minute, show it on a map
+- [Spec: Durable data and activity estimates](specs/durable-data.md): data survives updates and uninstalls; versions; activity estimates
 - [Glossary](glossary.md): the words we use
 
 ## Design
 - [Technology](design/technology.md): platform and libraries
 - [Architecture](design/architecture.md): structure, target modules, dependency rules
 - [Location](design/location.md): how positions are obtained, permissions, Activity Recognition
+- [Data storage](design/data.md): database, keeping data across installs, migrations, DB versions
 - [Battery](design/battery.md): **must fix**: current drain and the plan
 - [User interface](design/ui.md): screens
 
@@ -22,6 +24,7 @@ current: docs change in the same PR as the code they describe.
 - [Code review](development/code-review.md)
 - [Working with coding agents](development/agents.md)
 - [Build and delivery](development/build.md): toolchain, CI, getting the APK
+- [Versions](development/versions.md): app version, commit and DB version of every `main` commit
 
 ## History
 - [Decision log](decisions.md): dated list of every decision

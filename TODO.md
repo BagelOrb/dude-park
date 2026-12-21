@@ -19,6 +19,13 @@
 - [ ] Verify on a real phone: tracking with the screen off (count rises ~1/min), stop from app and notification, map shows dots + line, tap card, attribution visible with 3-button navigation
 - [x] #7: Tracking service robustness fixes (source errors surfaced, startForeground guarded, safe stop, no backup)
 
+## Now: [Durable data and activity estimates](docs/specs/durable-data.md)
+- [ ] T4 #12: stable signing and automatic app versions
+- [ ] T5 #13: record activity estimates (database v2)
+- [ ] T6 #14: backup copy outside the app and restore
+- [ ] Before any public release: replace the committed debug key with a secret release key (anyone can sign with the committed one)
+- [ ] Later: Activity Recognition transitions (ENTER/EXIT events)
+
 ## POC follow-ups (from the reviews of #8 and #9)
 - [ ] Map: with no network (or a tile-server outage) the style never loads, so the map is blank and the dots/line aren't drawn; fall back to an empty inline style or handle the style-load failure.
 - [ ] Map: camera, "fitted" flag and selected dot are lost on rotation/recreation (`remember`, `onCreate(null)`); save them.
