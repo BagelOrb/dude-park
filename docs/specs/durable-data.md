@@ -31,10 +31,16 @@ mode changes, a release signing key.
 - **Signing:** debug builds (local and CI) are signed with one debug keystore
   that is committed to the repo (`app/debug.keystore`, standard debug
   passwords). Same key → Android installs updates in place and keeps the data.
+  The committed key is the one that signed the arm64 POC APK sent to the
+  owner (certificate SHA-256 `c6967c45…3cf5a3`), so that install updates in
+  place too. Any older install signed with another key must be uninstalled
+  once; its data is lost.
 - **Version code:** the HEAD commit's committer time in whole minutes since
   2025-01-01T00:00Z. It grows with every commit, also across squash merges.
   **Version name:** `0.2-<7-char sha>` (`-dirty` when the tree has
-  uncommitted changes). `BuildConfig` exposes the commit sha.
+  uncommitted changes). `BuildConfig` exposes the commit sha. Committer
+  time can go backwards (clock skew, rebases): the version table script
+  flags any decrease along `main`.
 - **Version table:** `scripts/version-table.py` writes
   [versions](../development/versions.md) from `main`'s first-parent history
   (date, version code, commit, PR title, database version). It reads the
@@ -59,10 +65,16 @@ mode changes, a release signing key.
 - **Backup copy:** on Android 10+, the app keeps a copy of its database in
   `Documents/DudePark/` through `MediaStore` (no permission needed). It is
   refreshed when tracking stops and at most every 30 minutes while tracking,
-  using `VACUUM INTO` a cache file, then copied over. Files in `Documents`
-  survive an uninstall.
+  using `VACUUM INTO` a cache file, then written to the backup file. Files in
+  `Documents` survive an uninstall. Each install writes its own file,
+  `dudepark-backup-<install id>.db` (a random id kept in the app's private
+  preferences), and remembers its `MediaStore` URI to overwrite it: after a
+  reinstall the app no longer owns the old file, so it starts a new one and
+  the old one stays. Android 7–9 get no backup copy.
 - **Restore:** the home screen has *Restore from backup*: the system file
-  picker (`ACTION_OPEN_DOCUMENT`, no permission) chooses a backup file. The
+  picker (`ACTION_OPEN_DOCUMENT`, no permission, starting in
+  `Documents/DudePark/`) chooses one of the backup files; restoring several in
+  turn is fine because merging skips duplicates. The
   file is opened as a separate Room database (so older versions are migrated),
   and its fixes and activity estimates are merged into the live database;
   rows whose time already exists are skipped. A newer database version than
@@ -72,7 +84,7 @@ mode changes, a release signing key.
 
 ### T4: Stable signing and automatic app versions · #12
 **Blocked by:** nothing.
-- Committed `app/debug.keystore`; `signingConfigs.debug` uses it.
+- Committed `app/debug.keystore` (the existing key above); `signingConfigs.debug` uses it.
 - Version code/name from git as above (Gradle `providers.exec`, works in CI
   shallow clones), `BuildConfig.GIT_SHA`, `buildConfig = true`.
 - `hasFragileUserData="true"`.

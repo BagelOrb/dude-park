@@ -9,7 +9,7 @@ app's private storage. The location log never goes to cloud backup
 |-----------|---------------------|
 | Install a newer APK over the app | Same signing key (committed debug keystore) and a higher version code: Android updates in place. See [build](../development/build.md). |
 | Storage format changes | Room migrations (below). |
-| Uninstall | `hasFragileUserData`: Android 10+ may offer "keep app data". Independently, a backup copy in `Documents/DudePark/` survives the uninstall. |
+| Uninstall | `hasFragileUserData`: Android 10+ may offer "keep app data". Independently, a backup copy in `Documents/DudePark/` (one file per install, Android 10+ only) survives the uninstall. |
 | Reinstall after uninstall | *Restore from backup* merges a picked backup file into the database. |
 
 ## Migration rules
