@@ -72,6 +72,7 @@ app/src/main/java/com/bagelorb/dudepark/
 │   ├── database/       DudeParkDatabase, LocationFixEntity/Dao, ActivityEstimateEntity/Dao
 │   ├── activity/       ActivityUpdates (interface) + GoogleActivityUpdates, toActivityEstimate
 │   ├── location/       LocationSource (interface) + FusedLocationSource
+│   ├── backup/         BackupRefresher (throttle), DatabaseSnapshot, BackupTarget/MediaStoreBackupTarget (+ Android storage adapters), BackupRestorer
 │   ├── data/           LocationFixRepository, ActivityEstimateRepository (interfaces) + Room-backed implementations
 │   └── ui/             Theme, shared composables
 └── feature/

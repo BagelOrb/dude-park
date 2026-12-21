@@ -6,7 +6,7 @@ In priority order. Finished items are removed; the specs and the
 ## 1. Now: [Durable data and activity estimates](docs/specs/durable-data.md)
 - [ ] Verify on the real phone (Galaxy S25 FE): install the T4 APK over the current one; tracking with the screen off (count rises ~1/min), stop from app and notification, map shows dots + line, tap card, attribution visible with 3-button navigation
 - [ ] Verify T5 on the real phone: allow activity recognition on Start; after a few minutes the home screen shows an estimate, and the map tap card shows one per fix
-- [ ] T6 #14: backup copy outside the app and restore
+- [ ] Verify T6 on the real phone: after tracking, `Documents/DudePark/dudepark-backup-….db` exists (Files app); uninstall (not keeping data), install the APK again and *Restore from backup* with that file; the fix count comes back; restoring it a second time adds nothing
 
 ## 2. Owner setup (can't be done by agents)
 - [ ] Protect `main` in GitHub settings: require a PR, require the `checks`
@@ -27,6 +27,8 @@ In priority order. Finished items are removed; the specs and the
 - [ ] Map: with no network (or a tile-server outage) the style never loads, so the map is blank and the dots/line aren't drawn; fall back to an empty inline style or handle the style-load failure.
 - [ ] Map: camera, "fitted" flag and selected dot are lost on rotation/recreation (`remember`, `onCreate(null)`); save them.
 - [ ] Tracking: `ACTION_STOP` on a fresh service briefly posts and removes the notification (flicker).
+- [ ] Activity updates: if the process dies while tracking, the Play services registration outlives it until the next Start/Stop.
+- [ ] Activity updates: granting the permission while tracking doesn't start updates until the next Start.
 - [ ] Map: the tap card reuses the home screen's accuracy string; give it its own.
 
 ## 5. Next features (see [brainstorm](docs/product/brainstorm.md))

@@ -12,6 +12,31 @@ app's private storage. The location log never goes to cloud backup
 | Uninstall | `hasFragileUserData`: Android 10+ may offer "keep app data". Independently, a backup copy in `Documents/DudePark/` (one file per install, Android 10+ only) survives the uninstall. |
 | Reinstall after uninstall | *Restore from backup* merges a picked backup file into the database. |
 
+## Backup copy and restore
+- **Backup copy** (Android 10+; none on older versions): `DatabaseSnapshot`
+  runs `VACUUM INTO` a cache file on the live database (a consistent copy,
+  also of the WAL), and `MediaStoreBackupTarget` writes it to
+  `Documents/DudePark/dudepark-backup-<install id>.db` through `MediaStore` (no
+  permission). The install id is a random UUID in private SharedPreferences;
+  the entry's content URI is remembered there and overwritten next time. If it
+  is gone or no longer writable (a reinstall: the old file belongs to nobody
+  now), a new entry is inserted; files this install didn't create are never
+  touched or deleted, so after reinstalls several backup files exist.
+- **When:** `BackupRefresher` (called by `LocationRecorder`) backs up when
+  tracking stops and, while tracking, after a saved fix if the last attempt
+  was ≥ 30 minutes ago. A failure is logged and ignored; it never stops
+  tracking.
+- **Restore:** *Restore from backup* on the home screen picks a file with the
+  system picker; `BackupRestorer` copies it to the cache, reads
+  `PRAGMA user_version` (newer than `DudeParkDatabase.VERSION` → refused,
+  nothing changed), opens it as a separate `DudeParkDatabase` (Room migrates
+  older versions) and inserts, in one transaction, every fix and activity
+  estimate whose time doesn't exist in the live database (new ids). A file that
+  isn't a Dude Park database gives an error message. Restoring several backups
+  in turn is fine.
+- Not backed up: anything outside the database (there is none yet). A change
+  to the backup format is a database change: it follows the migration rules.
+
 ## Migration rules
 - Never enable `fallbackToDestructiveMigration`.
 - Every database version has an exported schema in `app/schemas/`; never edit

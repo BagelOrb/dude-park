@@ -1,6 +1,6 @@
 # Spec: Durable data and activity estimates
 
-**Status:** in progress (T4, T5 done) · **Tickets:** T4 [#12](https://github.com/BagelOrb/dude-park/issues/12),
+**Status:** done (T4–T6 merged); phone verification is still open in [TODO](../../TODO.md) · **Tickets:** T4 [#12](https://github.com/BagelOrb/dude-park/issues/12),
 T5 [#13](https://github.com/BagelOrb/dude-park/issues/13),
 T6 [#14](https://github.com/BagelOrb/dude-park/issues/14)
 
@@ -111,7 +111,7 @@ mode changes, a release signing key.
 - Docs: [data](../design/data.md) table row for v2,
   [location](../design/location.md), glossary.
 
-### T6: Backup copy outside the app and restore · #14
+### T6: Backup copy outside the app and restore · #14 (done)
 **Blocked by:** T5 (the backup must include activity estimates).
 - `core.backup`: snapshot (`VACUUM INTO`), MediaStore writer, throttle
   (≤ every 30 min while tracking, plus on stop), restore-by-merge from a
