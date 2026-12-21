@@ -1,6 +1,6 @@
 # Spec: Combined stop accuracy and bridging gaps between stops
 
-**Status:** ready · **Ticket:** T12 [#34](https://github.com/BagelOrb/dude-park/issues/34)
+**Status:** done · **Ticket:** T12 [#34](https://github.com/BagelOrb/dude-park/issues/34)
 
 ## Goal
 The first phone test of T11 showed two problems with stationary points:

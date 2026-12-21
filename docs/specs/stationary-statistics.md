@@ -1,6 +1,6 @@
 # Spec: Accuracy filter and statistical stationary merging
 
-**Status:** done · **Ticket:** T11 [#30](https://github.com/BagelOrb/dude-park/issues/30)
+**Status:** done; the period σ and the bridging are superseded by [combined stop accuracy and bridging](still-period-gaps.md) (T12) · **Ticket:** T11 [#30](https://github.com/BagelOrb/dude-park/issues/30)
 
 ## Goal
 Two improvements to explore mode's filters:

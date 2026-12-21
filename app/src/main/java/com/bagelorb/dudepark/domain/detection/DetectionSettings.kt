@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.domain.detection
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.Settings
 import java.time.Duration
+import kotlin.math.roundToLong
 
 /**
  * The tunable numbers of the detection code, as the code uses them (a fraction, durations), taken from the settings
@@ -19,6 +20,12 @@ data class DetectionSettings(
     val maxJoinAccuracyMeters: Float,
     /** How much older than a fix an activity estimate may be and still belong to it. */
     val estimateMaxAge: Duration,
+    /** The correlation time τ: fixes this far apart count as independent samples (n_eff in docs/specs/still-period-gaps.md). */
+    val errorCorrelation: Duration,
+    /** Two stops are bridged only when the second starts at most this long after the first ends. */
+    val maxBridgeGap: Duration,
+    /** An activity estimate with a moving type at least this confident (percent, 0–100) blocks bridging. */
+    val movingConfidence: Int,
 ) {
     companion object {
         fun from(settings: Settings) = DetectionSettings(
@@ -27,7 +34,12 @@ data class DetectionSettings(
             maxGap = Duration.ofMinutes(settings.int(SettingKeys.MAX_GAP_MINUTES).toLong()),
             maxJoinAccuracyMeters = settings.int(SettingKeys.MAX_JOIN_ACCURACY_METERS).toFloat(),
             estimateMaxAge = Duration.ofMinutes(settings.int(SettingKeys.ESTIMATE_MAX_AGE_MINUTES).toLong()),
+            errorCorrelation = Duration.ofMillis((settings.double(SettingKeys.ERROR_CORRELATION_MINUTES) * MILLIS_PER_MINUTE).roundToLong()),
+            maxBridgeGap = Duration.ofMinutes(settings.int(SettingKeys.MAX_BRIDGE_GAP_MINUTES).toLong()),
+            movingConfidence = settings.int(SettingKeys.MOVING_CONFIDENCE_PERCENT),
         )
+
+        private const val MILLIS_PER_MINUTE = 60_000
     }
 }
 

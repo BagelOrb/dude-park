@@ -27,6 +27,22 @@ class DetectionSettingsTest {
     }
 
     @Test
+    fun theDefaultsFileGivesTheBridgingConstants() {
+        val detection = DetectionSettings.from(Settings.defaults(testSettingsSpec))
+
+        assertEquals(Duration.ofMinutes(5), detection.errorCorrelation)
+        assertEquals(Duration.ofMinutes(30), detection.maxBridgeGap)
+        assertEquals(50, detection.movingConfidence)
+    }
+
+    @Test
+    fun aFractionalCorrelationTimeKeepsItsSeconds() {
+        val settings = Settings.defaults(testSettingsSpec).withValues(mapOf(SettingKeys.ERROR_CORRELATION_MINUTES to 2.5))!!
+
+        assertEquals(Duration.ofSeconds(150), DetectionSettings.from(settings).errorCorrelation)
+    }
+
+    @Test
     fun changedSettingsReachTheDetectionSettings() {
         val settings = Settings.defaults(testSettingsSpec).withValues(
             mapOf(
@@ -35,6 +51,9 @@ class DetectionSettingsTest {
                 SettingKeys.MAX_GAP_MINUTES to 10,
                 SettingKeys.MAX_JOIN_ACCURACY_METERS to 150,
                 SettingKeys.ESTIMATE_MAX_AGE_MINUTES to 4,
+                SettingKeys.ERROR_CORRELATION_MINUTES to 8.0,
+                SettingKeys.MAX_BRIDGE_GAP_MINUTES to 45,
+                SettingKeys.MOVING_CONFIDENCE_PERCENT to 70,
             ),
         )!!
 
@@ -45,5 +64,8 @@ class DetectionSettingsTest {
         assertEquals(Duration.ofMinutes(10), detection.maxGap)
         assertEquals(150f, detection.maxJoinAccuracyMeters)
         assertEquals(Duration.ofMinutes(4), detection.estimateMaxAge)
+        assertEquals(Duration.ofMinutes(8), detection.errorCorrelation)
+        assertEquals(Duration.ofMinutes(45), detection.maxBridgeGap)
+        assertEquals(70, detection.movingConfidence)
     }
 }

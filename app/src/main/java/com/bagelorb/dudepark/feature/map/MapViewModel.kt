@@ -83,9 +83,15 @@ class MapViewModel(
             ) { fixes, estimates, current, count ->
                 val detection = DetectionSettings.from(current)
                 val filters = mapFiltersOf(current).copy(time = time)
-                // The order: time window (in the query), then hiding inaccurate fixes, then merging.
-                val shown = if (filters.hideInaccurate) filterInaccurate(fixes, detection.accuracyLimitMeters) else fixes
-                val trackPoints = if (filters.mergeStationary) mergeStationaryPeriods(shown, detection) else shown.map { TrackPoint.Single(it) }
+                // The order: time window (in the query), then merging (which sees the inaccurate fixes as evidence but doesn't show them), then
+                // hiding for the display. Without merging, hiding filters the fixes as before.
+                val accuracyLimit = if (filters.hideInaccurate) detection.accuracyLimitMeters else null
+                val trackPoints = if (filters.mergeStationary) {
+                    mergeStationaryPeriods(fixes, detection, accuracyLimit, estimates)
+                } else {
+                    val shown = if (accuracyLimit != null) filterInaccurate(fixes, accuracyLimit) else fixes
+                    shown.map { TrackPoint.Single(it) }
+                }
                 MapUiState(buildMapFeatures(trackPoints, estimates, detection.estimateMaxAge), filters, logIsEmpty = count == 0)
             }
         }.stateIn(

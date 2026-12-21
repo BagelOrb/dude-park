@@ -4,7 +4,6 @@ In priority order. Finished items are removed; the specs and the
 [decision log](docs/decisions.md) keep the history.
 
 ## 1. Build queue (specs done, build in this order)
-- [ ] Then in parallel: T12 [stop accuracy and gap bridging](docs/specs/still-period-gaps.md) (#34)
 - [ ] Then in parallel: T14 [export and import](docs/specs/data-export.md) (#37) · T18 [track segmentation](docs/specs/track-segmentation.md) (#41)
 - [ ] Then: T17 [Timeline tab](docs/specs/timeline-and-activity-colors.md) (#40, blocked by T13, T14 and T16) · T19 [short pauses](docs/specs/track-segmentation.md) (#42)
 
@@ -19,10 +18,10 @@ In priority order. Finished items are removed; the specs and the
 - [ ] Verify T16 on the real phone: map dots are blue (vehicle), orange (on foot), aqua (bicycle), grey (still) or white with a grey ring (unknown) with a thin dark outline and white ring, readable on the real basemap, and the map looks the same in light and dark mode; a stop is coloured by its whole period; the tap card names the class; Map › Filters shows the five-class legend
 - [ ] Verify T13 on the real phone: Account › Settings lists Tracking, Map and (collapsed) Detection; a changed number shows a dot and its unit, the dialog refuses values outside the range and has *Reset to default*; Map › Filters shows a "Custom: …" chip for a value that is no preset and its choices survive an app restart; changing *Longest gap in a stop* or the accuracy limit changes the map at once; the fix and activity intervals apply after Stop/Start; overflow *Save to file…* writes `dudepark-settings.json`, *Reset all* then *Load from file…* brings the values back
 - [ ] Verify T15 on the real phone: Account › About shows rows only (no paragraphs) in App, Environment, Permissions and Data; Google Play services version is a number (not "—"), activity recognition says `available` (after revoking Physical activity: `not-granted`), MapLibre 13.8.0, tiles host `tiles.openfreemap.org`; long-press selects a value and *Copy all* pastes every row; last backup says "never" on a fresh install and a time after tracking stops; *Restore from backup* is still at the bottom and works
-- [ ] Verify T12 on the real phone with the 17:28–18:10 stop: one stop, accuracy about ±6 m
+- [ ] Verify T12 on the real phone with the 17:28–18:10 stop: the two stops merge into one stationary point of 24 fixes, whose circle is smaller (about ±5 m) than either stop's before; the tap card shows that accuracy; a trip away and back (activity estimate in a vehicle) keeps two stops; Account › Settings › Detection has the three new settings (*Error correlation time*, *Longest gap bridged between stops*, *Confidence that counts as moving*)
 
 ## 2b. Follow-ups
-- [ ] Follow-up: estimate τ (`ERROR_CORRELATION_TIME`) from the user's still periods; check that long stops' shrunk σ doesn't keep separate visits to one spot apart too often
+- [ ] Follow-up: estimate τ (`detection.errorCorrelationMinutes`) from the user's still periods; check that long stops' shrunk σ doesn't keep separate visits to one spot apart too often
 - [ ] Timeline accessibility: per-item semantics for the Canvas (it only has a summary contentDescription now)
 - [ ] Segmentation: if the required AR(1) still-phone test fails or the phone shows splits, try a ln(m) change-point penalty (c·ln(m)/2 per segment for the free change point) and a minimum displacement for a Move
 - [ ] Settings survive an uninstall (copy the settings file next to the backup, restore with it)
