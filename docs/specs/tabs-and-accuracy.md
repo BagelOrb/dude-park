@@ -5,7 +5,7 @@ T8 [#21](https://github.com/BagelOrb/dude-park/issues/21)
 
 ## Goal
 The app gets a fixed bottom bar with three tabs (Status, Map, Account), and the
-map shows how inaccurate each fix is.
+map shows how inaccurate each loc is.
 
 ## Out of scope
 Settings, a debug tab, a database explorer (see the
@@ -16,8 +16,8 @@ Settings, a debug tab, a database explorer (see the
    screen: **Status**, **Map**, **Account**. Tapping one switches to it; the
    selected tab is highlighted.
 2. **Status** shows whether tracking is on (with Start/Stop), the GPS state
-   (location on/off, permission, the latest fix with its age and accuracy,
-   number of stored fixes) and the latest activity estimate. The GPS check
+   (location on/off, permission, the latest loc with its age and accuracy,
+   number of stored locs) and the latest activity estimate. The GPS check
    opens from here.
 3. **Map** is the existing map.
 4. **Account** (account-circle icon) opens an **Account menu**: a simple
@@ -28,10 +28,10 @@ Settings, a debug tab, a database explorer (see the
    commit, database version), what the app uses and why (permissions and
    their current state: precise location, notifications, physical activity;
    services: Google Play services location and Activity Recognition,
-   OpenFreeMap map tiles over the internet), and data: number of fixes and
+   OpenFreeMap map tiles over the internet), and data: number of locs and
    activity estimates, where the backup copy is kept, and *Restore from
    backup*.
-5. On the map every fix with a known accuracy has a shaded circle around its
+5. On the map every loc with a known accuracy has a shaded circle around its
    dot, with the accuracy as its radius in metres, so it grows and shrinks
    correctly when zooming.
 
@@ -58,12 +58,12 @@ Settings, a debug tab, a database explorer (see the
   don't depend on each other; `app` wires the tabs.
 - **Accuracy circle:** Android only reports one horizontal accuracy value
   (`Location.getAccuracy()`, the radius in metres of 68 % confidence), so
-  the shape is a circle, not an ellipse. A pure function builds, per fix with
+  the shape is a circle, not an ellipse. A pure function builds, per loc with
   accuracy > 0, a geodesic circle polygon (64 points) around it; the
   `MapLibreAdapter` draws them in a `FillLayer` under the line and dots, in
-  the dot colour at about 15 % opacity with a thin outline. Fixes without
+  the dot colour at about 15 % opacity with a thin outline. Locs without
   accuracy get no circle. The camera fit stays based on the dots only.
-  Overlapping circles darken where they stack, which shows where many fixes
+  Overlapping circles darken where they stack, which shows where many locs
   agree.
 
 ## Tickets
@@ -80,7 +80,7 @@ Settings, a debug tab, a database explorer (see the
 - Docs: [ui](../design/ui.md), [architecture](../design/architecture.md),
   decisions, TODO.
 
-### T8: Accuracy circle around each fix on the map · #21 (done)
+### T8: Accuracy circle around each loc on the map · #21 (done)
 **Blocked by:** nothing.
 - Pure `accuracyCircle(center, radiusMeters, points = 64)` returning a closed
   ring of `GeoPoint`s; included in the map features; drawn by the adapter.

@@ -17,14 +17,14 @@ Status; back from Status leaves the app. The screen content ends above the bar (
 stays visible); each screen handles the status bar inset itself.
 
 ## Status (`TrackingScreen` + `TrackingViewModel`)
-Tracking status line, Start/Stop button, number of stored fixes, the latest
-fix (time, latitude, longitude, accuracy) and a **GPS check** button that
+Tracking status line, Start/Stop button, number of stored locs, the latest
+loc (time, latitude, longitude, accuracy) and a **GPS check** button that
 opens the screen below. Shows a red message when precise location was denied
 or only approximate location was allowed, or when location is switched off in
 the system (re-checked each time the screen resumes). Start asks for fine +
 coarse location and, on Android 13+, notifications, and on Android 10+
 activity recognition (optional: tracking starts without it). Below the latest
-fix it shows the latest **activity estimate** (most likely type and
+loc it shows the latest **activity estimate** (most likely type and
 confidence, e.g. "Walking (80%)"), or that activity isn't recorded because the
 permission is missing, or that there is no estimate yet.
 
@@ -40,25 +40,25 @@ app restarts yet). The button shows the time range: `Filters · Last 24 h`,
 Custom… opens a Material 3 date-range picker (first and last day; days after
 today can't be picked; both days needed to confirm; cancelling keeps the
 previous choice) and the map then shows those whole local days. The window is
-cut in the database and applied before merging; its end is open, so new fixes
+cut in the database and applied before merging; its end is open, so new locs
 appear while the map is open. When the camera has fitted, changing the time
-range fits it again to the new window's points; a new fix or the stationary
-switch doesn't. A range without fixes shows "No fixes in this time range" and
-leaves the camera where it is; "No fixes recorded yet." stays for an empty log.
-The switch **Hide inaccurate fixes** (on by default, under the time range)
-hides fixes with no accuracy or worse than the accuracy limit (default 50 m)
+range fits it again to the new window's points; a new loc or the stationary
+switch doesn't. A range without locs shows "No locs in this time range" and
+leaves the camera where it is; "No locs recorded yet." stays for an empty log.
+The switch **Hide inaccurate locs** (on by default, under the time range)
+hides locs with no accuracy or worse than the accuracy limit (default 50 m)
 before anything else is done with them, so they also play no part in merging.
 The third filter is the switch **Merge stationary periods**, on by
 default. With it on,
 `mergeStationaryPeriods` turns each period of standing still into one
 stationary point: a larger dot (10 px against 6 px) at the weighted mean position, with an accuracy circle of the period's
 combined accuracy: the 68 % radius of σ_period, which shrinks as the stop gets
-more fixes spread over more time (`StillPeriod`, [spec](../specs/still-period-gaps.md)).
-Stops at one spot are bridged across gaps of up to 30 minutes when no fix and
+more locs spread over more time (`StillPeriod`, [spec](../specs/still-period-gaps.md)).
+Stops at one spot are bridged across gaps of up to 30 minutes when no loc and
 no moving activity estimate in the gap shows movement (`bridgePeriods`). The
-pipeline is time window, then merging (it sees the hidden inaccurate fixes as
+pipeline is time window, then merging (it sees the hidden inaccurate locs as
 evidence), then hiding for the display. Its tap card shows start and end time, the number of merged
-fixes (with "· n outliers" when it bridged any), the accuracy and the activity
+locs (with "· n outliers" when it bridged any), the accuracy and the activity
 estimate at the start. An **Advanced** row below the switches expands two rows of
 chips: the significance level α (1 %, 5 %, 10 %; default 5 %) and the accuracy
 limit (20, 50, 100, 200 m; default 50 m). The sheet's choices are settings (`map.*`, `detection.*`), so they survive an app restart; a value that is no
@@ -66,21 +66,21 @@ preset (set in Account › Settings) shows as an extra selected "Custom: …" ch
 below the Filters button in the same column, so they never overlap, and both stay
 clear of the attribution at the bottom and the compass at the right.
 MapLibre `MapView` in an `AndroidView`, OpenFreeMap liberty style,
-attribution and logo kept visible. With the filter off, all stored fixes are dots joined by a
-line in time order; with it on the line joins the track points. The line is coloured by activity (T20, below). The camera fits all fixes once when data first
-arrives (fixes within about 100 m of each other: street-level zoom on their
-middle instead of an extreme fit); after that, new fixes only update the data,
-so panning isn't undone. Each fix with a known, positive accuracy also gets a
+attribution and logo kept visible. With the filter off, all stored locs are dots joined by a
+line in time order; with it on the line joins the track points. The line is coloured by activity (T20, below). The camera fits all locs once when data first
+arrives (locs within about 100 m of each other: street-level zoom on their
+middle instead of an extreme fit); after that, new locs only update the data,
+so panning isn't undone. Each loc with a known, positive accuracy also gets a
 shaded accuracy circle (T8): a geodesic ring of 64 points (`accuracyCircle`,
 pure) in a `FillLayer` below the line and dots, neutral grey at 15 % opacity with
-a thin outline (colour on the map means only activity); overlapping circles darken where many fixes agree. Android
+a thin outline (colour on the map means only activity); overlapping circles darken where many locs agree. Android
 reports one accuracy radius (68 % confidence), so it is a circle, not an
 ellipse. The camera fit ignores the circles. Tapping a dot (24 dp tolerance) shows a card with its
-time, accuracy, the activity class (Unknown without an estimate) and the activity estimate that belongs to the fix (if any); it
+time, accuracy, the activity class (Unknown without an estimate) and the activity estimate that belongs to the loc (if any); it
 sits at the top, so it never covers the attribution at the bottom. The compass
 margin follows the status bar inset (the map is edge-to-edge at the top; the
-bottom bar covers the navigation bar). With no fixes the map shows the default
-view (the Netherlands) and a card "No fixes recorded yet."
+bottom bar covers the navigation bar). With no locs the map shows the default
+view (the Netherlands) and a card "No locs recorded yet."
 
 **Activity colours** (T16, [spec](../specs/timeline-and-activity-colors.md)).
 Each dot is filled with the colour of its activity class (`core.ui.ActivityClass`,
@@ -93,7 +93,7 @@ reach the layer as per-feature properties (`fill`, `ring`, `ringWidth`, `surface
 `haloRadius`), so one layer styles all dots. The map always uses the
 light-mode colours, outline and surface ring, because the OpenFreeMap liberty
 basemap is light in both app themes (the dark palette stays in `ActivityColors`
-for the Timeline, T17). The class of a single fix is the class of its matched
+for the Timeline, T17). The class of a single loc is the class of its matched
 estimate, Unknown when none matches; a stationary point is coloured by
 `intervalClass` over its whole period, so a stray first estimate doesn't decide
 it. The tap card's "Class: …" line shows the same class as the dot. Colour is never the
@@ -111,10 +111,10 @@ writes it. Always the light palette on a translucent white card, like the dots. 
 **Coloured track and regions** (T20, `buildMapFeatures` and `MapLibreAdapter`). A region takes the class
 that occurs most in it by estimate time, Unknown never voting (`intervalClass` with `exclude = {Unknown}`;
 Still counts). A stationary point's class uses this rule, so a stop of Still and Unknown estimates is
-Still. The line is one `LinePiece` between each two successive visible points (hidden inaccurate fixes
+Still. The line is one `LinePiece` between each two successive visible points (hidden inaccurate locs
 are not endpoints, so there are points − 1 pieces): its class is that of the interval from the first
 point's end to the second's start; an empty interval takes the class of the estimate matched to the
-second point; a piece across more than `detection.maxGapMinutes` is Unknown. Lone fixes keep their
+second point; a piece across more than `detection.maxGapMinutes` is Unknown. Lone locs keep their
 matched estimate's class. The source has one feature per piece with `class` and `color` properties. Four
 layers split on `class`: a 5 dp casing (`#1f1f1f` at 70 %) under a 3 dp line, for solid pieces with round
 caps and joins, and the same pair for Unknown pieces with a dash pattern (dash lengths are in line
@@ -136,15 +136,15 @@ only when what they open is built; today there are three (Settings, Data, About)
 - **Data** (`DataScreen` + `DataViewModel`, T14, between Settings and About; [spec](../specs/data-export.md)): three entries and the
   messages under them.
   - **Export…** opens a dialog: the range as chips with the same choices as the map's time filter (Today, Last 24 hours, Last 7
-    days, All, Custom… with the same date-range picker), the map's current choice preselected; the number of fixes and activity
+    days, All, Custom… with the same date-range picker), the map's current choice preselected; the number of locs and activity
     estimates the file will hold; the warning that the file contains the location history and the settings; then **Share** (writes
     the file to the cache and opens the Android share sheet through a `FileProvider`) or **Save…** (a `CreateDocument` picker
-    named `dudepark-export-<first day>_<last day>.json` (local days; an open start is my oldest fix, an open end today)) or Cancel. The work runs off the main thread and streams. A snackbar says
+    named `dudepark-export-<first day>_<last day>.json` (local days; an open start is my oldest loc, an open end today)) or Cancel. The work runs off the main thread and streams. A snackbar says
     when saving worked or failed.
   - **Open export…** (`OpenDocument`) opens a file someone else exported (see *Viewing an export* below); a refused file shows
     why in red under the entries (not an export, newer format, damaged, could not be read) and changes nothing.
   - **Restore from backup** (moved here from About): opens the system file picker (starting in `Documents/DudePark/`); afterwards
-    a message says e.g. "Restored 120 fixes and 40 activity estimates (15 already present)", or why the file was refused (newer
+    a message says e.g. "Restored 120 locs and 40 activity estimates (15 already present)", or why the file was refused (newer
     database version, not a Dude Park backup).
   - While an export is open, a first row says "Viewing <file>" with **Close export**.
 - **About** (`AboutScreen` + `AboutViewModel`, T15): a plain overview of
@@ -154,8 +154,8 @@ only when what they open is built; today there are three (Settings, Data, About)
   (API level), Google Play services version, activity recognition
   (`available`, `no-play-services` or `not-granted`), MapLibre version, map
   tiles host. **Permissions**: location (precise / approximate / denied),
-  background location, notifications, physical activity. **Data**: fixes,
-  activity estimates, oldest fix date, database size, last backup (or
+  background location, notifications, physical activity. **Data**: locs,
+  activity estimates, oldest loc date, database size, last backup (or
   "never"), imported file (the name of the export being viewed, or "none"). A value that can't be read shows "—". The pure `AboutRows`
   builder turns `AboutData` into the rows; values are selectable and *Copy
   all* in the top bar copies every row as plain text. Values that aren't
@@ -164,7 +164,7 @@ only when what they open is built; today there are three (Settings, Data, About)
   About has no buttons: *Restore from backup* is in Account › Data.
 
 ### Viewing an export (T14)
-While an opened export is the data source (`DataSource`, [data](data.md)), the **Map** tab shows the export's fixes and estimates
+While an opened export is the data source (`DataSource`, [data](data.md)), the **Map** tab shows the export's locs and estimates
 instead of your own, under a **banner** at the top: "Viewing <file name> · <model> · <range> · Close" (the range in the sender's
 zone, from–to to the minute, `…` for an open end, "all" without bounds). The banner's ⋮ menu has a **Use my settings** switch:
 off (the default) runs the detection with the sender's settings from the file, so their result is reproduced; on, with a snapshot
@@ -180,11 +180,11 @@ an open export does not survive a cold start. The Timeline tab ([T17](../specs/t
 One Compose screen (`GpsCheckScreen`, state from `GpsCheckViewModel`) with:
 
 - a status line: waiting for permission, approximate-only or denied
-  permission, GPS off, searching, fix received, no fix, or 60 s timeout
+  permission, GPS off, searching, loc received, no loc, or 60 s timeout
 - latitude and longitude, 6 decimals (about 0.1 m resolution)
-- the fix's accuracy, age and provider, so a stale or rough fix is obvious
+- the loc's accuracy, age and provider, so a stale or rough loc is obvious
 - a **Refresh** button (disabled while searching)
 
 The screen asks for fine + coarse location on start and whenever Refresh finds
-permission missing. It shows the last known fix while it searches for a new
+permission missing. It shows the last known loc while it searches for a new
 one. Material 3 theme with dynamic colour on Android 12+ (`DudeParkTheme`).

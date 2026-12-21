@@ -10,8 +10,8 @@ find the points where the mode of transport probably changed (for example,
 from driving to walking: that's where the car was parked).
 
 ## Data
-- On-device database of GPS fixes
-- Smart filters that narrow the fixes down to likely mode-of-transport changes
+- On-device database of GPS locs
+- Smart filters that narrow the locs down to likely mode-of-transport changes
 - Pruning: once the database gets too big, delete the points that are unlikely
   to be candidates
 - Export data

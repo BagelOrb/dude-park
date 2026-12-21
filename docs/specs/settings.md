@@ -67,7 +67,7 @@ function; no other code divides by 100.
 
 `AppContainer` passes the live setting to `BackupRefresher` instead of its
 constructor default, so the backup interval is read live. The activity
-interval and the fix interval are read when tracking starts.
+interval and the loc interval are read when tracking starts.
 
 The `map.*` keys hold the map filter choices, so the filters now survive
 an app restart. T10/T11's `SavedStateHandle` keys go away, because the
@@ -82,7 +82,7 @@ T19 `detection.minStopMinutes` (3), `map.hidePauses` (true).
 - Identifiers: channel IDs, routes.
 - Definitions, which are not tunable because changing them would change what
   a word means: `CONFIDENCE_OF_ACCURACY` = 0.68 (`Statistics.kt`, the
-  fraction of fixes inside the reported accuracy radius) and the constants
+  fraction of locs inside the reported accuracy radius) and the constants
   derived from it, such as the 1.510 that turns an accuracy into a σ.
 - Plumbing: `MapViewModel.STOP_TIMEOUT_MILLIS`.
 

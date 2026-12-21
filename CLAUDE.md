@@ -27,6 +27,7 @@ Android app (Kotlin, single `:app` module). Docs index: `docs/README.md`.
 - Follow `docs/development/coding-standards.md` and the package/dependency rules
   in `docs/design/architecture.md` (`feature` → `core`, never `feature` → `feature`).
 - Use the words in `docs/glossary.md`.
+- A GPS position reading is a *loc* (plural *locs*), never a "fix". User-facing sentences may say "location".
 - Tunable numbers are settings in `assets/settings/defaults.json`, never constants in code
   (`docs/design/settings.md`).
 
