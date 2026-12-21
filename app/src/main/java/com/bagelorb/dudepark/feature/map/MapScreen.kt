@@ -53,7 +53,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
+import com.bagelorb.dudepark.core.ui.ActivityLegend
 import com.bagelorb.dudepark.core.ui.formatNumber
+import com.bagelorb.dudepark.core.ui.label
 import com.bagelorb.dudepark.core.ui.mostLikelyText
 import java.time.Instant
 import java.time.LocalDate
@@ -224,6 +226,7 @@ private fun TapCard(point: FixPoint, modifier: Modifier = Modifier) {
                 ?.let { stringResource(R.string.gps_accuracy, it) }
                 ?: stringResource(R.string.gps_accuracy_unknown)
             Text(stringResource(R.string.home_latest_accuracy, accuracy), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.map_activity_class, stringResource(point.activityClass.label())), style = MaterialTheme.typography.bodyMedium)
             point.activity?.mostLikelyText()?.let {
                 val label = if (period == null) R.string.map_fix_activity else R.string.map_period_activity
                 Text(stringResource(label, it), style = MaterialTheme.typography.bodyMedium)
@@ -262,6 +265,12 @@ private fun FiltersSheet(
                     label = { Text(if (filters.time is TimeFilter.Custom) timeFilterShortLabel(filters.time) else stringResource(R.string.map_time_custom)) },
                 )
             }
+            Text(
+                stringResource(R.string.map_legend_title),
+                Modifier.padding(top = 16.dp, bottom = 8.dp),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            ActivityLegend()
             SwitchRow(R.string.map_filter_hide_inaccurate, filters.hideInaccurate, actions.onHideInaccurateChange)
             SwitchRow(R.string.map_filter_merge_stationary, filters.mergeStationary, actions.onMergeStationaryChange)
             TextButton(onClick = { showAdvanced = !showAdvanced }) {

@@ -5,7 +5,9 @@ import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.LocationFix
 import com.bagelorb.dudepark.core.testing.aFix
 import com.bagelorb.dudepark.core.testing.testDetection
+import com.bagelorb.dudepark.core.ui.ActivityClass
 import com.bagelorb.dudepark.domain.detection.TrackPoint
+import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -144,6 +146,39 @@ class MapFeaturesTest {
         val points = featuresOf(listOf(aFix(time = Instant.parse("2026-01-01T10:00:00Z"))), listOf(tooOld)).points
 
         assertNull(points.single().activity)
+    }
+
+    @Test
+    fun eachPointGetsTheClassOfItsEstimateOrUnknown() {
+        val estimate = ActivityEstimate(
+            Instant.parse("2026-01-01T10:00:30Z"),
+            mapOf(ActivityType.WALKING to 40, ActivityType.RUNNING to 30, ActivityType.STILL to 45),
+        )
+
+        val points = featuresOf(
+            listOf(aFix(time = Instant.parse("2026-01-01T10:01:00Z")), aFix(time = Instant.parse("2026-01-01T10:05:00Z"))),
+            listOf(estimate),
+        ).points
+
+        assertEquals(listOf(ActivityClass.ON_FOOT, ActivityClass.UNKNOWN), points.map { it.activityClass })
+    }
+
+    private fun periodClass(vararg estimates: ActivityEstimate) =
+        buildMapFeatures(listOf(stationary), estimates.toList(), Duration.ofMinutes(30)).points.single().activityClass
+
+    @Test
+    fun aStationaryPointIsColouredByTheClassOfItsWholePeriodNotItsFirstEstimate() {
+        val stray = ActivityEstimate(Instant.parse("2026-01-01T10:00:00Z"), mapOf(ActivityType.TILTING to 90))
+        val still = ActivityEstimate(Instant.parse("2026-01-01T10:01:00Z"), mapOf(ActivityType.STILL to 90))
+
+        assertEquals(ActivityClass.STILL, periodClass(stray, still))
+    }
+
+    @Test
+    fun aStationaryPointWithoutEstimateCoverageIsUnknown() {
+        val before = ActivityEstimate(Instant.parse("2026-01-01T08:00:00Z"), mapOf(ActivityType.STILL to 90))
+
+        assertEquals(ActivityClass.UNKNOWN, periodClass(before))
     }
 
     private val stationary = TrackPoint.Stationary(

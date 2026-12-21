@@ -19,6 +19,15 @@ private fun ActivityType.label(): Int = when (this) {
     ActivityType.UNKNOWN -> R.string.activity_type_unknown
 }
 
+@StringRes
+fun ActivityClass.label(): Int = when (this) {
+    ActivityClass.VEHICLE -> R.string.activity_class_vehicle
+    ActivityClass.BICYCLE -> R.string.activity_class_bicycle
+    ActivityClass.ON_FOOT -> R.string.activity_class_on_foot
+    ActivityClass.STILL -> R.string.activity_class_still
+    ActivityClass.UNKNOWN -> R.string.activity_class_unknown
+}
+
 /** The most likely type and its confidence, e.g. "Walking (80%)"; null if the estimate reports nothing. */
 @Composable
 fun ActivityEstimate.mostLikelyText(): String? = mostLikely()?.let { (type, confidence) ->
