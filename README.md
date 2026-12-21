@@ -13,6 +13,7 @@ position once a minute into a database on the phone and shows the log on a map
 2. When the run finishes, download the **dude-park-debug-apk** artifact from
    the run page and unzip it.
 3. Install `app-debug.apk` on your phone (allow installs from unknown sources).
+   Newer APKs install over the old one and keep your data (all builds share one signing key), so there is no need to uninstall first.
 
 ## More
 

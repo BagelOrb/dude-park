@@ -5,6 +5,25 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// App version from git: the version code is the HEAD commit's committer time in whole
+// minutes since 2025-01-01T00:00Z, so every later commit builds a higher version
+// (docs/development/versions.md). providers.exec keeps the configuration cache valid.
+fun gitOutput(vararg args: String): String? = try {
+    providers.exec {
+        commandLine("git", *args)
+        workingDir = rootProject.projectDir
+        isIgnoreExitValue = true
+    }.standardOutput.asText.get().trim().ifEmpty { null }
+} catch (e: Exception) {
+    null // no git on the PATH
+}
+
+val gitSha: String? = gitOutput("rev-parse", "--short=7", "HEAD")
+val gitCommitTime: Long? = gitOutput("log", "-1", "--format=%ct")?.toLongOrNull()
+val gitDirty: Boolean = gitOutput("status", "--porcelain") != null
+val appVersionCode: Int = gitCommitTime?.let { ((it - 1735689600L) / 60).toInt() } ?: 1
+val appVersionName: String = "0.2-${gitSha ?: "unknown"}" + if (gitDirty) "-dirty" else ""
+
 android {
     namespace = "com.bagelorb.dudepark"
     compileSdk = 35
@@ -13,8 +32,9 @@ android {
         applicationId = "com.bagelorb.dudepark"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = appVersionCode
+        versionName = appVersionName
+        buildConfigField("String", "GIT_SHA", "\"${gitSha ?: "unknown"}\"")
 
         // Only the owner's test phone (Galaxy S25 FE, arm64) is supported for now:
         // packaging one ABI keeps the APK small. See TODO.md before supporting more devices.
@@ -23,8 +43,26 @@ android {
         }
     }
 
+    // One committed debug key, so every debug APK (local and CI) updates the installed one in place
+    // and keeps its data. Public on purpose: replace it before any public release.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
+    buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     compileOptions {

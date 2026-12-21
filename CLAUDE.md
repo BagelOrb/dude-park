@@ -35,6 +35,5 @@ Android app (Kotlin, single `:app` module). Docs index: `docs/README.md`.
   chain of links (normally via `docs/README.md`). When you add, rename or move
   a doc, update the links so this stays true.
 - Keep `README.md` short: what the app does and how to get the APK.
-- Regenerate `docs/development/versions.md` in every PR (`python3 scripts/version-table.py`,
-  from T4 on).
+- Regenerate `docs/development/versions.md` in every PR (`python3 scripts/version-table.py`).
 - New ideas go in `docs/product/brainstorm.md`; specs in `docs/specs/`.
