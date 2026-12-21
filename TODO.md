@@ -4,11 +4,11 @@ In priority order. Finished items are removed; the specs and the
 [decision log](docs/decisions.md) keep the history.
 
 ## 1. Build queue (specs done, build in this order)
-- [ ] Next: T18 [track segmentation](docs/specs/track-segmentation.md) (#41)
-- [ ] Then: T17 [Timeline tab](docs/specs/timeline-and-activity-colors.md) (#40; its blockers T13, T14 and T16 are done) · T19 [short pauses](docs/specs/track-segmentation.md) (#42)
+- [ ] Next: T18 [track segmentation](docs/specs/track-segmentation.md) (#41), statistics being revised
+- [ ] In parallel: T17 [Timeline tab](docs/specs/timeline-and-activity-colors.md) (#40) · T21 [settings carry over](docs/specs/settings-carry-over.md) (#53)
 
 ## 2. Verify on the real phone (Galaxy S25 FE)
-- [ ] Verify on the real phone (Galaxy S25 FE): install the T4 APK over the current one; tracking with the screen off (count rises ~1/min), stop from app and notification, map shows dots + line, tap card, attribution visible with 3-button navigation
+- [ ] Verify on the real phone (Galaxy S25 FE): ~~install the T4 APK over the current one~~ (confirmed by the owner: newer APKs install over older ones and keep the data); tracking with the screen off (count rises ~1/min), stop from app and notification, map shows dots + line, tap card, attribution visible with 3-button navigation
 - [ ] Verify T5 on the real phone: allow activity recognition on Start; after a few minutes the Status tab shows an estimate, and the map tap card shows one per fix
 - [ ] Verify T6 on the real phone: after tracking, `Documents/DudePark/dudepark-backup-….db` exists (Files app); uninstall (not keeping data), install the APK again and *Restore from backup* (Account › Data) with that file; the fix count comes back; restoring it a second time adds nothing
 - [ ] Verify T7 on the real phone: the bottom bar stays visible on every screen (also with 3-button navigation) and the map attribution sits above it; tabs keep their state when switching; re-tapping Status from the GPS check returns to Status; Account › About shows the permission states
@@ -24,10 +24,10 @@ In priority order. Finished items are removed; the specs and the
 - [ ] Verify T14 on the real phone (and a second phone or the chat on this one): Account › Data has Export…, Open export… and *Restore from backup* (it works from there). *Export…* preselects the map's range, counts the rows and shows the location-history warning; *Share* opens the share sheet and the file arrives in a chat app (open the JSON in a text editor: one record per line, readable); *Save…* writes `dudepark-export-<first day>_<last day>.json` to a folder you pick. Send that file to another phone (or yourself in a chat) and tap it: the app opens on the Map with the banner "Viewing <file> · <model> · <range>", the same track as the sender's map; *Use my settings* in the banner's ⋮ menu changes the result when your settings differ; the banner, Filters button and compass don't overlap (the compass is a little lower than without the banner); Status keeps recording and your own data is not in the view; Account › About shows the file name; *Close* returns to your data; kill the app and start it again: you are on your own data and the file is gone from the app (re-open it from Data). A random text file or a JSON that isn't an export shows a message and changes nothing; Settings › *Load from file…* with the export applies its non-default non-map settings. Also *Export…* of *All* with several days of data finishes without a stall
 
 ## 2b. Follow-ups
+- [ ] Later (owner's call): T19 [short pauses](docs/specs/track-segmentation.md) (#42), filtering traffic-light stops between stretches of the same transport; specced, not scheduled
 - [ ] Follow-up: estimate τ (`detection.errorCorrelationMinutes`) from the user's still periods; check that long stops' shrunk σ doesn't keep separate visits to one spot apart too often
 - [ ] Timeline accessibility: per-item semantics for the Canvas (it only has a summary contentDescription now)
 - [ ] Segmentation: if the required AR(1) still-phone test fails or the phone shows splits, try a ln(m) change-point penalty (c·ln(m)/2 per segment for the free change point) and a minimum displacement for a Move
-- [ ] Settings survive an uninstall (copy the settings file next to the backup, restore with it)
 
 ## 3. Owner setup (can't be done by agents)
 - [ ] Protect `main` in GitHub settings: require a PR, require the `checks`
@@ -39,6 +39,9 @@ In priority order. Finished items are removed; the specs and the
   fixed before any real-world use. The fix uses Activity Recognition
   transitions (ENTER/EXIT events) to only poll GPS around movement. See
   [battery](docs/design/battery.md).
+- [ ] Later, a larger feature: adaptive GPS sampling, with the interval chosen
+  from the activity estimate and from the movement the GPS itself shows
+  (see [brainstorm](docs/product/brainstorm.md)).
 
 ## 5. POC follow-ups (from the reviews of #8 and #9)
 - [ ] Tracking: report the real failure reason. A Room error while saving a

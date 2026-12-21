@@ -11,6 +11,7 @@ current: docs change in the same PR as the code they describe.
 - [Spec: Accuracy filter and statistical stationary merging](specs/stationary-statistics.md): hide inaccurate fixes; χ² tests at one significance level; bridging an outlier
 - [Spec: Combined stop accuracy and bridging gaps](specs/still-period-gaps.md): stop accuracy shrinks with more fixes; stops at one spot merge across gaps
 - [Spec: Settings](specs/settings.md): settings file with defaults in the repo; Settings screen
+- [Spec: Settings carry over](specs/settings-carry-over.md): settings travel in the backup and come back with Restore
 - [Spec: Export and import](specs/data-export.md): share a time range as a JSON file; view someone else's file
 - [Spec: About overview](specs/about-overview.md): About as plain rows of versions and environment
 - [Spec: Activity colours and Timeline](specs/timeline-and-activity-colors.md): dots coloured by activity; Timeline tab
