@@ -1,0 +1,127 @@
+# Spec: Combined stop accuracy and bridging gaps between stops
+
+**Status:** ready · **Ticket:** T12 [#34](https://github.com/BagelOrb/dude-park/issues/34)
+
+## Goal
+The first phone test of T11 showed two problems with stationary points:
+1. Two stops at one spot, 17:28–17:46 (17 fixes, ±12 m) and 18:04–18:10
+   (7 fixes, ±16 m), stayed two points. Their circles almost coincide. The
+   18-minute gap between them blocked the merge, because merging allows at
+   most 5 minutes between fixes. Hidden inaccurate fixes, or tracking that was
+   briefly off, leave such gaps.
+2. A stop's accuracy is its best single fix, however many fixes it merges.
+   A stop of 17 fixes over 18 minutes is known better than one fix.
+
+## Out of scope
+Measuring the correlation time from the user's own data, which is a follow-up
+in TODO. Gaps longer than 30 minutes. Bridging based on Activity Recognition
+transitions, which comes with the battery fix.
+
+## The statistical model (changes to [T11](stationary-statistics.md))
+- **Correlated errors, decorrelating over time.** Successive GPS errors share
+  most of their cause (the same satellites, the same reflections), but the
+  shared part changes over minutes. The model uses a **correlation time τ =
+  5 min** (`ERROR_CORRELATION_TIME`): a period of n fixes spanning a time T
+  has about **n_eff = min(n, 1 + T/τ)** independent samples.
+- **Period σ.** Let σ_iv² = 1 / Σ(1/σᵢ²) over the period's fixes (outliers
+  excluded); this is the inverse-variance result for independent errors. The
+  period's σ is **σ_period² = σ_iv² · n / n_eff**:
+  - one fix, or all fixes at one moment (T = 0): σ_period² is the harmonic
+    mean of the fixes' σ², so there is no false gain;
+  - fixes spread over a long time: σ_period approaches σ_iv, the full
+    1/√n gain.
+
+  Example: 17 fixes of ±12 m over 18 min give n_eff = 4.6, so ±12 m becomes
+  **±5.6 m**. 7 fixes of ±16 m over 6 min give n_eff = 2.2, so ±16 m
+  becomes ±10.8 m.
+- **One σ everywhere.** σ_period replaces "smallest σ" in the join test, the
+  same-spot test and the outlier test. Its 68 % radius (1.510 × σ_period) is
+  the stationary point's accuracy, used for the accuracy circle and the tap
+  card. So the circle shrinks as the stop gets longer, and the tests use the
+  same uncertainty that the map shows.
+
+## Behaviour details
+- **Joining** is unchanged: a fix joins when it comes at most `MAX_GAP`
+  (5 min) after the period's last fix, has an accuracy of at most
+  `MAX_JOIN_ACCURACY`, and passes the χ² test.
+- **Bridging** replaces T11's single-outlier bridging. It is one greedy walk
+  from left to right. For the current period A (2 or more fixes), try each
+  later period B (1 or more fixes) in time order, provided B starts at most
+  `MAX_BRIDGE_GAP` = **30 min** after A ends. The first B that passes all of
+  the following checks is merged with A, together with everything between
+  them; the walk then goes on from the merged period. If no B passes, A is
+  final.
+  1. **Same spot:** |m_A − m_B|² ≤ c · (σ_A² + σ_B²).
+  2. **No sign of movement in the fixes between.** The fixes between are
+     every fix after A and before B: visible single fixes, small periods,
+     and fixes that *Hide inaccurate fixes* hid. A fix with accuracy > 0
+     counts, whatever its size; a fix without accuracy carries no evidence
+     and is skipped. Let m and σ_m be the combined A + B period. Take the
+     largest z² = |x − m|² / (σ_x² + σ_m²) over these fixes. With N = the
+     fix count of A, B and the tested fixes together, require
+     p_any = 1 − (1 − exp(−z²_max/2))^N ≥ α. This is the Šidák test of T11,
+     now over any number of fixes between. It passes trivially when no fix
+     between has an accuracy.
+  3. **No sign of movement in the activity estimates.** No activity estimate
+     with a time after A's end and before B's start has a moving type
+     (`IN_VEHICLE`, `ON_BICYCLE`, `ON_FOOT`, `WALKING`, `RUNNING`) as its most
+     likely type with confidence ≥ `MOVING_CONFIDENCE` = 50.
+- **The merged period.**
+  - Its mean and σ come from A's and B's fixes, including fixes of periods
+    merged earlier.
+  - Its times run from A's start to B's end.
+  - Visible fixes between, with or without accuracy, become its outliers.
+    They count in the fix count and in `outlierCount`.
+  - Hidden fixes are not counted: they stay invisible.
+- **Pipeline.** The steps are: time window, then merge (when on), then hide
+  for display.
+  - Merging receives all fixes in the window and the accuracy limit (null when
+    *Hide inaccurate fixes* is off), plus the window's activity estimates.
+    Fixes above the limit never join or start a period and are not shown, but
+    they serve as evidence between periods.
+  - With merging off, *Hide inaccurate fixes* filters the fixes as before.
+- **Code.** `domain.detection.mergeStationaryPeriods(fixes, significance,
+  accuracyLimit, estimates)`.
+  - The constants `ERROR_CORRELATION_TIME`, `MAX_BRIDGE_GAP` and
+    `MOVING_CONFIDENCE` are named in code. They become preferences later.
+  - `TrackPoint.Stationary.accuracyMeters` is the combined accuracy.
+  - The single-outlier bridging and its "N ≥ 4" special case are removed.
+
+## Ticket
+
+### T12: Combined accuracy and gap bridging · #34
+- Test-first in `domain.detection`. Tests for the period σ:
+  - n = 1 gives σ;
+  - n fixes at one time give the harmonic mean of their σ² (no gain);
+  - n fixes of equal σ spread over ≥ (n − 1)τ give σ/√n;
+  - the phone example: 17 × ±12 m over 18 min gives ±5.6 m (± 0.1).
+- Bridging tests:
+  - the phone case: A (17 fixes) and B (7 fixes) at one spot, 18 min apart,
+    nothing between, merge into one period of 24;
+  - the same with a 31-min gap does not merge;
+  - one with an `IN_VEHICLE` 80 % estimate in the gap does not merge, and
+    one with `STILL` 100 % does;
+  - hidden inaccurate fixes in the gap that are near the spot (within their
+    large σ) allow the merge;
+  - a hidden fix 2 km away (accuracy 200 m) blocks it;
+  - two visible outliers near the spot between A and B merge, with
+    `outlierCount` 2;
+  - A and B at different spots never merge;
+  - a merged period bridges again with a following C;
+  - walking at 1 fix per minute merges nothing.
+- T11 tests: keep the ones that still apply, and update the ones that relied
+  on the smallest σ or the one-outlier rule.
+- `MapViewModel`: the pipeline order (merging sees hidden fixes, while the
+  display does not), and the estimates passed in.
+- Docs:
+  - mark the [T11 spec](stationary-statistics.md) as superseded by this spec
+    for the period σ and for bridging;
+  - [ui](../design/ui.md) and the glossary (correlation time, effective
+    sample size, bridging);
+  - decisions;
+  - TODO: phone verification, plus the follow-up "estimate τ from the
+    user's still periods";
+  - [versions](../development/versions.md).
+
+## Done when
+T12 is merged with green checks and the docs describe what was built.
