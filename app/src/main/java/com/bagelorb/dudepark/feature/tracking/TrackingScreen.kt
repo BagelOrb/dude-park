@@ -113,6 +113,12 @@ fun TrackingContent(
             }
             Button(onClick = onOpenMap) { Text(stringResource(R.string.home_open_map)) }
             OutlinedButton(onClick = onOpenGpsCheck) { Text(stringResource(R.string.home_open_gps_check)) }
+            state.version?.let {
+                Text(
+                    stringResource(R.string.home_version_footer, it.name, it.databaseVersion),
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
         }
     }
 }

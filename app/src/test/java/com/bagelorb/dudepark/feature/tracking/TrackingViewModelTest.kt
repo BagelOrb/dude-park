@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.feature.tracking
 
 import com.bagelorb.dudepark.core.location.LocationAccess
+import com.bagelorb.dudepark.core.model.AppVersion
 import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationPrerequisites
 import com.bagelorb.dudepark.core.testing.FakeTrackingController
@@ -34,7 +35,9 @@ class TrackingViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = TrackingViewModel(repository, trackingState, controller, prerequisites)
+    private val version = AppVersion(name = "0.2-abc1234", databaseVersion = 7)
+
+    private fun viewModel() = TrackingViewModel(repository, trackingState, controller, prerequisites, version)
 
     @Test
     fun startsAsNotTrackingWithAnEmptyLog() = runTest {
@@ -46,6 +49,14 @@ class TrackingViewModelTest {
         assertEquals(0, state.storedFixCount)
         assertNull(state.latestFix)
         assertNull(state.problem)
+    }
+
+    @Test
+    fun stateCarriesTheAppAndDatabaseVersion() = runTest {
+        val vm = viewModel()
+        runCurrent()
+
+        assertEquals(version, vm.uiState.value.version)
     }
 
     @Test

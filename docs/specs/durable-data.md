@@ -1,6 +1,6 @@
 # Spec: Durable data and activity estimates
 
-**Status:** planned · **Tickets:** T4 [#12](https://github.com/BagelOrb/dude-park/issues/12),
+**Status:** in progress (T4 done) · **Tickets:** T4 [#12](https://github.com/BagelOrb/dude-park/issues/12),
 T5 [#13](https://github.com/BagelOrb/dude-park/issues/13),
 T6 [#14](https://github.com/BagelOrb/dude-park/issues/14)
 
@@ -82,7 +82,7 @@ mode changes, a release signing key.
 
 ## Tickets
 
-### T4: Stable signing and automatic app versions · #12
+### T4: Stable signing and automatic app versions · #12 (done)
 **Blocked by:** nothing.
 - Committed `app/debug.keystore` (the existing key above); `signingConfigs.debug` uses it.
 - Version code/name from git as above (Gradle `providers.exec`, works in CI

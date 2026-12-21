@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.bagelorb.dudepark.core.data.LocationFixRepository
 import com.bagelorb.dudepark.core.location.LocationAccess
 import com.bagelorb.dudepark.core.location.LocationPrerequisites
+import com.bagelorb.dudepark.core.model.AppVersion
 import com.bagelorb.dudepark.core.model.LocationFix
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -28,6 +29,8 @@ data class TrackingUiState(
     val failure: TrackingFailure? = null,
     /** The screen should show the system permission dialog, then call [TrackingViewModel.onPermissionPromptShown]. */
     val permissionPromptPending: Boolean = false,
+    /** Shown in the footer. */
+    val version: AppVersion? = null,
 )
 
 /** State and events of the home screen: start/stop tracking and a summary of the location log. */
@@ -36,6 +39,7 @@ class TrackingViewModel(
     trackingState: TrackingState,
     private val controller: TrackingController,
     private val prerequisites: LocationPrerequisites,
+    private val version: AppVersion,
 ) : ViewModel() {
     private data class Local(val problem: TrackingProblem? = null, val promptPending: Boolean = false)
 
@@ -47,8 +51,8 @@ class TrackingViewModel(
         combine(trackingState.isTracking, trackingState.failure) { tracking, failure -> tracking to failure },
         local,
     ) { count, latest, (tracking, failure), local ->
-        TrackingUiState(tracking, count, latest, local.problem, failure, local.promptPending)
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, TrackingUiState())
+        TrackingUiState(tracking, count, latest, local.problem, failure, local.promptPending, version)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, TrackingUiState(version = version))
 
     /** The Start button: asks for what is missing, otherwise starts the service. */
     fun onStartClicked() {
@@ -100,8 +104,9 @@ class TrackingViewModel(
             trackingState: TrackingState,
             controller: TrackingController,
             prerequisites: LocationPrerequisites,
+            version: AppVersion,
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { TrackingViewModel(repository, trackingState, controller, prerequisites) }
+            initializer { TrackingViewModel(repository, trackingState, controller, prerequisites, version) }
         }
     }
 }

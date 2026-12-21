@@ -21,6 +21,7 @@
     <string name="home_stop">Stop tracking</string>
     <string name="home_status_on">Tracking is on: a fix is recorded about every minute.</string>
     <string name="home_status_off">Tracking is off.</string>
+    <string name="home_version_footer">v%1$s · db %2$d</string>
     <string name="home_stored_count">Stored fixes: %1$d</string>
     <string name="home_latest_title">Latest fix</string>
     <string name="home_latest_none">No fixes recorded yet.</string>
