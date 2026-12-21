@@ -16,6 +16,7 @@ uses (see [data](../design/data.md)). Newest first.
 
 | Date | Version code | Commit | DB version | Change |
 |------|-------------:|--------|-----------:|--------|
+| 2026-12-21 | 1036418 | `25cf559` | 2 | feat: map time filter (T10) (#31) |
 | 2026-12-21 | 1036412 | `ff3fe67` | 2 | docs: spec for the accuracy filter and statistical stationary merging (T11) (#32) |
 | 2026-12-21 | 1036402 | `c106da4` | 2 | docs: spec for the map time filter (T10) (#29) |
 | 2026-12-21 | 1036388 | `cd0d07c` | 2 | feat: map explore mode with a stationary-period filter (T9) (#27) |

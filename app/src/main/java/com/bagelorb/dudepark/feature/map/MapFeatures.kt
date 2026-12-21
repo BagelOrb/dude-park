@@ -11,8 +11,8 @@ import kotlin.math.sin
 
 data class GeoPoint(val latitude: Double, val longitude: Double)
 
-/** What a stationary point adds to the tap card: when the period ended and how many fixes it merges. */
-data class StationaryPeriod(val endTime: Instant, val fixCount: Int)
+/** What a stationary point adds to the tap card: when the period ended, how many fixes it merges and how many of those are outliers. */
+data class StationaryPeriod(val endTime: Instant, val fixCount: Int, val outlierCount: Int = 0)
 
 /** One dot on the map: a fix's or a stationary period's position with what the tap card shows. */
 data class FixPoint(
@@ -67,7 +67,7 @@ private fun TrackPoint.toFixPoint(estimates: List<ActivityEstimate>): FixPoint =
     is TrackPoint.Single ->
         FixPoint(GeoPoint(fix.latitude, fix.longitude), fix.time, fix.accuracyMeters, estimateFor(fix.time, estimates))
     is TrackPoint.Stationary ->
-        FixPoint(GeoPoint(latitude, longitude), time, accuracyMeters, estimateFor(time, estimates), StationaryPeriod(endTime, fixCount))
+        FixPoint(GeoPoint(latitude, longitude), time, accuracyMeters, estimateFor(time, estimates), StationaryPeriod(endTime, fixCount, outlierCount))
 }
 
 private fun cameraFor(positions: List<GeoPoint>): CameraTarget {

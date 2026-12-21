@@ -45,13 +45,20 @@ appear while the map is open. When the camera has fitted, changing the time
 range fits it again to the new window's points; a new fix or the stationary
 switch doesn't. A range without fixes shows "No fixes in this time range" and
 leaves the camera where it is; "No fixes recorded yet." stays for an empty log.
-The second filter is the switch **Merge stationary periods**, on by
+The switch **Hide inaccurate fixes** (on by default, under the time range)
+hides fixes with no accuracy or worse than the accuracy limit (default 50 m)
+before anything else is done with them, so they also play no part in merging.
+The third filter is the switch **Merge stationary periods**, on by
 default. With it on,
 `mergeStationaryPeriods` turns each period of standing still into one
 stationary point: a larger dot (10 px, 3 px white ring, against 6 px and
 1.5 px) at the weighted mean position, with an accuracy circle of the period's
 smallest accuracy. Its tap card shows start and end time, the number of merged
-fixes, the accuracy and the activity estimate at the start. The tap card sits
+fixes (with "· n outliers" when it bridged any), the accuracy and the activity
+estimate at the start. An **Advanced** row below the switches expands two rows of
+chips: the significance level α (1 %, 5 %, 10 %; default 5 %) and the accuracy
+limit (20, 50, 100, 200 m; default 50 m). The sheet's settings are not kept across
+app restarts (they come with preferences). The tap card sits
 below the Filters button in the same column, so they never overlap, and both stay
 clear of the attribution at the bottom and the compass at the right.
 MapLibre `MapView` in an `AndroidView`, OpenFreeMap liberty style,

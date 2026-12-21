@@ -83,7 +83,18 @@
     <string name="map_time_custom_ok">OK</string>
     <string name="map_time_custom_cancel">Cancel</string>
     <string name="map_filters_title">Filters</string>
+    <string name="map_filter_hide_inaccurate">Hide inaccurate fixes</string>
     <string name="map_filter_merge_stationary">Merge stationary periods</string>
+    <string name="map_filter_advanced">Advanced</string>
+    <string name="map_filter_significance">Significance level</string>
+    <string name="map_filter_accuracy_limit">Accuracy limit</string>
+    <string name="map_filter_percent">%1$d %%</string>
+    <string name="map_filter_metres">%1$d m</string>
+    <string name="map_period_fixes_with_outliers">%1$s · %2$s</string>
+    <plurals name="map_period_outliers">
+        <item quantity="one">%d outlier</item>
+        <item quantity="other">%d outliers</item>
+    </plurals>
     <string name="activity_estimate">%1$s (%2$d%%)</string>
     <string name="activity_type_in_vehicle">In a vehicle</string>
     <string name="activity_type_on_bicycle">On a bicycle</string>

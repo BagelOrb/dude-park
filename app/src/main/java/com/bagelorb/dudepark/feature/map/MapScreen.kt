@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -60,6 +61,7 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Formatter
+import kotlin.math.roundToInt
 import org.maplibre.android.MapLibre
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
@@ -69,8 +71,24 @@ import org.maplibre.android.maps.Style
 @Composable
 fun MapScreen(viewModel: MapViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    MapContent(state.features, state.filters, state.logIsEmpty, viewModel::today, viewModel::setMergeStationary, viewModel::setTimeFilter, modifier)
+    val actions = FilterActions(
+        onTimeFilterChange = viewModel::setTimeFilter,
+        onHideInaccurateChange = viewModel::setHideInaccurate,
+        onMergeStationaryChange = viewModel::setMergeStationary,
+        onSignificanceChange = viewModel::setSignificance,
+        onAccuracyLimitChange = viewModel::setAccuracyLimit,
+    )
+    MapContent(state.features, state.filters, state.logIsEmpty, viewModel::today, actions, modifier)
 }
+
+/** What the Filters sheet can change. */
+class FilterActions(
+    val onTimeFilterChange: (TimeFilter) -> Unit,
+    val onHideInaccurateChange: (Boolean) -> Unit,
+    val onMergeStationaryChange: (Boolean) -> Unit,
+    val onSignificanceChange: (Double) -> Unit,
+    val onAccuracyLimitChange: (Float) -> Unit,
+)
 
 /** The map with the location log on it, the tap card and the empty-state message. */
 @Composable
@@ -79,8 +97,7 @@ fun MapContent(
     filters: MapFilters,
     logIsEmpty: Boolean,
     today: () -> LocalDate,
-    onMergeStationaryChange: (Boolean) -> Unit,
-    onTimeFilterChange: (TimeFilter) -> Unit,
+    actions: FilterActions,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -177,7 +194,7 @@ fun MapContent(
     }
 
     if (showFilters) {
-        FiltersSheet(filters, today, onMergeStationaryChange, onTimeFilterChange, onDismiss = { showFilters = false })
+        FiltersSheet(filters, today, actions, onDismiss = { showFilters = false })
     }
 }
 
@@ -194,7 +211,13 @@ private fun TapCard(point: FixPoint, modifier: Modifier = Modifier) {
                     stringResource(R.string.map_period_time, TIME_FORMAT.format(point.time), TIME_FORMAT.format(period.endTime)),
                     style = MaterialTheme.typography.bodyLarge,
                 )
-                Text(stringResource(R.string.map_period_fixes, period.fixCount), style = MaterialTheme.typography.bodyMedium)
+                val fixes = stringResource(R.string.map_period_fixes, period.fixCount)
+                val text = if (period.outlierCount > 0) {
+                    stringResource(R.string.map_period_fixes_with_outliers, fixes, pluralStringResource(R.plurals.map_period_outliers, period.outlierCount, period.outlierCount))
+                } else {
+                    fixes
+                }
+                Text(text, style = MaterialTheme.typography.bodyMedium)
             }
             val accuracy = point.accuracyMeters
                 ?.let { stringResource(R.string.gps_accuracy, it) }
@@ -214,11 +237,12 @@ private fun TapCard(point: FixPoint, modifier: Modifier = Modifier) {
 private fun FiltersSheet(
     filters: MapFilters,
     today: () -> LocalDate,
-    onMergeStationaryChange: (Boolean) -> Unit,
-    onTimeFilterChange: (TimeFilter) -> Unit,
+    actions: FilterActions,
     onDismiss: () -> Unit,
 ) {
+    val onTimeFilterChange = actions.onTimeFilterChange
     var showDatePicker by remember { mutableStateOf(false) }
+    var showAdvanced by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp)) {
             Text(stringResource(R.string.map_filters_title), style = MaterialTheme.typography.titleLarge)
@@ -237,13 +261,18 @@ private fun FiltersSheet(
                     label = { Text(if (filters.time is TimeFilter.Custom) timeFilterShortLabel(filters.time) else stringResource(R.string.map_time_custom)) },
                 )
             }
-            Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.map_filter_merge_stationary),
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Switch(checked = filters.mergeStationary, onCheckedChange = onMergeStationaryChange)
+            SwitchRow(R.string.map_filter_hide_inaccurate, filters.hideInaccurate, actions.onHideInaccurateChange)
+            SwitchRow(R.string.map_filter_merge_stationary, filters.mergeStationary, actions.onMergeStationaryChange)
+            TextButton(onClick = { showAdvanced = !showAdvanced }) {
+                Text(stringResource(R.string.map_filter_advanced) + if (showAdvanced) " ▲" else " ▼")
+            }
+            if (showAdvanced) {
+                ChipRow(R.string.map_filter_significance, SIGNIFICANCE_LEVELS, filters.significance, actions.onSignificanceChange) {
+                    stringResource(R.string.map_filter_percent, (it * 100).roundToInt())
+                }
+                ChipRow(R.string.map_filter_accuracy_limit, ACCURACY_LIMITS, filters.accuracyLimit, actions.onAccuracyLimitChange) {
+                    stringResource(R.string.map_filter_metres, it.roundToInt())
+                }
             }
         }
     }
@@ -259,6 +288,29 @@ private fun FiltersSheet(
         )
     }
 }
+
+@Composable
+private fun SwitchRow(label: Int, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+/** A titled row of [FilterChip]s, one per value of [options]. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun <T> ChipRow(title: Int, options: List<T>, selected: T, onSelect: (T) -> Unit, label: @Composable (T) -> String) {
+    Text(stringResource(title), Modifier.padding(top = 8.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { option ->
+            FilterChip(selected = option == selected, onClick = { onSelect(option) }, label = { Text(label(option)) })
+        }
+    }
+}
+
+private val SIGNIFICANCE_LEVELS = listOf(0.01, 0.05, 0.10)
+private val ACCURACY_LIMITS = listOf(20f, 50f, 100f, 200f)
 
 /** The date-range picker; confirming needs both days. Days after today can't be picked. */
 @OptIn(ExperimentalMaterial3Api::class)
