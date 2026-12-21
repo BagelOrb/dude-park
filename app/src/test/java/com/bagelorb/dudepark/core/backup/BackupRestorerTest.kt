@@ -38,13 +38,14 @@ class BackupRestorerTest {
     private lateinit var estimates: RoomActivityEstimateRepository
     private lateinit var restorer: BackupRestorer
     private val files = mutableMapOf<String, File>()
+    private val cacheDir = File(context.cacheDir, "restore-test")
 
     @Before
     fun setUp() {
         live = Room.inMemoryDatabaseBuilder(context, DudeParkDatabase::class.java).allowMainThreadQueries().build()
         fixes = RoomLocationFixRepository(live.locationFixDao())
         estimates = RoomActivityEstimateRepository(live.activityEstimateDao())
-        restorer = BackupRestorer(context, live, { uri -> files.getValue(uri).inputStream() }, File(context.cacheDir, "restore-test"), Dispatchers.Unconfined)
+        restorer = BackupRestorer(context, live, { uri -> files.getValue(uri).inputStream() }, cacheDir, Dispatchers.Unconfined)
     }
 
     @After
@@ -142,6 +143,29 @@ class BackupRestorerTest {
         files["other"] = file
 
         assertEquals(RestoreResult.Unreadable, restorer.restore("other"))
+    }
+
+    @Test
+    fun theCacheCopyIsGoneAfterASuccessfulRestore() = runBlocking {
+        restorer.restore(backupFile("b", fixTimes = listOf(1)))
+
+        assertEquals(emptyList<String>(), cacheDir.list()?.toList().orEmpty())
+    }
+
+    @Test
+    fun theCacheCopyIsGoneAfterAnUnreadableFile() = runBlocking {
+        files["text"] = File(context.cacheDir, "not-a-db.txt").apply { writeText("not a database ".repeat(50)) }
+        restorer.restore("text")
+
+        assertEquals(emptyList<String>(), cacheDir.list()?.toList().orEmpty())
+    }
+
+    @Test
+    fun aFailureInTheLiveDatabaseIsNotReportedAsAnUnreadableFile() = runBlocking {
+        val uri = backupFile("b", fixTimes = listOf(1))
+        live.close()
+
+        assertEquals(RestoreResult.Failed, restorer.restore(uri))
     }
 
     @Test

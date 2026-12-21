@@ -156,6 +156,7 @@ private fun RestoreMessage(result: RestoreResult) {
         )
         is RestoreResult.TooNew ->
             Text(stringResource(R.string.home_restore_too_new, result.fileVersion, result.appVersion), color = MaterialTheme.colorScheme.error)
+        RestoreResult.Failed -> Text(stringResource(R.string.home_restore_failed), color = MaterialTheme.colorScheme.error)
         RestoreResult.Unreadable -> Text(stringResource(R.string.home_restore_unreadable), color = MaterialTheme.colorScheme.error)
     }
 }

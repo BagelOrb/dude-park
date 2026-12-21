@@ -27,8 +27,8 @@ interface BackupState {
 
 /** The `MediaStore` entries in `Documents/DudePark/`, as far as the writer needs them. */
 interface BackupEntries {
-    /** Opens an entry this install created before, replacing its content; null if it is gone or can't be written. */
-    fun openExisting(uri: String): OutputStream?
+    /** Deletes an entry this install created; does nothing if it is already gone or isn't ours. */
+    fun delete(uri: String)
 
     /** Makes a new entry named [displayName]. */
     fun create(displayName: String): NewBackupEntry
@@ -37,19 +37,22 @@ interface BackupEntries {
 class NewBackupEntry(val uri: String, val stream: OutputStream)
 
 /**
- * Writes the backup copy to this install's own file: overwrites the remembered entry, or creates a new one when there is
- * none, or it is gone (e.g. after a reinstall, when the old file belongs to nobody anymore). Never touches other files.
+ * Writes the backup copy as a new entry, completely, and only then deletes the entry this install created for the
+ * previous backup, so the only backup is never truncated half-way. Never touches files this install didn't create
+ * (after a reinstall the remembered URI is gone, so the old file just stays).
  */
 class MediaStoreBackupTarget(private val entries: BackupEntries, private val state: BackupState) : BackupTarget {
     override fun write(snapshot: File) {
-        val existing = state.fileUri?.let { entries.openExisting(it) }
-        if (existing != null) {
-            existing.use { out -> snapshot.inputStream().use { it.copyTo(out) } }
-        } else {
-            val entry = entries.create("dudepark-backup-${state.installId}.db")
-            state.fileUri = entry.uri
+        val previous = state.fileUri
+        val entry = entries.create("dudepark-backup-${state.installId}.db")
+        try {
             entry.stream.use { out -> snapshot.inputStream().use { it.copyTo(out) } }
+        } catch (e: Exception) {
+            entries.delete(entry.uri) // the partial copy; the previous backup stays untouched
+            throw e
         }
+        state.fileUri = entry.uri
+        previous?.let { entries.delete(it) }
     }
 }
 
@@ -59,5 +62,12 @@ class SnapshotBackup(
     private val target: BackupTarget,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : DatabaseBackup {
-    override suspend fun backUp() = withContext(dispatcher) { target.write(snapshot.take()) }
+    override suspend fun backUp() = withContext(dispatcher) {
+        val file = snapshot.take()
+        try {
+            target.write(file)
+        } finally {
+            file.delete()
+        }
+    }
 }

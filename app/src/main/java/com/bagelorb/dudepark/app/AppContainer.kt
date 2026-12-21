@@ -50,8 +50,9 @@ class AppContainer(context: Context) {
     val activityEstimateRepository: ActivityEstimateRepository = RoomActivityEstimateRepository(database.activityEstimateDao())
     private val activityUpdates: ActivityUpdates = GoogleActivityUpdates(appContext, ActivityEstimateReceiver::class.java)
 
-    // Backup copy in Documents/DudePark/ (Android 10+), and restoring from it by merging.
-    private val backupTarget: BackupTarget = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+    // Backup copy in Documents/DudePark/, and restoring from it by merging. Android 11+ only: the snapshot uses
+    // `VACUUM INTO`, which needs SQLite 3.27, and Android 10 (API 29) ships 3.22.
+    private val backupTarget: BackupTarget = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         MediaStoreBackupTarget(MediaStoreBackupEntries(appContext.contentResolver), SharedPreferencesBackupState.of(appContext))
     } else {
         NoBackupTarget

@@ -32,16 +32,17 @@ class SharedPreferencesBackupState(private val prefs: SharedPreferences) : Backu
     }
 }
 
-/** [BackupEntries] in `Documents/DudePark/` through `MediaStore` (Android 10+, no permission needed for our own entries). */
-@RequiresApi(Build.VERSION_CODES.Q)
+/** [BackupEntries] in `Documents/DudePark/` through `MediaStore` (no permission needed for our own entries). */
+@RequiresApi(Build.VERSION_CODES.R)
 class MediaStoreBackupEntries(private val resolver: ContentResolver) : BackupEntries {
     private val collection: Uri = MediaStore.Files.getContentUri("external")
 
-    override fun openExisting(uri: String): OutputStream? = try {
-        resolver.openOutputStream(Uri.parse(uri), "wt")
-    } catch (e: Exception) {
-        // Deleted, or not ours (after a reinstall): FileNotFoundException, SecurityException, IllegalArgumentException.
-        null
+    override fun delete(uri: String) {
+        try {
+            resolver.delete(Uri.parse(uri), null, null)
+        } catch (e: Exception) {
+            // Already gone, or not ours (after a reinstall): SecurityException, IllegalArgumentException.
+        }
     }
 
     override fun create(displayName: String): NewBackupEntry {
@@ -51,7 +52,7 @@ class MediaStoreBackupEntries(private val resolver: ContentResolver) : BackupEnt
             put(MediaStore.MediaColumns.RELATIVE_PATH, RELATIVE_PATH)
         }
         val uri = resolver.insert(collection, values) ?: throw IOException("MediaStore refused to create $displayName")
-        val stream = resolver.openOutputStream(uri, "wt") ?: throw IOException("Can't write $uri")
+        val stream = resolver.openOutputStream(uri, "w") ?: throw IOException("Can't write $uri")
         return NewBackupEntry(uri.toString(), stream)
     }
 

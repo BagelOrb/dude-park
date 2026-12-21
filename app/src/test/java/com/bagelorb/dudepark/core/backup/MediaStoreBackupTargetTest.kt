@@ -3,8 +3,11 @@ package com.bagelorb.dudepark.core.backup
 import com.bagelorb.dudepark.core.testing.FakeBackupEntries
 import com.bagelorb.dudepark.core.testing.FakeBackupState
 import java.io.File
+import java.io.IOException
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -31,37 +34,39 @@ class MediaStoreBackupTargetTest {
     }
 
     @Test
-    fun theNextBackupOverwritesTheRememberedFileInsteadOfCreatingAnother() {
+    fun theNextBackupIsWrittenToANewEntryAndThenTheOldOneIsDeleted() {
         target.write(snapshot("one"))
         target.write(snapshot("two"))
 
-        assertEquals(1, entries.createdNames.size)
-        assertEquals(1, entries.openedForOverwrite)
-        assertEquals("two", contentOf("content://fake/1"))
-    }
-
-    @Test
-    fun aRememberedFileThatIsGoneIsReplacedByANewEntry() {
-        state.fileUri = "content://fake/old"
-        target.write(snapshot("one"))
-
-        assertEquals(1, entries.createdNames.size)
-        assertEquals("content://fake/1", state.fileUri)
-    }
-
-    @Test
-    fun aRememberedFileThatIsNoLongerWritableIsNeverTouchedAndANewEntryIsMade() {
-        target.write(snapshot("one"))
-        entries.gone += "content://fake/1"
-        target.write(snapshot("two"))
-
-        assertEquals("one", contentOf("content://fake/1"))
+        assertEquals(setOf("content://fake/2"), entries.contents.keys)
         assertEquals("two", contentOf("content://fake/2"))
         assertEquals("content://fake/2", state.fileUri)
     }
 
     @Test
-    fun nothingIsRememberedUntilTheFirstWriteStarts() {
-        assertNull(state.fileUri)
+    fun aFailedWriteKeepsThePreviousBackupAndRemovesThePartialOne() {
+        target.write(snapshot("one"))
+        entries.failWrites = true
+
+        assertThrows(IOException::class.java) { target.write(snapshot("two")) }
+
+        assertEquals(setOf("content://fake/1"), entries.contents.keys)
+        assertEquals("one", contentOf("content://fake/1"))
+        assertEquals("content://fake/1", state.fileUri)
+    }
+
+    @Test
+    fun aRememberedEntryThatIsAlreadyGoneIsNoProblem() {
+        state.fileUri = "content://fake/old"
+        target.write(snapshot("one"))
+
+        assertEquals("content://fake/1", state.fileUri)
+        assertEquals(setOf("content://fake/1"), entries.contents.keys)
+    }
+
+    @Test
+    fun nothingIsRememberedBeforeTheFirstWrite() {
+        assertFalse(state.fileUri != null)
+        assertTrue(entries.contents.isEmpty())
     }
 }

@@ -4,7 +4,9 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.room.withTransaction
+import com.bagelorb.dudepark.core.database.ActivityEstimateEntity
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
+import com.bagelorb.dudepark.core.database.LocationFixEntity
 import java.io.File
 import java.io.InputStream
 import kotlinx.coroutines.CancellationException
@@ -22,6 +24,9 @@ sealed interface RestoreResult {
 
     /** The file couldn't be read as a Dude Park database; nothing was changed. */
     data object Unreadable : RestoreResult
+
+    /** The backup was read, but adding it to the live database failed (rolled back, nothing was changed). */
+    data object Failed : RestoreResult
 }
 
 /** Merges a picked backup file into the live database. The seam of the home screen's *Restore from backup*. */
@@ -69,25 +74,37 @@ class BackupRestorer(
     private fun userVersion(file: File): Int =
         SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { it.version }
 
-    private suspend fun mergeFrom(file: File): RestoreResult.Restored {
+    private suspend fun mergeFrom(file: File): RestoreResult {
         val backup = Room.databaseBuilder(context, DudeParkDatabase::class.java, file.absolutePath).build()
+        val fixes: List<LocationFixEntity>
+        val estimates: List<ActivityEstimateEntity>
         try {
-            val fixes = backup.locationFixDao().getAll()
-            val estimates = backup.activityEstimateDao().getAll()
-            return live.withTransaction {
-                val knownFixTimes = live.locationFixDao().times().toMutableSet()
-                // add() is false for a time already present, also one repeated inside the backup itself
-                val newFixes = fixes.filter { knownFixTimes.add(it.timeMillis) }.map { it.copy(id = 0) }
-                live.locationFixDao().insertAll(newFixes)
-                val knownEstimateTimes = live.activityEstimateDao().times().toMutableSet()
-                val newEstimates = estimates.filter { knownEstimateTimes.add(it.timeMillis) }.map { it.copy(id = 0) }
-                live.activityEstimateDao().insertAll(newEstimates)
-                RestoreResult.Restored(newFixes.size, fixes.size - newFixes.size, newEstimates.size, estimates.size - newEstimates.size)
-            }
+            // Opening the file migrates it; a file that isn't a Dude Park database fails here.
+            fixes = backup.locationFixDao().getAll()
+            estimates = backup.activityEstimateDao().getAll()
         } finally {
             backup.close()
         }
+        return try {
+            merge(fixes, estimates)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            RestoreResult.Failed // the live database failed; the transaction was rolled back
+        }
     }
+
+    private suspend fun merge(fixes: List<LocationFixEntity>, estimates: List<ActivityEstimateEntity>): RestoreResult.Restored =
+        live.withTransaction {
+            val knownFixTimes = live.locationFixDao().times().toMutableSet()
+            // add() is false for a time already present, also one repeated inside the backup itself
+            val newFixes = fixes.filter { knownFixTimes.add(it.timeMillis) }.map { it.copy(id = 0) }
+            live.locationFixDao().insertAll(newFixes)
+            val knownEstimateTimes = live.activityEstimateDao().times().toMutableSet()
+            val newEstimates = estimates.filter { knownEstimateTimes.add(it.timeMillis) }.map { it.copy(id = 0) }
+            live.activityEstimateDao().insertAll(newEstimates)
+            RestoreResult.Restored(newFixes.size, fixes.size - newFixes.size, newEstimates.size, estimates.size - newEstimates.size)
+        }
 
     private fun deleteWithSidecars(file: File) {
         listOf("", "-wal", "-shm", "-journal").forEach { File(file.path + it).delete() }
