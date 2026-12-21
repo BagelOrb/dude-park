@@ -4,6 +4,7 @@
     <string name="tab_map">Map</string>
     <string name="tab_account">Account</string>
     <string name="account_menu_about">About</string>
+    <string name="account_menu_data">Data</string>
 
     <string name="gps_refresh">Refresh</string>
     <string name="gps_latitude">Latitude: %1$s</string>
@@ -61,8 +62,10 @@
     <string name="about_oldest_fix">Oldest fix</string>
     <string name="about_database_size">Database size</string>
     <string name="about_last_backup">Last backup</string>
+    <string name="about_imported_file">Imported file</string>
     <string name="about_value_missing">—</string>
     <string name="about_value_never">never</string>
+    <string name="about_value_none">none</string>
     <string name="about_value_available">available</string>
     <string name="about_value_no_play_services">no-play-services</string>
     <string name="about_value_not_granted">not-granted</string>
@@ -71,12 +74,12 @@
     <string name="about_value_denied">denied</string>
     <string name="about_value_granted">granted</string>
     <string name="about_copy_all">Copy all</string>
-    <string name="about_restore">Restore from backup</string>
-    <string name="about_restore_in_progress">Restoring…</string>
-    <string name="about_restore_done">Restored %1$d fixes and %2$d activity estimates (%3$d already present)</string>
-    <string name="about_restore_too_new">This backup is from a newer version of the app (database version %1$d; this app knows up to %2$d). Update the app and try again.</string>
-    <string name="about_restore_unreadable">This file couldn\'t be read as a Dude Park backup.</string>
-    <string name="about_restore_failed">Restoring failed while adding the backup to the app\'s data; nothing was changed. Try again.</string>
+    <string name="data_restore">Restore from backup</string>
+    <string name="data_restore_in_progress">Restoring…</string>
+    <string name="data_restore_done">Restored %1$d fixes and %2$d activity estimates (%3$d already present)</string>
+    <string name="data_restore_too_new">This backup is from a newer version of the app (database version %1$d; this app knows up to %2$d). Update the app and try again.</string>
+    <string name="data_restore_unreadable">This file couldn\'t be read as a Dude Park backup.</string>
+    <string name="data_restore_failed">Restoring failed while adding the backup to the app\'s data; nothing was changed. Try again.</string>
     <string name="home_open_gps_check">GPS check</string>
 
     <string name="map_empty">No fixes recorded yet.</string>
@@ -205,4 +208,37 @@
     <string name="setting_detection_maxBridgeGapMinutes_summary">Two stops at one spot merge across a gap of at most this long, if nothing in the gap shows movement.</string>
     <string name="setting_detection_movingConfidencePercent_title">Confidence that counts as moving</string>
     <string name="setting_detection_movingConfidencePercent_summary">An activity estimate of walking, running, cycling or driving at least this confident in a gap blocks bridging.</string>
+
+    <!-- Account > Data: export, open an export, restore -->
+    <string name="data_title">Data</string>
+    <string name="data_export">Export…</string>
+    <string name="data_export_summary">Write part of your location history and your settings to one file</string>
+    <string name="data_open_export">Open export…</string>
+    <string name="data_open_export_summary">View a file someone exported</string>
+    <string name="data_restore_summary">Add the fixes of a backup copy to this phone\'s data</string>
+    <string name="data_viewing">Viewing %1$s</string>
+    <string name="data_close_export">Close export</string>
+    <string name="data_opening">Opening…</string>
+    <string name="export_dialog_title">Export data</string>
+    <string name="export_dialog_range">Time range</string>
+    <string name="export_dialog_counting">Counting…</string>
+    <string name="export_dialog_counts">%1$d fixes and %2$d activity estimates</string>
+    <string name="export_dialog_warning">The file contains your location history, with times, and your settings. Share it only with people you trust.</string>
+    <string name="export_share">Share</string>
+    <string name="export_save">Save…</string>
+    <string name="export_cancel">Cancel</string>
+    <string name="export_share_title">Share export</string>
+    <string name="export_saved">Export saved.</string>
+    <string name="export_save_failed">Saving the export failed.</string>
+    <string name="export_failed">Writing the export failed.</string>
+    <string name="open_unreadable">That file couldn\'t be read.</string>
+    <string name="open_not_an_export">That is not a Dude Park export.</string>
+    <string name="open_too_new">This export is from a newer version of the app (format %1$d; this app reads up to %2$d). Update the app and try again.</string>
+    <string name="open_invalid">That export is damaged: %1$s</string>
+    <string name="open_failed">Storing the export failed; nothing was changed. Try again.</string>
+    <string name="import_banner_text">Viewing %1$s · %2$s · %3$s</string>
+    <string name="import_banner_close">Close</string>
+    <string name="import_banner_menu">Export options</string>
+    <string name="import_banner_use_my_settings">Use my settings</string>
+    <string name="import_range_all">all</string>
 </resources>

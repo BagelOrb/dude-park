@@ -41,12 +41,15 @@ data class AboutData(
     val oldestFix: Instant?,
     val databaseSizeBytes: Long?,
     val lastBackupAt: Instant?,
+    /** The file name of the export being viewed, or null while my own data is shown. */
+    val importedFile: String?,
 )
 
 /** The words the values are made of, from `strings.xml` in the app. */
 data class AboutTexts(
     val missing: String,
     val never: String,
+    val none: String,
     val available: String,
     val noPlayServices: String,
     val notGranted: String,
@@ -123,6 +126,7 @@ object AboutRows {
                     AboutRow(R.string.about_oldest_fix, data.oldestFix?.let { DATE.format(it.atZone(zone)) } ?: texts.missing),
                     AboutRow(R.string.about_database_size, data.databaseSizeBytes?.let(::formatSize) ?: texts.missing),
                     AboutRow(R.string.about_last_backup, data.lastBackupAt?.let { DATE_TIME.format(it.atZone(zone)) } ?: texts.never),
+                    AboutRow(R.string.about_imported_file, data.importedFile ?: texts.none),
                 ),
             ),
         )

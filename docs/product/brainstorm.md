@@ -46,6 +46,12 @@ active vehicle types, …
 - In-depth debugging screens
 - Database explorer
 
+## Recording
+- Adaptive GPS sampling: choose the interval from the activity estimate (still,
+  on foot, vehicle) and from the movement the GPS track itself shows; sample
+  densely around likely mode changes and sparsely while still. A large feature,
+  and the likely route to the battery must-fix.
+
 ## Open questions
 - How often to record GPS, and what that costs in battery (background location
   would need extra permissions; see [location](../design/location.md))

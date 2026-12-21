@@ -31,7 +31,7 @@ says how it is built and how to add a setting.
   `SettingsMigrations.STEPS` is empty; the framework is tested with an identity
   step and a rename step.
 
-A data export (T14) carries its settings as `{"settings": {"version", "values"}}`.
+A data export (T14, [format](export-format.md)) carries its settings as `{"settings": {"version", "values"}}`.
 `SettingsFormat.readExport` applies only the values that differ from the
 default and skips `map.*` (the sender's view state).
 

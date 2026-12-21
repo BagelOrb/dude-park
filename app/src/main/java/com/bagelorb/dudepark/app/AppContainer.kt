@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.app
 
 import android.content.Context
+import android.net.Uri
 import android.os.Build
 import android.util.Log
 import androidx.room.Room
@@ -23,6 +24,14 @@ import com.bagelorb.dudepark.core.data.LocationFixRepository
 import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.RoomLocationFixRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
+import com.bagelorb.dudepark.core.export.DataExporter
+import com.bagelorb.dudepark.core.export.DataSource
+import com.bagelorb.dudepark.core.export.DataView
+import com.bagelorb.dudepark.core.export.ExportApp
+import com.bagelorb.dudepark.core.export.ExportDevice
+import com.bagelorb.dudepark.core.export.ExportReader
+import com.bagelorb.dudepark.core.export.RoomImportStore
+import com.bagelorb.dudepark.core.export.displayNameOf
 import com.bagelorb.dudepark.core.location.FusedLocationSource
 import com.bagelorb.dudepark.core.location.LocationSource
 import com.bagelorb.dudepark.core.location.AndroidLocationPrerequisites
@@ -34,14 +43,21 @@ import com.bagelorb.dudepark.core.settings.ContentResolverSettingsDocuments
 import com.bagelorb.dudepark.core.settings.FileSettingsStore
 import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.settings.SettingsSpec
+import com.bagelorb.dudepark.domain.detection.DetectionSettings
 import com.bagelorb.dudepark.feature.map.MapLibreAdapter
 import com.bagelorb.dudepark.feature.tracking.LocationRecorder
 import com.bagelorb.dudepark.feature.tracking.ServiceTrackingController
 import com.bagelorb.dudepark.feature.tracking.TrackingController
 import com.bagelorb.dudepark.feature.tracking.TrackingState
 import java.io.File
+import java.io.IOException
 import java.net.URI
 import java.time.Clock
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /** Manual dependency injection: builds and holds the app's long-lived objects. */
 class AppContainer(context: Context) {
@@ -52,10 +68,10 @@ class AppContainer(context: Context) {
     val clock: Clock = Clock.systemUTC()
 
     /** The one settings repository: defaults from `assets/settings/defaults.json`, the user's changes in `filesDir/settings.json`. */
+    private val settingsSpec = SettingsSpec.parse(appContext.assets.open("settings/defaults.json").use { it.readBytes().toString(Charsets.UTF_8) })
+    private val documents = ContentResolverSettingsDocuments(appContext.contentResolver)
     val settingsRepository = SettingsRepository(
-        SettingsSpec.parse(appContext.assets.open("settings/defaults.json").use { it.readBytes().toString(Charsets.UTF_8) }),
-        FileSettingsStore(File(appContext.filesDir, "settings.json")),
-        ContentResolverSettingsDocuments(appContext.contentResolver),
+        settingsSpec, FileSettingsStore(File(appContext.filesDir, "settings.json")), documents,
     ) { message -> Log.w("Settings", message) }
 
     val locationSource: LocationSource = FusedLocationSource(appContext)
@@ -88,5 +104,30 @@ class AppContainer(context: Context) {
 
     val deviceEnvironment: DeviceEnvironment = AndroidDeviceEnvironment(
         appContext, DudeParkDatabase.FILE_NAME, BuildConfig.MAPLIBRE_VERSION, URI(MapLibreAdapter.STYLE_URL).host,
+    )
+
+    /**
+     * Own data or an opened export (the Map reads [DataSource.fixes], [DataSource.estimates] and [DataSource.settings]). The import
+     * lives in `imported.db` next to the database and is deleted when this is created, so it never survives a cold start.
+     */
+    val dataSource = DataSource(
+        locationFixRepository, activityEstimateRepository, settingsRepository,
+        RoomImportStore(appContext, appContext.getDatabasePath(RoomImportStore.FILE_NAME).parentFile ?: appContext.filesDir),
+        ExportReader(settingsSpec) { message -> Log.w("Export", message) }, documents,
+        displayName = appContext.contentResolver::displayNameOf, log = { message -> Log.w("Export", message) },
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+    )
+
+    /** The file name of the export being viewed, or null (the About overview shows it). */
+    val importedFileName: Flow<String?> = dataSource.view.map { (it as? DataView.Imported)?.info?.fileName }
+
+    val dataExporter = DataExporter(
+        locationFixRepository, activityEstimateRepository, settingsRepository,
+        ExportApp(appVersion.name, appVersion.code, appVersion.commit, appVersion.databaseVersion),
+        ExportDevice(deviceEnvironment.deviceModel, deviceEnvironment.apiLevel),
+        Clock.systemDefaultZone(), appContext.cacheDir,
+        estimateLookback = { DetectionSettings.from(settingsRepository.settings.value).estimateMaxAge },
+        openOutput = { uri -> appContext.contentResolver.openOutputStream(Uri.parse(uri), "wt") ?: throw IOException("Cannot open $uri for writing") },
+        log = { message -> Log.w("Export", message) },
     )
 }

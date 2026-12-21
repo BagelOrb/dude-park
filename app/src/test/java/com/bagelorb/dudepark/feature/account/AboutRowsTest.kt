@@ -10,7 +10,7 @@ import org.junit.Test
 
 class AboutRowsTest {
     private val texts = AboutTexts(
-        missing = "—", never = "never", available = "available", noPlayServices = "no-play-services", notGranted = "not-granted",
+        missing = "—", never = "never", none = "none", available = "available", noPlayServices = "no-play-services", notGranted = "not-granted",
         precise = "precise", approximate = "approximate", denied = "denied", granted = "granted",
     )
 
@@ -31,6 +31,7 @@ class AboutRowsTest {
         oldestFix = Instant.parse("2026-03-05T23:30:00Z"),
         databaseSizeBytes = 1_572_864,
         lastBackupAt = Instant.parse("2026-03-06T14:02:59Z"),
+        importedFile = "failure.json",
     )
 
     private fun rows(d: AboutData = data, zone: ZoneOffset = ZoneOffset.UTC) = AboutRows.build(d, texts, zone)
@@ -56,7 +57,7 @@ class AboutRowsTest {
                 ),
                 R.string.about_group_data to listOf(
                     R.string.about_fixes, R.string.about_activity_estimates, R.string.about_oldest_fix,
-                    R.string.about_database_size, R.string.about_last_backup,
+                    R.string.about_database_size, R.string.about_last_backup, R.string.about_imported_file,
                 ),
             ),
             rows().map { group -> group.title to group.rows.map { it.label } },
@@ -145,6 +146,12 @@ class AboutRowsTest {
     fun lastBackupShowsDateAndTimeOrNever() {
         assertEquals("2026-03-06 14:02", value(R.string.about_last_backup))
         assertEquals("never", value(R.string.about_last_backup, data.copy(lastBackupAt = null)))
+    }
+
+    @Test
+    fun importedFileIsTheNameOfTheOpenExportOrNone() {
+        assertEquals("failure.json", value(R.string.about_imported_file))
+        assertEquals("none", value(R.string.about_imported_file, data.copy(importedFile = null)))
     }
 
     @Test

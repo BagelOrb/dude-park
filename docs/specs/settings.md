@@ -1,6 +1,6 @@
 # Spec: Settings file and Settings screen
 
-**Status:** built (T13); phone verification is open in [TODO](../../TODO.md) · **Ticket:** T13 [#36](https://github.com/BagelOrb/dude-park/issues/36)
+**Status:** built (T13) · **Ticket:** T13 [#36](https://github.com/BagelOrb/dude-park/issues/36)
 
 ## Goal
 Every tunable number lives in one settings file instead of in code. The

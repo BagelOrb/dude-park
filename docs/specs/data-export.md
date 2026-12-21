@@ -1,6 +1,6 @@
 # Spec: Export and import data files
 
-**Status:** ready · **Ticket:** T14 [#37](https://github.com/BagelOrb/dude-park/issues/37)
+**Status:** built (T14) · **Ticket:** T14 [#37](https://github.com/BagelOrb/dude-park/issues/37)
 
 ## Goal
 Share a failure case. One tap writes a time range of the recorded data, the
@@ -61,7 +61,7 @@ reads and diffs well:
   reader accepts every older version, with a test per version, and refuses a
   newer one with a clear message.
 - **Documentation:** the format is documented in
-  `docs/design/data.md`, with an example. That is the page to point Claude to.
+  [export-format](../design/export-format.md), with an example. That is the page to point Claude to.
 
 ## Export
 - **Where:** Account › **Data** is a new menu entry that holds Export,
@@ -77,7 +77,7 @@ reads and diffs well:
   `res/xml/file_paths.xml` with the cache directory `exports/`, and
   `FLAG_GRANT_READ_URI_PERMISSION` on the intent.
   **Save…** writes it with a `CreateDocument` picker. The file name is
-  `dudepark-<yyyyMMdd-HHmm>-<range>.json`.
+  `dudepark-export-<first day>_<last day>.json` (local days; an open start is my oldest fix, an open end today).
 - **Background work:** the export runs off the main thread and streams. The
   DAOs get a chunked query with keyset paging on `id` (1000 rows per chunk),
   because today's repositories only expose a `Flow<List<…>>` of everything.
@@ -146,6 +146,13 @@ reads and diffs well:
   - [ui](../design/ui.md) and decisions;
   - TODO: phone verification, and "share a failure case" added to the
     workflow docs.
+
+## Status notes
+- Built as specified, with these details (also in the [decision log](../decisions.md)): the Map is the only tab that shows an
+  import so far (the Timeline tab arrives with [T17](timeline-and-activity-colors.md), which reads the same `DataSource`);
+  while viewing, the time range is *all* in memory (the import already is the sender's range) and the filter changes of the
+  Filters sheet change the in-memory copy only; the export's estimates start `detection.estimateMaxAgeMinutes` before the range;
+  *Load from file…* in Settings already read exports since T13 and is covered by a test with the real writer.
 
 ## Done when
 T14 is merged with green checks. A file exported on one phone opens on

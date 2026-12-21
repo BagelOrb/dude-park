@@ -292,14 +292,12 @@ whichever merges second takes the next version number and adds it to the
 **Blocked by:** T22. The segment boundary layer and Move selection need T18
 (#41); build them behind a check, or add them in T18's PR if T23 merges
 first.
-- Everything under *T23* above. Docs: [ui](../design/ui.md), decisions,
-  TODO (phone verification).
+- Everything under *T23* above. Docs: [ui](../design/ui.md), decisions.
 
 ### T24: Timeline ease of use · #57
 **Blocked by:** T22, T17 (#40) and T23. T23 creates the shared action
 sheet (`core.labels.ui`) and `SelectionStore`, and T24 reuses them.
-- Everything under *T24* above. Docs: [ui](../design/ui.md), decisions,
-  TODO (phone verification).
+- Everything under *T24* above. Docs: [ui](../design/ui.md), decisions.
 
 ## Done when
 T22–T24 are merged with green checks, the docs describe what was built,

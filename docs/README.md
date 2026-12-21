@@ -12,6 +12,7 @@ current: docs change in the same PR as the code they describe.
 - [Spec: Combined stop accuracy and bridging gaps](specs/still-period-gaps.md): stop accuracy shrinks with more fixes; stops at one spot merge across gaps
 - [Spec: Labels and dashboard](specs/labels-and-dashboard.md): ground-truth labels, map workbench controls, Timeline ease of use
 - [Spec: Settings](specs/settings.md): settings file with defaults in the repo; Settings screen
+- [Spec: Settings carry over](specs/settings-carry-over.md): settings travel in the backup and come back with Restore
 - [Spec: Export and import](specs/data-export.md): share a time range as a JSON file; view someone else's file
 - [Spec: About overview](specs/about-overview.md): About as plain rows of versions and environment
 - [Spec: Activity colours and Timeline](specs/timeline-and-activity-colors.md): dots coloured by activity; Timeline tab
@@ -25,7 +26,8 @@ current: docs change in the same PR as the code they describe.
 - [Architecture](design/architecture.md): structure, target modules, dependency rules
 - [Location](design/location.md): how positions are obtained, permissions, Activity Recognition
 - [Settings](design/settings.md): the settings file, the Settings screen, how to add a setting
-- [Data storage](design/data.md): database, keeping data across installs, migrations, DB versions
+- [Data storage](design/data.md): database, keeping data across installs, migrations, DB versions, the import database
+- [Export file format](design/export-format.md): the `dudepark-export` JSON file, so a person or Claude can read it
 - [Battery](design/battery.md): **must fix**: current drain and the plan
 - [User interface](design/ui.md): screens
 
