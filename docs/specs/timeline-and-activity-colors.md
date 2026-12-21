@@ -1,6 +1,6 @@
 # Spec: Activity colours and the Timeline tab
 
-**Status:** T16 done, T17 ready · **Tickets:** T16 [#39](https://github.com/BagelOrb/dude-park/issues/39) (done), T17 [#40](https://github.com/BagelOrb/dude-park/issues/40) (blocked by T13, T14 and T16)
+**Status:** T16 done, T20 ready, T17 ready · **Tickets:** T16 [#39](https://github.com/BagelOrb/dude-park/issues/39) (done), T17 [#40](https://github.com/BagelOrb/dude-park/issues/40) (blocked by T13, T14 and T16), T20 [#49](https://github.com/BagelOrb/dude-park/issues/49)
 
 ## Goal
 Show Google's activity estimates (recorded since T5) as colours: on the map,
@@ -75,11 +75,36 @@ everyone (colour-vision deficiency):
   A stop is usually Still. A stop that Google calls Vehicle is a red flag
   worth seeing.
 - **Map:** the dots' fill is the class colour, with the outline and surface
-  ring described under *Relief*. The track line and the accuracy circles stay
-  neutral, so that colour means only activity.
+  ring described under *Relief*. The accuracy circles stay neutral. The track
+  line is coloured by activity since T20 (below).
 - **Terms:** *activity class* is one of the five classes above, the colouring
   unit for estimates, fixes and intervals. It is also added to the
   [glossary](../glossary.md).
+
+## Coloured track and regions (T20)
+A region of track takes the label that occurs most in it, and Unknown is
+never a vote: one Walking estimate among Unknown ones makes the region On
+foot. (Most-occurring is measured as estimate validity time, which equals the
+count for estimates at a fixed interval, and stays right when the interval
+varies.)
+- **Region class:** `intervalClass(start, end, estimates, maxAge, exclude =
+  {Unknown})`. If no other class remains, the region is Unknown.
+- **Regions:**
+  - a stationary point (or pause): its period;
+  - a line piece between two successive map points A and B: from A's end time
+    (a stationary point's end, a fix's time) to B's start time;
+  - a Move from segmentation (T18, once merged): its time span. Its fixes are
+    drawn in the Move's class instead of their own matched estimate, because
+    one estimate per fix is noisier than the majority over the Move.
+- **Lone fixes** (not in a Move or stop) keep the class of their matched
+  estimate.
+- **Line style:** each line piece is drawn in its class colour (light palette,
+  as the dots), 3 dp wide, over a 1 dp-per-side casing in the outline colour
+  (`#1f1f1f` at 70 %), so the colour reads on the light basemap. Unknown
+  pieces are `#8a8a8a` with the same casing; Still pieces use the Still grey.
+  The line is split into one feature per piece with a `color` property, in one
+  line layer (data-driven colour), plus the casing layer below it.
+- **Tap card:** unchanged (the line has no tap target).
 
 ## Timeline tab (T17)
 - **Tabs:** four tabs: Status, Map, **Timeline**, Account. The icon is
@@ -151,6 +176,19 @@ everyone (colour-vision deficiency):
 - The legend (colour and name) in the Filters sheet.
 - Docs: [ui](../design/ui.md), glossary (activity class), decisions.
 
+### T20: Coloured track and regions · #49
+**Blocked by:** nothing for line pieces and stops; the Move part follows T18
+(#41) and is done in T18's PR if T20 merges first, or here if T18 is merged.
+- Test-first:
+  - a stop of Still and Unknown estimates is Still; of Unknown only is
+    Unknown; one Walking among Unknowns is On foot;
+  - a line piece's interval is A's end to B's start, and its class excludes
+    Unknown;
+  - fixes in a Move get the Move's class;
+  - the line features carry the class colour, Unknown grey.
+- The line layer split per piece with data-driven colour and a casing layer.
+- Docs: [ui](../design/ui.md), decisions, TODO (phone verification).
+
 ### T17: Timeline tab · #40
 **Blocked by:** T16 (#39) for the colours, T13 (#36) for the shared
 time-range setting, and T14 (#37) for `DataSource`.
@@ -169,5 +207,5 @@ time-range setting, and T14 (#37) for `DataSource`.
 - Docs: [ui](../design/ui.md), decisions, TODO (phone verification).
 
 ## Done when
-T16 and T17 are merged with green checks and the docs describe what was
+T16, T17 and T20 are merged with green checks and the docs describe what was
 built.
