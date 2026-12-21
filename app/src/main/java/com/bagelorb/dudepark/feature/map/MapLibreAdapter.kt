@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.feature.map
 
 import android.graphics.Color
+import com.bagelorb.dudepark.core.ui.ActivityClass
 import com.bagelorb.dudepark.core.ui.ActivityColors
 import org.maplibre.android.camera.CameraUpdate
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -18,7 +19,11 @@ import org.maplibre.android.style.layers.PropertyFactory.circleColor
 import org.maplibre.android.style.layers.PropertyFactory.circleRadius
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
+import org.maplibre.android.style.layers.Property
+import org.maplibre.android.style.layers.PropertyFactory.lineCap
 import org.maplibre.android.style.layers.PropertyFactory.lineColor
+import org.maplibre.android.style.layers.PropertyFactory.lineDasharray
+import org.maplibre.android.style.layers.PropertyFactory.lineJoin
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
@@ -34,11 +39,25 @@ internal object MapLibreAdapter {
     private const val HALO_LAYER = "fix-dots-halo"
     private const val DOTS_SOURCE = "fix-dots-source"
     private const val LINE_SOURCE = "fix-line-source"
+    private const val LINE_CASING_LAYER = "fix-line-casing"
+    private const val LINE_DASHED_CASING_LAYER = "fix-line-dashed-casing"
     private const val LINE_LAYER = "fix-line"
+    private const val LINE_DASHED_LAYER = "fix-line-dashed"
+    private const val CLASS_PROPERTY = "class"
+    private const val COLOR_PROPERTY = "color"
+    private const val LINE_WIDTH = 3f
+    private const val CASING_WIDTH = 5f
+    /** MapLibre measures a dash pattern in line widths: 2 × 3 = 6 on, 6 off for the line, and the same lengths for the 5-wide casing. */
+    private val LINE_DASH = arrayOf(2f, 2f)
+    private val CASING_DASH = arrayOf(1.2f, 1.2f)
     private const val CIRCLES_SOURCE = "fix-circles-source"
     private const val CIRCLES_LAYER = "fix-circles"
     /** The accuracy circles stay neutral: colour means only activity. */
     private const val NEUTRAL_COLOR = "#757575"
+
+    /** Which features the solid and the dashed (Unknown) line layers draw: the dash pattern is not data-driven in MapLibre, so two layers split on the class. */
+    val SOLID_FILTER: Expression = Expression.neq(Expression.get(CLASS_PROPERTY), Expression.literal(ActivityClass.UNKNOWN.name))
+    val DASHED_FILTER: Expression = Expression.eq(Expression.get(CLASS_PROPERTY), Expression.literal(ActivityClass.UNKNOWN.name))
 
     /** Feature property holding the position of the fix in [MapFeatures.points]. */
     const val INDEX_PROPERTY = "index"
@@ -72,7 +91,7 @@ internal object MapLibreAdapter {
                 fillOutlineColor(Color.parseColor(NEUTRAL_COLOR)),
             ),
         )
-        style.addLayer(LineLayer(LINE_LAYER, LINE_SOURCE).withProperties(lineColor(Color.parseColor("#1565C0")), lineWidth(3f)))
+        addLineLayers(style)
         // The surface ring is a bigger disc below the dots (MapLibre centres a stroke on the radius, so the disc reaches radius + ringWidth / 2 + surfaceWidth); the dot has its relief outline (or the Unknown grey ring) as stroke.
         style.addLayer(
             CircleLayer(HALO_LAYER, DOTS_SOURCE).withProperties(
@@ -88,6 +107,33 @@ internal object MapLibreAdapter {
                 circleStrokeColor(Expression.toColor(Expression.get(RING_PROPERTY))),
                 circleStrokeWidth(Expression.get(RING_WIDTH_PROPERTY)),
             ),
+        )
+    }
+
+    /**
+     * The track: a casing in the outline colour under the coloured line, so the colour reads on the light basemap. Unknown pieces are
+     * dashed; MapLibre's dash pattern is not data-driven, so the solid and the dashed pieces each get a line layer and a casing layer,
+     * split by the class filters. The dashed casing is dashed too, so the gaps show the basemap instead of a dark bar. Dashes have
+     * butt caps (round caps would eat the gaps); solid pieces have round caps and joins.
+     */
+    private fun addLineLayers(style: Style) {
+        val casingColor = Expression.toColor(Expression.literal(ActivityColors.lineCasing(dark = false)))
+        val lineColor = Expression.toColor(Expression.get(COLOR_PROPERTY))
+        style.addLayer(
+            LineLayer(LINE_CASING_LAYER, LINE_SOURCE).withFilter(SOLID_FILTER)
+                .withProperties(lineColor(casingColor), lineWidth(CASING_WIDTH), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND)),
+        )
+        style.addLayer(
+            LineLayer(LINE_DASHED_CASING_LAYER, LINE_SOURCE).withFilter(DASHED_FILTER)
+                .withProperties(lineColor(casingColor), lineWidth(CASING_WIDTH), lineCap(Property.LINE_CAP_BUTT), lineJoin(Property.LINE_JOIN_ROUND), lineDasharray(CASING_DASH)),
+        )
+        style.addLayer(
+            LineLayer(LINE_LAYER, LINE_SOURCE).withFilter(SOLID_FILTER)
+                .withProperties(lineColor(lineColor), lineWidth(LINE_WIDTH), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND)),
+        )
+        style.addLayer(
+            LineLayer(LINE_DASHED_LAYER, LINE_SOURCE).withFilter(DASHED_FILTER)
+                .withProperties(lineColor(lineColor), lineWidth(LINE_WIDTH), lineCap(Property.LINE_CAP_BUTT), lineJoin(Property.LINE_JOIN_ROUND), lineDasharray(LINE_DASH)),
         )
     }
 
@@ -122,11 +168,15 @@ internal object MapLibreAdapter {
         },
     )
 
+    /** One feature per [LinePiece], with its class and the CSS colour of that class, so the layers need no per-class code. */
     fun line(features: MapFeatures): FeatureCollection = FeatureCollection.fromFeatures(
-        if (features.line.size < 2) {
-            emptyList()
-        } else {
-            listOf(Feature.fromGeometry(LineString.fromLngLats(features.line.map { Point.fromLngLat(it.longitude, it.latitude) })))
+        features.line.map { piece ->
+            Feature.fromGeometry(
+                LineString.fromLngLats(listOf(piece.from, piece.to).map { Point.fromLngLat(it.longitude, it.latitude) }),
+            ).also { feature ->
+                feature.addStringProperty(CLASS_PROPERTY, piece.activityClass.name)
+                feature.addStringProperty(COLOR_PROPERTY, ActivityColors.lineColor(piece.activityClass, dark = false)) // the basemap is always light
+            }
         },
     )
 

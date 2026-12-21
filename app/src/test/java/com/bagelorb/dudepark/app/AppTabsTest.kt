@@ -107,6 +107,16 @@ class AppTabsTest {
     }
 
     @Test
+    fun theDataScreenBelongsToTheAccountTab() {
+        assertEquals(AppTab.Account, tabForRoute("data"))
+    }
+
+    @Test
+    fun theMapAndTheTimelineShowTheDataOfAnOpenedExport() {
+        assertEquals(listOf(AppTab.Map, AppTab.Timeline), AppTab.entries.filter { it.showsImportedData })
+    }
+
+    @Test
     fun unknownOrMissingRoutesSelectNoTab() {
         assertNull(tabForRoute(null))
         assertNull(tabForRoute("nowhere"))

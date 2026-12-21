@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.core.data
 
 import com.bagelorb.dudepark.core.database.ActivityEstimateDao
+import com.bagelorb.dudepark.core.database.ActivityEstimateEntity
 import com.bagelorb.dudepark.core.database.toEntity
 import com.bagelorb.dudepark.core.database.toModel
 import com.bagelorb.dudepark.core.model.ActivityEstimate
@@ -26,6 +27,12 @@ interface ActivityEstimateRepository {
     fun observeBetween(window: TimeWindow, maxAge: Duration): Flow<List<ActivityEstimate>>
 
     fun observeCount(): Flow<Int>
+
+    /** How many estimates lie inside [window] (`from` included, `to` excluded). */
+    suspend fun count(window: TimeWindow): Int
+
+    /** Hands the estimates inside [window] to [consume] in chunks of at most [chunkSize], in the order they were stored (by id). */
+    suspend fun readInChunks(window: TimeWindow, chunkSize: Int, consume: suspend (List<ActivityEstimate>) -> Unit)
 }
 
 class RoomActivityEstimateRepository(private val dao: ActivityEstimateDao) : ActivityEstimateRepository {
@@ -41,4 +48,12 @@ class RoomActivityEstimateRepository(private val dao: ActivityEstimateDao) : Act
     }
 
     override fun observeCount(): Flow<Int> = dao.observeCount()
+
+    override suspend fun count(window: TimeWindow): Int = dao.countBetween(window.fromMillis ?: Long.MIN_VALUE, window.toMillis ?: Long.MAX_VALUE)
+
+    override suspend fun readInChunks(window: TimeWindow, chunkSize: Int, consume: suspend (List<ActivityEstimate>) -> Unit) = readKeysetChunks(
+        chunkSize, ActivityEstimateEntity::id,
+        { afterId, limit -> dao.page(afterId, window.fromMillis ?: Long.MIN_VALUE, window.toMillis ?: Long.MAX_VALUE, limit) },
+        ActivityEstimateEntity::toModel, consume,
+    )
 }

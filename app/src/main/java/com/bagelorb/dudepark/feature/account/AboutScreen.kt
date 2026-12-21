@@ -2,13 +2,6 @@ package com.bagelorb.dudepark.feature.account
 
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.provider.DocumentsContract
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -21,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,28 +28,27 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
-import com.bagelorb.dudepark.core.backup.RestoreResult
 import java.time.ZoneId
 
-/** The About tab: wires the ViewModel and the system file picker to [AboutContent]. */
+/** The About screen: wires the ViewModel to [AboutContent]. */
 @Composable
 fun AboutScreen(viewModel: AboutViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val restoreLauncher = rememberLauncherForActivityResult(OpenBackupFile()) { viewModel.onBackupFilePicked(it?.toString()) }
 
     LifecycleResumeEffect(Unit) {
         viewModel.onResumed()
         onPauseOrDispose { }
     }
 
-    AboutContent(state, onRestore = { restoreLauncher.launch(BACKUP_MIME_TYPES) }, modifier = modifier)
+    AboutContent(state, modifier = modifier)
 }
 
 @Composable
-fun AboutContent(state: AboutUiState, onRestore: () -> Unit, modifier: Modifier = Modifier) {
+fun AboutContent(state: AboutUiState, modifier: Modifier = Modifier) {
     val texts = AboutTexts(
         missing = stringResource(R.string.about_value_missing),
         never = stringResource(R.string.about_value_never),
+        none = stringResource(R.string.about_value_none),
         available = stringResource(R.string.about_value_available),
         noPlayServices = stringResource(R.string.about_value_no_play_services),
         notGranted = stringResource(R.string.about_value_not_granted),
@@ -82,7 +73,7 @@ fun AboutContent(state: AboutUiState, onRestore: () -> Unit, modifier: Modifier 
         },
     ) { padding ->
         SelectionContainer {
-            Column(Modifier.padding(padding).padding(horizontal = 16.dp).verticalScroll(rememberScrollState())) {
+            Column(Modifier.padding(padding).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
                 groups.forEach { group ->
                     Text(
                         stringResource(group.title),
@@ -97,43 +88,7 @@ fun AboutContent(state: AboutUiState, onRestore: () -> Unit, modifier: Modifier 
                         }
                     }
                 }
-                // T14 moves this to Account › Data and removes it here.
-                Column(Modifier.padding(vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onRestore, enabled = !state.restoreInProgress) { Text(stringResource(R.string.about_restore)) }
-                    if (state.restoreInProgress) Text(stringResource(R.string.about_restore_in_progress))
-                    state.restoreResult?.let { RestoreMessage(it) }
-                }
             }
         }
-    }
-}
-
-@Composable
-private fun RestoreMessage(result: RestoreResult) {
-    when (result) {
-        is RestoreResult.Restored -> Text(
-            stringResource(
-                R.string.about_restore_done, result.fixesAdded, result.estimatesAdded, result.fixesSkipped + result.estimatesSkipped,
-            ),
-        )
-        is RestoreResult.TooNew ->
-            Text(stringResource(R.string.about_restore_too_new, result.fileVersion, result.appVersion), color = MaterialTheme.colorScheme.error)
-        RestoreResult.Failed -> Text(stringResource(R.string.about_restore_failed), color = MaterialTheme.colorScheme.error)
-        RestoreResult.Unreadable -> Text(stringResource(R.string.about_restore_unreadable), color = MaterialTheme.colorScheme.error)
-    }
-}
-
-private val BACKUP_MIME_TYPES = arrayOf("application/octet-stream", "*/*")
-
-/** The system file picker, opened in `Documents/DudePark/` where the backup copies are. */
-private class OpenBackupFile : ActivityResultContracts.OpenDocument() {
-    override fun createIntent(context: Context, input: Array<String>): Intent {
-        val intent = super.createIntent(context, input)
-        // The document id of the folder on the primary storage; the picker falls back to its default if it can't use it.
-        intent.putExtra(
-            DocumentsContract.EXTRA_INITIAL_URI,
-            Uri.parse("content://com.android.externalstorage.documents/document/primary%3ADocuments%2FDudePark"),
-        )
-        return intent
     }
 }

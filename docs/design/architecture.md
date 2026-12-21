@@ -116,7 +116,7 @@ app/src/test/java/com/bagelorb/dudepark/
   `GpsCheckViewModel` + `GpsCheckScreen` (the GPS check). `TrackingScreen` is the Status tab.
 - `feature.account` (T7): `AccountMenuScreen` (list of sub-screens; only About so far),
   `AboutViewModel` + `AboutScreen` (T15: key–value overview built by the pure `AboutRows` from `AboutData`;
-  *Restore from backup* with its file picker stays until T14). Uses the repositories' `observeCount` and
+  *Restore from backup* moved to Account › Data in T14). Uses the repositories' `observeCount` and
   `observeOldest`, `LocationPrerequisites`, `BackupState` (install ID, last backup), `DeviceEnvironment`
   (`core.environment`: model, Android version, Play services, MapLibre version, tiles host, database size)
   and `DatabaseRestore`.
@@ -126,7 +126,7 @@ app/src/test/java/com/bagelorb/dudepark/
 - `feature.map`: `buildMapFeatures` (pure: track points → `MapFeatures`: points,
   time-ordered line, accuracy circles, `CameraTarget` default/single/fit), `MapViewModel`
   (`uiState`: `features`, null until the log is read, `filters` and `logIsEmpty`; the filter state is kept in the
-  settings (`map.*`, `detection.*`); takes a `SettingsRepository` and a `Clock`; the time window is re-queried with `flatMapLatest`), `MapScreen`/`MapContent`
+  settings (`map.*`, `detection.*`); takes the `DataSource`'s repositories and `SettingsAccess`, and a `Clock`; the time window is re-queried with `flatMapLatest`), `MapScreen`/`MapContent`
   (forwards the `MapView` lifecycle; Filters button and bottom sheet; a `MapFocus` from the Timeline centres the camera once), `MapLibreAdapter` (GeoJSON, layers,
   camera: the only code that touches MapLibre types).
 
@@ -134,8 +134,19 @@ app/src/test/java/com/bagelorb/dudepark/
   (defaults from the `assets/settings/defaults.json` asset, user file `filesDir/settings.json`) and passes it to the map and GPS-check
   ViewModels, the `LocationRecorder` (intervals, read when tracking starts), the `BackupRefresher` (interval, read live) and the Settings screen.
 - `core.settings` also holds `TimeFilter` (T17: moved here from `feature.map`, because the map and the Timeline share the `map.timeRange` setting and `feature` may not depend on `feature`); `core.model` gets `MapFocus` (a place and time for the map to show).
-- `feature.timeline` (T17, [spec](../specs/timeline-and-activity-colors.md)): pure geometry in `TimelineViewport` (time → y, scroll, pinch, clamping to [oldest data, now]), `estimateBars` + `visibleIn` (the Activity column), `TimeGrid` (day rules and ticks in the device zone), `TimelineHits` (`trackMarks`, `hitTest`, `visibleSummary`); `TimelineViewModel` (data of the map's time range through `detectTrack`, scroll and zoom state; `observeLog` is the one place it reads the log, where T14's `DataSource` plugs in); `TimelineScreen` (one Canvas with `scrollable` + `transformable`, tap card, *Show on map* through a callback that `AppNavigation` wires to the Map tab).
+- `feature.timeline` (T17, [spec](../specs/timeline-and-activity-colors.md)): pure geometry in `TimelineViewport` (time → y, scroll, pinch, clamping to [oldest data, now]), `estimateBars` + `visibleIn` (the Activity column), `TimeGrid` (day rules and ticks in the device zone), `TimelineHits` (`trackMarks`, `hitTest`, `visibleSummary`); `TimelineViewModel` (data of the map's time range through `detectTrack`, scroll and zoom state; `observeLog` is the one place it reads the log, through T14's `DataSource`, so it shows an opened export too); `TimelineScreen` (one Canvas with `scrollable` + `transformable`, tap card, *Show on map* through a callback that `AppNavigation` wires to the Map tab).
 - `feature.account` (T13): `SettingsScreen` + `SettingsViewModel`, `checkSettingInput` (the dialogs' text → value).
+- `core.export` (T14): `ExportWriter` (hand-written streaming writer, `appendJsonString` escape helper), `ExportReader` (→ `ExportReadResult`:
+  `Ok`, `NotAnExport`, `TooNew`, `Invalid`), the model (`ExportHeader`, `ExportFile`), `DataExporter` (counts, write to the cache for
+  sharing, write to a picked document), `ImportStore`/`RoomImportStore` (`imported.db`, atomic) and `DataSource` (own or imported:
+  `view`, `fixes`, `estimates`, `settings`, `open`, `close`, `setUseMySettings`; the Map reads these instead of the repositories).
+  Repositories gained `count(window)` and `readInChunks(window, chunkSize, consume)` (keyset paging on `id`); `core.settings` gained
+  `SettingsAccess` (what `MapViewModel` writes through; `SettingsRepository` and the in-memory copy while viewing implement it) and now
+  holds `TimeFilter` (moved from `feature.map`, because the export dialog in `feature.account` offers the same choices; the
+  date-range picker moved to `core.ui.CustomRangeDialog` for the same reason).
+- `feature.account` (T14): `DataScreen` + `DataViewModel` (Export dialog, Open export, Restore), `ImportBanner` + `ImportBannerViewModel`
+  (rendered by `AppNavigation` above the tabs with `AppTab.showsImportedData`), `exportShareIntent` (FileProvider + grant).
+  `app`: `MainActivity` (singleTop, `onNewIntent`) hands `importUriOf(intent)` to `DataSource.open`.
 
 Packages that don't exist yet (`datastore`, the other features) are
 created when their first feature arrives, not before.

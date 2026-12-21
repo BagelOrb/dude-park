@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The only files the share sheet may read from this app: the exports DataExporter writes to the cache (DataExporter.EXPORT_DIR). -->
+<paths>
+    <cache-path name="exports" path="exports/" />
+</paths>

@@ -12,7 +12,7 @@ import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.LocationFix
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.settings.SettingKeys
-import com.bagelorb.dudepark.core.settings.SettingsRepository
+import com.bagelorb.dudepark.core.settings.SettingsAccess
 import com.bagelorb.dudepark.core.settings.TimeFilter
 import com.bagelorb.dudepark.core.settings.timeFilterOf
 import com.bagelorb.dudepark.core.settings.toSettingValues
@@ -51,14 +51,14 @@ data class TimelineUiState(
 )
 
 /**
- * The Timeline: the data of the map's time range (the shared `map.*` settings) as bars and marks, and the scroll and zoom, which live here
+ * The Timeline: the data of the map's time range (the shared `map.*` settings, in the `DataSource` view) as bars and marks, and the scroll and zoom, which live here
  * so they survive tab switches and rotation. A viewport that is at the top ("now") follows the clock when new data arrives; one that was
  * scrolled away stays put.
  */
 class TimelineViewModel(
     private val fixes: LocationFixRepository,
     private val estimates: ActivityEstimateRepository,
-    private val settings: SettingsRepository,
+    private val settings: SettingsAccess,
     private val prerequisites: LocationPrerequisites,
     private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
@@ -68,8 +68,8 @@ class TimelineViewModel(
     private val view = MutableStateFlow(View(TimelineViewport.initial(clock.millis()), followNow = true))
 
     /**
-     * The one place the Timeline reads the log: the fixes and the estimates of [window]. T14 replaces the two repositories by its
-     * `DataSource` here, so the screen can show the user's own data or a shared export.
+     * The one place the Timeline reads the log: the fixes and the estimates of [window]. The repositories and settings are those of the
+     * `DataSource` (T14), so the tab shows the user's own data or an opened export, as the map does.
      */
     private fun observeLog(window: TimeWindow, estimateMaxAge: Duration): Flow<Pair<List<LocationFix>, List<ActivityEstimate>>> =
         combine(fixes.observeBetween(window), estimates.observeBetween(window, estimateMaxAge)) { fixList, estimateList -> fixList to estimateList }
@@ -134,7 +134,7 @@ class TimelineViewModel(
         fun factory(
             fixes: LocationFixRepository,
             estimates: ActivityEstimateRepository,
-            settings: SettingsRepository,
+            settings: SettingsAccess,
             prerequisites: LocationPrerequisites,
             clock: Clock = Clock.systemDefaultZone(),
         ): ViewModelProvider.Factory = viewModelFactory {

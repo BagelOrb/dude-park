@@ -9,7 +9,7 @@ import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LocationFixRepository
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.Settings
-import com.bagelorb.dudepark.core.settings.SettingsRepository
+import com.bagelorb.dudepark.core.settings.SettingsAccess
 import com.bagelorb.dudepark.core.settings.TimeFilter
 import com.bagelorb.dudepark.core.settings.timeFilterOf
 import com.bagelorb.dudepark.core.settings.toSettingValues
@@ -66,7 +66,7 @@ data class MapUiState(
 class MapViewModel(
     private val repository: LocationFixRepository,
     private val activityRepository: ActivityEstimateRepository,
-    private val settings: SettingsRepository,
+    private val settings: SettingsAccess,
     private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
     // The window is computed each time the time filter changes or the collection starts, not every minute.
@@ -86,7 +86,7 @@ class MapViewModel(
                 val filters = mapFiltersOf(current).copy(time = time)
                 // The order: time window (in the query), then the detection pipeline (merging, then hiding for the display).
                 val trackPoints = detectTrack(fixes, estimates, detection, filters.mergeStationary, filters.hideInaccurate)
-                MapUiState(buildMapFeatures(trackPoints, estimates, detection.estimateMaxAge), filters, logIsEmpty = count == 0)
+                MapUiState(buildMapFeatures(trackPoints, estimates, detection.estimateMaxAge, detection.maxGap), filters, logIsEmpty = count == 0)
             }
         }.stateIn(
             viewModelScope,
@@ -124,7 +124,7 @@ class MapViewModel(
         fun factory(
             repository: LocationFixRepository,
             activityRepository: ActivityEstimateRepository,
-            settings: SettingsRepository,
+            settings: SettingsAccess,
             clock: Clock = Clock.systemDefaultZone(),
         ): ViewModelProvider.Factory =
             viewModelFactory {
