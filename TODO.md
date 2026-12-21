@@ -8,18 +8,22 @@ In priority order. Finished items are removed; the specs and the
 - [ ] Verify T5 on the real phone: allow activity recognition on Start; after a few minutes the home screen shows an estimate, and the map tap card shows one per fix
 - [ ] Verify T6 on the real phone: after tracking, `Documents/DudePark/dudepark-backup-….db` exists (Files app); uninstall (not keeping data), install the APK again and *Restore from backup* with that file; the fix count comes back; restoring it a second time adds nothing
 
-## 2. Owner setup (can't be done by agents)
+## 2. Next: [Bottom tabs and accuracy circles](docs/specs/tabs-and-accuracy.md)
+- [ ] T8 #21: accuracy circle around each fix on the map
+- [ ] T7 #20: bottom tabs Status, Map, About
+
+## 3. Owner setup (can't be done by agents)
 - [ ] Protect `main` in GitHub settings: require a PR, require the `checks`
   status check, require linear history, include administrators. Allow only
   squash merges; delete branches after merge. See [workflow](docs/development/workflow.md).
 
-## 3. ‼️ Must fix: battery drain
+## 4. ‼️ Must fix: battery drain
 - [ ] The POC polls high-accuracy GPS every minute, all the time. Must be
   fixed before any real-world use. The fix uses Activity Recognition
   transitions (ENTER/EXIT events) to only poll GPS around movement. See
   [battery](docs/design/battery.md).
 
-## 4. POC follow-ups (from the reviews of #8 and #9)
+## 5. POC follow-ups (from the reviews of #8 and #9)
 - [ ] Tracking: report the real failure reason. A Room error while saving a
   fix shows as `LocationUnavailable` and a refused foreground start
   (`IllegalStateException`) as `PermissionRevoked`; give each its own reason.
@@ -31,9 +35,9 @@ In priority order. Finished items are removed; the specs and the
 - [ ] Activity updates: granting the permission while tracking doesn't start updates until the next Start.
 - [ ] Map: the tap card reuses the home screen's accuracy string; give it its own.
 
-## 5. Next features (see [brainstorm](docs/product/brainstorm.md))
+## 6. Next features (see [brainstorm](docs/product/brainstorm.md))
 - [ ] Mode-of-transport change detection (activity estimates + transitions + GPS track)
 
-## 6. Before other devices or a public release
+## 7. Before other devices or a public release
 - [ ] Release signing: a secret release key instead of the committed debug key (anyone can sign with the committed one).
 - [ ] The APK only contains `arm64-v8a` native code (MapLibre), to keep it small for the one test phone. Before supporting other devices or emulators (x86_64), drop the `abiFilters` in `app/build.gradle.kts` or ship an App Bundle / per-ABI APK splits. See [build](docs/development/build.md).
