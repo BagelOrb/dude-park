@@ -47,8 +47,8 @@ everyone (colour-vision deficiency):
   and `ActivityColors` gives the class colours for light and dark. They are
   defined once and used by the map, the timeline and the tap card legend.
 - **Legend:** colour is never the only cue. The tap card names the activity,
-  and a legend row with the five classes sits in the Filters sheet and at
-  the top of the Timeline.
+  and a legend with the five classes sits on the map (a collapsible overlay card,
+  moved out of the Filters sheet) and at the top of the Timeline.
 - **Class of an estimate (one rule everywhere):** sum the confidence per
   class over the estimate's types, take the argmax, and break ties in the
   order Vehicle > Bicycle > On foot > Still > Unknown. An empty or all-zero
@@ -193,7 +193,7 @@ interval varies.
     gives Unknown;
   - a table-driven `ActivityColors` test that pins the light and dark hexes.
 - The map's dot colours and outlines, and the tap card's class name.
-- The legend (colour and name) in the Filters sheet.
+- The legend (colour and name) on the map.
 - Docs: [ui](../design/ui.md), glossary (activity class), decisions.
 
 ### T20: Coloured track and regions · #49

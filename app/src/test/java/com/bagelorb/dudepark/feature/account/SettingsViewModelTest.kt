@@ -42,7 +42,7 @@ class SettingsViewModelTest {
     fun everySettingHasARowWithItsValue() = runTest {
         val vm = viewModel()
 
-        assertEquals(17, vm.uiState.value.sections.sumOf { it.rows.size })
+        assertEquals(18, vm.uiState.value.sections.sumOf { it.rows.size })
         assertEquals(60, vm.row("tracking.fixIntervalSeconds").value)
         assertTrue(vm.row("tracking.fixIntervalSeconds").isDefault)
     }

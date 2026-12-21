@@ -196,6 +196,35 @@ class MapViewModelFiltersTest {
     }
 
     @Test
+    fun theLegendIsShownByDefault() {
+        assertTrue(viewModel().uiState.value.filters.showLegend)
+    }
+
+    @Test
+    fun togglingTheLegendIsASettingThatSurvivesARestart() = runTest {
+        viewModel().setShowLegend(false)
+
+        assertEquals(false, settings.settings.value.bool("map.showLegend"))
+        assertFalse(viewModelAfterRestart().uiState.value.filters.showLegend)
+
+        viewModel().setShowLegend(true)
+        assertTrue(viewModelAfterRestart().uiState.value.filters.showLegend)
+    }
+
+    @Test
+    fun collapsingTheLegendReachesTheStateAtOnce() = runTest {
+        saveAStillPhone()
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            assertTrue(awaitLoaded().filters.showLegend)
+
+            viewModel.setShowLegend(false)
+
+            assertFalse(awaitItem().filters.showLegend)
+        }
+    }
+
+    @Test
     fun aValueChangedInTheSettingsScreenReachesTheMapAtOnce() = runTest {
         saveAStillPhone()
         viewModel().uiState.test {

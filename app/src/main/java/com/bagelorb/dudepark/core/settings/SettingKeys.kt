@@ -12,6 +12,7 @@ object SettingKeys {
     const val MAP_CUSTOM_LAST_DAY = "map.customLastDay"
     const val MAP_HIDE_INACCURATE = "map.hideInaccurate"
     const val MAP_MERGE_STATIONARY = "map.mergeStationary"
+    const val MAP_SHOW_LEGEND = "map.showLegend"
 
     const val ACCURACY_LIMIT_METERS = "detection.accuracyLimitMeters"
     const val SIGNIFICANCE_PERCENT = "detection.significancePercent"
