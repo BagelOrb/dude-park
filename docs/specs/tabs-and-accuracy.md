@@ -36,6 +36,10 @@ Settings, a debug tab, a database explorer (see the
   `NavHost` destination per tab (`status`, `map`, `about`); the GPS check is
   a destination pushed on top of Status (the bar stays visible). Switching
   tabs keeps each tab's state (`saveState`/`restoreState`, `launchSingleTop`).
+  Tapping the tab that is already selected pops it to its root (so Status
+  from the GPS check shows Status); a tab counts as selected when any
+  destination in its graph is on top (Status is a nested graph holding
+  `status` and `gps-check`).
   Back from Map or About goes to Status; back from Status leaves the app.
   The start destination is Status. The map content is laid out above the bar,
   so the attribution stays visible.
@@ -55,6 +59,8 @@ Settings, a debug tab, a database explorer (see the
   `MapLibreAdapter` draws them in a `FillLayer` under the line and dots, in
   the dot colour at about 15 % opacity with a thin outline. Fixes without
   accuracy get no circle. The camera fit stays based on the dots only.
+  Overlapping circles darken where they stack, which shows where many fixes
+  agree.
 
 ## Tickets
 
@@ -65,9 +71,8 @@ Settings, a debug tab, a database explorer (see the
   `feature.about` (`AboutScreen` + `AboutViewModel`, with permission states
   from `LocationPrerequisites` and counts from the repositories).
 - Tests: `AboutViewModel` state (version, permission states, counts,
-  restore result); navigation: the start tab is Status and selecting a tab
-  switches destination (Compose UI test on Robolectric if workable, otherwise
-  a pure tab-model test).
+  restore result); a pure tab model (tab list, start tab, which tab is
+  selected for a destination route) with unit tests.
 - Docs: [ui](../design/ui.md), [architecture](../design/architecture.md),
   decisions, TODO.
 
