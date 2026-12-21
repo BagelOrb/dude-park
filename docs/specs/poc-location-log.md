@@ -94,7 +94,7 @@ identical behaviour, so later tickets only add features.
 - As built: the T1 GPS check is a second screen opened from a button on the
   home screen (see the [decision log](../decisions.md)).
 
-### T3: Show the log on a map · #3 · implemented, awaiting merge
+### T3: Show the log on a map · #3 · done (#9)
 **Blocked by:** T2.
 **Delivers:** user story 5.
 - `feature.map`: `MapScreen` (MapLibre `MapView` in `AndroidView`, lifecycle
