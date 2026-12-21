@@ -74,6 +74,9 @@ class MapViewModel(
         MapUiState(filters = MapFilters(currentTimeFilter(), savedState[MERGE_STATIONARY_KEY] ?: MapFilters().mergeStationary)),
     )
 
+    /** Today's date in the device zone, for the date picker. */
+    fun today(): LocalDate = LocalDate.now(clock)
+
     fun setMergeStationary(enabled: Boolean) {
         savedState[MERGE_STATIONARY_KEY] = enabled
     }

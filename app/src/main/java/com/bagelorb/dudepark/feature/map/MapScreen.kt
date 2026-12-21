@@ -6,35 +6,31 @@ import android.graphics.RectF
 import android.os.Bundle
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DateRangePicker
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDateRangePickerState
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneOffset
-import java.util.Formatter
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.material3.Card
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Switch
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -57,9 +53,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.ui.mostLikelyText
+import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.util.Formatter
 import org.maplibre.android.MapLibre
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
@@ -69,7 +69,7 @@ import org.maplibre.android.maps.Style
 @Composable
 fun MapScreen(viewModel: MapViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    MapContent(state.features, state.filters, state.logIsEmpty, viewModel::setMergeStationary, viewModel::setTimeFilter, modifier)
+    MapContent(state.features, state.filters, state.logIsEmpty, viewModel::today, viewModel::setMergeStationary, viewModel::setTimeFilter, modifier)
 }
 
 /** The map with the location log on it, the tap card and the empty-state message. */
@@ -78,6 +78,7 @@ fun MapContent(
     features: MapFeatures?,
     filters: MapFilters,
     logIsEmpty: Boolean,
+    today: () -> LocalDate,
     onMergeStationaryChange: (Boolean) -> Unit,
     onTimeFilterChange: (TimeFilter) -> Unit,
     modifier: Modifier = Modifier,
@@ -146,15 +147,17 @@ fun MapContent(
         val readyStyle = style
         if (readyMap == null || readyStyle == null || features == null) return@LaunchedEffect
         MapLibreAdapter.update(readyStyle, features)
-        if (cameraPlacedFor != filters.time) {
-            if (features.camera != CameraTarget.Default) {
+        when (cameraAction(cameraPlacedFor, filters.time, features.camera, cameraSet)) {
+            CameraAction.Fit -> {
                 readyMap.moveCamera(MapLibreAdapter.cameraUpdate(features.camera))
                 cameraPlacedFor = filters.time
                 cameraSet = true
-            } else if (!cameraSet) {
+            }
+            CameraAction.ShowDefault -> {
                 readyMap.moveCamera(MapLibreAdapter.cameraUpdate(features.camera))
                 cameraSet = true
             }
+            CameraAction.Keep -> Unit
         }
     }
 
@@ -174,7 +177,7 @@ fun MapContent(
     }
 
     if (showFilters) {
-        FiltersSheet(filters, onMergeStationaryChange, onTimeFilterChange, onDismiss = { showFilters = false })
+        FiltersSheet(filters, today, onMergeStationaryChange, onTimeFilterChange, onDismiss = { showFilters = false })
     }
 }
 
@@ -210,6 +213,7 @@ private fun TapCard(point: FixPoint, modifier: Modifier = Modifier) {
 @Composable
 private fun FiltersSheet(
     filters: MapFilters,
+    today: () -> LocalDate,
     onMergeStationaryChange: (Boolean) -> Unit,
     onTimeFilterChange: (TimeFilter) -> Unit,
     onDismiss: () -> Unit,
@@ -246,6 +250,7 @@ private fun FiltersSheet(
     if (showDatePicker) {
         CustomRangeDialog(
             initial = filters.time as? TimeFilter.Custom,
+            today = today(),
             onConfirm = {
                 onTimeFilterChange(it)
                 showDatePicker = false
@@ -258,8 +263,7 @@ private fun FiltersSheet(
 /** The date-range picker; confirming needs both days. Days after today can't be picked. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CustomRangeDialog(initial: TimeFilter.Custom?, onConfirm: (TimeFilter.Custom) -> Unit, onDismiss: () -> Unit) {
-    val today = LocalDate.now()
+private fun CustomRangeDialog(initial: TimeFilter.Custom?, today: LocalDate, onConfirm: (TimeFilter.Custom) -> Unit, onDismiss: () -> Unit) {
     val state = rememberDateRangePickerState(
         initialSelectedStartDateMillis = initial?.first?.toUtcMillis(),
         initialSelectedEndDateMillis = initial?.last?.toUtcMillis(),

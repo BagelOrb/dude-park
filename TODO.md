@@ -15,6 +15,9 @@ In priority order. Finished items are removed; the specs and the
 ## 2b. Next: [Map time filter](docs/specs/map-time-filter.md)
 - [ ] Verify T10 on the real phone: Map › Filters › *Time range*: default *Last 24 hours*, the button reads `Filters · Last 24 h`; each preset changes the points and the camera refits; *Custom…* (first and last day, no future days; cancel keeps the old choice) shows those whole days and the button reads e.g. `Filters · 3–5 Dec`; a range without fixes says "No fixes in this time range" and the camera stays; a new fix still appears while the map is open and doesn't move the camera; the choice survives rotation; merge stationary still works inside the range
 
+## 2c. Next: [Accuracy filter and statistical merging](docs/specs/stationary-statistics.md)
+- [ ] T11 (#30): build it after T10, then verify on the real phone
+
 ## 3. Owner setup (can't be done by agents)
 - [ ] Protect `main` in GitHub settings: require a PR, require the `checks`
   status check, require linear history, include administrators. Allow only
