@@ -32,6 +32,12 @@
     <string name="home_problem_location_off">Location is switched off. Turn on Location in quick settings; no fixes arrive until then.</string>
     <string name="home_failure_permission_revoked">Tracking stopped: precise location is no longer allowed. Allow it in Settings › Apps › Dude Park › Permissions, then start again.</string>
     <string name="home_failure_location_unavailable">Tracking stopped: the location provider failed (is Google Play Services available?). Try starting again.</string>
+    <string name="home_restore">Restore from backup</string>
+    <string name="home_restore_in_progress">Restoring…</string>
+    <string name="home_restore_done">Restored %1$d fixes and %2$d activity estimates (%3$d already present)</string>
+    <string name="home_restore_too_new">This backup is from a newer version of the app (database version %1$d; this app knows up to %2$d). Update the app and try again.</string>
+    <string name="home_restore_unreadable">This file couldn\'t be read as a Dude Park backup.</string>
+    <string name="home_restore_failed">Restoring failed while adding the backup to the app\'s data; nothing was changed. Try again.</string>
     <string name="home_open_gps_check">GPS check</string>
 
     <string name="home_open_map">Show map</string>

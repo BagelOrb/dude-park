@@ -1,10 +1,13 @@
 package com.bagelorb.dudepark.feature.tracking
 
+import com.bagelorb.dudepark.core.backup.BackupRefresher
 import com.bagelorb.dudepark.core.location.LocationSource
 import com.bagelorb.dudepark.core.model.LocationFix
 import com.bagelorb.dudepark.core.testing.FakeActivityUpdates
+import com.bagelorb.dudepark.core.testing.FakeDatabaseBackup
 import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationSource
+import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.aFix
 import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,7 +27,10 @@ class LocationRecorderTest {
     private val repository = FakeLocationFixRepository()
     private val trackingState = TrackingState()
     private val activityUpdates = FakeActivityUpdates()
-    private val recorder = LocationRecorder(source, repository, trackingState, activityUpdates)
+    private val backup = FakeDatabaseBackup()
+    private val backupErrors = mutableListOf<Throwable>()
+    private val refresher = BackupRefresher(backup, TestClock()) { _, error -> backupErrors += error }
+    private val recorder = LocationRecorder(source, repository, trackingState, activityUpdates, refresher)
 
     @Test
     fun everyEmittedFixIsSavedInOrder() = runTest {
@@ -81,28 +87,28 @@ class LocationRecorderTest {
 
     @Test
     fun aSourceFailureEndsTheRunWithTrackingOffAndNoException() = runTest {
-        LocationRecorder(failingWith(IllegalStateException("no Play Services")), repository, trackingState, activityUpdates).run()
+        LocationRecorder(failingWith(IllegalStateException("no Play Services")), repository, trackingState, activityUpdates, refresher).run()
 
         assertFalse(trackingState.isTracking.value)
     }
 
     @Test
     fun revokedPermissionIsReportedAsTheReasonTrackingStopped() = runTest {
-        LocationRecorder(failingWith(SecurityException("revoked")), repository, trackingState, activityUpdates).run()
+        LocationRecorder(failingWith(SecurityException("revoked")), repository, trackingState, activityUpdates, refresher).run()
 
         assertEquals(TrackingFailure.PermissionRevoked, trackingState.failure.value)
     }
 
     @Test
     fun anyOtherSourceFailureIsReportedAsLocationUnavailable() = runTest {
-        LocationRecorder(failingWith(IllegalStateException("no Play Services")), repository, trackingState, activityUpdates).run()
+        LocationRecorder(failingWith(IllegalStateException("no Play Services")), repository, trackingState, activityUpdates, refresher).run()
 
         assertEquals(TrackingFailure.LocationUnavailable, trackingState.failure.value)
     }
 
     @Test
     fun startingAgainClearsThePreviousFailure() = runTest {
-        LocationRecorder(failingWith(SecurityException("revoked")), repository, trackingState, activityUpdates).run()
+        LocationRecorder(failingWith(SecurityException("revoked")), repository, trackingState, activityUpdates, refresher).run()
         val job = launch { recorder.run() }
         runCurrent()
 
@@ -143,9 +149,44 @@ class LocationRecorderTest {
 
     @Test
     fun activityUpdatesStopWhenTheSourceFails() = runTest {
-        LocationRecorder(failingWith(IllegalStateException("provider failed")), repository, trackingState, activityUpdates).run()
+        LocationRecorder(failingWith(IllegalStateException("provider failed")), repository, trackingState, activityUpdates, refresher).run()
 
         assertFalse(activityUpdates.running)
         assertEquals(1, activityUpdates.stopCount)
+    }
+
+    @Test
+    fun theFirstSavedFixTriggersABackupCopy() = runTest {
+        val job = launch { recorder.run() }
+        runCurrent()
+        source.emitFix(aFix())
+        runCurrent()
+
+        assertEquals(1, backup.count)
+        job.cancel()
+    }
+
+    @Test
+    fun stoppingTrackingRefreshesTheBackupCopy() = runTest {
+        val job = launch { recorder.run() }
+        runCurrent()
+        job.cancel()
+        runCurrent()
+
+        assertEquals(1, backup.count)
+    }
+
+    @Test
+    fun aFailingBackupDoesNotStopTracking() = runTest {
+        backup.failure = IllegalStateException("no space")
+        val job = launch { recorder.run() }
+        runCurrent()
+        source.emitFix(aFix(latitude = 1.0))
+        source.emitFix(aFix(latitude = 2.0))
+        runCurrent()
+
+        assertEquals(listOf(1.0, 2.0), repository.saved.map { it.latitude })
+        assertTrue(trackingState.isTracking.value)
+        job.cancel()
     }
 }

@@ -1,6 +1,6 @@
 # Spec: Durable data and activity estimates
 
-**Status:** in progress (T4, T5 done) · **Tickets:** T4 [#12](https://github.com/BagelOrb/dude-park/issues/12),
+**Status:** done (T4–T6 merged); phone verification is still open in [TODO](../../TODO.md) · **Tickets:** T4 [#12](https://github.com/BagelOrb/dude-park/issues/12),
 T5 [#13](https://github.com/BagelOrb/dude-park/issues/13),
 T6 [#14](https://github.com/BagelOrb/dude-park/issues/14)
 
@@ -62,15 +62,17 @@ mode changes, a release signing key.
   latest one at or before the fix's time, at most 2 minutes earlier.
   `ACTIVITY_RECOGNITION` (Android 10+) is requested on Start; without it
   tracking still runs and the home screen says activity isn't recorded.
-- **Backup copy:** on Android 10+, the app keeps a copy of its database in
+- **Backup copy:** on Android 11+, the app keeps a copy of its database in
   `Documents/DudePark/` through `MediaStore` (no permission needed). It is
   refreshed when tracking stops and at most every 30 minutes while tracking,
   using `VACUUM INTO` a cache file, then written to the backup file. Files in
   `Documents` survive an uninstall. Each install writes its own file,
   `dudepark-backup-<install id>.db` (a random id kept in the app's private
-  preferences), and remembers its `MediaStore` URI to overwrite it: after a
+  preferences), and remembers its `MediaStore` URI to replace it: after a
   reinstall the app no longer owns the old file, so it starts a new one and
-  the old one stays. Android 7–9 get no backup copy.
+  the old one stays. Android 7–10 get no backup copy (`VACUUM INTO` needs SQLite 3.27; Android 10
+  ships 3.22). Each refresh writes a new entry completely, then deletes the
+  previous one.
 - **Restore:** the home screen has *Restore from backup*: the system file
   picker (`ACTION_OPEN_DOCUMENT`, no permission, starting in
   `Documents/DudePark/`) chooses one of the backup files; restoring several in
@@ -111,7 +113,7 @@ mode changes, a release signing key.
 - Docs: [data](../design/data.md) table row for v2,
   [location](../design/location.md), glossary.
 
-### T6: Backup copy outside the app and restore · #14
+### T6: Backup copy outside the app and restore · #14 (done)
 **Blocked by:** T5 (the backup must include activity estimates).
 - `core.backup`: snapshot (`VACUUM INTO`), MediaStore writer, throttle
   (≤ every 30 min while tracking, plus on stop), restore-by-merge from a

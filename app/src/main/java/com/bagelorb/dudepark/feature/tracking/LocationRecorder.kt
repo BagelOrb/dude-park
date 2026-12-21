@@ -1,12 +1,14 @@
 package com.bagelorb.dudepark.feature.tracking
 
 import com.bagelorb.dudepark.core.activity.ActivityUpdates
+import com.bagelorb.dudepark.core.backup.BackupRefresher
 import com.bagelorb.dudepark.core.data.LocationFixRepository
 import com.bagelorb.dudepark.core.location.LocationSource
 import kotlinx.coroutines.CancellationException
 
 /**
- * Records the location log: stores every fix the [source] delivers and runs the [activityUpdates] meanwhile. The foreground
+ * Records the location log: stores every fix the [source] delivers and runs the [activityUpdates] meanwhile and
+ * lets the [backupRefresher] refresh the backup copy. The foreground
  * [TrackingService] only hosts [run]; cancelling it stops the recording.
  */
 class LocationRecorder(
@@ -14,6 +16,7 @@ class LocationRecorder(
     private val repository: LocationFixRepository,
     private val trackingState: TrackingState,
     private val activityUpdates: ActivityUpdates,
+    private val backupRefresher: BackupRefresher,
 ) {
     /**
      * Suspends until cancelled or the source fails, saving each fix; [TrackingState] is on meanwhile.
@@ -23,7 +26,10 @@ class LocationRecorder(
         trackingState.set(true)
         activityUpdates.start()
         try {
-            source.fixes(INTERVAL_MILLIS).collect { repository.save(it) }
+            source.fixes(INTERVAL_MILLIS).collect {
+                repository.save(it)
+                backupRefresher.onFixSaved()
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: SecurityException) {
@@ -33,6 +39,7 @@ class LocationRecorder(
         } finally {
             activityUpdates.stop()
             if (trackingState.failure.value == null) trackingState.set(false)
+            backupRefresher.onTrackingStopped()
         }
     }
 

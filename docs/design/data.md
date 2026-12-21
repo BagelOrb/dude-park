@@ -9,8 +9,36 @@ app's private storage. The location log never goes to cloud backup
 |-----------|---------------------|
 | Install a newer APK over the app | Same signing key (committed debug keystore) and a higher version code: Android updates in place. See [build](../development/build.md). |
 | Storage format changes | Room migrations (below). |
-| Uninstall | `hasFragileUserData`: Android 10+ may offer "keep app data". Independently, a backup copy in `Documents/DudePark/` (one file per install, Android 10+ only) survives the uninstall. |
+| Uninstall | `hasFragileUserData`: Android 10+ may offer "keep app data". Independently, a backup copy in `Documents/DudePark/` (one file per install, Android 11+ only) survives the uninstall. |
 | Reinstall after uninstall | *Restore from backup* merges a picked backup file into the database. |
+
+## Backup copy and restore
+- **Backup copy** (Android 11+; Android 7–10 get none, because `VACUUM INTO` needs SQLite 3.27 and Android 10 ships 3.22): `DatabaseSnapshot`
+  runs `VACUUM INTO` a cache file on the live database (a consistent copy,
+  also of the WAL), and `MediaStoreBackupTarget` writes it to
+  `Documents/DudePark/dudepark-backup-<install id>.db` through `MediaStore` (no
+  permission). The install id is a random UUID in private SharedPreferences;
+  the entry's content URI is remembered there. Each backup inserts a new entry,
+  writes it completely, remembers its URI and only then deletes the previous
+  entry this install created, so the only backup is never truncated half-way
+  (a failed write deletes the partial new entry and keeps the old one). Files
+  this install didn't create are never touched or deleted, so after reinstalls
+  several backup files exist.
+- **When:** `BackupRefresher` (called by `LocationRecorder`) backs up when
+  tracking stops and, while tracking, after a saved fix if the last attempt
+  was ≥ 30 minutes ago. A failure is logged and ignored; it never stops
+  tracking.
+- **Restore:** *Restore from backup* on the home screen picks a file with the
+  system picker; `BackupRestorer` copies it to the cache, reads
+  `PRAGMA user_version` (newer than `DudeParkDatabase.VERSION` → refused,
+  nothing changed), opens it as a separate `DudeParkDatabase` (Room migrates
+  older versions) and inserts, in one transaction, every fix and activity
+  estimate whose time doesn't exist in the live database (new ids). A file that
+  isn't a Dude Park database gives an error message, and a failure while
+  writing into the live database (rolled back) gets its own message. Restoring several backups
+  in turn is fine.
+- Not backed up: anything outside the database (there is none yet). A change
+  to the backup format is a database change: it follows the migration rules.
 
 ## Migration rules
 - Never enable `fallbackToDestructiveMigration`.

@@ -10,6 +10,16 @@ interface LocationFixDao {
     @Insert
     suspend fun insert(entity: LocationFixEntity)
 
+    @Insert
+    suspend fun insertAll(entities: List<LocationFixEntity>)
+
+    /** The times of all fixes, to skip duplicates when merging a backup. */
+    @Query("SELECT time_millis FROM location_fix")
+    suspend fun times(): List<Long>
+
+    @Query("SELECT * FROM location_fix ORDER BY time_millis ASC, id ASC")
+    suspend fun getAll(): List<LocationFixEntity>
+
     @Query("SELECT * FROM location_fix ORDER BY time_millis ASC, id ASC")
     fun observeAll(): Flow<List<LocationFixEntity>>
 
