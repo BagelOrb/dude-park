@@ -128,9 +128,11 @@ class StillPeriodBridgingTest {
 
     @Test
     fun twoVisibleOutliersNearTheSpotBetweenTheStopsMergeAsOutliers() {
-        val fixes = still(0.0, 0.0, 4.0, 5) + fixAt(12.0, 6.0) + fixAt(-12.0, 8.0) + still(0.0, 10.0, 14.0, 5)
+        // Built by hand: the segmentation itself would take outliers this near into the stop.
+        val items = listOf(BridgeItem.Period(periodOf(still(0.0, 0.0, 4.0, 5))), BridgeItem.Lone(fixAt(12.0, 6.0)), BridgeItem.Lone(fixAt(-12.0, 8.0))) +
+            BridgeItem.Period(periodOf(still(0.0, 10.0, 14.0, 5)))
 
-        val point = merge(fixes).single() as TrackPoint.Stationary
+        val point = (bridge(items).single() as BridgeItem.Period).period.toTrackPoint() as TrackPoint.Stationary
 
         assertEquals(12, point.fixCount)
         assertEquals(2, point.outlierCount)

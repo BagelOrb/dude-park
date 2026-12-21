@@ -16,6 +16,8 @@ import com.bagelorb.dudepark.domain.detection.filterInaccurate
 import com.bagelorb.dudepark.domain.detection.mergeStationaryPeriods
 import java.time.Clock
 import java.time.LocalDate
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,12 +26,13 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
 
 /** The filters of explore mode: the `map.*` settings, plus the detection settings the Filters sheet edits. */
 data class MapFilters(
     /** The part of the log to show; the time window is applied before merging. */
     val time: TimeFilter,
-    /** Merge periods of standing still into one point (`mergeStationaryPeriods`). */
+    /** Segment the track into stops and moves and merge the stops into one point each (`mergeStationaryPeriods`). */
     val mergeStationary: Boolean,
     /** Hide fixes with no accuracy or an accuracy worse than [accuracyLimitMeters] (`filterInaccurate`), before merging. */
     val hideInaccurate: Boolean,
@@ -67,6 +70,8 @@ class MapViewModel(
     private val activityRepository: ActivityEstimateRepository,
     private val settings: SettingsRepository,
     private val clock: Clock = Clock.systemDefaultZone(),
+    /** Where the segmentation runs: it is O(m²) in the fixes of a block, so not on the main thread. */
+    private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     // The window is computed each time the time filter changes or the collection starts, not every minute.
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -86,11 +91,13 @@ class MapViewModel(
                 // The order: time window (in the query), then merging (which sees the inaccurate fixes as evidence but doesn't show them), then
                 // hiding for the display. Without merging, hiding filters the fixes as before.
                 val accuracyLimit = if (filters.hideInaccurate) detection.accuracyLimitMeters else null
-                val trackPoints = if (filters.mergeStationary) {
-                    mergeStationaryPeriods(fixes, detection, accuracyLimit, estimates)
-                } else {
-                    val shown = if (accuracyLimit != null) filterInaccurate(fixes, accuracyLimit) else fixes
-                    shown.map { TrackPoint.Single(it) }
+                val trackPoints = withContext(computeDispatcher) {
+                    if (filters.mergeStationary) {
+                        mergeStationaryPeriods(fixes, detection, accuracyLimit, estimates)
+                    } else {
+                        val shown = if (accuracyLimit != null) filterInaccurate(fixes, accuracyLimit) else fixes
+                        shown.map { TrackPoint.Single(it) }
+                    }
                 }
                 MapUiState(buildMapFeatures(trackPoints, estimates, detection.estimateMaxAge), filters, logIsEmpty = count == 0)
             }
@@ -132,9 +139,10 @@ class MapViewModel(
             activityRepository: ActivityEstimateRepository,
             settings: SettingsRepository,
             clock: Clock = Clock.systemDefaultZone(),
+            computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
         ): ViewModelProvider.Factory =
             viewModelFactory {
-                initializer { MapViewModel(repository, activityRepository, settings, clock) }
+                initializer { MapViewModel(repository, activityRepository, settings, clock, computeDispatcher) }
             }
     }
 }

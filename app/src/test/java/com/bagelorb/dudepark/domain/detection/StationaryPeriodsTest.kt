@@ -61,26 +61,27 @@ class StationaryPeriodsTest {
         assertEquals(3.724f, point.accuracyMeters, 0.005f)
     }
 
-    // Two fixes of 5 m accuracy: sigma = 5 / 1.5096 = 3.312 m each, so the limit at alpha = 5 % is sqrt(5.991 × 2 × 3.312²) = 11.46 m.
+    // Two fixes of 5 m accuracy a minute apart: w = 1/3.312² = 0.0912, n_eff = 1.2 so κ = 0.6, and χ²_S = w·d²/2. One stop beats two single fixes
+    // when κ·χ²_S < c = 5.991 at alpha = 5 %, which is 0.02735·d² < 5.991, so d < 14.8 m.
     @Test
-    fun aFixJustInsideTheSignificanceDistanceFromThePeriodJoinsIt() {
-        val points = merge(listOf(fixAt(0.0, minutes = 0), fixAt(11.3, minutes = 1)))
+    fun aFixJustInsideTheSignificanceDistanceFromTheStopJoinsIt() {
+        val points = merge(listOf(fixAt(0.0, minutes = 0), fixAt(14.6, minutes = 1)))
 
         assertEquals(1, points.size)
     }
 
     @Test
-    fun aFixJustOutsideTheSignificanceDistanceEndsThePeriodAndStandsAlone() {
+    fun aFixJustOutsideTheSignificanceDistanceFromTheStopStandsAlone() {
         val first = fixAt(0.0, minutes = 0)
-        val second = fixAt(11.6, minutes = 1)
+        val second = fixAt(15.0, minutes = 1)
 
         assertEquals(listOf(first, second), singles(merge(listOf(first, second))))
     }
 
-    // alpha = 1 %: sqrt(9.210 × 21.94) = 14.2 m; alpha = 10 %: sqrt(4.605 × 21.94) = 10.05 m.
+    // κ·χ²_S = 0.02735·d² = 7.0 at d = 16 m: below c = 9.210 at alpha = 1 %, above c = 4.605 at alpha = 10 %.
     @Test
     fun aSmallerSignificanceLevelJoinsMoreThanALargerOne() {
-        val fixes = listOf(fixAt(0.0, minutes = 0), fixAt(12.0, minutes = 1))
+        val fixes = listOf(fixAt(0.0, minutes = 0), fixAt(16.0, minutes = 1))
 
         assertEquals(1, mergeStationaryPeriods(fixes, testDetection.copy(significance = 0.01)).size)
         assertEquals(2, mergeStationaryPeriods(fixes, testDetection.copy(significance = 0.10)).size)
@@ -88,17 +89,17 @@ class StationaryPeriodsTest {
 
     @Test
     fun theJoinTestUsesTheCombinedSigmaOfThePeriod() {
-        // Four fixes of 5 m a minute apart: n_eff = 1 + 3/5 = 1.6, so the period σ is 3.312 / sqrt(1.6) = 2.618 m.
-        // The limit for a fifth fix of 5 m is sqrt(5.991 × (3.312² + 2.618²)) = 10.34 m: 10.2 m joins, 10.5 m does not.
+        // Five fixes of 5 m a minute apart, the last one d metres off: n_eff = 1 + 4/5 = 1.8, κ = 0.36, and splitting off the last fix lowers
+        // χ²_S by w·d²·0.8 = 0.0729·d². One stop wins while κ·0.0729·d² < c = 5.991, that is d < 15.1 m (independent errors, κ = 1, would be 8.6 m).
         val still = (0L until 4L).map { fixAt(0.0, minutes = it) }
 
-        assertEquals(5, (merge(still + fixAt(10.2, minutes = 4)).single() as TrackPoint.Stationary).fixCount)
-        assertEquals(2, merge(still + fixAt(10.5, minutes = 4)).size)
+        assertEquals(5, (merge(still + fixAt(14.5, minutes = 4)).single() as TrackPoint.Stationary).fixCount)
+        assertEquals(2, merge(still + fixAt(15.8, minutes = 4)).size)
     }
 
     @Test
-    fun aFixAtTheEdgeOfAGrowingPeriodIsMeasuredFromTheRunningMean() {
-        // Two fixes at 0 and 12 m (accuracy 10 m each, equal weights) put the mean at 6 m; a third at 24 m is 18 m away: inside the 22.9 m limit.
+    fun aFixAtTheEdgeOfAGrowingStopStaysInIt() {
+        // Fixes at 0, 12 and 24 m (accuracy 10 m each) fit one stop: the misfit is small against the cost of a second segment.
         val points = merge(
             listOf(fixAt(0.0, minutes = 0, accuracy = 10f), fixAt(12.0, minutes = 1, accuracy = 10f), fixAt(24.0, minutes = 2, accuracy = 10f)),
         )
@@ -223,19 +224,28 @@ class StationaryPeriodsTest {
         assertEquals(8, point.fixCount)
     }
 
-    // Bridging one outlier. All fixes have accuracy 5 m (sigma 3.312 m).
+    // Bridging one outlier. All fixes have accuracy 5 m (sigma 3.312 m). The segmentation would take a modest outlier into the stop (or cut a
+    // far one that bridging then refuses), so these build the items by hand and test the bridging statistic through bridgePeriods.
 
     /** [count] fixes at [metersNorth], a minute apart from [startMinute] on. */
     private fun still(metersNorth: Double, startMinute: Long, count: Int) = (0 until count).map { fixAt(metersNorth, minutes = startMinute + it) }
+
+    private fun period(fixes: List<LocationFix>) = BridgeItem.Period(StillPeriod.of(fixes, testDetection.errorCorrelation))
+
+    private fun bridge(vararg items: BridgeItem): List<TrackPoint> =
+        bridgePeriods(items.toList(), emptyList(), emptyList(), testDetection).map {
+            when (it) {
+                is BridgeItem.Period -> it.period.toTrackPoint()
+                is BridgeItem.Lone -> TrackPoint.Single(it.fix)
+            }
+        }
 
     private fun stationary(points: List<TrackPoint>) = points.single() as TrackPoint.Stationary
 
     @Test
     fun aModestOutlierBetweenTwoPeriodsAtOneSpotIsBridged() {
-        // 12 m is too far to join on its own (the limit is about 10.6 m), but plausible among 7 fixes: p_any = 1 - (1 - exp(-4.5))^7 = 7.4 %.
-        val fixes = still(0.0, 0, 3) + fixAt(12.0, minutes = 3) + still(0.0, 4, 3)
-
-        val point = stationary(merge(fixes))
+        // 12 m is plausible among 7 fixes: p_any = 1 - (1 - exp(-4.5))^7 = 7.4 %.
+        val point = stationary(bridge(period(still(0.0, 0, 3)), BridgeItem.Lone(fixAt(12.0, minutes = 3)), period(still(0.0, 4, 3))))
 
         assertEquals(7, point.fixCount)
         assertEquals(1, point.outlierCount)
@@ -243,9 +253,12 @@ class StationaryPeriodsTest {
 
     @Test
     fun theBridgedPeriodIsBridgedAgainWithAFollowingPeriod() {
-        val fixes = still(0.0, 0, 3) + fixAt(12.0, minutes = 3) + still(0.0, 4, 3) + fixAt(-12.0, minutes = 7) + still(0.0, 8, 3)
-
-        val point = stationary(merge(fixes))
+        val point = stationary(
+            bridge(
+                period(still(0.0, 0, 3)), BridgeItem.Lone(fixAt(12.0, minutes = 3)), period(still(0.0, 4, 3)),
+                BridgeItem.Lone(fixAt(-12.0, minutes = 7)), period(still(0.0, 8, 3)),
+            ),
+        )
 
         assertEquals(11, point.fixCount)
         assertEquals(2, point.outlierCount)
@@ -255,16 +268,17 @@ class StationaryPeriodsTest {
     fun aStrayFixIsBridgedAmongFortyFixesButNotAmongFour() {
         // d = 12.6 m. With 4 fixes (n_eff 1.6, σ_m² 6.86 m²): z² = 158.8 / 17.83 = 8.9, p_any = 1 - (1 - exp(-4.45))^4 = 4.6 %.
         // With 40 fixes (n_eff 8.8, σ_m² 1.25 m²): z² = 158.8 / 12.2 = 13.0, p_any = 1 - (1 - exp(-6.5))^40 = 5.8 %.
-        val few = still(0.0, 0, 2) + fixAt(12.6, minutes = 2) + still(0.0, 3, 1)
-        val many = still(0.0, 0, 20) + fixAt(12.6, minutes = 20) + still(0.0, 21, 19)
+        val stray = BridgeItem.Lone(fixAt(12.6, minutes = 20))
+        val few = bridge(period(still(0.0, 0, 2)), BridgeItem.Lone(fixAt(12.6, minutes = 2)), period(still(0.0, 3, 2)))
+        val many = bridge(period(still(0.0, 0, 20)), stray, period(still(0.0, 21, 19)))
 
-        assertEquals(3, merge(few).size)
-        assertEquals(40, stationary(merge(many)).fixCount)
+        assertEquals(3, few.size)
+        assertEquals(40, stationary(many).fixCount)
     }
 
     @Test
     fun periodsAtDifferentSpotsAreNeverBridged() {
-        val fixes = still(0.0, 0, 3) + fixAt(12.0, minutes = 3) + still(100.0, 4, 3)
+        val fixes = still(0.0, 0, 3) + fixAt(50.0, minutes = 3) + still(100.0, 4, 3)
 
         assertEquals(listOf(true, false, true), merge(fixes).map { it is TrackPoint.Stationary })
     }
@@ -281,9 +295,7 @@ class StationaryPeriodsTest {
 
     @Test
     fun theOutlierIsLeftOutOfTheMeanButCountedWithItsTimes() {
-        val fixes = still(0.0, 0, 3) + fixAt(12.0, minutes = 3) + still(0.0, 4, 3)
-
-        val point = stationary(merge(fixes))
+        val point = stationary(bridge(period(still(0.0, 0, 3)), BridgeItem.Lone(fixAt(12.0, minutes = 3)), period(still(0.0, 4, 3))))
 
         assertEquals(north(0.0), point.latitude, 1e-9)
         // Six members at minutes 0, 1, 2, 4, 5, 6: n_eff = 1 + (1 + 1 + 2 + 1 + 1)/5 = 2.2.

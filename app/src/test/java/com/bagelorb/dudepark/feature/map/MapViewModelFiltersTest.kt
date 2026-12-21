@@ -12,6 +12,8 @@ import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -78,6 +80,22 @@ class MapViewModelFiltersTest {
     }
 
     @Test
+    fun theSegmentationRunsOnTheComputeDispatcher() = runTest {
+        saveAStillPhone()
+        var dispatched = 0
+        val compute = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                dispatched++
+                block.run()
+            }
+        }
+
+        MapViewModel(fixes, estimates, settings, clock, compute).uiState.test { awaitLoaded() }
+
+        assertTrue(dispatched > 0)
+    }
+
+    @Test
     fun switchingTheFilterOffShowsEveryFixAndOnMergesAgain() = runTest {
         saveAStillPhone()
         val vm = viewModel()
@@ -108,7 +126,7 @@ class MapViewModelFiltersTest {
     @Test
     fun theAccuracyFilterAndTheStatisticsStartAtTheirDefaults() = runTest {
         viewModel().uiState.test {
-            val filters = awaitItem().filters
+            val filters = awaitLoaded().filters
 
             assertTrue(filters.hideInaccurate)
             assertEquals(50, filters.accuracyLimitMeters)
@@ -165,15 +183,15 @@ class MapViewModelFiltersTest {
     }
 
     @Test
-    fun theSignificanceLevelDecidesWhetherTwoFixesTwelveMetresApartMerge() = runTest {
+    fun theSignificanceLevelDecidesWhetherTwoFixesSixteenMetresApartMerge() = runTest {
         fixes.save(aFix(latitude = north(0.0), accuracyMeters = 5f, time = t0))
-        fixes.save(aFix(latitude = north(12.0), accuracyMeters = 5f, time = t0.plusSeconds(60)))
+        fixes.save(aFix(latitude = north(16.0), accuracyMeters = 5f, time = t0.plusSeconds(60)))
         val vm = viewModel()
 
         vm.uiState.test {
-            assertEquals(2, awaitLoaded().features?.points?.size) // 5 %: limit 11.46 m
+            assertEquals(2, awaitLoaded().features?.points?.size) // 5 %: they merge below 14.8 m
 
-            vm.setSignificance(1.0) // limit 14.2 m
+            vm.setSignificance(1.0) // they merge below 18.4 m
             val strict = awaitItem()
             assertEquals(1.0, strict.filters.significancePercent, 0.0)
             assertEquals(1, strict.features?.points?.size)

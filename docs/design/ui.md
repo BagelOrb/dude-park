@@ -50,11 +50,12 @@ hides fixes with no accuracy or worse than the accuracy limit (default 50 m)
 before anything else is done with them, so they also play no part in merging.
 The third filter is the switch **Merge stationary periods**, on by
 default. With it on,
-`mergeStationaryPeriods` turns each period of standing still into one
+`mergeStationaryPeriods` first segments the fixes into stops and moves (`segmentTrack`, an optimal split by
+dynamic programming, [spec](../specs/track-segmentation.md); it runs on `Dispatchers.Default`), then turns each stop into one
 stationary point: a larger dot (10 px against 6 px) at the weighted mean position, with an accuracy circle of the period's
 combined accuracy: the 68 % radius of σ_period, which shrinks as the stop gets
 more fixes spread over more time (`StillPeriod`, [spec](../specs/still-period-gaps.md)).
-Stops at one spot are bridged across gaps of up to 30 minutes when no fix and
+The fixes of a move are drawn as single fixes. Stops at one spot are bridged across gaps of up to 30 minutes when no fix and
 no moving activity estimate in the gap shows movement (`bridgePeriods`). The
 pipeline is time window, then merging (it sees the hidden inaccurate fixes as
 evidence), then hiding for the display. Its tap card shows start and end time, the number of merged

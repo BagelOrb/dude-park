@@ -2,16 +2,14 @@ package com.bagelorb.dudepark.domain.detection
 
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.LocationFix
-import java.time.Duration
 
 /**
- * Merges periods of standing still into one [TrackPoint.Stationary] each (periods of one fix stay [TrackPoint.Single]).
- * Fixes are sorted by time first. A fix joins a period when it is not significantly (level [DetectionSettings.significance]) away from the
- * period's mean, measured against the period's combined σ; afterwards periods at one spot are bridged across gaps of up to
- * [DetectionSettings.maxBridgeGap] (see [bridgePeriods]). The rules and the statistics are in docs/specs/still-period-gaps.md.
+ * Merges periods of standing still into one [TrackPoint.Stationary] each (periods of one fix stay [TrackPoint.Single]): the fixes are sorted by
+ * time, segmented into stops and moves ([segmentTrack], docs/specs/track-segmentation.md), and the stops at one spot are bridged across gaps of up
+ * to [DetectionSettings.maxBridgeGap] (see [bridgePeriods], docs/specs/still-period-gaps.md).
  *
- * With an [accuracyLimit] (null: nothing is hidden), fixes without accuracy or with a worse one never join or start a period and are not shown,
- * but they count as evidence of movement between periods, like the [estimates] (the window's activity estimates).
+ * With an [accuracyLimit] (null: nothing is hidden), fixes without accuracy or with a worse one are not segmented and not shown, but they
+ * count as evidence of movement between periods, like the [estimates] (the window's activity estimates).
  */
 fun mergeStationaryPeriods(
     fixes: List<LocationFix>,
@@ -20,41 +18,20 @@ fun mergeStationaryPeriods(
     estimates: List<ActivityEstimate> = emptyList(),
 ): List<TrackPoint> {
     val (hidden, shown) = fixes.sortedBy { it.time }.partition { accuracyLimit != null && !(it.accuracyMeters?.let { a -> a > 0f && a <= accuracyLimit } ?: false) }
-    val critical = chiSquare2Critical(settings.significance)
-    val items = mutableListOf<BridgeItem>()
-    var period: StillPeriod? = null
-
-    fun close() {
-        period?.let { items += BridgeItem.Period(it) }
-        period = null
-    }
-
-    for (fix in shown) {
-        val accuracy = fix.accuracyMeters?.takeIf { it > 0f && it <= settings.maxJoinAccuracyMeters }
-        val current = period
-        when {
-            accuracy == null -> {
-                close()
-                items += BridgeItem.Lone(fix)
-            }
-            current != null && accepts(current, fix, accuracy, critical, settings.maxGap) -> period = current.withMember(fix)
-            else -> {
-                close()
-                period = StillPeriod.of(listOf(fix), settings.errorCorrelation)
-            }
+    val items = segmentTrack(shown, settings).flatMap { segment ->
+        when (segment) {
+            is TrackSegment.Stop -> listOf(BridgeItem.Period(StillPeriod.of(segment.fixes, settings.errorCorrelation)))
+            // The fixes of a Move are drawn as single fixes; as lone items they still count as evidence between two stops.
+            is TrackSegment.Move -> segment.fixes.map { BridgeItem.Lone(it) }
+            // A single fix with an accuracy is a period of one member, which a bridged stop may take in; one without stays lone.
+            is TrackSegment.Lone ->
+                listOf(if (segment.fix.hasUsableAccuracy(settings)) BridgeItem.Period(StillPeriod.of(listOf(segment.fix), settings.errorCorrelation)) else BridgeItem.Lone(segment.fix))
         }
     }
-    close()
     return bridgePeriods(items, hidden, estimates, settings).map {
         when (it) {
             is BridgeItem.Period -> it.period.toTrackPoint()
             is BridgeItem.Lone -> TrackPoint.Single(it.fix)
         }
     }
-}
-
-private fun accepts(period: StillPeriod, fix: LocationFix, accuracy: Float, critical: Double, maxGap: Duration): Boolean {
-    val fixSigma = sigmaFromAccuracy(accuracy.toDouble())
-    val distance = distanceMeters(period.latitude, period.longitude, fix.latitude, fix.longitude)
-    return Duration.between(period.endTime, fix.time) <= maxGap && distance * distance <= critical * (fixSigma * fixSigma + period.sigma * period.sigma)
 }

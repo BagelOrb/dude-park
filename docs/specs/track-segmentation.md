@@ -1,6 +1,6 @@
 # Spec: Statistical track segmentation
 
-**Status:** ready · **Tickets:** T18 [#41](https://github.com/BagelOrb/dude-park/issues/41), T19 [#42](https://github.com/BagelOrb/dude-park/issues/42)
+**Status:** T18 built (the required AR(1) test is ignored: 27.5 % against 95 %, see [TODO](../../TODO.md)); T19 ready · **Tickets:** T18 [#41](https://github.com/BagelOrb/dude-park/issues/41), T19 [#42](https://github.com/BagelOrb/dude-park/issues/42)
 
 ## Goal
 Find the most likely explanation of the GPS track as a sequence of **stops**

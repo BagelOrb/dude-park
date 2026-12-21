@@ -68,7 +68,7 @@ mechanical.
 app/src/main/java/com/bagelorb/dudepark/
 ├── app/                DudeParkApplication, AppContainer, MainActivity, navigation (bottom bar, tab graphs, AppTab)
 ├── domain/
-│   └── detection/      TrackPoint, DetectionSettings (+ `significanceFraction`), mergeStationaryPeriods, Statistics (sigmaFromAccuracy, chiSquare2Critical, filterInaccurate)
+│   └── detection/      TrackPoint, DetectionSettings (+ `significanceFraction`), TrackSegment, segmentTrack (BlockCosts), mergeStationaryPeriods, Statistics (sigmaFromAccuracy, chiSquare2Critical, filterInaccurate)
 ├── core/
 │   ├── model/          LocationFix, ActivityEstimate, ActivityType, estimateFor
 │   ├── database/       DudeParkDatabase, LocationFixEntity/Dao, ActivityEstimateEntity/Dao
@@ -121,7 +121,7 @@ app/src/test/java/com/bagelorb/dudepark/
   and `DatabaseRestore`.
 
 - `domain.detection` (T9, first use): `TrackPoint` (`Single` fix or `Stationary` point) and the pure
-  `mergeStationaryPeriods(fixes, settings)` (T11: χ² join test, one-outlier bridging), `filterInaccurate`, and (T13) `DetectionSettings`, the parameter object built from the `detection.*` settings. Depends on `core.model` and `core.settings`.
+  `segmentTrack` (T18: optimal stop/move segmentation by dynamic programming over blocks, `TrackSegment` = `Stop`, `Move` or `Lone`) and `mergeStationaryPeriods(fixes, settings)` (segmentation, then T12 bridging), `filterInaccurate`, and (T13) `DetectionSettings`, the parameter object built from the `detection.*` settings. Depends on `core.model` and `core.settings`.
 - `feature.map`: `buildMapFeatures` (pure: track points → `MapFeatures`: points,
   time-ordered line, accuracy circles, `CameraTarget` default/single/fit), `MapViewModel`
   (`uiState`: `features`, null until the log is read, `filters` and `logIsEmpty`; the filter state is kept in the
