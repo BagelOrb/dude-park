@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.core.testing
 
 import com.bagelorb.dudepark.core.data.LocationFixRepository
 import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.TimeWindow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -16,6 +17,11 @@ class FakeLocationFixRepository : LocationFixRepository {
     override suspend fun save(fix: LocationFix) = fixes.update { it + fix }
 
     override fun observeAll(): Flow<List<LocationFix>> = fixes.map { all -> all.sortedBy { it.time } }
+
+    override fun observeBetween(window: TimeWindow): Flow<List<LocationFix>> = fixes.map { all ->
+        all.filter { it.time.toEpochMilli() >= (window.fromMillis ?: Long.MIN_VALUE) && it.time.toEpochMilli() < (window.toMillis ?: Long.MAX_VALUE) }
+            .sortedBy { it.time }
+    }
 
     override fun observeCount(): Flow<Int> = fixes.map { it.size }
 

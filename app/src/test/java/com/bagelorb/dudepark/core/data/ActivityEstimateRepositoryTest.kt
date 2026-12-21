@@ -10,6 +10,7 @@ import com.bagelorb.dudepark.core.model.ActivityType
 import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import com.bagelorb.dudepark.core.model.TimeWindow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -98,5 +99,39 @@ class ActivityEstimateRepositoryTest {
             repository.save(estimateAt("2026-01-01T10:00:00Z", ActivityType.STILL to 90))
             assertEquals(1, awaitItem())
         }
+    }
+
+    private fun estimateAtMinute(minute: Long) = estimateAt(Instant.parse("2026-01-01T10:00:00Z").plusSeconds(60 * minute).toString(), ActivityType.STILL to 90)
+
+    private fun minuteMillis(minute: Long) = estimateAtMinute(minute).time.toEpochMilli()
+
+    @Test
+    fun observeBetweenReturnsAnEstimateOneMinuteBeforeFromBecauseTheFirstFixStillNeedsIt() = runTest {
+        repository.save(estimateAtMinute(9))
+
+        assertEquals(listOf(estimateAtMinute(9)), repository.observeBetween(TimeWindow(minuteMillis(10), null)).first())
+    }
+
+    @Test
+    fun observeBetweenDoesNotReturnAnEstimateThreeMinutesBeforeFrom() = runTest {
+        repository.save(estimateAtMinute(7))
+
+        assertEquals(emptyList<ActivityEstimate>(), repository.observeBetween(TimeWindow(minuteMillis(10), null)).first())
+    }
+
+    @Test
+    fun observeBetweenExcludesTheToBound() = runTest {
+        repository.save(estimateAtMinute(10))
+        repository.save(estimateAtMinute(11))
+
+        assertEquals(listOf(estimateAtMinute(10)), repository.observeBetween(TimeWindow(minuteMillis(5), minuteMillis(11))).first())
+    }
+
+    @Test
+    fun observeBetweenWithNoBoundsReturnsEverythingOldestFirst() = runTest {
+        repository.save(estimateAtMinute(2))
+        repository.save(estimateAtMinute(1))
+
+        assertEquals(listOf(estimateAtMinute(1), estimateAtMinute(2)), repository.observeBetween(TimeWindow(null, null)).first())
     }
 }

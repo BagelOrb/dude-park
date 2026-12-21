@@ -31,8 +31,22 @@ permission is missing, or that there is no estimate yet.
 ## Map (`MapScreen` + `MapViewModel`)
 The map is in **explore mode** (the only mode, so no mode switcher; see the
 [spec](../specs/map-explore.md)). A **Filters** button at the top left opens a
-Material 3 bottom sheet with one switch, **Merge stationary periods**, on by
-default and kept across rotation (not across app restarts yet). With it on,
+Material 3 bottom sheet with two filters, both kept across rotation (not across
+app restarts yet). The button shows the time range: `Filters · Last 24 h`,
+`Filters · Today`, `Filters · Last 7 days`, `Filters · All` or
+`Filters · 3–5 Dec` (a localized short date range, one date for one day).
+**Time range** (T10, [spec](../specs/map-time-filter.md)) is a row of
+`FilterChip`s: Today, Last 24 hours (default), Last 7 days, All, Custom…
+Custom… opens a Material 3 date-range picker (first and last day; days after
+today can't be picked; both days needed to confirm; cancelling keeps the
+previous choice) and the map then shows those whole local days. The window is
+cut in the database and applied before merging; its end is open, so new fixes
+appear while the map is open. When the camera has fitted, changing the time
+range fits it again to the new window's points; a new fix or the stationary
+switch doesn't. A range without fixes shows "No fixes in this time range" and
+leaves the camera where it is; "No fixes recorded yet." stays for an empty log.
+The second filter is the switch **Merge stationary periods**, on by
+default. With it on,
 `mergeStationaryPeriods` turns each period of standing still into one
 stationary point: a larger dot (10 px, 3 px white ring, against 6 px and
 1.5 px) at the weighted mean position, with an accuracy circle of the period's

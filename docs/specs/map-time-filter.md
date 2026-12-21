@@ -1,6 +1,6 @@
 # Spec: Map time filter
 
-**Status:** ready · **Ticket:** T10 [#28](https://github.com/BagelOrb/dude-park/issues/28)
+**Status:** done · **Ticket:** T10 [#28](https://github.com/BagelOrb/dude-park/issues/28)
 
 ## Goal
 Explore mode gets a second filter: show only the data from a chosen time

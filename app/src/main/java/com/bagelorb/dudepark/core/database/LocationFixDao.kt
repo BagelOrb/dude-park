@@ -23,6 +23,10 @@ interface LocationFixDao {
     @Query("SELECT * FROM location_fix ORDER BY time_millis ASC, id ASC")
     fun observeAll(): Flow<List<LocationFixEntity>>
 
+    /** Rows with `time_millis` in `[fromMillis, toMillis)`, oldest first. */
+    @Query("SELECT * FROM location_fix WHERE time_millis >= :fromMillis AND time_millis < :toMillis ORDER BY time_millis ASC, id ASC")
+    fun observeBetween(fromMillis: Long, toMillis: Long): Flow<List<LocationFixEntity>>
+
     @Query("SELECT COUNT(*) FROM location_fix")
     fun observeCount(): Flow<Int>
 

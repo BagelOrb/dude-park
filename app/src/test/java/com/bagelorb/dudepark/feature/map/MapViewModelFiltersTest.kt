@@ -6,7 +6,9 @@ import app.cash.turbine.test
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
 import com.bagelorb.dudepark.core.testing.aFix
+import java.time.Clock
 import java.time.Instant
+import java.time.ZoneOffset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -27,6 +29,7 @@ import org.junit.Test
 class MapViewModelFiltersTest {
     private val fixes = FakeLocationFixRepository()
     private val estimates = FakeActivityEstimateRepository()
+    private val clock = Clock.fixed(Instant.parse("2026-01-01T12:00:00Z"), ZoneOffset.UTC)
     private val t0 = Instant.parse("2026-01-01T10:00:00Z")
 
     @Before
@@ -51,7 +54,7 @@ class MapViewModelFiltersTest {
         }
     }
 
-    private fun viewModel(handle: SavedStateHandle = SavedStateHandle()) = MapViewModel(fixes, estimates, handle)
+    private fun viewModel(handle: SavedStateHandle = SavedStateHandle()) = MapViewModel(fixes, estimates, handle, clock)
 
     @Test
     fun mergingStationaryPeriodsIsOnByDefault() = runTest {
