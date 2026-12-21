@@ -11,4 +11,7 @@ refresh them.
    the run page and unzip it.
 3. Install `app-debug.apk` on your phone (allow installs from unknown sources).
 
-Decisions and design notes are in [docs/](docs/README.md); open work is in [TODO.md](TODO.md).
+## More
+
+- [Docs](docs/README.md): design decisions and notes, including the [brainstorm](docs/brainstorm.md) of ideas for the final app
+- [TODO.md](TODO.md): open work

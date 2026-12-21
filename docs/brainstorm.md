@@ -1,0 +1,42 @@
+# Brainstorm
+
+Ideas for where the app could go. **This is not a spec**: nothing here is
+decided. When an idea is picked up, write it up in its own article and add a
+row to the [decision log](decisions.md).
+
+## Core idea
+Build a small on-device database of GPS locations, and use smart filters to
+find the points where the mode of transport probably changed (for example,
+from driving to walking: that's where the car was parked).
+
+## Data
+- On-device database of GPS fixes
+- Smart filters that narrow the fixes down to likely mode-of-transport changes
+- Pruning: once the database gets too big, delete the points that are unlikely
+  to be candidates
+- Export data
+
+## Map and places
+- View locations on a map
+- Check nearby parking locations
+- View vehicles on the map
+- Links to common map apps (open a location in another maps app)
+
+## Vehicles
+- Track recurring vehicles: match a mode change to the known location of a
+  previous mode change (for example, "you're walking back to where you left the car")
+
+## Settings
+- Preferences
+- Search and detection sensitivity settings
+
+## Debugging and insight
+- Debug modes
+- In-depth debugging screens
+- Database explorer
+
+## Open questions
+- How often to record GPS, and what that costs in battery (background location
+  would need extra permissions; see [location](location.md))
+- Which signals make up the "smart filters": speed, stops, activity recognition, …
+- Where map tiles and parking data come from
