@@ -15,6 +15,12 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1"
+
+        // Only the owner's test phone (Galaxy S25 FE, arm64) is supported for now:
+        // packaging one ABI keeps the APK small. See TODO.md before supporting more devices.
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
     }
 
     buildFeatures {

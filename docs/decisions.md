@@ -4,6 +4,7 @@ Newest first. Link to the article that explains the decision in more detail.
 
 | Date       | Decision | Details |
 |------------|----------|---------|
+| 2026-12-21 | Package native code for `arm64-v8a` only (owner's Galaxy S25 FE) to shrink the APK; revisit before supporting other devices | [build](development/build.md) |
 | 2026-12-21 | Navigation Compose (2.9.0) with a `NavHost` in `app` (routes `home`, `gps-check`, `map`) replaces the `rememberSaveable` + `BackHandler` switch from T2. Feature packages only expose callbacks, so they don't depend on each other; ViewModels are scoped to their back stack entry | [architecture](design/architecture.md) |
 | 2026-12-21 | Map: MapLibre Android SDK 13.8.0 (latest stable numbered release; the `20xx.x-globe` and `-pre` versions are other lines), OpenFreeMap liberty style. Fixes → map features is a pure Kotlin function (`buildMapFeatures`) with plain types; `MapLibreAdapter` converts to GeoJSON. Data updates `GeoJsonSource`s in place; the camera is fitted once, so a new fix doesn't undo the user's panning | [ui](design/ui.md) |
 | 2026-12-21 | Tracking that ends by itself records a `TrackingFailure` (`PermissionRevoked`, `LocationUnavailable`) in `TrackingState`; `LocationRecorder.run()` no longer throws on source errors. `allowBackup="false"` so the location log stays off cloud backup | [location](design/location.md) |
