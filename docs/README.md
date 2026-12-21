@@ -8,6 +8,7 @@ current: docs change in the same PR as the code they describe.
 - [Spec: POC location log](specs/poc-location-log.md): record a fix every minute, show it on a map
 - [Spec: Map explore mode and the stationary filter](specs/map-explore.md): map modes; merge stationary periods
 - [Spec: Map time filter](specs/map-time-filter.md): show one time range on the map
+- [Spec: Accuracy filter and statistical stationary merging](specs/stationary-statistics.md): hide inaccurate fixes; χ² tests at one significance level; bridging an outlier
 - [Spec: Bottom tabs and accuracy circles](specs/tabs-and-accuracy.md): Status/Map/Account tabs; accuracy circle per fix
 - [Spec: Durable data and activity estimates](specs/durable-data.md): data survives updates and uninstalls; versions; activity estimates
 - [Glossary](glossary.md): the words we use
