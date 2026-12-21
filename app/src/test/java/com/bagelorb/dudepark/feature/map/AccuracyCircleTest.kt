@@ -58,6 +58,7 @@ class AccuracyCircleTest {
                 aFix(accuracyMeters = 0f, time = Instant.parse("2026-01-01T10:01:00Z")),
             ).map { TrackPoint.Single(it) },
             estimateMaxAge = testDetection.estimateMaxAge,
+            maxGap = testDetection.maxGap,
         )
 
         assertTrue(features.circles.isEmpty())
@@ -72,6 +73,7 @@ class AccuracyCircleTest {
                 aFix(latitude = 52.0, longitude = 5.0, accuracyMeters = 20f, time = Instant.parse("2026-01-01T10:02:00Z")),
             ).map { TrackPoint.Single(it) },
             estimateMaxAge = testDetection.estimateMaxAge,
+            maxGap = testDetection.maxGap,
         )
 
         assertEquals(2, features.circles.size)

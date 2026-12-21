@@ -25,7 +25,8 @@ current: docs change in the same PR as the code they describe.
 - [Architecture](design/architecture.md): structure, target modules, dependency rules
 - [Location](design/location.md): how positions are obtained, permissions, Activity Recognition
 - [Settings](design/settings.md): the settings file, the Settings screen, how to add a setting
-- [Data storage](design/data.md): database, keeping data across installs, migrations, DB versions
+- [Data storage](design/data.md): database, keeping data across installs, migrations, DB versions, the import database
+- [Export file format](design/export-format.md): the `dudepark-export` JSON file, so a person or Claude can read it
 - [Battery](design/battery.md): **must fix**: current drain and the plan
 - [User interface](design/ui.md): screens
 

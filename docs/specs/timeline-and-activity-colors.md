@@ -1,6 +1,6 @@
 # Spec: Activity colours and the Timeline tab
 
-**Status:** T16 done, T20 ready (its Move part is in T18), T17 ready · **Tickets:** T16 [#39](https://github.com/BagelOrb/dude-park/issues/39) (done), T17 [#40](https://github.com/BagelOrb/dude-park/issues/40) (blocked by T13, T14 and T16), T20 [#49](https://github.com/BagelOrb/dude-park/issues/49)
+**Status:** T16 done, T20 done except its Move part (in T18; phone check in TODO), T17 ready · **Tickets:** T16 [#39](https://github.com/BagelOrb/dude-park/issues/39) (done), T17 [#40](https://github.com/BagelOrb/dude-park/issues/40) (blocked by T13, T14 and T16), T20 [#49](https://github.com/BagelOrb/dude-park/issues/49) (done)
 
 ## Goal
 Show Google's activity estimates (recorded since T5) as colours: on the map,
@@ -117,9 +117,10 @@ interval varies.
     (`#1f1f1f` at 70 %), so the colour reads on the light basemap;
   - Still pieces are solid Still grey. Unknown pieces are `#8a8a8a` and
     **dashed** (2 dp dash, 2 dp gap), so Still and Unknown differ by more than
-    colour. MapLibre's dash pattern is not data-driven, so the line uses two
-    layers filtered on the class property (solid, and dashed for Unknown) over
-    one casing layer;
+    colour. MapLibre's dash pattern is not data-driven, so the line uses
+    layers filtered on the class property: solid and dashed (Unknown), each
+    with its own casing layer. As built, the Unknown casing is dashed with the
+    same pattern, so the gaps show the basemap, and dashes have butt caps;
   - the line source holds one feature per piece (points − 1 features) with a
     `class` and a `color` property, rebuilt when the filters change, as the
     dots are.

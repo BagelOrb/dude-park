@@ -1,0 +1,147 @@
+package com.bagelorb.dudepark.core.export
+
+import com.bagelorb.dudepark.core.model.ActivityEstimate
+import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.settings.Settings
+import com.bagelorb.dudepark.core.settings.SettingsFormat
+import com.bagelorb.dudepark.core.settings.SettingsSpec
+import java.time.DateTimeException
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeParseException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
+
+/** What reading an export file gave. Nothing is applied here: a refusal changes nothing. */
+sealed interface ExportReadResult {
+    data class Ok(val file: ExportFile) : ExportReadResult
+
+    /** Valid JSON, but not a Dude Park export (`format` is missing or another name). */
+    data object NotAnExport : ExportReadResult
+
+    /** An export of a newer format version than this app reads. */
+    data class TooNew(val fileVersion: Int, val supportedVersion: Int) : ExportReadResult
+
+    /** Not JSON, cut off, or a record that can't be read; [detail] says where, in English, for the log and for support. */
+    data class Invalid(val detail: String) : ExportReadResult
+}
+
+/**
+ * Reads an export file ([ExportFormat]) written by this or an older app. Every record is checked: a file with one bad record is
+ * refused as a whole, because a partial map would pass as the sender's. Reading holds the whole file in memory (a day is about
+ * 0.3 MB). The settings are read with the [spec] of this app: unknown keys and invalid values are dropped and logged.
+ */
+class ExportReader(private val spec: SettingsSpec, private val log: (String) -> Unit) {
+    fun read(text: String): ExportReadResult {
+        val root = try {
+            Json.parseToJsonElement(text) as? JsonObject
+        } catch (e: Exception) {
+            return ExportReadResult.Invalid("not valid JSON: ${e.message?.lineSequence()?.firstOrNull()}")
+        } ?: return ExportReadResult.Invalid("not a JSON object")
+        if (root.text("format") != ExportFormat.NAME) return ExportReadResult.NotAnExport
+        val version = (root["formatVersion"] as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull
+            ?: return ExportReadResult.Invalid("formatVersion is missing or not a number")
+        if (version > ExportFormat.VERSION) return ExportReadResult.TooNew(version, ExportFormat.VERSION)
+        if (version < 1) return ExportReadResult.Invalid("formatVersion $version does not exist")
+        return try {
+            ExportReadResult.Ok(
+                ExportFile(
+                    header = header(root),
+                    settings = (root["settings"] as? JsonObject)?.let { SettingsFormat.readExportSettings(spec, it, log) },
+                    fixes = records(root, "fixes", required = true, ::fixOf),
+                    estimates = records(root, "activityEstimates", required = false, ::estimateOf),
+                ),
+            )
+        } catch (e: InvalidExport) {
+            ExportReadResult.Invalid(e.message.orEmpty())
+        }
+    }
+
+    private class InvalidExport(message: String) : Exception(message)
+
+    private fun fail(message: String): Nothing = throw InvalidExport(message)
+
+    private fun header(root: JsonObject): ExportHeader {
+        val app = root["app"] as? JsonObject
+        val device = root["device"] as? JsonObject
+        val range = root["range"] as? JsonObject
+        return ExportHeader(
+            exportedAt = root.time("exportedAt", "header") ?: fail("exportedAt is missing"),
+            app = ExportApp(
+                versionName = app?.text("versionName") ?: UNKNOWN,
+                versionCode = app?.int("versionCode") ?: 0,
+                commit = app?.text("commit") ?: UNKNOWN,
+                databaseVersion = app?.int("databaseVersion") ?: 0,
+            ),
+            device = ExportDevice(device?.text("model") ?: UNKNOWN, device?.int("androidApi") ?: 0),
+            zone = zone(root.text("timeZone") ?: fail("timeZone is missing")),
+            range = ExportRange(range?.time("from", "range"), range?.time("to", "range"), range?.text("choice") ?: UNKNOWN),
+        )
+    }
+
+    private fun zone(id: String): ZoneId = try {
+        ZoneId.of(id)
+    } catch (e: DateTimeException) {
+        fail("timeZone $id is not a zone")
+    }
+
+    private fun <T> records(root: JsonObject, key: String, required: Boolean, parse: (String, JsonObject) -> T): List<T> {
+        val element = root[key]
+        if (element == null || element is JsonNull) return if (required) fail("$key is missing") else emptyList()
+        val array = element as? JsonArray ?: fail("$key is not a list")
+        return array.mapIndexed { index, record ->
+            parse("$key[$index]", record as? JsonObject ?: fail("$key[$index] is not an object"))
+        }
+    }
+
+    private fun fixOf(where: String, record: JsonObject) = LocationFix(
+        latitude = record.double("lat") ?: fail("$where has no valid \"lat\""),
+        longitude = record.double("lon") ?: fail("$where has no valid \"lon\""),
+        accuracyMeters = record.float("acc", where),
+        altitudeMeters = record.double("alt"),
+        speedMetersPerSecond = record.float("spd", where),
+        bearingDegrees = record.float("brg", where),
+        time = record.time("t", where) ?: fail("$where has no \"t\""),
+        provider = record.text("prov") ?: UNKNOWN,
+    )
+
+    private fun estimateOf(where: String, record: JsonObject) = ActivityEstimate(
+        time = record.time("t", where) ?: fail("$where has no \"t\""),
+        confidences = ActivityType.entries.mapNotNull { type -> record.int(type.exportKey)?.let { type to it } }.toMap(),
+    )
+
+    private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+    private fun JsonObject.number(key: String): JsonPrimitive? = (this[key] as? JsonPrimitive)?.takeUnless { it.isString || it is JsonNull }
+
+    private fun JsonObject.int(key: String): Int? = number(key)?.intOrNull
+
+    private fun JsonObject.double(key: String): Double? = number(key)?.content?.toDoubleOrNull()?.takeIf { it.isFinite() }
+
+    /** Parsed from the text itself, not through a double, so a written float comes back as the same float. */
+    private fun JsonObject.float(key: String, where: String): Float? {
+        val primitive = number(key) ?: return null
+        return primitive.content.toFloatOrNull()?.takeIf { it.isFinite() } ?: fail("$where has an invalid \"$key\"")
+    }
+
+    private fun JsonObject.time(key: String, where: String): Instant? {
+        val element = this[key]
+        if (element == null || element is JsonNull) return null
+        val text = (element as? JsonPrimitive)?.takeIf { it.isString }?.content ?: fail("$where has an invalid \"$key\"")
+        return try {
+            OffsetDateTime.parse(text).toInstant()
+        } catch (e: DateTimeParseException) {
+            fail("$where has an invalid \"$key\": $text")
+        }
+    }
+
+    private companion object {
+        const val UNKNOWN = "unknown"
+    }
+}

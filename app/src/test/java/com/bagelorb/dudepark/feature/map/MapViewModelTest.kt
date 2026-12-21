@@ -91,7 +91,8 @@ class MapViewModelTest {
 
             val updated = awaitFeatures { it.points.size == 2 }
             assertEquals(listOf(1.0, 2.0), updated.points.map { it.position.latitude })
-            assertEquals(listOf(1.0, 2.0), updated.line.map { it.latitude })
+            assertEquals(listOf(1.0), updated.line.map { it.from.latitude })
+            assertEquals(listOf(2.0), updated.line.map { it.to.latitude })
         }
     }
 
@@ -105,6 +106,18 @@ class MapViewModelTest {
             activityRepository.save(estimate)
 
             assertEquals(estimate, awaitFeatures { it.points.single().activity != null }.points.single().activity)
+        }
+    }
+
+    @Test
+    fun aHiddenInaccurateFixIsNotAnEndpointOfTheLine() = runTest {
+        repository.save(aFix(latitude = 1.0, accuracyMeters = 5f, time = Instant.parse("2026-01-01T10:00:00Z")))
+        repository.save(aFix(latitude = 2.0, accuracyMeters = 500f, time = Instant.parse("2026-01-01T10:01:00Z")))
+        repository.save(aFix(latitude = 3.0, accuracyMeters = 5f, time = Instant.parse("2026-01-01T10:02:00Z")))
+        MapViewModel(repository, activityRepository, testSettingsRepository(), clock).uiState.test {
+            val features = awaitFeatures { it.points.size == 2 }
+
+            assertEquals(listOf(1.0 to 3.0), features.line.map { it.from.latitude to it.to.latitude })
         }
     }
 }

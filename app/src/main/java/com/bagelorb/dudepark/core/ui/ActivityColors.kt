@@ -40,6 +40,13 @@ object ActivityColors {
             DotStyle(css(fill(activityClass, dark)), css(outline(dark)), OUTLINE_DP, css(surface(dark)), SURFACE_RING_DP)
         }
 
+    /** The colour of a piece of track in [activityClass] as a CSS string: the class fill, with grey for Unknown (whose dot fill is white). */
+    fun lineColor(activityClass: ActivityClass, dark: Boolean): String =
+        css(if (activityClass == ActivityClass.UNKNOWN) GREY else fill(activityClass, dark))
+
+    /** The casing under the track: the dot's relief outline colour, as a CSS string. */
+    fun lineCasing(dark: Boolean): String = css(outline(dark))
+
     private const val OUTLINE_DP = 1f
     private const val UNKNOWN_RING_DP = 1.5f
     private const val SURFACE_RING_DP = 2f

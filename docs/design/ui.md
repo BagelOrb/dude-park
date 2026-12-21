@@ -67,7 +67,7 @@ below the Filters button in the same column, so they never overlap, and both sta
 clear of the attribution at the bottom and the compass at the right.
 MapLibre `MapView` in an `AndroidView`, OpenFreeMap liberty style,
 attribution and logo kept visible. With the filter off, all stored fixes are dots joined by a
-blue line in time order; with it on the line joins the track points. The camera fits all fixes once when data first
+line in time order; with it on the line joins the track points. The line is coloured by activity (T20, below). The camera fits all fixes once when data first
 arrives (fixes within about 100 m of each other: street-level zoom on their
 middle instead of an extreme fit); after that, new fixes only update the data,
 so panning isn't undone. Each fix with a known, positive accuracy also gets a
@@ -101,10 +101,23 @@ only cue: the tap card has a "Class: …" line and the Filters sheet has a legen
 row of the five classes (swatch plus name, `ActivityLegend`, drawn in the light palette like the dots). Not
 yet on screen: the Timeline tab ([T17](../specs/timeline-and-activity-colors.md)).
 
+**Coloured track and regions** (T20, `buildMapFeatures` and `MapLibreAdapter`). A region takes the class
+that occurs most in it by estimate time, Unknown never voting (`intervalClass` with `exclude = {Unknown}`;
+Still counts). A stationary point's class uses this rule, so a stop of Still and Unknown estimates is
+Still. The line is one `LinePiece` between each two successive visible points (hidden inaccurate fixes
+are not endpoints, so there are points − 1 pieces): its class is that of the interval from the first
+point's end to the second's start; an empty interval takes the class of the estimate matched to the
+second point; a piece across more than `detection.maxGapMinutes` is Unknown. Lone fixes keep their
+matched estimate's class. The source has one feature per piece with `class` and `color` properties. Four
+layers split on `class`: a 5 dp casing (`#1f1f1f` at 70 %) under a 3 dp line, for solid pieces with round
+caps and joins, and the same pair for Unknown pieces with a dash pattern (dash lengths are in line
+widths: 6 dp on, 6 dp off) and butt caps. The dashed casing is dashed too, so the gaps show the basemap.
+Unknown pieces are grey `#8a8a8a` and dashed, Still pieces solid grey. The line has no tap target.
+
 ## Account (`feature.account`)
 The tab opens the **Account menu** (`AccountMenuScreen`): a list of entries,
 each opening a sub-screen one level deeper than the tabs. Entries are added
-only when what they open is built; today there are two:
+only when what they open is built; today there are three (Settings, Data, About):
 
 - **Settings** (`SettingsScreen` + `SettingsViewModel`, above About): every
   setting of `defaults.json` in the sections Tracking, Map and Detection
@@ -113,6 +126,20 @@ only when what they open is built; today there are two:
   open a dialog with the range and *Reset to default*, booleans are switches,
   enums a single-choice dialog. The overflow menu has *Reset all*, *Save to
   file…* and *Load from file…*. See [settings](settings.md).
+- **Data** (`DataScreen` + `DataViewModel`, T14, between Settings and About; [spec](../specs/data-export.md)): three entries and the
+  messages under them.
+  - **Export…** opens a dialog: the range as chips with the same choices as the map's time filter (Today, Last 24 hours, Last 7
+    days, All, Custom… with the same date-range picker), the map's current choice preselected; the number of fixes and activity
+    estimates the file will hold; the warning that the file contains the location history and the settings; then **Share** (writes
+    the file to the cache and opens the Android share sheet through a `FileProvider`) or **Save…** (a `CreateDocument` picker
+    named `dudepark-export-<first day>_<last day>.json` (local days; an open start is my oldest fix, an open end today)) or Cancel. The work runs off the main thread and streams. A snackbar says
+    when saving worked or failed.
+  - **Open export…** (`OpenDocument`) opens a file someone else exported (see *Viewing an export* below); a refused file shows
+    why in red under the entries (not an export, newer format, damaged, could not be read) and changes nothing.
+  - **Restore from backup** (moved here from About): opens the system file picker (starting in `Documents/DudePark/`); afterwards
+    a message says e.g. "Restored 120 fixes and 40 activity estimates (15 already present)", or why the file was refused (newer
+    database version, not a Dude Park backup).
+  - While an export is open, a first row says "Viewing <file>" with **Close export**.
 - **About** (`AboutScreen` + `AboutViewModel`, T15): a plain overview of
   `label   value` rows in four groups, with no explanatory text. **App**:
   version name and code, commit, database version, settings version, install
@@ -122,16 +149,24 @@ only when what they open is built; today there are two:
   tiles host. **Permissions**: location (precise / approximate / denied),
   background location, notifications, physical activity. **Data**: fixes,
   activity estimates, oldest fix date, database size, last backup (or
-  "never"). A value that can't be read shows "—". The pure `AboutRows`
+  "never"), imported file (the name of the export being viewed, or "none"). A value that can't be read shows "—". The pure `AboutRows`
   builder turns `AboutData` into the rows; values are selectable and *Copy
   all* in the top bar copies every row as plain text. Values that aren't
   observed (permissions, Play services, database size, last backup) are
-  re-read when the screen resumes. The "imported file" row is added by T14.
-  Until T14 moves it to Account › Data, one button at the bottom is
-  **Restore from backup**: opens the system file picker (starting in
-  `Documents/DudePark/`); afterwards a message says e.g. "Restored 120 fixes
-  and 40 activity estimates (15 already present)", or why the file was refused
-  (newer database version, not a Dude Park backup).
+  re-read when the screen resumes; the imported file follows the open export.
+  About has no buttons: *Restore from backup* is in Account › Data.
+
+### Viewing an export (T14)
+While an opened export is the data source (`DataSource`, [data](data.md)), the **Map** tab shows the export's fixes and estimates
+instead of your own, under a **banner** at the top: "Viewing <file name> · <model> · <range> · Close" (the range in the sender's
+zone, from–to to the minute, `…` for an open end, "all" without bounds). The banner's ⋮ menu has a **Use my settings** switch:
+off (the default) runs the detection with the sender's settings from the file, so their result is reproduced; on, with a snapshot
+of yours (a file whose settings can't be read starts on yours, with the switch disabled). The map's time range is *all* while
+viewing, because the export already is the sender's range. The Status tab and recording are not affected: tracking keeps writing to
+your own database. Changes in the Filters sheet change the in-memory copy only: nothing is written to `settings.json`. Opening a
+file (from Account › Data, or from another app) switches to the Map tab. **Close** deletes the import and goes back to your data;
+an open export does not survive a cold start. The Timeline tab ([T17](../specs/timeline-and-activity-colors.md)) gets the same banner
+(`AppTab.showsImportedData`). The compass keeps the status-bar offset it has without the banner.
 
 ## GPS check screen (opened from Status)
 

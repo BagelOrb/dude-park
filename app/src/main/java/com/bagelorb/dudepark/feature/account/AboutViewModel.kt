@@ -6,8 +6,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.bagelorb.dudepark.core.backup.BackupState
-import com.bagelorb.dudepark.core.backup.DatabaseRestore
-import com.bagelorb.dudepark.core.backup.RestoreResult
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LocationFixRepository
 import com.bagelorb.dudepark.core.location.LocationPrerequisites
@@ -15,38 +13,29 @@ import com.bagelorb.dudepark.core.environment.DeviceEnvironment
 import com.bagelorb.dudepark.core.model.AppVersion
 import com.bagelorb.dudepark.core.settings.SettingsRepository
 import java.time.Instant
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 data class AboutUiState(
     val data: AboutData,
-    /** Whether this Android version keeps a backup copy in `Documents/DudePark/` (Android 11+). */
-    val backupAvailable: Boolean = true,
-    /** A backup file is being merged into the database. */
-    val restoreInProgress: Boolean = false,
-    /** Outcome of the last restore, if any since the app started. */
-    val restoreResult: RestoreResult? = null,
 )
 
-/**
- * State and events of the About tab: the overview values from their sources, and *Restore from backup*
- * (until [T14](docs/specs/data-export.md) moves it to Account › Data).
- */
+/** State of the About screen: the overview values from their sources. */
 class AboutViewModel(
     fixes: LocationFixRepository,
     estimates: ActivityEstimateRepository,
     private val prerequisites: LocationPrerequisites,
-    private val restore: DatabaseRestore,
     private val version: AppVersion,
     private val settings: SettingsRepository,
     private val backupState: BackupState,
     private val environment: DeviceEnvironment,
-    private val backupAvailable: Boolean,
+    /** The file name of the open export, or null. */
+    importedFile: Flow<String?>,
 ) : ViewModel() {
     /** The values that are read on demand, not observed: re-read when the screen resumes. */
     private data class Snapshot(
@@ -57,34 +46,20 @@ class AboutViewModel(
         val lastBackupAt: Instant?,
     )
 
-    private data class Local(
-        val snapshot: Snapshot,
-        val restoreInProgress: Boolean = false,
-        val restoreResult: RestoreResult? = null,
-    )
+    private data class Observed(val fixCount: Int, val estimateCount: Int, val oldestFix: Instant?, val importedFile: String?)
 
-    private val local = MutableStateFlow(Local(readSnapshot()))
+    private val snapshot = MutableStateFlow(readSnapshot())
 
-    private val observed = combine(fixes.observeCount(), estimates.observeCount(), fixes.observeOldest()) { fixCount, estimateCount, oldest ->
-        Triple(fixCount, estimateCount, oldest?.time)
+    private val observed = combine(fixes.observeCount(), estimates.observeCount(), fixes.observeOldest(), importedFile) { fixCount, estimateCount, oldest, imported ->
+        Observed(fixCount, estimateCount, oldest?.time, imported)
     }
 
-    val uiState: StateFlow<AboutUiState> = combine(observed, local) { (fixCount, estimateCount, oldestFix), local ->
-        AboutUiState(data(local.snapshot, fixCount, estimateCount, oldestFix), backupAvailable, local.restoreInProgress, local.restoreResult)
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, AboutUiState(data(local.value.snapshot, 0, 0, null), backupAvailable))
+    val uiState: StateFlow<AboutUiState> = combine(observed, snapshot) { observed, snapshot ->
+        AboutUiState(data(snapshot, observed))
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, AboutUiState(data(snapshot.value, Observed(0, 0, null, null))))
 
     /** The screen came to the foreground: permissions may have changed in the system settings meanwhile. */
-    fun onResumed() = local.update { it.copy(snapshot = readSnapshot()) }
-
-    /** The system file picker returned (null: cancelled). Merges the chosen backup file into the database. */
-    fun onBackupFilePicked(uri: String?) {
-        if (uri == null || local.value.restoreInProgress) return
-        local.update { it.copy(restoreInProgress = true) }
-        viewModelScope.launch {
-            val result = restore.restore(uri)
-            local.update { it.copy(restoreInProgress = false, restoreResult = result) }
-        }
-    }
+    fun onResumed() = snapshot.update { readSnapshot() }
 
     private fun readSnapshot(): Snapshot {
         val permissions = PermissionStates(
@@ -101,7 +76,7 @@ class AboutViewModel(
         )
     }
 
-    private fun data(snapshot: Snapshot, fixCount: Int, estimateCount: Int, oldestFix: Instant?) = AboutData(
+    private fun data(snapshot: Snapshot, observed: Observed) = AboutData(
         version = version,
         settingsVersion = settings.settings.value.spec.version,
         installId = backupState.installId,
@@ -113,11 +88,12 @@ class AboutViewModel(
         maplibreVersion = environment.maplibreVersion,
         tilesHost = environment.tilesHost,
         permissions = snapshot.permissions,
-        fixCount = fixCount,
-        estimateCount = estimateCount,
-        oldestFix = oldestFix,
+        fixCount = observed.fixCount,
+        estimateCount = observed.estimateCount,
+        oldestFix = observed.oldestFix,
         databaseSizeBytes = snapshot.databaseSizeBytes,
         lastBackupAt = snapshot.lastBackupAt,
+        importedFile = observed.importedFile,
     )
 
     companion object {
@@ -125,14 +101,13 @@ class AboutViewModel(
             fixes: LocationFixRepository,
             estimates: ActivityEstimateRepository,
             prerequisites: LocationPrerequisites,
-            restore: DatabaseRestore,
             version: AppVersion,
             settings: SettingsRepository,
             backupState: BackupState,
             environment: DeviceEnvironment,
-            backupAvailable: Boolean,
+            importedFile: Flow<String?>,
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { AboutViewModel(fixes, estimates, prerequisites, restore, version, settings, backupState, environment, backupAvailable) }
+            initializer { AboutViewModel(fixes, estimates, prerequisites, version, settings, backupState, environment, importedFile) }
         }
     }
 }

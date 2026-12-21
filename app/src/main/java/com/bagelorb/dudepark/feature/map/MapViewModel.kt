@@ -9,7 +9,10 @@ import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LocationFixRepository
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.Settings
-import com.bagelorb.dudepark.core.settings.SettingsRepository
+import com.bagelorb.dudepark.core.settings.SettingsAccess
+import com.bagelorb.dudepark.core.settings.TimeFilter
+import com.bagelorb.dudepark.core.settings.timeFilterOf
+import com.bagelorb.dudepark.core.settings.toSettingValues
 import com.bagelorb.dudepark.domain.detection.DetectionSettings
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.detection.filterInaccurate
@@ -65,7 +68,7 @@ data class MapUiState(
 class MapViewModel(
     private val repository: LocationFixRepository,
     private val activityRepository: ActivityEstimateRepository,
-    private val settings: SettingsRepository,
+    private val settings: SettingsAccess,
     private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
     // The window is computed each time the time filter changes or the collection starts, not every minute.
@@ -92,7 +95,7 @@ class MapViewModel(
                     val shown = if (accuracyLimit != null) filterInaccurate(fixes, accuracyLimit) else fixes
                     shown.map { TrackPoint.Single(it) }
                 }
-                MapUiState(buildMapFeatures(trackPoints, estimates, detection.estimateMaxAge), filters, logIsEmpty = count == 0)
+                MapUiState(buildMapFeatures(trackPoints, estimates, detection.estimateMaxAge, detection.maxGap), filters, logIsEmpty = count == 0)
             }
         }.stateIn(
             viewModelScope,
@@ -130,7 +133,7 @@ class MapViewModel(
         fun factory(
             repository: LocationFixRepository,
             activityRepository: ActivityEstimateRepository,
-            settings: SettingsRepository,
+            settings: SettingsAccess,
             clock: Clock = Clock.systemDefaultZone(),
         ): ViewModelProvider.Factory =
             viewModelFactory {

@@ -1,0 +1,24 @@
+{
+  "format": "dudepark-export",
+  "formatVersion": 1,
+  "exportedAt": "2026-12-21T18:30:00+01:00",
+  "app": {"versionName": "0.2-66822f2", "versionCode": 1036427, "commit": "66822f2", "databaseVersion": 2},
+  "device": {"model": "SM-S731B", "androidApi": 35},
+  "timeZone": "Europe/Amsterdam",
+  "range": {"from": "2026-03-29T00:00:00.000+01:00", "to": "2026-03-30T01:00:00.000+02:00", "choice": "custom"},
+  "settings": {"version": 1, "values": {
+    "tracking.fixIntervalSeconds": 30,
+    "detection.significancePercent": 5.0,
+    "map.timeRange": "last24h",
+    "map.customFirstDay": null
+  }},
+  "fixes": [
+    {"t": "2026-03-29T01:59:59.999+01:00", "lat": 52.2297001, "lon": 21.0122002, "acc": 12.0, "alt": 110.5, "spd": 1.25, "brg": 270.0, "prov": "fused"},
+    {"t": "2026-03-29T03:00:00.000+02:00", "lat": 52.0, "lon": 5.0, "prov": "gps"},
+    {"t": "2026-03-29T12:15:00.007+02:00", "lat": -33.8688, "lon": 151.2093, "acc": 3.5, "prov": "gps"}
+  ],
+  "activityEstimates": [
+    {"t": "2026-03-29T01:59:01.000+01:00", "in_vehicle": 0, "still": 100},
+    {"t": "2026-03-29T03:00:01.000+02:00", "in_vehicle": 10, "on_bicycle": 5, "on_foot": 20, "walking": 15, "running": 5, "still": 40, "tilting": 3, "unknown": 2}
+  ]
+}

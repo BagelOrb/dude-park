@@ -23,6 +23,16 @@ class FakeLocationFixRepository : LocationFixRepository {
             .sortedBy { it.time }
     }
 
+    override suspend fun count(window: TimeWindow): Int = inside(window).size
+
+    override suspend fun readInChunks(window: TimeWindow, chunkSize: Int, consume: suspend (List<LocationFix>) -> Unit) {
+        inside(window).chunked(chunkSize).forEach { consume(it) } // in the order saved, like the database's id order
+    }
+
+    private fun inside(window: TimeWindow) = fixes.value.filter {
+        it.time.toEpochMilli() >= (window.fromMillis ?: Long.MIN_VALUE) && it.time.toEpochMilli() < (window.toMillis ?: Long.MAX_VALUE)
+    }
+
     override fun observeCount(): Flow<Int> = fixes.map { it.size }
 
     override fun observeOldest(): Flow<LocationFix?> = fixes.map { all -> all.minByOrNull { it.time } }
