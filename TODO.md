@@ -15,6 +15,9 @@ In priority order. Finished items are removed; the specs and the
 ## 2b. Next: [Map time filter](docs/specs/map-time-filter.md)
 - [ ] T10 (#28): build it, then verify on the real phone
 
+## 2c. Next: [Accuracy filter and statistical merging](docs/specs/stationary-statistics.md)
+- [ ] T11 (#30): build it after T10, then verify on the real phone
+
 ## 3. Owner setup (can't be done by agents)
 - [ ] Protect `main` in GitHub settings: require a PR, require the `checks`
   status check, require linear history, include administrators. Allow only
