@@ -4,6 +4,7 @@ Newest first. Link to the article that explains the decision in more detail.
 
 | Date       | Decision | Details |
 |------------|----------|---------|
+| 2026-12-21 | Data must survive updates, format changes and uninstalls: committed debug keystore, version code from commit time (minutes since 2025-01-01), Room migrations with tests and no destructive fallback, `hasFragileUserData`, backup copy in `Documents/DudePark/` with restore-by-merge. Activity estimates are recorded in the same database | [data](design/data.md), [spec](specs/durable-data.md) |
 | 2026-12-21 | Package native code for `arm64-v8a` only (owner's Galaxy S25 FE) to shrink the APK; revisit before supporting other devices | [build](development/build.md) |
 | 2026-12-21 | Navigation Compose (2.9.0) with a `NavHost` in `app` (routes `home`, `gps-check`, `map`) replaces the `rememberSaveable` + `BackHandler` switch from T2. Feature packages only expose callbacks, so they don't depend on each other; ViewModels are scoped to their back stack entry | [architecture](design/architecture.md) |
 | 2026-12-21 | Map: MapLibre Android SDK 13.8.0 (latest stable numbered release; the `20xx.x-globe` and `-pre` versions are other lines), OpenFreeMap liberty style. Fixes → map features is a pure Kotlin function (`buildMapFeatures`) with plain types; `MapLibreAdapter` converts to GeoJSON. Data updates `GeoJsonSource`s in place; the camera is fitted once, so a new fix doesn't undo the user's panning | [ui](design/ui.md) |
