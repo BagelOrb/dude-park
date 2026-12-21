@@ -1,4 +1,4 @@
-package com.bagelorb.dudepark.feature.map
+package com.bagelorb.dudepark.core.settings
 
 import com.bagelorb.dudepark.core.model.TimeWindow
 import java.time.Clock

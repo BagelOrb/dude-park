@@ -1,0 +1,185 @@
+package com.bagelorb.dudepark.feature.account
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.bagelorb.dudepark.core.backup.DatabaseRestore
+import com.bagelorb.dudepark.core.backup.RestoreResult
+import com.bagelorb.dudepark.core.export.DataExporter
+import com.bagelorb.dudepark.core.export.DataSource
+import com.bagelorb.dudepark.core.export.DataView
+import com.bagelorb.dudepark.core.export.ExportCounts
+import com.bagelorb.dudepark.core.export.OpenResult
+import com.bagelorb.dudepark.core.settings.SettingsRepository
+import com.bagelorb.dudepark.core.settings.TimeFilter
+import com.bagelorb.dudepark.core.settings.timeFilterOf
+import java.io.File
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** The export dialog: the range chosen and, once counted, what the file will hold. */
+data class ExportDialog(val filter: TimeFilter, val counts: ExportCounts? = null)
+
+/** The result of the last export, shown once. */
+enum class ExportMessage { Saved, SaveFailed, Failed }
+
+data class DataUiState(
+    /** Whether this Android version keeps a backup copy in `Documents/DudePark/` (Android 11+). */
+    val backupAvailable: Boolean = true,
+    /** A backup file is being merged into the database. */
+    val restoreInProgress: Boolean = false,
+    /** Outcome of the last restore, if any since the app started. */
+    val restoreResult: RestoreResult? = null,
+    val exportDialog: ExportDialog? = null,
+    /** An export is being written. */
+    val exportBusy: Boolean = false,
+    val exportMessage: ExportMessage? = null,
+    /** An export file is being opened. */
+    val opening: Boolean = false,
+    /** Why the last file wasn't opened (never [OpenResult.Opened]); null if it was, or none was tried. */
+    val openFailure: OpenResult? = null,
+    /** The file name of the export being viewed, or null while my own data is shown. */
+    val viewing: String? = null,
+    /** A file the screen should hand to the share sheet, then report with [DataViewModel.onShareHandled]. */
+    val pendingShare: File? = null,
+    /** A file name the screen should offer in the save picker, then report with [DataViewModel.onSavePickerLaunched]. */
+    val pendingSave: String? = null,
+)
+
+/**
+ * State and events of Account › Data: *Export…* (range dialog, then share or save), *Open export…*, and *Restore from backup*
+ * (moved here from About). Opening and closing the export itself is [DataSource]'s business; the screens read the result there.
+ */
+class DataViewModel(
+    private val restore: DatabaseRestore,
+    private val backupAvailable: Boolean,
+    private val dataSource: DataSource,
+    private val exporter: DataExporter,
+    private val settings: SettingsRepository,
+) : ViewModel() {
+    private val local = MutableStateFlow(DataUiState(backupAvailable = backupAvailable))
+    private var counting: Job? = null
+
+    val uiState: StateFlow<DataUiState> = combine(local, dataSource.view) { local, view ->
+        local.copy(viewing = (view as? DataView.Imported)?.info?.fileName)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, local.value)
+
+    // --- Export ---
+
+    /** *Export…*: opens the dialog with the range the map shows. */
+    fun onExportClicked() {
+        val filter = timeFilterOf(settings.settings.value)
+        local.update { it.copy(exportDialog = ExportDialog(filter), exportMessage = null) }
+        count(filter)
+    }
+
+    fun onRangeChosen(filter: TimeFilter) {
+        local.update { it.copy(exportDialog = ExportDialog(filter)) }
+        count(filter)
+    }
+
+    fun onExportDismissed() {
+        counting?.cancel()
+        local.update { it.copy(exportDialog = null) }
+    }
+
+    /** *Share*: writes the file to the cache and gives it to the screen for the share sheet. */
+    fun onShareClicked() {
+        val filter = local.value.exportDialog?.filter ?: return
+        if (local.value.exportBusy) return
+        local.update { it.copy(exportBusy = true) }
+        viewModelScope.launch {
+            try {
+                val file = exporter.writeToCache(filter)
+                local.update { it.copy(exportBusy = false, exportDialog = null, pendingShare = file) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                local.update { it.copy(exportBusy = false, exportDialog = null, exportMessage = ExportMessage.Failed) }
+            }
+        }
+    }
+
+    fun onShareHandled() = local.update { it.copy(pendingShare = null) }
+
+    /** *Save…*: asks the screen for the save picker, with the file name to offer. */
+    fun onSaveClicked() {
+        val filter = local.value.exportDialog?.filter ?: return
+        local.update { it.copy(pendingSave = exporter.fileName(filter)) }
+    }
+
+    fun onSavePickerLaunched() = local.update { it.copy(pendingSave = null) }
+
+    /** The save picker returned (null: cancelled, and the dialog stays). Writes the export to the chosen document. */
+    fun onSaveTargetPicked(uri: String?) {
+        val filter = local.value.exportDialog?.filter ?: return
+        if (uri == null || local.value.exportBusy) return
+        local.update { it.copy(exportBusy = true) }
+        viewModelScope.launch {
+            val saved = exporter.writeToDocument(filter, uri)
+            local.update {
+                it.copy(exportBusy = false, exportDialog = null, exportMessage = if (saved) ExportMessage.Saved else ExportMessage.SaveFailed)
+            }
+        }
+    }
+
+    fun onExportMessageShown() = local.update { it.copy(exportMessage = null) }
+
+    private fun count(filter: TimeFilter) {
+        counting?.cancel()
+        counting = viewModelScope.launch {
+            val counts = exporter.counts(filter)
+            local.update { state -> if (state.exportDialog?.filter == filter) state.copy(exportDialog = ExportDialog(filter, counts)) else state }
+        }
+    }
+
+    // --- Open export ---
+
+    /** The file picker of *Open export…* returned (null: cancelled). */
+    fun onOpenExportPicked(uri: String?) {
+        if (uri == null || local.value.opening) return
+        local.update { it.copy(opening = true, openFailure = null) }
+        viewModelScope.launch {
+            val result = dataSource.open(uri)
+            local.update { it.copy(opening = false, openFailure = result.takeIf { r -> r != OpenResult.Opened }) }
+        }
+    }
+
+    /** *Close export*: back to my own data. */
+    fun onCloseExportClicked() {
+        viewModelScope.launch { dataSource.close() }
+    }
+
+    // --- Restore from backup ---
+
+    /** The system file picker returned (null: cancelled). Merges the chosen backup file into the database. */
+    fun onBackupFilePicked(uri: String?) {
+        if (uri == null || local.value.restoreInProgress) return
+        local.update { it.copy(restoreInProgress = true) }
+        viewModelScope.launch {
+            val result = restore.restore(uri)
+            local.update { it.copy(restoreInProgress = false, restoreResult = result) }
+        }
+    }
+
+    companion object {
+        fun factory(
+            restore: DatabaseRestore,
+            backupAvailable: Boolean,
+            dataSource: DataSource,
+            exporter: DataExporter,
+            settings: SettingsRepository,
+        ): ViewModelProvider.Factory = viewModelFactory {
+            initializer { DataViewModel(restore, backupAvailable, dataSource, exporter, settings) }
+        }
+    }
+}

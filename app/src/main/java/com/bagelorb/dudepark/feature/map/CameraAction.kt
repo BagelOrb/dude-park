@@ -1,5 +1,7 @@
 package com.bagelorb.dudepark.feature.map
 
+import com.bagelorb.dudepark.core.settings.TimeFilter
+
 /** What to do with the camera when features arrive. */
 enum class CameraAction { Keep, ShowDefault, Fit }
 

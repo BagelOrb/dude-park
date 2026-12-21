@@ -1,13 +1,11 @@
 package com.bagelorb.dudepark.feature.account
 
-import com.bagelorb.dudepark.core.backup.RestoreResult
 import com.bagelorb.dudepark.core.location.LocationAccess
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.AppVersion
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeBackupState
-import com.bagelorb.dudepark.core.testing.FakeDatabaseRestore
 import com.bagelorb.dudepark.core.testing.FakeDeviceEnvironment
 import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationPrerequisites
@@ -15,9 +13,9 @@ import com.bagelorb.dudepark.core.testing.aFix
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import java.time.Instant
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -36,7 +34,7 @@ class AboutViewModelTest {
     private val fixes = FakeLocationFixRepository()
     private val estimates = FakeActivityEstimateRepository()
     private val prerequisites = FakeLocationPrerequisites()
-    private val restore = FakeDatabaseRestore()
+    private val importedFile = MutableStateFlow<String?>(null)
     private val environment = FakeDeviceEnvironment()
     private val backupState = FakeBackupState(installId = "0a1b2c3d-4e5f")
     private val settings = testSettingsRepository()
@@ -48,8 +46,7 @@ class AboutViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel(backupAvailable: Boolean = true) =
-        AboutViewModel(fixes, estimates, prerequisites, restore, version, settings, backupState, environment, backupAvailable)
+    private fun viewModel() = AboutViewModel(fixes, estimates, prerequisites, version, settings, backupState, environment, importedFile)
 
     @Test
     fun stateCarriesTheVersion() = runTest {
@@ -109,63 +106,21 @@ class AboutViewModelTest {
     }
 
     @Test
-    fun stateSaysWhetherThereIsABackupCopyOnThisAndroidVersion() = runTest {
-        assertTrue(viewModel(backupAvailable = true).also { runCurrent() }.uiState.value.backupAvailable)
-        assertFalse(viewModel(backupAvailable = false).also { runCurrent() }.uiState.value.backupAvailable)
-    }
-
-    @Test
-    fun noRestoreResultIsShownBeforeAnyRestore() = runTest {
+    fun importedFileIsNoneWhileMyOwnDataIsShown() = runTest {
         val vm = viewModel()
         runCurrent()
 
-        assertNull(vm.uiState.value.restoreResult)
-        assertFalse(vm.uiState.value.restoreInProgress)
+        assertNull(vm.uiState.value.data.importedFile)
     }
 
     @Test
-    fun aPickedBackupFileIsRestoredAndTheResultShown() = runTest {
-        val result = RestoreResult.Restored(fixesAdded = 120, fixesSkipped = 10, estimatesAdded = 40, estimatesSkipped = 5)
-        restore.result = result
+    fun importedFileFollowsTheNameOfTheOpenExport() = runTest {
         val vm = viewModel()
-        vm.onBackupFilePicked("content://picked/1")
+        runCurrent()
+        importedFile.value = "failure.json"
         runCurrent()
 
-        assertEquals(listOf("content://picked/1"), restore.restored)
-        assertEquals(result, vm.uiState.value.restoreResult)
-    }
-
-    @Test
-    fun anErrorResultIsShownToo() = runTest {
-        restore.result = RestoreResult.Unreadable
-        val vm = viewModel()
-        vm.onBackupFilePicked("content://picked/1")
-        runCurrent()
-
-        assertEquals(RestoreResult.Unreadable, vm.uiState.value.restoreResult)
-    }
-
-    @Test
-    fun restoreIsInProgressUntilTheResultArrives() = runTest {
-        restore.gate = CompletableDeferred()
-        val vm = viewModel()
-        vm.onBackupFilePicked("content://picked/1")
-        runCurrent()
-        assertTrue(vm.uiState.value.restoreInProgress)
-
-        restore.gate?.complete(Unit)
-        runCurrent()
-        assertFalse(vm.uiState.value.restoreInProgress)
-    }
-
-    @Test
-    fun cancellingThePickerRestoresNothing() = runTest {
-        val vm = viewModel()
-        vm.onBackupFilePicked(null)
-        runCurrent()
-
-        assertTrue(restore.restored.isEmpty())
-        assertNull(vm.uiState.value.restoreResult)
+        assertEquals("failure.json", vm.uiState.value.data.importedFile)
     }
 
     @Test
