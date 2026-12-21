@@ -32,6 +32,9 @@ data class FixPoint(
     val activityClass: ActivityClass = activity?.activityClass() ?: ActivityClass.UNKNOWN,
 )
 
+/** The piece of track between two successive map points, drawn in the colour of [activityClass]. */
+data class LinePiece(val from: GeoPoint, val to: GeoPoint, val activityClass: ActivityClass)
+
 /** Where the camera should look once the map has data. */
 sealed interface CameraTarget {
     /** Nothing to show: use the map's default view. */
@@ -48,8 +51,8 @@ sealed interface CameraTarget {
 data class MapFeatures(
     /** One per track point, oldest first. */
     val points: List<FixPoint>,
-    /** The track through all points in time order; empty with fewer than two fixes. */
-    val line: List<GeoPoint>,
+    /** The track through all points in time order, one piece between each two successive points (points − 1 pieces); empty with fewer than two points. */
+    val line: List<LinePiece>,
     /** One closed accuracy ring per fix with a known, positive accuracy, oldest first. */
     val circles: List<List<GeoPoint>> = emptyList(),
     val camera: CameraTarget,
@@ -60,12 +63,13 @@ fun buildMapFeatures(
     trackPoints: List<TrackPoint>,
     estimates: List<ActivityEstimate> = emptyList(),
     estimateMaxAge: Duration,
+    maxGap: Duration,
 ): MapFeatures {
     val points = trackPoints.sortedBy { it.time }.map { it.toFixPoint(estimates, estimateMaxAge) }
     val positions = points.map { it.position }
     return MapFeatures(
         points = points,
-        line = if (positions.size >= 2) positions else emptyList(),
+        line = linePieces(points, estimates, estimateMaxAge, maxGap),
         circles = points.mapNotNull { p ->
             p.accuracyMeters?.takeIf { it > 0f }?.let { accuracyCircle(p.position, it.toDouble()) }
         },
@@ -79,9 +83,30 @@ private fun TrackPoint.toFixPoint(estimates: List<ActivityEstimate>, maxAge: Dur
     is TrackPoint.Stationary ->
         FixPoint(
             GeoPoint(latitude, longitude), time, accuracyMeters, estimateFor(time, estimates, maxAge), StationaryPeriod(endTime, fixCount, outlierCount),
-            activityClass = intervalClass(time, endTime, estimates, maxAge),
+            activityClass = intervalClass(time, endTime, estimates, maxAge, exclude = REGION_EXCLUDE),
         )
 }
+
+/** The end of the period a point stands for: a stationary point's end, a fix's own time. */
+private val FixPoint.endTime: Instant get() = period?.endTime ?: time
+
+/**
+ * One piece between each two successive [points], coloured by the interval from the first point's end to the second's start (one
+ * rule for every region: [intervalClass] without Unknown). An empty interval takes the estimate matched to the second point, and a
+ * piece across more than [maxGap] is Unknown: a gap in the recording makes no claim.
+ */
+private fun linePieces(points: List<FixPoint>, estimates: List<ActivityEstimate>, maxAge: Duration, maxGap: Duration): List<LinePiece> =
+    points.zipWithNext { a, b ->
+        val activityClass = when {
+            Duration.between(a.endTime, b.time) > maxGap -> ActivityClass.UNKNOWN
+            b.time <= a.endTime -> estimateFor(b.time, estimates, maxAge)?.activityClass() ?: ActivityClass.UNKNOWN
+            else -> intervalClass(a.endTime, b.time, estimates, maxAge, exclude = REGION_EXCLUDE)
+        }
+        LinePiece(a.position, b.position, activityClass)
+    }
+
+/** Unknown is never a vote in a region of the map: a region is the label that occurs most among the others. */
+private val REGION_EXCLUDE = setOf(ActivityClass.UNKNOWN)
 
 private fun cameraFor(positions: List<GeoPoint>): CameraTarget {
     if (positions.isEmpty()) return CameraTarget.Default
