@@ -26,5 +26,15 @@ class FakeActivityEstimateRepository : ActivityEstimateRepository {
         all.filter { it.time.toEpochMilli() >= from && it.time.toEpochMilli() < (window.toMillis ?: Long.MAX_VALUE) }.sortedBy { it.time }
     }
 
+    override suspend fun count(window: TimeWindow): Int = inside(window).size
+
+    override suspend fun readInChunks(window: TimeWindow, chunkSize: Int, consume: suspend (List<ActivityEstimate>) -> Unit) {
+        inside(window).chunked(chunkSize).forEach { consume(it) } // in the order saved, like the database's id order
+    }
+
+    private fun inside(window: TimeWindow) = estimates.value.filter {
+        it.time.toEpochMilli() >= (window.fromMillis ?: Long.MIN_VALUE) && it.time.toEpochMilli() < (window.toMillis ?: Long.MAX_VALUE)
+    }
+
     override fun observeCount(): Flow<Int> = estimates.map { it.size }
 }

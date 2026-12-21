@@ -20,9 +20,8 @@ paragraph text and no buttons.
 
 - **Selecting values:** values are selectable, so they can be copied into a
   chat. *Copy all* in the top bar copies every row as plain text.
-- **Restore from backup** moves to Account › Data ([T14](data-export.md)).
-  Until T14 is built, it stays at the bottom of About as one button; T14
-  removes it in the same PR that adds the Data menu.
+- **Restore from backup** moved to Account › Data ([T14](data-export.md)),
+  which also removed the button from About.
 - **Removed:** the strings `about_description`, `about_service_*` and the
   other explanatory text.
 
@@ -49,8 +48,7 @@ paragraph text and no buttons.
 - Docs: [ui](../design/ui.md), decisions, and TODO (phone verification).
 
 ## Status notes
-- Built without the **Imported file** row: it depends on [T14](data-export.md), which adds it (and
-  removes the Restore button from About).
+- The **Imported file** row and the removal of the Restore button came with [T14](data-export.md).
 
 ## Done when
 T15 is merged with green checks, and About shows only rows.

@@ -1,6 +1,5 @@
-package com.bagelorb.dudepark.feature.map
+package com.bagelorb.dudepark.core.settings
 
-import com.bagelorb.dudepark.core.settings.Settings
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import java.time.LocalDate
 import org.junit.Assert.assertEquals

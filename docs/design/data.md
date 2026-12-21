@@ -10,7 +10,7 @@ app's private storage. The location log never goes to cloud backup
 | Install a newer APK over the app | Same signing key (committed debug keystore) and a higher version code: Android updates in place. See [build](../development/build.md). |
 | Storage format changes | Room migrations (below). |
 | Uninstall | `hasFragileUserData`: Android 10+ may offer "keep app data". Independently, a backup copy in `Documents/DudePark/` (one file per install, Android 11+ only) survives the uninstall. |
-| Reinstall after uninstall | *Restore from backup* merges a picked backup file into the database. |
+| Reinstall after uninstall | *Restore from backup* (Account › Data) merges a picked backup file into the database. |
 
 ## Backup copy and restore
 - **Backup copy** (Android 11+; Android 7–10 get none, because `VACUUM INTO` needs SQLite 3.27 and Android 10 ships 3.22): `DatabaseSnapshot`
@@ -30,7 +30,7 @@ app's private storage. The location log never goes to cloud backup
   tracking. After each successful backup `BackupRefresher` writes `lastBackupAt` to the
   persisted `BackupState`; About shows it ("never" until then; not written on Android 10 and older,
   where there is no backup copy).
-- **Restore:** *Restore from backup* on the About screen (Account tab) picks a file with the
+- **Restore:** *Restore from backup* in Account › Data picks a file with the
   system picker; `BackupRestorer` copies it to the cache, reads
   `PRAGMA user_version` (newer than `DudeParkDatabase.VERSION` → refused,
   nothing changed), opens it as a separate `DudeParkDatabase` (Room migrates
@@ -41,6 +41,23 @@ app's private storage. The location log never goes to cloud backup
   in turn is fine.
 - Not backed up: anything outside the database (there is none yet). A change
   to the backup format is a database change: it follows the migration rules.
+
+## Export and the import database (T14)
+- **Export:** *Export…* in Account › Data writes a time range of the log, the effective settings and the app version to one JSON
+  file ([format](export-format.md)). `ExportWriter` is hand-written and streams: the DAOs have a keyset-paged query
+  (`WHERE id > :afterId … ORDER BY id LIMIT 1000`, through `readInChunks` of both repositories), so the writer holds one chunk of
+  1000 rows at a time. Share writes to `cache/exports/` (older exports there are deleted first) and hands it to the share sheet
+  through a `FileProvider` (`res/xml/file_paths.xml`); Save writes to a document the user picks.
+- **Import:** *Open export…*, or a file opened from / shared to another app (`ACTION_VIEW` / `ACTION_SEND` filters on
+  `MainActivity`, which is `singleTop`), is read by `ExportReader` and written to a **second Room database, `imported.db`**
+  (the same `DudeParkDatabase` class and entities as `dudepark.db`, in the same folder, rollback journal instead of WAL). It is
+  only viewed, never merged into your own data. Atomic: the rows go in one transaction to `imported.db.tmp`, which is renamed over
+  `imported.db` only when complete, so a failure leaves the previous import untouched; a leftover `.tmp` is replaced next time.
+  *Close* deletes `imported.db`, and so does every app start (`DataSource` init): an import never survives a cold start.
+- **No migration:** `imported.db` is always created fresh at the current schema and deleted at the next start, so it has no data to
+  migrate and adds no database version; the user's `dudepark.db` is not touched by any of this (no destructive change).
+- **What the Map reads:** `DataSource` switches between the own repositories and the import's, with settings in memory while an
+  import is open (see [ui](ui.md)).
 
 ## Migration rules
 - Never enable `fallbackToDestructiveMigration`.

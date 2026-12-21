@@ -27,6 +27,13 @@ interface LocationFixDao {
     @Query("SELECT * FROM location_fix WHERE time_millis >= :fromMillis AND time_millis < :toMillis ORDER BY time_millis ASC, id ASC")
     fun observeBetween(fromMillis: Long, toMillis: Long): Flow<List<LocationFixEntity>>
 
+    /** The next [limit] rows after row [afterId] (keyset paging on `id`) with `time_millis` in `[fromMillis, toMillis)`. */
+    @Query("SELECT * FROM location_fix WHERE id > :afterId AND time_millis >= :fromMillis AND time_millis < :toMillis ORDER BY id ASC LIMIT :limit")
+    suspend fun page(afterId: Long, fromMillis: Long, toMillis: Long, limit: Int): List<LocationFixEntity>
+
+    @Query("SELECT COUNT(*) FROM location_fix WHERE time_millis >= :fromMillis AND time_millis < :toMillis")
+    suspend fun countBetween(fromMillis: Long, toMillis: Long): Int
+
     @Query("SELECT COUNT(*) FROM location_fix")
     fun observeCount(): Flow<Int>
 

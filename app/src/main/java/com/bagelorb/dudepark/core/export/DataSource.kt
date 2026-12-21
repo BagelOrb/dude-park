@@ -1,0 +1,228 @@
+package com.bagelorb.dudepark.core.export
+
+import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
+import com.bagelorb.dudepark.core.data.LocationFixRepository
+import com.bagelorb.dudepark.core.model.ActivityEstimate
+import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.TimeWindow
+import com.bagelorb.dudepark.core.settings.SettingKeys
+import com.bagelorb.dudepark.core.settings.Settings
+import com.bagelorb.dudepark.core.settings.SettingsAccess
+import com.bagelorb.dudepark.core.settings.SettingsDocuments
+import com.bagelorb.dudepark.core.settings.SettingsRepository
+import java.io.IOException
+import java.time.ZoneId
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** What the banner says about the opened file. */
+data class ImportInfo(
+    val fileName: String,
+    val deviceModel: String,
+    val range: ExportRange,
+    /** The zone of the sender's phone, for showing the range. */
+    val zone: ZoneId,
+    /** Whether the file's settings could be read; if not, the view uses mine. */
+    val hasFileSettings: Boolean,
+)
+
+/** Which data the Map reads: my own log, or an opened export. */
+sealed interface DataView {
+    data object Own : DataView
+
+    /** [useMySettings]: the detection runs with my settings instead of the sender's (the switch in the banner). */
+    data class Imported(val info: ImportInfo, val useMySettings: Boolean, internal val log: ImportedLog) : DataView
+}
+
+/** How opening an export file ended. Anything but [Opened] changed nothing. */
+sealed interface OpenResult {
+    data object Opened : OpenResult
+
+    /** The file could not be read (no such document, no permission). */
+    data object Unreadable : OpenResult
+
+    data object NotAnExport : OpenResult
+
+    data class TooNew(val fileVersion: Int, val supportedVersion: Int) : OpenResult
+
+    data class Invalid(val detail: String) : OpenResult
+
+    /** The file was fine but writing the import failed (storage full…); the previous import is intact. */
+    data object Failed : OpenResult
+}
+
+/**
+ * The switch between my own data and an opened export, observed by the Map. [fixes], [estimates] and [settings] are what the
+ * screens read: the own ones while [view] is [DataView.Own], the import's otherwise. Writes to the logs always go to my own
+ * (nothing but the recorder writes, and it uses the own repositories). While an import is open, [settings] are a copy in memory:
+ * the sender's (or mine, with *Use my settings*) with the time range set to *all*, because the import already is the sender's
+ * range. A change to them stays in memory and nothing is ever written to the settings file. Nothing survives a cold start: the
+ * import file is deleted when this is created.
+ */
+class DataSource(
+    private val ownFixes: LocationFixRepository,
+    private val ownEstimates: ActivityEstimateRepository,
+    private val ownSettings: SettingsRepository,
+    private val store: ImportStore,
+    private val reader: ExportReader,
+    private val documents: SettingsDocuments,
+    private val displayName: (uri: String) -> String?,
+    private val log: (String) -> Unit,
+    scope: CoroutineScope,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+) {
+    private val state = MutableStateFlow<DataView>(DataView.Own)
+    val view: StateFlow<DataView> = state.asStateFlow()
+
+    /** The sender's settings of the open import, if they could be read. */
+    private var fileSettings: Settings? = null
+
+    /** The settings in memory while an import is open; null while viewing my own data. */
+    private val memory = MutableStateFlow<Settings?>(null)
+
+    val fixes: LocationFixRepository = ViewedFixes()
+    val estimates: ActivityEstimateRepository = ViewedEstimates()
+    val settings: SettingsAccess = ViewedSettings(scope)
+
+    /** Deleting the import of the last run; an import started meanwhile (a shared file opens the app) waits for it, or it would delete that one. */
+    private val startupCleanup = scope.launch { store.deleteFiles() } // an import never survives a cold start
+
+    /** Reads the export at [uri] and, if it is a good one, shows it instead of my data. */
+    suspend fun open(uri: String): OpenResult {
+        startupCleanup.join()
+        val (text, name) = try {
+            withContext(dispatcher) { documents.read(uri) to displayName(uri) }
+        } catch (e: IOException) {
+            log("Reading $uri failed: $e")
+            return OpenResult.Unreadable
+        }
+        val file = when (val result = withContext(dispatcher) { reader.read(text) }) {
+            is ExportReadResult.Ok -> result.file
+            ExportReadResult.NotAnExport -> return OpenResult.NotAnExport
+            is ExportReadResult.TooNew -> return OpenResult.TooNew(result.fileVersion, result.supportedVersion)
+            is ExportReadResult.Invalid -> return OpenResult.Invalid(result.detail)
+        }
+        val imported = try {
+            store.import(file.fixes, file.estimates)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log("Writing the import failed: $e")
+            return OpenResult.Failed
+        }
+        val previous = state.value as? DataView.Imported
+        fileSettings = file.settings
+        val info = ImportInfo(name ?: uri.substringAfterLast('/'), file.header.device.model, file.header.range, file.header.zone, file.settings != null)
+        val useMine = file.settings == null
+        memory.value = viewSettings(useMine)
+        state.value = DataView.Imported(info, useMine, imported)
+        previous?.log?.close() // after the switch: nothing reads it any more
+        return OpenResult.Opened
+    }
+
+    /** The banner's *Use my settings* switch: run the detection with my settings (true) or the sender's (false). Resets changes made in the view. */
+    fun setUseMySettings(use: Boolean) {
+        val current = state.value as? DataView.Imported ?: return
+        if (use == current.useMySettings || (!use && fileSettings == null)) return
+        memory.value = viewSettings(use)
+        state.value = current.copy(useMySettings = use)
+    }
+
+    /** Back to my own data; the import and its file are removed. */
+    suspend fun close() {
+        val current = state.value as? DataView.Imported ?: return
+        memory.value = null
+        fileSettings = null
+        state.value = DataView.Own
+        current.log.close()
+        store.deleteFiles()
+    }
+
+    /** The settings the open import is viewed with: the sender's, or a snapshot of mine, with the whole import in the time range. */
+    private fun viewSettings(useMine: Boolean): Settings {
+        val base = if (useMine) ownSettings.settings.value else checkNotNull(fileSettings)
+        return base.withValues(mapOf(SettingKeys.MAP_TIME_RANGE to "all")) ?: base
+    }
+
+    /** The log the readers use right now: the open import's, or mine. Flows follow the view; an import being replaced ends quietly. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun <T> follow(own: Flow<T>, imported: (ImportedLog) -> Flow<T>): Flow<T> =
+        state.map { (it as? DataView.Imported)?.log }.distinctUntilChanged().flatMapLatest { log ->
+            if (log == null) {
+                own
+            } else {
+                // Closing a replaced import can fail a read that was already running; by then nobody wants it.
+                imported(log).catch { error -> if ((state.value as? DataView.Imported)?.log === log) throw error }
+            }
+        }
+
+    private fun currentLog(): ImportedLog? = (state.value as? DataView.Imported)?.log
+
+    private inner class ViewedFixes : LocationFixRepository {
+        override suspend fun save(fix: LocationFix) = ownFixes.save(fix)
+
+        override fun observeAll() = follow(ownFixes.observeAll()) { it.fixes.observeAll() }
+
+        override fun observeBetween(window: TimeWindow) = follow(ownFixes.observeBetween(window)) { it.fixes.observeBetween(window) }
+
+        override fun observeCount() = follow(ownFixes.observeCount()) { it.fixes.observeCount() }
+
+        override fun observeLatest() = follow(ownFixes.observeLatest()) { it.fixes.observeLatest() }
+
+        override fun observeOldest() = follow(ownFixes.observeOldest()) { it.fixes.observeOldest() }
+
+        override suspend fun count(window: TimeWindow) = (currentLog()?.fixes ?: ownFixes).count(window)
+
+        override suspend fun readInChunks(window: TimeWindow, chunkSize: Int, consume: suspend (List<LocationFix>) -> Unit) =
+            (currentLog()?.fixes ?: ownFixes).readInChunks(window, chunkSize, consume)
+    }
+
+    private inner class ViewedEstimates : ActivityEstimateRepository {
+        override suspend fun save(estimate: ActivityEstimate) = ownEstimates.save(estimate)
+
+        override fun observeLatest() = follow(ownEstimates.observeLatest()) { it.estimates.observeLatest() }
+
+        override fun observeAll() = follow(ownEstimates.observeAll()) { it.estimates.observeAll() }
+
+        override fun observeBetween(window: TimeWindow, maxAge: java.time.Duration) =
+            follow(ownEstimates.observeBetween(window, maxAge)) { it.estimates.observeBetween(window, maxAge) }
+
+        override fun observeCount() = follow(ownEstimates.observeCount()) { it.estimates.observeCount() }
+
+        override suspend fun count(window: TimeWindow) = (currentLog()?.estimates ?: ownEstimates).count(window)
+
+        override suspend fun readInChunks(window: TimeWindow, chunkSize: Int, consume: suspend (List<ActivityEstimate>) -> Unit) =
+            (currentLog()?.estimates ?: ownEstimates).readInChunks(window, chunkSize, consume)
+    }
+
+    private inner class ViewedSettings(scope: CoroutineScope) : SettingsAccess {
+        override val settings: StateFlow<Settings> =
+            combine(ownSettings.settings, memory) { mine, inMemory -> inMemory ?: mine }
+                .stateIn(scope, SharingStarted.Eagerly, ownSettings.settings.value)
+
+        override fun set(key: String, value: Any?) = update(mapOf(key to value))
+
+        override fun update(changes: Map<String, Any?>): Boolean {
+            val inMemory = memory.value ?: return ownSettings.update(changes)
+            val next = inMemory.withValues(changes) ?: return false
+            memory.value = next
+            return true
+        }
+    }
+}

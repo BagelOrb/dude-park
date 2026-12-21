@@ -40,6 +40,15 @@ object SettingsFormat {
         return overlay(current, relevant, log)
     }
 
+    /**
+     * The complete settings of an export's `settings` object over the defaults: every key the file holds, `map.*` included, since
+     * it describes what the sender saw. Null (logged) if the object has no usable version and values.
+     */
+    fun readExportSettings(spec: SettingsSpec, settings: JsonObject, log: (String) -> Unit): Settings? {
+        val values = valuesOf(spec, settings, log) ?: return null
+        return overlay(Settings.defaults(spec), values, log)
+    }
+
     /** The user file for [settings]. */
     fun write(settings: Settings): String {
         val values = settings.changed().toSortedMap().mapValues { (_, value) -> toJson(value) }

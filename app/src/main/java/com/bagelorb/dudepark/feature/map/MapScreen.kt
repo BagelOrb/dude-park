@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.feature.map
 
+import com.bagelorb.dudepark.core.settings.TimeFilter
 import android.content.ComponentCallbacks2
 import android.content.res.Configuration
 import android.graphics.RectF
@@ -19,18 +20,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.material3.Card
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -54,6 +51,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.ui.ActivityLegend
+import com.bagelorb.dudepark.core.ui.CustomRangeDialog
+import com.bagelorb.dudepark.core.ui.TIME_PRESETS
+import com.bagelorb.dudepark.core.ui.toUtcMillis
 import com.bagelorb.dudepark.core.ui.formatNumber
 import com.bagelorb.dudepark.core.ui.label
 import com.bagelorb.dudepark.core.ui.mostLikelyText
@@ -329,45 +329,6 @@ private fun <T> ChipRow(title: Int, options: List<T>, selected: T, onSelect: (T)
 private val SIGNIFICANCE_LEVELS = listOf(1.0, 5.0, 10.0)
 private val ACCURACY_LIMITS = listOf(20, 50, 100, 200)
 
-/** The date-range picker; confirming needs both days. Days after today can't be picked. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CustomRangeDialog(initial: TimeFilter.Custom?, today: LocalDate, onConfirm: (TimeFilter.Custom) -> Unit, onDismiss: () -> Unit) {
-    val state = rememberDateRangePickerState(
-        initialSelectedStartDateMillis = initial?.first?.toUtcMillis(),
-        initialSelectedEndDateMillis = initial?.last?.toUtcMillis(),
-        selectableDates = object : SelectableDates {
-            // The picker works in UTC midnights: convert to the calendar day, then compare with today in the device zone.
-            override fun isSelectableDate(utcTimeMillis: Long) = !utcTimeMillis.toUtcDate().isAfter(today)
-
-            override fun isSelectableYear(year: Int) = year <= today.year
-        },
-    )
-    val first = state.selectedStartDateMillis?.toUtcDate()
-    val last = state.selectedEndDateMillis?.toUtcDate()
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = { if (first != null && last != null) onConfirm(TimeFilter.Custom(first, last)) }, enabled = first != null && last != null) {
-                Text(stringResource(R.string.map_time_custom_ok))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.map_time_custom_cancel)) } },
-    ) {
-        DateRangePicker(state, Modifier.weight(1f, fill = false))
-    }
-}
-
-private fun Long.toUtcDate(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
-
-private fun LocalDate.toUtcMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-
-private val TIME_PRESETS = listOf(
-    TimeFilter.Today to R.string.map_time_today,
-    TimeFilter.Last24Hours to R.string.map_time_last_24_hours,
-    TimeFilter.Last7Days to R.string.map_time_last_7_days,
-    TimeFilter.All to R.string.map_time_all,
-)
 
 /** The short name of a time filter for the Filters button; a custom range as a localized short date range (one date when it is one day). */
 @Composable

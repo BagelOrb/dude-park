@@ -1,8 +1,6 @@
-package com.bagelorb.dudepark.feature.map
+package com.bagelorb.dudepark.core.settings
 
 import com.bagelorb.dudepark.core.model.TimeWindow
-import com.bagelorb.dudepark.core.settings.SettingKeys
-import com.bagelorb.dudepark.core.settings.Settings
 import java.time.Clock
 import java.time.Duration
 import java.time.LocalDate
