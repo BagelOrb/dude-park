@@ -77,7 +77,7 @@ reads and diffs well:
   `res/xml/file_paths.xml` with the cache directory `exports/`, and
   `FLAG_GRANT_READ_URI_PERMISSION` on the intent.
   **Save…** writes it with a `CreateDocument` picker. The file name is
-  `dudepark-<yyyyMMdd-HHmm>-<range>.json`.
+  `dudepark-export-<first day>_<last day>.json` (local days; an open start is my oldest fix, an open end today).
 - **Background work:** the export runs off the main thread and streams. The
   DAOs get a chunked query with keyset paging on `id` (1000 rows per chunk),
   because today's repositories only expose a `Flow<List<…>>` of everything.

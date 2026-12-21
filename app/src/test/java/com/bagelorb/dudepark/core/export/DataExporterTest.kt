@@ -57,10 +57,18 @@ class DataExporterTest {
     private suspend fun saveFixAgo(minutes: Long): LocationFix = aFix(time = minutesAgo(minutes)).also { fixes.save(it) }
 
     @Test
-    fun theFileNameHasTheLocalTimeAndTheRange() {
-        assertEquals("dudepark-20261221-1830-last24h.json", exporter().fileName(TimeFilter.Last24Hours))
-        assertEquals("dudepark-20261221-1830-all.json", exporter().fileName(TimeFilter.All))
-        assertEquals("dudepark-20261221-1830-custom.json", exporter().fileName(TimeFilter.Custom(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 3))))
+    fun theFileNameHasTheFirstAndLastLocalDayOfTheRange() = runTest {
+        assertEquals("dudepark-export-2026-12-20_2026-12-21.json", exporter().fileName(TimeFilter.Last24Hours))
+        assertEquals("dudepark-export-2026-12-21_2026-12-21.json", exporter().fileName(TimeFilter.Today))
+        assertEquals("dudepark-export-2026-12-15_2026-12-21.json", exporter().fileName(TimeFilter.Last7Days))
+        assertEquals("dudepark-export-2026-12-01_2026-12-03.json", exporter().fileName(TimeFilter.Custom(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 3))))
+    }
+
+    @Test
+    fun theFileNameOfAllStartsAtMyOldestFixAndWithoutFixesAtToday() = runTest {
+        assertEquals("dudepark-export-2026-12-21_2026-12-21.json", exporter().fileName(TimeFilter.All))
+        saveFixAgo(60 * 24 * 5)
+        assertEquals("dudepark-export-2026-12-16_2026-12-21.json", exporter().fileName(TimeFilter.All))
     }
 
     @Test
@@ -81,7 +89,7 @@ class DataExporterTest {
 
         val file = exporter(folder.newFolder("share")).writeToCache(TimeFilter.Last24Hours)
 
-        assertEquals("dudepark-20261221-1830-last24h.json", file.name)
+        assertEquals("dudepark-export-2026-12-20_2026-12-21.json", file.name)
         assertEquals("exports", file.parentFile?.name)
         val read = (ExportReader(exportTestSpec) { }.read(file.readText()) as ExportReadResult.Ok).file
         assertEquals(listOf(fix), read.fixes)
@@ -96,7 +104,7 @@ class DataExporterTest {
     fun anOlderExportInTheCacheIsRemovedSoLocationHistoryDoesNotPileUp() = runTest {
         val cache = folder.newFolder("pile")
         val exporter = exporter(cache)
-        val old = File(cache, "exports/dudepark-20260101-0000-all.json").also { it.parentFile?.mkdirs(); it.writeText("old") }
+        val old = File(cache, "exports/dudepark-export-2026-01-01_2026-01-01.json").also { it.parentFile?.mkdirs(); it.writeText("old") }
 
         exporter.writeToCache(TimeFilter.All)
 

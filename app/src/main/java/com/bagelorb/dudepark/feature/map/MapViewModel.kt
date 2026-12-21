@@ -95,7 +95,7 @@ class MapViewModel(
                     val shown = if (accuracyLimit != null) filterInaccurate(fixes, accuracyLimit) else fixes
                     shown.map { TrackPoint.Single(it) }
                 }
-                MapUiState(buildMapFeatures(trackPoints, estimates, detection.estimateMaxAge), filters, logIsEmpty = count == 0)
+                MapUiState(buildMapFeatures(trackPoints, estimates, detection.estimateMaxAge, detection.maxGap), filters, logIsEmpty = count == 0)
             }
         }.stateIn(
             viewModelScope,

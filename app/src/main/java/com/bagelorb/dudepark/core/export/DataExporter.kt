@@ -11,11 +11,10 @@ import java.io.OutputStream
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /** How many rows an export of a range holds, for the dialog. */
@@ -41,9 +40,19 @@ class DataExporter(
 ) {
     private val writer = ExportWriter(fixes, estimates)
 
-    /** The name to offer for an export of [filter] made now: `dudepark-<yyyyMMdd-HHmm>-<range>.json`. */
-    fun fileName(filter: TimeFilter): String =
-        "dudepark-${NAME_TIME.format(clock.instant().atZone(clock.zone))}-${choiceOf(filter)}.json"
+    /**
+     * The name to offer for an export of [filter] made now: `dudepark-export-<first day>_<last day>.json` (local days, both included).
+     * A range without a start begins at my oldest fix, one without an end ends today.
+     */
+    suspend fun fileName(filter: TimeFilter): String {
+        val window = filter.window(clock)
+        val today = clock.instant().atZone(clock.zone).toLocalDate()
+        val first = (window.fromMillis ?: fixes.observeOldest().first()?.time?.toEpochMilli())
+            ?.let { Instant.ofEpochMilli(it).atZone(clock.zone).toLocalDate() } ?: today
+        // The window's end is exclusive: the last included day is the one just before it.
+        val last = window.toMillis?.let { Instant.ofEpochMilli(it - 1).atZone(clock.zone).toLocalDate() } ?: today
+        return "dudepark-export-${first}_$last.json"
+    }
 
     suspend fun counts(filter: TimeFilter): ExportCounts = withContext(dispatcher) {
         val range = rangeOf(filter)
@@ -97,6 +106,5 @@ class DataExporter(
         /** Folder of the cache the share sheet reads from; `res/xml/file_paths.xml` names it. */
         const val EXPORT_DIR = "exports"
 
-        private val NAME_TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmm", Locale.ROOT)
     }
 }

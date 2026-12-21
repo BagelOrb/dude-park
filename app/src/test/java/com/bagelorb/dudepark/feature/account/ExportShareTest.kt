@@ -25,7 +25,7 @@ class ExportShareTest {
         cache.clear()
     }
 
-    private fun exportFile(): File = File(context.cacheDir, "exports/dudepark-20261221-1830-last24h.json").also {
+    private fun exportFile(): File = File(context.cacheDir, "exports/dudepark-export-2026-12-20_2026-12-21.json").also {
         it.parentFile?.mkdirs()
         it.writeText("{\"format\": \"dudepark-export\"}")
     }
@@ -38,7 +38,7 @@ class ExportShareTest {
         assertEquals("application/json", intent.type)
         assertTrue(intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
         val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
-        assertEquals("content://${context.packageName}.fileprovider/exports/dudepark-20261221-1830-last24h.json", uri.toString())
+        assertEquals("content://${context.packageName}.fileprovider/exports/dudepark-export-2026-12-20_2026-12-21.json", uri.toString())
     }
 
     @Test

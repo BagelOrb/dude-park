@@ -16,6 +16,7 @@ uses (see [data](../design/data.md)). Newest first.
 
 | Date | Version code | Commit | DB version | Change |
 |------|-------------:|--------|-----------:|--------|
+| 2026-12-21 | 1036676 | `1f64a0b` | 2 | feat: activity-coloured track and regions (T20) (#52) |
 | 2026-12-21 | 1036660 | `45c4b2d` | 2 | docs: spec T20, activity-coloured track and regions (#50) |
 | 2026-12-21 | 1036643 | `b3093c3` | 2 | feat: stop accuracy from combined fixes and gap bridging (T12) (#47) |
 | 2026-12-21 | 1036639 | `8257d27` | 2 | feat: activity classes and colours on the map (T16) (#46) |

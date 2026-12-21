@@ -19,7 +19,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -74,6 +76,21 @@ class DataSourceTest {
         dataSource()
 
         assertEquals(1, store.filesDeleted)
+    }
+
+    @Test
+    fun anImportStartedBeforeTheStartupDeleteHasFinishedWaitsForItAndSurvives() = runTest {
+        documents.files["content://x/a.json"] = exportText(theirFix)
+        store.deleteGate = kotlinx.coroutines.CompletableDeferred()
+        val source = dataSource()
+
+        val opening = async { source.open("content://x/a.json") }
+        runCurrent()
+        assertEquals(0, store.imports)
+
+        store.deleteGate?.complete(Unit)
+        assertEquals(OpenResult.Opened, opening.await())
+        assertEquals(listOf("delete", "import"), store.events)
     }
 
     @Test

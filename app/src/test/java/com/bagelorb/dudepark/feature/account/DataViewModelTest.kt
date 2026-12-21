@@ -149,7 +149,7 @@ class DataViewModelTest {
         runCurrent()
 
         val file = checkNotNull(vm.uiState.value.pendingShare)
-        assertEquals("dudepark-20261221-1830-last24h.json", file.name)
+        assertEquals("dudepark-export-2026-12-20_2026-12-21.json", file.name)
         assertTrue(file.readText().contains("\"format\": \"dudepark-export\""))
         assertNull(vm.uiState.value.exportDialog)
 
@@ -167,7 +167,7 @@ class DataViewModelTest {
         vm.onSaveClicked()
         runCurrent()
 
-        assertEquals("dudepark-20261221-1830-last24h.json", vm.uiState.value.pendingSave)
+        assertEquals("dudepark-export-2026-12-20_2026-12-21.json", vm.uiState.value.pendingSave)
         vm.onSavePickerLaunched()
         runCurrent()
         assertNull(vm.uiState.value.pendingSave)

@@ -114,7 +114,7 @@ class DataViewModel(
     /** *Save…*: asks the screen for the save picker, with the file name to offer. */
     fun onSaveClicked() {
         val filter = local.value.exportDialog?.filter ?: return
-        local.update { it.copy(pendingSave = exporter.fileName(filter)) }
+        viewModelScope.launch { local.update { it.copy(pendingSave = exporter.fileName(filter)) } }
     }
 
     fun onSavePickerLaunched() = local.update { it.copy(pendingSave = null) }

@@ -100,12 +100,12 @@ class DataSource(
     val estimates: ActivityEstimateRepository = ViewedEstimates()
     val settings: SettingsAccess = ViewedSettings(scope)
 
-    init {
-        scope.launch { store.deleteFiles() } // an import never survives a cold start
-    }
+    /** Deleting the import of the last run; an import started meanwhile (a shared file opens the app) waits for it, or it would delete that one. */
+    private val startupCleanup = scope.launch { store.deleteFiles() } // an import never survives a cold start
 
     /** Reads the export at [uri] and, if it is a good one, shows it instead of my data. */
     suspend fun open(uri: String): OpenResult {
+        startupCleanup.join()
         val (text, name) = try {
             withContext(dispatcher) { documents.read(uri) to displayName(uri) }
         } catch (e: IOException) {
