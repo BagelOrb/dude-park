@@ -1,5 +1,15 @@
 # Location
 
+## POC: continuous logging
+The [POC spec](../specs/poc-location-log.md) records a fix every 60 s with the
+fused location provider (`PRIORITY_HIGH_ACCURACY`) from a foreground service
+of type `location`, started while the app is visible, so no
+background-location permission is needed. Every fix is stored unfiltered.
+**This drains the battery: see [battery](battery.md), a must-fix.**
+
+The sections below describe the original one-screen GPS check, which T1 of
+the spec keeps working on the new architecture.
+
 ## Provider
 We use the framework `LocationManager` with the `gps` provider, not Google
 Play Services' `FusedLocationProviderClient`.

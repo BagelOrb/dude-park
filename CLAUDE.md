@@ -1,14 +1,35 @@
 # Project rules
 
-## Documentation
-- Every doc in this repo must be reachable from the home page `README.md`,
-  directly or through a chain of links (normally via `docs/README.md`).
-  When you add, rename or move a doc, update the links so this stays true.
-- Design decisions go in `docs/` as short articles, plus a row in
-  `docs/decisions.md`. Undecided ideas go in `docs/brainstorm.md`.
-- Keep `README.md` short: what the app does and how to get the APK.
-- Track open work in `TODO.md`.
+Android app (Kotlin, single `:app` module). Docs index: `docs/README.md`.
 
-## Workflow
-- Commit straight to `main`; no pull requests.
-- CI (`.github/workflows/build-debug-apk.yml`) runs only on manual trigger.
+## Commands
+- Checks (run before every PR): `./gradlew testDebugUnitTest lintDebug assembleDebug`
+- One test class: `./gradlew testDebugUnitTest --tests '*NameOfTest'`
+- Local builds need `local.properties` with `sdk.dir=…` (gitignored); in cloud
+  sessions the SDK is at `/opt/android-sdk`.
+
+## Workflow (details: `docs/development/workflow.md`)
+- Never commit to `main` directly. One ticket → one branch → one PR, with
+  `Closes #<issue>`.
+- Test-first: red → green, one vertical slice at a time
+  (`docs/development/testing.md`). Show test output as evidence in the PR.
+- A reviewer with fresh context reviews every PR (`docs/development/code-review.md`)
+  and ends with `Verdict: APPROVE` or `Verdict: REQUEST CHANGES`.
+- Squash-merge only after `Verdict: APPROVE` and green `checks`.
+- PR body follows `.github/pull_request_template.md`.
+- `gh pr …`/`gh issue create` don't work in cloud sessions (no GraphQL): use the
+  `gh api` REST commands in `docs/development/workflow.md`.
+
+## Code
+- Follow `docs/development/coding-standards.md` and the package/dependency rules
+  in `docs/design/architecture.md` (`feature` → `core`, never `feature` → `feature`).
+- Use the words in `docs/glossary.md`.
+
+## Documentation
+- Update docs in the same PR as the code: architecture, `docs/decisions.md`,
+  glossary, `TODO.md`, the spec's status.
+- Every doc must be reachable from the home `README.md`, directly or through a
+  chain of links (normally via `docs/README.md`). When you add, rename or move
+  a doc, update the links so this stays true.
+- Keep `README.md` short: what the app does and how to get the APK.
+- New ideas go in `docs/product/brainstorm.md`; specs in `docs/specs/`.

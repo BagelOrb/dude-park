@@ -1,0 +1,43 @@
+# Testing
+
+Test-driven development, adapted from Matt Pocock's
+[`tdd` skill](https://github.com/mattpocock/skills/tree/main/skills/engineering/tdd) (MIT).
+
+## The loop
+- **Red before green.** Write one failing test, run it and see it fail for
+  the right reason, then write only enough code to pass it.
+- **Vertical slices.** One test → one implementation → repeat. Never write
+  all the tests first: bulk tests test imagined behaviour.
+- **Refactor in review,** not inside the red/green loop.
+
+## What a good test is
+- Tests **behaviour through public interfaces** (seams), not implementation
+  details. It survives a refactor that doesn't change behaviour.
+- Named like a spec: `savedFixIsReturnedByObserveAll`, not `testInsert`.
+- **Expected values come from an independent source** (a literal, a worked
+  example, the spec), never recomputed the way the code computes them.
+- One logical assertion per test.
+
+## Seams and fakes
+- Before writing tests for a feature, list the seams under test in the PR
+  description, each with one line on what it catches and misses.
+- **Mock only at system boundaries**: location provider, clock, Android
+  services. Use hand-written **fakes** in `app/src/test/.../core/testing/`
+  (e.g. `FakeLocationSource`), not mocking libraries. A fake must behave like
+  the real thing would (no "mock drift").
+- **Don't fake what you own**: test the real repository against a real
+  in-memory Room database (Robolectric), not a fake DAO.
+
+## Kinds of tests
+| Kind | Where | Runs on | Use for |
+|------|-------|---------|---------|
+| Unit / integration | `app/src/test` | JVM (`testDebugUnitTest`), Robolectric where Android is needed | Domain logic, ViewModels, recorder, repository + Room |
+| Instrumented | `app/src/androidTest` | Device/emulator | Only when the JVM can't: not used in CI yet |
+
+ViewModels are tested through their `StateFlow<UiState>` with Turbine and
+`kotlinx-coroutines-test` (`runTest`, `StandardTestDispatcher` injected or set as
+`Dispatchers.Main`).
+
+## Commands
+- All unit tests: `./gradlew testDebugUnitTest`
+- One class: `./gradlew testDebugUnitTest --tests '*LocationRecorderTest'`

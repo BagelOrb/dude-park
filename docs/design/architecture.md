@@ -1,0 +1,104 @@
+# Architecture
+
+How the code is organised, where it's heading, and the rules that keep it
+that way. Platform and library choices are in [technology](technology.md).
+
+## Principles
+
+- **Official Android app architecture**: a UI layer (Compose screens +
+  ViewModels exposing immutable `UiState` via `StateFlow`, unidirectional data
+  flow), a data layer (repositories are the single source of truth), and a
+  pure-Kotlin domain layer for the detection logic once it exists.
+- **Deep modules at clean seams** (see [coding standards](../development/coding-standards.md)):
+  small interfaces with a lot of behaviour behind them. A seam (an interface
+  with swappable implementations) is only introduced where something actually
+  varies: a real adapter plus a test fake counts.
+- **Dependencies point inwards**: `feature` → `core`, never `core` → `feature`,
+  never `feature` → another `feature`. `core.model` depends on nothing.
+- **Platform at the edges**: Android framework, Play Services and Room live in
+  adapters (`core.location`, `core.database`, the tracking service). Logic that
+  decides things (recording, later detection and pruning) is plain Kotlin and
+  runs in JVM unit tests.
+- **Manual dependency injection** through one `AppContainer` created by the
+  `Application`. No DI framework until the graph is big enough to hurt.
+
+## Target structure
+
+Where the app is heading. Each box will become its own Gradle module once
+the app is big enough to benefit (build speed, enforced boundaries).
+
+```text
+:app                    Application, AppContainer (DI wiring), MainActivity, navigation
+:core:model             Pure Kotlin domain types: LocationFix, ModeChange, Vehicle, …
+:core:database          Room database, entities, DAOs, migrations
+:core:datastore         User preferences (DataStore)
+:core:location          Location + Activity Recognition adapters behind interfaces
+:core:data              Repositories: the single source of truth the features use
+:core:ui                Theme and shared Compose components (incl. map composables)
+:core:testing           Test fakes and fixtures shared by all tests
+:domain:detection       Pure Kotlin: mode-change filters, candidate scoring, pruning rules
+:feature:tracking       Foreground tracking service, start/stop UI, status
+:feature:map            Map of fixes, candidates, vehicles, parking
+:feature:history        Lists of fixes / mode changes
+:feature:vehicles       Recurring vehicles
+:feature:export         Data export
+:feature:settings       Preferences, detection sensitivities
+:feature:debug          Debug modes, diagnostics, database explorer
+```
+
+Allowed dependencies:
+
+```text
+feature:*  ──▶ core:data, core:model, core:ui, domain:*
+domain:*   ──▶ core:model
+core:data  ──▶ core:database, core:datastore, core:location, core:model
+core:*     ──▶ core:model
+:app       ──▶ everything (wiring only)
+```
+
+## Current step: one module, target-shaped packages
+
+Splitting into Gradle modules now would cost build setup for little gain.
+As a first step halfway there, everything stays in the single `:app` module, but
+**packages mirror the target modules exactly**, and the dependency rules above
+apply to packages. Moving a package into its own module later is then
+mechanical.
+
+```text
+app/src/main/java/com/bagelorb/dudepark/
+├── app/                DudeParkApplication, AppContainer, MainActivity, navigation
+├── core/
+│   ├── model/          LocationFix
+│   ├── database/       DudeParkDatabase, LocationFixEntity, LocationFixDao
+│   ├── location/       LocationSource (interface) + FusedLocationSource
+│   ├── data/           LocationFixRepository (interface) + Room-backed implementation
+│   └── ui/             Theme, shared composables
+└── feature/
+    ├── tracking/       TrackingService, LocationRecorder, TrackingScreen + ViewModel
+    └── map/            MapScreen + ViewModel, fixes → map features
+app/src/test/java/com/bagelorb/dudepark/
+├── core/testing/       Fakes: FakeLocationSource, FakeLocationFixRepository, TestClock
+└── …                   Tests mirror the main package of the code under test
+```
+
+Packages that don't exist yet (`domain`, `datastore`, the other features) are
+created when their first feature arrives, not before.
+
+## Data flow (POC)
+
+```text
+FusedLocationSource ──fixes every 60 s──▶ LocationRecorder ──save──▶ LocationFixRepository ──▶ Room
+   (core.location)                         (feature.tracking,          (core.data)             (core.database)
+                                            hosted by TrackingService)
+                                                                              │ Flow<List<LocationFix>>
+                                                    ┌─────────────────────────┴─────────────┐
+                                                    ▼                                       ▼
+                                           TrackingViewModel                          MapViewModel
+                                           (count, latest fix)                  (points + track line)
+```
+
+## When to split into Gradle modules
+
+Do it when one of these happens: the build gets noticeably slow, a package
+rule gets broken in review more than once, or a second app/target (e.g. Wear,
+iOS via Kotlin Multiplatform) needs to reuse `core`/`domain` code.

@@ -2,7 +2,7 @@
 
 Ideas for where the app could go. **This is not a spec**: nothing here is
 decided. When an idea is picked up, write it up in its own article and add a
-row to the [decision log](decisions.md).
+row to the [decision log](../decisions.md).
 
 ## Core idea
 Build a small on-device database of GPS locations, and use smart filters to
@@ -37,6 +37,6 @@ from driving to walking: that's where the car was parked).
 
 ## Open questions
 - How often to record GPS, and what that costs in battery (background location
-  would need extra permissions; see [location](location.md))
+  would need extra permissions; see [location](../design/location.md))
 - Which signals make up the "smart filters": speed, stops, activity recognition, …
 - Where map tiles and parking data come from

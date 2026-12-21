@@ -4,12 +4,18 @@ Newest first. Link to the article that explains the decision in more detail.
 
 | Date       | Decision | Details |
 |------------|----------|---------|
-| 2026-12-21 | Full app stays native Kotlin; planned stack: Compose, Room, WorkManager | [technology](technology.md) |
-| 2026-12-21 | Full app tracks with fused location + Activity Recognition; direct GPS becomes a debug mode | [location](location.md) |
+| 2026-12-21 | POC records a high-accuracy fix every 60 s from a foreground service; poor battery accepted for now, **must fix** | [location](design/location.md), [battery](design/battery.md) |
+| 2026-12-21 | Maps: MapLibre Native Android with OpenFreeMap tiles (no API key) | [technology](design/technology.md) |
+| 2026-12-21 | Single `:app` module with packages that mirror the target modules; manual DI via `AppContainer` | [architecture](design/architecture.md) |
+| 2026-12-21 | All changes go through PRs: test-first, fresh-agent two-axis review, squash-merge after `Verdict: APPROVE` and green checks; `main` protected (replaces "commit straight to `main`") | [workflow](development/workflow.md) |
+| 2026-12-21 | PR checks (unit tests, lint, build) run on every PR; APK build stays manual | [build](development/build.md) |
+| 2026-12-21 | Docs are updated in the same PR as the code they describe | [workflow](development/workflow.md) |
+| 2026-12-21 | Full app stays native Kotlin; planned stack: Compose, Room, WorkManager | [technology](design/technology.md) |
+| 2026-12-21 | Full app tracks with fused location + Activity Recognition; direct GPS becomes a debug mode | [location](design/location.md) |
 | 2026-12-21 | All docs must be linked, directly or indirectly, from the home `README.md` (rule kept in `CLAUDE.md`) | [docs index](README.md) |
-| 2026-12-21 | First goal is only to prove GPS works: one screen, lat/long, refresh | [ui](ui.md) |
-| 2026-12-21 | Native Android in Kotlin, no AndroidX or third-party libraries | [architecture](architecture.md) |
-| 2026-12-21 | Use framework `LocationManager` GPS provider, not Play Services fused location | [location](location.md) |
-| 2026-12-21 | Foreground location only; request fine + coarse at runtime | [location](location.md) |
-| 2026-12-21 | CI builds a debug APK on manual trigger only, uploaded as an artifact | [build](build.md) |
-| 2026-12-21 | Commit straight to `main`, no PRs | [build](build.md) |
+| 2026-12-21 | First goal is only to prove GPS works: one screen, lat/long, refresh | [ui](design/ui.md) |
+| 2026-12-21 | ~~Native Android in Kotlin, no AndroidX or third-party libraries~~ (GPS check only; superseded by the planned stack) | [architecture](design/architecture.md) |
+| 2026-12-21 | GPS check uses framework `LocationManager` GPS provider | [location](design/location.md) |
+| 2026-12-21 | Foreground location only; request fine + coarse at runtime | [location](design/location.md) |
+| 2026-12-21 | CI builds a debug APK on manual trigger only, uploaded as an artifact | [build](development/build.md) |
+| 2026-12-21 | ~~Commit straight to `main`, no PRs~~ (superseded above) | [workflow](development/workflow.md) |

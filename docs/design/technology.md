@@ -10,7 +10,9 @@ Recognition), so we use them directly rather than through a framework layer.
 
 ## Planned stack for the full app
 These are adopted when the matching feature is built; the GPS proof of
-concept doesn't use them yet (see [architecture](architecture.md)).
+concept doesn't use them yet (see [architecture](architecture.md)); the
+[POC spec](../specs/poc-location-log.md) brings in Compose, Room, fused
+location and the map.
 
 | Need | Choice |
 |------|--------|
@@ -20,7 +22,9 @@ concept doesn't use them yet (see [architecture](architecture.md)).
 | Continuous location | Fused location provider (Google Play Services) |
 | Mode-of-transport changes | Activity Recognition Transition API (see [location](location.md)) |
 | Direct GPS reads | Kept as a debug mode |
-| Maps | Not decided yet |
+| Maps | MapLibre Native Android with OpenFreeMap tiles (open source, no API key, no Google account needed) |
+| Dependency injection | Manual: one `AppContainer` (see [architecture](architecture.md)) |
+| Tests | JUnit 4, kotlinx-coroutines-test, Turbine, Robolectric (see [testing](../development/testing.md)) |
 
 ## Future iOS
 If an iOS version becomes a goal, Kotlin Multiplatform can share the filter

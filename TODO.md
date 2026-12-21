@@ -1,13 +1,19 @@
 # TODO
 
-## Now
-- [x] Single-screen Kotlin app showing latitude/longitude
-- [x] Runtime location permission request
-- [x] Refresh button
-- [x] Manual GitHub Actions workflow that builds a debug APK artifact
-- [ ] Install the APK on a real phone and confirm a GPS fix outdoors
+## ‼️ Must fix
+- [ ] **Battery drain**: the POC polls high-accuracy GPS every minute, all the
+  time. Must be fixed before any real-world use. See [battery](docs/design/battery.md).
 
-## Next (ideas, not committed to)
-- [ ] Show fix accuracy and time of fix
-- [ ] Decide whether to move to Google Play Services' fused location (see docs/location.md)
+## Now: [POC location log](docs/specs/poc-location-log.md)
+- [ ] T1 (#1): Architecture skeleton (Compose, packages, test setup)
+- [ ] T2 (#2): Record a fix every minute (Room, foreground service, home screen)
+- [ ] T3 (#3): Show the log on a map (MapLibre)
+
+## Done
+- [x] Single-screen GPS check app with refresh
+- [x] Manual GitHub Actions workflow that builds a debug APK artifact
+
+## Later (see [brainstorm](docs/product/brainstorm.md))
+- [ ] Install the APK on a real phone and confirm a GPS fix outdoors
+- [ ] Activity Recognition and mode-change detection
 - [ ] Signed release build

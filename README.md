@@ -1,8 +1,10 @@
 # Dude Park
 
-A minimal Android app that proves the phone's GPS works: it asks for location
-permission and shows your current latitude and longitude, with a button to
-refresh them.
+An Android app that will learn where you switch mode of transport, such as where
+you parked the car. Right now it's a proof of concept that logs your GPS
+position and shows it on a map.
+
+> ⚠️ The current version drains the battery: see [battery](docs/design/battery.md).
 
 ## Get the APK
 
@@ -13,5 +15,5 @@ refresh them.
 
 ## More
 
-- [Docs](docs/README.md): design decisions and notes, including the [brainstorm](docs/brainstorm.md) of ideas for the final app
+- [Docs](docs/README.md): specs, design, decisions and how we work
 - [TODO.md](TODO.md): open work

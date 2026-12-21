@@ -1,0 +1,27 @@
+# Code review
+
+Every PR is reviewed before merging by someone (or an agent with fresh
+context) who did not write it. Adapted from Matt Pocock's
+[`code-review` skill](https://github.com/mattpocock/skills/tree/main/skills/engineering/code-review).
+
+## Two axes, reported separately
+- **Spec**: does the change do what the ticket/spec asks? Report missing or
+  partial requirements, behaviour nobody asked for (scope creep), and
+  requirements that look implemented but are wrong. Quote the spec line.
+- **Standards**: does it follow [coding standards](coding-standards.md),
+  [testing](testing.md) and [architecture](../design/architecture.md)? Cite the
+  rule for each violation; mark smells as judgement calls.
+
+Don't merge the two lists: a change can pass one and fail the other.
+
+## Also check
+- Tests were written test-first and test behaviour through public interfaces.
+- Docs are updated (see the [workflow](workflow.md) list); every doc is still
+  linked from `README.md`.
+- PR body has evidence (test output, screenshots) and a merge-danger call.
+- Report what affects correctness, architecture or maintainability; skip
+  pure style that tooling would catch.
+
+## Verdict
+End the review with `Verdict: APPROVE` or `Verdict: REQUEST CHANGES`, and list
+blocking findings first.
