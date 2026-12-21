@@ -28,7 +28,7 @@ app's private storage. The location log never goes to cloud backup
   tracking stops and, while tracking, after a saved fix if the last attempt
   was ≥ 30 minutes ago. A failure is logged and ignored; it never stops
   tracking.
-- **Restore:** *Restore from backup* on the home screen picks a file with the
+- **Restore:** *Restore from backup* on the About screen (Account tab) picks a file with the
   system picker; `BackupRestorer` copies it to the cache, reads
   `PRAGMA user_version` (newer than `DudeParkDatabase.VERSION` → refused,
   nothing changed), opens it as a separate `DudeParkDatabase` (Room migrates

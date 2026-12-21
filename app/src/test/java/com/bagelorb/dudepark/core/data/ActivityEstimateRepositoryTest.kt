@@ -90,5 +90,13 @@ class ActivityEstimateRepositoryTest {
             assertEquals(listOf(estimate), awaitItem())
         }
     }
-}
 
+    @Test
+    fun countFollowsTheStoredEstimates() = runTest {
+        repository.observeCount().test {
+            assertEquals(0, awaitItem())
+            repository.save(estimateAt("2026-01-01T10:00:00Z", ActivityType.STILL to 90))
+            assertEquals(1, awaitItem())
+        }
+    }
+}

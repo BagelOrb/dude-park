@@ -38,7 +38,7 @@ with the configuration cache and in CI's shallow clone):
   so never lower it. Without git (or a commit) it falls back to `1`.
 - **versionName** = `0.2-<7-char sha>`, plus `-dirty` with uncommitted changes
   (`unknown` without git). `BuildConfig.GIT_SHA` holds the sha.
-- The home screen footer shows `v<versionName> · db <database version>`.
+- The About screen shows `v<versionName> · commit <sha> · database version <n>`.
 
 [versions](versions.md) lists every commit on `main` with its code and database
 version. Regenerate it in every PR with `python3 scripts/version-table.py`

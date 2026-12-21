@@ -1,32 +1,65 @@
 # User interface
 
-## POC (see [spec](../specs/poc-location-log.md))
-- **Home** (built in T2, `TrackingScreen` + `TrackingViewModel`): tracking
-  status line, Start/Stop button, number of stored fixes, the latest fix
-  (time, latitude, longitude, accuracy) and a **GPS check** button that opens
-  the screen below. Shows a red message when precise location was denied or
-  only approximate location was allowed, or when location is switched off in
-  the system (re-checked each time the screen resumes). Start asks for fine +
-  coarse location and, on Android 13+, notifications, and on Android 10+
-  activity recognition (optional: tracking starts without it). Below the latest
-  fix it shows the latest **activity estimate** (most likely type and
-  confidence, e.g. "Walking (80%)"), or that activity isn't recorded because
-  the permission is missing, or that there is no estimate yet. A **Show map**
-  button opens the map. A **Restore from backup** button opens the system
-  file picker (starting in `Documents/DudePark/`); afterwards a message says
-  e.g. "Restored 120 fixes and 40 activity estimates (15 already present)", or
-  why the file was refused (newer database version, not a Dude Park backup).
-- **Map** (T3, `MapScreen` + `MapViewModel`): MapLibre `MapView` in an
-  `AndroidView`, OpenFreeMap liberty style, attribution and logo kept visible.
-  All stored fixes are red dots joined by a blue line in time order. The
-  camera fits all fixes once when data first arrives (fixes within about
-  100 m of each other: street-level zoom on their middle instead of an extreme fit); after that, new fixes only update the data, so panning isn't
-  undone. Tapping a dot (24 dp tolerance) shows a card with its time,
-  accuracy and the activity estimate that belongs to the fix (if any); it sits at the top, so it never covers the attribution at the bottom. The logo, attribution and compass margins follow the system-bar insets (the map is edge-to-edge). With no fixes the map shows the default view (the Netherlands) and
-  a card "No fixes recorded yet." Back returns to the home screen.
-- Jetpack Compose with Material 3.
+Jetpack Compose with Material 3 (`DudeParkTheme`, dynamic colour on Android 12+).
+See the [spec](../specs/tabs-and-accuracy.md).
 
-## GPS check screen (opened from home since T2)
+## Layout: bottom tabs
+A Material 3 `NavigationBar` in a `Scaffold` (in `app`, `AppNavigation`) is
+always at the bottom, with three tabs: **Status**, **Map**, **Account**
+(Material Symbols outlined icons `ic_tab_status`, `ic_tab_map`,
+`ic_tab_account`, Apache 2.0, copied in as vector drawables). Each tab is a
+nested navigation graph with its own back stack; switching tabs keeps the
+state of the one you leave (`saveState`/`restoreState`), and tapping the
+selected tab pops it to its root. The pure tab model (`AppTab`,
+`tabForRoute`) decides which tab is highlighted: the GPS check counts as
+Status, About as Account. Back from Map goes to Status; back from Status
+leaves the app. The screen content ends above the bar (the map's attribution
+stays visible); each screen handles the status bar inset itself.
+
+## Status (`TrackingScreen` + `TrackingViewModel`)
+Tracking status line, Start/Stop button, number of stored fixes, the latest
+fix (time, latitude, longitude, accuracy) and a **GPS check** button that
+opens the screen below. Shows a red message when precise location was denied
+or only approximate location was allowed, or when location is switched off in
+the system (re-checked each time the screen resumes). Start asks for fine +
+coarse location and, on Android 13+, notifications, and on Android 10+
+activity recognition (optional: tracking starts without it). Below the latest
+fix it shows the latest **activity estimate** (most likely type and
+confidence, e.g. "Walking (80%)"), or that activity isn't recorded because the
+permission is missing, or that there is no estimate yet.
+
+## Map (`MapScreen` + `MapViewModel`)
+MapLibre `MapView` in an `AndroidView`, OpenFreeMap liberty style,
+attribution and logo kept visible. All stored fixes are red dots joined by a
+blue line in time order. The camera fits all fixes once when data first
+arrives (fixes within about 100 m of each other: street-level zoom on their
+middle instead of an extreme fit); after that, new fixes only update the data,
+so panning isn't undone. Tapping a dot (24 dp tolerance) shows a card with its
+time, accuracy and the activity estimate that belongs to the fix (if any); it
+sits at the top, so it never covers the attribution at the bottom. The compass
+margin follows the status bar inset (the map is edge-to-edge at the top; the
+bottom bar covers the navigation bar). With no fixes the map shows the default
+view (the Netherlands) and a card "No fixes recorded yet."
+
+## Account (`feature.account`)
+The tab opens the **Account menu** (`AccountMenuScreen`): a list of entries,
+each opening a sub-screen one level deeper than the tabs. Entries are added
+only when what they open is built; today there is one:
+
+- **About** (`AboutScreen` + `AboutViewModel`): app name and one-line
+  description; version `v<name> · commit · database version`; **What the app
+  uses**: the state of precise location, notifications (Android 13+) and
+  physical activity (Android 10+), re-checked on resume (red when missing),
+  and the services (Google Play services fused location and Activity
+  Recognition, OpenFreeMap tiles over the internet); **Data**: number of
+  stored fixes and activity estimates, where the backup copy is kept
+  (`Documents/DudePark/`, Android 11+; otherwise it says there is none) and
+  **Restore from backup**: opens the system file picker (starting in
+  `Documents/DudePark/`); afterwards a message says e.g. "Restored 120 fixes
+  and 40 activity estimates (15 already present)", or why the file was refused
+  (newer database version, not a Dude Park backup).
+
+## GPS check screen (opened from Status)
 
 One Compose screen (`GpsCheckScreen`, state from `GpsCheckViewModel`) with:
 

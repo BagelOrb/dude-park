@@ -25,4 +25,7 @@ interface ActivityEstimateDao {
 
     @Query("SELECT * FROM activity_estimate ORDER BY time_millis DESC, id DESC LIMIT 1")
     fun observeLatest(): Flow<ActivityEstimateEntity?>
+
+    @Query("SELECT COUNT(*) FROM activity_estimate")
+    fun observeCount(): Flow<Int>
 }

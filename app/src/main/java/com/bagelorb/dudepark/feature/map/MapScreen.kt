@@ -69,7 +69,7 @@ fun MapContent(features: MapFeatures?, modifier: Modifier = Modifier) {
     val currentFeatures by rememberUpdatedState(features)
     val tapRadiusPx = with(LocalDensity.current) { TAP_RADIUS.toPx() }
 
-    // Edge-to-edge: the MapView sits under the system bars, so keep its logo, attribution and compass clear of them.
+    // Edge-to-edge: the MapView sits under the status bar, so keep its compass clear of it (the bottom bar covers the navigation bar).
     val density = LocalDensity.current
     val bars = WindowInsets.systemBars
     val layoutDirection = LocalLayoutDirection.current
@@ -79,7 +79,8 @@ fun MapContent(features: MapFeatures?, modifier: Modifier = Modifier) {
             val left = bars.getLeft(this, layoutDirection)
             val top = bars.getTop(this)
             val right = bars.getRight(this, layoutDirection)
-            val bottom = bars.getBottom(this)
+            // The bottom bar sits below the map, so the system navigation bar is not under it.
+            val bottom = 0
             val margin = MAP_CONTROL_MARGIN.roundToPx()
             val attributionStart = ATTRIBUTION_START_MARGIN.roundToPx()
             readyMap.uiSettings.setLogoMargins(left + margin, 0, 0, bottom + margin)

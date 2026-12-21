@@ -1,5 +1,27 @@
 <resources>
     <string name="app_name">Dude Park</string>
+    <string name="tab_status">Status</string>
+    <string name="tab_map">Map</string>
+    <string name="tab_account">Account</string>
+    <string name="account_menu_about">About</string>
+
+    <string name="about_description">Records where you go and which way you travel, to find where you parked.</string>
+    <string name="about_version">v%1$s · commit %2$s · database version %3$d</string>
+    <string name="about_uses_title">What the app uses</string>
+    <string name="about_permission_row">%1$s: %2$s</string>
+    <string name="about_permission_location">Precise location</string>
+    <string name="about_permission_notifications">Notifications (shows that tracking is on)</string>
+    <string name="about_permission_activity">Physical activity (activity estimates)</string>
+    <string name="about_permission_granted">allowed</string>
+    <string name="about_permission_denied">not allowed</string>
+    <string name="about_permission_approximate_only">only approximate allowed</string>
+    <string name="about_service_fused">Google Play services: fused location, for GPS fixes.</string>
+    <string name="about_service_activity">Google Play services: Activity Recognition, for activity estimates.</string>
+    <string name="about_service_tiles">OpenFreeMap: map tiles, loaded over the internet when the map is shown.</string>
+    <string name="about_data_title">Data</string>
+    <string name="about_data_counts">%1$d fixes and %2$d activity estimates stored.</string>
+    <string name="about_backup_location">A backup copy is kept in Documents/DudePark/ and survives uninstalling the app.</string>
+    <string name="about_backup_unavailable">There is no backup copy on this Android version (it needs Android 11 or newer).</string>
     <string name="gps_refresh">Refresh</string>
     <string name="gps_latitude">Latitude: %1$s</string>
     <string name="gps_longitude">Longitude: %1$s</string>
@@ -21,7 +43,6 @@
     <string name="home_stop">Stop tracking</string>
     <string name="home_status_on">Tracking is on: a fix is recorded about every minute.</string>
     <string name="home_status_off">Tracking is off.</string>
-    <string name="home_version_footer">v%1$s · db %2$d</string>
     <string name="home_stored_count">Stored fixes: %1$d</string>
     <string name="home_latest_title">Latest fix</string>
     <string name="home_latest_none">No fixes recorded yet.</string>
@@ -32,15 +53,13 @@
     <string name="home_problem_location_off">Location is switched off. Turn on Location in quick settings; no fixes arrive until then.</string>
     <string name="home_failure_permission_revoked">Tracking stopped: precise location is no longer allowed. Allow it in Settings › Apps › Dude Park › Permissions, then start again.</string>
     <string name="home_failure_location_unavailable">Tracking stopped: the location provider failed (is Google Play Services available?). Try starting again.</string>
-    <string name="home_restore">Restore from backup</string>
-    <string name="home_restore_in_progress">Restoring…</string>
-    <string name="home_restore_done">Restored %1$d fixes and %2$d activity estimates (%3$d already present)</string>
-    <string name="home_restore_too_new">This backup is from a newer version of the app (database version %1$d; this app knows up to %2$d). Update the app and try again.</string>
-    <string name="home_restore_unreadable">This file couldn\'t be read as a Dude Park backup.</string>
-    <string name="home_restore_failed">Restoring failed while adding the backup to the app\'s data; nothing was changed. Try again.</string>
+    <string name="about_restore">Restore from backup</string>
+    <string name="about_restore_in_progress">Restoring…</string>
+    <string name="about_restore_done">Restored %1$d fixes and %2$d activity estimates (%3$d already present)</string>
+    <string name="about_restore_too_new">This backup is from a newer version of the app (database version %1$d; this app knows up to %2$d). Update the app and try again.</string>
+    <string name="about_restore_unreadable">This file couldn\'t be read as a Dude Park backup.</string>
+    <string name="about_restore_failed">Restoring failed while adding the backup to the app\'s data; nothing was changed. Try again.</string>
     <string name="home_open_gps_check">GPS check</string>
-
-    <string name="home_open_map">Show map</string>
 
     <string name="map_empty">No fixes recorded yet.</string>
     <string name="map_fix_time">Time: %1$s</string>

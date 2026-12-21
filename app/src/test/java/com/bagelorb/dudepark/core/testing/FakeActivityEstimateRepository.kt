@@ -18,4 +18,6 @@ class FakeActivityEstimateRepository : ActivityEstimateRepository {
     override fun observeLatest(): Flow<ActivityEstimate?> = estimates.map { all -> all.maxByOrNull { it.time } }
 
     override fun observeAll(): Flow<List<ActivityEstimate>> = estimates.map { all -> all.sortedBy { it.time } }
+
+    override fun observeCount(): Flow<Int> = estimates.map { it.size }
 }

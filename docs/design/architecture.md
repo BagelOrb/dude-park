@@ -66,7 +66,7 @@ mechanical.
 
 ```text
 app/src/main/java/com/bagelorb/dudepark/
-├── app/                DudeParkApplication, AppContainer, MainActivity, navigation
+├── app/                DudeParkApplication, AppContainer, MainActivity, navigation (bottom bar, tab graphs, AppTab)
 ├── core/
 │   ├── model/          LocationFix, ActivityEstimate, ActivityType, estimateFor
 │   ├── database/       DudeParkDatabase, LocationFixEntity/Dao, ActivityEstimateEntity/Dao
@@ -77,7 +77,8 @@ app/src/main/java/com/bagelorb/dudepark/
 │   └── ui/             Theme, shared composables
 └── feature/
     ├── tracking/       TrackingService, LocationRecorder, TrackingScreen + ViewModel
-    └── map/            MapScreen + ViewModel, fixes → map features
+    ├── map/            MapScreen + ViewModel, fixes → map features
+    └── account/        AccountMenuScreen, AboutScreen + ViewModel
 app/src/test/java/com/bagelorb/dudepark/
 ├── core/testing/       Fakes: FakeLocationSource, FakeLocationFixRepository, TestClock
 └── …                   Tests mirror the main package of the code under test
@@ -85,8 +86,7 @@ app/src/test/java/com/bagelorb/dudepark/
 
 **Built so far (T1–T3, T5):**
 - `app`: `DudeParkApplication`, `AppContainer` (database, repository, sources,
-  recorder, `TrackingState`, controller), `MainActivity`, `AppNavigation` (the `NavHost`: home, GPS check, map; the only place that knows
-  several features).
+  recorder, `TrackingState`, controller), `MainActivity`, `AppNavigation` (a `Scaffold` with the bottom `NavigationBar` and a `NavHost` with one nested graph per tab: Status holds status and GPS check, Map, Account holds the Account menu and About; the only place that knows several features) and `AppTab`/`tabForRoute` (the pure tab model).
 - `core.model`: `LocationFix`.
 - `core.database`: `DudeParkDatabase` (schema in `app/schemas/`),
   `LocationFixEntity`, `LocationFixDao`.
@@ -109,7 +109,11 @@ app/src/test/java/com/bagelorb/dudepark/
 - `feature.tracking`: `LocationRecorder` (deep module), `TrackingState`,
   `TrackingService` (hosts the recorder), `TrackingController` +
   `ServiceTrackingController`, `TrackingViewModel` + `TrackingScreen` (home),
-  `GpsCheckViewModel` + `GpsCheckScreen` (the GPS check).
+  `GpsCheckViewModel` + `GpsCheckScreen` (the GPS check). `TrackingScreen` is the Status tab.
+- `feature.account` (T7): `AccountMenuScreen` (list of sub-screens; only About so far),
+  `AboutViewModel` + `AboutScreen` (version, permission states, services, data counts, *Restore from
+  backup* with its file picker). Uses the repositories' `observeCount`, `LocationPrerequisites` and
+  `DatabaseRestore`; the restore moved here from `TrackingViewModel`.
 
 - `feature.map`: `buildMapFeatures` (pure: fixes → `MapFeatures`: points,
   time-ordered line, `CameraTarget` default/single/fit), `MapViewModel`
