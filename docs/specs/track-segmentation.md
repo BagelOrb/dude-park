@@ -106,8 +106,8 @@ stops.
 
 ## Short pauses (T19)
 - **Transport class of a Move:** `intervalClass`
-  ([T16](timeline-and-activity-colors.md)) over the Move, ignoring Still and
-  Unknown time; if nothing else remains, the class is Unknown.
+  ([T16](timeline-and-activity-colors.md)) over the Move with `exclude = {Still,
+  Unknown}`; if nothing else remains, the class is Unknown.
 - **Neighbours:** the nearest Move before and after the stop (on the bridged
   sequence), skipping Lone fixes, with no other Stop between, and each gap at
   most `detection.maxGapMinutes`. The same key serves for the block cut and

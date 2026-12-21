@@ -68,6 +68,9 @@ everyone (colour-vision deficiency):
     above).
   - Take the argmax with the same tie order. With no coverage the class is
     Unknown.
+  - Optional `exclude` set of classes (default empty): their time is dropped
+    before the argmax. T19 passes `{Still, Unknown}` for a Move's transport
+    class; if nothing remains, the result is Unknown.
 
   A stop is usually Still. A stop that Google calls Vehicle is a red flag
   worth seeing.
@@ -97,9 +100,8 @@ everyone (colour-vision deficiency):
     Unknown segment. There is a 2 px surface gap between segments.
   - **Track (our detection)** (24 dp): a band coloured by what detection made
     of the GPS fixes. Stationary periods are drawn grey, single or moving
-    fixes as thin ticks in their class colour. Before T18 exists, this
-    column shows the stationary periods from `mergeStationaryPeriods` and a
-    tick per other fix.
+    fixes as thin ticks in their class colour. It uses the full detection
+    pipeline (segmentation, bridging, pauses), which is merged before T17.
 - **Range and zoom:**
   - The range is the map's time filter (the shared `map.timeRange`
     setting) with the same chips at the top, then the legend below them, so
