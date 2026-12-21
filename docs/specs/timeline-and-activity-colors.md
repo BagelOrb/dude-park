@@ -1,6 +1,6 @@
 # Spec: Activity colours and the Timeline tab
 
-**Status:** ready · **Tickets:** T16 [#39](https://github.com/BagelOrb/dude-park/issues/39), T17 [#40](https://github.com/BagelOrb/dude-park/issues/40)
+**Status:** ready · **Tickets:** T16 [#39](https://github.com/BagelOrb/dude-park/issues/39), T17 [#40](https://github.com/BagelOrb/dude-park/issues/40) (blocked by T13, T14 and T16)
 
 ## Goal
 Show Google's activity estimates (recorded since T5) as colours: on the map,
@@ -18,32 +18,72 @@ everyone (colour-vision deficiency):
 | On foot | `ON_FOOT`, `WALKING`, `RUNNING` | orange `#f47230` / `#e76624` | slot 2 |
 | Bicycle | `ON_BICYCLE` | aqua `#00b894` / `#00a888` | slot 3 |
 | Still | `STILL` | neutral grey `#8a8a8a` / `#9c9c9c` | not moving; recessive |
-| Unknown | `TILTING`, `UNKNOWN`, no estimate | white fill, grey ring | no information |
+| Unknown | `TILTING`, `UNKNOWN`, no estimate | see *Unknown* below | no information |
 
 - **Validation:** slots 1–3 are the validated first three of the reference
   categorical palette. They pass the all-pairs colour-vision check in both
-  modes (worst ΔE 12.6 light / 12.8 dark), so they are safe on a map. Still
-  and Unknown are neutrals, not categorical hues.
+  modes (worst ΔE 12.6 light / 12.8 dark). Still and Unknown are neutrals,
+  not categorical hues.
+- **Shortfall:** the hues do not reach 3:1 contrast everywhere.
+  - Light mode against the basemap (~#f8f4f0): orange 2.63, aqua 2.32 and
+    blue 3.77 (only blue passes).
+  - Dark mode: the aqua↔orange tritan ΔE is only 3.9.
+- **Relief (a second cue):** colour is not the only carrier.
+  - Every coloured dot gets a 1 dp dark outline (`#1f1f1f` at 70 % alpha in
+    light mode, white at 70 % in dark mode). Outside it sits the existing 2 dp
+    surface ring.
+  - The tap card names the class.
+  - The legend uses both colour and name.
+
+  This is accepted as the remedy for the shortfall (see
+  [decisions](../decisions.md)).
+- **Unknown:**
+  - dots: white fill with a 1.5 dp grey (`#8a8a8a`) ring. The grey ring
+    replaces the white ring; there is no other ring.
+  - timeline bars: surface fill, a 1 dp `#8a8a8a` outline and a 45° hatch in
+    `#8a8a8a`, so it is visible on a light surface.
+  - Track column ticks: a hollow ring.
 - **Code:** `core.ui.ActivityClass` maps each `ActivityType` to its class,
   and `ActivityColors` gives the class colours for light and dark. They are
   defined once and used by the map, the timeline and the tap card legend.
 - **Legend:** colour is never the only cue. The tap card names the activity,
   and a legend row with the five classes sits in the Filters sheet and at
   the top of the Timeline.
-- **Class of a fix:** the most likely type of the estimate matched to the fix,
-  using the same rule as the tap card (the latest estimate at most
+- **Class of an estimate (one rule everywhere):** sum the confidence per
+  class over the estimate's types, take the argmax, and break ties in the
+  order Vehicle > Bicycle > On foot > Still > Unknown. An empty or all-zero
+  estimate is Unknown. The map and the timeline bars both use this rule; it
+  replaces `mostLikely()` for colouring. Example: WALKING 40, RUNNING 30,
+  STILL 45 gives On foot (70 against 45).
+- **Class of a fix:** the class of the estimate matched to the fix, using the
+  same match as the tap card (the latest estimate at most
   `detection.estimateMaxAgeMinutes` before the fix). No match means Unknown.
-- **Class of a stationary point:** the class that holds most of the period's
-  time, over the estimates inside it. A stop is usually Still. A stop that
-  Google calls Vehicle is a red flag worth seeing.
-- **Map:** the dots' fill is the class colour, with the white ring kept. The
-  track line and the accuracy circles stay neutral, so that colour means only
-  activity.
+- **Class of an interval** (a stationary point, a pause, a Move, "most
+  time"): `intervalClass`, defined once in `core.ui.ActivityClass` (or
+  `domain`) and reused by [T19](track-segmentation.md).
+  - Each estimate is valid from its timestamp until the next estimate or
+    `detection.estimateMaxAgeMinutes`, whichever is earlier.
+  - Clip each estimate's validity to the interval and sum the clipped
+    duration per class (the class of each estimate is the one-class rule
+    above).
+  - Take the argmax with the same tie order. With no coverage the class is
+    Unknown.
+
+  A stop is usually Still. A stop that Google calls Vehicle is a red flag
+  worth seeing.
+- **Map:** the dots' fill is the class colour, with the outline and surface
+  ring described under *Relief*. The track line and the accuracy circles stay
+  neutral, so that colour means only activity.
+- **Terms:** *activity class* is one of the five classes above, the colouring
+  unit for estimates, fixes and intervals. It is also added to the
+  [glossary](../glossary.md).
 
 ## Timeline tab (T17)
 - **Tabs:** four tabs: Status, Map, **Timeline**, Account. The icon is
   Material Symbols `timeline` (outlined), copied in as a vector drawable like
-  the others.
+  the others. `Routes`, `AppTab` and `tabForRoute` get a `TIMELINE` route in
+  its own nested graph. Back from any tab other than Status goes to Status;
+  back from Status leaves the app ([ui](../design/ui.md)).
 - **Axes:** time runs top to bottom, newest at the top, along the long axis.
   The width is split into columns:
   - **Time gutter** (48 dp): hour labels, minute ticks at the current zoom,
@@ -53,8 +93,8 @@ everyone (colour-vision deficiency):
     `detection.estimateMaxAgeMinutes` and left empty beyond that, so gaps show.
     The segments are the five classes, each the sum of its types'
     confidences, normalised to the bar's width, in a fixed order: Vehicle,
-    Bicycle, On foot, Still, Unknown. There is a 2 px surface gap between
-    segments.
+    Bicycle, On foot, Still, Unknown. An empty or all-zero estimate is one
+    Unknown segment. There is a 2 px surface gap between segments.
   - **Track (our detection)** (24 dp): a band coloured by what detection made
     of the GPS fixes. Stationary periods are drawn grey, single or moving
     fixes as thin ticks in their class colour. Before T18 exists, this
@@ -62,16 +102,28 @@ everyone (colour-vision deficiency):
     tick per other fix.
 - **Range and zoom:**
   - The range is the map's time filter (the shared `map.timeRange`
-    setting) with the same chips at the top, so the two tabs always show the
-    same data.
+    setting) with the same chips at the top, then the legend below them, so
+    the two tabs always show the same data.
   - Pinch zooms the time scale from 10 minutes to 24 hours per screen
     height; it starts at 2 hours per screen. Vertical drag scrolls.
-- **Tap:** tapping shows a card for that moment: time, the estimate's full
-  list of types with confidences, and the stop or fix there. *Show on map*
-  opens the Map tab centred on that point.
-- **Drawing:** a single Compose `Canvas` in a `LazyColumn`-free custom
-  scroller, with no chart library. Only the visible time span is drawn, so a
-  week stays smooth.
+  - "Now" is at the top. Scrolling is clamped to [the start of the oldest
+    data in the time range, now]. Pinch is anchored at the focal point.
+  - Zoom and scroll live in `TimelineViewModel`, so they survive tab
+    switches and rotation.
+- **Tap:**
+  - A tap in the Track column hits the nearest fix or stop within 24 dp. A tap
+    in the Activity column shows the estimate covering that time.
+  - The card shows the time, the estimate's full list of types with
+    confidences, and the stop or fix there. *Show on map* opens the Map tab
+    centred on that point.
+  - When nothing is hit, the card shows the time and "No data", and *Show on
+    map* is disabled.
+- **Drawing:** a single Canvas driven by `scrollable` and `transformable`
+  with a visible-span cull, with no chart library, so a week stays smooth.
+- **Accessibility:** the Canvas has a `contentDescription` summarising the
+  visible span, for example "Timeline 14:00–16:00, mostly Vehicle" (the
+  interval class of the span). Per-item semantics are out of scope
+  (a follow-up in TODO).
 - **Data:** `TimelineViewModel` uses the same repositories, `DataSource`
   ([T14](data-export.md)) and settings as the map. Timeline geometry
   (time → y, the bars from estimates) is a pure function in
@@ -83,21 +135,35 @@ everyone (colour-vision deficiency):
 ## Tickets
 
 ### T16: Activity colours · #39
-- Test-first: the `ActivityClass` mapping for all 8 types, the class of a fix
-  (match and no match), and the class of a stationary period (the
-  majority of its time).
-- The map's dot colours and the tap card's class name.
-- The legend in the Filters sheet.
+- Test-first:
+  - the `ActivityClass` mapping for all 8 types;
+  - the one-class rule: WALKING 40, RUNNING 30, STILL 45 gives On foot; ties
+    break Vehicle > Bicycle > On foot > Still > Unknown; an empty or all-zero
+    estimate is Unknown;
+  - the class of a fix (match and no match);
+  - `intervalClass`: validity until the next estimate or the max age,
+    clipping to the interval, the argmax with the tie order, and no coverage
+    gives Unknown;
+  - a table-driven `ActivityColors` test that pins the light and dark hexes.
+- The map's dot colours and outlines, and the tap card's class name.
+- The legend (colour and name) in the Filters sheet.
 - Docs: [ui](../design/ui.md), glossary (activity class), decisions.
 
 ### T17: Timeline tab · #40
-**Blocked by:** T16 (#39) for the colours, and T13 (#36) for the shared
-time-range setting.
-- Test-first: the time → y mapping with zoom, the bars from estimates (cut at
-  the max age, normalised, classes in a fixed order), day boundaries across
-  a DST change, and the tap hit test.
-- The tab with its route, icon and `AppTabs` test update, the Canvas
-  timeline, the tap card and *Show on map*.
+**Blocked by:** T16 (#39) for the colours, T13 (#36) for the shared
+time-range setting, and T14 (#37) for `DataSource`.
+- Test-first:
+  - the time → y mapping with zoom, and the clamping to
+    [oldest data, now];
+  - the bars from estimates (cut at the max age, normalised, classes in a
+    fixed order);
+  - day boundaries across a DST change, and the day rule when the zone
+    changes;
+  - the tap hit test (24 dp, nothing hit);
+  - `AppTabsTest`: the four tabs appear in order, each navigates, and back
+    from Timeline returns to Status.
+- The tab with its `TIMELINE` route and icon, the Canvas timeline, the tap
+  card and *Show on map*.
 - Docs: [ui](../design/ui.md), decisions, TODO (phone verification).
 
 ## Done when

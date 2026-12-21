@@ -7,7 +7,7 @@ In priority order. Finished items are removed; the specs and the
 - [ ] T13 [settings](docs/specs/settings.md) (#36): first, since later tickets add their numbers as settings
 - [ ] Then in parallel: T15 [About overview](docs/specs/about-overview.md) (#38) · T12 [stop accuracy and gap bridging](docs/specs/still-period-gaps.md) (#34) · T16 [activity colours](docs/specs/timeline-and-activity-colors.md) (#39)
 - [ ] Then in parallel: T14 [export and import](docs/specs/data-export.md) (#37) · T18 [track segmentation](docs/specs/track-segmentation.md) (#41)
-- [ ] Then: T17 [Timeline tab](docs/specs/timeline-and-activity-colors.md) (#40) · T19 [short pauses](docs/specs/track-segmentation.md) (#42)
+- [ ] Then: T17 [Timeline tab](docs/specs/timeline-and-activity-colors.md) (#40, blocked by T13, T14 and T16) · T19 [short pauses](docs/specs/track-segmentation.md) (#42)
 
 ## 2. Verify on the real phone (Galaxy S25 FE)
 - [ ] Verify on the real phone (Galaxy S25 FE): install the T4 APK over the current one; tracking with the screen off (count rises ~1/min), stop from app and notification, map shows dots + line, tap card, attribution visible with 3-button navigation
@@ -21,6 +21,8 @@ In priority order. Finished items are removed; the specs and the
 
 ## 2b. Follow-ups
 - [ ] Follow-up: estimate τ (`ERROR_CORRELATION_TIME`) from the user's still periods; check that long stops' shrunk σ doesn't keep separate visits to one spot apart too often
+- [ ] Timeline accessibility: per-item semantics for the Canvas (it only has a summary contentDescription now)
+- [ ] Segmentation: if the required AR(1) still-phone test fails or the phone shows splits, try a ln(m) change-point penalty (c·ln(m)/2 per segment for the free change point) and a minimum displacement for a Move
 - [ ] Settings survive an uninstall (copy the settings file next to the backup, restore with it)
 
 ## 3. Owner setup (can't be done by agents)
