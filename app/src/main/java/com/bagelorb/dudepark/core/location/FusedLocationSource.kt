@@ -38,7 +38,9 @@ class FusedLocationSource(
                 result.locations.forEach { trySend(it.toLocationFix()) }
             }
         }
+        // The request is asynchronous: without Play Services, or when it is refused, only this task fails.
         client.requestLocationUpdates(request, callback, Looper.getMainLooper())
+            .addOnFailureListener { close(it) }
         awaitClose { client.removeLocationUpdates(callback) }
     }
 }

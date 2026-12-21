@@ -19,6 +19,18 @@ background-location permission is needed. Every fix is stored unfiltered.
   notification with a **Stop** action, and stops itself if the recorder fails.
   It is started from the visible home screen, so no background-location
   permission is needed.
+- **Failure handling:** every way tracking can end by itself is reported as a
+  `TrackingFailure` in `TrackingState` and shown on the home screen.
+  `FusedLocationSource` closes its flow with the error when the
+  `requestLocationUpdates` task fails (e.g. no Play Services);
+  `LocationRecorder.run()` turns a `SecurityException` into `PermissionRevoked`
+  and any other error into `LocationUnavailable`, and returns normally.
+  `TrackingService` reports `PermissionRevoked` itself when `startForeground`
+  is refused (Android 14+ throws if location was revoked just before the start)
+  and stops. `ACTION_STOP` on a fresh service enters the foreground first, so
+  it can't trip the "did not call startForeground" crash.
+- `allowBackup="false"`: the location log is not uploaded to cloud backup
+  or copied by device transfer.
 - Permissions: Start needs precise location (fine + coarse asked together);
   `POST_NOTIFICATIONS` is asked on Android 13+ but optional.
 - Fused fixes carry the provider name `fused` (or whatever the fused provider
