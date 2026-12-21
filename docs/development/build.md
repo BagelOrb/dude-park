@@ -3,6 +3,9 @@
 ## Toolchain
 - Gradle 8.14.3 (wrapper), Android Gradle Plugin 8.11.1, Kotlin 2.2.0
 - compileSdk/targetSdk 35, minSdk 24 (Android 7.0)
+- Native code (MapLibre) is packaged for `arm64-v8a` only: the single supported
+  test device is a Galaxy S25 FE. This makes the APK about half the size, but
+  it won't install on x86/x86_64 emulators or 32-bit phones (see [TODO](../../TODO.md)).
 - Java/Kotlin bytecode target 17
 
 ## CI

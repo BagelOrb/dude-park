@@ -4,6 +4,9 @@
 - [ ] **Battery drain**: the POC polls high-accuracy GPS every minute, all the
   time. Must be fixed before any real-world use. See [battery](docs/design/battery.md).
 
+## Device support
+- [ ] The APK only contains `arm64-v8a` native code (MapLibre), to keep it small for the one test phone (Galaxy S25 FE). Before supporting other devices or emulators (x86_64), drop the `abiFilters` in `app/build.gradle.kts` or ship an App Bundle / per-ABI APK splits. See [build](docs/development/build.md).
+
 ## Owner setup (can't be done by agents)
 - [ ] Protect `main` in GitHub settings: require a PR, require the `checks`
   status check, require linear history, include administrators. Allow only
