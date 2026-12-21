@@ -38,6 +38,15 @@ history, squash merges only) is the deterministic backstop; it has to be
 switched on by the repo owner in the GitHub settings, because agent sessions
 can't change repository settings (see [TODO](../../TODO.md)).
 
+## Share a failure case
+When the app shows something wrong on the real phone, send the data that produced it instead of describing it:
+1. Account › Data › **Export…**, pick the range around the failure, **Share** (or **Save…**). The file holds your location history
+   for that range, your settings and the app version, so share it only with people you trust.
+2. Attach the JSON file to the GitHub issue or paste it in the chat with Claude. Claude can read the file as it is:
+   [export file format](../design/export-format.md).
+3. Anyone with the app can reproduce the sender's map: open the file (tap it in a chat, or Account › Data › **Open export…**). The
+   map shows the sender's data with the sender's settings; *Use my settings* in the banner compares the two.
+
 ## Why GitHub "approve" isn't used
 All PRs are opened under the repo owner's account, and GitHub doesn't let an
 account approve its own PR. So the review is recorded as a review comment with
