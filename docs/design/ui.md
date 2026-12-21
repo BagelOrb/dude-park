@@ -8,14 +8,16 @@
   fit; tap a dot for time and accuracy.
 - Jetpack Compose with Material 3.
 
-## Current GPS check screen
+## GPS check screen (home screen until T2)
 
-One screen, built in code (no XML layouts), with:
+One Compose screen (`GpsCheckScreen`, state from `GpsCheckViewModel`) with:
 
-- a status line: waiting for permission, searching, fix received, or an error
+- a status line: waiting for permission, approximate-only or denied
+  permission, GPS off, searching, fix received, no fix, or 60 s timeout
 - latitude and longitude, 6 decimals (about 0.1 m resolution)
-- the fix's accuracy and age, so a stale or rough fix is obvious
-- a **Refresh** button
+- the fix's accuracy, age and provider, so a stale or rough fix is obvious
+- a **Refresh** button (disabled while searching)
 
-Uses the framework Material theme (`Theme.Material.Light.DarkActionBar`), so
-there's no AndroidX/Material Components dependency.
+The screen asks for fine + coarse location on start and whenever Refresh finds
+permission missing. It shows the last known fix while it searches for a new
+one. Material 3 theme with dynamic colour on Android 12+ (`DudeParkTheme`).

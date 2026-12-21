@@ -4,6 +4,10 @@ Newest first. Link to the article that explains the decision in more detail.
 
 | Date       | Decision | Details |
 |------------|----------|---------|
+| 2026-12-21 | GPS check rebuilt on Compose + ViewModel; `LocationSource.currentFix()` returns a `FixResult` (fix, permission missing, GPS off, no fix) instead of `LocationFix?`, so the adapter can express error cases; the 60 s timeout lives in the ViewModel | [architecture](design/architecture.md) |
+| 2026-12-21 | Versions managed in a Gradle version catalog (`gradle/libs.versions.toml`); stay on compileSdk 35 with the newest compatible AndroidX/Compose releases | [technology](design/technology.md) |
+| 2026-12-21 | Core library desugaring for `java.time` on minSdk 24; `Clock` injected for time | [technology](design/technology.md) |
+| 2026-12-21 | Robolectric's native-graphics runtime is excluded (large download, unused); no Robolectric tests until T2 needs them | [testing](development/testing.md) |
 | 2026-12-21 | POC records a high-accuracy fix every 60 s from a foreground service; poor battery accepted for now, **must fix** | [location](design/location.md), [battery](design/battery.md) |
 | 2026-12-21 | Maps: MapLibre Native Android with OpenFreeMap tiles (no API key) | [technology](design/technology.md) |
 | 2026-12-21 | Single `:app` module with packages that mirror the target modules; manual DI via `AppContainer` | [architecture](design/architecture.md) |

@@ -81,6 +81,16 @@ app/src/test/java/com/bagelorb/dudepark/
 └── …                   Tests mirror the main package of the code under test
 ```
 
+**Built so far (T1):** `app` (`DudeParkApplication`, `AppContainer`,
+`MainActivity`), `core.model` (`LocationFix`), `core.location` (`LocationSource`
+with `lastKnownFix()` and `currentFix(): FixResult`, plus `GpsLocationSource`,
+the framework `LocationManager` adapter), `core.ui` (`DudeParkTheme`) and
+`feature.tracking` (`GpsCheckViewModel` + `GpsCheckScreen`, the GPS check). The
+`FusedLocationSource`, database, data, service and map packages arrive with T2
+and T3. `FixResult` (`Fix`, `PermissionMissing`, `GpsOff`, `NoFix`) lets the
+adapter report platform failures without exceptions or Android types leaking
+into the ViewModel.
+
 Packages that don't exist yet (`domain`, `datastore`, the other features) are
 created when their first feature arrives, not before.
 

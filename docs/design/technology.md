@@ -8,15 +8,23 @@ and detecting changes of transport mode. Both rely on Android-specific APIs
 (a foreground service with a location type, background location permission, Activity
 Recognition), so we use them directly rather than through a framework layer.
 
+## In use now
+AndroidX with Jetpack Compose (Material 3, Compose BOM 2025.06.01),
+`activity-compose` 1.10.1, `lifecycle-viewmodel-compose`/`lifecycle-runtime-compose`
+2.9.1, `core-ktx` 1.16.0, kotlinx-coroutines 1.10.2, core library desugaring
+(`java.time` on minSdk 24). Tests: JUnit 4.13.2, kotlinx-coroutines-test,
+Turbine 1.2.1, Robolectric 4.15.1. All versions live in
+`gradle/libs.versions.toml` (version catalog). Versions are the newest ones
+that build with compileSdk 35; the newest AndroidX releases need compileSdk 36.
+
 ## Planned stack for the full app
-These are adopted when the matching feature is built; the GPS proof of
-concept doesn't use them yet (see [architecture](architecture.md)); the
-[POC spec](../specs/poc-location-log.md) brings in Compose, Room, fused
-location and the map.
+These are adopted when the matching feature is built. The
+[POC spec](../specs/poc-location-log.md) brings in Room, fused location and the
+map (see [architecture](architecture.md)).
 
 | Need | Choice |
 |------|--------|
-| UI | Jetpack Compose (with AndroidX), once there's more than one screen |
+| UI | Jetpack Compose (with AndroidX), adopted in T1 |
 | On-device database | Room (SQLite); Android Studio's Database Inspector helps with exploring the data |
 | Background jobs (pruning, export) | WorkManager |
 | Continuous location | Fused location provider (Google Play Services) |

@@ -10,7 +10,7 @@
   squash merges; delete branches after merge. See [workflow](docs/development/workflow.md).
 
 ## Now: [POC location log](docs/specs/poc-location-log.md)
-- [ ] T1 (#1): Architecture skeleton (Compose, packages, test setup)
+- [x] T1 (#1): Architecture skeleton (Compose, packages, test setup)
 - [ ] T2 (#2): Record a fix every minute (Room, foreground service, home screen)
 - [ ] T3 (#3): Show the log on a map (MapLibre)
 
