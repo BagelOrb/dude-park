@@ -16,6 +16,7 @@ uses (see [data](../design/data.md)). Newest first.
 
 | Date | Version code | Commit | DB version | Change |
 |------|-------------:|--------|-----------:|--------|
+| 2026-12-21 | 1036451 | `20e87d1` | 2 | docs: spec for combined stop accuracy and gap bridging (T12) (#35) |
 | 2026-12-21 | 1036427 | `66822f2` | 2 | feat: accuracy filter and statistical stationary merging (T11) (#33) |
 | 2026-12-21 | 1036418 | `25cf559` | 2 | feat: map time filter (T10) (#31) |
 | 2026-12-21 | 1036412 | `ff3fe67` | 2 | docs: spec for the accuracy filter and statistical stationary merging (T11) (#32) |

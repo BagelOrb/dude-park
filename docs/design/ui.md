@@ -5,15 +5,15 @@ See the [spec](../specs/tabs-and-accuracy.md).
 
 ## Layout: bottom tabs
 A Material 3 `NavigationBar` in a `Scaffold` (in `app`, `AppNavigation`) is
-always at the bottom, with three tabs: **Status**, **Map**, **Account**
-(Material Symbols outlined icons `ic_tab_status`, `ic_tab_map`,
-`ic_tab_account`, Apache 2.0, copied in as vector drawables). Each tab is a
+always at the bottom, with four tabs: **Status**, **Map**, **Timeline**,
+**Account** (Material Symbols outlined icons `ic_tab_status`, `ic_tab_map`,
+`ic_tab_timeline`, `ic_tab_account`, Apache 2.0, copied in as vector drawables). Each tab is a
 nested navigation graph with its own back stack; switching tabs keeps the
 state of the one you leave (`saveState`/`restoreState`), and tapping the
 selected tab pops it to its root. The pure tab model (`AppTab`,
 `tabForRoute`) decides which tab is highlighted: the GPS check counts as
-Status, About as Account. Back from Map goes to Status; back from Status
-leaves the app. The screen content ends above the bar (the map's attribution
+Status, About as Account. Back from any tab other than Status goes to
+Status; back from Status leaves the app. The screen content ends above the bar (the map's attribution
 stays visible); each screen handles the status bar inset itself.
 
 ## Status (`TrackingScreen` + `TrackingViewModel`)

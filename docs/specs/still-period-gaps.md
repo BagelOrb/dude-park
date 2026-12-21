@@ -53,7 +53,7 @@ transitions, which comes with the battery fix.
   same uncertainty that the map shows.
 
 ## Behaviour details
-- **Joining** is unchanged: a fix joins when it comes at most `MAX_GAP`
+- **Joining** is unchanged here (T18 [segmentation](track-segmentation.md) replaces it later): a fix joins when it comes at most `MAX_GAP`
   (5 min) after the period's last fix, has an accuracy of at most
   `MAX_JOIN_ACCURACY`, and passes the χ² test.
 - **Bridging** replaces T11's single-outlier bridging. It is one greedy walk
@@ -99,7 +99,7 @@ transitions, which comes with the battery fix.
 - **Code.** `domain.detection.mergeStationaryPeriods(fixes, significance,
   accuracyLimit, estimates)`.
   - The constants `ERROR_CORRELATION_TIME`, `MAX_BRIDGE_GAP` and
-    `MOVING_CONFIDENCE` are named in code. They become preferences later.
+    `MOVING_CONFIDENCE` become settings keys ([T13](settings.md)).
   - `TrackPoint.Stationary.accuracyMeters` is the combined accuracy.
   - The single-outlier bridging and its "N ≥ 4" special case are removed.
 
