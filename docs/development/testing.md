@@ -38,6 +38,14 @@ ViewModels are tested through their `StateFlow<UiState>` with Turbine and
 `kotlinx-coroutines-test` (`runTest`, `StandardTestDispatcher` injected or set as
 `Dispatchers.Main`).
 
+## Robolectric
+Robolectric downloads Android jars from Maven Central at test time, so
+Robolectric tests need unrestricted access to `repo1.maven.org` (and the mirror
+it redirects to). Cloud agent sessions block that mirror: write such tests
+anyway (T2's Room tests) but expect them to run properly only in CI, or ask for
+the host to be allowed. The `nativeruntime-dist-compat` artifact is excluded in
+`app/build.gradle.kts`.
+
 ## Commands
 - All unit tests: `./gradlew testDebugUnitTest`
 - One class: `./gradlew testDebugUnitTest --tests '*LocationRecorderTest'`
