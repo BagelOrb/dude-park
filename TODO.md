@@ -3,24 +3,25 @@
 In priority order. Finished items are removed; the specs and the
 [decision log](docs/decisions.md) keep the history.
 
-## 1. Now: [Durable data and activity estimates](docs/specs/durable-data.md)
+## 1. Build queue (specs done, build in this order)
+- [ ] T13 [settings](docs/specs/settings.md) (#36): first, since later tickets add their numbers as settings
+- [ ] Then in parallel: T15 [About overview](docs/specs/about-overview.md) (#38) · T12 [stop accuracy and gap bridging](docs/specs/still-period-gaps.md) (#34) · T16 [activity colours](docs/specs/timeline-and-activity-colors.md) (#39)
+- [ ] Then in parallel: T14 [export and import](docs/specs/data-export.md) (#37) · T18 [track segmentation](docs/specs/track-segmentation.md) (#41)
+- [ ] Then: T17 [Timeline tab](docs/specs/timeline-and-activity-colors.md) (#40) · T19 [short pauses](docs/specs/track-segmentation.md) (#42)
+
+## 2. Verify on the real phone (Galaxy S25 FE)
 - [ ] Verify on the real phone (Galaxy S25 FE): install the T4 APK over the current one; tracking with the screen off (count rises ~1/min), stop from app and notification, map shows dots + line, tap card, attribution visible with 3-button navigation
 - [ ] Verify T5 on the real phone: allow activity recognition on Start; after a few minutes the Status tab shows an estimate, and the map tap card shows one per fix
 - [ ] Verify T6 on the real phone: after tracking, `Documents/DudePark/dudepark-backup-….db` exists (Files app); uninstall (not keeping data), install the APK again and *Restore from backup* (Account › About) with that file; the fix count comes back; restoring it a second time adds nothing
 - [ ] Verify T7 on the real phone: the bottom bar stays visible on every screen (also with 3-button navigation) and the map attribution sits above it; tabs keep their state when switching; re-tapping Status from the GPS check returns to Status; Account › About shows the permission states and *Restore from backup* works from there
-
-## 2. Next: [Bottom tabs and accuracy circles](docs/specs/tabs-and-accuracy.md)
 - [ ] Verify T9 on the real phone: Map › Filters › *Merge stationary periods* (on by default): a stretch of lying still shows as one larger dot with a white ring and a circle, tap card with start–end, fix count, accuracy, activity; switching it off shows every fix again; the filter survives rotation; the Filters button, tap card, compass and attribution don't overlap (also with 3-button navigation); accuracy circles look right on the real map (T8)
-
-## 2b. Next: [Map time filter](docs/specs/map-time-filter.md)
 - [ ] Verify T10 on the real phone: Map › Filters › *Time range*: default *Last 24 hours*, the button reads `Filters · Last 24 h`; each preset changes the points and the camera refits; *Custom…* (first and last day, no future days; cancel keeps the old choice) shows those whole days and the button reads e.g. `Filters · 3–5 Dec`; a range without fixes says "No fixes in this time range" and the camera stays; a new fix still appears while the map is open and doesn't move the camera; the choice survives rotation; merge stationary still works inside the range
-
-## 2c. Next: [Accuracy filter and statistical merging](docs/specs/stationary-statistics.md)
 - [ ] Verify T11 on the real phone: Map › Filters: *Hide inaccurate fixes* is on by default and hides fixes worse than 50 m (the dots and circles of vague fixes disappear, and no longer split a still period); *Advanced* opens two chip rows (significance 1/5/10 %, accuracy limit 20/50/100/200 m, defaults 5 % and 50 m); a long still period with one jumped fix becomes one point whose tap card says "· 1 outlier"; walking is not merged; switching the filters changes the map at once and survives rotation
+- [ ] Verify T12 on the real phone with the 17:28–18:10 stop: one stop, accuracy about ±6 m
 
-## 2d. Next: [Combined stop accuracy and gap bridging](docs/specs/still-period-gaps.md)
-- [ ] T12 (#34): build it, then verify on the real phone with the 17:28–18:10 stop
+## 2b. Follow-ups
 - [ ] Follow-up: estimate τ (`ERROR_CORRELATION_TIME`) from the user's still periods; check that long stops' shrunk σ doesn't keep separate visits to one spot apart too often
+- [ ] Settings survive an uninstall (copy the settings file next to the backup, restore with it)
 
 ## 3. Owner setup (can't be done by agents)
 - [ ] Protect `main` in GitHub settings: require a PR, require the `checks`

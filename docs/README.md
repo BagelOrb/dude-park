@@ -10,6 +10,11 @@ current: docs change in the same PR as the code they describe.
 - [Spec: Map time filter](specs/map-time-filter.md): show one time range on the map
 - [Spec: Accuracy filter and statistical stationary merging](specs/stationary-statistics.md): hide inaccurate fixes; χ² tests at one significance level; bridging an outlier
 - [Spec: Combined stop accuracy and bridging gaps](specs/still-period-gaps.md): stop accuracy shrinks with more fixes; stops at one spot merge across gaps
+- [Spec: Settings](specs/settings.md): settings file with defaults in the repo; Settings screen
+- [Spec: Export and import](specs/data-export.md): share a time range as a JSON file; view someone else's file
+- [Spec: About overview](specs/about-overview.md): About as plain rows of versions and environment
+- [Spec: Activity colours and Timeline](specs/timeline-and-activity-colors.md): dots coloured by activity; Timeline tab
+- [Spec: Track segmentation](specs/track-segmentation.md): stops vs movement by statistics; short pauses
 - [Spec: Bottom tabs and accuracy circles](specs/tabs-and-accuracy.md): Status/Map/Account tabs; accuracy circle per fix
 - [Spec: Durable data and activity estimates](specs/durable-data.md): data survives updates and uninstalls; versions; activity estimates
 - [Glossary](glossary.md): the words we use
