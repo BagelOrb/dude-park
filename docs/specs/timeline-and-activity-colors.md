@@ -211,7 +211,7 @@ interval varies.
   - the line features carry `class` and `color`; Unknown pieces are in the
     dashed layer's filter only.
 - The line layers (casing, solid, dashed Unknown) with data-driven colour.
-- Docs: [ui](../design/ui.md), decisions, TODO (phone verification).
+- Docs: [ui](../design/ui.md), decisions.
 
 ### T17: Timeline tab · #40
 **Blocked by:** T16 (#39) for the colours, T13 (#36) for the shared
@@ -228,7 +228,7 @@ time-range setting, and T14 (#37) for `DataSource`.
     from Timeline returns to Status.
 - The tab with its `TIMELINE` route and icon, the Canvas timeline, the tap
   card and *Show on map*.
-- Docs: [ui](../design/ui.md), decisions, TODO (phone verification).
+- Docs: [ui](../design/ui.md), decisions.
 
 ## Done when
 T16, T17 and T20 are merged with green checks and the docs describe what was
