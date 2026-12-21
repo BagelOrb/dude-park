@@ -1,15 +1,19 @@
 package com.bagelorb.dudepark.feature.tracking
 
+import com.bagelorb.dudepark.core.location.LocationSource
+import com.bagelorb.dudepark.core.model.LocationFix
 import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationSource
 import com.bagelorb.dudepark.core.testing.aFix
 import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -69,16 +73,56 @@ class LocationRecorderTest {
         assertFalse(trackingState.isTracking.value)
     }
 
-    @Test
-    fun trackingIsOffAgainWhenTheSourceFails() = runTest {
-        val failing = object : com.bagelorb.dudepark.core.location.LocationSource by source {
-            override fun fixes(intervalMillis: Long) = kotlinx.coroutines.flow.flow<com.bagelorb.dudepark.core.model.LocationFix> {
-                throw SecurityException("permission revoked")
-            }
-        }
-        val result = runCatching { LocationRecorder(failing, repository, trackingState).run() }
+    private fun failingWith(error: Exception) = object : LocationSource by source {
+        override fun fixes(intervalMillis: Long) = flow<LocationFix> { throw error }
+    }
 
-        assertTrue(result.exceptionOrNull() is SecurityException)
+    @Test
+    fun aSourceFailureEndsTheRunWithTrackingOffAndNoException() = runTest {
+        LocationRecorder(failingWith(IllegalStateException("no Play Services")), repository, trackingState).run()
+
+        assertFalse(trackingState.isTracking.value)
+    }
+
+    @Test
+    fun revokedPermissionIsReportedAsTheReasonTrackingStopped() = runTest {
+        LocationRecorder(failingWith(SecurityException("revoked")), repository, trackingState).run()
+
+        assertEquals(TrackingFailure.PermissionRevoked, trackingState.failure.value)
+    }
+
+    @Test
+    fun anyOtherSourceFailureIsReportedAsLocationUnavailable() = runTest {
+        LocationRecorder(failingWith(IllegalStateException("no Play Services")), repository, trackingState).run()
+
+        assertEquals(TrackingFailure.LocationUnavailable, trackingState.failure.value)
+    }
+
+    @Test
+    fun startingAgainClearsThePreviousFailure() = runTest {
+        LocationRecorder(failingWith(SecurityException("revoked")), repository, trackingState).run()
+        val job = launch { recorder.run() }
+        runCurrent()
+
+        assertNull(trackingState.failure.value)
+        job.cancel()
+    }
+
+    @Test
+    fun stoppingNormallyLeavesNoFailure() = runTest {
+        val job = launch { recorder.run() }
+        runCurrent()
+        job.cancel()
+        runCurrent()
+
+        assertNull(trackingState.failure.value)
+    }
+
+    @Test
+    fun aFailureReportedByTheServiceIsKeptAndTrackingStaysOff() {
+        trackingState.fail(TrackingFailure.PermissionRevoked)
+
+        assertEquals(TrackingFailure.PermissionRevoked, trackingState.failure.value)
         assertFalse(trackingState.isTracking.value)
     }
 }

@@ -202,6 +202,17 @@ class TrackingViewModelTest {
     }
 
     @Test
+    fun aTrackingFailureIsShownInTheUiState() = runTest {
+        val vm = viewModel()
+        runCurrent()
+        trackingState.fail(TrackingFailure.LocationUnavailable)
+        runCurrent()
+
+        assertEquals(TrackingFailure.LocationUnavailable, vm.uiState.value.failure)
+        assertFalse(vm.uiState.value.isTracking)
+    }
+
+    @Test
     fun stopStopsTracking() = runTest {
         val vm = viewModel()
         vm.onStopClicked()

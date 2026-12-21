@@ -82,6 +82,9 @@ fun TrackingContent(
             state.problem?.let {
                 Text(stringResource(problemText(it)), color = MaterialTheme.colorScheme.error)
             }
+            state.failure?.let {
+                Text(stringResource(failureText(it)), color = MaterialTheme.colorScheme.error)
+            }
             if (state.isTracking) {
                 Button(onClick = onStop) { Text(stringResource(R.string.home_stop)) }
             } else {
@@ -116,4 +119,10 @@ private fun problemText(problem: TrackingProblem): Int = when (problem) {
     TrackingProblem.PermissionDenied -> R.string.home_problem_permission_denied
     TrackingProblem.ApproximateOnly -> R.string.home_problem_approximate_only
     TrackingProblem.LocationOff -> R.string.home_problem_location_off
+}
+
+@StringRes
+private fun failureText(failure: TrackingFailure): Int = when (failure) {
+    TrackingFailure.PermissionRevoked -> R.string.home_failure_permission_revoked
+    TrackingFailure.LocationUnavailable -> R.string.home_failure_location_unavailable
 }

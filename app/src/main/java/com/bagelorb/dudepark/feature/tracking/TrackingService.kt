@@ -30,18 +30,26 @@ import kotlinx.coroutines.launch
 class TrackingService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var recording: Job? = null
+    private var inForeground = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    // The location type constant only exists from API 29; ServiceCompat ignores the type below that.
-    @SuppressLint("InlinedApi")
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val trackingState = (application as DudeParkApplication).container.trackingState
         if (intent?.action == ACTION_STOP) {
+            // A fresh instance (e.g. after the process died) hasn't called startForeground: if it was started
+            // with startForegroundService that would crash, so enter the foreground first (best effort).
+            if (!inForeground) enterForeground()
+            stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
         }
-        createChannel()
-        ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+        if (!enterForeground()) {
+            // E.g. location permission revoked just before the start (SecurityException on Android 14+).
+            trackingState.fail(TrackingFailure.PermissionRevoked)
+            stopSelf()
+            return START_NOT_STICKY
+        }
         if (recording == null) {
             val recorder = (application as DudeParkApplication).container.locationRecorder
             recording = scope.launch {
@@ -50,14 +58,33 @@ class TrackingService : Service() {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    // E.g. location permission revoked while tracking: stop instead of showing a dead notification.
-                    Log.e(TAG, "Recording stopped", e)
+                    Log.e(TAG, "Recording crashed", e)
+                    trackingState.fail(TrackingFailure.LocationUnavailable)
                 } finally {
                     stopSelf()
                 }
             }
         }
         return START_NOT_STICKY
+    }
+
+    /** Returns false if the system refused to make this a foreground service. */
+    // The location type constant only exists from API 29; ServiceCompat ignores the type below that.
+    @SuppressLint("InlinedApi")
+    private fun enterForeground(): Boolean {
+        createChannel()
+        return try {
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+            inForeground = true
+            true
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Not allowed to start in the foreground", e)
+            false
+        } catch (e: IllegalStateException) {
+            // ForegroundServiceStartNotAllowedException (API 31+) is an IllegalStateException.
+            Log.w(TAG, "Not allowed to start in the foreground", e)
+            false
+        }
     }
 
     override fun onDestroy() {

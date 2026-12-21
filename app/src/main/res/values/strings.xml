@@ -29,6 +29,8 @@
     <string name="home_problem_permission_denied">Precise location is needed to track. Tap Start tracking to ask again, or allow it in Settings › Apps › Dude Park › Permissions.</string>
     <string name="home_problem_approximate_only">Only approximate location was allowed. Tracking needs precise location: allow it in Settings › Apps › Dude Park › Permissions.</string>
     <string name="home_problem_location_off">Location is switched off. Turn on Location in quick settings; no fixes arrive until then.</string>
+    <string name="home_failure_permission_revoked">Tracking stopped: precise location is no longer allowed. Allow it in Settings › Apps › Dude Park › Permissions, then start again.</string>
+    <string name="home_failure_location_unavailable">Tracking stopped: the location provider failed (is Google Play Services available?). Try starting again.</string>
     <string name="home_open_gps_check">GPS check</string>
 
     <string name="tracking_channel_name">Tracking</string>

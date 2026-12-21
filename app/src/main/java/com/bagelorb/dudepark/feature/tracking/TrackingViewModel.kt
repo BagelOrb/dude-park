@@ -24,6 +24,8 @@ data class TrackingUiState(
     val storedFixCount: Int = 0,
     val latestFix: LocationFix? = null,
     val problem: TrackingProblem? = null,
+    /** Why tracking stopped by itself, if it did. */
+    val failure: TrackingFailure? = null,
     /** The screen should show the system permission dialog, then call [TrackingViewModel.onPermissionPromptShown]. */
     val permissionPromptPending: Boolean = false,
 )
@@ -42,10 +44,10 @@ class TrackingViewModel(
     val uiState: StateFlow<TrackingUiState> = combine(
         repository.observeCount(),
         repository.observeLatest(),
-        trackingState.isTracking,
+        combine(trackingState.isTracking, trackingState.failure) { tracking, failure -> tracking to failure },
         local,
-    ) { count, latest, tracking, local ->
-        TrackingUiState(tracking, count, latest, local.problem, local.promptPending)
+    ) { count, latest, (tracking, failure), local ->
+        TrackingUiState(tracking, count, latest, local.problem, failure, local.promptPending)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, TrackingUiState())
 
     /** The Start button: asks for what is missing, otherwise starts the service. */

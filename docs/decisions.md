@@ -4,6 +4,7 @@ Newest first. Link to the article that explains the decision in more detail.
 
 | Date       | Decision | Details |
 |------------|----------|---------|
+| 2026-12-21 | Tracking that ends by itself records a `TrackingFailure` (`PermissionRevoked`, `LocationUnavailable`) in `TrackingState`; `LocationRecorder.run()` no longer throws on source errors. `allowBackup="false"` so the location log stays off cloud backup | [location](design/location.md) |
 | 2026-12-21 | Home screen is the tracking screen; the T1 GPS check stays unchanged as a second screen opened by a "GPS check" button (a `rememberSaveable` flag plus `BackHandler`, no Navigation Compose until the map in T3). Its ViewModel searches on creation, so it asks for permission when first opened | [ui](design/ui.md) |
 | 2026-12-21 | `LocationSource` gains `fixes(intervalMillis)`; `FusedLocationSource` implements it with the fused provider and delegates the one-shot reads to the framework `GpsLocationSource` (now a plain class, not an interface implementation) | [location](design/location.md) |
 | 2026-12-21 | `LocationRecorder.run()` is the deep module: it sets `TrackingState` on, saves every fix and sets it off in `finally`; `TrackingService` only hosts it (stops itself if the source fails, e.g. permission revoked). `TrackingController` and `LocationPrerequisites` are the seams that keep Android out of `TrackingViewModel` | [architecture](design/architecture.md) |

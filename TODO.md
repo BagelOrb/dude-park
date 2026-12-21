@@ -12,6 +12,7 @@
 ## Now: [POC location log](docs/specs/poc-location-log.md)
 - [x] T1 (#1): Architecture skeleton (Compose, packages, test setup)
 - [x] T2 (#2): Record a fix every minute (Room, foreground service, home screen)
+- [x] #7: Tracking service robustness fixes (source errors surfaced, startForeground guarded, safe stop, no backup)
 - [ ] T3 (#3): Show the log on a map (MapLibre)
 
 ## Done
