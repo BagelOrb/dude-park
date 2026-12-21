@@ -1,3 +1,19 @@
 <resources>
     <string name="app_name">Dude Park</string>
+    <string name="gps_refresh">Refresh</string>
+    <string name="gps_latitude">Latitude: %1$s</string>
+    <string name="gps_longitude">Longitude: %1$s</string>
+    <string name="gps_no_value">–</string>
+    <string name="gps_details">%1$s · %2$d s old · provider: %3$s</string>
+    <string name="gps_accuracy">±%1$.0f m</string>
+    <string name="gps_accuracy_unknown">unknown accuracy</string>
+    <string name="gps_status_idle"></string>
+    <string name="gps_status_waiting_for_permission">Waiting for location permission…</string>
+    <string name="gps_status_approximate_only">Only approximate location was allowed. GPS needs precise location: allow it in Settings › Apps › Dude Park › Permissions.</string>
+    <string name="gps_status_permission_denied">Location permission denied. Tap Refresh to ask again, or allow it in Settings.</string>
+    <string name="gps_status_gps_off">GPS is switched off. Turn on Location in quick settings, then tap Refresh.</string>
+    <string name="gps_status_searching">Searching for GPS fix…</string>
+    <string name="gps_status_fix_received">GPS fix received ✔</string>
+    <string name="gps_status_no_fix">GPS returned no fix. Go outdoors and tap Refresh.</string>
+    <string name="gps_status_timed_out">No GPS fix after 60 s. Go outdoors and tap Refresh.</string>
 </resources>
