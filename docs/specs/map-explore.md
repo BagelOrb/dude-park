@@ -36,17 +36,25 @@ signal.
 3. With the filter off, every fix is shown as before.
 
 ## Behaviour details
-- **Stationary period:** walk the fixes in time order. A fix joins the
-  current period when it has an accuracy and its distance to the period's
-  mean position is at most its own accuracy (Android's accuracy is the
-  68 % radius, about one standard deviation). Otherwise the period ends and
-  the fix starts a new one. A fix without accuracy never joins a period and
-  stands alone.
+- **Stationary period:** walk the fixes in time order (sorted by time
+  first). A fix joins the current period when all of these hold:
+  - it has a usable accuracy (> 0 and at most `MAX_JOIN_ACCURACY` = 100 m);
+  - it is at most `MAX_GAP` = 5 minutes after the period's last fix, so
+    fixes hours apart (tracking off) never merge;
+  - its distance to the period's mean position is at most
+    `STILL_GATE` = 2 × its accuracy. Android's accuracy is the 68 % radius
+    (one standard deviation); a 1× gate would end a still period on about a
+    third of the fixes, 2× keeps a still phone in one period.
+  Otherwise the period ends and the fix starts a new one. A fix without usable
+  accuracy never joins a period and stands alone. The three constants are
+  named in code and become preferences later.
 - **Stationary point:** a period with 2 or more fixes becomes one point:
   - position: the inverse-variance weighted mean (weight 1/accuracy²), also
     used as the running mean while the period grows;
   - time: the first fix's time; also kept: end time (last fix) and fix count;
-  - accuracy: 1/√(Σ 1/accuracy²), drawn as its accuracy circle.
+  - accuracy: the smallest accuracy among its fixes, drawn as its accuracy
+    circle (the fixes from one spot share their error, so the
+    independent-error formula would be overconfident).
   A period of 1 fix stays a normal fix.
 - **Filter as code:** a pure function in `domain.detection`
   (`mergeStationaryPeriods(fixes): List<TrackPoint>`), where a `TrackPoint`
@@ -64,8 +72,11 @@ signal.
 - `domain.detection.mergeStationaryPeriods` + `TrackPoint`, built
   test-first. Tests: empty; one fix; two close fixes merge with the weighted
   mean and the first time; a fix farther than its accuracy ends the period;
-  a fix without accuracy splits periods; walking (steadily moving fixes)
-  merges nothing; result stays in time order; combined accuracy.
+  a fix outside 2 × accuracy ends the period, one just inside joins; a gap
+  over 5 minutes ends it; a fix without accuracy, with accuracy ≤ 0 or above
+  100 m splits periods; walking at 1 fix/min merges nothing, also with 20 m
+  accuracy; unsorted input is sorted; equal times; result stays in time
+  order; period accuracy is the smallest one.
 - `buildMapFeatures` on track points; `MapViewModel` filter state with tests
   (on by default, toggling re-emits features); Filters button and bottom
   sheet; tap card for stationary points.
