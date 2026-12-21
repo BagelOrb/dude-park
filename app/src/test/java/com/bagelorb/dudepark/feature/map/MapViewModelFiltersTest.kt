@@ -148,8 +148,8 @@ class MapViewModelFiltersTest {
     }
 
     @Test
-    fun inaccurateFixesAreHiddenBeforeMergingSoTheyDoNotSplitAPeriod() = runTest {
-        // 150 m is too vague to join a period: when merging sees it, it splits the period into 2 + 1 + 2 fixes.
+    fun hiddenInaccurateFixesAreNotShownNorCountedButShownOnesBecomeOutliers() = runTest {
+        // 150 m is too vague to join a period: shown, it is a bridged outlier of the period (5 fixes, 1 outlier); hidden, it is not counted.
         listOf(0L, 1L, 3L, 4L).forEach { fixes.save(aFix(time = t0.plusSeconds(60 * it))) }
         fixes.save(aFix(accuracyMeters = 150f, time = t0.plusSeconds(120)))
         val vm = viewModel()
@@ -158,7 +158,9 @@ class MapViewModelFiltersTest {
             assertEquals(4, awaitLoaded().features?.points?.single()?.period?.fixCount)
 
             vm.setHideInaccurate(false)
-            assertEquals(3, awaitItem().features?.points?.size)
+            val shown = awaitItem().features?.points?.single()?.period
+            assertEquals(5, shown?.fixCount)
+            assertEquals(1, shown?.outlierCount)
         }
     }
 
@@ -228,6 +230,56 @@ class MapViewModelFiltersTest {
             settings.set("detection.estimateMaxAgeMinutes", 4)
 
             assertNotNull(awaitLoaded().features?.points?.single()?.activity)
+        }
+    }
+
+    /** Two stops at one spot, 20 minutes apart (like the phone's 17:28–17:46 and 18:04–18:10). */
+    private suspend fun saveTwoStopsWithAGap() {
+        repeat(4) { fixes.save(aFix(accuracyMeters = 10f, time = t0.plusSeconds(60L * it))) }
+        repeat(4) { fixes.save(aFix(accuracyMeters = 10f, time = t0.plusSeconds(60L * (23 + it)))) }
+    }
+
+    @Test
+    fun twoStopsAtOneSpotMergeAcrossAGapAndTheCircleUsesTheCombinedAccuracy() = runTest {
+        saveTwoStopsWithAGap()
+
+        viewModel().uiState.test {
+            val point = awaitLoaded().features?.points?.single()
+
+            assertEquals(8, point?.period?.fixCount)
+            // Fixes at minutes 0–3 and 23–26: n_eff = 1 + (3 + 5 + 3)/5 = 3.2, so ±10 m becomes 10 / √3.2 = ±5.59 m.
+            assertEquals(5.59f, point?.accuracyMeters!!, 0.05f)
+        }
+    }
+
+    @Test
+    fun aMovingEstimateInTheGapKeepsTheTwoStopsApart() = runTest {
+        saveTwoStopsWithAGap()
+        estimates.save(ActivityEstimate(t0.plusSeconds(60L * 12), mapOf(ActivityType.IN_VEHICLE to 90)))
+
+        viewModel().uiState.test {
+            assertEquals(2, awaitLoaded().features?.points?.size)
+        }
+    }
+
+    @Test
+    fun aHiddenInaccurateFixFarAwayInTheGapKeepsTheTwoStopsApartButIsNotShown() = runTest {
+        saveTwoStopsWithAGap()
+        fixes.save(aFix(latitude = 52.02, accuracyMeters = 200f, time = t0.plusSeconds(60L * 12)))
+
+        viewModel().uiState.test {
+            assertEquals(2, awaitLoaded().features?.points?.size)
+        }
+    }
+
+    @Test
+    fun withHidingOffAFarInaccurateFixInTheGapIsShownAndStillBlocksTheMerge() = runTest {
+        saveTwoStopsWithAGap()
+        fixes.save(aFix(latitude = 52.02, accuracyMeters = 200f, time = t0.plusSeconds(60L * 12)))
+        settings.set("map.hideInaccurate", false)
+
+        viewModel().uiState.test {
+            assertEquals(3, awaitLoaded().features?.points?.size)
         }
     }
 

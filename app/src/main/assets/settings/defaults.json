@@ -16,6 +16,9 @@
     {"key": "detection.significancePercent", "type": "double", "unit": "%", "default": 5.0, "min": 0.1, "max": 20, "group": "detection"},
     {"key": "detection.maxGapMinutes", "type": "int", "unit": "min", "default": 5, "min": 1, "max": 60, "group": "detection"},
     {"key": "detection.maxJoinAccuracyMeters", "type": "int", "unit": "m", "default": 100, "min": 5, "max": 1000, "group": "detection"},
-    {"key": "detection.estimateMaxAgeMinutes", "type": "int", "unit": "min", "default": 2, "min": 1, "max": 30, "group": "detection"}
+    {"key": "detection.estimateMaxAgeMinutes", "type": "int", "unit": "min", "default": 2, "min": 1, "max": 30, "group": "detection"},
+    {"key": "detection.errorCorrelationMinutes", "type": "double", "unit": "min", "default": 5.0, "min": 0.5, "max": 60, "group": "detection"},
+    {"key": "detection.maxBridgeGapMinutes", "type": "int", "unit": "min", "default": 30, "min": 1, "max": 240, "group": "detection"},
+    {"key": "detection.movingConfidencePercent", "type": "int", "unit": "%", "default": 50, "min": 1, "max": 100, "group": "detection"}
   ]
 }

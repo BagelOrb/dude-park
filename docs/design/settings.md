@@ -107,6 +107,8 @@ it) and plumbing (`MapViewModel.STOP_TIMEOUT_MILLIS`).
 | `detection.maxJoinAccuracyMeters` | int | 100 | 5–1000 | m |
 | `detection.estimateMaxAgeMinutes` | int | 2 | 1–30 | min |
 
-Later tickets add their keys: T12 `detection.errorCorrelationMinutes`,
-`detection.maxBridgeGapMinutes`, `detection.movingConfidencePercent`; T19
-`detection.minStopMinutes`, `map.hidePauses`.
+| `detection.errorCorrelationMinutes` | double | 5.0 | 0.5–60 | min |
+| `detection.maxBridgeGapMinutes` | int | 30 | 1–240 | min |
+| `detection.movingConfidencePercent` | int | 50 | 1–100 | % |
+
+Later tickets add their keys: T19 `detection.minStopMinutes`, `map.hidePauses`.

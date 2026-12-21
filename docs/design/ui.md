@@ -53,7 +53,12 @@ default. With it on,
 `mergeStationaryPeriods` turns each period of standing still into one
 stationary point: a larger dot (10 px, 3 px white ring, against 6 px and
 1.5 px) at the weighted mean position, with an accuracy circle of the period's
-smallest accuracy. Its tap card shows start and end time, the number of merged
+combined accuracy: the 68 % radius of σ_period, which shrinks as the stop gets
+more fixes spread over more time (`StillPeriod`, [spec](../specs/still-period-gaps.md)).
+Stops at one spot are bridged across gaps of up to 30 minutes when no fix and
+no moving activity estimate in the gap shows movement (`bridgePeriods`). The
+pipeline is time window, then merging (it sees the hidden inaccurate fixes as
+evidence), then hiding for the display. Its tap card shows start and end time, the number of merged
 fixes (with "· n outliers" when it bridged any), the accuracy and the activity
 estimate at the start. An **Advanced** row below the switches expands two rows of
 chips: the significance level α (1 %, 5 %, 10 %; default 5 %) and the accuracy

@@ -18,6 +18,9 @@ object SettingKeys {
     const val MAX_GAP_MINUTES = "detection.maxGapMinutes"
     const val MAX_JOIN_ACCURACY_METERS = "detection.maxJoinAccuracyMeters"
     const val ESTIMATE_MAX_AGE_MINUTES = "detection.estimateMaxAgeMinutes"
+    const val ERROR_CORRELATION_MINUTES = "detection.errorCorrelationMinutes"
+    const val MAX_BRIDGE_GAP_MINUTES = "detection.maxBridgeGapMinutes"
+    const val MOVING_CONFIDENCE_PERCENT = "detection.movingConfidencePercent"
 
     /** The keys of the map filters: view state of this phone, which an import from another phone never changes. */
     const val MAP_PREFIX = "map."
