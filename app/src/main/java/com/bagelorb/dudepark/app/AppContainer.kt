@@ -7,7 +7,11 @@ import com.bagelorb.dudepark.core.data.RoomLocationFixRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.location.FusedLocationSource
 import com.bagelorb.dudepark.core.location.LocationSource
+import com.bagelorb.dudepark.core.location.AndroidLocationPrerequisites
+import com.bagelorb.dudepark.core.location.LocationPrerequisites
 import com.bagelorb.dudepark.feature.tracking.LocationRecorder
+import com.bagelorb.dudepark.feature.tracking.ServiceTrackingController
+import com.bagelorb.dudepark.feature.tracking.TrackingController
 import com.bagelorb.dudepark.feature.tracking.TrackingState
 import java.time.Clock
 
@@ -23,4 +27,6 @@ class AppContainer(context: Context) {
 
     val trackingState = TrackingState()
     val locationRecorder = LocationRecorder(locationSource, locationFixRepository, trackingState)
+    val trackingController: TrackingController = ServiceTrackingController(appContext)
+    val locationPrerequisites: LocationPrerequisites = AndroidLocationPrerequisites(appContext)
 }
