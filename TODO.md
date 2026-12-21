@@ -10,7 +10,8 @@ In priority order. Finished items are removed; the specs and the
 
 ## 2. Next: [Bottom tabs and accuracy circles](docs/specs/tabs-and-accuracy.md)
 - [ ] T8 #21: accuracy circle around each fix on the map
-- [ ] T7 #20: bottom tabs Status, Map, About
+- [ ] T7 #20: bottom tabs Status, Map, Account
+- [ ] T9 #24: [map explore mode](docs/specs/map-explore.md) with a filter that merges stationary periods (after T7, T8)
 
 ## 3. Owner setup (can't be done by agents)
 - [ ] Protect `main` in GitHub settings: require a PR, require the `checks`
