@@ -51,8 +51,7 @@ before anything else is done with them, so they also play no part in merging.
 The third filter is the switch **Merge stationary periods**, on by
 default. With it on,
 `mergeStationaryPeriods` turns each period of standing still into one
-stationary point: a larger dot (10 px, 3 px white ring, against 6 px and
-1.5 px) at the weighted mean position, with an accuracy circle of the period's
+stationary point: a larger dot (10 px against 6 px) at the weighted mean position, with an accuracy circle of the period's
 smallest accuracy. Its tap card shows start and end time, the number of merged
 fixes (with "· n outliers" when it bridged any), the accuracy and the activity
 estimate at the start. An **Advanced** row below the switches expands two rows of
@@ -62,21 +61,40 @@ preset (set in Account › Settings) shows as an extra selected "Custom: …" ch
 below the Filters button in the same column, so they never overlap, and both stay
 clear of the attribution at the bottom and the compass at the right.
 MapLibre `MapView` in an `AndroidView`, OpenFreeMap liberty style,
-attribution and logo kept visible. With the filter off, all stored fixes are red dots joined by a
+attribution and logo kept visible. With the filter off, all stored fixes are dots joined by a
 blue line in time order; with it on the line joins the track points. The camera fits all fixes once when data first
 arrives (fixes within about 100 m of each other: street-level zoom on their
 middle instead of an extreme fit); after that, new fixes only update the data,
 so panning isn't undone. Each fix with a known, positive accuracy also gets a
 shaded accuracy circle (T8): a geodesic ring of 64 points (`accuracyCircle`,
-pure) in a `FillLayer` below the line and dots, dot colour at 15 % opacity with
-a thin outline; overlapping circles darken where many fixes agree. Android
+pure) in a `FillLayer` below the line and dots, neutral grey at 15 % opacity with
+a thin outline (colour on the map means only activity); overlapping circles darken where many fixes agree. Android
 reports one accuracy radius (68 % confidence), so it is a circle, not an
 ellipse. The camera fit ignores the circles. Tapping a dot (24 dp tolerance) shows a card with its
-time, accuracy and the activity estimate that belongs to the fix (if any); it
+time, accuracy, the activity class (Unknown without an estimate) and the activity estimate that belongs to the fix (if any); it
 sits at the top, so it never covers the attribution at the bottom. The compass
 margin follows the status bar inset (the map is edge-to-edge at the top; the
 bottom bar covers the navigation bar). With no fixes the map shows the default
 view (the Netherlands) and a card "No fixes recorded yet."
+
+**Activity colours** (T16, [spec](../specs/timeline-and-activity-colors.md)).
+Each dot is filled with the colour of its activity class (`core.ui.ActivityClass`,
+`ActivityColors`; light and dark values pinned by `ActivityColorsTest`):
+Vehicle blue, On foot orange, Bicycle aqua, Still grey, Unknown white with a
+1.5 dp grey ring in place of every other ring. A coloured dot has a 1 dp outline
+(`#1f1f1f` at 70 % alpha in the light palette the map uses; white in the dark one) and, outside it, a 2 dp
+surface ring; the ring is a second circle layer below the dots. The colours
+reach the layer as per-feature properties (`fill`, `ring`, `ringWidth`, `surface`,
+`haloRadius`), so one layer styles all dots. The map always uses the
+light-mode colours, outline and surface ring, because the OpenFreeMap liberty
+basemap is light in both app themes (the dark palette stays in `ActivityColors`
+for the Timeline, T17). The class of a single fix is the class of its matched
+estimate, Unknown when none matches; a stationary point is coloured by
+`intervalClass` over its whole period, so a stray first estimate doesn't decide
+it. The tap card's "Class: …" line shows the same class as the dot. Colour is never the
+only cue: the tap card has a "Class: …" line and the Filters sheet has a legend
+row of the five classes (swatch plus name, `ActivityLegend`, drawn in the light palette like the dots). Not
+yet on screen: the Timeline tab ([T17](../specs/timeline-and-activity-colors.md)).
 
 ## Account (`feature.account`)
 The tab opens the **Account menu** (`AccountMenuScreen`): a list of entries,
