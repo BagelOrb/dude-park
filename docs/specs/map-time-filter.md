@@ -19,8 +19,9 @@ saving the range across app restarts (comes with preferences).
 3. The **Filters** button shows the chosen range (e.g. `Filters · Last 24 h`,
    `Filters · 3–5 Dec`), so I always know what I'm looking at.
 4. When the range changes, the camera fits the points in the new range.
-5. When the range holds no fixes, the map says so ("No fixes in this time
-   range") instead of the empty-log message.
+5. When the range holds no fixes but the log does, the map says so ("No
+   fixes in this time range") and the camera stays where it is; the
+   empty-log message stays for an empty log (`observeCount() == 0`).
 
 ## Behaviour details
 - **Windows.** Each choice becomes a window `[from, to)` in epoch millis,
@@ -46,25 +47,30 @@ saving the range across app restarts (comes with preferences).
   the repository method of the same name select only the window's rows (by
   `time_millis`, ordered as `observeAll`); null bounds are passed as
   `Long.MIN_VALUE` / `Long.MAX_VALUE`. Activity estimates are read from
-  `from − 2 min` on, so the first fix still gets its estimate (the matching
-  rule allows estimates up to 2 minutes before a fix).
+  `from − MAX_ESTIMATE_AGE` on (2 min, `ActivityEstimateMatching.kt`), so
+  the first fix still gets its estimate.
 - **Order with the other filter.** The time window is applied first, then
   *Merge stationary periods*; a stationary period crossing the window start
   is cut at the start.
 - **State.** `MapFilters` gets `time: TimeFilter`. `MapViewModel` keeps it in
   `SavedStateHandle` (preset name plus the two custom dates as epoch days),
-  so it survives rotation. The view model takes a `Clock` (default
-  `Clock.systemDefaultZone()`) so tests are deterministic.
+  so it survives rotation. The view model (and its `factory`) takes a
+  `Clock` (default `Clock.systemDefaultZone()`) so tests are deterministic;
+  the window is re-queried with `flatMapLatest`.
 - **Sheet.** The Filters sheet gets a **Time range** section above the
   switch: one Material 3 `FilterChip` per choice in a `FlowRow`, the chosen
   one selected. **Custom…** opens a Material 3 `DateRangePicker` in a
   `DatePickerDialog`; confirming with both days set selects Custom, cancelling
-  keeps the previous choice. Days after today cannot be picked.
+  keeps the previous choice. Days after today cannot be picked
+  (`SelectableDates`). The picker's millis are UTC midnights: convert them to
+  `LocalDate` with UTC, and compare with today in the device zone.
 - **Button label.** `Filters · <range>`: the presets' short names
   (`Today`, `Last 24 h`, `Last 7 days`, `All`); Custom as a localized short
   date range (one date when first == last). Strings in resources.
 - **Camera.** Fit the points again when the time filter changes (not when a
-  new fix arrives, and not when only the stationary switch changes).
+  new fix arrives, and not when only the stationary switch changes): key the
+  "camera placed" flag on `filters.time` and fit to the first features
+  emitted for the new window, never the previous window's features.
 
 ## Ticket
 
@@ -75,7 +81,9 @@ saving the range across app restarts (comes with preferences).
   one day and several days; Custom rejects `first > last`.
 - `LocationFixDao.observeBetween` / `ActivityEstimateDao.observeBetween` and
   repositories. Room tests (Robolectric, in-memory): bounds are
-  inclusive–exclusive; null bounds return everything; order.
+  inclusive–exclusive; null bounds return everything; order; an estimate
+  1 minute before `from` is returned for the map, one 3 minutes before is
+  not.
 - `MapViewModel`: tests with fake repositories and a fixed clock: default is
   Last 24 hours; choosing a range re-queries with the new window; the choice
   survives a new view model on the same `SavedStateHandle` (preset and
