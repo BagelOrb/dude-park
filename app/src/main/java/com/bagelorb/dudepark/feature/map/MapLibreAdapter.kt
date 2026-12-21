@@ -6,6 +6,7 @@ import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.FillLayer
 import org.maplibre.android.style.layers.LineLayer
@@ -40,6 +41,12 @@ internal object MapLibreAdapter {
     const val INDEX_PROPERTY = "index"
     private const val TIME_PROPERTY = "time"
     private const val ACCURACY_PROPERTY = "accuracy"
+    private const val RADIUS_PROPERTY = "radius"
+    private const val STROKE_PROPERTY = "stroke"
+    private const val FIX_RADIUS = 6f
+    private const val FIX_STROKE = 1.5f
+    private const val STATIONARY_RADIUS = 10f
+    private const val STATIONARY_STROKE = 3f
 
     /** Zoom for a camera on one place, and for the empty map (the Netherlands). */
     private const val SINGLE_POINT_ZOOM = 16.0
@@ -63,10 +70,11 @@ internal object MapLibreAdapter {
         style.addLayer(LineLayer(LINE_LAYER, LINE_SOURCE).withProperties(lineColor(Color.parseColor("#1565C0")), lineWidth(3f)))
         style.addLayer(
             CircleLayer(DOTS_LAYER, DOTS_SOURCE).withProperties(
-                circleRadius(6f),
+                // Stationary points: a larger dot with a thicker white ring (per-feature properties).
+                circleRadius(Expression.get(RADIUS_PROPERTY)),
                 circleColor(Color.parseColor(DOT_COLOR)),
                 circleStrokeColor(Color.WHITE),
-                circleStrokeWidth(1.5f),
+                circleStrokeWidth(Expression.get(STROKE_PROPERTY)),
             ),
         )
     }
@@ -83,6 +91,9 @@ internal object MapLibreAdapter {
             Feature.fromGeometry(Point.fromLngLat(point.position.longitude, point.position.latitude)).also { feature ->
                 feature.addNumberProperty(INDEX_PROPERTY, index)
                 feature.addNumberProperty(TIME_PROPERTY, point.time.toEpochMilli())
+                val stationary = point.period != null
+                feature.addNumberProperty(RADIUS_PROPERTY, if (stationary) STATIONARY_RADIUS else FIX_RADIUS)
+                feature.addNumberProperty(STROKE_PROPERTY, if (stationary) STATIONARY_STROKE else FIX_STROKE)
                 point.accuracyMeters?.let { feature.addNumberProperty(ACCURACY_PROPERTY, it) }
             }
         },
