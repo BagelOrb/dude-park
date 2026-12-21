@@ -41,7 +41,9 @@ Saving the settings across app restarts, which comes with preferences.
   them does not shrink the error by √n. A period's σ is therefore the
   smallest σ among its fixes, the same rule the map already uses for the
   period's accuracy circle. Its position stays the inverse-variance
-  weighted mean.
+  weighted mean. The Šidák correction below also assumes independent
+  errors, so bridging is slightly lenient; the conservative period σ offsets
+  this.
 
 ## Behaviour details
 - **Pipeline.** The steps run in this order: time window (T10), then
@@ -59,15 +61,16 @@ Saving the settings across app restarts, which comes with preferences.
 
   For two fixes of equal accuracy this allows about 2.3 × the accuracy at
   α = 5 %, close to the old 2× gate.
-- **Bridging one outlier.** After the periods are formed, walk them in time
-  order. Wherever the sequence is period A (2 or more fixes), then exactly
+- **Bridging one outlier.** After the periods are formed, walk them once,
+  greedily, from left to right. Wherever the sequence is period A (2 or more fixes), then exactly
   one fix o, then period B (1 or more fixes), merge A + o + B into one period
   when all of these hold:
   1. **Time:** o comes at most `MAX_GAP` after A's last fix, and B's first
      fix at most `MAX_GAP` after o.
   2. **Same spot:** the difference between A's mean and B's mean is not
      significant: |m_A − m_B|² ≤ c · (σ_A² + σ_B²).
-  3. **Plausible outlier:** let N = |A| + |B| + 1 be the fix count of the
+  3. **Plausible outlier:** o has a usable accuracy (otherwise it stays a
+     single fix); let N = |A| + |B| + 1 be the fix count of the
      combined period, m and σ_m its mean and σ without o, and
      z² = |o − m|² / (σ_o² + σ_m²). The chance that at least one of N fixes
      strays this far by noise is p_any = 1 − (1 − exp(−z²/2))^N, a Šidák
@@ -84,7 +87,9 @@ Saving the settings across app restarts, which comes with preferences.
 - **One cutoff.** The same α is used by the join test, the same-spot test
   and the outlier test. α and the accuracy limit are named in code
   (`DEFAULT_SIGNIFICANCE = 0.05`, `DEFAULT_ACCURACY_LIMIT = 50f`).
-  `STILL_GATE` is removed. `MAX_GAP` and `MAX_JOIN_ACCURACY` stay.
+  `STILL_GATE` is removed. `MAX_GAP` and `MAX_JOIN_ACCURACY` stay: with a
+  200 m accuracy limit, fixes between 100 and 200 m are shown but never join
+  a period, which is intended (they are too vague to place a stop).
 - **Code.** All the logic lives in `domain.detection`:
   - `mergeStationaryPeriods(fixes, significance)` with the bridging step;
   - `filterInaccurate(fixes, limit)`;
