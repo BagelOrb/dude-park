@@ -212,6 +212,19 @@ class MapViewModelFiltersTest {
     }
 
     @Test
+    fun collapsingTheLegendReachesTheStateAtOnce() = runTest {
+        saveAStillPhone()
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            assertTrue(awaitLoaded().filters.showLegend)
+
+            viewModel.setShowLegend(false)
+
+            assertFalse(awaitItem().filters.showLegend)
+        }
+    }
+
+    @Test
     fun aValueChangedInTheSettingsScreenReachesTheMapAtOnce() = runTest {
         saveAStillPhone()
         viewModel().uiState.test {

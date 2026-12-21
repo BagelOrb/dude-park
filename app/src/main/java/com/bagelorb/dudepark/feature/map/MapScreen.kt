@@ -7,12 +7,17 @@ import android.graphics.RectF
 import android.os.Bundle
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -183,7 +188,7 @@ fun MapContent(
         }
     }
 
-    Box(modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
         if (features != null && features.points.isEmpty()) {
             Card(Modifier.align(Alignment.Center).padding(16.dp)) {
@@ -201,7 +206,13 @@ fun MapContent(
         MapLegend(
             expanded = filters.showLegend,
             onToggle = { actions.onShowLegendChange(!filters.showLegend) },
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = LEGEND_BOTTOM_MARGIN),
+            // Safe-drawing insets at the sides (cutouts, landscape navigation bar); the height is capped so that, on a short screen,
+            // it stops below the room the top column (Filters button and tap card) may take, and scrolls instead.
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
+                .padding(start = 16.dp, bottom = LEGEND_BOTTOM_MARGIN)
+                .heightIn(max = (maxHeight - LEGEND_BOTTOM_MARGIN - TOP_COLUMN_RESERVE).coerceAtLeast(LEGEND_MIN_HEIGHT)),
         )
     }
 
@@ -435,6 +446,10 @@ private val MAP_CONTROL_MARGIN = 8.dp
 
 /** The legend sits above the logo and attribution button (about 48 dp high, 8 dp from the bottom). */
 private val LEGEND_BOTTOM_MARGIN = 64.dp
+
+/** The room kept for the top column: status bar, Filters button and a tap card. The legend scrolls inside what is left. */
+private val TOP_COLUMN_RESERVE = 280.dp
+private val LEGEND_MIN_HEIGHT = 40.dp
 
 /** Room for the logo that MapLibre puts left of the attribution button. */
 private val ATTRIBUTION_START_MARGIN = 92.dp

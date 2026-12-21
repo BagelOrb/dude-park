@@ -54,6 +54,7 @@ named below moves to the file, and later tickets add their keys there.
 | `map.customFirstDay`, `map.customLastDay` | none | `date` or null | T10 custom range |
 | `map.hideInaccurate` | true | — | T11 |
 | `map.mergeStationary` | true | — | T9 |
+| `map.showLegend` | true | — | the legend overlay on the map (expanded or a chip) |
 | `detection.accuracyLimitMeters` | 50 | 5–500 | `DEFAULT_ACCURACY_LIMIT` |
 | `detection.significancePercent` | 5.0 | 0.1–20 | `DEFAULT_SIGNIFICANCE` |
 | `detection.maxGapMinutes` | 5 | 1–60 | `MAX_GAP` |
@@ -109,7 +110,8 @@ T19 `detection.minStopMinutes` (3), `map.hidePauses` (true).
 - **Placement:** Account › **Settings** is a new menu entry, above About.
 - **Sections:**
   - *Tracking*;
-  - *Map*: the same filter choices as the Filters sheet, which writes
+  - *Map*: the same filter choices as the Filters sheet, plus *Show map legend* (the legend on the map has no
+    other switch than tapping it), which writes
     through the same repository. The Filters sheet keeps its preset lists
     (`SIGNIFICANCE_LEVELS`, `ACCURACY_LIMITS`, `TIME_PRESETS` in
     `MapScreen.kt`) as quick-pick chips that write the setting. If the

@@ -18,9 +18,8 @@ class LegendItemsTest {
     }
 
     @Test
-    fun solidLineIsColouredAndDashedLineIsTheGreyOfUnknown() {
-        assertEquals(ActivityClass.VEHICLE, LegendLine.SOLID.sampleClass)
-        assertEquals(ActivityClass.UNKNOWN, LegendLine.DASHED.sampleClass)
-        assertEquals(ActivityColors.lineColor(ActivityClass.UNKNOWN, dark = false), ActivityColors.lineColor(LegendLine.DASHED.sampleClass, dark = false))
+    fun solidSampleIsAClassBlueAndDashedSampleIsTheUnknownGrey() {
+        assertEquals("#257de0", ActivityColors.lineColor(LegendLine.SOLID.sampleClass, dark = false))
+        assertEquals("#8a8a8a", ActivityColors.lineColor(LegendLine.DASHED.sampleClass, dark = false))
     }
 }

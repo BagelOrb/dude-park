@@ -132,7 +132,6 @@
     <string name="activity_class_still">Still</string>
     <string name="activity_class_unknown">Unknown</string>
     <string name="map_activity_class">Class: %1$s</string>
-    <string name="map_legend_title">Activity colours</string>
     <string name="map_legend_chip">Legend</string>
     <string name="map_legend_chip_description">Show the legend</string>
     <string name="map_legend_hide_description">Hide the legend</string>
