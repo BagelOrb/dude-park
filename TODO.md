@@ -18,6 +18,10 @@ In priority order. Finished items are removed; the specs and the
 ## 2c. Next: [Accuracy filter and statistical merging](docs/specs/stationary-statistics.md)
 - [ ] Verify T11 on the real phone: Map › Filters: *Hide inaccurate fixes* is on by default and hides fixes worse than 50 m (the dots and circles of vague fixes disappear, and no longer split a still period); *Advanced* opens two chip rows (significance 1/5/10 %, accuracy limit 20/50/100/200 m, defaults 5 % and 50 m); a long still period with one jumped fix becomes one point whose tap card says "· 1 outlier"; walking is not merged; switching the filters changes the map at once and survives rotation
 
+## 2d. Next: [Combined stop accuracy and gap bridging](docs/specs/still-period-gaps.md)
+- [ ] T12 (#34): build it, then verify on the real phone with the 17:28–18:10 stop
+- [ ] Follow-up: estimate τ (`ERROR_CORRELATION_TIME`) from the user's still periods; check that long stops' shrunk σ doesn't keep separate visits to one spot apart too often
+
 ## 3. Owner setup (can't be done by agents)
 - [ ] Protect `main` in GitHub settings: require a PR, require the `checks`
   status check, require linear history, include administrators. Allow only
