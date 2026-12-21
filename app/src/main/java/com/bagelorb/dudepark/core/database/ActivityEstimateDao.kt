@@ -26,6 +26,10 @@ interface ActivityEstimateDao {
     @Query("SELECT * FROM activity_estimate ORDER BY time_millis DESC, id DESC LIMIT 1")
     fun observeLatest(): Flow<ActivityEstimateEntity?>
 
+    /** Rows with `time_millis` in `[fromMillis, toMillis)`, oldest first. */
+    @Query("SELECT * FROM activity_estimate WHERE time_millis >= :fromMillis AND time_millis < :toMillis ORDER BY time_millis ASC, id ASC")
+    fun observeBetween(fromMillis: Long, toMillis: Long): Flow<List<ActivityEstimateEntity>>
+
     @Query("SELECT COUNT(*) FROM activity_estimate")
     fun observeCount(): Flow<Int>
 }

@@ -121,8 +121,9 @@ app/src/test/java/com/bagelorb/dudepark/
   `mergeStationaryPeriods(fixes)`. Depends only on `core.model`.
 - `feature.map`: `buildMapFeatures` (pure: track points → `MapFeatures`: points,
   time-ordered line, accuracy circles, `CameraTarget` default/single/fit), `MapViewModel`
-  (`uiState`: `features`, null until the log is read, and `filters`; the filter state is kept in a
-  `SavedStateHandle`), `MapScreen`/`MapContent`
+  (`uiState`: `features`, null until the log is read, `filters` and `logIsEmpty`; the filter state is kept in a
+  `SavedStateHandle`; takes a `Clock`; the time window is re-queried with `flatMapLatest`), `TimeFilter`
+  (sealed; `window(clock)` → `core.model.TimeWindow`), `MapScreen`/`MapContent`
   (forwards the `MapView` lifecycle; Filters button and bottom sheet), `MapLibreAdapter` (GeoJSON, layers,
   camera: the only code that touches MapLibre types).
 

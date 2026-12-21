@@ -10,6 +10,7 @@ import com.bagelorb.dudepark.core.testing.aFix
 import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import com.bagelorb.dudepark.core.model.TimeWindow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -109,6 +110,51 @@ class LocationFixRepositoryTest {
             val fix = aFix()
             repository.save(fix)
             assertEquals(listOf(fix), awaitItem())
+        }
+    }
+
+    private fun fixAtMinute(minute: Long) = aFix(time = Instant.parse("2026-01-01T10:00:00Z").plusSeconds(60 * minute))
+
+    private fun minuteMillis(minute: Long) = fixAtMinute(minute).time.toEpochMilli()
+
+    @Test
+    fun observeBetweenIncludesTheFromBoundAndExcludesTheToBound() = runTest {
+        (0L..5L).forEach { repository.save(fixAtMinute(it)) }
+
+        val times = repository.observeBetween(TimeWindow(minuteMillis(1), minuteMillis(4))).first().map { it.time }
+
+        assertEquals(listOf(fixAtMinute(1).time, fixAtMinute(2).time, fixAtMinute(3).time), times)
+    }
+
+    @Test
+    fun observeBetweenWithNoBoundsReturnsEverything() = runTest {
+        (0L..2L).forEach { repository.save(fixAtMinute(it)) }
+
+        assertEquals(3, repository.observeBetween(TimeWindow(null, null)).first().size)
+    }
+
+    @Test
+    fun observeBetweenWithOnlyAFromBoundHasAnOpenEnd() = runTest {
+        (0L..3L).forEach { repository.save(fixAtMinute(it)) }
+
+        assertEquals(2, repository.observeBetween(TimeWindow(minuteMillis(2), null)).first().size)
+    }
+
+    @Test
+    fun observeBetweenIsOldestFirstWhateverTheSaveOrder() = runTest {
+        listOf(3L, 1L, 2L).forEach { repository.save(fixAtMinute(it)) }
+
+        val times = repository.observeBetween(TimeWindow(null, null)).first().map { it.time }
+
+        assertEquals(listOf(fixAtMinute(1).time, fixAtMinute(2).time, fixAtMinute(3).time), times)
+    }
+
+    @Test
+    fun observeBetweenEmitsAgainWhenAFixInTheWindowIsSaved() = runTest {
+        repository.observeBetween(TimeWindow(minuteMillis(0), null)).test {
+            assertEquals(0, awaitItem().size)
+            repository.save(fixAtMinute(1))
+            assertEquals(1, awaitItem().size)
         }
     }
 }

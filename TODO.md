@@ -13,7 +13,7 @@ In priority order. Finished items are removed; the specs and the
 - [ ] Verify T9 on the real phone: Map › Filters › *Merge stationary periods* (on by default): a stretch of lying still shows as one larger dot with a white ring and a circle, tap card with start–end, fix count, accuracy, activity; switching it off shows every fix again; the filter survives rotation; the Filters button, tap card, compass and attribution don't overlap (also with 3-button navigation); accuracy circles look right on the real map (T8)
 
 ## 2b. Next: [Map time filter](docs/specs/map-time-filter.md)
-- [ ] T10 (#28): build it, then verify on the real phone
+- [ ] Verify T10 on the real phone: Map › Filters › *Time range*: default *Last 24 hours*, the button reads `Filters · Last 24 h`; each preset changes the points and the camera refits; *Custom…* (first and last day, no future days; cancel keeps the old choice) shows those whole days and the button reads e.g. `Filters · 3–5 Dec`; a range without fixes says "No fixes in this time range" and the camera stays; a new fix still appears while the map is open and doesn't move the camera; the choice survives rotation; merge stationary still works inside the range
 
 ## 2c. Next: [Accuracy filter and statistical merging](docs/specs/stationary-statistics.md)
 - [ ] T11 (#30): build it after T10, then verify on the real phone

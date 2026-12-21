@@ -4,23 +4,33 @@ import android.content.ComponentCallbacks2
 import android.content.res.Configuration
 import android.graphics.RectF
 import android.os.Bundle
+import android.text.format.DateUtils
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.material3.Card
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Switch
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -43,9 +53,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.ui.mostLikelyText
+import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.util.Formatter
 import org.maplibre.android.MapLibre
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
@@ -55,7 +69,7 @@ import org.maplibre.android.maps.Style
 @Composable
 fun MapScreen(viewModel: MapViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    MapContent(state.features, state.filters, viewModel::setMergeStationary, modifier)
+    MapContent(state.features, state.filters, state.logIsEmpty, viewModel::today, viewModel::setMergeStationary, viewModel::setTimeFilter, modifier)
 }
 
 /** The map with the location log on it, the tap card and the empty-state message. */
@@ -63,7 +77,10 @@ fun MapScreen(viewModel: MapViewModel, modifier: Modifier = Modifier) {
 fun MapContent(
     features: MapFeatures?,
     filters: MapFilters,
+    logIsEmpty: Boolean,
+    today: () -> LocalDate,
     onMergeStationaryChange: (Boolean) -> Unit,
+    onTimeFilterChange: (TimeFilter) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -77,7 +94,9 @@ fun MapContent(
     var style by remember { mutableStateOf<Style?>(null) }
     var selected by remember { mutableStateOf<FixPoint?>(null) }
     var showFilters by remember { mutableStateOf(false) }
-    var cameraPlaced by remember { mutableStateOf(false) }
+    // The time filter the camera was last fitted for, and whether the camera was ever set (to the default view for an empty log).
+    var cameraPlacedFor by remember { mutableStateOf<TimeFilter?>(null) }
+    var cameraSet by remember { mutableStateOf(false) }
     val currentFeatures by rememberUpdatedState(features)
     val tapRadiusPx = with(LocalDensity.current) { TAP_RADIUS.toPx() }
 
@@ -121,15 +140,24 @@ fun MapContent(
         }
     }
 
-    // New data goes into the existing sources; the camera is fitted once, so panning isn't undone by every new fix.
+    // New data goes into the existing sources; the camera is fitted once per time filter (to the first features of its window,
+    // which is why the state carries them together), so panning isn't undone by every new fix. A window without fixes leaves the camera alone.
     LaunchedEffect(map, style, features) {
         val readyMap = map
         val readyStyle = style
         if (readyMap == null || readyStyle == null || features == null) return@LaunchedEffect
         MapLibreAdapter.update(readyStyle, features)
-        if (!cameraPlaced) {
-            readyMap.moveCamera(MapLibreAdapter.cameraUpdate(features.camera))
-            cameraPlaced = features.camera != CameraTarget.Default
+        when (cameraAction(cameraPlacedFor, filters.time, features.camera, cameraSet)) {
+            CameraAction.Fit -> {
+                readyMap.moveCamera(MapLibreAdapter.cameraUpdate(features.camera))
+                cameraPlacedFor = filters.time
+                cameraSet = true
+            }
+            CameraAction.ShowDefault -> {
+                readyMap.moveCamera(MapLibreAdapter.cameraUpdate(features.camera))
+                cameraSet = true
+            }
+            CameraAction.Keep -> Unit
         }
     }
 
@@ -137,19 +165,19 @@ fun MapContent(
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
         if (features != null && features.points.isEmpty()) {
             Card(Modifier.align(Alignment.Center).padding(16.dp)) {
-                Text(stringResource(R.string.map_empty), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(if (logIsEmpty) R.string.map_empty else R.string.map_empty_range), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge)
             }
         }
         // Filters button and tap card share one column at the top, so they never overlap; the top keeps the attribution at the bottom free,
         // and the end padding keeps the compass free.
         Column(Modifier.align(Alignment.TopStart).safeDrawingPadding().padding(start = 16.dp, top = 16.dp, end = 72.dp).fillMaxWidth()) {
-            FilledTonalButton(onClick = { showFilters = true }) { Text(stringResource(R.string.map_filters)) }
+            FilledTonalButton(onClick = { showFilters = true }) { Text(stringResource(R.string.map_filters, timeFilterShortLabel(filters.time))) }
             selected?.let { TapCard(it, Modifier.padding(top = 8.dp).fillMaxWidth()) }
         }
     }
 
     if (showFilters) {
-        FiltersSheet(filters, onMergeStationaryChange, onDismiss = { showFilters = false })
+        FiltersSheet(filters, today, onMergeStationaryChange, onTimeFilterChange, onDismiss = { showFilters = false })
     }
 }
 
@@ -181,12 +209,34 @@ private fun TapCard(point: FixPoint, modifier: Modifier = Modifier) {
 }
 
 /** The Filters bottom sheet of explore mode. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun FiltersSheet(filters: MapFilters, onMergeStationaryChange: (Boolean) -> Unit, onDismiss: () -> Unit) {
+private fun FiltersSheet(
+    filters: MapFilters,
+    today: () -> LocalDate,
+    onMergeStationaryChange: (Boolean) -> Unit,
+    onTimeFilterChange: (TimeFilter) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var showDatePicker by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp)) {
             Text(stringResource(R.string.map_filters_title), style = MaterialTheme.typography.titleLarge)
+            Text(
+                stringResource(R.string.map_time_range_title),
+                Modifier.padding(top = 16.dp, bottom = 8.dp),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TIME_PRESETS.forEach { (preset, label) ->
+                    FilterChip(selected = filters.time == preset, onClick = { onTimeFilterChange(preset) }, label = { Text(stringResource(label)) })
+                }
+                FilterChip(
+                    selected = filters.time is TimeFilter.Custom,
+                    onClick = { showDatePicker = true },
+                    label = { Text(if (filters.time is TimeFilter.Custom) timeFilterShortLabel(filters.time) else stringResource(R.string.map_time_custom)) },
+                )
+            }
             Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(R.string.map_filter_merge_stationary),
@@ -197,6 +247,74 @@ private fun FiltersSheet(filters: MapFilters, onMergeStationaryChange: (Boolean)
             }
         }
     }
+    if (showDatePicker) {
+        CustomRangeDialog(
+            initial = filters.time as? TimeFilter.Custom,
+            today = today(),
+            onConfirm = {
+                onTimeFilterChange(it)
+                showDatePicker = false
+            },
+            onDismiss = { showDatePicker = false },
+        )
+    }
+}
+
+/** The date-range picker; confirming needs both days. Days after today can't be picked. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CustomRangeDialog(initial: TimeFilter.Custom?, today: LocalDate, onConfirm: (TimeFilter.Custom) -> Unit, onDismiss: () -> Unit) {
+    val state = rememberDateRangePickerState(
+        initialSelectedStartDateMillis = initial?.first?.toUtcMillis(),
+        initialSelectedEndDateMillis = initial?.last?.toUtcMillis(),
+        selectableDates = object : SelectableDates {
+            // The picker works in UTC midnights: convert to the calendar day, then compare with today in the device zone.
+            override fun isSelectableDate(utcTimeMillis: Long) = !utcTimeMillis.toUtcDate().isAfter(today)
+
+            override fun isSelectableYear(year: Int) = year <= today.year
+        },
+    )
+    val first = state.selectedStartDateMillis?.toUtcDate()
+    val last = state.selectedEndDateMillis?.toUtcDate()
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = { if (first != null && last != null) onConfirm(TimeFilter.Custom(first, last)) }, enabled = first != null && last != null) {
+                Text(stringResource(R.string.map_time_custom_ok))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.map_time_custom_cancel)) } },
+    ) {
+        DateRangePicker(state, Modifier.weight(1f, fill = false))
+    }
+}
+
+private fun Long.toUtcDate(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
+
+private fun LocalDate.toUtcMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+private val TIME_PRESETS = listOf(
+    TimeFilter.Today to R.string.map_time_today,
+    TimeFilter.Last24Hours to R.string.map_time_last_24_hours,
+    TimeFilter.Last7Days to R.string.map_time_last_7_days,
+    TimeFilter.All to R.string.map_time_all,
+)
+
+/** The short name of a time filter for the Filters button; a custom range as a localized short date range (one date when it is one day). */
+@Composable
+private fun timeFilterShortLabel(filter: TimeFilter): String = when (filter) {
+    TimeFilter.Today -> stringResource(R.string.map_time_today_short)
+    TimeFilter.Last24Hours -> stringResource(R.string.map_time_last_24_hours_short)
+    TimeFilter.Last7Days -> stringResource(R.string.map_time_last_7_days_short)
+    TimeFilter.All -> stringResource(R.string.map_time_all_short)
+    is TimeFilter.Custom -> DateUtils.formatDateRange(
+        LocalContext.current,
+        Formatter(),
+        filter.first.toUtcMillis(),
+        filter.last.toUtcMillis(),
+        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH,
+        "UTC",
+    ).toString()
 }
 
 /** Forwards the lifecycle of the host to [mapView], as MapLibre requires, and releases it when it leaves the composition. */

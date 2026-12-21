@@ -4,6 +4,7 @@ import com.bagelorb.dudepark.core.database.LocationFixDao
 import com.bagelorb.dudepark.core.database.toEntity
 import com.bagelorb.dudepark.core.database.toModel
 import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.TimeWindow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -13,6 +14,9 @@ interface LocationFixRepository {
 
     /** Every stored fix, oldest first; emits again on each change. */
     fun observeAll(): Flow<List<LocationFix>>
+
+    /** The fixes inside [window] (`from` included, `to` excluded), oldest first; emits again on each change. */
+    fun observeBetween(window: TimeWindow): Flow<List<LocationFix>>
 
     fun observeCount(): Flow<Int>
 
@@ -24,6 +28,9 @@ class RoomLocationFixRepository(private val dao: LocationFixDao) : LocationFixRe
     override suspend fun save(fix: LocationFix) = dao.insert(fix.toEntity())
 
     override fun observeAll(): Flow<List<LocationFix>> = dao.observeAll().map { rows -> rows.map { it.toModel() } }
+
+    override fun observeBetween(window: TimeWindow): Flow<List<LocationFix>> =
+        dao.observeBetween(window.fromMillis ?: Long.MIN_VALUE, window.toMillis ?: Long.MAX_VALUE).map { rows -> rows.map { it.toModel() } }
 
     override fun observeCount(): Flow<Int> = dao.observeCount()
 

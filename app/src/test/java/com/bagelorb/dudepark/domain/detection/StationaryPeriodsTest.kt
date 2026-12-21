@@ -169,4 +169,14 @@ class StationaryPeriodsTest {
     private companion object {
         const val METERS_PER_DEGREE = 111_195.0
     }
+
+    @Test
+    fun eightFixesOneMinuteApartAtOneSpotMergeIntoOnePeriodOfEight() {
+        // The gap is measured from the period's last fix: measured from its first fix, the 6th fix (5+ min later) would start a new period.
+        val fixes = (0L until 8L).map { fixAt(0.0, minutes = it) }
+
+        val point = mergeStationaryPeriods(fixes).single() as TrackPoint.Stationary
+
+        assertEquals(8, point.fixCount)
+    }
 }
