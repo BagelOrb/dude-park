@@ -12,7 +12,7 @@
 ## Now: [POC location log](docs/specs/poc-location-log.md)
 - [x] T1 (#1): Architecture skeleton (Compose, packages, test setup)
 - [x] T2 (#2): Record a fix every minute (Room, foreground service, home screen)
-- [ ] T3 (#3): Show the log on a map (MapLibre)
+- [x] T3 (#3): Show the log on a map (MapLibre): implemented, awaiting merge
 
 ## Done
 - [x] Single-screen GPS check app with refresh

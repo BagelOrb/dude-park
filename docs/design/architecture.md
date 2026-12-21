@@ -81,9 +81,10 @@ app/src/test/java/com/bagelorb/dudepark/
 └── …                   Tests mirror the main package of the code under test
 ```
 
-**Built so far (T1, T2):**
+**Built so far (T1–T3):**
 - `app`: `DudeParkApplication`, `AppContainer` (database, repository, sources,
-  recorder, `TrackingState`, controller), `MainActivity` (home ↔ GPS check).
+  recorder, `TrackingState`, controller), `MainActivity`, `AppNavigation` (the `NavHost`: home, GPS check, map; the only place that knows
+  several features).
 - `core.model`: `LocationFix`.
 - `core.database`: `DudeParkDatabase` (schema in `app/schemas/`),
   `LocationFixEntity`, `LocationFixDao`.
@@ -102,7 +103,11 @@ app/src/test/java/com/bagelorb/dudepark/
   `ServiceTrackingController`, `TrackingViewModel` + `TrackingScreen` (home),
   `GpsCheckViewModel` + `GpsCheckScreen` (the GPS check).
 
-The map package arrives with T3.
+- `feature.map`: `buildMapFeatures` (pure: fixes → `MapFeatures`: points,
+  time-ordered line, `CameraTarget` default/single/fit), `MapViewModel`
+  (`uiState.features`, null until the log is read), `MapScreen`/`MapContent`
+  (forwards the `MapView` lifecycle), `MapLibreAdapter` (GeoJSON, layers,
+  camera: the only code that touches MapLibre types).
 
 Packages that don't exist yet (`domain`, `datastore`, the other features) are
 created when their first feature arrives, not before.

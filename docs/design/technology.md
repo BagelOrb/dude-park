@@ -15,7 +15,7 @@ AndroidX with Jetpack Compose (Material 3, Compose BOM 2025.06.01),
 (`java.time` on minSdk 24). Tests: JUnit 4.13.2, kotlinx-coroutines-test,
 Turbine 1.2.1, Robolectric 4.15.1, `androidx.test:core-ktx` 1.6.1. Data and
 location (T2): Room 2.8.5 (with KSP 2.2.0-2.0.2, schema exported to
-`app/schemas/`) and Play Services Location 21.3.0 (fused provider). All versions live in
+`app/schemas/`) and Play Services Location 21.3.0 (fused provider). Map and navigation (T3): MapLibre Native Android 13.8.0 (`org.maplibre.gl:android-sdk`; the stable numbered line, not the `-globe`/`-pre` ones) and Navigation Compose 2.9.0. All versions live in
 `gradle/libs.versions.toml` (version catalog). Versions are the newest ones
 that build with compileSdk 35; the newest AndroidX releases need compileSdk 36.
 

@@ -33,7 +33,12 @@ import java.util.Locale
 
 /** The home screen: wires the ViewModel and the system permission dialog to [TrackingContent]. */
 @Composable
-fun TrackingScreen(viewModel: TrackingViewModel, onOpenGpsCheck: () -> Unit, modifier: Modifier = Modifier) {
+fun TrackingScreen(
+    viewModel: TrackingViewModel,
+    onOpenGpsCheck: () -> Unit,
+    onOpenMap: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
@@ -58,6 +63,7 @@ fun TrackingScreen(viewModel: TrackingViewModel, onOpenGpsCheck: () -> Unit, mod
         onStart = viewModel::onStartClicked,
         onStop = viewModel::onStopClicked,
         onOpenGpsCheck = onOpenGpsCheck,
+        onOpenMap = onOpenMap,
         modifier = modifier,
     )
 }
@@ -68,6 +74,7 @@ fun TrackingContent(
     onStart: () -> Unit,
     onStop: () -> Unit,
     onOpenGpsCheck: () -> Unit,
+    onOpenMap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -101,6 +108,7 @@ fun TrackingContent(
                     ?: stringResource(R.string.gps_accuracy_unknown)
                 Text(stringResource(R.string.home_latest_accuracy, accuracy))
             }
+            Button(onClick = onOpenMap) { Text(stringResource(R.string.home_open_map)) }
             OutlinedButton(onClick = onOpenGpsCheck) { Text(stringResource(R.string.home_open_gps_check)) }
         }
     }
