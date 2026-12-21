@@ -17,12 +17,12 @@ import java.time.Instant
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 
-/** [LocationSource] backed by the framework [LocationManager] GPS provider. */
-class GpsLocationSource(private val context: Context) : LocationSource {
+/** One-shot GPS reads through the framework [LocationManager] GPS provider (the GPS check). */
+class GpsLocationSource(private val context: Context) {
 
     private val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
 
-    override suspend fun lastKnownFix(): LocationFix? {
+    suspend fun lastKnownFix(): LocationFix? {
         if (!hasFine() || !gpsEnabled()) return null
         return try {
             locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)?.toLocationFix()
@@ -31,7 +31,7 @@ class GpsLocationSource(private val context: Context) : LocationSource {
         }
     }
 
-    override suspend fun currentFix(): FixResult {
+    suspend fun currentFix(): FixResult {
         if (!hasFine()) return FixResult.PermissionMissing(approximateOnly = hasCoarse())
         if (!gpsEnabled()) return FixResult.GpsOff
         return try {

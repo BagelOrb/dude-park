@@ -213,9 +213,11 @@ class GpsCheckViewModelTest {
     }
 
     @Test
-    fun noFixIsShownBeforeAnySearchCompletes() = runTest {
+    fun noFixIsShownWhileSearchingWithoutALastKnownFix() = runTest {
         val vm = viewModel()
+        runCurrent()
 
+        assertTrue(vm.uiState.value.isSearching)
         assertNull(vm.uiState.value.fix)
     }
 }

@@ -81,15 +81,28 @@ app/src/test/java/com/bagelorb/dudepark/
 └── …                   Tests mirror the main package of the code under test
 ```
 
-**Built so far (T1):** `app` (`DudeParkApplication`, `AppContainer`,
-`MainActivity`), `core.model` (`LocationFix`), `core.location` (`LocationSource`
-with `lastKnownFix()` and `currentFix(): FixResult`, plus `GpsLocationSource`,
-the framework `LocationManager` adapter), `core.ui` (`DudeParkTheme`) and
-`feature.tracking` (`GpsCheckViewModel` + `GpsCheckScreen`, the GPS check). The
-`FusedLocationSource`, database, data, service and map packages arrive with T2
-and T3. `FixResult` (`Fix`, `PermissionMissing`, `GpsOff`, `NoFix`) lets the
-adapter report platform failures without exceptions or Android types leaking
-into the ViewModel.
+**Built so far (T1, T2):**
+- `app`: `DudeParkApplication`, `AppContainer` (database, repository, sources,
+  recorder, `TrackingState`, controller), `MainActivity` (home ↔ GPS check).
+- `core.model`: `LocationFix`.
+- `core.database`: `DudeParkDatabase` (schema in `app/schemas/`),
+  `LocationFixEntity`, `LocationFixDao`.
+- `core.data`: `LocationFixRepository` (`save`, `observeAll` oldest first,
+  `observeCount`, `observeLatest`) and `RoomLocationFixRepository`.
+- `core.location`: `LocationSource` (`lastKnownFix`, `currentFix(): FixResult`,
+  `fixes(intervalMillis)`), `FusedLocationSource` (fused provider; delegates the
+  one-shot reads to `GpsLocationSource`, the framework `LocationManager`
+  adapter) and `LocationPrerequisites` (permissions and the system location
+  switch; Android implementation `AndroidLocationPrerequisites`). `FixResult`
+  (`Fix`, `PermissionMissing`, `GpsOff`, `NoFix`) lets adapters report
+  platform failures without exceptions or Android types leaking into ViewModels.
+- `core.ui`: `DudeParkTheme`.
+- `feature.tracking`: `LocationRecorder` (deep module), `TrackingState`,
+  `TrackingService` (hosts the recorder), `TrackingController` +
+  `ServiceTrackingController`, `TrackingViewModel` + `TrackingScreen` (home),
+  `GpsCheckViewModel` + `GpsCheckScreen` (the GPS check).
+
+The map package arrives with T3.
 
 Packages that don't exist yet (`domain`, `datastore`, the other features) are
 created when their first feature arrives, not before.

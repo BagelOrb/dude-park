@@ -1,0 +1,31 @@
+package com.bagelorb.dudepark.core.data
+
+import com.bagelorb.dudepark.core.database.LocationFixDao
+import com.bagelorb.dudepark.core.database.toEntity
+import com.bagelorb.dudepark.core.database.toModel
+import com.bagelorb.dudepark.core.model.LocationFix
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+/** The location log: the single source of truth for stored fixes. */
+interface LocationFixRepository {
+    suspend fun save(fix: LocationFix)
+
+    /** Every stored fix, oldest first; emits again on each change. */
+    fun observeAll(): Flow<List<LocationFix>>
+
+    fun observeCount(): Flow<Int>
+
+    /** The fix with the newest time, or null while the log is empty. */
+    fun observeLatest(): Flow<LocationFix?>
+}
+
+class RoomLocationFixRepository(private val dao: LocationFixDao) : LocationFixRepository {
+    override suspend fun save(fix: LocationFix) = dao.insert(fix.toEntity())
+
+    override fun observeAll(): Flow<List<LocationFix>> = dao.observeAll().map { rows -> rows.map { it.toModel() } }
+
+    override fun observeCount(): Flow<Int> = dao.observeCount()
+
+    override fun observeLatest(): Flow<LocationFix?> = dao.observeLatest().map { it?.toModel() }
+}

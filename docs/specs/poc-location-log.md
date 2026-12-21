@@ -1,6 +1,6 @@
 # Spec: POC location log
 
-**Status:** T1 done; approved for implementation · **Tickets:** T1–T3 below (one PR each), tracked as issues [#1](https://github.com/BagelOrb/dude-park/issues/1), [#2](https://github.com/BagelOrb/dude-park/issues/2), [#3](https://github.com/BagelOrb/dude-park/issues/3)
+**Status:** T1 and T2 done; approved for implementation · **Tickets:** T1–T3 below (one PR each), tracked as issues [#1](https://github.com/BagelOrb/dude-park/issues/1), [#2](https://github.com/BagelOrb/dude-park/issues/2), [#3](https://github.com/BagelOrb/dude-park/issues/3)
 
 ## Goal
 Record the phone's GPS position once a minute into an on-device database, and
@@ -51,7 +51,7 @@ battery optimisation. **Battery use is knowingly poor in this POC: see
 Each ticket is a vertical slice, built test-first, delivered as one PR
 (see [workflow](../development/workflow.md)).
 
-### T1: Architecture skeleton (prefactor) · #1
+### T1: Architecture skeleton (prefactor) · #1 · done
 **Blocked by:** nothing.
 **Delivers:** the current one-screen GPS app rebuilt on the target stack, with
 identical behaviour, so later tickets only add features.
@@ -62,16 +62,18 @@ identical behaviour, so later tickets only add features.
 - `core.model.LocationFix` is introduced here (the full field list from
   *Behaviour details*).
 - The current screen (permission, lat/long, refresh) becomes a Compose screen
-  backed by a ViewModel and a `LocationSource` interface with a one-shot
-  `suspend fun currentFix(): LocationFix?` (T2 adds `fixes(intervalMillis)`;
-  `currentFix` stays for the GPS check, which later moves to the debug feature); a
+  backed by a ViewModel and a `LocationSource` interface with
+  `suspend fun lastKnownFix(): LocationFix?` and a one-shot
+  `suspend fun currentFix(): FixResult` (`Fix`, `PermissionMissing`, `GpsOff`,
+  `NoFix`); T2 adds `fixes(intervalMillis)`. Both one-shot functions stay for
+  the GPS check, which later moves to the debug feature. A
   `FakeLocationSource` lives in test `core/testing`.
 - Test setup: JUnit, kotlinx-coroutines-test, Turbine, Robolectric (for later
   Room tests); ViewModel tests through its public state.
 - `./gradlew testDebugUnitTest lintDebug assembleDebug` passes locally and in
   the PR checks workflow.
 
-### T2: Record a fix every minute (tracer bullet) · #2
+### T2: Record a fix every minute (tracer bullet) · #2 · done
 **Blocked by:** T1.
 **Delivers:** user stories 1–4, end to end.
 - Room `DudeParkDatabase` (schema exported to
@@ -89,6 +91,8 @@ identical behaviour, so later tickets only add features.
 - Tests: DAO/repository round-trip on in-memory Room (Robolectric);
   `LocationRecorder` with `FakeLocationSource` saves each emitted fix;
   `TrackingViewModel` state for count/latest/tracking/permission states.
+- As built: the T1 GPS check is a second screen opened from a button on the
+  home screen (see the [decision log](../decisions.md)).
 
 ### T3: Show the log on a map · #3
 **Blocked by:** T2.

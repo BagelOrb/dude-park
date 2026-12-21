@@ -16,4 +16,23 @@
     <string name="gps_status_fix_received">GPS fix received ✔</string>
     <string name="gps_status_no_fix">GPS returned no fix. Go outdoors and tap Refresh.</string>
     <string name="gps_status_timed_out">No GPS fix after 60 s. Go outdoors and tap Refresh.</string>
+
+    <string name="home_start">Start tracking</string>
+    <string name="home_stop">Stop tracking</string>
+    <string name="home_status_on">Tracking is on: a fix is recorded about every minute.</string>
+    <string name="home_status_off">Tracking is off.</string>
+    <string name="home_stored_count">Stored fixes: %1$d</string>
+    <string name="home_latest_title">Latest fix</string>
+    <string name="home_latest_none">No fixes recorded yet.</string>
+    <string name="home_latest_time">Time: %1$s</string>
+    <string name="home_latest_accuracy">Accuracy: %1$s</string>
+    <string name="home_problem_permission_denied">Precise location is needed to track. Tap Start tracking to ask again, or allow it in Settings › Apps › Dude Park › Permissions.</string>
+    <string name="home_problem_approximate_only">Only approximate location was allowed. Tracking needs precise location: allow it in Settings › Apps › Dude Park › Permissions.</string>
+    <string name="home_problem_location_off">Location is switched off. Turn on Location in quick settings; no fixes arrive until then.</string>
+    <string name="home_open_gps_check">GPS check</string>
+
+    <string name="tracking_channel_name">Tracking</string>
+    <string name="tracking_notification_title">Dude Park is tracking your location</string>
+    <string name="tracking_notification_text">Recording a position about every minute.</string>
+    <string name="tracking_notification_stop">Stop</string>
 </resources>

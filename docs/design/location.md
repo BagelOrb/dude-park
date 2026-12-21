@@ -7,8 +7,25 @@ of type `location`, started while the app is visible, so no
 background-location permission is needed. Every fix is stored unfiltered.
 **This drains the battery: see [battery](battery.md), a must-fix.**
 
+### As built (T2)
+- `FusedLocationSource.fixes(intervalMillis)`: `callbackFlow` around
+  `FusedLocationProviderClient.requestLocationUpdates` with
+  `PRIORITY_HIGH_ACCURACY`, interval and minimum interval 60 s; `awaitClose`
+  removes the updates. Missing or revoked fine location fails the flow with a
+  `SecurityException`.
+- `LocationRecorder.run()` collects it and saves every fix unchanged to the
+  Room location log. `TrackingService` (foreground service, type `location`,
+  `START_NOT_STICKY`) hosts the recorder, shows an ongoing low-importance
+  notification with a **Stop** action, and stops itself if the recorder fails.
+  It is started from the visible home screen, so no background-location
+  permission is needed.
+- Permissions: Start needs precise location (fine + coarse asked together);
+  `POST_NOTIFICATIONS` is asked on Android 13+ but optional.
+- Fused fixes carry the provider name `fused` (or whatever the fused provider
+  reports); the GPS check keeps using the raw `gps` provider.
+
 The sections below describe the original one-screen GPS check, which T1 of
-the spec keeps working on the new architecture.
+the spec keeps working on the new architecture (now a second screen).
 
 ## Provider
 We use the framework `LocationManager` with the `gps` provider, not Google
