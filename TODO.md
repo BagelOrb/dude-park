@@ -12,6 +12,8 @@ In priority order. Finished items are removed; the specs and the
 ## 2. Next: [Bottom tabs and accuracy circles](docs/specs/tabs-and-accuracy.md)
 - [ ] Verify T9 on the real phone: Map › Filters › *Merge stationary periods* (on by default): a stretch of lying still shows as one larger dot with a white ring and a circle, tap card with start–end, fix count, accuracy, activity; switching it off shows every fix again; the filter survives rotation; the Filters button, tap card, compass and attribution don't overlap (also with 3-button navigation); accuracy circles look right on the real map (T8)
 
+- [ ] T10: [map time filter](docs/specs/map-time-filter.md) (#28)
+
 ## 3. Owner setup (can't be done by agents)
 - [ ] Protect `main` in GitHub settings: require a PR, require the `checks`
   status check, require linear history, include administrators. Allow only
