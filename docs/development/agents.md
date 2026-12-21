@@ -1,0 +1,43 @@
+# Working with coding agents
+
+This project is largely built by coding agents (Claude Code). This page is
+how we use them; the short rules they must follow are in
+[`CLAUDE.md`](../../CLAUDE.md).
+
+## Roles
+- **Orchestrator**: turns a request into a spec and tickets, starts an
+  implementer per ticket, starts a reviewer per PR, merges after approval.
+- **Implementer**: one ticket, one branch, one PR. Works test-first, keeps
+  docs current, runs the checks, opens the PR.
+- **Reviewer**: a *fresh* agent that hasn't seen the implementer's reasoning
+  (that's the point). Reviews along the two axes in [code review](code-review.md)
+  and posts the verdict on the PR. Does not edit code.
+
+Implementation and review run on a fast model (Sonnet); planning and
+merging stay with the orchestrator.
+
+## Practices we apply
+From Anthropic's [Claude Code best practices](https://code.claude.com/docs/en/best-practices)
+and Matt Pocock's [skills](https://github.com/mattpocock/skills):
+
+- **Give the agent a check it can run.** The commands are in `CLAUDE.md`;
+  agents show the command and its output as evidence, not "tests pass".
+- **Specs before code**, broken into vertical-slice tickets that each fit in
+  one fresh context.
+- **TDD at agreed seams** ([testing](testing.md)).
+- **Fresh-context review** before every merge, reporting correctness gaps and
+  skipping style nits.
+- **Keep `CLAUDE.md` short**: only what an agent can't learn from the repo
+  (commands, rules, pointers). Architecture and rationale live in `docs/`.
+- **Enforce hard rules deterministically**, not with more emphasis in prose.
+  A `PreToolUse` hook
+  (`.claude/hooks/guard-git.sh`) blocks direct pushes to `main`, force pushes
+  and destructive resets. Branch protection on `main` is the backstop once
+  the owner switches it on.
+- **Procedures as project skills** in `.claude/skills/` (`tdd`,
+  `review-pr`, `ship-ticket`), which point to these docs instead of
+  repeating them.
+- **Shared vocabulary**: the [glossary](../glossary.md) is used in code, tests and docs.
+- **Small PRs with a PR body that shows**: a summary visual, before/after
+  evidence and a merge-danger call (one-way or two-way door, blast radius),
+  following Pocock's [`pr` skill](https://github.com/mattpocock/skills/tree/main/skills/engineering/pr).

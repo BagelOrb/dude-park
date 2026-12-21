@@ -1,0 +1,61 @@
+# Workflow
+
+How a change gets from idea to `main`. Applies to humans and coding agents.
+
+## From idea to tickets
+1. Ideas go in the [brainstorm](../product/brainstorm.md).
+2. When an idea is picked up, write a **spec** in `docs/specs/` (goal, out of
+   scope, user stories, behaviour, tickets, done-when). Example:
+   [POC location log](../specs/poc-location-log.md).
+3. Break the spec into **tickets**: vertical slices ("tracer bullets") that
+   each cut through every layer and are demoable on their own, sized for one
+   PR. Each ticket lists what **blocks** it. Do prefactoring first. Tickets
+   are tracked as GitHub issues that link to the spec.
+
+## From ticket to `main`
+1. **Branch** from the latest `main`: `feat/…`, `fix/…`, `docs/…`, `chore/…`.
+2. **Build test-first** ([testing](testing.md)): one failing test, the least
+   code to pass it, repeat.
+3. **Update the docs in the same PR**: architecture, decisions log, glossary,
+   TODO, and the spec's status. A PR that changes behaviour without the docs
+   is not done.
+4. **Run the checks locally**: `./gradlew testDebugUnitTest lintDebug assembleDebug`.
+5. **Open a PR** using the template (summary visual, evidence, merge danger)
+   and `Closes #<issue>`.
+6. **Code review** by a reviewer who did not write the change (a separate
+   agent with fresh context, or a human), along the two axes in
+   [code review](code-review.md). The reviewer posts a GitHub review ending with
+   `Verdict: APPROVE` or `Verdict: REQUEST CHANGES`.
+7. Fix review findings with new commits on the branch; review again until it's
+   approved.
+8. **Squash-merge** once the review is approved and the `checks` workflow is green.
+   The squash commit title is the PR title (Conventional Commits style:
+   `feat: record a fix every minute`). Delete the branch.
+
+Nobody pushes to `main` directly. A local hook in `.claude/` stops agents from
+trying. Branch protection on GitHub (PR required, `checks` required, linear
+history, squash merges only) is the deterministic backstop; it has to be
+switched on by the repo owner in the GitHub settings, because agent sessions
+can't change repository settings (see [TODO](../../TODO.md)).
+
+## Why GitHub "approve" isn't used
+All PRs are opened under the repo owner's account, and GitHub doesn't let an
+account approve its own PR. So the review is recorded as a review comment with
+an explicit `Verdict:` line, and merging happens only after `Verdict: APPROVE`.
+
+## GitHub commands for agent sessions
+Cloud agent sessions can't use GitHub's GraphQL API, so `gh pr create/view/review/merge`
+and `gh issue create` fail there. Use the REST API through `gh api` (works
+everywhere):
+
+| Action | Command |
+|--------|---------|
+| Read an issue | `gh api repos/BagelOrb/dude-park/issues/<n> -q .body` |
+| Create an issue | `gh api repos/BagelOrb/dude-park/issues -f title='…' -F body=@issue.md` |
+| Open a PR | `gh api repos/BagelOrb/dude-park/pulls -f title='…' -f head=<branch> -f base=main -F body=@pr.md` |
+| Read a PR | `gh api repos/BagelOrb/dude-park/pulls/<n>` |
+| PR diff | `gh api repos/BagelOrb/dude-park/pulls/<n> -H 'Accept: application/vnd.github.diff'` |
+| Post a review | `gh api repos/BagelOrb/dude-park/pulls/<n>/reviews -f event=COMMENT -F body=@review.md` |
+| Read reviews | `gh api repos/BagelOrb/dude-park/pulls/<n>/reviews` |
+| Check status | `gh api repos/BagelOrb/dude-park/commits/<sha>/check-runs -q '.check_runs[] \| .name+" "+.status+" "+(.conclusion//"")'` |
+| Squash-merge | `gh api -X PUT repos/BagelOrb/dude-park/pulls/<n>/merge -f merge_method=squash -f commit_title='… (#<n>)'` |

@@ -6,7 +6,10 @@
 - Java/Kotlin bytecode target 17
 
 ## CI
-`.github/workflows/build-debug-apk.yml` runs only when started by hand
+**PR checks**: `.github/workflows/checks.yml` runs on every pull request (and
+on `main`): unit tests, lint and a debug build. `main` requires it to be green.
+
+**Debug APK**: `.github/workflows/build-debug-apk.yml` runs only when started by hand
 (`workflow_dispatch`): **Actions → Build debug APK → Run workflow**. It builds
 `assembleDebug` and uploads the APK as the `dude-park-debug-apk` artifact.
 It doesn't run on push, which keeps Actions minutes free while the app is tiny.
@@ -15,4 +18,4 @@ Debug builds are signed with the runner's throwaway debug key, so each CI APK
 has a different signature: uninstall the old one before you install a new one.
 
 ## Git workflow
-Commit straight to `main`; no pull requests for now.
+Pull requests with review and squash-merge: see [workflow](workflow.md).
