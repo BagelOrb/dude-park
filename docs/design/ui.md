@@ -29,9 +29,20 @@ confidence, e.g. "Walking (80%)"), or that activity isn't recorded because the
 permission is missing, or that there is no estimate yet.
 
 ## Map (`MapScreen` + `MapViewModel`)
+The map is in **explore mode** (the only mode, so no mode switcher; see the
+[spec](../specs/map-explore.md)). A **Filters** button at the top left opens a
+Material 3 bottom sheet with one switch, **Merge stationary periods**, on by
+default and kept across rotation (not across app restarts yet). With it on,
+`mergeStationaryPeriods` turns each period of standing still into one
+stationary point: a larger dot (10 px, 3 px white ring, against 6 px and
+1.5 px) at the weighted mean position, with an accuracy circle of the period's
+smallest accuracy. Its tap card shows start and end time, the number of merged
+fixes, the accuracy and the activity estimate at the start. The tap card sits
+below the Filters button in the same column, so they never overlap, and both stay
+clear of the attribution at the bottom and the compass at the right.
 MapLibre `MapView` in an `AndroidView`, OpenFreeMap liberty style,
-attribution and logo kept visible. All stored fixes are red dots joined by a
-blue line in time order. The camera fits all fixes once when data first
+attribution and logo kept visible. With the filter off, all stored fixes are red dots joined by a
+blue line in time order; with it on the line joins the track points. The camera fits all fixes once when data first
 arrives (fixes within about 100 m of each other: street-level zoom on their
 middle instead of an extreme fit); after that, new fixes only update the data,
 so panning isn't undone. Each fix with a known, positive accuracy also gets a
