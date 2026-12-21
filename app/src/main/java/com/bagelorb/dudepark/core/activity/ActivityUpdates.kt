@@ -7,7 +7,8 @@ package com.bagelorb.dudepark.core.activity
  * missing Play Services just means no estimates arrive, and tracking goes on without them.
  */
 interface ActivityUpdates {
-    fun start()
+    /** Estimates are requested every [intervalMillis]. */
+    fun start(intervalMillis: Long)
 
     fun stop()
 }

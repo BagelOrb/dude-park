@@ -8,16 +8,16 @@ import android.util.Log
 import com.google.android.gms.location.ActivityRecognition
 
 /**
- * [ActivityUpdates] on Google Play Services' `ActivityRecognitionClient`: an estimate about every minute,
+ * [ActivityUpdates] on Google Play Services' `ActivityRecognitionClient`: an estimate at the requested interval,
  * delivered to [receiver] (a manifest-registered, non-exported `BroadcastReceiver`).
  */
 class GoogleActivityUpdates(context: Context, private val receiver: Class<*>) : ActivityUpdates {
     private val appContext = context.applicationContext
     private val client = ActivityRecognition.getClient(appContext)
 
-    override fun start() {
+    override fun start(intervalMillis: Long) {
         try {
-            client.requestActivityUpdates(INTERVAL_MILLIS, pendingIntent())
+            client.requestActivityUpdates(intervalMillis, pendingIntent())
                 .addOnFailureListener { Log.w(TAG, "Activity updates were refused", it) }
         } catch (e: SecurityException) {
             Log.w(TAG, "No permission for activity updates", e)
@@ -44,7 +44,6 @@ class GoogleActivityUpdates(context: Context, private val receiver: Class<*>) : 
     }
 
     companion object {
-        const val INTERVAL_MILLIS = 60_000L
         private const val REQUEST_CODE = 2
         private const val TAG = "ActivityUpdates"
     }

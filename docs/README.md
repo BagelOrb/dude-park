@@ -23,6 +23,7 @@ current: docs change in the same PR as the code they describe.
 - [Technology](design/technology.md): platform and libraries
 - [Architecture](design/architecture.md): structure, target modules, dependency rules
 - [Location](design/location.md): how positions are obtained, permissions, Activity Recognition
+- [Settings](design/settings.md): the settings file, the Settings screen, how to add a setting
 - [Data storage](design/data.md): database, keeping data across installs, migrations, DB versions
 - [Battery](design/battery.md): **must fix**: current drain and the plan
 - [User interface](design/ui.md): screens

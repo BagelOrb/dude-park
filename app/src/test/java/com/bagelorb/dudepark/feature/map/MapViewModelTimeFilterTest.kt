@@ -1,11 +1,12 @@
 package com.bagelorb.dudepark.feature.map
 
-import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
+import com.bagelorb.dudepark.core.testing.InMemorySettingsStore
 import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -42,7 +43,10 @@ class MapViewModelTimeFilterTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(handle: SavedStateHandle = SavedStateHandle()) = MapViewModel(fixes, estimates, handle, clock)
+    private val store = InMemorySettingsStore()
+
+    /** A view model on a settings repository that reads and writes [store]: a new one is the app after a restart. */
+    private fun viewModel() = MapViewModel(fixes, estimates, testSettingsRepository(store), clock)
 
     private suspend fun saveFixAgo(ago: Duration, latitude: Double = 52.0) = fixes.save(aFix(latitude = latitude, time = now - ago))
 
@@ -113,20 +117,19 @@ class MapViewModelTimeFilterTest {
     }
 
     @Test
-    fun aPresetChoiceSurvivesARecreatedViewModelOnTheSameSavedState() = runTest {
-        val handle = SavedStateHandle()
-        viewModel(handle).setTimeFilter(TimeFilter.Last7Days)
+    fun aPresetChoiceSurvivesARestartOfTheApp() = runTest {
+        viewModel().setTimeFilter(TimeFilter.Last7Days)
 
-        assertEquals(TimeFilter.Last7Days, viewModel(handle).uiState.value.filters.time)
+        assertEquals(TimeFilter.Last7Days, viewModel().uiState.value.filters.time)
     }
 
     @Test
-    fun aCustomChoiceSurvivesARecreatedViewModelOnTheSameSavedState() = runTest {
-        val handle = SavedStateHandle()
+    fun aCustomChoiceSurvivesARestartOfTheApp() = runTest {
         val custom = TimeFilter.Custom(LocalDate.of(2026, 3, 3), LocalDate.of(2026, 3, 5))
-        viewModel(handle).setTimeFilter(custom)
+        viewModel().setTimeFilter(custom)
 
-        assertEquals(custom, viewModel(handle).uiState.value.filters.time)
+        assertEquals(custom, viewModel().uiState.value.filters.time)
+        assertEquals("""{"version":1,"values":{"map.customFirstDay":"2026-03-03","map.customLastDay":"2026-03-05","map.timeRange":"custom"}}""", store.text)
     }
 
     @Test

@@ -30,13 +30,14 @@ object Routes {
     const val GPS_CHECK = "gps-check"
     const val MAP = "map"
     const val ACCOUNT_MENU = "account-menu"
+    const val SETTINGS = "settings"
     const val ABOUT = "about"
 }
 
-/** The tab a destination [route] belongs to (the GPS check belongs to Status, About to Account), or null for an unknown route. */
+/** The tab a destination [route] belongs to (the GPS check belongs to Status, Settings and About to Account), or null for an unknown route. */
 fun tabForRoute(route: String?): AppTab? = when (route) {
     Routes.STATUS, Routes.GPS_CHECK -> AppTab.Status
     Routes.MAP -> AppTab.Map
-    Routes.ACCOUNT_MENU, Routes.ABOUT -> AppTab.Account
+    Routes.ACCOUNT_MENU, Routes.SETTINGS, Routes.ABOUT -> AppTab.Account
     else -> null
 }

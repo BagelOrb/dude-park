@@ -22,6 +22,8 @@ import androidx.navigation.compose.rememberNavController
 import com.bagelorb.dudepark.feature.account.AboutScreen
 import com.bagelorb.dudepark.feature.account.AccountMenuScreen
 import com.bagelorb.dudepark.feature.account.AboutViewModel
+import com.bagelorb.dudepark.feature.account.SettingsScreen
+import com.bagelorb.dudepark.feature.account.SettingsViewModel
 import com.bagelorb.dudepark.feature.map.MapScreen
 import com.bagelorb.dudepark.feature.map.MapViewModel
 import com.bagelorb.dudepark.feature.tracking.GpsCheckScreen
@@ -77,7 +79,7 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
                 }
                 composable(Routes.GPS_CHECK) {
                     val viewModel: GpsCheckViewModel = viewModel(
-                        factory = GpsCheckViewModel.factory(container.locationSource, container.clock),
+                        factory = GpsCheckViewModel.factory(container.locationSource, container.clock, container.settingsRepository),
                     )
                     GpsCheckScreen(viewModel)
                 }
@@ -85,13 +87,22 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
             navigation(startDestination = Routes.MAP, route = AppTab.Map.graphRoute) {
                 composable(Routes.MAP) {
                     val viewModel: MapViewModel =
-                        viewModel(factory = MapViewModel.factory(container.locationFixRepository, container.activityEstimateRepository))
+                        viewModel(
+                            factory = MapViewModel.factory(container.locationFixRepository, container.activityEstimateRepository, container.settingsRepository),
+                        )
                     MapScreen(viewModel)
                 }
             }
             navigation(startDestination = Routes.ACCOUNT_MENU, route = AppTab.Account.graphRoute) {
                 composable(Routes.ACCOUNT_MENU) {
-                    AccountMenuScreen(onOpenAbout = { navController.navigate(Routes.ABOUT) })
+                    AccountMenuScreen(
+                        onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                        onOpenAbout = { navController.navigate(Routes.ABOUT) },
+                    )
+                }
+                composable(Routes.SETTINGS) {
+                    val viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.factory(container.settingsRepository))
+                    SettingsScreen(viewModel)
                 }
                 composable(Routes.ABOUT) {
                     val viewModel: AboutViewModel = viewModel(

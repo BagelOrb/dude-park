@@ -1,0 +1,24 @@
+package com.bagelorb.dudepark.core.settings
+
+/** The keys code refers to. Their definitions (type, range, default) are in `assets/settings/defaults.json`. */
+object SettingKeys {
+    const val FIX_INTERVAL_SECONDS = "tracking.fixIntervalSeconds"
+    const val ACTIVITY_INTERVAL_SECONDS = "tracking.activityIntervalSeconds"
+    const val BACKUP_INTERVAL_MINUTES = "tracking.backupIntervalMinutes"
+    const val GPS_SEARCH_TIMEOUT_SECONDS = "tracking.gpsSearchTimeoutSeconds"
+
+    const val MAP_TIME_RANGE = "map.timeRange"
+    const val MAP_CUSTOM_FIRST_DAY = "map.customFirstDay"
+    const val MAP_CUSTOM_LAST_DAY = "map.customLastDay"
+    const val MAP_HIDE_INACCURATE = "map.hideInaccurate"
+    const val MAP_MERGE_STATIONARY = "map.mergeStationary"
+
+    const val ACCURACY_LIMIT_METERS = "detection.accuracyLimitMeters"
+    const val SIGNIFICANCE_PERCENT = "detection.significancePercent"
+    const val MAX_GAP_MINUTES = "detection.maxGapMinutes"
+    const val MAX_JOIN_ACCURACY_METERS = "detection.maxJoinAccuracyMeters"
+    const val ESTIMATE_MAX_AGE_MINUTES = "detection.estimateMaxAgeMinutes"
+
+    /** The keys of the map filters: view state of this phone, which an import from another phone never changes. */
+    const val MAP_PREFIX = "map."
+}

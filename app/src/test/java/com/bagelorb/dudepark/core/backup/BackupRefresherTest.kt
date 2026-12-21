@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.core.backup
 
 import com.bagelorb.dudepark.core.testing.FakeDatabaseBackup
 import com.bagelorb.dudepark.core.testing.TestClock
+import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import java.io.IOException
 import java.time.Duration
 import kotlinx.coroutines.CancellationException
@@ -14,7 +15,8 @@ class BackupRefresherTest {
     private val backup = FakeDatabaseBackup()
     private val clock = TestClock()
     private val errors = mutableListOf<Throwable>()
-    private val refresher = BackupRefresher(backup, clock) { _, error -> errors += error }
+    private val settings = testSettingsRepository()
+    private val refresher = BackupRefresher(backup, clock, settings) { _, error -> errors += error }
 
     @Test
     fun theFirstSavedFixTriggersABackup() = runTest {
@@ -81,5 +83,16 @@ class BackupRefresherTest {
 
         assertTrue(thrown)
         assertTrue(errors.isEmpty())
+    }
+
+    @Test
+    fun theIntervalComesFromTheSettingsAndIsReadLive() = runTest {
+        refresher.onFixSaved()
+        settings.set("tracking.backupIntervalMinutes", 5)
+        clock.advance(Duration.ofMinutes(5))
+
+        refresher.onFixSaved()
+
+        assertEquals(2, backup.count)
     }
 }

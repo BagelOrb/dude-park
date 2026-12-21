@@ -8,6 +8,8 @@ import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import java.time.Instant
+import com.bagelorb.dudepark.core.testing.testDetection
+import java.time.Duration
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import com.bagelorb.dudepark.core.model.TimeWindow
@@ -103,20 +105,22 @@ class ActivityEstimateRepositoryTest {
 
     private fun estimateAtMinute(minute: Long) = estimateAt(Instant.parse("2026-01-01T10:00:00Z").plusSeconds(60 * minute).toString(), ActivityType.STILL to 90)
 
+    private val maxAge = testDetection.estimateMaxAge
+
     private fun minuteMillis(minute: Long) = estimateAtMinute(minute).time.toEpochMilli()
 
     @Test
     fun observeBetweenReturnsAnEstimateOneMinuteBeforeFromBecauseTheFirstFixStillNeedsIt() = runTest {
         repository.save(estimateAtMinute(9))
 
-        assertEquals(listOf(estimateAtMinute(9)), repository.observeBetween(TimeWindow(minuteMillis(10), null)).first())
+        assertEquals(listOf(estimateAtMinute(9)), repository.observeBetween(TimeWindow(minuteMillis(10), null), maxAge).first())
     }
 
     @Test
     fun observeBetweenDoesNotReturnAnEstimateThreeMinutesBeforeFrom() = runTest {
         repository.save(estimateAtMinute(7))
 
-        assertEquals(emptyList<ActivityEstimate>(), repository.observeBetween(TimeWindow(minuteMillis(10), null)).first())
+        assertEquals(emptyList<ActivityEstimate>(), repository.observeBetween(TimeWindow(minuteMillis(10), null), maxAge).first())
     }
 
     @Test
@@ -124,7 +128,7 @@ class ActivityEstimateRepositoryTest {
         repository.save(estimateAtMinute(10))
         repository.save(estimateAtMinute(11))
 
-        assertEquals(listOf(estimateAtMinute(10)), repository.observeBetween(TimeWindow(minuteMillis(5), minuteMillis(11))).first())
+        assertEquals(listOf(estimateAtMinute(10)), repository.observeBetween(TimeWindow(minuteMillis(5), minuteMillis(11)), maxAge).first())
     }
 
     @Test
@@ -132,6 +136,13 @@ class ActivityEstimateRepositoryTest {
         repository.save(estimateAtMinute(2))
         repository.save(estimateAtMinute(1))
 
-        assertEquals(listOf(estimateAtMinute(1), estimateAtMinute(2)), repository.observeBetween(TimeWindow(null, null)).first())
+        assertEquals(listOf(estimateAtMinute(1), estimateAtMinute(2)), repository.observeBetween(TimeWindow(null, null), maxAge).first())
+    }
+
+    @Test
+    fun aLongerMaxAgeReachesFurtherBackBeforeFrom() = runTest {
+        repository.save(estimateAtMinute(7))
+
+        assertEquals(listOf(estimateAtMinute(7)), repository.observeBetween(TimeWindow(minuteMillis(10), null), Duration.ofMinutes(3)).first())
     }
 }

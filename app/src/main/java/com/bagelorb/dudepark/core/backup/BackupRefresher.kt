@@ -1,5 +1,7 @@
 package com.bagelorb.dudepark.core.backup
 
+import com.bagelorb.dudepark.core.settings.SettingKeys
+import com.bagelorb.dudepark.core.settings.SettingsRepository
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -13,20 +15,21 @@ interface DatabaseBackup {
 }
 
 /**
- * Decides when the backup copy is refreshed: when tracking stops, and while tracking at most every [interval],
- * checked after a fix is saved. A failing backup is passed to [log] and never thrown, so it can't stop tracking.
+ * Decides when the backup copy is refreshed: when tracking stops, and while tracking at most every interval,
+ * checked after a fix is saved; the interval is the `tracking.backupIntervalMinutes` setting, read each time. A failing backup is passed to [log] and never thrown, so it can't stop tracking.
  * A failed attempt counts for the interval too, so a broken backup isn't retried with every fix.
  */
 class BackupRefresher(
     private val backup: DatabaseBackup,
     private val clock: Clock,
-    private val interval: Duration = Duration.ofMinutes(30),
+    private val settings: SettingsRepository,
     private val log: (message: String, error: Throwable) -> Unit,
 ) {
     private var lastAttempt: Instant? = null
 
     suspend fun onFixSaved() {
         val last = lastAttempt
+        val interval = Duration.ofMinutes(settings.settings.value.int(SettingKeys.BACKUP_INTERVAL_MINUTES).toLong())
         if (last == null || !clock.instant().isBefore(last + interval)) attempt()
     }
 

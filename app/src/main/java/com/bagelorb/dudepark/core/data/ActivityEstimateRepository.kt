@@ -4,8 +4,8 @@ import com.bagelorb.dudepark.core.database.ActivityEstimateDao
 import com.bagelorb.dudepark.core.database.toEntity
 import com.bagelorb.dudepark.core.database.toModel
 import com.bagelorb.dudepark.core.model.ActivityEstimate
-import com.bagelorb.dudepark.core.model.MAX_ESTIMATE_AGE
 import com.bagelorb.dudepark.core.model.TimeWindow
+import java.time.Duration
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -20,10 +20,10 @@ interface ActivityEstimateRepository {
     fun observeAll(): Flow<List<ActivityEstimate>>
 
     /**
-     * The estimates that can belong to the fixes inside [window]: from [MAX_ESTIMATE_AGE] before its start (so the first fix still
+     * The estimates that can belong to the fixes inside [window]: from [maxAge] before its start (so the first fix still
      * gets its estimate) up to its end (excluded), oldest first; emits again on each change.
      */
-    fun observeBetween(window: TimeWindow): Flow<List<ActivityEstimate>>
+    fun observeBetween(window: TimeWindow, maxAge: Duration): Flow<List<ActivityEstimate>>
 
     fun observeCount(): Flow<Int>
 }
@@ -35,8 +35,8 @@ class RoomActivityEstimateRepository(private val dao: ActivityEstimateDao) : Act
 
     override fun observeAll(): Flow<List<ActivityEstimate>> = dao.observeAll().map { rows -> rows.map { it.toModel() } }
 
-    override fun observeBetween(window: TimeWindow): Flow<List<ActivityEstimate>> {
-        val from = window.fromMillis?.let { maxOf(it, Long.MIN_VALUE + MAX_ESTIMATE_AGE.toMillis()) - MAX_ESTIMATE_AGE.toMillis() } ?: Long.MIN_VALUE
+    override fun observeBetween(window: TimeWindow, maxAge: Duration): Flow<List<ActivityEstimate>> {
+        val from = window.fromMillis?.let { maxOf(it, Long.MIN_VALUE + maxAge.toMillis()) - maxAge.toMillis() } ?: Long.MIN_VALUE
         return dao.observeBetween(from, window.toMillis ?: Long.MAX_VALUE).map { rows -> rows.map { it.toModel() } }
     }
 

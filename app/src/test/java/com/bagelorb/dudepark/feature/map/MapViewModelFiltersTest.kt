@@ -1,11 +1,14 @@
 package com.bagelorb.dudepark.feature.map
 
-import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import com.bagelorb.dudepark.core.model.ActivityEstimate
+import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
+import com.bagelorb.dudepark.core.testing.InMemorySettingsStore
 import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -54,7 +57,13 @@ class MapViewModelFiltersTest {
         }
     }
 
-    private fun viewModel(handle: SavedStateHandle = SavedStateHandle()) = MapViewModel(fixes, estimates, handle, clock)
+    private val store = InMemorySettingsStore()
+    private val settings = testSettingsRepository(store)
+
+    private fun viewModel() = MapViewModel(fixes, estimates, settings, clock)
+
+    /** A view model on a new settings repository over the same file: the app after a restart. */
+    private fun viewModelAfterRestart() = MapViewModel(fixes, estimates, testSettingsRepository(store), clock)
 
     @Test
     fun mergingStationaryPeriodsIsOnByDefault() = runTest {
@@ -88,11 +97,10 @@ class MapViewModelFiltersTest {
     }
 
     @Test
-    fun theFilterSurvivesARecreatedViewModelWithTheSameSavedState() = runTest {
-        val handle = SavedStateHandle()
-        viewModel(handle).setMergeStationary(false)
+    fun theFilterSurvivesARestartOfTheApp() = runTest {
+        viewModel().setMergeStationary(false)
 
-        assertFalse(viewModel(handle).uiState.value.filters.mergeStationary)
+        assertFalse(viewModelAfterRestart().uiState.value.filters.mergeStationary)
     }
 
     private fun north(meters: Double) = 52.0 + meters / METERS_PER_DEGREE
@@ -103,8 +111,8 @@ class MapViewModelFiltersTest {
             val filters = awaitItem().filters
 
             assertTrue(filters.hideInaccurate)
-            assertEquals(50f, filters.accuracyLimit)
-            assertEquals(0.05, filters.significance, 0.0)
+            assertEquals(50, filters.accuracyLimitMeters)
+            assertEquals(5.0, filters.significancePercent, 0.0)
         }
     }
 
@@ -132,9 +140,9 @@ class MapViewModelFiltersTest {
         vm.uiState.test {
             assertEquals(0, awaitLoaded().features?.points?.size)
 
-            vm.setAccuracyLimit(200f)
+            vm.setAccuracyLimit(200)
             val raised = awaitItem()
-            assertEquals(200f, raised.filters.accuracyLimit)
+            assertEquals(200, raised.filters.accuracyLimitMeters)
             assertEquals(1, raised.features?.points?.size)
         }
     }
@@ -163,27 +171,64 @@ class MapViewModelFiltersTest {
         vm.uiState.test {
             assertEquals(2, awaitLoaded().features?.points?.size) // 5 %: limit 11.46 m
 
-            vm.setSignificance(0.01) // limit 14.2 m
+            vm.setSignificance(1.0) // limit 14.2 m
             val strict = awaitItem()
-            assertEquals(0.01, strict.filters.significance, 0.0)
+            assertEquals(1.0, strict.filters.significancePercent, 0.0)
             assertEquals(1, strict.features?.points?.size)
         }
     }
 
     @Test
-    fun theAccuracySettingsSurviveARecreatedViewModelWithTheSameSavedState() = runTest {
-        val handle = SavedStateHandle()
-        viewModel(handle).apply {
+    fun theAccuracySettingsSurviveARestartOfTheApp() = runTest {
+        viewModel().apply {
             setHideInaccurate(false)
-            setAccuracyLimit(100f)
-            setSignificance(0.1)
+            setAccuracyLimit(100)
+            setSignificance(10.0)
         }
 
-        val filters = viewModel(handle).uiState.value.filters
+        val filters = viewModelAfterRestart().uiState.value.filters
 
         assertFalse(filters.hideInaccurate)
-        assertEquals(100f, filters.accuracyLimit)
-        assertEquals(0.1, filters.significance, 0.0)
+        assertEquals(100, filters.accuracyLimitMeters)
+        assertEquals(10.0, filters.significancePercent, 0.0)
+    }
+
+    @Test
+    fun aValueChangedInTheSettingsScreenReachesTheMapAtOnce() = runTest {
+        saveAStillPhone()
+        viewModel().uiState.test {
+            assertEquals(1, awaitLoaded().features?.points?.size)
+
+            settings.set("map.mergeStationary", false)
+
+            assertEquals(3, awaitItem().features?.points?.size)
+        }
+    }
+
+    @Test
+    fun theMaxGapSettingDecidesWhetherALateFixJoinsThePeriod() = runTest {
+        fixes.save(aFix(time = t0))
+        fixes.save(aFix(time = t0.plusSeconds(8 * 60)))
+        viewModel().uiState.test {
+            assertEquals(2, awaitLoaded().features?.points?.size)
+
+            settings.set("detection.maxGapMinutes", 10)
+
+            assertEquals(1, awaitItem().features?.points?.size)
+        }
+    }
+
+    @Test
+    fun theEstimateMaxAgeSettingDecidesWhetherAnOlderEstimateBelongsToAFix() = runTest {
+        fixes.save(aFix(time = t0))
+        estimates.save(ActivityEstimate(t0.minusSeconds(3 * 60), mapOf(ActivityType.STILL to 90)))
+        viewModel().uiState.test {
+            assertNull(awaitLoaded().features?.points?.single()?.activity)
+
+            settings.set("detection.estimateMaxAgeMinutes", 4)
+
+            assertNotNull(awaitLoaded().features?.points?.single()?.activity)
+        }
     }
 
     private companion object {

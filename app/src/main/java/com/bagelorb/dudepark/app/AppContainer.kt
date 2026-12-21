@@ -28,6 +28,10 @@ import com.bagelorb.dudepark.core.location.LocationSource
 import com.bagelorb.dudepark.core.location.AndroidLocationPrerequisites
 import com.bagelorb.dudepark.core.location.LocationPrerequisites
 import com.bagelorb.dudepark.core.model.AppVersion
+import com.bagelorb.dudepark.core.settings.ContentResolverSettingsDocuments
+import com.bagelorb.dudepark.core.settings.FileSettingsStore
+import com.bagelorb.dudepark.core.settings.SettingsRepository
+import com.bagelorb.dudepark.core.settings.SettingsSpec
 import com.bagelorb.dudepark.feature.tracking.LocationRecorder
 import com.bagelorb.dudepark.feature.tracking.ServiceTrackingController
 import com.bagelorb.dudepark.feature.tracking.TrackingController
@@ -42,6 +46,14 @@ class AppContainer(context: Context) {
     val appVersion = AppVersion(BuildConfig.VERSION_NAME, DudeParkDatabase.VERSION, BuildConfig.GIT_SHA)
 
     val clock: Clock = Clock.systemUTC()
+
+    /** The one settings repository: defaults from `assets/settings/defaults.json`, the user's changes in `filesDir/settings.json`. */
+    val settingsRepository = SettingsRepository(
+        SettingsSpec.parse(appContext.assets.open("settings/defaults.json").use { it.readBytes().toString(Charsets.UTF_8) }),
+        FileSettingsStore(File(appContext.filesDir, "settings.json")),
+        ContentResolverSettingsDocuments(appContext.contentResolver),
+    ) { message -> Log.w("Settings", message) }
+
     val locationSource: LocationSource = FusedLocationSource(appContext)
 
     private val database = Room.databaseBuilder(appContext, DudeParkDatabase::class.java, DudeParkDatabase.FILE_NAME).build()
@@ -59,13 +71,13 @@ class AppContainer(context: Context) {
         NoBackupTarget
     }
     private val backup = SnapshotBackup(DatabaseSnapshot(database, File(appContext.cacheDir, "backup/snapshot.db")), backupTarget)
-    private val backupRefresher = BackupRefresher(backup, clock) { message, error -> Log.w("Backup", message, error) }
+    private val backupRefresher = BackupRefresher(backup, clock, settingsRepository) { message, error -> Log.w("Backup", message, error) }
     val databaseRestore: DatabaseRestore = BackupRestorer(
         appContext, database, ContentResolverBackupFileOpener(appContext.contentResolver), File(appContext.cacheDir, "restore"),
     )
 
     val trackingState = TrackingState()
-    val locationRecorder = LocationRecorder(locationSource, locationFixRepository, trackingState, activityUpdates, backupRefresher)
+    val locationRecorder = LocationRecorder(locationSource, locationFixRepository, trackingState, activityUpdates, backupRefresher, settingsRepository)
     val trackingController: TrackingController = ServiceTrackingController(appContext)
     val locationPrerequisites: LocationPrerequisites = AndroidLocationPrerequisites(appContext)
 }

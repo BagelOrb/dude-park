@@ -13,6 +13,7 @@ import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.data.RoomLocationFixRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -65,7 +66,7 @@ class MapViewModelTest {
 
     @Test
     fun anEmptyLogGivesLoadedStateWithNoPoints() = runTest {
-        MapViewModel(repository, activityRepository, clock = clock).uiState.test {
+        MapViewModel(repository, activityRepository, testSettingsRepository(), clock).uiState.test {
             val features = awaitFeatures()
 
             assertEquals(emptyList<FixPoint>(), features.points)
@@ -75,7 +76,7 @@ class MapViewModelTest {
 
     @Test
     fun theStateIsNotLoadedBeforeTheRepositoryHasEmitted() = runTest {
-        val vm = MapViewModel(repository, activityRepository, clock = clock)
+        val vm = MapViewModel(repository, activityRepository, testSettingsRepository(), clock)
 
         assertNull(vm.uiState.value.features)
     }
@@ -83,7 +84,7 @@ class MapViewModelTest {
     @Test
     fun aFixSavedWhileTheMapIsOpenAppearsAsAnotherPoint() = runTest {
         repository.save(aFix(latitude = 1.0, time = Instant.parse("2026-01-01T10:00:00Z")))
-        MapViewModel(repository, activityRepository, clock = clock).uiState.test {
+        MapViewModel(repository, activityRepository, testSettingsRepository(), clock).uiState.test {
             assertEquals(1, awaitFeatures().points.size)
 
             repository.save(aFix(latitude = 2.0, time = Instant.parse("2026-01-01T10:01:00Z")))
@@ -97,7 +98,7 @@ class MapViewModelTest {
     @Test
     fun anEstimateSavedWhileTheMapIsOpenAppearsOnTheMatchingPoint() = runTest {
         repository.save(aFix(time = Instant.parse("2026-01-01T10:01:00Z")))
-        MapViewModel(repository, activityRepository, clock = clock).uiState.test {
+        MapViewModel(repository, activityRepository, testSettingsRepository(), clock).uiState.test {
             assertNull(awaitFeatures().points.single().activity)
 
             val estimate = ActivityEstimate(Instant.parse("2026-01-01T10:00:30Z"), mapOf(ActivityType.IN_VEHICLE to 75))

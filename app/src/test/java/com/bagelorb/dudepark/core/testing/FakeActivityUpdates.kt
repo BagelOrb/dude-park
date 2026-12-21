@@ -11,7 +11,11 @@ class FakeActivityUpdates : ActivityUpdates {
     var stopCount = 0
         private set
 
-    override fun start() {
+    /** The interval of each start, in call order. */
+    val startIntervals = mutableListOf<Long>()
+
+    override fun start(intervalMillis: Long) {
+        startIntervals += intervalMillis
         running = true
         startCount++
     }

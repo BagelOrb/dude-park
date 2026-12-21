@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.feature.map
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.estimateFor
 import com.bagelorb.dudepark.domain.detection.TrackPoint
+import java.time.Duration
 import java.time.Instant
 import kotlin.math.asin
 import kotlin.math.atan2
@@ -50,8 +51,12 @@ data class MapFeatures(
 )
 
 /** Turns the track points (and the estimates that belong to their start times) into what the map draws and where to look. Sorts by time, so input order doesn't matter. */
-fun buildMapFeatures(trackPoints: List<TrackPoint>, estimates: List<ActivityEstimate> = emptyList()): MapFeatures {
-    val points = trackPoints.sortedBy { it.time }.map { it.toFixPoint(estimates) }
+fun buildMapFeatures(
+    trackPoints: List<TrackPoint>,
+    estimates: List<ActivityEstimate> = emptyList(),
+    estimateMaxAge: Duration,
+): MapFeatures {
+    val points = trackPoints.sortedBy { it.time }.map { it.toFixPoint(estimates, estimateMaxAge) }
     val positions = points.map { it.position }
     return MapFeatures(
         points = points,
@@ -63,11 +68,11 @@ fun buildMapFeatures(trackPoints: List<TrackPoint>, estimates: List<ActivityEsti
     )
 }
 
-private fun TrackPoint.toFixPoint(estimates: List<ActivityEstimate>): FixPoint = when (this) {
+private fun TrackPoint.toFixPoint(estimates: List<ActivityEstimate>, maxAge: Duration): FixPoint = when (this) {
     is TrackPoint.Single ->
-        FixPoint(GeoPoint(fix.latitude, fix.longitude), fix.time, fix.accuracyMeters, estimateFor(fix.time, estimates))
+        FixPoint(GeoPoint(fix.latitude, fix.longitude), fix.time, fix.accuracyMeters, estimateFor(fix.time, estimates, maxAge))
     is TrackPoint.Stationary ->
-        FixPoint(GeoPoint(latitude, longitude), time, accuracyMeters, estimateFor(time, estimates), StationaryPeriod(endTime, fixCount, outlierCount))
+        FixPoint(GeoPoint(latitude, longitude), time, accuracyMeters, estimateFor(time, estimates, maxAge), StationaryPeriod(endTime, fixCount, outlierCount))
 }
 
 private fun cameraFor(positions: List<GeoPoint>): CameraTarget {
