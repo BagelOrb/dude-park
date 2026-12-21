@@ -1,8 +1,8 @@
 package com.bagelorb.dudepark.feature.map
 
 import com.bagelorb.dudepark.core.model.ActivityEstimate
-import com.bagelorb.dudepark.core.model.LocationFix
 import com.bagelorb.dudepark.core.model.estimateFor
+import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Instant
 import kotlin.math.asin
 import kotlin.math.atan2
@@ -11,13 +11,19 @@ import kotlin.math.sin
 
 data class GeoPoint(val latitude: Double, val longitude: Double)
 
-/** One dot on the map: a fix's position with what the tap card shows. */
+/** What a stationary point adds to the tap card: when the period ended and how many fixes it merges. */
+data class StationaryPeriod(val endTime: Instant, val fixCount: Int)
+
+/** One dot on the map: a fix's or a stationary period's position with what the tap card shows. */
 data class FixPoint(
     val position: GeoPoint,
+    /** The fix's time, or the start of the stationary period. */
     val time: Instant,
     val accuracyMeters: Float?,
-    /** The activity estimate that belongs to this fix, if any. */
+    /** The activity estimate that belongs to [time], if any. */
     val activity: ActivityEstimate? = null,
+    /** Set for a stationary point, null for a single fix. */
+    val period: StationaryPeriod? = null,
 )
 
 /** Where the camera should look once the map has data. */
@@ -34,7 +40,7 @@ sealed interface CameraTarget {
 
 /** Everything the map draws, in plain Kotlin types (converted to MapLibre types in `MapLibreAdapter`). */
 data class MapFeatures(
-    /** One per fix, oldest first. */
+    /** One per track point, oldest first. */
     val points: List<FixPoint>,
     /** The track through all points in time order; empty with fewer than two fixes. */
     val line: List<GeoPoint>,
@@ -43,11 +49,9 @@ data class MapFeatures(
     val camera: CameraTarget,
 )
 
-/** Turns the location log (and the estimates that belong to its fixes) into what the map draws and where to look. Sorts by time, so input order doesn't matter. */
-fun buildMapFeatures(fixes: List<LocationFix>, estimates: List<ActivityEstimate> = emptyList()): MapFeatures {
-    val points = fixes.sortedBy { it.time }.map {
-        FixPoint(GeoPoint(it.latitude, it.longitude), it.time, it.accuracyMeters, estimateFor(it.time, estimates))
-    }
+/** Turns the track points (and the estimates that belong to their start times) into what the map draws and where to look. Sorts by time, so input order doesn't matter. */
+fun buildMapFeatures(trackPoints: List<TrackPoint>, estimates: List<ActivityEstimate> = emptyList()): MapFeatures {
+    val points = trackPoints.sortedBy { it.time }.map { it.toFixPoint(estimates) }
     val positions = points.map { it.position }
     return MapFeatures(
         points = points,
@@ -57,6 +61,13 @@ fun buildMapFeatures(fixes: List<LocationFix>, estimates: List<ActivityEstimate>
         },
         camera = cameraFor(positions),
     )
+}
+
+private fun TrackPoint.toFixPoint(estimates: List<ActivityEstimate>): FixPoint = when (this) {
+    is TrackPoint.Single ->
+        FixPoint(GeoPoint(fix.latitude, fix.longitude), fix.time, fix.accuracyMeters, estimateFor(fix.time, estimates))
+    is TrackPoint.Stationary ->
+        FixPoint(GeoPoint(latitude, longitude), time, accuracyMeters, estimateFor(time, estimates), StationaryPeriod(endTime, fixCount))
 }
 
 private fun cameraFor(positions: List<GeoPoint>): CameraTarget {

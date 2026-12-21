@@ -2,7 +2,9 @@ package com.bagelorb.dudepark.feature.map
 
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.model.LocationFix
 import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -10,9 +12,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MapFeaturesTest {
+    private fun featuresOf(fixes: List<LocationFix>, estimates: List<ActivityEstimate> = emptyList()) =
+        buildMapFeatures(fixes.map { TrackPoint.Single(it) }, estimates)
+
+
     @Test
     fun noFixesGiveNoFeaturesAndTheDefaultCamera() {
-        val features = buildMapFeatures(emptyList())
+        val features = featuresOf(emptyList())
 
         assertTrue(features.points.isEmpty())
         assertTrue(features.line.isEmpty())
@@ -21,7 +27,7 @@ class MapFeaturesTest {
 
     @Test
     fun oneFixGivesOnePointNoLineAndACameraOnThatPoint() {
-        val features = buildMapFeatures(
+        val features = featuresOf(
             listOf(aFix(latitude = 52.37, longitude = 4.89, accuracyMeters = 5f, time = Instant.parse("2026-01-01T10:00:00Z"))),
         )
 
@@ -35,7 +41,7 @@ class MapFeaturesTest {
 
     @Test
     fun manyFixesGiveAPointEachAndTheLineThroughThemInTimeOrder() {
-        val features = buildMapFeatures(
+        val features = featuresOf(
             listOf(
                 aFix(latitude = 52.0, longitude = 5.0, time = Instant.parse("2026-01-01T10:00:00Z")),
                 aFix(latitude = 52.5, longitude = 4.0, time = Instant.parse("2026-01-01T10:01:00Z")),
@@ -49,7 +55,7 @@ class MapFeaturesTest {
 
     @Test
     fun unorderedFixesAreSortedByTimeInPointsAndLine() {
-        val features = buildMapFeatures(
+        val features = featuresOf(
             listOf(
                 aFix(latitude = 3.0, time = Instant.parse("2026-01-01T10:02:00Z")),
                 aFix(latitude = 1.0, time = Instant.parse("2026-01-01T10:00:00Z")),
@@ -63,7 +69,7 @@ class MapFeaturesTest {
 
     @Test
     fun theCameraFitsTheBoundingBoxOfAllFixes() {
-        val features = buildMapFeatures(
+        val features = featuresOf(
             listOf(
                 aFix(latitude = 52.0, longitude = 5.0, time = Instant.parse("2026-01-01T10:00:00Z")),
                 aFix(latitude = 52.5, longitude = 4.0, time = Instant.parse("2026-01-01T10:01:00Z")),
@@ -76,14 +82,14 @@ class MapFeaturesTest {
 
     @Test
     fun anUnknownAccuracyStaysNull() {
-        val features = buildMapFeatures(listOf(aFix(accuracyMeters = null)))
+        val features = featuresOf(listOf(aFix(accuracyMeters = null)))
 
         assertEquals(null, features.points.single().accuracyMeters)
     }
 
     @Test
     fun fixesAtTheSamePlaceStillGiveASinglePointCamera() {
-        val features = buildMapFeatures(
+        val features = featuresOf(
             listOf(
                 aFix(latitude = 52.0, longitude = 5.0, time = Instant.parse("2026-01-01T10:00:00Z")),
                 aFix(latitude = 52.0, longitude = 5.0, time = Instant.parse("2026-01-01T10:01:00Z")),
@@ -95,7 +101,7 @@ class MapFeaturesTest {
 
     @Test
     fun fixesUnder100MetresApartGetAStreetLevelCameraOnTheirMiddleInsteadOfAnExtremeFit() {
-        val features = buildMapFeatures(
+        val features = featuresOf(
             listOf(
                 aFix(latitude = 52.0000, longitude = 5.0000, time = Instant.parse("2026-01-01T10:00:00Z")),
                 aFix(latitude = 52.0009765625, longitude = 5.0009765625, time = Instant.parse("2026-01-01T10:01:00Z")),
@@ -107,7 +113,7 @@ class MapFeaturesTest {
 
     @Test
     fun fixesAboutAKilometreApartAreStillFitted() {
-        val features = buildMapFeatures(
+        val features = featuresOf(
             listOf(
                 aFix(latitude = 52.00, longitude = 5.00, time = Instant.parse("2026-01-01T10:00:00Z")),
                 aFix(latitude = 52.01, longitude = 5.01, time = Instant.parse("2026-01-01T10:01:00Z")),
@@ -122,7 +128,7 @@ class MapFeaturesTest {
         val estimate = ActivityEstimate(Instant.parse("2026-01-01T10:00:30Z"), mapOf(ActivityType.WALKING to 80))
         val later = ActivityEstimate(Instant.parse("2026-01-01T10:02:00Z"), mapOf(ActivityType.STILL to 90))
 
-        val points = buildMapFeatures(
+        val points = featuresOf(
             listOf(aFix(time = Instant.parse("2026-01-01T10:01:00Z")), aFix(time = Instant.parse("2026-01-01T10:05:00Z"))),
             listOf(later, estimate),
         ).points
@@ -134,8 +140,59 @@ class MapFeaturesTest {
     fun aFixWithoutAMatchingEstimateHasNone() {
         val tooOld = ActivityEstimate(Instant.parse("2026-01-01T09:00:00Z"), mapOf(ActivityType.STILL to 90))
 
-        val points = buildMapFeatures(listOf(aFix(time = Instant.parse("2026-01-01T10:00:00Z"))), listOf(tooOld)).points
+        val points = featuresOf(listOf(aFix(time = Instant.parse("2026-01-01T10:00:00Z"))), listOf(tooOld)).points
 
         assertNull(points.single().activity)
+    }
+
+    private val stationary = TrackPoint.Stationary(
+        latitude = 52.0,
+        longitude = 5.0,
+        time = Instant.parse("2026-01-01T10:00:00Z"),
+        endTime = Instant.parse("2026-01-01T10:30:00Z"),
+        fixCount = 31,
+        accuracyMeters = 6f,
+    )
+
+    @Test
+    fun aStationaryPointBecomesOnePointWithItsPeriodAndTheStartTime() {
+        val point = buildMapFeatures(listOf(stationary)).points.single()
+
+        assertEquals(
+            FixPoint(
+                GeoPoint(52.0, 5.0),
+                Instant.parse("2026-01-01T10:00:00Z"),
+                6f,
+                period = StationaryPeriod(Instant.parse("2026-01-01T10:30:00Z"), 31),
+            ),
+            point,
+        )
+    }
+
+    @Test
+    fun aStationaryPointGetsTheEstimateAtItsStartNotAtItsEnd() {
+        val atStart = ActivityEstimate(Instant.parse("2026-01-01T09:59:30Z"), mapOf(ActivityType.WALKING to 70))
+        val atEnd = ActivityEstimate(Instant.parse("2026-01-01T10:29:30Z"), mapOf(ActivityType.STILL to 95))
+
+        val point = buildMapFeatures(listOf(stationary), listOf(atStart, atEnd)).points.single()
+
+        assertEquals(atStart, point.activity)
+    }
+
+    @Test
+    fun aStationaryPointGetsAnAccuracyCircleOfThePeriodAccuracy() {
+        val features = buildMapFeatures(listOf(stationary))
+
+        assertEquals(listOf(accuracyCircle(GeoPoint(52.0, 5.0), 6.0)), features.circles)
+    }
+
+    @Test
+    fun theLineAndCameraCoverStationaryAndSinglePointsInTimeOrder() {
+        val later = TrackPoint.Single(aFix(latitude = 53.0, longitude = 6.0, time = Instant.parse("2026-01-01T11:00:00Z")))
+
+        val features = buildMapFeatures(listOf(later, stationary))
+
+        assertEquals(listOf(GeoPoint(52.0, 5.0), GeoPoint(53.0, 6.0)), features.line)
+        assertEquals(CameraTarget.Fit(south = 52.0, west = 5.0, north = 53.0, east = 6.0), features.camera)
     }
 }

@@ -10,7 +10,7 @@ In priority order. Finished items are removed; the specs and the
 - [ ] Verify T7 on the real phone: the bottom bar stays visible on every screen (also with 3-button navigation) and the map attribution sits above it; tabs keep their state when switching; re-tapping Status from the GPS check returns to Status; Account › About shows the permission states and *Restore from backup* works from there
 
 ## 2. Next: [Bottom tabs and accuracy circles](docs/specs/tabs-and-accuracy.md)
-- [ ] T9 #24: [map explore mode](docs/specs/map-explore.md) with a filter that merges stationary periods (after T7, T8)
+- [ ] Verify T9 on the real phone: Map › Filters › *Merge stationary periods* (on by default): a stretch of lying still shows as one larger dot with a white ring and a circle, tap card with start–end, fix count, accuracy, activity; switching it off shows every fix again; the filter survives rotation; the Filters button, tap card, compass and attribution don't overlap (also with 3-button navigation); accuracy circles look right on the real map (T8)
 
 ## 3. Owner setup (can't be done by agents)
 - [ ] Protect `main` in GitHub settings: require a PR, require the `checks`

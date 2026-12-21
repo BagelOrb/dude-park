@@ -67,6 +67,8 @@ mechanical.
 ```text
 app/src/main/java/com/bagelorb/dudepark/
 ├── app/                DudeParkApplication, AppContainer, MainActivity, navigation (bottom bar, tab graphs, AppTab)
+├── domain/
+│   └── detection/      TrackPoint, mergeStationaryPeriods (+ STILL_GATE, MAX_GAP, MAX_JOIN_ACCURACY)
 ├── core/
 │   ├── model/          LocationFix, ActivityEstimate, ActivityType, estimateFor
 │   ├── database/       DudeParkDatabase, LocationFixEntity/Dao, ActivityEstimateEntity/Dao
@@ -115,13 +117,16 @@ app/src/test/java/com/bagelorb/dudepark/
   backup* with its file picker). Uses the repositories' `observeCount`, `LocationPrerequisites` and
   `DatabaseRestore`; the restore moved here from `TrackingViewModel`.
 
-- `feature.map`: `buildMapFeatures` (pure: fixes → `MapFeatures`: points,
-  time-ordered line, `CameraTarget` default/single/fit), `MapViewModel`
-  (`uiState.features`, null until the log is read), `MapScreen`/`MapContent`
-  (forwards the `MapView` lifecycle), `MapLibreAdapter` (GeoJSON, layers,
+- `domain.detection` (T9, first use): `TrackPoint` (`Single` fix or `Stationary` point) and the pure
+  `mergeStationaryPeriods(fixes)`. Depends only on `core.model`.
+- `feature.map`: `buildMapFeatures` (pure: track points → `MapFeatures`: points,
+  time-ordered line, accuracy circles, `CameraTarget` default/single/fit), `MapViewModel`
+  (`uiState`: `features`, null until the log is read, and `filters`; the filter state is kept in a
+  `SavedStateHandle`), `MapScreen`/`MapContent`
+  (forwards the `MapView` lifecycle; Filters button and bottom sheet), `MapLibreAdapter` (GeoJSON, layers,
   camera: the only code that touches MapLibre types).
 
-Packages that don't exist yet (`domain`, `datastore`, the other features) are
+Packages that don't exist yet (`datastore`, the other features) are
 created when their first feature arrives, not before.
 
 ## Data flow (POC)

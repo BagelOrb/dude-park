@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.feature.map
 
 import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Instant
 import kotlin.math.asin
 import kotlin.math.cos
@@ -54,7 +55,7 @@ class AccuracyCircleTest {
             listOf(
                 aFix(accuracyMeters = null, time = Instant.parse("2026-01-01T10:00:00Z")),
                 aFix(accuracyMeters = 0f, time = Instant.parse("2026-01-01T10:01:00Z")),
-            ),
+            ).map { TrackPoint.Single(it) },
         )
 
         assertTrue(features.circles.isEmpty())
@@ -67,7 +68,7 @@ class AccuracyCircleTest {
                 aFix(latitude = 52.0, longitude = 5.0, accuracyMeters = 10f, time = Instant.parse("2026-01-01T10:00:00Z")),
                 aFix(latitude = 52.0, longitude = 5.0, accuracyMeters = null, time = Instant.parse("2026-01-01T10:01:00Z")),
                 aFix(latitude = 52.0, longitude = 5.0, accuracyMeters = 20f, time = Instant.parse("2026-01-01T10:02:00Z")),
-            ),
+            ).map { TrackPoint.Single(it) },
         )
 
         assertEquals(2, features.circles.size)

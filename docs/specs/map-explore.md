@@ -1,6 +1,6 @@
 # Spec: Map explore mode and the stationary filter
 
-**Status:** planned · **Ticket:** T9 [#24](https://github.com/BagelOrb/dude-park/issues/24)
+**Status:** done · **Ticket:** T9 [#24](https://github.com/BagelOrb/dude-park/issues/24)
 
 ## Goal
 The map gets its first operating mode, **explore**: view any data in the
