@@ -5,6 +5,9 @@ import com.bagelorb.dudepark.core.location.LocationSource
 import com.bagelorb.dudepark.core.model.LocationFix
 import java.time.Instant
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 
 /**
  * Hand-written [LocationSource]. [currentFix] answers at once with [autoResponse] when set;
@@ -16,6 +19,14 @@ class FakeLocationSource : LocationSource {
     var currentFixCalls = 0
         private set
 
+    private val stream = MutableSharedFlow<LocationFix>(extraBufferCapacity = 64)
+
+    /** Intervals passed to [fixes], in call order. */
+    val requestedIntervals = mutableListOf<Long>()
+
+    /** How many collectors of [fixes] are currently active (0 once they are cancelled). */
+    val activeFixCollectors: Int get() = stream.subscriptionCount.value
+
     private var pending: CompletableDeferred<FixResult>? = null
 
     override suspend fun lastKnownFix(): LocationFix? = lastKnown
@@ -26,6 +37,14 @@ class FakeLocationSource : LocationSource {
         val waiting = CompletableDeferred<FixResult>().also { pending = it }
         return waiting.await()
     }
+
+    override fun fixes(intervalMillis: Long): Flow<LocationFix> {
+        requestedIntervals += intervalMillis
+        return stream
+    }
+
+    /** Delivers [fix] to everyone collecting [fixes]. */
+    suspend fun emitFix(fix: LocationFix) = stream.emit(fix)
 
     fun respond(result: FixResult) {
         pending?.complete(result)
