@@ -170,6 +170,13 @@ class MapFeaturesTest {
     }
 
     @Test
+    fun aStationaryPointCarriesItsOutlierCountToTheTapCard() {
+        val point = buildMapFeatures(listOf(stationary.copy(outlierCount = 2))).points.single()
+
+        assertEquals(2, point.period?.outlierCount)
+    }
+
+    @Test
     fun aStationaryPointGetsTheEstimateAtItsStartNotAtItsEnd() {
         val atStart = ActivityEstimate(Instant.parse("2026-01-01T09:59:30Z"), mapOf(ActivityType.WALKING to 70))
         val atEnd = ActivityEstimate(Instant.parse("2026-01-01T10:29:30Z"), mapOf(ActivityType.STILL to 95))

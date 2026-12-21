@@ -1,6 +1,6 @@
 # Spec: Accuracy filter and statistical stationary merging
 
-**Status:** ready · **Ticket:** T11 [#30](https://github.com/BagelOrb/dude-park/issues/30)
+**Status:** done · **Ticket:** T11 [#30](https://github.com/BagelOrb/dude-park/issues/30)
 
 ## Goal
 Two improvements to explore mode's filters:

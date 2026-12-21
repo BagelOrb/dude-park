@@ -13,7 +13,7 @@ sealed interface TrackPoint {
         override val time: Instant get() = fix.time
     }
 
-    /** A stationary period of two or more fixes: the weighted mean position, [time] to [endTime], and the smallest accuracy among its fixes. */
+    /** A stationary period of two or more fixes: the weighted mean position (without outliers), [time] to [endTime], and the smallest accuracy among its fixes. */
     data class Stationary(
         val latitude: Double,
         val longitude: Double,
@@ -21,5 +21,7 @@ sealed interface TrackPoint {
         val endTime: Instant,
         val fixCount: Int,
         val accuracyMeters: Float,
+        /** How many of the [fixCount] fixes are outliers bridged inside the period: counted, but not part of the position or accuracy. */
+        val outlierCount: Int = 0,
     ) : TrackPoint
 }

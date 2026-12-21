@@ -42,7 +42,9 @@ signal.
   - it is at most `MAX_GAP` = 5 minutes after the period's last fix, so
     fixes hours apart (tracking off) never merge;
   - its distance to the period's mean position is at most
-    `STILL_GATE` = 2 × its accuracy. Android's accuracy is the 68 % radius
+    `STILL_GATE` = 2 × its accuracy (replaced in T11 by a significance test at level α, and
+    one outlier between two periods can be bridged: see
+    [stationary statistics](stationary-statistics.md); `STILL_GATE` no longer exists). Android's accuracy is the 68 % radius
     (one standard deviation); a 1× gate would end a still period on about a
     third of the fixes, 2× keeps a still phone in one period.
   Otherwise the period ends and the fix starts a new one. A fix without usable
