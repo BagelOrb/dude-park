@@ -10,8 +10,11 @@ Play Services' `FusedLocationProviderClient`.
   emulators without Play.
 
 Trade-off: a first fix can take tens of seconds, and it usually doesn't come
-indoors. The fused provider would be faster and better on battery; revisit this
-if the app grows past a proof of concept.
+indoors.
+
+**Planned for the full app:** continuous tracking uses the fused location
+provider together with Activity Recognition (below). Direct GPS reads stay
+available as a debug mode. See [technology](technology.md).
 
 ## Getting a fix
 - Android 11+ (API 30): `LocationManager.getCurrentLocation(GPS_PROVIDER, …)`.
@@ -26,3 +29,21 @@ if the app grows past a proof of concept.
 - If the user grants only approximate location, we say that GPS needs
   precise location.
 - No background location: we only read location while the screen is open.
+
+## Activity Recognition (planned)
+Google Play Services' Activity Recognition Transition API reports when the user
+starts or stops an activity: `IN_VEHICLE`, `ON_BICYCLE`, `WALKING`, `RUNNING`,
+`STILL` (each with an ENTER and EXIT event).
+
+- **How it works:** it reads short bursts of motion-sensor data, mainly the
+  accelerometer, and classifies them with on-device machine-learning models. On many
+  phones this runs on a low-power sensor hub. Google doesn't document which
+  other signals it uses.
+- **Cost:** very low battery use, and it works without a GPS fix.
+- **Latency:** a transition can be reported tens of seconds to a few minutes
+  after it happens. So the app should look *back* in its location database
+  for the actual spot (for example, where the speed dropped to walking pace)
+  rather than use the position at the time of the event.
+- **Permission:** `ACTIVITY_RECOGNITION` is a runtime permission on Android 10+.
+- **Use in this app:** an `IN_VEHICLE` exit or a `WALKING` enter is a candidate
+  mode-of-transport change; the filters then confirm it against the GPS track.

@@ -3,6 +3,7 @@
 Decisions about the app, kept as short articles. Add a new article when a topic
 gets big enough; record every decision in the decision log.
 
+- [Technology](technology.md) – platform and planned libraries
 - [Architecture](architecture.md) – how the code is laid out
 - [Location](location.md) – how we get a position, and permissions
 - [User interface](ui.md) – what the screen shows and why

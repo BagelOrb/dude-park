@@ -8,3 +8,5 @@
   doesn't need them. Split things out when a second screen or real state arrives.
 - No third-party or AndroidX libraries: only the Android framework and the
   Kotlin standard library. This keeps the build small and the APK tiny.
+
+The planned stack for the full app is in [technology](technology.md).
