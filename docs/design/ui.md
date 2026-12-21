@@ -21,7 +21,12 @@
   All stored fixes are red dots joined by a blue line in time order. The
   camera fits all fixes once when data first arrives (fixes within about
   100 m of each other: street-level zoom on their middle instead of an extreme fit); after that, new fixes only update the data, so panning isn't
-  undone. Tapping a dot (24 dp tolerance) shows a card with its time,
+  undone. Each fix with a known, positive accuracy also gets a shaded
+  accuracy circle (T8): a geodesic ring of 64 points (`accuracyCircle`, pure) in
+  a `FillLayer` below the line and dots, dot colour at 15 % opacity with a thin
+  outline; overlapping circles darken where many fixes agree. Android reports
+  one accuracy radius (68 % confidence), so it is a circle, not an ellipse. The
+  camera fit ignores the circles. Tapping a dot (24 dp tolerance) shows a card with its time,
   accuracy and the activity estimate that belongs to the fix (if any); it sits at the top, so it never covers the attribution at the bottom. The logo, attribution and compass margins follow the system-bar insets (the map is edge-to-edge). With no fixes the map shows the default view (the Netherlands) and
   a card "No fixes recorded yet." Back returns to the home screen.
 - Jetpack Compose with Material 3.
