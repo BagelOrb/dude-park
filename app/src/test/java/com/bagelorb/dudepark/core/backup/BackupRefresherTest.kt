@@ -1,0 +1,85 @@
+package com.bagelorb.dudepark.core.backup
+
+import com.bagelorb.dudepark.core.testing.FakeDatabaseBackup
+import com.bagelorb.dudepark.core.testing.TestClock
+import java.io.IOException
+import java.time.Duration
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BackupRefresherTest {
+    private val backup = FakeDatabaseBackup()
+    private val clock = TestClock()
+    private val errors = mutableListOf<Throwable>()
+    private val refresher = BackupRefresher(backup, clock) { _, error -> errors += error }
+
+    @Test
+    fun theFirstSavedFixTriggersABackup() = runTest {
+        refresher.onFixSaved()
+
+        assertEquals(1, backup.count)
+    }
+
+    @Test
+    fun fixesWithinThirtyMinutesOfTheLastBackupDoNotTriggerAnother() = runTest {
+        refresher.onFixSaved()
+        clock.advance(Duration.ofMinutes(29))
+        refresher.onFixSaved()
+
+        assertEquals(1, backup.count)
+    }
+
+    @Test
+    fun aFixThirtyMinutesAfterTheLastBackupTriggersAnother() = runTest {
+        refresher.onFixSaved()
+        clock.advance(Duration.ofMinutes(30))
+        refresher.onFixSaved()
+
+        assertEquals(2, backup.count)
+    }
+
+    @Test
+    fun stoppingTrackingAlwaysBacksUp() = runTest {
+        refresher.onFixSaved()
+        refresher.onTrackingStopped()
+
+        assertEquals(2, backup.count)
+    }
+
+    @Test
+    fun aBackupFailureIsLoggedAndNotThrown() = runTest {
+        val error = IOException("disk full")
+        backup.failure = error
+        refresher.onFixSaved()
+        refresher.onTrackingStopped()
+
+        assertEquals(listOf<Throwable>(error, error), errors)
+    }
+
+    @Test
+    fun aFailedBackupIsNotRetriedWithEveryFix() = runTest {
+        backup.failure = IOException("disk full")
+        refresher.onFixSaved()
+        clock.advance(Duration.ofMinutes(1))
+        refresher.onFixSaved()
+
+        assertEquals(1, backup.count)
+    }
+
+    @Test
+    fun cancellationIsNotSwallowed() = runTest {
+        backup.failure = CancellationException("cancelled")
+        var thrown = false
+        try {
+            refresher.onFixSaved()
+        } catch (e: CancellationException) {
+            thrown = true
+        }
+
+        assertTrue(thrown)
+        assertTrue(errors.isEmpty())
+    }
+}

@@ -10,6 +10,16 @@ interface ActivityEstimateDao {
     @Insert
     suspend fun insert(entity: ActivityEstimateEntity)
 
+    @Insert
+    suspend fun insertAll(entities: List<ActivityEstimateEntity>)
+
+    /** The times of all estimates, to skip duplicates when merging a backup. */
+    @Query("SELECT time_millis FROM activity_estimate")
+    suspend fun times(): List<Long>
+
+    @Query("SELECT * FROM activity_estimate ORDER BY time_millis ASC, id ASC")
+    suspend fun getAll(): List<ActivityEstimateEntity>
+
     @Query("SELECT * FROM activity_estimate ORDER BY time_millis ASC, id ASC")
     fun observeAll(): Flow<List<ActivityEstimateEntity>>
 

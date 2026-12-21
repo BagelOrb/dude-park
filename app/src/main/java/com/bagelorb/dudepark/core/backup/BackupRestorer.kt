@@ -1,0 +1,99 @@
+package com.bagelorb.dudepark.core.backup
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import androidx.room.Room
+import androidx.room.withTransaction
+import com.bagelorb.dudepark.core.database.DudeParkDatabase
+import java.io.File
+import java.io.InputStream
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** What happened when a backup file was restored. */
+sealed interface RestoreResult {
+    /** The rows of the backup whose time wasn't stored yet were added; the others were skipped. */
+    data class Restored(val fixesAdded: Int, val fixesSkipped: Int, val estimatesAdded: Int, val estimatesSkipped: Int) : RestoreResult
+
+    /** The backup comes from a newer app (database version [fileVersion]); nothing was changed. */
+    data class TooNew(val fileVersion: Int, val appVersion: Int) : RestoreResult
+
+    /** The file couldn't be read as a Dude Park database; nothing was changed. */
+    data object Unreadable : RestoreResult
+}
+
+/** Merges a picked backup file into the live database. The seam of the home screen's *Restore from backup*. */
+interface DatabaseRestore {
+    suspend fun restore(uri: String): RestoreResult
+}
+
+/** Opens the content behind a picked URI. Throws if it can't be opened. */
+fun interface BackupFileOpener {
+    fun open(uri: String): InputStream
+}
+
+/**
+ * Restore by merge: copies the picked file to [cacheDir], opens it as a separate [DudeParkDatabase] (so Room migrates an
+ * older version), and adds its fixes and activity estimates to [live], skipping rows whose time already exists.
+ */
+class BackupRestorer(
+    private val context: Context,
+    private val live: DudeParkDatabase,
+    private val opener: BackupFileOpener,
+    private val cacheDir: File,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+) : DatabaseRestore {
+    override suspend fun restore(uri: String): RestoreResult = withContext(dispatcher) {
+        cacheDir.mkdirs()
+        val copy = File(cacheDir, COPY_NAME)
+        deleteWithSidecars(copy)
+        try {
+            opener.open(uri).use { input -> copy.outputStream().use { input.copyTo(it) } }
+            val version = userVersion(copy)
+            when {
+                version < 1 -> RestoreResult.Unreadable
+                version > DudeParkDatabase.VERSION -> RestoreResult.TooNew(version, DudeParkDatabase.VERSION)
+                else -> mergeFrom(copy)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            RestoreResult.Unreadable
+        } finally {
+            deleteWithSidecars(copy)
+        }
+    }
+
+    private fun userVersion(file: File): Int =
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { it.version }
+
+    private suspend fun mergeFrom(file: File): RestoreResult.Restored {
+        val backup = Room.databaseBuilder(context, DudeParkDatabase::class.java, file.absolutePath).build()
+        try {
+            val fixes = backup.locationFixDao().getAll()
+            val estimates = backup.activityEstimateDao().getAll()
+            return live.withTransaction {
+                val knownFixTimes = live.locationFixDao().times().toMutableSet()
+                // add() is false for a time already present, also one repeated inside the backup itself
+                val newFixes = fixes.filter { knownFixTimes.add(it.timeMillis) }.map { it.copy(id = 0) }
+                live.locationFixDao().insertAll(newFixes)
+                val knownEstimateTimes = live.activityEstimateDao().times().toMutableSet()
+                val newEstimates = estimates.filter { knownEstimateTimes.add(it.timeMillis) }.map { it.copy(id = 0) }
+                live.activityEstimateDao().insertAll(newEstimates)
+                RestoreResult.Restored(newFixes.size, fixes.size - newFixes.size, newEstimates.size, estimates.size - newEstimates.size)
+            }
+        } finally {
+            backup.close()
+        }
+    }
+
+    private fun deleteWithSidecars(file: File) {
+        listOf("", "-wal", "-shm", "-journal").forEach { File(file.path + it).delete() }
+    }
+
+    private companion object {
+        const val COPY_NAME = "restore-copy.db"
+    }
+}
