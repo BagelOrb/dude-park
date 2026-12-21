@@ -15,13 +15,18 @@ import androidx.compose.ui.res.stringResource
 import com.bagelorb.dudepark.R
 
 /**
- * The Account tab's root: a list of entries that each open a sub-screen. About is the only one so far;
- * an entry is added only when what it opens is built.
+ * The Account tab's root: a list of entries that each open a sub-screen (Settings, About).
+ * An entry is added only when what it opens is built.
  */
 @Composable
-fun AccountMenuScreen(onOpenAbout: () -> Unit, modifier: Modifier = Modifier) {
+fun AccountMenuScreen(onOpenSettings: () -> Unit, onOpenAbout: () -> Unit, modifier: Modifier = Modifier) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.statusBarsPadding()) {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.account_menu_settings)) },
+                modifier = Modifier.clickable(onClick = onOpenSettings),
+            )
+            HorizontalDivider()
             ListItem(
                 headlineContent = { Text(stringResource(R.string.account_menu_about)) },
                 modifier = Modifier.clickable(onClick = onOpenAbout),

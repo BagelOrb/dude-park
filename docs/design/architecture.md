@@ -50,7 +50,7 @@ Allowed dependencies:
 
 ```text
 feature:*  ──▶ core:data, core:model, core:ui, domain:*
-domain:*   ──▶ core:model
+domain:*   ──▶ core:model, core:settings (pure values, for `DetectionSettings`)
 core:data  ──▶ core:database, core:datastore, core:location, core:model
 core:*     ──▶ core:model
 :app       ──▶ everything (wiring only)
@@ -68,19 +68,20 @@ mechanical.
 app/src/main/java/com/bagelorb/dudepark/
 ├── app/                DudeParkApplication, AppContainer, MainActivity, navigation (bottom bar, tab graphs, AppTab)
 ├── domain/
-│   └── detection/      TrackPoint, mergeStationaryPeriods (+ MAX_GAP, MAX_JOIN_ACCURACY), Statistics (sigmaFromAccuracy, chiSquare2Critical, filterInaccurate)
+│   └── detection/      TrackPoint, DetectionSettings (+ `significanceFraction`), mergeStationaryPeriods, Statistics (sigmaFromAccuracy, chiSquare2Critical, filterInaccurate)
 ├── core/
 │   ├── model/          LocationFix, ActivityEstimate, ActivityType, estimateFor
 │   ├── database/       DudeParkDatabase, LocationFixEntity/Dao, ActivityEstimateEntity/Dao
 │   ├── activity/       ActivityUpdates (interface) + GoogleActivityUpdates, toActivityEstimate
 │   ├── location/       LocationSource (interface) + FusedLocationSource
 │   ├── backup/         BackupRefresher (throttle), DatabaseSnapshot, BackupTarget/MediaStoreBackupTarget (+ Android storage adapters), BackupRestorer
+│   ├── settings/       SettingsSpec, Settings, SettingsFormat, SettingsMigrations, SettingsRepository + SettingsStore/FileSettingsStore, SettingsDocuments/ContentResolverSettingsDocuments
 │   ├── data/           LocationFixRepository, ActivityEstimateRepository (interfaces) + Room-backed implementations
 │   └── ui/             Theme, shared composables
 └── feature/
     ├── tracking/       TrackingService, LocationRecorder, TrackingScreen + ViewModel
     ├── map/            MapScreen + ViewModel, fixes → map features
-    └── account/        AccountMenuScreen, AboutScreen + ViewModel
+    └── account/        AccountMenuScreen, SettingsScreen + ViewModel, AboutScreen + ViewModel
 app/src/test/java/com/bagelorb/dudepark/
 ├── core/testing/       Fakes: FakeLocationSource, FakeLocationFixRepository, TestClock
 └── …                   Tests mirror the main package of the code under test
@@ -101,7 +102,7 @@ app/src/test/java/com/bagelorb/dudepark/
   switch; Android implementation `AndroidLocationPrerequisites`). `FixResult`
   (`Fix`, `PermissionMissing`, `GpsOff`, `NoFix`) lets adapters report
   platform failures without exceptions or Android types leaking into ViewModels.
-- `core.activity` (T5): `ActivityUpdates` (`start`, `stop`; the seam that switches Google's activity
+- `core.activity` (T5): `ActivityUpdates` (`start(intervalMillis)`, `stop`; the seam that switches Google's activity
   estimates on and off), `GoogleActivityUpdates` (Activity Recognition client + `PendingIntent`) and
   `toActivityEstimate` (pure mapper). `app.ActivityEstimateReceiver` stores each result through the
   `ActivityEstimateRepository` in `AppContainer`. `core.model` gains `ActivityEstimate`/`ActivityType`
@@ -118,14 +119,19 @@ app/src/test/java/com/bagelorb/dudepark/
   `DatabaseRestore`; the restore moved here from `TrackingViewModel`.
 
 - `domain.detection` (T9, first use): `TrackPoint` (`Single` fix or `Stationary` point) and the pure
-  `mergeStationaryPeriods(fixes, significance)` (T11: χ² join test, one-outlier bridging), `filterInaccurate`. Depends only on `core.model`.
+  `mergeStationaryPeriods(fixes, settings)` (T11: χ² join test, one-outlier bridging), `filterInaccurate`, and (T13) `DetectionSettings`, the parameter object built from the `detection.*` settings. Depends on `core.model` and `core.settings`.
 - `feature.map`: `buildMapFeatures` (pure: track points → `MapFeatures`: points,
   time-ordered line, accuracy circles, `CameraTarget` default/single/fit), `MapViewModel`
-  (`uiState`: `features`, null until the log is read, `filters` and `logIsEmpty`; the filter state is kept in a
-  `SavedStateHandle`; takes a `Clock`; the time window is re-queried with `flatMapLatest`), `TimeFilter`
+  (`uiState`: `features`, null until the log is read, `filters` and `logIsEmpty`; the filter state is kept in the
+  settings (`map.*`, `detection.*`); takes a `SettingsRepository` and a `Clock`; the time window is re-queried with `flatMapLatest`), `TimeFilter`
   (sealed; `window(clock)` → `core.model.TimeWindow`), `MapScreen`/`MapContent`
   (forwards the `MapView` lifecycle; Filters button and bottom sheet), `MapLibreAdapter` (GeoJSON, layers,
   camera: the only code that touches MapLibre types).
+
+- `core.settings` (T13): see [settings](settings.md). `AppContainer` creates the one `SettingsRepository`
+  (defaults from the `assets/settings/defaults.json` asset, user file `filesDir/settings.json`) and passes it to the map and GPS-check
+  ViewModels, the `LocationRecorder` (intervals, read when tracking starts), the `BackupRefresher` (interval, read live) and the Settings screen.
+- `feature.account` (T13): `SettingsScreen` + `SettingsViewModel`, `checkSettingInput` (the dialogs' text → value).
 
 Packages that don't exist yet (`datastore`, the other features) are
 created when their first feature arrives, not before.

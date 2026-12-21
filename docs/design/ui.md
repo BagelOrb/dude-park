@@ -57,8 +57,8 @@ smallest accuracy. Its tap card shows start and end time, the number of merged
 fixes (with "· n outliers" when it bridged any), the accuracy and the activity
 estimate at the start. An **Advanced** row below the switches expands two rows of
 chips: the significance level α (1 %, 5 %, 10 %; default 5 %) and the accuracy
-limit (20, 50, 100, 200 m; default 50 m). The sheet's settings are not kept across
-app restarts (they come with preferences). The tap card sits
+limit (20, 50, 100, 200 m; default 50 m). The sheet's choices are settings (`map.*`, `detection.*`), so they survive an app restart; a value that is no
+preset (set in Account › Settings) shows as an extra selected "Custom: …" chip. The tap card sits
 below the Filters button in the same column, so they never overlap, and both stay
 clear of the attribution at the bottom and the compass at the right.
 MapLibre `MapView` in an `AndroidView`, OpenFreeMap liberty style,
@@ -81,8 +81,15 @@ view (the Netherlands) and a card "No fixes recorded yet."
 ## Account (`feature.account`)
 The tab opens the **Account menu** (`AccountMenuScreen`): a list of entries,
 each opening a sub-screen one level deeper than the tabs. Entries are added
-only when what they open is built; today there is one:
+only when what they open is built; today there are two:
 
+- **Settings** (`SettingsScreen` + `SettingsViewModel`, above About): every
+  setting of `defaults.json` in the sections Tracking, Map and Detection
+  (advanced, collapsed). A row shows the title, a one-line summary, the value
+  with its unit and a dot when it differs from the default; numbers and dates
+  open a dialog with the range and *Reset to default*, booleans are switches,
+  enums a single-choice dialog. The overflow menu has *Reset all*, *Save to
+  file…* and *Load from file…*. See [settings](settings.md).
 - **About** (`AboutScreen` + `AboutViewModel`): app name and one-line
   description; version `v<name> · commit · database version`; **What the app
   uses**: the state of precise location, notifications (Android 13+) and

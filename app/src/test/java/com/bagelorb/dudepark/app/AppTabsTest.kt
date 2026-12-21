@@ -33,6 +33,11 @@ class AppTabsTest {
     }
 
     @Test
+    fun theSettingsScreenBelongsToTheAccountTab() {
+        assertEquals(AppTab.Account, tabForRoute("settings"))
+    }
+
+    @Test
     fun unknownOrMissingRoutesSelectNoTab() {
         assertNull(tabForRoute(null))
         assertNull(tabForRoute("nowhere"))

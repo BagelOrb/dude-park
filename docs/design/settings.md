@@ -1,0 +1,112 @@
+# Settings
+
+Every tunable number lives in one settings file instead of in code. The
+behaviour is specified in [Spec: Settings](../specs/settings.md); this article
+says how it is built and how to add a setting.
+
+## Files
+- **Defaults:** `app/src/main/assets/settings/defaults.json`. The only place a
+  default value is written down; code never repeats one. It has a top-level
+  `"version"` and a `"settings"` list. Each entry has `key`, `type` (`int`,
+  `double`, `bool`, `date`, `enum`), `unit` (`s`, `min`, `m`, `%` or none),
+  `default`, `min` and `max` (numbers) or `options` (enum), and `group`
+  (`tracking`, `map`, `detection`: the section of the screen).
+- **User file:** `filesDir/settings.json`:
+  `{"version": 1, "values": {"<key>": <value>}}`, with only the values that
+  differ from the default, keys sorted. It is written to `settings.json.tmp`
+  and renamed over the real file, so a crash never leaves half a file.
+- **Dates** are ISO `yyyy-MM-dd` strings (or `null`). The pair
+  `map.customFirstDay` ≤ `map.customLastDay` is checked together: if the first
+  is after the last, both fall back to `null`.
+
+## Loading
+`SettingsFormat.read` lays the user file over the defaults:
+- a missing or unreadable file means all defaults (logged when unreadable);
+- unknown keys are ignored (downgrades, removed settings);
+- a value of the wrong type or outside its min/max falls back to the default,
+  is logged, and is dropped from the file at the next save;
+- a file of an older `version` goes through `SettingsMigrations` first: one
+  pure function per version step (`SettingsMigration(from)`), each with a test.
+  A newer file is read by its known keys. Version 1 is the first, so
+  `SettingsMigrations.STEPS` is empty; the framework is tested with an identity
+  step and a rename step.
+
+A data export (T14) carries its settings as `{"settings": {"version", "values"}}`.
+`SettingsFormat.readExport` applies only the values that differ from the
+default and skips `map.*` (the sender's view state).
+
+## Code (`core.settings`)
+| Class | Role |
+|-------|------|
+| `SettingsSpec`, `SettingDef` | The parsed defaults with their constraints; `SettingDef.check(raw)` validates one value (type, range, options, date). |
+| `Settings` | Immutable full set of values; typed accessors `int`, `double`, `bool`, `string` (enum), `date`; `changed()`; `withValues(changes)` (null if any is invalid). |
+| `SettingsFormat` | Pure: read, overlay, write, read an export. |
+| `SettingsRepository` | One instance, made by `AppContainer`. `settings: StateFlow<Settings>`, `set`, `update` (several values in one step), `reset`, `resetAll`, `exportTo(uri)`, `importFrom(uri)`. Each change is saved at once. |
+| `SettingsStore` / `FileSettingsStore` | Reads and writes the text of the user file. |
+| `SettingsDocuments` / `ContentResolverSettingsDocuments` | Reads and writes the files the user picks (URIs as strings). |
+| `SettingKeys` | The key constants code refers to. |
+
+Loading a file through *Load from file…* replaces the values with those of a
+settings file, or applies an export's non-default non-`map.*` values on top of
+the current ones; anything else changes nothing.
+
+## Where the settings go
+- `DetectionSettings` (`domain.detection`) is the parameter object of the
+  detection functions (`mergeStationaryPeriods`, `estimateFor`'s max age,
+  `filterInaccurate`'s limit). It is built from `Settings` by
+  `DetectionSettings.from`; `significanceFraction` is the only place percent
+  becomes a fraction. Tests build it from the defaults file
+  (`testDetection`), which they read from the source tree.
+- `LocationRecorder` reads the fix and activity intervals when `run()` starts,
+  so a change applies after Stop/Start. `BackupRefresher` reads its interval on
+  every saved fix (live). `GpsCheckViewModel` reads the timeout at each search.
+- `MapViewModel` keeps no state of its own: the filters are `map.*` and
+  `detection.*` settings, so they survive a restart, and a change in the
+  Settings screen reaches the map at once through the flow.
+
+## Settings screen
+Account › Settings (`SettingsScreen`, `SettingsViewModel`): sections Tracking,
+Map and Detection (advanced, collapsed). A row shows title, summary, the
+value with its unit and a dot when it differs from the default. A number or
+date opens a dialog (range, *Reset to default*); a boolean is a switch; an enum
+opens a single-choice dialog. The overflow menu has *Reset all*, *Save to
+file…* (`dudepark-settings.json`) and *Load from file…*. The Filters sheet on
+the map keeps its preset chips; a value that is no preset shows as a selected
+"Custom: …" chip.
+
+## Adding a setting
+1. Add the entry to `defaults.json` (the default must be inside its range;
+   `SettingsSpecTest` parses the real file).
+2. Add `setting_<key with . → _>_title` and `…_summary` to `strings.xml`
+   (and `…_option_<option>` for each enum option, `settings_section_<group>` for
+   a new group). `SettingsStringsTest` fails until they exist.
+3. Add a constant to `SettingKeys` and read the value through `Settings`
+   (`DetectionSettings` for detection). Never write the default in code.
+4. If the meaning of an existing key changes, bump `"version"` in
+   `defaults.json` and add a `SettingsMigration` with a test.
+
+## Not settings
+Drawing constants (dot sizes, zoom, style URL), identifiers (channel IDs,
+routes), definitions (`CONFIDENCE_OF_ACCURACY` = 0.68 and what derives from
+it) and plumbing (`MapViewModel.STOP_TIMEOUT_MILLIS`).
+
+## Keys (version 1)
+| Key | Type | Default | Range | Unit |
+|-----|------|---------|-------|------|
+| `tracking.fixIntervalSeconds` | int | 60 | 10–3600 | s |
+| `tracking.activityIntervalSeconds` | int | 60 | 10–3600 | s |
+| `tracking.backupIntervalMinutes` | int | 30 | 5–1440 | min |
+| `tracking.gpsSearchTimeoutSeconds` | int | 60 | 5–600 | s |
+| `map.timeRange` | enum | `last24h` | today, last24h, last7d, all, custom | |
+| `map.customFirstDay`, `map.customLastDay` | date | none | | |
+| `map.hideInaccurate` | bool | true | | |
+| `map.mergeStationary` | bool | true | | |
+| `detection.accuracyLimitMeters` | int | 50 | 5–500 | m |
+| `detection.significancePercent` | double | 5.0 | 0.1–20 | % |
+| `detection.maxGapMinutes` | int | 5 | 1–60 | min |
+| `detection.maxJoinAccuracyMeters` | int | 100 | 5–1000 | m |
+| `detection.estimateMaxAgeMinutes` | int | 2 | 1–30 | min |
+
+Later tickets add their keys: T12 `detection.errorCorrelationMinutes`,
+`detection.maxBridgeGapMinutes`, `detection.movingConfidencePercent`; T19
+`detection.minStopMinutes`, `map.hidePauses`.

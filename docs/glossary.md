@@ -4,6 +4,7 @@ Use these words, with these meanings, in code, tests, docs and UI.
 
 | Term | Meaning |
 |------|---------|
+| **Setting** | One tunable number or choice (a key like `detection.maxGapMinutes`) with a type, unit, range and default, all defined in `assets/settings/defaults.json`; the user's changes live in `filesDir/settings.json`. Code: `SettingDef`, `Settings`, `SettingsRepository`. Avoid: preference, config, constant (for a tunable number). |
 | **Fix** | One position reading: latitude, longitude, time and optional accuracy, altitude, speed, bearing, provider. Code: `LocationFix`. Avoid: point, sample, location (too vague). |
 | **Location log** | All fixes stored on the device, in time order. |
 | **Activity estimate** | Google's guess how the user is moving at one moment: a confidence (0–100) per activity type (in a vehicle, on a bicycle, on foot, walking, running, still, tilting, unknown). Recorded about every minute while tracking. Code: `ActivityEstimate`. The estimate of a fix is the latest one at or before it, at most 2 minutes earlier. |
@@ -12,8 +13,8 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Restore** | Merging a picked backup copy into the live database, from the About screen: rows whose time already exists are skipped, nothing is deleted. Code: `BackupRestorer`. |
 | **Stationary period** | Consecutive fixes of the user standing still: each not significantly (at the significance level) away from the period's weighted mean position, at most 5 minutes apart, with an accuracy of at most 100 m; one outlier between two periods at one spot is bridged. Code: `mergeStationaryPeriods` in `domain.detection`. |
 | **Outlier** | A single fix inside a stationary period that lies too far from its mean to join on its own but is plausible as GPS noise for a period that long (Šidák-corrected). Counted in the period's fix count and `outlierCount`, left out of its mean and accuracy. |
-| **Significance level** | The one cutoff α (default 5 %, choices 1 / 5 / 10 %) of the statistical tests that join fixes, compare two periods and accept an outlier. Code: `DEFAULT_SIGNIFICANCE`, `chiSquare2Critical`. |
-| **Accuracy limit** | The worst accuracy in metres (default 50 m; 20 / 50 / 100 / 200) that *Hide inaccurate fixes* still shows; fixes without accuracy are always hidden then. Code: `DEFAULT_ACCURACY_LIMIT`, `filterInaccurate`. |
+| **Significance level** | The one cutoff α (default 5 %, choices 1 / 5 / 10 %) of the statistical tests that join fixes, compare two periods and accept an outlier. Setting `detection.significancePercent`; code: `DetectionSettings.significance`, `chiSquare2Critical`. |
+| **Accuracy limit** | The worst accuracy in metres (default 50 m; 20 / 50 / 100 / 200) that *Hide inaccurate fixes* still shows; fixes without accuracy are always hidden then. Setting `detection.accuracyLimitMeters`; code: `filterInaccurate`. |
 | **Stationary point** | The one point a stationary period of 2 or more fixes becomes on the map: weighted mean position, start time, end time, fix count (outliers included), outlier count and the smallest accuracy among its fixes. Code: `TrackPoint.Stationary`. |
 | **Track point** | One point of the track the map draws: a single fix (`TrackPoint.Single`) or a stationary point. |
 | **Time filter** | The map filter that shows only fixes inside a time window: Today, Last 24 hours (default), Last 7 days, All, or Custom (whole local days). Code: `TimeFilter` in `feature.map`; its `window(clock)` is a `TimeWindow` `[from, to)` in epoch millis with null for an open bound. |

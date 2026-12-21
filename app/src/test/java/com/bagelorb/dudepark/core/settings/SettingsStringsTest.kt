@@ -1,0 +1,45 @@
+package com.bagelorb.dudepark.core.settings
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import com.bagelorb.dudepark.core.testing.testSettingsSpec
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** Every setting of the defaults file has its text in the string resources, named after the key. */
+@RunWith(RobolectricTestRunner::class)
+class SettingsStringsTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    private fun missing(names: List<String>): List<String> =
+        names.filter { context.resources.getIdentifier(it, "string", context.packageName) == 0 }
+
+    @Test
+    fun everySettingHasATitleAndASummary() {
+        val names = testSettingsSpec.defs.flatMap { listOf(settingStringName(it.key, "title"), settingStringName(it.key, "summary")) }
+
+        assertEquals(emptyList<String>(), missing(names))
+    }
+
+    @Test
+    fun everyEnumOptionHasALabel() {
+        val names = testSettingsSpec.defs.flatMap { def -> def.options.map { settingOptionStringName(def.key, it) } }
+
+        assertEquals(emptyList<String>(), missing(names))
+    }
+
+    @Test
+    fun everyGroupHasASectionTitle() {
+        val names = testSettingsSpec.defs.map { "settings_section_${it.group}" }.distinct()
+
+        assertEquals(emptyList<String>(), missing(names))
+    }
+
+    @Test
+    fun theResourceNameIsDerivedFromTheKey() {
+        assertEquals("setting_detection_maxGapMinutes_title", settingStringName("detection.maxGapMinutes", "title"))
+        assertEquals("setting_map_timeRange_option_last24h", settingOptionStringName("map.timeRange", "last24h"))
+    }
+}

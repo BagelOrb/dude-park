@@ -23,12 +23,8 @@ class FileSettingsStore(private val file: File) : SettingsStore {
 
     override fun write(text: String) {
         temp.writeText(text)
-        java.nio.file.Files.move(
-            temp.toPath(),
-            file.toPath(),
-            java.nio.file.StandardCopyOption.REPLACE_EXISTING,
-            java.nio.file.StandardCopyOption.ATOMIC_MOVE,
-        )
+        // rename(2) replaces the old file in one step on Android (Files.move needs API 26; minSdk is 24).
+        if (!temp.renameTo(file)) throw java.io.IOException("Could not replace $file")
     }
 }
 

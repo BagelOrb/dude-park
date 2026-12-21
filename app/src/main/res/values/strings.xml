@@ -113,4 +113,65 @@
     <string name="tracking_notification_title">Dude Park is tracking your location</string>
     <string name="tracking_notification_text">Recording a position about every minute.</string>
     <string name="tracking_notification_stop">Stop</string>
+    <!-- Settings screen (Account › Settings): a title and a one-line summary per setting, named after its key (checked by SettingsStringsTest) -->
+    <string name="account_menu_settings">Settings</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_tracking">Tracking</string>
+    <string name="settings_section_map">Map</string>
+    <string name="settings_section_detection">Detection (advanced)</string>
+    <string name="settings_value_with_unit">%1$s %2$s</string>
+    <string name="settings_value_not_set">not set</string>
+    <string name="settings_changed_marker">Changed from the default</string>
+    <string name="settings_menu">More options</string>
+    <string name="settings_reset_all">Reset all</string>
+    <string name="settings_save_to_file">Save to file…</string>
+    <string name="settings_load_from_file">Load from file…</string>
+    <string name="settings_range">Range: %1$s to %2$s</string>
+    <string name="settings_range_with_unit">Range: %1$s to %2$s %3$s</string>
+    <string name="settings_date_hint">Date as yyyy-MM-dd; leave empty for none</string>
+    <string name="settings_invalid_value">That is not a valid value.</string>
+    <string name="settings_default_value">Default: %1$s</string>
+    <string name="settings_reset_to_default">Reset to default</string>
+    <string name="settings_ok">OK</string>
+    <string name="settings_cancel">Cancel</string>
+    <string name="settings_saved">Settings saved to the file.</string>
+    <string name="settings_save_failed">Saving the settings file failed.</string>
+    <string name="settings_loaded">Settings loaded from the file.</string>
+    <string name="settings_load_failed">That file is not a Dude Park settings file or export.</string>
+
+    <string name="setting_tracking_fixIntervalSeconds_title">Fix interval</string>
+    <string name="setting_tracking_fixIntervalSeconds_summary">How often a location fix is requested while tracking. Applies when tracking starts.</string>
+    <string name="setting_tracking_activityIntervalSeconds_title">Activity estimate interval</string>
+    <string name="setting_tracking_activityIntervalSeconds_summary">How often Google is asked for an activity estimate. Applies when tracking starts.</string>
+    <string name="setting_tracking_backupIntervalMinutes_title">Backup interval</string>
+    <string name="setting_tracking_backupIntervalMinutes_summary">The backup copy is refreshed at most this often while tracking.</string>
+    <string name="setting_tracking_gpsSearchTimeoutSeconds_title">GPS search timeout</string>
+    <string name="setting_tracking_gpsSearchTimeoutSeconds_summary">How long the GPS check waits for a fix before giving up.</string>
+
+    <string name="setting_map_timeRange_title">Time range</string>
+    <string name="setting_map_timeRange_summary">The part of the location log the map shows.</string>
+    <string name="setting_map_timeRange_option_today">Today</string>
+    <string name="setting_map_timeRange_option_last24h">Last 24 hours</string>
+    <string name="setting_map_timeRange_option_last7d">Last 7 days</string>
+    <string name="setting_map_timeRange_option_all">All</string>
+    <string name="setting_map_timeRange_option_custom">Custom</string>
+    <string name="setting_map_customFirstDay_title">Custom range: first day</string>
+    <string name="setting_map_customFirstDay_summary">The first day of the custom time range.</string>
+    <string name="setting_map_customLastDay_title">Custom range: last day</string>
+    <string name="setting_map_customLastDay_summary">The last day of the custom time range, included.</string>
+    <string name="setting_map_hideInaccurate_title">Hide inaccurate fixes</string>
+    <string name="setting_map_hideInaccurate_summary">Hide fixes with no accuracy or one worse than the accuracy limit.</string>
+    <string name="setting_map_mergeStationary_title">Merge stationary periods</string>
+    <string name="setting_map_mergeStationary_summary">Show a period of standing still as one point.</string>
+
+    <string name="setting_detection_accuracyLimitMeters_title">Accuracy limit</string>
+    <string name="setting_detection_accuracyLimitMeters_summary">Fixes with a worse accuracy are hidden while hiding inaccurate fixes is on.</string>
+    <string name="setting_detection_significancePercent_title">Significance level</string>
+    <string name="setting_detection_significancePercent_summary">The chance of calling noise a real movement in the statistical tests. Lower merges more.</string>
+    <string name="setting_detection_maxGapMinutes_title">Longest gap in a stop</string>
+    <string name="setting_detection_maxGapMinutes_summary">A fix joins a stationary period only if it comes at most this long after the period\'s last fix.</string>
+    <string name="setting_detection_maxJoinAccuracyMeters_title">Worst accuracy that can join a stop</string>
+    <string name="setting_detection_maxJoinAccuracyMeters_summary">Fixes with a worse accuracy never join a stationary period.</string>
+    <string name="setting_detection_estimateMaxAgeMinutes_title">Oldest activity estimate for a fix</string>
+    <string name="setting_detection_estimateMaxAgeMinutes_summary">An activity estimate belongs to a fix if it is at most this much older.</string>
 </resources>
