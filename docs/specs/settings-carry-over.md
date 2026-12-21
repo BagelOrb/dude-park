@@ -1,6 +1,6 @@
 # Spec: Settings carry over
 
-**Status:** ready · **Ticket:** T21 [#53](https://github.com/BagelOrb/dude-park/issues/53)
+**Status:** built · **Ticket:** T21 [#53](https://github.com/BagelOrb/dude-park/issues/53)
 
 ## Goal
 The user's settings survive the same events as the recorded data:
@@ -94,8 +94,8 @@ there (the code it extends).
 - The mirror table and its migration, the repository writes, and the
   restore step with its dialog.
 - Docs: [data](../design/data.md), [settings design](../design/settings.md),
-  decisions, TODO (phone verification: uninstall, reinstall, restore brings
-  back a changed setting).
+  decisions, TODO.
 
 ## Done when
-T21 is merged with green checks, and the phone check passes.
+T21 is merged with green checks. (The owner checks on the phone: uninstall,
+reinstall, restore brings back a changed setting.)

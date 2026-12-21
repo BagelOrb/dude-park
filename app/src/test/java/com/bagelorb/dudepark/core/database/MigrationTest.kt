@@ -23,6 +23,7 @@ class MigrationTest {
     private val seeders: Map<Int, (SupportSQLiteDatabase) -> Unit> = mapOf(
         1 to ::seedFixes,
         2 to ::seedFixes,
+        3 to ::seedFixes,
     )
 
     private fun seedFixes(db: SupportSQLiteDatabase) {
@@ -67,6 +68,22 @@ class MigrationTest {
         helper.runMigrationsAndValidate("to-latest", DudeParkDatabase.VERSION, true).use { db ->
             db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'activity_estimate'").use {
                 assertTrue(it.moveToFirst())
+            }
+        }
+    }
+
+    @Test
+    fun settingsSnapshotTableExistsAndIsEmptyAfterMigratingFromVersion2() {
+        helper.createDatabase("to-settings-snapshot", 2).use { seedFixes(it) }
+
+        helper.runMigrationsAndValidate("to-settings-snapshot", DudeParkDatabase.VERSION, true).use { db ->
+            db.query("SELECT COUNT(*) FROM settings_snapshot").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(0, it.getInt(0))
+            }
+            db.query("SELECT COUNT(*) FROM location_fix").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(SAMPLE_FIXES.size, it.getInt(0))
             }
         }
     }

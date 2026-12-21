@@ -138,7 +138,8 @@ only when what they open is built; today there are three (Settings, Data, About)
     why in red under the entries (not an export, newer format, damaged, could not be read) and changes nothing.
   - **Restore from backup** (moved here from About): opens the system file picker (starting in `Documents/DudePark/`); afterwards
     a message says e.g. "Restored 120 fixes and 40 activity estimates (15 already present)", or why the file was refused (newer
-    database version, not a Dude Park backup).
+    database version, not a Dude Park backup). If the backup carries settings, a fresh install (no override outside `map.*`) gets
+    them applied; otherwise a dialog asks *Replace* / *Keep mine* ("saved <date>"). A backup without usable settings says so.
   - While an export is open, a first row says "Viewing <file>" with **Close export**.
 - **About** (`AboutScreen` + `AboutViewModel`, T15): a plain overview of
   `label   value` rows in four groups, with no explanatory text. **App**:

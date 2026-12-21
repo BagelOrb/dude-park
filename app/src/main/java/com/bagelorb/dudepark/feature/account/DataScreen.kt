@@ -49,6 +49,9 @@ import com.bagelorb.dudepark.core.settings.TimeFilter
 import com.bagelorb.dudepark.core.ui.CustomRangeDialog
 import com.bagelorb.dudepark.core.ui.TIME_PRESETS
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 /** Account › Data: wires the ViewModel and the system pickers and the share sheet to [DataContent]. */
 @Composable
@@ -78,6 +81,8 @@ fun DataScreen(viewModel: DataViewModel, modifier: Modifier = Modifier) {
         onExport = viewModel::onExportClicked,
         onOpenExport = { openLauncher.launch(EXPORT_MIME_TYPES) },
         onRestore = { restoreLauncher.launch(BACKUP_MIME_TYPES) },
+        onReplaceSettings = viewModel::onReplaceSettings,
+        onKeepMySettings = viewModel::onKeepMySettings,
         onCloseExport = viewModel::onCloseExportClicked,
         onRangeChosen = viewModel::onRangeChosen,
         onShare = viewModel::onShareClicked,
@@ -94,6 +99,8 @@ fun DataContent(
     onExport: () -> Unit,
     onOpenExport: () -> Unit,
     onRestore: () -> Unit,
+    onReplaceSettings: () -> Unit,
+    onKeepMySettings: () -> Unit,
     onCloseExport: () -> Unit,
     onRangeChosen: (TimeFilter) -> Unit,
     onShare: () -> Unit,
@@ -140,8 +147,22 @@ fun DataContent(
                 state.openFailure?.let { failure -> openFailureText(context, failure)?.let { Text(it, color = MaterialTheme.colorScheme.error) } }
                 if (state.restoreInProgress) Text(stringResource(R.string.data_restore_in_progress))
                 state.restoreResult?.let { RestoreMessage(it) }
+                state.settingsOutcome?.let { Text(stringResource(it.textRes())) }
             }
         }
+    }
+
+    state.settingsPrompt?.let { snapshot ->
+        val saved = remember(snapshot) {
+            DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault()).format(snapshot.savedAt)
+        }
+        AlertDialog(
+            onDismissRequest = onKeepMySettings,
+            title = { Text(stringResource(R.string.data_restore_settings_title)) },
+            text = { Text(stringResource(R.string.data_restore_settings_ask, saved)) },
+            confirmButton = { TextButton(onClick = onReplaceSettings) { Text(stringResource(R.string.data_restore_settings_replace)) } },
+            dismissButton = { TextButton(onClick = onKeepMySettings) { Text(stringResource(R.string.data_restore_settings_keep)) } },
+        )
     }
 
     state.exportDialog?.let { dialog ->
@@ -216,6 +237,13 @@ private fun ExportMessage.textRes() = when (this) {
     ExportMessage.Saved -> R.string.export_saved
     ExportMessage.SaveFailed -> R.string.export_save_failed
     ExportMessage.Failed -> R.string.export_failed
+}
+
+private fun SettingsRestoreOutcome.textRes(): Int = when (this) {
+    SettingsRestoreOutcome.Applied -> R.string.data_restore_settings_applied
+    SettingsRestoreOutcome.Kept -> R.string.data_restore_settings_kept
+    SettingsRestoreOutcome.NoneInBackup -> R.string.data_restore_settings_none
+    SettingsRestoreOutcome.Unreadable -> R.string.data_restore_settings_unreadable
 }
 
 @Composable

@@ -1,6 +1,9 @@
 package com.bagelorb.dudepark.core.testing
 
 import com.bagelorb.dudepark.core.settings.SettingsDocuments
+import com.bagelorb.dudepark.core.settings.SettingsMigration
+import com.bagelorb.dudepark.core.settings.SettingsMigrations
+import com.bagelorb.dudepark.core.settings.SettingsMirror
 import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.settings.SettingsSpec
 import com.bagelorb.dudepark.core.settings.SettingsStore
@@ -39,6 +42,9 @@ fun testSettingsRepository(
     store: InMemorySettingsStore = InMemorySettingsStore(),
     documents: FakeSettingsDocuments = FakeSettingsDocuments(),
     overrides: Map<String, Any?> = emptyMap(),
-): SettingsRepository = SettingsRepository(testSettingsSpec, store, documents) { }.also { repository ->
+    mirror: SettingsMirror = SettingsMirror.None,
+    spec: SettingsSpec = testSettingsSpec,
+    migrations: List<SettingsMigration> = SettingsMigrations.STEPS,
+): SettingsRepository = SettingsRepository(spec, store, documents, mirror, migrations) { }.also { repository ->
     if (overrides.isNotEmpty()) repository.update(overrides)
 }

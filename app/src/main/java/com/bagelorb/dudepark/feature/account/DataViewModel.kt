@@ -12,7 +12,9 @@ import com.bagelorb.dudepark.core.export.DataSource
 import com.bagelorb.dudepark.core.export.DataView
 import com.bagelorb.dudepark.core.export.ExportCounts
 import com.bagelorb.dudepark.core.export.OpenResult
+import com.bagelorb.dudepark.core.settings.ImportResult
 import com.bagelorb.dudepark.core.settings.SettingsRepository
+import com.bagelorb.dudepark.core.settings.SettingsSnapshot
 import com.bagelorb.dudepark.core.settings.TimeFilter
 import com.bagelorb.dudepark.core.settings.timeFilterOf
 import java.io.File
@@ -32,6 +34,21 @@ data class ExportDialog(val filter: TimeFilter, val counts: ExportCounts? = null
 /** The result of the last export, shown once. */
 enum class ExportMessage { Saved, SaveFailed, Failed }
 
+/** What became of the settings a restored backup carried. */
+enum class SettingsRestoreOutcome {
+    /** The backup's settings were applied. */
+    Applied,
+
+    /** The user chose *Keep mine*. */
+    Kept,
+
+    /** The backup holds no settings (it is from before settings were carried). */
+    NoneInBackup,
+
+    /** The backup's settings could not be read; the settings were left alone. */
+    Unreadable,
+}
+
 data class DataUiState(
     /** Whether this Android version keeps a backup copy in `Documents/DudePark/` (Android 11+). */
     val backupAvailable: Boolean = true,
@@ -39,6 +56,10 @@ data class DataUiState(
     val restoreInProgress: Boolean = false,
     /** Outcome of the last restore, if any since the app started. */
     val restoreResult: RestoreResult? = null,
+    /** What became of the settings of the last restored backup; null while the user still has to choose, or if none was restored. */
+    val settingsOutcome: SettingsRestoreOutcome? = null,
+    /** The backup's settings, waiting for the user's choice between *Replace* and *Keep mine*. */
+    val settingsPrompt: SettingsSnapshot? = null,
     val exportDialog: ExportDialog? = null,
     /** An export is being written. */
     val exportBusy: Boolean = false,
@@ -164,11 +185,40 @@ class DataViewModel(
     /** The system file picker returned (null: cancelled). Merges the chosen backup file into the database. */
     fun onBackupFilePicked(uri: String?) {
         if (uri == null || local.value.restoreInProgress) return
-        local.update { it.copy(restoreInProgress = true) }
+        local.update { it.copy(restoreInProgress = true, settingsOutcome = null, settingsPrompt = null) }
         viewModelScope.launch {
             val result = restore.restore(uri)
             local.update { it.copy(restoreInProgress = false, restoreResult = result) }
+            if (result is RestoreResult.Restored) carrySettingsOver(result.settings)
         }
+    }
+
+    /** A fresh install takes the backup's settings; changed settings ask first; a missing or unreadable snapshot leaves them alone. */
+    private fun carrySettingsOver(snapshot: SettingsSnapshot?) {
+        when {
+            snapshot == null -> local.update { it.copy(settingsOutcome = SettingsRestoreOutcome.NoneInBackup) }
+            !settings.isReadable(snapshot.text) -> local.update { it.copy(settingsOutcome = SettingsRestoreOutcome.Unreadable) }
+            settings.hasOverridesOutsideMap() -> local.update { it.copy(settingsPrompt = snapshot) }
+            else -> applySettings(snapshot)
+        }
+    }
+
+    /** *Replace* in the dialog: the backup's settings replace the user's. */
+    fun onReplaceSettings() {
+        val snapshot = local.value.settingsPrompt ?: return
+        local.update { it.copy(settingsPrompt = null) }
+        applySettings(snapshot)
+    }
+
+    /** *Keep mine* in the dialog: nothing changes. */
+    fun onKeepMySettings() = local.update { it.copy(settingsPrompt = null, settingsOutcome = SettingsRestoreOutcome.Kept) }
+
+    private fun applySettings(snapshot: SettingsSnapshot) {
+        val outcome = when (settings.importText(snapshot.text)) {
+            ImportResult.Imported -> SettingsRestoreOutcome.Applied
+            ImportResult.Failed -> SettingsRestoreOutcome.Unreadable
+        }
+        local.update { it.copy(settingsOutcome = outcome) }
     }
 
     companion object {

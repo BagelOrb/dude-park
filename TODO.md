@@ -5,7 +5,7 @@ In priority order. Finished items are removed; the specs and the
 
 ## 1. Build queue (specs done, build in this order)
 - [ ] Next: T18 [track segmentation](docs/specs/track-segmentation.md) (#41), statistics being revised
-- [ ] In parallel: T17 [Timeline tab](docs/specs/timeline-and-activity-colors.md) (#40) · T21 [settings carry over](docs/specs/settings-carry-over.md) (#53)
+- [ ] In parallel: T17 [Timeline tab](docs/specs/timeline-and-activity-colors.md) (#40)
 
 ## 2. Verify on the real phone (Galaxy S25 FE)
 - [ ] Verify on the real phone (Galaxy S25 FE): ~~install the T4 APK over the current one~~ (confirmed by the owner: newer APKs install over older ones and keep the data); tracking with the screen off (count rises ~1/min), stop from app and notification, map shows dots + line, tap card, attribution visible with 3-button navigation

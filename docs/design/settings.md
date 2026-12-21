@@ -35,6 +35,14 @@ A data export (T14, [format](export-format.md)) carries its settings as `{"setti
 `SettingsFormat.readExport` applies only the values that differ from the
 default and skips `map.*` (the sender's view state).
 
+## Carry over in the backup (T21)
+`settings.json` is mirrored into the database table `settings_snapshot` after every change, reset and file load, at app start and
+just before each backup snapshot, so the one backup file carries the settings ([data](data.md), [spec](../specs/settings-carry-over.md)).
+Restore reads that row and `SettingsRepository.importText` applies it exactly like loading a file: unknown keys ignored, invalid values
+default, an older `version` through `SettingsMigrations` (so **any layout change needs a version bump and a step with a test**, or old
+backups restore wrongly). A fresh install (no override outside `map.*`) applies it at once; otherwise the user chooses *Replace* or
+*Keep mine*.
+
 ## Code (`core.settings`)
 | Class | Role |
 |-------|------|
