@@ -95,14 +95,21 @@ only when what they open is built; today there are two:
   open a dialog with the range and *Reset to default*, booleans are switches,
   enums a single-choice dialog. The overflow menu has *Reset all*, *Save to
   file…* and *Load from file…*. See [settings](settings.md).
-- **About** (`AboutScreen` + `AboutViewModel`): app name and one-line
-  description; version `v<name> · commit · database version`; **What the app
-  uses**: the state of precise location, notifications (Android 13+) and
-  physical activity (Android 10+), re-checked on resume (red when missing),
-  and the services (Google Play services fused location and Activity
-  Recognition, OpenFreeMap tiles over the internet); **Data**: number of
-  stored fixes and activity estimates, where the backup copy is kept
-  (`Documents/DudePark/`, Android 11+; otherwise it says there is none) and
+- **About** (`AboutScreen` + `AboutViewModel`, T15): a plain overview of
+  `label   value` rows in four groups, with no explanatory text. **App**:
+  version name and code, commit, database version, settings version, install
+  ID (first 8 characters). **Environment**: device model, Android version
+  (API level), Google Play services version, activity recognition
+  (`available`, `no-play-services` or `not-granted`), MapLibre version, map
+  tiles host. **Permissions**: location (precise / approximate / denied),
+  background location, notifications, physical activity. **Data**: fixes,
+  activity estimates, oldest fix date, database size, last backup (or
+  "never"). A value that can't be read shows "—". The pure `AboutRows`
+  builder turns `AboutData` into the rows; values are selectable and *Copy
+  all* in the top bar copies every row as plain text. Values that aren't
+  observed (permissions, Play services, database size, last backup) are
+  re-read when the screen resumes. The "imported file" row is added by T14.
+  Until T14 moves it to Account › Data, one button at the bottom is
   **Restore from backup**: opens the system file picker (starting in
   `Documents/DudePark/`); afterwards a message says e.g. "Restored 120 fixes
   and 40 activity estimates (15 already present)", or why the file was refused

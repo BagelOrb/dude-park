@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.core.backup
 
 import java.io.File
 import java.io.OutputStream
+import java.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -23,6 +24,9 @@ interface BackupState {
 
     /** The content URI of the backup file this install created, if any. */
     var fileUri: String?
+
+    /** When the last backup copy was written successfully, if ever. */
+    var lastBackupAt: Instant?
 }
 
 /** The `MediaStore` entries in `Documents/DudePark/`, as far as the writer needs them. */

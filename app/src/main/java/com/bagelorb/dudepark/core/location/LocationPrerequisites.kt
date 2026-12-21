@@ -12,6 +12,9 @@ interface LocationPrerequisites {
     /** Always true below Android 10, where no runtime permission exists. Tracking works without it, minus activity estimates. */
     fun activityRecognitionGranted(): Boolean
 
+    /** Background location (`ACCESS_BACKGROUND_LOCATION`, which the app doesn't request): always true below Android 10. */
+    fun backgroundLocationGranted(): Boolean
+
     /** Whether location is switched on in the system settings. */
     fun isLocationEnabled(): Boolean
 }

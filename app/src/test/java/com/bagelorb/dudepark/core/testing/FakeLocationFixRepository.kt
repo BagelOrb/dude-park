@@ -25,5 +25,7 @@ class FakeLocationFixRepository : LocationFixRepository {
 
     override fun observeCount(): Flow<Int> = fixes.map { it.size }
 
+    override fun observeOldest(): Flow<LocationFix?> = fixes.map { all -> all.minByOrNull { it.time } }
+
     override fun observeLatest(): Flow<LocationFix?> = fixes.map { all -> all.maxByOrNull { it.time } }
 }

@@ -22,6 +22,9 @@ interface LocationFixRepository {
 
     /** The fix with the newest time, or null while the log is empty. */
     fun observeLatest(): Flow<LocationFix?>
+
+    /** The earliest fix by time, or null when there are none. */
+    fun observeOldest(): Flow<LocationFix?>
 }
 
 class RoomLocationFixRepository(private val dao: LocationFixDao) : LocationFixRepository {
@@ -35,4 +38,6 @@ class RoomLocationFixRepository(private val dao: LocationFixDao) : LocationFixRe
     override fun observeCount(): Flow<Int> = dao.observeCount()
 
     override fun observeLatest(): Flow<LocationFix?> = dao.observeLatest().map { it?.toModel() }
+
+    override fun observeOldest(): Flow<LocationFix?> = dao.observeOldest().map { it?.toModel() }
 }

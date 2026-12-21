@@ -176,7 +176,8 @@ private fun canBridge(
         val distance = distanceMeters(combined.latitude, combined.longitude, fix.latitude, fix.longitude)
         distance * distance / (sigma * sigma + combined.sigma * combined.sigma)
     }
-    // Sidak: the chance that at least one of N fixes strays this far by noise alone.
+    // Sidak: the chance that at least one of N fixes strays this far by noise alone. N uses fixCount, so earlier outliers count too:
+    // deliberately a little lenient, as the spec words it (a long stop makes one stray fix likely).
     val n = a.fixCount + b.fixCount + tested.size
     val anyStray = -expm1(n * ln1p(-exp(-zSquaredMax / 2)))
     return anyStray >= settings.significance

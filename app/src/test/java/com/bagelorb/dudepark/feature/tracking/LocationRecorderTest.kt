@@ -31,7 +31,7 @@ class LocationRecorderTest {
     private val backup = FakeDatabaseBackup()
     private val backupErrors = mutableListOf<Throwable>()
     private val settings = testSettingsRepository()
-    private val refresher = BackupRefresher(backup, TestClock(), settings) { _, error -> backupErrors += error }
+    private val refresher = BackupRefresher(backup, TestClock(), settings, null) { _, error -> backupErrors += error }
     private val recorder = LocationRecorder(source, repository, trackingState, activityUpdates, refresher, settings)
 
     @Test

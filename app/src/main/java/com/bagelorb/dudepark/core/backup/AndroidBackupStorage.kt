@@ -10,6 +10,7 @@ import android.provider.MediaStore
 import androidx.annotation.RequiresApi
 import java.io.IOException
 import java.io.OutputStream
+import java.time.Instant
 import java.util.UUID
 
 /** [BackupState] in private SharedPreferences. */
@@ -23,8 +24,15 @@ class SharedPreferencesBackupState(private val prefs: SharedPreferences) : Backu
         get() = prefs.getString(KEY_FILE_URI, null)
         set(value) = prefs.edit().putString(KEY_FILE_URI, value).apply()
 
+    override var lastBackupAt: Instant?
+        get() = if (prefs.contains(KEY_LAST_BACKUP_AT)) Instant.ofEpochMilli(prefs.getLong(KEY_LAST_BACKUP_AT, 0)) else null
+        set(value) = prefs.edit().apply {
+            if (value == null) remove(KEY_LAST_BACKUP_AT) else putLong(KEY_LAST_BACKUP_AT, value.toEpochMilli())
+        }.apply()
+
     companion object {
         const val FILE_NAME = "backup"
+        private const val KEY_LAST_BACKUP_AT = "last_backup_at"
         private const val KEY_INSTALL_ID = "install_id"
         private const val KEY_FILE_URI = "file_uri"
 
