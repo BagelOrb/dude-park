@@ -9,10 +9,13 @@ class FakeLocationPrerequisites(
     var notifications: Boolean = true,
     var locationEnabled: Boolean = true,
     var activityRecognition: Boolean = true,
+    var backgroundLocation: Boolean = false,
 ) : LocationPrerequisites {
     override fun locationAccess() = access
 
     override fun notificationsGranted() = notifications
+
+    override fun backgroundLocationGranted() = backgroundLocation
 
     override fun isLocationEnabled() = locationEnabled
 

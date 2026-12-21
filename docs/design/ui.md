@@ -82,14 +82,18 @@ Each dot is filled with the colour of its activity class (`core.ui.ActivityClass
 `ActivityColors`; light and dark values pinned by `ActivityColorsTest`):
 Vehicle blue, On foot orange, Bicycle aqua, Still grey, Unknown white with a
 1.5 dp grey ring in place of every other ring. A coloured dot has a 1 dp outline
-(dark in light mode, white in dark mode, 70 % alpha) and, outside it, a 2 dp
+(`#1f1f1f` at 70 % alpha in the light palette the map uses; white in the dark one) and, outside it, a 2 dp
 surface ring; the ring is a second circle layer below the dots. The colours
 reach the layer as per-feature properties (`fill`, `ring`, `ringWidth`, `surface`,
-`haloRadius`), so one layer styles all dots. The dark variant follows the system
-theme, though the OpenFreeMap liberty basemap stays light. The class of a fix is
-the class of its matched estimate, Unknown when none matches. Colour is never the
+`haloRadius`), so one layer styles all dots. The map always uses the
+light-mode colours, outline and surface ring, because the OpenFreeMap liberty
+basemap is light in both app themes (the dark palette stays in `ActivityColors`
+for the Timeline, T17). The class of a single fix is the class of its matched
+estimate, Unknown when none matches; a stationary point is coloured by
+`intervalClass` over its whole period, so a stray first estimate doesn't decide
+it. The tap card's "Class: …" line shows the same class as the dot. Colour is never the
 only cue: the tap card has a "Class: …" line and the Filters sheet has a legend
-row of the five classes (swatch plus name, `ActivityLegend`). Not
+row of the five classes (swatch plus name, `ActivityLegend`, drawn in the light palette like the dots). Not
 yet on screen: the Timeline tab ([T17](../specs/timeline-and-activity-colors.md)).
 
 ## Account (`feature.account`)
@@ -104,14 +108,21 @@ only when what they open is built; today there are two:
   open a dialog with the range and *Reset to default*, booleans are switches,
   enums a single-choice dialog. The overflow menu has *Reset all*, *Save to
   file…* and *Load from file…*. See [settings](settings.md).
-- **About** (`AboutScreen` + `AboutViewModel`): app name and one-line
-  description; version `v<name> · commit · database version`; **What the app
-  uses**: the state of precise location, notifications (Android 13+) and
-  physical activity (Android 10+), re-checked on resume (red when missing),
-  and the services (Google Play services fused location and Activity
-  Recognition, OpenFreeMap tiles over the internet); **Data**: number of
-  stored fixes and activity estimates, where the backup copy is kept
-  (`Documents/DudePark/`, Android 11+; otherwise it says there is none) and
+- **About** (`AboutScreen` + `AboutViewModel`, T15): a plain overview of
+  `label   value` rows in four groups, with no explanatory text. **App**:
+  version name and code, commit, database version, settings version, install
+  ID (first 8 characters). **Environment**: device model, Android version
+  (API level), Google Play services version, activity recognition
+  (`available`, `no-play-services` or `not-granted`), MapLibre version, map
+  tiles host. **Permissions**: location (precise / approximate / denied),
+  background location, notifications, physical activity. **Data**: fixes,
+  activity estimates, oldest fix date, database size, last backup (or
+  "never"). A value that can't be read shows "—". The pure `AboutRows`
+  builder turns `AboutData` into the rows; values are selectable and *Copy
+  all* in the top bar copies every row as plain text. Values that aren't
+  observed (permissions, Play services, database size, last backup) are
+  re-read when the screen resumes. The "imported file" row is added by T14.
+  Until T14 moves it to Account › Data, one button at the bottom is
   **Restore from backup**: opens the system file picker (starting in
   `Documents/DudePark/`); afterwards a message says e.g. "Restored 120 fixes
   and 40 activity estimates (15 already present)", or why the file was refused

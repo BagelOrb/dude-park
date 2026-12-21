@@ -30,6 +30,9 @@ interface LocationFixDao {
     @Query("SELECT COUNT(*) FROM location_fix")
     fun observeCount(): Flow<Int>
 
+    @Query("SELECT * FROM location_fix ORDER BY time_millis ASC, id ASC LIMIT 1")
+    fun observeOldest(): Flow<LocationFixEntity?>
+
     @Query("SELECT * FROM location_fix ORDER BY time_millis DESC, id DESC LIMIT 1")
     fun observeLatest(): Flow<LocationFixEntity?>
 }

@@ -5,7 +5,6 @@ import android.content.res.Configuration
 import android.graphics.RectF
 import android.os.Bundle
 import android.text.format.DateUtils
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -119,7 +118,6 @@ fun MapContent(
     var cameraPlacedFor by remember { mutableStateOf<TimeFilter?>(null) }
     var cameraSet by remember { mutableStateOf(false) }
     val currentFeatures by rememberUpdatedState(features)
-    val dark = isSystemInDarkTheme()
     val tapRadiusPx = with(LocalDensity.current) { TAP_RADIUS.toPx() }
 
     // Edge-to-edge: the MapView sits under the status bar, so keep its compass clear of it (the bottom bar covers the navigation bar).
@@ -164,11 +162,11 @@ fun MapContent(
 
     // New data goes into the existing sources; the camera is fitted once per time filter (to the first features of its window,
     // which is why the state carries them together), so panning isn't undone by every new fix. A window without fixes leaves the camera alone.
-    LaunchedEffect(map, style, features, dark) {
+    LaunchedEffect(map, style, features) {
         val readyMap = map
         val readyStyle = style
         if (readyMap == null || readyStyle == null || features == null) return@LaunchedEffect
-        MapLibreAdapter.update(readyStyle, features, dark)
+        MapLibreAdapter.update(readyStyle, features)
         when (cameraAction(cameraPlacedFor, filters.time, features.camera, cameraSet)) {
             CameraAction.Fit -> {
                 readyMap.moveCamera(MapLibreAdapter.cameraUpdate(features.camera))

@@ -73,7 +73,7 @@ internal object MapLibreAdapter {
             ),
         )
         style.addLayer(LineLayer(LINE_LAYER, LINE_SOURCE).withProperties(lineColor(Color.parseColor("#1565C0")), lineWidth(3f)))
-        // The surface ring is a bigger disc below the dots; the dot has its relief outline (or the Unknown grey ring) as stroke.
+        // The surface ring is a bigger disc below the dots (MapLibre centres a stroke on the radius, so the disc reaches radius + ringWidth / 2 + surfaceWidth); the dot has its relief outline (or the Unknown grey ring) as stroke.
         style.addLayer(
             CircleLayer(HALO_LAYER, DOTS_SOURCE).withProperties(
                 circleRadius(Expression.get(HALO_RADIUS_PROPERTY)),
@@ -92,25 +92,25 @@ internal object MapLibreAdapter {
     }
 
     /** Replaces the data of the existing sources; layers are not recreated. */
-    fun update(style: Style, features: MapFeatures, dark: Boolean) {
-        style.getSourceAs<GeoJsonSource>(DOTS_SOURCE)?.setGeoJson(dots(features, dark))
+    fun update(style: Style, features: MapFeatures) {
+        style.getSourceAs<GeoJsonSource>(DOTS_SOURCE)?.setGeoJson(dots(features))
         style.getSourceAs<GeoJsonSource>(LINE_SOURCE)?.setGeoJson(line(features))
         style.getSourceAs<GeoJsonSource>(CIRCLES_SOURCE)?.setGeoJson(circles(features))
     }
 
-    fun dots(features: MapFeatures, dark: Boolean): FeatureCollection = FeatureCollection.fromFeatures(
+    fun dots(features: MapFeatures): FeatureCollection = FeatureCollection.fromFeatures(
         features.points.mapIndexed { index, point ->
             Feature.fromGeometry(Point.fromLngLat(point.position.longitude, point.position.latitude)).also { feature ->
                 feature.addNumberProperty(INDEX_PROPERTY, index)
                 feature.addNumberProperty(TIME_PROPERTY, point.time.toEpochMilli())
                 val radius = if (point.period != null) STATIONARY_RADIUS else FIX_RADIUS
-                val style = ActivityColors.dotStyle(point.activityClass, dark)
+                val style = ActivityColors.dotStyle(point.activityClass, dark = false) // the basemap is always light
                 feature.addNumberProperty(RADIUS_PROPERTY, radius)
                 feature.addStringProperty(FILL_PROPERTY, style.fill)
                 feature.addStringProperty(RING_PROPERTY, style.ring)
                 feature.addNumberProperty(RING_WIDTH_PROPERTY, style.ringWidth)
                 feature.addStringProperty(SURFACE_PROPERTY, style.surface)
-                feature.addNumberProperty(HALO_RADIUS_PROPERTY, radius + style.ringWidth + style.surfaceWidth)
+                feature.addNumberProperty(HALO_RADIUS_PROPERTY, radius + style.ringWidth / 2 + style.surfaceWidth)
                 point.accuracyMeters?.let { feature.addNumberProperty(ACCURACY_PROPERTY, it) }
             }
         },

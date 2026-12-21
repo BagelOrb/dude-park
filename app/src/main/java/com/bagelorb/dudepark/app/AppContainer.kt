@@ -27,23 +27,27 @@ import com.bagelorb.dudepark.core.location.FusedLocationSource
 import com.bagelorb.dudepark.core.location.LocationSource
 import com.bagelorb.dudepark.core.location.AndroidLocationPrerequisites
 import com.bagelorb.dudepark.core.location.LocationPrerequisites
+import com.bagelorb.dudepark.core.environment.AndroidDeviceEnvironment
+import com.bagelorb.dudepark.core.environment.DeviceEnvironment
 import com.bagelorb.dudepark.core.model.AppVersion
 import com.bagelorb.dudepark.core.settings.ContentResolverSettingsDocuments
 import com.bagelorb.dudepark.core.settings.FileSettingsStore
 import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.settings.SettingsSpec
+import com.bagelorb.dudepark.feature.map.MapLibreAdapter
 import com.bagelorb.dudepark.feature.tracking.LocationRecorder
 import com.bagelorb.dudepark.feature.tracking.ServiceTrackingController
 import com.bagelorb.dudepark.feature.tracking.TrackingController
 import com.bagelorb.dudepark.feature.tracking.TrackingState
 import java.io.File
+import java.net.URI
 import java.time.Clock
 
 /** Manual dependency injection: builds and holds the app's long-lived objects. */
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
-    val appVersion = AppVersion(BuildConfig.VERSION_NAME, DudeParkDatabase.VERSION, BuildConfig.GIT_SHA)
+    val appVersion = AppVersion(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, DudeParkDatabase.VERSION, BuildConfig.GIT_SHA)
 
     val clock: Clock = Clock.systemUTC()
 
@@ -65,13 +69,14 @@ class AppContainer(context: Context) {
     // Backup copy in Documents/DudePark/, and restoring from it by merging. Android 11+ only: the snapshot uses
     // `VACUUM INTO`, which needs SQLite 3.27, and Android 10 (API 29) ships 3.22.
     val backupAvailable: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+    val backupState = SharedPreferencesBackupState.of(appContext)
     private val backupTarget: BackupTarget = if (backupAvailable) {
-        MediaStoreBackupTarget(MediaStoreBackupEntries(appContext.contentResolver), SharedPreferencesBackupState.of(appContext))
+        MediaStoreBackupTarget(MediaStoreBackupEntries(appContext.contentResolver), backupState)
     } else {
         NoBackupTarget
     }
     private val backup = SnapshotBackup(DatabaseSnapshot(database, File(appContext.cacheDir, "backup/snapshot.db")), backupTarget)
-    private val backupRefresher = BackupRefresher(backup, clock, settingsRepository) { message, error -> Log.w("Backup", message, error) }
+    private val backupRefresher = BackupRefresher(backup, clock, settingsRepository, backupState.takeIf { backupAvailable }) { message, error -> Log.w("Backup", message, error) }
     val databaseRestore: DatabaseRestore = BackupRestorer(
         appContext, database, ContentResolverBackupFileOpener(appContext.contentResolver), File(appContext.cacheDir, "restore"),
     )
@@ -80,4 +85,8 @@ class AppContainer(context: Context) {
     val locationRecorder = LocationRecorder(locationSource, locationFixRepository, trackingState, activityUpdates, backupRefresher, settingsRepository)
     val trackingController: TrackingController = ServiceTrackingController(appContext)
     val locationPrerequisites: LocationPrerequisites = AndroidLocationPrerequisites(appContext)
+
+    val deviceEnvironment: DeviceEnvironment = AndroidDeviceEnvironment(
+        appContext, DudeParkDatabase.FILE_NAME, BuildConfig.MAPLIBRE_VERSION, URI(MapLibreAdapter.STYLE_URL).host,
+    )
 }

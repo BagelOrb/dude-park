@@ -6,10 +6,14 @@ import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.AppVersion
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
+import com.bagelorb.dudepark.core.testing.FakeBackupState
 import com.bagelorb.dudepark.core.testing.FakeDatabaseRestore
+import com.bagelorb.dudepark.core.testing.FakeDeviceEnvironment
 import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationPrerequisites
 import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.testSettingsRepository
+import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import java.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -33,7 +37,10 @@ class AboutViewModelTest {
     private val estimates = FakeActivityEstimateRepository()
     private val prerequisites = FakeLocationPrerequisites()
     private val restore = FakeDatabaseRestore()
-    private val version = AppVersion(name = "0.2-abc1234", databaseVersion = 7, commit = "abc1234")
+    private val environment = FakeDeviceEnvironment()
+    private val backupState = FakeBackupState(installId = "0a1b2c3d-4e5f")
+    private val settings = testSettingsRepository()
+    private val version = AppVersion(name = "0.2-abc1234", code = 4242, databaseVersion = 7, commit = "abc1234")
 
     @Before
     fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
@@ -42,30 +49,30 @@ class AboutViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel(backupAvailable: Boolean = true) =
-        AboutViewModel(fixes, estimates, prerequisites, restore, version, backupAvailable)
+        AboutViewModel(fixes, estimates, prerequisites, restore, version, settings, backupState, environment, backupAvailable)
 
     @Test
     fun stateCarriesTheVersion() = runTest {
         val vm = viewModel()
         runCurrent()
 
-        assertEquals(version, vm.uiState.value.version)
+        assertEquals(version, vm.uiState.value.data.version)
     }
 
     @Test
     fun countsFollowTheLogs() = runTest {
         val vm = viewModel()
         runCurrent()
-        assertEquals(0, vm.uiState.value.fixCount)
-        assertEquals(0, vm.uiState.value.estimateCount)
+        assertEquals(0, vm.uiState.value.data.fixCount)
+        assertEquals(0, vm.uiState.value.data.estimateCount)
 
         fixes.save(aFix(time = Instant.parse("2026-01-01T10:00:00Z")))
         fixes.save(aFix(time = Instant.parse("2026-01-01T10:01:00Z")))
         estimates.save(ActivityEstimate(Instant.parse("2026-01-01T10:00:00Z"), mapOf(ActivityType.STILL to 90)))
         runCurrent()
 
-        assertEquals(2, vm.uiState.value.fixCount)
-        assertEquals(1, vm.uiState.value.estimateCount)
+        assertEquals(2, vm.uiState.value.data.fixCount)
+        assertEquals(1, vm.uiState.value.data.estimateCount)
     }
 
     @Test
@@ -76,7 +83,7 @@ class AboutViewModelTest {
         val vm = viewModel()
         runCurrent()
 
-        val permissions = vm.uiState.value.permissions
+        val permissions = vm.uiState.value.data.permissions
         assertEquals(LocationAccess.ApproximateOnly, permissions.location)
         assertFalse(permissions.notifications)
         assertTrue(permissions.activityRecognition)
@@ -95,7 +102,7 @@ class AboutViewModelTest {
         vm.onResumed()
         runCurrent()
 
-        val permissions = vm.uiState.value.permissions
+        val permissions = vm.uiState.value.data.permissions
         assertEquals(LocationAccess.Precise, permissions.location)
         assertTrue(permissions.notifications)
         assertTrue(permissions.activityRecognition)
@@ -159,5 +166,91 @@ class AboutViewModelTest {
 
         assertTrue(restore.restored.isEmpty())
         assertNull(vm.uiState.value.restoreResult)
+    }
+
+    @Test
+    fun settingsVersionAndInstallIdComeFromTheirSources() = runTest {
+        val vm = viewModel()
+        runCurrent()
+
+        assertEquals(testSettingsSpec.version, vm.uiState.value.data.settingsVersion)
+        assertEquals("0a1b2c3d-4e5f", vm.uiState.value.data.installId)
+    }
+
+    @Test
+    fun deviceAndMapValuesComeFromTheEnvironment() = runTest {
+        val vm = viewModel()
+        runCurrent()
+
+        val data = vm.uiState.value.data
+        assertEquals("Pixel 9", data.deviceModel)
+        assertEquals("15", data.androidRelease)
+        assertEquals(35, data.apiLevel)
+        assertEquals("13.8.0", data.maplibreVersion)
+        assertEquals("tiles.example.org", data.tilesHost)
+        assertEquals("24.30.12", data.playServicesVersion)
+    }
+
+    @Test
+    fun oldestFixFollowsTheLog() = runTest {
+        val vm = viewModel()
+        runCurrent()
+        assertNull(vm.uiState.value.data.oldestFix)
+
+        fixes.save(aFix(time = Instant.parse("2026-01-01T10:01:00Z")))
+        fixes.save(aFix(time = Instant.parse("2026-01-01T10:00:00Z")))
+        runCurrent()
+
+        assertEquals(Instant.parse("2026-01-01T10:00:00Z"), vm.uiState.value.data.oldestFix)
+    }
+
+    @Test
+    fun activityRecognitionIsAvailableWithPlayServicesAndPermission() = runTest {
+        val vm = viewModel()
+        runCurrent()
+
+        assertEquals(ActivityRecognitionStatus.Available, vm.uiState.value.data.activityRecognition)
+    }
+
+    @Test
+    fun activityRecognitionWithoutPlayServicesSaysSo() = runTest {
+        environment.playServicesAvailable = false
+        prerequisites.activityRecognition = false
+        val vm = viewModel()
+        runCurrent()
+
+        assertEquals(ActivityRecognitionStatus.NoPlayServices, vm.uiState.value.data.activityRecognition)
+    }
+
+    @Test
+    fun activityRecognitionWithoutPermissionSaysNotGranted() = runTest {
+        prerequisites.activityRecognition = false
+        val vm = viewModel()
+        runCurrent()
+
+        assertEquals(ActivityRecognitionStatus.NotGranted, vm.uiState.value.data.activityRecognition)
+    }
+
+    @Test
+    fun backgroundLocationIsShownInThePermissions() = runTest {
+        prerequisites.backgroundLocation = true
+        val vm = viewModel()
+        runCurrent()
+
+        assertTrue(vm.uiState.value.data.permissions.backgroundLocation)
+    }
+
+    @Test
+    fun lastBackupAndDatabaseSizeAreRereadWhenTheScreenResumes() = runTest {
+        val vm = viewModel()
+        runCurrent()
+        assertNull(vm.uiState.value.data.lastBackupAt)
+        backupState.lastBackupAt = Instant.parse("2026-01-01T12:00:00Z")
+        environment.databaseSizeBytes = 8192
+        vm.onResumed()
+        runCurrent()
+
+        assertEquals(Instant.parse("2026-01-01T12:00:00Z"), vm.uiState.value.data.lastBackupAt)
+        assertEquals(8192L, vm.uiState.value.data.databaseSizeBytes)
     }
 }

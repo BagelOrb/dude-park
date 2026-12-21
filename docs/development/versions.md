@@ -16,6 +16,7 @@ uses (see [data](../design/data.md)). Newest first.
 
 | Date | Version code | Commit | DB version | Change |
 |------|-------------:|--------|-----------:|--------|
+| 2026-12-21 | 1036633 | `b39d97f` | 2 | feat: About as a key-value overview (T15) (#45) |
 | 2026-12-21 | 1036619 | `64bf960` | 2 | feat: settings file and Settings screen (T13) (#44) |
 | 2026-12-21 | 1036596 | `d715758` | 2 | docs: specs for settings, export, About, colours, timeline and segmentation (T13–T19) (#43) |
 | 2026-12-21 | 1036451 | `20e87d1` | 2 | docs: spec for combined stop accuracy and gap bridging (T12) (#35) |

@@ -114,9 +114,11 @@ app/src/test/java/com/bagelorb/dudepark/
   `ServiceTrackingController`, `TrackingViewModel` + `TrackingScreen` (home),
   `GpsCheckViewModel` + `GpsCheckScreen` (the GPS check). `TrackingScreen` is the Status tab.
 - `feature.account` (T7): `AccountMenuScreen` (list of sub-screens; only About so far),
-  `AboutViewModel` + `AboutScreen` (version, permission states, services, data counts, *Restore from
-  backup* with its file picker). Uses the repositories' `observeCount`, `LocationPrerequisites` and
-  `DatabaseRestore`; the restore moved here from `TrackingViewModel`.
+  `AboutViewModel` + `AboutScreen` (T15: key–value overview built by the pure `AboutRows` from `AboutData`;
+  *Restore from backup* with its file picker stays until T14). Uses the repositories' `observeCount` and
+  `observeOldest`, `LocationPrerequisites`, `BackupState` (install ID, last backup), `DeviceEnvironment`
+  (`core.environment`: model, Android version, Play services, MapLibre version, tiles host, database size)
+  and `DatabaseRestore`.
 
 - `domain.detection` (T9, first use): `TrackPoint` (`Single` fix or `Stationary` point) and the pure
   `mergeStationaryPeriods(fixes, settings)` (T11: χ² join test, one-outlier bridging), `filterInaccurate`, and (T13) `DetectionSettings`, the parameter object built from the `detection.*` settings. Depends on `core.model` and `core.settings`.

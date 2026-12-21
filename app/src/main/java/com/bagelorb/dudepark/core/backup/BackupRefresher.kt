@@ -16,13 +16,15 @@ interface DatabaseBackup {
 
 /**
  * Decides when the backup copy is refreshed: when tracking stops, and while tracking at most every interval,
- * checked after a fix is saved; the interval is the `tracking.backupIntervalMinutes` setting, read each time. A failing backup is passed to [log] and never thrown, so it can't stop tracking.
+ * checked after a fix is saved; the interval is the `tracking.backupIntervalMinutes` setting, read each time. A successful backup is recorded in [state]. A failing backup is passed to [log] and never thrown, so it can't stop tracking.
  * A failed attempt counts for the interval too, so a broken backup isn't retried with every fix.
  */
 class BackupRefresher(
     private val backup: DatabaseBackup,
     private val clock: Clock,
     private val settings: SettingsRepository,
+    /** Where the time of each successful backup is recorded; null where no backup copy is made. */
+    private val state: BackupState?,
     private val log: (message: String, error: Throwable) -> Unit,
 ) {
     private var lastAttempt: Instant? = null
@@ -40,6 +42,7 @@ class BackupRefresher(
         lastAttempt = clock.instant()
         try {
             backup.backUp()
+            state?.lastBackupAt = clock.instant()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

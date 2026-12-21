@@ -1,10 +1,12 @@
 package com.bagelorb.dudepark.core.backup
 
+import com.bagelorb.dudepark.core.testing.FakeBackupState
 import com.bagelorb.dudepark.core.testing.FakeDatabaseBackup
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import java.io.IOException
 import java.time.Duration
+import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -16,7 +18,8 @@ class BackupRefresherTest {
     private val clock = TestClock()
     private val errors = mutableListOf<Throwable>()
     private val settings = testSettingsRepository()
-    private val refresher = BackupRefresher(backup, clock, settings) { _, error -> errors += error }
+    private val state = FakeBackupState()
+    private val refresher = BackupRefresher(backup, clock, settings, state) { _, error -> errors += error }
 
     @Test
     fun theFirstSavedFixTriggersABackup() = runTest {
@@ -94,5 +97,22 @@ class BackupRefresherTest {
         refresher.onFixSaved()
 
         assertEquals(2, backup.count)
+    }
+
+    @Test
+    fun aSuccessfulBackupRecordsItsTime() = runTest {
+        refresher.onFixSaved()
+
+        assertEquals(Instant.parse("2026-01-01T10:00:00Z"), state.lastBackupAt)
+    }
+
+    @Test
+    fun aFailedBackupDoesNotChangeTheRecordedTime() = runTest {
+        refresher.onFixSaved()
+        backup.failure = IOException("disk full")
+        clock.advance(Duration.ofMinutes(30))
+        refresher.onFixSaved()
+
+        assertEquals(Instant.parse("2026-01-01T10:00:00Z"), state.lastBackupAt)
     }
 }

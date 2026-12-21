@@ -13,6 +13,11 @@
 
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
+    <!-- Android 11+ hides other apps by default; the About overview reads the Play services version. -->
+    <queries>
+        <package android:name="com.google.android.gms" />
+    </queries>
+
     <application
         android:name=".app.DudeParkApplication"
         android:allowBackup="false"

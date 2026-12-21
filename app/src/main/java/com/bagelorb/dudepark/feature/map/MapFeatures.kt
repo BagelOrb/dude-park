@@ -4,6 +4,7 @@ import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.estimateFor
 import com.bagelorb.dudepark.core.ui.ActivityClass
 import com.bagelorb.dudepark.core.ui.activityClass
+import com.bagelorb.dudepark.core.ui.intervalClass
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Duration
 import java.time.Instant
@@ -27,10 +28,9 @@ data class FixPoint(
     val activity: ActivityEstimate? = null,
     /** Set for a stationary point, null for a single fix. */
     val period: StationaryPeriod? = null,
-) {
-    /** The colouring class of [activity]; Unknown without an estimate. */
-    val activityClass: ActivityClass get() = activity?.activityClass() ?: ActivityClass.UNKNOWN
-}
+    /** The colouring class: [intervalClass] over the period for a stationary point, else the class of [activity]; Unknown without one. */
+    val activityClass: ActivityClass = activity?.activityClass() ?: ActivityClass.UNKNOWN,
+)
 
 /** Where the camera should look once the map has data. */
 sealed interface CameraTarget {
@@ -77,7 +77,10 @@ private fun TrackPoint.toFixPoint(estimates: List<ActivityEstimate>, maxAge: Dur
     is TrackPoint.Single ->
         FixPoint(GeoPoint(fix.latitude, fix.longitude), fix.time, fix.accuracyMeters, estimateFor(fix.time, estimates, maxAge))
     is TrackPoint.Stationary ->
-        FixPoint(GeoPoint(latitude, longitude), time, accuracyMeters, estimateFor(time, estimates, maxAge), StationaryPeriod(endTime, fixCount, outlierCount))
+        FixPoint(
+            GeoPoint(latitude, longitude), time, accuracyMeters, estimateFor(time, estimates, maxAge), StationaryPeriod(endTime, fixCount, outlierCount),
+            activityClass = intervalClass(time, endTime, estimates, maxAge),
+        )
 }
 
 private fun cameraFor(positions: List<GeoPoint>): CameraTarget {
