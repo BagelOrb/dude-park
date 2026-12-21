@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.graphics.RectF
 import android.os.Bundle
 import android.text.format.DateUtils
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,7 +54,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
+import com.bagelorb.dudepark.core.ui.ActivityLegend
 import com.bagelorb.dudepark.core.ui.formatNumber
+import com.bagelorb.dudepark.core.ui.label
 import com.bagelorb.dudepark.core.ui.mostLikelyText
 import java.time.Instant
 import java.time.LocalDate
@@ -116,6 +119,7 @@ fun MapContent(
     var cameraPlacedFor by remember { mutableStateOf<TimeFilter?>(null) }
     var cameraSet by remember { mutableStateOf(false) }
     val currentFeatures by rememberUpdatedState(features)
+    val dark = isSystemInDarkTheme()
     val tapRadiusPx = with(LocalDensity.current) { TAP_RADIUS.toPx() }
 
     // Edge-to-edge: the MapView sits under the status bar, so keep its compass clear of it (the bottom bar covers the navigation bar).
@@ -160,11 +164,11 @@ fun MapContent(
 
     // New data goes into the existing sources; the camera is fitted once per time filter (to the first features of its window,
     // which is why the state carries them together), so panning isn't undone by every new fix. A window without fixes leaves the camera alone.
-    LaunchedEffect(map, style, features) {
+    LaunchedEffect(map, style, features, dark) {
         val readyMap = map
         val readyStyle = style
         if (readyMap == null || readyStyle == null || features == null) return@LaunchedEffect
-        MapLibreAdapter.update(readyStyle, features)
+        MapLibreAdapter.update(readyStyle, features, dark)
         when (cameraAction(cameraPlacedFor, filters.time, features.camera, cameraSet)) {
             CameraAction.Fit -> {
                 readyMap.moveCamera(MapLibreAdapter.cameraUpdate(features.camera))
@@ -224,6 +228,7 @@ private fun TapCard(point: FixPoint, modifier: Modifier = Modifier) {
                 ?.let { stringResource(R.string.gps_accuracy, it) }
                 ?: stringResource(R.string.gps_accuracy_unknown)
             Text(stringResource(R.string.home_latest_accuracy, accuracy), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.map_activity_class, stringResource(point.activityClass.label())), style = MaterialTheme.typography.bodyMedium)
             point.activity?.mostLikelyText()?.let {
                 val label = if (period == null) R.string.map_fix_activity else R.string.map_period_activity
                 Text(stringResource(label, it), style = MaterialTheme.typography.bodyMedium)
@@ -262,6 +267,12 @@ private fun FiltersSheet(
                     label = { Text(if (filters.time is TimeFilter.Custom) timeFilterShortLabel(filters.time) else stringResource(R.string.map_time_custom)) },
                 )
             }
+            Text(
+                stringResource(R.string.map_legend_title),
+                Modifier.padding(top = 16.dp, bottom = 8.dp),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            ActivityLegend()
             SwitchRow(R.string.map_filter_hide_inaccurate, filters.hideInaccurate, actions.onHideInaccurateChange)
             SwitchRow(R.string.map_filter_merge_stationary, filters.mergeStationary, actions.onMergeStationaryChange)
             TextButton(onClick = { showAdvanced = !showAdvanced }) {

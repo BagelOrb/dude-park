@@ -105,6 +105,13 @@
     <string name="activity_type_still">Still</string>
     <string name="activity_type_tilting">Tilting</string>
     <string name="activity_type_unknown">Unknown</string>
+    <string name="activity_class_vehicle">Vehicle</string>
+    <string name="activity_class_bicycle">Bicycle</string>
+    <string name="activity_class_on_foot">On foot</string>
+    <string name="activity_class_still">Still</string>
+    <string name="activity_class_unknown">Unknown</string>
+    <string name="map_activity_class">Class: %1$s</string>
+    <string name="map_legend_title">Activity colours</string>
     <string name="home_activity_title">Latest activity estimate</string>
     <string name="home_activity_none">No activity estimate yet.</string>
     <string name="home_activity_no_permission">Activity isn\'t recorded: the activity recognition permission is missing. Allow it in Settings › Apps › Dude Park › Permissions.</string>

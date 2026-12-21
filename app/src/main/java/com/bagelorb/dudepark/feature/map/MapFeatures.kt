@@ -2,6 +2,8 @@ package com.bagelorb.dudepark.feature.map
 
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.estimateFor
+import com.bagelorb.dudepark.core.ui.ActivityClass
+import com.bagelorb.dudepark.core.ui.activityClass
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Duration
 import java.time.Instant
@@ -25,7 +27,10 @@ data class FixPoint(
     val activity: ActivityEstimate? = null,
     /** Set for a stationary point, null for a single fix. */
     val period: StationaryPeriod? = null,
-)
+) {
+    /** The colouring class of [activity]; Unknown without an estimate. */
+    val activityClass: ActivityClass get() = activity?.activityClass() ?: ActivityClass.UNKNOWN
+}
 
 /** Where the camera should look once the map has data. */
 sealed interface CameraTarget {
