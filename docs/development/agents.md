@@ -31,7 +31,7 @@ and Matt Pocock's [skills](https://github.com/mattpocock/skills):
   (commands, rules, pointers). Architecture and rationale live in `docs/`.
 - **Enforce hard rules deterministically**, not with more emphasis in prose.
   A `PreToolUse` hook
-  (`.claude/hooks/guard-git.sh`) block direct pushes to `main`, force pushes
+  (`.claude/hooks/guard-git.sh`) blocks direct pushes to `main`, force pushes
   and destructive resets. Branch protection on `main` is the backstop once
   the owner switches it on.
 - **Procedures as project skills** in `.claude/skills/` (`tdd`,
