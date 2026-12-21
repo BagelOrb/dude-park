@@ -12,6 +12,12 @@ The first phone test of T11 showed two problems with stationary points:
 2. A stop's accuracy is its best single fix, however many fixes it merges.
    A stop of 17 fixes over 18 minutes is known better than one fix.
 
+## Accepted limitation
+A trip away and back within 30 minutes that leaves no fix with an accuracy
+and no moving activity estimate merges into one stop. This happens when
+tracking was off, or when Activity Recognition was off and every fix was
+hidden. Tracking on with Activity Recognition prevents it.
+
 ## Out of scope
 Measuring the correlation time from the user's own data, which is a follow-up
 in TODO. Gaps longer than 30 minutes. Bridging based on Activity Recognition
@@ -21,8 +27,13 @@ transitions, which comes with the battery fix.
 - **Correlated errors, decorrelating over time.** Successive GPS errors share
   most of their cause (the same satellites, the same reflections), but the
   shared part changes over minutes. The model uses a **correlation time τ =
-  5 min** (`ERROR_CORRELATION_TIME`): a period of n fixes spanning a time T
-  has about **n_eff = min(n, 1 + T/τ)** independent samples.
+  5 min** (`ERROR_CORRELATION_TIME`), the spacing at which two fixes count as
+  independent samples. A period's fixes, in time order and without outliers,
+  give **n_eff = 1 + Σ min(Δtᵢ, τ)/τ** over the intervals Δtᵢ between
+  successive fixes. Each interval adds at most one sample, so n_eff ≤ n, and a
+  long gap with no fixes adds only one. This is more generous than an AR(1)
+  model with time constant τ (which gives 1.9 instead of 4.6 in the example
+  below). τ is to be measured from real data (follow-up in TODO).
 - **Period σ.** Let σ_iv² = 1 / Σ(1/σᵢ²) over the period's fixes (outliers
   excluded); this is the inverse-variance result for independent errors. The
   period's σ is **σ_period² = σ_iv² · n / n_eff**:
@@ -31,9 +42,10 @@ transitions, which comes with the battery fix.
   - fixes spread over a long time: σ_period approaches σ_iv, the full
     1/√n gain.
 
-  Example: 17 fixes of ±12 m over 18 min give n_eff = 4.6, so ±12 m becomes
-  **±5.6 m**. 7 fixes of ±16 m over 6 min give n_eff = 2.2, so ±16 m
-  becomes ±10.8 m.
+  Example: 17 fixes of ±12 m about a minute apart over 18 min give
+  n_eff = 4.6, so ±12 m becomes **±5.6 m**. 7 fixes of ±16 m over 6 min give
+  n_eff = 2.2, so ±16 m becomes ±10.8 m. There is no floor for a persistent
+  bias: very long stops approach the full 1/√n gain.
 - **One σ everywhere.** σ_period replaces "smallest σ" in the join test, the
   same-spot test and the outlier test. Its 68 % radius (1.510 × σ_period) is
   the stationary point's accuracy, used for the accuracy circle and the tap
@@ -60,8 +72,11 @@ transitions, which comes with the battery fix.
      largest z² = |x − m|² / (σ_x² + σ_m²) over these fixes. With N = the
      fix count of A, B and the tested fixes together, require
      p_any = 1 − (1 − exp(−z²_max/2))^N ≥ α. This is the Šidák test of T11,
-     now over any number of fixes between. It passes trivially when no fix
-     between has an accuracy.
+     now over any number of fixes between. The maximum is taken over the fixes
+     between only, and m and σ_m use A's and B's fixes (n_eff over their
+     combined intervals). It passes trivially when no fix between has an
+     accuracy. Counting A and B in N is deliberately lenient: a single fix at
+     z = 3 passes when N = 25, because a long stop makes one stray fix likely.
   3. **No sign of movement in the activity estimates.** No activity estimate
      with a time after A's end and before B's start has a moving type
      (`IN_VEHICLE`, `ON_BICYCLE`, `ON_FOOT`, `WALKING`, `RUNNING`) as its most
@@ -70,8 +85,9 @@ transitions, which comes with the battery fix.
   - Its mean and σ come from A's and B's fixes, including fixes of periods
     merged earlier.
   - Its times run from A's start to B's end.
-  - Visible fixes between, with or without accuracy, become its outliers.
-    They count in the fix count and in `outlierCount`.
+  - Visible fixes between, with or without accuracy, become its outliers,
+    including the fixes of periods between. They count in the fix count and in
+    `outlierCount`, but not in n, n_eff, the mean or σ.
   - Hidden fixes are not counted: they stay invisible.
 - **Pipeline.** The steps are: time window, then merge (when on), then hide
   for display.
@@ -93,8 +109,9 @@ transitions, which comes with the battery fix.
 - Test-first in `domain.detection`. Tests for the period σ:
   - n = 1 gives σ;
   - n fixes at one time give the harmonic mean of their σ² (no gain);
-  - n fixes of equal σ spread over ≥ (n − 1)τ give σ/√n;
-  - the phone example: 17 × ±12 m over 18 min gives ±5.6 m (± 0.1).
+  - n fixes of equal σ at least τ apart give σ/√n;
+  - the phone example: 17 × ±12 m over 18 min gives ±5.6 m (± 0.1);
+  - a 30-min gap without fixes adds one sample, not six.
 - Bridging tests:
   - the phone case: A (17 fixes) and B (7 fixes) at one spot, 18 min apart,
     nothing between, merge into one period of 24;

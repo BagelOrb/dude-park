@@ -20,6 +20,7 @@ In priority order. Finished items are removed; the specs and the
 
 ## 2d. Next: [Combined stop accuracy and gap bridging](docs/specs/still-period-gaps.md)
 - [ ] T12 (#34): build it, then verify on the real phone with the 17:28–18:10 stop
+- [ ] Follow-up: estimate τ (`ERROR_CORRELATION_TIME`) from the user's still periods; check that long stops' shrunk σ doesn't keep separate visits to one spot apart too often
 
 ## 3. Owner setup (can't be done by agents)
 - [ ] Protect `main` in GitHub settings: require a PR, require the `checks`
