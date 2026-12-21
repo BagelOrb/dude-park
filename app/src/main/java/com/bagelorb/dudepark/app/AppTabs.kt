@@ -1,0 +1,42 @@
+package com.bagelorb.dudepark.app
+
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import com.bagelorb.dudepark.R
+
+/**
+ * The tabs of the bottom bar, in display order. Each tab is a nested graph ([graphRoute]) with its own back stack;
+ * [startRoute] is its root destination. Which tab a destination belongs to is decided by [tabForRoute].
+ */
+enum class AppTab(
+    val graphRoute: String,
+    val startRoute: String,
+    @StringRes val label: Int,
+    @DrawableRes val icon: Int,
+) {
+    Status("status-graph", Routes.STATUS, R.string.tab_status, R.drawable.ic_tab_status),
+    Map("map-graph", Routes.MAP, R.string.tab_map, R.drawable.ic_tab_map),
+    Account("account-graph", Routes.ACCOUNT_MENU, R.string.tab_account, R.drawable.ic_tab_account),
+    ;
+
+    companion object {
+        /** The tab the app opens on. */
+        val START = Status
+    }
+}
+
+object Routes {
+    const val STATUS = "status"
+    const val GPS_CHECK = "gps-check"
+    const val MAP = "map"
+    const val ACCOUNT_MENU = "account-menu"
+    const val ABOUT = "about"
+}
+
+/** The tab a destination [route] belongs to (the GPS check belongs to Status, About to Account), or null for an unknown route. */
+fun tabForRoute(route: String?): AppTab? = when (route) {
+    Routes.STATUS, Routes.GPS_CHECK -> AppTab.Status
+    Routes.MAP -> AppTab.Map
+    Routes.ACCOUNT_MENU, Routes.ABOUT -> AppTab.Account
+    else -> null
+}

@@ -17,10 +17,10 @@ background-location permission is needed. Every fix is stored unfiltered.
   Room location log. `TrackingService` (foreground service, type `location`,
   `START_NOT_STICKY`) hosts the recorder, shows an ongoing low-importance
   notification with a **Stop** action, and stops itself if the recorder fails.
-  It is started from the visible home screen, so no background-location
+  It is started from the visible Status tab, so no background-location
   permission is needed.
 - **Failure handling:** every way tracking can end by itself is reported as a
-  `TrackingFailure` in `TrackingState` and shown on the home screen.
+  `TrackingFailure` in `TrackingState` and shown on the Status tab.
   `FusedLocationSource` closes its flow with the error when the
   `requestLocationUpdates` task fails (e.g. no Play Services);
   `LocationRecorder.run()` turns a `SecurityException` into `PermissionRevoked`
@@ -81,7 +81,7 @@ receiver turns each `ActivityRecognitionResult` into an
 at or before the fix, at most 2 minutes earlier (`estimateFor`).
 `ACTIVITY_RECOGNITION` is asked on Start (Android 10+) together with the
 location permissions; without it tracking still runs, `start()` only logs the
-refusal, and the home screen says activity isn't recorded. Only these
+refusal, and the Status tab says activity isn't recorded. Only these
 estimates are built so far; the transition API below is still planned.
 
 ## Activity Recognition transitions (planned)

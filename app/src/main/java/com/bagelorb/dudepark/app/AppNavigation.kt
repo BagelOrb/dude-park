@@ -1,11 +1,27 @@
 package com.bagelorb.dudepark.app
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
+import com.bagelorb.dudepark.feature.account.AboutScreen
+import com.bagelorb.dudepark.feature.account.AccountMenuScreen
+import com.bagelorb.dudepark.feature.account.AboutViewModel
 import com.bagelorb.dudepark.feature.map.MapScreen
 import com.bagelorb.dudepark.feature.map.MapViewModel
 import com.bagelorb.dudepark.feature.tracking.GpsCheckScreen
@@ -13,47 +29,97 @@ import com.bagelorb.dudepark.feature.tracking.GpsCheckViewModel
 import com.bagelorb.dudepark.feature.tracking.TrackingScreen
 import com.bagelorb.dudepark.feature.tracking.TrackingViewModel
 
-private object Routes {
-    const val HOME = "home"
-    const val GPS_CHECK = "gps-check"
-    const val MAP = "map"
-}
-
 /**
- * The app's screens and how they link. Feature packages don't know each other: they expose callbacks and
- * this is where they are wired together. Each ViewModel lives as long as its back stack entry.
+ * The app's screens and how they link: a bottom bar with one tab per [AppTab], each tab a nested graph with its own
+ * back stack. Feature packages don't know each other: they expose callbacks and this is where they are wired together.
+ * Each ViewModel lives as long as its back stack entry (kept while the tab is away, thanks to `saveState`).
  */
 @Composable
 fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
     val navController = rememberNavController()
-    NavHost(navController, startDestination = Routes.HOME, modifier = modifier) {
-        composable(Routes.HOME) {
-            val viewModel: TrackingViewModel = viewModel(
-                factory = TrackingViewModel.factory(
-                    container.locationFixRepository,
-                    container.activityEstimateRepository,
-                    container.trackingState,
-                    container.trackingController,
-                    container.locationPrerequisites,
-                    container.databaseRestore,
-                    container.appVersion,
-                ),
-            )
-            TrackingScreen(
-                viewModel,
-                onOpenGpsCheck = { navController.navigate(Routes.GPS_CHECK) },
-                onOpenMap = { navController.navigate(Routes.MAP) },
-            )
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val selected = tabForRoute(backStackEntry?.destination?.route)
+
+    Scaffold(
+        modifier = modifier,
+        bottomBar = {
+            NavigationBar {
+                AppTab.entries.forEach { tab ->
+                    NavigationBarItem(
+                        selected = tab == selected,
+                        onClick = { onTabClicked(navController, tab, tab == selected) },
+                        icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                        label = { Text(stringResource(tab.label)) },
+                    )
+                }
+            }
+        },
+    ) { innerPadding ->
+        // The scaffold's padding is the bar's height (system navigation bar included): the content ends above the bar,
+        // so the map's attribution stays visible. The status bar inset is left to each screen.
+        NavHost(
+            navController,
+            startDestination = AppTab.START.graphRoute,
+            modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding()),
+        ) {
+            navigation(startDestination = Routes.STATUS, route = AppTab.Status.graphRoute) {
+                composable(Routes.STATUS) {
+                    val viewModel: TrackingViewModel = viewModel(
+                        factory = TrackingViewModel.factory(
+                            container.locationFixRepository,
+                            container.activityEstimateRepository,
+                            container.trackingState,
+                            container.trackingController,
+                            container.locationPrerequisites,
+                        ),
+                    )
+                    TrackingScreen(viewModel, onOpenGpsCheck = { navController.navigate(Routes.GPS_CHECK) })
+                }
+                composable(Routes.GPS_CHECK) {
+                    val viewModel: GpsCheckViewModel = viewModel(
+                        factory = GpsCheckViewModel.factory(container.locationSource, container.clock),
+                    )
+                    GpsCheckScreen(viewModel)
+                }
+            }
+            navigation(startDestination = Routes.MAP, route = AppTab.Map.graphRoute) {
+                composable(Routes.MAP) {
+                    val viewModel: MapViewModel =
+                        viewModel(factory = MapViewModel.factory(container.locationFixRepository, container.activityEstimateRepository))
+                    MapScreen(viewModel)
+                }
+            }
+            navigation(startDestination = Routes.ACCOUNT_MENU, route = AppTab.Account.graphRoute) {
+                composable(Routes.ACCOUNT_MENU) {
+                    AccountMenuScreen(onOpenAbout = { navController.navigate(Routes.ABOUT) })
+                }
+                composable(Routes.ABOUT) {
+                    val viewModel: AboutViewModel = viewModel(
+                        factory = AboutViewModel.factory(
+                            container.locationFixRepository,
+                            container.activityEstimateRepository,
+                            container.locationPrerequisites,
+                            container.databaseRestore,
+                            container.appVersion,
+                            container.backupAvailable,
+                        ),
+                    )
+                    AboutScreen(viewModel)
+                }
+            }
         }
-        composable(Routes.GPS_CHECK) {
-            val viewModel: GpsCheckViewModel = viewModel(
-                factory = GpsCheckViewModel.factory(container.locationSource, container.clock),
-            )
-            GpsCheckScreen(viewModel)
-        }
-        composable(Routes.MAP) {
-            val viewModel: MapViewModel = viewModel(factory = MapViewModel.factory(container.locationFixRepository, container.activityEstimateRepository))
-            MapScreen(viewModel)
-        }
+    }
+}
+
+/** Switches to [tab], keeping the state of the tab we leave; tapping the selected tab pops it to its root. */
+private fun onTabClicked(navController: NavController, tab: AppTab, alreadySelected: Boolean) {
+    if (alreadySelected) {
+        navController.popBackStack(tab.startRoute, inclusive = false)
+        return
+    }
+    navController.navigate(tab.graphRoute) {
+        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
     }
 }

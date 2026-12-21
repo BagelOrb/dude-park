@@ -5,11 +5,11 @@ In priority order. Finished items are removed; the specs and the
 
 ## 1. Now: [Durable data and activity estimates](docs/specs/durable-data.md)
 - [ ] Verify on the real phone (Galaxy S25 FE): install the T4 APK over the current one; tracking with the screen off (count rises ~1/min), stop from app and notification, map shows dots + line, tap card, attribution visible with 3-button navigation
-- [ ] Verify T5 on the real phone: allow activity recognition on Start; after a few minutes the home screen shows an estimate, and the map tap card shows one per fix
-- [ ] Verify T6 on the real phone: after tracking, `Documents/DudePark/dudepark-backup-….db` exists (Files app); uninstall (not keeping data), install the APK again and *Restore from backup* with that file; the fix count comes back; restoring it a second time adds nothing
+- [ ] Verify T5 on the real phone: allow activity recognition on Start; after a few minutes the Status tab shows an estimate, and the map tap card shows one per fix
+- [ ] Verify T6 on the real phone: after tracking, `Documents/DudePark/dudepark-backup-….db` exists (Files app); uninstall (not keeping data), install the APK again and *Restore from backup* (Account › About) with that file; the fix count comes back; restoring it a second time adds nothing
+- [ ] Verify T7 on the real phone: the bottom bar stays visible on every screen (also with 3-button navigation) and the map attribution sits above it; tabs keep their state when switching; re-tapping Status from the GPS check returns to Status; Account › About shows the permission states and *Restore from backup* works from there
 
 ## 2. Next: [Bottom tabs and accuracy circles](docs/specs/tabs-and-accuracy.md)
-- [ ] T7 #20: bottom tabs Status, Map, Account
 - [ ] T9 #24: [map explore mode](docs/specs/map-explore.md) with a filter that merges stationary periods (after T7, T8)
 
 ## 3. Owner setup (can't be done by agents)
@@ -33,7 +33,7 @@ In priority order. Finished items are removed; the specs and the
 - [ ] Tracking: `ACTION_STOP` on a fresh service briefly posts and removes the notification (flicker).
 - [ ] Activity updates: if the process dies while tracking, the Play services registration outlives it until the next Start/Stop.
 - [ ] Activity updates: granting the permission while tracking doesn't start updates until the next Start.
-- [ ] Map: the tap card reuses the home screen's accuracy string; give it its own.
+- [ ] Map: the tap card reuses the Status screen's accuracy string; give it its own.
 
 ## 6. Next features (see [brainstorm](docs/product/brainstorm.md))
 - [ ] Mode-of-transport change detection (activity estimates + transitions + GPS track)

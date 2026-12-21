@@ -5,14 +5,11 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.bagelorb.dudepark.core.backup.DatabaseRestore
-import com.bagelorb.dudepark.core.backup.RestoreResult
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LocationFixRepository
 import com.bagelorb.dudepark.core.location.LocationAccess
 import com.bagelorb.dudepark.core.location.LocationPrerequisites
 import com.bagelorb.dudepark.core.model.ActivityEstimate
-import com.bagelorb.dudepark.core.model.AppVersion
 import com.bagelorb.dudepark.core.model.LocationFix
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -20,7 +17,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 /** Why tracking can't run (or start) right now. */
 enum class TrackingProblem { PermissionDenied, ApproximateOnly, LocationOff }
@@ -38,30 +34,20 @@ data class TrackingUiState(
     val failure: TrackingFailure? = null,
     /** The screen should show the system permission dialog, then call [TrackingViewModel.onPermissionPromptShown]. */
     val permissionPromptPending: Boolean = false,
-    /** A backup file is being merged into the database. */
-    val restoreInProgress: Boolean = false,
-    /** Outcome of the last restore, if any since the app started. */
-    val restoreResult: RestoreResult? = null,
-    /** Shown in the footer. */
-    val version: AppVersion? = null,
 )
 
-/** State and events of the home screen: start/stop tracking and a summary of the location log. */
+/** State and events of the Status tab: start/stop tracking and a summary of the location log. */
 class TrackingViewModel(
     repository: LocationFixRepository,
     activityRepository: ActivityEstimateRepository,
     trackingState: TrackingState,
     private val controller: TrackingController,
     private val prerequisites: LocationPrerequisites,
-    private val restore: DatabaseRestore,
-    private val version: AppVersion,
 ) : ViewModel() {
     private data class Local(
         val problem: TrackingProblem? = null,
         val promptPending: Boolean = false,
         val activityGranted: Boolean = true,
-        val restoreInProgress: Boolean = false,
-        val restoreResult: RestoreResult? = null,
     )
 
     private val local = MutableStateFlow(Local(activityGranted = prerequisites.activityRecognitionGranted()))
@@ -75,9 +61,8 @@ class TrackingViewModel(
     ) { count, latest, activity, (tracking, failure), local ->
         TrackingUiState(
             tracking, count, latest, activity, local.activityGranted, local.problem, failure, local.promptPending,
-            local.restoreInProgress, local.restoreResult, version,
         )
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, TrackingUiState(version = version))
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, TrackingUiState())
 
     /** The Start button: asks for what is missing, otherwise starts the service. */
     fun onStartClicked() {
@@ -92,16 +77,6 @@ class TrackingViewModel(
     }
 
     fun onStopClicked() = controller.stop()
-
-    /** The system file picker returned (null: cancelled). Merges the chosen backup file into the database. */
-    fun onBackupFilePicked(uri: String?) {
-        if (uri == null || local.value.restoreInProgress) return
-        local.update { it.copy(restoreInProgress = true) }
-        viewModelScope.launch {
-            val result = restore.restore(uri)
-            local.update { it.copy(restoreInProgress = false, restoreResult = result) }
-        }
-    }
 
     fun onPermissionPromptShown() = local.update { it.copy(promptPending = false) }
 
@@ -145,10 +120,8 @@ class TrackingViewModel(
             trackingState: TrackingState,
             controller: TrackingController,
             prerequisites: LocationPrerequisites,
-            restore: DatabaseRestore,
-            version: AppVersion,
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { TrackingViewModel(repository, activityRepository, trackingState, controller, prerequisites, restore, version) }
+            initializer { TrackingViewModel(repository, activityRepository, trackingState, controller, prerequisites) }
         }
     }
 }

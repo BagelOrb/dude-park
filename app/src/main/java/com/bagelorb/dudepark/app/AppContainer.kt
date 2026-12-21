@@ -39,7 +39,7 @@ import java.time.Clock
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
-    val appVersion = AppVersion(BuildConfig.VERSION_NAME, DudeParkDatabase.VERSION)
+    val appVersion = AppVersion(BuildConfig.VERSION_NAME, DudeParkDatabase.VERSION, BuildConfig.GIT_SHA)
 
     val clock: Clock = Clock.systemUTC()
     val locationSource: LocationSource = FusedLocationSource(appContext)
@@ -52,7 +52,8 @@ class AppContainer(context: Context) {
 
     // Backup copy in Documents/DudePark/, and restoring from it by merging. Android 11+ only: the snapshot uses
     // `VACUUM INTO`, which needs SQLite 3.27, and Android 10 (API 29) ships 3.22.
-    private val backupTarget: BackupTarget = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+    val backupAvailable: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+    private val backupTarget: BackupTarget = if (backupAvailable) {
         MediaStoreBackupTarget(MediaStoreBackupEntries(appContext.contentResolver), SharedPreferencesBackupState.of(appContext))
     } else {
         NoBackupTarget

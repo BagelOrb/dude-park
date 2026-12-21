@@ -1,10 +1,10 @@
 # Spec: Bottom tabs and accuracy circles
 
-**Status:** planned · **Tickets:** T7 [#20](https://github.com/BagelOrb/dude-park/issues/20),
+**Status:** T7 built, T8 planned · **Tickets:** T7 [#20](https://github.com/BagelOrb/dude-park/issues/20),
 T8 [#21](https://github.com/BagelOrb/dude-park/issues/21)
 
 ## Goal
-The app gets a fixed bottom bar with three tabs (Status, Map, About), and the
+The app gets a fixed bottom bar with three tabs (Status, Map, Account), and the
 map shows how inaccurate each fix is.
 
 ## Out of scope
@@ -13,44 +13,48 @@ Settings, a debug tab, a database explorer (see the
 
 ## User stories
 1. A bar with three simple icons and labels is always at the bottom of the
-   screen: **Status**, **Map**, **About**. Tapping one switches to it; the
+   screen: **Status**, **Map**, **Account**. Tapping one switches to it; the
    selected tab is highlighted.
 2. **Status** shows whether tracking is on (with Start/Stop), the GPS state
    (location on/off, permission, the latest fix with its age and accuracy,
    number of stored fixes) and the latest activity estimate. The GPS check
    opens from here.
 3. **Map** is the existing map.
-4. **About** shows the app name and what it does, the version
-   (`v<name>`, commit, database version), what the app uses and why
-   (permissions and their current state: precise location, notifications,
-   physical activity; services: Google Play services location and Activity
-   Recognition, OpenFreeMap map tiles over the internet), and data:
-   number of fixes and activity estimates, where the backup copy is kept,
-   and *Restore from backup*.
+4. **Account** (account-circle icon) opens an **Account menu**: a simple
+   list of entries, each opening a sub-screen, one level deeper than the
+   tabs. For now the only entry is **About**; more entries (preferences,
+   subscriptions, vehicle types, …) are added only when they are built.
+   **About** shows the app name and what it does, the version (`v<name>`,
+   commit, database version), what the app uses and why (permissions and
+   their current state: precise location, notifications, physical activity;
+   services: Google Play services location and Activity Recognition,
+   OpenFreeMap map tiles over the internet), and data: number of fixes and
+   activity estimates, where the backup copy is kept, and *Restore from
+   backup*.
 5. On the map every fix with a known accuracy has a shaded circle around its
    dot, with the accuracy as its radius in metres, so it grows and shrinks
    correctly when zooming.
 
 ## Behaviour details
 - **Tabs:** Material 3 `NavigationBar` inside a `Scaffold` in `app`, one
-  `NavHost` destination per tab (`status`, `map`, `about`); the GPS check is
+  nested graph per tab (`status-graph` with `status` and `gps-check`, `map-graph` with `map`, `account-graph` with `account-menu` and `about`); the GPS check is
   a destination pushed on top of Status (the bar stays visible). Switching
   tabs keeps each tab's state (`saveState`/`restoreState`, `launchSingleTop`).
   Tapping the tab that is already selected pops it to its root (so Status
   from the GPS check shows Status); a tab counts as selected when any
-  destination in its graph is on top (Status is a nested graph holding
-  `status` and `gps-check`).
-  Back from Map or About goes to Status; back from Status leaves the app.
+  destination in its graph is on top (Status holds `status` and `gps-check`, Account holds `account-menu` and
+  `about`).
+  Back from Map goes to Status; back from About goes to the Account menu, and from there to Status; back from Status leaves the app.
   The start destination is Status. The map content is laid out above the bar,
   so the attribution stays visible.
 - **Icons:** Material Symbols outlined, copied in as vector drawables
   (`ic_tab_status` = "monitoring"/pulse, `ic_tab_map` = "map",
-  `ic_tab_about` = "info"); no `material-icons-extended` dependency (too
+  `ic_tab_account` = "account_circle"); no `material-icons-extended` dependency (too
   large without shrinking).
 - **Feature packages:** `feature.tracking` keeps the Status screen
   (`TrackingScreen` becomes the Status screen), `feature.map` the map, new
-  `feature.about` the About screen. The version footer and the *Restore
-  from backup* button move from the Status screen to About. Features still
+  `feature.account` the Account menu and the About screen. The version footer and the *Restore
+  from backup* button move from the Status screen to About (under Account). Features still
   don't depend on each other; `app` wires the tabs.
 - **Accuracy circle:** Android only reports one horizontal accuracy value
   (`Location.getAccuracy()`, the radius in metres of 68 % confidence), so
@@ -64,11 +68,11 @@ Settings, a debug tab, a database explorer (see the
 
 ## Tickets
 
-### T7: Bottom tabs: Status, Map, About · #20
+### T7: Bottom tabs: Status, Map, Account · #20
 **Blocked by:** T6 (#14), which adds the restore button that moves to About.
 - Scaffold + `NavigationBar` + per-tab back stack in `app`; icons as vector
   drawables; Status = current home screen minus version footer and restore;
-  `feature.about` (`AboutScreen` + `AboutViewModel`, with permission states
+  `feature.account` (`AccountMenuScreen`, `AboutScreen` + `AboutViewModel`, with permission states
   from `LocationPrerequisites` and counts from the repositories).
 - Tests: `AboutViewModel` state (version, permission states, counts,
   restore result); a pure tab model (tab list, start tab, which tab is

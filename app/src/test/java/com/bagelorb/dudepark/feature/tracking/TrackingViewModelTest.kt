@@ -1,18 +1,14 @@
 package com.bagelorb.dudepark.feature.tracking
 
-import com.bagelorb.dudepark.core.backup.RestoreResult
 import com.bagelorb.dudepark.core.location.LocationAccess
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
-import com.bagelorb.dudepark.core.model.AppVersion
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
-import com.bagelorb.dudepark.core.testing.FakeDatabaseRestore
 import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationPrerequisites
 import com.bagelorb.dudepark.core.testing.FakeTrackingController
 import com.bagelorb.dudepark.core.testing.aFix
 import java.time.Instant
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -35,7 +31,6 @@ class TrackingViewModelTest {
     private val trackingState = TrackingState()
     private val controller = FakeTrackingController()
     private val prerequisites = FakeLocationPrerequisites()
-    private val restore = FakeDatabaseRestore()
 
     @Before
     fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
@@ -43,9 +38,7 @@ class TrackingViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private val version = AppVersion(name = "0.2-abc1234", databaseVersion = 7)
-
-    private fun viewModel() = TrackingViewModel(repository, activityRepository, trackingState, controller, prerequisites, restore, version)
+    private fun viewModel() = TrackingViewModel(repository, activityRepository, trackingState, controller, prerequisites)
 
     @Test
     fun startsAsNotTrackingWithAnEmptyLog() = runTest {
@@ -57,14 +50,6 @@ class TrackingViewModelTest {
         assertEquals(0, state.storedFixCount)
         assertNull(state.latestFix)
         assertNull(state.problem)
-    }
-
-    @Test
-    fun stateCarriesTheAppAndDatabaseVersion() = runTest {
-        val vm = viewModel()
-        runCurrent()
-
-        assertEquals(version, vm.uiState.value.version)
     }
 
     @Test
@@ -295,59 +280,5 @@ class TrackingViewModelTest {
 
         assertEquals(1, controller.startCalls)
         assertFalse(vm.uiState.value.activityPermissionGranted)
-    }
-
-    @Test
-    fun noRestoreResultIsShownBeforeAnyRestore() = runTest {
-        val vm = viewModel()
-        runCurrent()
-
-        assertNull(vm.uiState.value.restoreResult)
-        assertFalse(vm.uiState.value.restoreInProgress)
-    }
-
-    @Test
-    fun aPickedBackupFileIsRestoredAndTheResultShown() = runTest {
-        val result = RestoreResult.Restored(fixesAdded = 120, fixesSkipped = 10, estimatesAdded = 40, estimatesSkipped = 5)
-        restore.result = result
-        val vm = viewModel()
-        vm.onBackupFilePicked("content://picked/1")
-        runCurrent()
-
-        assertEquals(listOf("content://picked/1"), restore.restored)
-        assertEquals(result, vm.uiState.value.restoreResult)
-    }
-
-    @Test
-    fun anErrorResultIsShownToo() = runTest {
-        restore.result = RestoreResult.Unreadable
-        val vm = viewModel()
-        vm.onBackupFilePicked("content://picked/1")
-        runCurrent()
-
-        assertEquals(RestoreResult.Unreadable, vm.uiState.value.restoreResult)
-    }
-
-    @Test
-    fun restoreIsInProgressUntilTheResultArrives() = runTest {
-        restore.gate = CompletableDeferred()
-        val vm = viewModel()
-        vm.onBackupFilePicked("content://picked/1")
-        runCurrent()
-        assertTrue(vm.uiState.value.restoreInProgress)
-
-        restore.gate?.complete(Unit)
-        runCurrent()
-        assertFalse(vm.uiState.value.restoreInProgress)
-    }
-
-    @Test
-    fun cancellingThePickerRestoresNothing() = runTest {
-        val vm = viewModel()
-        vm.onBackupFilePicked(null)
-        runCurrent()
-
-        assertTrue(restore.restored.isEmpty())
-        assertNull(vm.uiState.value.restoreResult)
     }
 }

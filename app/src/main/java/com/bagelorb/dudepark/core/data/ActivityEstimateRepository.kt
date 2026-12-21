@@ -16,6 +16,8 @@ interface ActivityEstimateRepository {
 
     /** Every stored estimate, oldest first; emits again on each change. */
     fun observeAll(): Flow<List<ActivityEstimate>>
+
+    fun observeCount(): Flow<Int>
 }
 
 class RoomActivityEstimateRepository(private val dao: ActivityEstimateDao) : ActivityEstimateRepository {
@@ -24,4 +26,6 @@ class RoomActivityEstimateRepository(private val dao: ActivityEstimateDao) : Act
     override fun observeLatest(): Flow<ActivityEstimate?> = dao.observeLatest().map { it?.toModel() }
 
     override fun observeAll(): Flow<List<ActivityEstimate>> = dao.observeAll().map { rows -> rows.map { it.toModel() } }
+
+    override fun observeCount(): Flow<Int> = dao.observeCount()
 }
