@@ -88,7 +88,8 @@
     <string name="map_filter_advanced">Advanced</string>
     <string name="map_filter_significance">Significance level</string>
     <string name="map_filter_accuracy_limit">Accuracy limit</string>
-    <string name="map_filter_percent">%1$d %%</string>
+    <string name="map_filter_percent">%1$s %%</string>
+    <string name="map_filter_custom_value">Custom: %1$s</string>
     <string name="map_filter_metres">%1$d m</string>
     <string name="map_period_fixes_with_outliers">%1$s · %2$s</string>
     <plurals name="map_period_outliers">

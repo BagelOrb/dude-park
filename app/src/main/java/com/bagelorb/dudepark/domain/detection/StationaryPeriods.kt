@@ -12,19 +12,14 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** A fix joins a stationary period only when it is at most this long after the period's last fix. */
-val MAX_GAP: Duration = Duration.ofMinutes(5)
-
-/** Fixes with a worse accuracy (metres) never join a stationary period. */
-const val MAX_JOIN_ACCURACY = 100f
-
 /**
  * Merges periods of standing still into one [TrackPoint.Stationary] each (periods of one fix stay [TrackPoint.Single]).
- * Fixes are sorted by time first. A fix joins a period when it is not significantly (level [significance]) away from the period's
+ * Fixes are sorted by time first. A fix joins a period when it is not significantly (level [DetectionSettings.significance]) away from the period's
  * mean; afterwards a single outlier between two periods at one spot is bridged when it is plausible noise for a period that long.
  * The rules and the statistics are in docs/specs/stationary-statistics.md.
  */
-fun mergeStationaryPeriods(fixes: List<LocationFix>, significance: Double = DEFAULT_SIGNIFICANCE): List<TrackPoint> {
+fun mergeStationaryPeriods(fixes: List<LocationFix>, settings: DetectionSettings): List<TrackPoint> {
+    val significance = settings.significance
     val critical = chiSquare2Critical(significance)
     val segments = mutableListOf<Segment>()
     var period: Period? = null
@@ -35,14 +30,14 @@ fun mergeStationaryPeriods(fixes: List<LocationFix>, significance: Double = DEFA
     }
 
     for (fix in fixes.sortedBy { it.time }) {
-        val accuracy = fix.accuracyMeters?.takeIf { it > 0f && it <= MAX_JOIN_ACCURACY }
+        val accuracy = fix.accuracyMeters?.takeIf { it > 0f && it <= settings.maxJoinAccuracyMeters }
         val current = period
         when {
             accuracy == null -> {
                 close()
                 segments += Segment.Alone(fix)
             }
-            current != null && current.accepts(fix, accuracy, critical) -> current.add(fix, accuracy)
+            current != null && current.accepts(fix, accuracy, critical, settings.maxGap) -> current.add(fix, accuracy)
             else -> {
                 close()
                 period = Period(fix, accuracy)
@@ -50,7 +45,7 @@ fun mergeStationaryPeriods(fixes: List<LocationFix>, significance: Double = DEFA
         }
     }
     close()
-    return bridgeOutliers(segments, significance, critical).map { it.toTrackPoint() }
+    return bridgeOutliers(segments, significance, critical, settings.maxGap).map { it.toTrackPoint() }
 }
 
 /** What the join step leaves: a [Run] of fixes with usable accuracy (one or more), or a fix that [Alone] has none. */
@@ -66,13 +61,13 @@ private sealed interface Segment {
 }
 
 /** One greedy walk, left to right: period A (2+ fixes), one fix o, period B; the merged period can bridge again with the next. */
-private fun bridgeOutliers(segments: List<Segment>, significance: Double, critical: Double): List<Segment> {
+private fun bridgeOutliers(segments: List<Segment>, significance: Double, critical: Double, maxGap: Duration): List<Segment> {
     val result = mutableListOf<Segment>()
     for (segment in segments) {
         val b = (segment as? Segment.Run)?.period
         val o = (result.getOrNull(result.size - 1) as? Segment.Run)?.period
         val a = (result.getOrNull(result.size - 2) as? Segment.Run)?.period
-        if (a != null && b != null && o != null && a.canBridge(o, b, significance, critical)) {
+        if (a != null && b != null && o != null && a.canBridge(o, b, significance, critical, maxGap)) {
             result.removeAt(result.size - 1)
             result.removeAt(result.size - 1)
             result += Segment.Run(a.bridged(o, b))
@@ -105,10 +100,10 @@ private class Period private constructor(
 
     private val firstTime get() = first.time
 
-    fun accepts(fix: LocationFix, accuracy: Float, critical: Double): Boolean {
+    fun accepts(fix: LocationFix, accuracy: Float, critical: Double, maxGap: Duration): Boolean {
         val fixSigma = sigmaFromAccuracy(accuracy.toDouble())
         val distance = distanceMeters(meanLatitude, meanLongitude, fix.latitude, fix.longitude)
-        return Duration.between(lastTime, fix.time) <= MAX_GAP && distance * distance <= critical * (fixSigma * fixSigma + sigma * sigma)
+        return Duration.between(lastTime, fix.time) <= maxGap && distance * distance <= critical * (fixSigma * fixSigma + sigma * sigma)
     }
 
     fun add(fix: LocationFix, accuracy: Float) {
@@ -122,9 +117,9 @@ private class Period private constructor(
     }
 
     /** Whether this period (A), the single-fix [outlier] and [after] (B) form one period: close in time, one spot, and a plausible outlier. */
-    fun canBridge(outlier: Period, after: Period, significance: Double, critical: Double): Boolean {
+    fun canBridge(outlier: Period, after: Period, significance: Double, critical: Double, maxGap: Duration): Boolean {
         if (count < 2 || outlier.count != 1) return false
-        if (Duration.between(lastTime, outlier.firstTime) > MAX_GAP || Duration.between(outlier.lastTime, after.firstTime) > MAX_GAP) return false
+        if (Duration.between(lastTime, outlier.firstTime) > maxGap || Duration.between(outlier.lastTime, after.firstTime) > maxGap) return false
         val spotDistance = distanceMeters(meanLatitude, meanLongitude, after.meanLatitude, after.meanLongitude)
         if (spotDistance * spotDistance > critical * (sigma * sigma + after.sigma * after.sigma)) return false
 

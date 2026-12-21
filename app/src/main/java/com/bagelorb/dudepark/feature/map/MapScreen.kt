@@ -53,6 +53,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
+import com.bagelorb.dudepark.core.ui.formatNumber
 import com.bagelorb.dudepark.core.ui.mostLikelyText
 import java.time.Instant
 import java.time.LocalDate
@@ -61,7 +62,6 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Formatter
-import kotlin.math.roundToInt
 import org.maplibre.android.MapLibre
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
@@ -86,8 +86,9 @@ class FilterActions(
     val onTimeFilterChange: (TimeFilter) -> Unit,
     val onHideInaccurateChange: (Boolean) -> Unit,
     val onMergeStationaryChange: (Boolean) -> Unit,
+    /** The significance level in percent. */
     val onSignificanceChange: (Double) -> Unit,
-    val onAccuracyLimitChange: (Float) -> Unit,
+    val onAccuracyLimitChange: (Int) -> Unit,
 )
 
 /** The map with the location log on it, the tap card and the empty-state message. */
@@ -267,11 +268,11 @@ private fun FiltersSheet(
                 Text(stringResource(R.string.map_filter_advanced) + if (showAdvanced) " ▲" else " ▼")
             }
             if (showAdvanced) {
-                ChipRow(R.string.map_filter_significance, SIGNIFICANCE_LEVELS, filters.significance, actions.onSignificanceChange) {
-                    stringResource(R.string.map_filter_percent, (it * 100).roundToInt())
+                ChipRow(R.string.map_filter_significance, SIGNIFICANCE_LEVELS, filters.significancePercent, actions.onSignificanceChange) {
+                    stringResource(R.string.map_filter_percent, formatNumber(it))
                 }
-                ChipRow(R.string.map_filter_accuracy_limit, ACCURACY_LIMITS, filters.accuracyLimit, actions.onAccuracyLimitChange) {
-                    stringResource(R.string.map_filter_metres, it.roundToInt())
+                ChipRow(R.string.map_filter_accuracy_limit, ACCURACY_LIMITS, filters.accuracyLimitMeters, actions.onAccuracyLimitChange) {
+                    stringResource(R.string.map_filter_metres, it)
                 }
             }
         }
@@ -297,7 +298,10 @@ private fun SwitchRow(label: Int, checked: Boolean, onCheckedChange: (Boolean) -
     }
 }
 
-/** A titled row of [FilterChip]s, one per value of [options]. */
+/**
+ * A titled row of [FilterChip]s, one per preset in [options]. A [selected] value that is no preset (set in the Settings screen)
+ * shows as an extra selected "Custom: …" chip.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun <T> ChipRow(title: Int, options: List<T>, selected: T, onSelect: (T) -> Unit, label: @Composable (T) -> String) {
@@ -306,11 +310,15 @@ private fun <T> ChipRow(title: Int, options: List<T>, selected: T, onSelect: (T)
         options.forEach { option ->
             FilterChip(selected = option == selected, onClick = { onSelect(option) }, label = { Text(label(option)) })
         }
+        if (selected !in options) {
+            FilterChip(selected = true, onClick = {}, label = { Text(stringResource(R.string.map_filter_custom_value, label(selected))) })
+        }
     }
 }
 
-private val SIGNIFICANCE_LEVELS = listOf(0.01, 0.05, 0.10)
-private val ACCURACY_LIMITS = listOf(20f, 50f, 100f, 200f)
+/** The quick picks of the Filters sheet (percent, metres); a free number is edited in Settings. */
+private val SIGNIFICANCE_LEVELS = listOf(1.0, 5.0, 10.0)
+private val ACCURACY_LIMITS = listOf(20, 50, 100, 200)
 
 /** The date-range picker; confirming needs both days. Days after today can't be picked. */
 @OptIn(ExperimentalMaterial3Api::class)

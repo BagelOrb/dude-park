@@ -4,6 +4,7 @@ import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.LocationFix
 import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.testDetection
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Instant
 import org.junit.Assert.assertEquals
@@ -13,7 +14,7 @@ import org.junit.Test
 
 class MapFeaturesTest {
     private fun featuresOf(fixes: List<LocationFix>, estimates: List<ActivityEstimate> = emptyList()) =
-        buildMapFeatures(fixes.map { TrackPoint.Single(it) }, estimates)
+        buildMapFeatures(fixes.map { TrackPoint.Single(it) }, estimates, testDetection.estimateMaxAge)
 
 
     @Test
@@ -156,7 +157,7 @@ class MapFeaturesTest {
 
     @Test
     fun aStationaryPointBecomesOnePointWithItsPeriodAndTheStartTime() {
-        val point = buildMapFeatures(listOf(stationary)).points.single()
+        val point = buildMapFeatures(listOf(stationary), estimateMaxAge = testDetection.estimateMaxAge).points.single()
 
         assertEquals(
             FixPoint(
@@ -171,7 +172,7 @@ class MapFeaturesTest {
 
     @Test
     fun aStationaryPointCarriesItsOutlierCountToTheTapCard() {
-        val point = buildMapFeatures(listOf(stationary.copy(outlierCount = 2))).points.single()
+        val point = buildMapFeatures(listOf(stationary.copy(outlierCount = 2)), estimateMaxAge = testDetection.estimateMaxAge).points.single()
 
         assertEquals(2, point.period?.outlierCount)
     }
@@ -181,14 +182,14 @@ class MapFeaturesTest {
         val atStart = ActivityEstimate(Instant.parse("2026-01-01T09:59:30Z"), mapOf(ActivityType.WALKING to 70))
         val atEnd = ActivityEstimate(Instant.parse("2026-01-01T10:29:30Z"), mapOf(ActivityType.STILL to 95))
 
-        val point = buildMapFeatures(listOf(stationary), listOf(atStart, atEnd)).points.single()
+        val point = buildMapFeatures(listOf(stationary), listOf(atStart, atEnd), testDetection.estimateMaxAge).points.single()
 
         assertEquals(atStart, point.activity)
     }
 
     @Test
     fun aStationaryPointGetsAnAccuracyCircleOfThePeriodAccuracy() {
-        val features = buildMapFeatures(listOf(stationary))
+        val features = buildMapFeatures(listOf(stationary), estimateMaxAge = testDetection.estimateMaxAge)
 
         assertEquals(listOf(accuracyCircle(GeoPoint(52.0, 5.0), 6.0)), features.circles)
     }
@@ -197,7 +198,7 @@ class MapFeaturesTest {
     fun theLineAndCameraCoverStationaryAndSinglePointsInTimeOrder() {
         val later = TrackPoint.Single(aFix(latitude = 53.0, longitude = 6.0, time = Instant.parse("2026-01-01T11:00:00Z")))
 
-        val features = buildMapFeatures(listOf(later, stationary))
+        val features = buildMapFeatures(listOf(later, stationary), estimateMaxAge = testDetection.estimateMaxAge)
 
         assertEquals(listOf(GeoPoint(52.0, 5.0), GeoPoint(53.0, 6.0)), features.line)
         assertEquals(CameraTarget.Fit(south = 52.0, west = 5.0, north = 53.0, east = 6.0), features.camera)

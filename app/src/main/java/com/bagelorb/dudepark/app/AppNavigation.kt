@@ -77,7 +77,7 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
                 }
                 composable(Routes.GPS_CHECK) {
                     val viewModel: GpsCheckViewModel = viewModel(
-                        factory = GpsCheckViewModel.factory(container.locationSource, container.clock),
+                        factory = GpsCheckViewModel.factory(container.locationSource, container.clock, container.settingsRepository),
                     )
                     GpsCheckScreen(viewModel)
                 }
@@ -85,7 +85,9 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
             navigation(startDestination = Routes.MAP, route = AppTab.Map.graphRoute) {
                 composable(Routes.MAP) {
                     val viewModel: MapViewModel =
-                        viewModel(factory = MapViewModel.factory(container.locationFixRepository, container.activityEstimateRepository))
+                        viewModel(
+                            factory = MapViewModel.factory(container.locationFixRepository, container.activityEstimateRepository, container.settingsRepository),
+                        )
                     MapScreen(viewModel)
                 }
             }

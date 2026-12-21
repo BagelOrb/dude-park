@@ -1,42 +1,51 @@
 package com.bagelorb.dudepark.feature.map
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LocationFixRepository
-import com.bagelorb.dudepark.domain.detection.DEFAULT_ACCURACY_LIMIT
-import com.bagelorb.dudepark.domain.detection.DEFAULT_SIGNIFICANCE
+import com.bagelorb.dudepark.core.settings.SettingKeys
+import com.bagelorb.dudepark.core.settings.Settings
+import com.bagelorb.dudepark.core.settings.SettingsRepository
+import com.bagelorb.dudepark.domain.detection.DetectionSettings
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.detection.filterInaccurate
 import com.bagelorb.dudepark.domain.detection.mergeStationaryPeriods
 import java.time.Clock
 import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-/** The filters of explore mode. */
+/** The filters of explore mode: the `map.*` settings, plus the detection settings the Filters sheet edits. */
 data class MapFilters(
     /** The part of the log to show; the time window is applied before merging. */
-    val time: TimeFilter = TimeFilter.Last24Hours,
+    val time: TimeFilter,
     /** Merge periods of standing still into one point (`mergeStationaryPeriods`). */
-    val mergeStationary: Boolean = true,
-    /** Hide fixes with no accuracy or an accuracy worse than [accuracyLimit] (`filterInaccurate`), before merging. */
-    val hideInaccurate: Boolean = true,
+    val mergeStationary: Boolean,
+    /** Hide fixes with no accuracy or an accuracy worse than [accuracyLimitMeters] (`filterInaccurate`), before merging. */
+    val hideInaccurate: Boolean,
     /** The worst accuracy in metres that is still shown while [hideInaccurate] is on. */
-    val accuracyLimit: Float = DEFAULT_ACCURACY_LIMIT,
-    /** The significance level α of the statistical tests of merging. */
-    val significance: Double = DEFAULT_SIGNIFICANCE,
+    val accuracyLimitMeters: Int,
+    /** The significance level α of the statistical tests of merging, in percent. */
+    val significancePercent: Double,
+)
+
+/** The filters the [settings] describe (the time filter is the one of the settings; the ViewModel replaces it while a window loads). */
+fun mapFiltersOf(settings: Settings) = MapFilters(
+    time = timeFilterOf(settings),
+    mergeStationary = settings.bool(SettingKeys.MAP_MERGE_STATIONARY),
+    hideInaccurate = settings.bool(SettingKeys.MAP_HIDE_INACCURATE),
+    accuracyLimitMeters = settings.int(SettingKeys.ACCURACY_LIMIT_METERS),
+    significancePercent = settings.double(SettingKeys.SIGNIFICANCE_PERCENT),
 )
 
 /**
@@ -45,129 +54,81 @@ data class MapFilters(
  */
 data class MapUiState(
     val features: MapFeatures? = null,
-    val filters: MapFilters = MapFilters(),
+    val filters: MapFilters,
     val logIsEmpty: Boolean = false,
 )
 
-/** The location log, inside the chosen time range, as map features; follows the log, so new fixes appear while the map is open. */
+/**
+ * The location log, inside the chosen time range, as map features; follows the log, so new fixes appear while the map is open.
+ * The filters are settings (`map.*`, `detection.*`), so they survive a restart and follow a change made in the Settings screen.
+ */
 class MapViewModel(
     private val repository: LocationFixRepository,
     private val activityRepository: ActivityEstimateRepository,
-    private val savedState: SavedStateHandle = SavedStateHandle(),
+    private val settings: SettingsRepository,
     private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
-    private val timeFilter: Flow<TimeFilter> = combine(
-        savedState.getStateFlow<String?>(TIME_PRESET_KEY, null),
-        savedState.getStateFlow<Long?>(CUSTOM_FIRST_KEY, null),
-        savedState.getStateFlow<Long?>(CUSTOM_LAST_KEY, null),
-    ) { preset, first, last -> readTimeFilter(preset, first, last) }.distinctUntilChanged()
-
-    private val defaults = MapFilters()
-
-    /** The filters other than the time, from the saved state. */
-    private val settings: Flow<MapFilters> = combine(
-        savedState.getStateFlow(MERGE_STATIONARY_KEY, defaults.mergeStationary),
-        savedState.getStateFlow(HIDE_INACCURATE_KEY, defaults.hideInaccurate),
-        savedState.getStateFlow(ACCURACY_LIMIT_KEY, defaults.accuracyLimit),
-        savedState.getStateFlow(SIGNIFICANCE_KEY, defaults.significance),
-    ) { merge, hide, limit, significance -> MapFilters(mergeStationary = merge, hideInaccurate = hide, accuracyLimit = limit, significance = significance) }
-
     // The window is computed each time the time filter changes or the collection starts, not every minute.
     @OptIn(ExperimentalCoroutinesApi::class)
-    val uiState: StateFlow<MapUiState> = timeFilter.flatMapLatest { time ->
-        val window = time.window(clock)
-        combine(
-            repository.observeBetween(window),
-            activityRepository.observeBetween(window),
-            settings,
-            repository.observeCount(),
-        ) { fixes, estimates, other, count ->
-            // The order: time window (in the query), then hiding inaccurate fixes, then merging.
-            val shown = if (other.hideInaccurate) filterInaccurate(fixes, other.accuracyLimit) else fixes
-            val trackPoints = if (other.mergeStationary) mergeStationaryPeriods(shown, other.significance) else shown.map { TrackPoint.Single(it) }
-            MapUiState(buildMapFeatures(trackPoints, estimates), other.copy(time = time), logIsEmpty = count == 0)
-        }
-    }.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-        MapUiState(filters = currentSettings().copy(time = currentTimeFilter())),
-    )
+    val uiState: StateFlow<MapUiState> = settings.settings
+        .map { timeFilterOf(it) to DetectionSettings.from(it).estimateMaxAge }
+        .distinctUntilChanged()
+        .flatMapLatest { (time, estimateMaxAge) ->
+            val window = time.window(clock)
+            combine(
+                repository.observeBetween(window),
+                activityRepository.observeBetween(window, estimateMaxAge),
+                settings.settings,
+                repository.observeCount(),
+            ) { fixes, estimates, current, count ->
+                val detection = DetectionSettings.from(current)
+                val filters = mapFiltersOf(current).copy(time = time)
+                // The order: time window (in the query), then hiding inaccurate fixes, then merging.
+                val shown = if (filters.hideInaccurate) filterInaccurate(fixes, detection.accuracyLimitMeters) else fixes
+                val trackPoints = if (filters.mergeStationary) mergeStationaryPeriods(shown, detection) else shown.map { TrackPoint.Single(it) }
+                MapUiState(buildMapFeatures(trackPoints, estimates, detection.estimateMaxAge), filters, logIsEmpty = count == 0)
+            }
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            MapUiState(filters = mapFiltersOf(settings.settings.value)),
+        )
 
     /** Today's date in the device zone, for the date picker. */
     fun today(): LocalDate = LocalDate.now(clock)
 
     fun setMergeStationary(enabled: Boolean) {
-        savedState[MERGE_STATIONARY_KEY] = enabled
+        settings.set(SettingKeys.MAP_MERGE_STATIONARY, enabled)
     }
 
     fun setHideInaccurate(enabled: Boolean) {
-        savedState[HIDE_INACCURATE_KEY] = enabled
+        settings.set(SettingKeys.MAP_HIDE_INACCURATE, enabled)
     }
 
-    fun setAccuracyLimit(meters: Float) {
-        savedState[ACCURACY_LIMIT_KEY] = meters
+    fun setAccuracyLimit(meters: Int) {
+        settings.set(SettingKeys.ACCURACY_LIMIT_METERS, meters)
     }
 
-    fun setSignificance(alpha: Double) {
-        savedState[SIGNIFICANCE_KEY] = alpha
+    fun setSignificance(percent: Double) {
+        settings.set(SettingKeys.SIGNIFICANCE_PERCENT, percent)
     }
 
     fun setTimeFilter(filter: TimeFilter) {
-        // The dates first, so no state pairs the Custom preset with the previous dates.
-        if (filter is TimeFilter.Custom) {
-            savedState[CUSTOM_FIRST_KEY] = filter.first.toEpochDay()
-            savedState[CUSTOM_LAST_KEY] = filter.last.toEpochDay()
-        }
-        savedState[TIME_PRESET_KEY] = filter.presetName()
+        // One update, so no state pairs the Custom preset with the previous dates.
+        settings.update(filter.toSettingValues())
     }
-
-    private fun currentSettings() = MapFilters(
-        mergeStationary = savedState[MERGE_STATIONARY_KEY] ?: defaults.mergeStationary,
-        hideInaccurate = savedState[HIDE_INACCURATE_KEY] ?: defaults.hideInaccurate,
-        accuracyLimit = savedState[ACCURACY_LIMIT_KEY] ?: defaults.accuracyLimit,
-        significance = savedState[SIGNIFICANCE_KEY] ?: defaults.significance,
-    )
-
-    private fun currentTimeFilter() = readTimeFilter(savedState[TIME_PRESET_KEY], savedState[CUSTOM_FIRST_KEY], savedState[CUSTOM_LAST_KEY])
 
     companion object {
         private const val STOP_TIMEOUT_MILLIS = 5_000L
-        private const val MERGE_STATIONARY_KEY = "mergeStationary"
-        private const val HIDE_INACCURATE_KEY = "hideInaccurate"
-        private const val ACCURACY_LIMIT_KEY = "accuracyLimit"
-        private const val SIGNIFICANCE_KEY = "significance"
-        private const val TIME_PRESET_KEY = "timePreset"
-        private const val CUSTOM_FIRST_KEY = "timeCustomFirstEpochDay"
-        private const val CUSTOM_LAST_KEY = "timeCustomLastEpochDay"
 
         fun factory(
             repository: LocationFixRepository,
             activityRepository: ActivityEstimateRepository,
+            settings: SettingsRepository,
             clock: Clock = Clock.systemDefaultZone(),
         ): ViewModelProvider.Factory =
             viewModelFactory {
-                initializer { MapViewModel(repository, activityRepository, createSavedStateHandle(), clock) }
+                initializer { MapViewModel(repository, activityRepository, settings, clock) }
             }
-
-        private fun TimeFilter.presetName(): String = when (this) {
-            TimeFilter.Today -> "TODAY"
-            TimeFilter.Last24Hours -> "LAST_24_HOURS"
-            TimeFilter.Last7Days -> "LAST_7_DAYS"
-            TimeFilter.All -> "ALL"
-            is TimeFilter.Custom -> "CUSTOM"
-        }
-
-        /** An unknown or incomplete saved choice falls back to the default. */
-        private fun readTimeFilter(preset: String?, firstEpochDay: Long?, lastEpochDay: Long?): TimeFilter = when (preset) {
-            "TODAY" -> TimeFilter.Today
-            "LAST_7_DAYS" -> TimeFilter.Last7Days
-            "ALL" -> TimeFilter.All
-            "CUSTOM" -> if (firstEpochDay != null && lastEpochDay != null && firstEpochDay <= lastEpochDay) {
-                TimeFilter.Custom(LocalDate.ofEpochDay(firstEpochDay), LocalDate.ofEpochDay(lastEpochDay))
-            } else {
-                MapFilters().time
-            }
-            else -> MapFilters().time
-        }
     }
 }

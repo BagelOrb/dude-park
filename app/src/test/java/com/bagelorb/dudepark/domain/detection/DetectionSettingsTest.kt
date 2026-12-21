@@ -1,0 +1,49 @@
+package com.bagelorb.dudepark.domain.detection
+
+import com.bagelorb.dudepark.core.settings.Settings
+import com.bagelorb.dudepark.core.settings.SettingKeys
+import com.bagelorb.dudepark.core.testing.testSettingsSpec
+import java.time.Duration
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class DetectionSettingsTest {
+    @Test
+    fun aPercentIsAFraction() {
+        assertEquals(0.05, significanceFraction(5.0), 0.0)
+        assertEquals(0.001, significanceFraction(0.1), 0.0)
+        assertEquals(0.2, significanceFraction(20.0), 0.0)
+    }
+
+    @Test
+    fun theDefaultsFileGivesTheDetectionConstantsOfBefore() {
+        val detection = DetectionSettings.from(Settings.defaults(testSettingsSpec))
+
+        assertEquals(50f, detection.accuracyLimitMeters)
+        assertEquals(0.05, detection.significance, 0.0)
+        assertEquals(Duration.ofMinutes(5), detection.maxGap)
+        assertEquals(100f, detection.maxJoinAccuracyMeters)
+        assertEquals(Duration.ofMinutes(2), detection.estimateMaxAge)
+    }
+
+    @Test
+    fun changedSettingsReachTheDetectionSettings() {
+        val settings = Settings.defaults(testSettingsSpec).withValues(
+            mapOf(
+                SettingKeys.ACCURACY_LIMIT_METERS to 80,
+                SettingKeys.SIGNIFICANCE_PERCENT to 1.0,
+                SettingKeys.MAX_GAP_MINUTES to 10,
+                SettingKeys.MAX_JOIN_ACCURACY_METERS to 150,
+                SettingKeys.ESTIMATE_MAX_AGE_MINUTES to 4,
+            ),
+        )!!
+
+        val detection = DetectionSettings.from(settings)
+
+        assertEquals(80f, detection.accuracyLimitMeters)
+        assertEquals(0.01, detection.significance, 0.0)
+        assertEquals(Duration.ofMinutes(10), detection.maxGap)
+        assertEquals(150f, detection.maxJoinAccuracyMeters)
+        assertEquals(Duration.ofMinutes(4), detection.estimateMaxAge)
+    }
+}

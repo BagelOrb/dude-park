@@ -8,6 +8,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.bagelorb.dudepark.core.location.FixResult
 import com.bagelorb.dudepark.core.location.LocationSource
 import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.settings.SettingKeys
+import com.bagelorb.dudepark.core.settings.SettingsRepository
 import java.time.Clock
 import java.time.Duration
 import kotlinx.coroutines.Job
@@ -39,10 +41,11 @@ data class GpsCheckUiState(
     val permissionPromptPending: Boolean = false,
 )
 
-/** State and events of the GPS check screen: one search for a fix at a time, with a timeout. */
+/** State and events of the GPS check screen: one search for a fix at a time, with the `tracking.gpsSearchTimeoutSeconds` timeout. */
 class GpsCheckViewModel(
     private val source: LocationSource,
     private val clock: Clock,
+    private val settings: SettingsRepository,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(GpsCheckUiState())
     val uiState: StateFlow<GpsCheckUiState> = _uiState.asStateFlow()
@@ -66,7 +69,7 @@ class GpsCheckViewModel(
         searchJob = viewModelScope.launch {
             if (showLastKnown) source.lastKnownFix()?.let(::showFix)
             _uiState.update { it.copy(status = GpsStatus.Searching, isSearching = true, permissionPromptPending = false) }
-            val result = withTimeoutOrNull(SEARCH_TIMEOUT_MILLIS) { source.currentFix() }
+            val result = withTimeoutOrNull(settings.settings.value.int(SettingKeys.GPS_SEARCH_TIMEOUT_SECONDS) * 1000L) { source.currentFix() }
             _uiState.update { applyResult(it, result, promptForPermission) }
         }
     }
@@ -95,10 +98,8 @@ class GpsCheckViewModel(
         copy(fix = fix, fixAgeSeconds = Duration.between(fix.time, clock.instant()).seconds)
 
     companion object {
-        const val SEARCH_TIMEOUT_MILLIS = 60_000L
-
-        fun factory(source: LocationSource, clock: Clock): ViewModelProvider.Factory = viewModelFactory {
-            initializer { GpsCheckViewModel(source, clock) }
+        fun factory(source: LocationSource, clock: Clock, settings: SettingsRepository): ViewModelProvider.Factory = viewModelFactory {
+            initializer { GpsCheckViewModel(source, clock, settings) }
         }
     }
 }

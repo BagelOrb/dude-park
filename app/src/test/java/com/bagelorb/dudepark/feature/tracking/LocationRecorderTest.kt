@@ -9,6 +9,7 @@ import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationSource
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flow
@@ -29,8 +30,9 @@ class LocationRecorderTest {
     private val activityUpdates = FakeActivityUpdates()
     private val backup = FakeDatabaseBackup()
     private val backupErrors = mutableListOf<Throwable>()
-    private val refresher = BackupRefresher(backup, TestClock()) { _, error -> backupErrors += error }
-    private val recorder = LocationRecorder(source, repository, trackingState, activityUpdates, refresher)
+    private val settings = testSettingsRepository()
+    private val refresher = BackupRefresher(backup, TestClock(), settings) { _, error -> backupErrors += error }
+    private val recorder = LocationRecorder(source, repository, trackingState, activityUpdates, refresher, settings)
 
     @Test
     fun everyEmittedFixIsSavedInOrder() = runTest {
@@ -53,6 +55,40 @@ class LocationRecorderTest {
 
         assertEquals(listOf(60_000L), source.requestedIntervals)
         job.cancel()
+    }
+
+    @Test
+    fun fixesAreRequestedAtTheConfiguredInterval() = runTest {
+        settings.set("tracking.fixIntervalSeconds", 120)
+        val job = launch { recorder.run() }
+        runCurrent()
+
+        assertEquals(listOf(120_000L), source.requestedIntervals)
+        job.cancel()
+    }
+
+    @Test
+    fun activityEstimatesAreRequestedAtTheConfiguredInterval() = runTest {
+        settings.set("tracking.activityIntervalSeconds", 90)
+        val job = launch { recorder.run() }
+        runCurrent()
+
+        assertEquals(listOf(90_000L), activityUpdates.startIntervals)
+        job.cancel()
+    }
+
+    @Test
+    fun anIntervalChangedWhileTrackingTakesEffectWhenTrackingStartsAgain() = runTest {
+        val job = launch { recorder.run() }
+        runCurrent()
+        settings.set("tracking.fixIntervalSeconds", 30)
+        job.cancel()
+        runCurrent()
+        val again = launch { recorder.run() }
+        runCurrent()
+
+        assertEquals(listOf(60_000L, 30_000L), source.requestedIntervals)
+        again.cancel()
     }
 
     @Test
@@ -87,28 +123,28 @@ class LocationRecorderTest {
 
     @Test
     fun aSourceFailureEndsTheRunWithTrackingOffAndNoException() = runTest {
-        LocationRecorder(failingWith(IllegalStateException("no Play Services")), repository, trackingState, activityUpdates, refresher).run()
+        LocationRecorder(failingWith(IllegalStateException("no Play Services")), repository, trackingState, activityUpdates, refresher, settings).run()
 
         assertFalse(trackingState.isTracking.value)
     }
 
     @Test
     fun revokedPermissionIsReportedAsTheReasonTrackingStopped() = runTest {
-        LocationRecorder(failingWith(SecurityException("revoked")), repository, trackingState, activityUpdates, refresher).run()
+        LocationRecorder(failingWith(SecurityException("revoked")), repository, trackingState, activityUpdates, refresher, settings).run()
 
         assertEquals(TrackingFailure.PermissionRevoked, trackingState.failure.value)
     }
 
     @Test
     fun anyOtherSourceFailureIsReportedAsLocationUnavailable() = runTest {
-        LocationRecorder(failingWith(IllegalStateException("no Play Services")), repository, trackingState, activityUpdates, refresher).run()
+        LocationRecorder(failingWith(IllegalStateException("no Play Services")), repository, trackingState, activityUpdates, refresher, settings).run()
 
         assertEquals(TrackingFailure.LocationUnavailable, trackingState.failure.value)
     }
 
     @Test
     fun startingAgainClearsThePreviousFailure() = runTest {
-        LocationRecorder(failingWith(SecurityException("revoked")), repository, trackingState, activityUpdates, refresher).run()
+        LocationRecorder(failingWith(SecurityException("revoked")), repository, trackingState, activityUpdates, refresher, settings).run()
         val job = launch { recorder.run() }
         runCurrent()
 
@@ -149,7 +185,7 @@ class LocationRecorderTest {
 
     @Test
     fun activityUpdatesStopWhenTheSourceFails() = runTest {
-        LocationRecorder(failingWith(IllegalStateException("provider failed")), repository, trackingState, activityUpdates, refresher).run()
+        LocationRecorder(failingWith(IllegalStateException("provider failed")), repository, trackingState, activityUpdates, refresher, settings).run()
 
         assertFalse(activityUpdates.running)
         assertEquals(1, activityUpdates.stopCount)

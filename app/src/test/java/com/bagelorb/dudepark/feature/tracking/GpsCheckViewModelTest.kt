@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.feature.tracking
 import com.bagelorb.dudepark.core.location.FixResult
 import com.bagelorb.dudepark.core.testing.FakeLocationSource
 import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -35,7 +36,9 @@ class GpsCheckViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = GpsCheckViewModel(source, clock)
+    private val settings = testSettingsRepository()
+
+    private fun viewModel() = GpsCheckViewModel(source, clock, settings)
 
     @Test
     fun receivedFixIsShownWithAccuracyAndAge() = runTest {
@@ -190,6 +193,17 @@ class GpsCheckViewModelTest {
 
         assertEquals(GpsStatus.TimedOut, vm.uiState.value.status)
         assertFalse(vm.uiState.value.isSearching)
+    }
+
+    @Test
+    fun theSearchTimeoutIsTheSetting() = runTest {
+        settings.set("tracking.gpsSearchTimeoutSeconds", 10)
+        val vm = viewModel()
+        advanceTimeBy(9_000)
+        assertEquals(GpsStatus.Searching, vm.uiState.value.status)
+        advanceTimeBy(2_000)
+
+        assertEquals(GpsStatus.TimedOut, vm.uiState.value.status)
     }
 
     @Test
