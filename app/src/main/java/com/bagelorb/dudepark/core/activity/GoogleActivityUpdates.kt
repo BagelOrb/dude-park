@@ -30,6 +30,8 @@ class GoogleActivityUpdates(context: Context, private val receiver: Class<*>) : 
         try {
             client.removeActivityUpdates(pendingIntent())
                 .addOnFailureListener { Log.w(TAG, "Activity updates could not be removed", it) }
+        } catch (e: SecurityException) {
+            Log.w(TAG, "No permission to remove activity updates", e)
         } catch (e: RuntimeException) {
             Log.w(TAG, "Activity updates could not be removed", e)
         }

@@ -39,6 +39,20 @@
     <string name="map_empty">No fixes recorded yet.</string>
     <string name="map_fix_time">Time: %1$s</string>
 
+    <string name="map_fix_activity">Activity: %1$s</string>
+    <string name="activity_estimate">%1$s (%2$d%%)</string>
+    <string name="activity_type_in_vehicle">In a vehicle</string>
+    <string name="activity_type_on_bicycle">On a bicycle</string>
+    <string name="activity_type_on_foot">On foot</string>
+    <string name="activity_type_walking">Walking</string>
+    <string name="activity_type_running">Running</string>
+    <string name="activity_type_still">Still</string>
+    <string name="activity_type_tilting">Tilting</string>
+    <string name="activity_type_unknown">Unknown</string>
+    <string name="home_activity_title">Latest activity estimate</string>
+    <string name="home_activity_none">No activity estimate yet.</string>
+    <string name="home_activity_no_permission">Activity isn\'t recorded: the activity recognition permission is missing. Allow it in Settings › Apps › Dude Park › Permissions.</string>
+
     <string name="tracking_channel_name">Tracking</string>
     <string name="tracking_notification_title">Dude Park is tracking your location</string>
     <string name="tracking_notification_text">Recording a position about every minute.</string>

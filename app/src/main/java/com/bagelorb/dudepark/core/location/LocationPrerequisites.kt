@@ -9,6 +9,9 @@ interface LocationPrerequisites {
     /** Always true below Android 13, where no runtime permission exists. */
     fun notificationsGranted(): Boolean
 
+    /** Always true below Android 10, where no runtime permission exists. Tracking works without it, minus activity estimates. */
+    fun activityRecognitionGranted(): Boolean
+
     /** Whether location is switched on in the system settings. */
     fun isLocationEnabled(): Boolean
 }

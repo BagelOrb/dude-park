@@ -1,12 +1,20 @@
 package com.bagelorb.dudepark.feature.map
 
+import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.estimateFor
 import java.time.Instant
 
 data class GeoPoint(val latitude: Double, val longitude: Double)
 
 /** One dot on the map: a fix's position with what the tap card shows. */
-data class FixPoint(val position: GeoPoint, val time: Instant, val accuracyMeters: Float?)
+data class FixPoint(
+    val position: GeoPoint,
+    val time: Instant,
+    val accuracyMeters: Float?,
+    /** The activity estimate that belongs to this fix, if any. */
+    val activity: ActivityEstimate? = null,
+)
 
 /** Where the camera should look once the map has data. */
 sealed interface CameraTarget {
@@ -29,9 +37,11 @@ data class MapFeatures(
     val camera: CameraTarget,
 )
 
-/** Turns the location log into what the map draws and where to look. Sorts by time, so input order doesn't matter. */
-fun buildMapFeatures(fixes: List<LocationFix>): MapFeatures {
-    val points = fixes.sortedBy { it.time }.map { FixPoint(GeoPoint(it.latitude, it.longitude), it.time, it.accuracyMeters) }
+/** Turns the location log (and the estimates that belong to its fixes) into what the map draws and where to look. Sorts by time, so input order doesn't matter. */
+fun buildMapFeatures(fixes: List<LocationFix>, estimates: List<ActivityEstimate> = emptyList()): MapFeatures {
+    val points = fixes.sortedBy { it.time }.map {
+        FixPoint(GeoPoint(it.latitude, it.longitude), it.time, it.accuracyMeters, estimateFor(it.time, estimates))
+    }
     val positions = points.map { it.position }
     return MapFeatures(
         points = points,

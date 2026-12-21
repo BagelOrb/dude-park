@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
+import com.bagelorb.dudepark.core.ui.mostLikelyText
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -54,6 +55,7 @@ fun TrackingScreen(
             viewModel.onPermissionPromptShown()
             val permissions = mutableListOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) permissions += Manifest.permission.POST_NOTIFICATIONS
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) permissions += Manifest.permission.ACTIVITY_RECOGNITION
             permissionLauncher.launch(permissions.toTypedArray())
         }
     }
@@ -111,6 +113,15 @@ fun TrackingContent(
                     ?: stringResource(R.string.gps_accuracy_unknown)
                 Text(stringResource(R.string.home_latest_accuracy, accuracy))
             }
+            Text(stringResource(R.string.home_activity_title), style = MaterialTheme.typography.titleSmall)
+            val estimateText = state.latestActivity?.mostLikelyText()
+            Text(
+                when {
+                    estimateText != null -> estimateText
+                    !state.activityPermissionGranted -> stringResource(R.string.home_activity_no_permission)
+                    else -> stringResource(R.string.home_activity_none)
+                },
+            )
             Button(onClick = onOpenMap) { Text(stringResource(R.string.home_open_map)) }
             OutlinedButton(onClick = onOpenGpsCheck) { Text(stringResource(R.string.home_open_gps_check)) }
             state.version?.let {

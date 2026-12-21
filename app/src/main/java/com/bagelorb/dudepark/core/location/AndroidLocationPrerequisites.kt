@@ -17,6 +17,9 @@ class AndroidLocationPrerequisites(private val context: Context) : LocationPrere
     override fun notificationsGranted() =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || granted(Manifest.permission.POST_NOTIFICATIONS)
 
+    override fun activityRecognitionGranted() =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || granted(Manifest.permission.ACTIVITY_RECOGNITION)
+
     override fun isLocationEnabled(): Boolean {
         val manager = context.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
         return LocationManagerCompat.isLocationEnabled(manager)

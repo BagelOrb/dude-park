@@ -5,9 +5,11 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LocationFixRepository
 import com.bagelorb.dudepark.core.location.LocationAccess
 import com.bagelorb.dudepark.core.location.LocationPrerequisites
+import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.AppVersion
 import com.bagelorb.dudepark.core.model.LocationFix
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +26,10 @@ data class TrackingUiState(
     val isTracking: Boolean = false,
     val storedFixCount: Int = 0,
     val latestFix: LocationFix? = null,
+    /** The newest activity estimate, if any was recorded. */
+    val latestActivity: ActivityEstimate? = null,
+    /** Without the activity permission no estimates are recorded; tracking still works. */
+    val activityPermissionGranted: Boolean = true,
     val problem: TrackingProblem? = null,
     /** Why tracking stopped by itself, if it did. */
     val failure: TrackingFailure? = null,
@@ -36,27 +42,36 @@ data class TrackingUiState(
 /** State and events of the home screen: start/stop tracking and a summary of the location log. */
 class TrackingViewModel(
     repository: LocationFixRepository,
+    activityRepository: ActivityEstimateRepository,
     trackingState: TrackingState,
     private val controller: TrackingController,
     private val prerequisites: LocationPrerequisites,
     private val version: AppVersion,
 ) : ViewModel() {
-    private data class Local(val problem: TrackingProblem? = null, val promptPending: Boolean = false)
+    private data class Local(
+        val problem: TrackingProblem? = null,
+        val promptPending: Boolean = false,
+        val activityGranted: Boolean = true,
+    )
 
-    private val local = MutableStateFlow(Local())
+    private val local = MutableStateFlow(Local(activityGranted = prerequisites.activityRecognitionGranted()))
 
     val uiState: StateFlow<TrackingUiState> = combine(
         repository.observeCount(),
         repository.observeLatest(),
+        activityRepository.observeLatest(),
         combine(trackingState.isTracking, trackingState.failure) { tracking, failure -> tracking to failure },
         local,
-    ) { count, latest, (tracking, failure), local ->
-        TrackingUiState(tracking, count, latest, local.problem, failure, local.promptPending, version)
+    ) { count, latest, activity, (tracking, failure), local ->
+        TrackingUiState(tracking, count, latest, activity, local.activityGranted, local.problem, failure, local.promptPending, version)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, TrackingUiState(version = version))
 
     /** The Start button: asks for what is missing, otherwise starts the service. */
     fun onStartClicked() {
-        if (prerequisites.locationAccess() != LocationAccess.Precise || !prerequisites.notificationsGranted()) {
+        if (prerequisites.locationAccess() != LocationAccess.Precise ||
+            !prerequisites.notificationsGranted() ||
+            !prerequisites.activityRecognitionGranted()
+        ) {
             local.update { it.copy(promptPending = true) }
         } else {
             startIfLocationIsOn()
@@ -67,8 +82,9 @@ class TrackingViewModel(
 
     fun onPermissionPromptShown() = local.update { it.copy(promptPending = false) }
 
-    /** The system permission dialog was closed. Denied notifications are tolerated; precise location isn't. */
+    /** The system permission dialog was closed. Denied notifications and activity recognition are tolerated; precise location isn't. */
     fun onPermissionResult() {
+        local.update { it.copy(activityGranted = prerequisites.activityRecognitionGranted()) }
         when (prerequisites.locationAccess()) {
             LocationAccess.Precise -> startIfLocationIsOn()
             LocationAccess.ApproximateOnly -> local.update { it.copy(problem = TrackingProblem.ApproximateOnly) }
@@ -80,6 +96,7 @@ class TrackingViewModel(
     fun onResumed() = local.update { current ->
         val problem = current.problem
         current.copy(
+            activityGranted = prerequisites.activityRecognitionGranted(),
             problem = when {
                 !prerequisites.isLocationEnabled() -> TrackingProblem.LocationOff
                 problem == TrackingProblem.LocationOff -> null
@@ -101,12 +118,13 @@ class TrackingViewModel(
     companion object {
         fun factory(
             repository: LocationFixRepository,
+            activityRepository: ActivityEstimateRepository,
             trackingState: TrackingState,
             controller: TrackingController,
             prerequisites: LocationPrerequisites,
             version: AppVersion,
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { TrackingViewModel(repository, trackingState, controller, prerequisites, version) }
+            initializer { TrackingViewModel(repository, activityRepository, trackingState, controller, prerequisites, version) }
         }
     }
 }
