@@ -8,6 +8,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -19,6 +22,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
+import com.bagelorb.dudepark.core.model.MapFocus
 import com.bagelorb.dudepark.feature.account.AboutScreen
 import com.bagelorb.dudepark.feature.account.AccountMenuScreen
 import com.bagelorb.dudepark.feature.account.AboutViewModel
@@ -26,6 +30,8 @@ import com.bagelorb.dudepark.feature.account.SettingsScreen
 import com.bagelorb.dudepark.feature.account.SettingsViewModel
 import com.bagelorb.dudepark.feature.map.MapScreen
 import com.bagelorb.dudepark.feature.map.MapViewModel
+import com.bagelorb.dudepark.feature.timeline.TimelineScreen
+import com.bagelorb.dudepark.feature.timeline.TimelineViewModel
 import com.bagelorb.dudepark.feature.tracking.GpsCheckScreen
 import com.bagelorb.dudepark.feature.tracking.GpsCheckViewModel
 import com.bagelorb.dudepark.feature.tracking.TrackingScreen
@@ -41,6 +47,8 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val selected = tabForRoute(backStackEntry?.destination?.route)
+    // The place the Timeline asks the Map to show; the Map clears it once the camera is there.
+    var mapFocus by remember { mutableStateOf<MapFocus?>(null) }
 
     Scaffold(
         modifier = modifier,
@@ -90,7 +98,26 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
                         viewModel(
                             factory = MapViewModel.factory(container.locationFixRepository, container.activityEstimateRepository, container.settingsRepository),
                         )
-                    MapScreen(viewModel)
+                    MapScreen(viewModel, focus = mapFocus, onFocusShown = { mapFocus = null })
+                }
+            }
+            navigation(startDestination = Routes.TIMELINE, route = AppTab.Timeline.graphRoute) {
+                composable(Routes.TIMELINE) {
+                    val viewModel: TimelineViewModel = viewModel(
+                        factory = TimelineViewModel.factory(
+                            container.locationFixRepository,
+                            container.activityEstimateRepository,
+                            container.settingsRepository,
+                            container.locationPrerequisites,
+                        ),
+                    )
+                    TimelineScreen(
+                        viewModel,
+                        onShowOnMap = { focus ->
+                            mapFocus = focus
+                            onTabClicked(navController, AppTab.Map, alreadySelected = false)
+                        },
+                    )
                 }
             }
             navigation(startDestination = Routes.ACCOUNT_MENU, route = AppTab.Account.graphRoute) {
@@ -126,7 +153,7 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
 }
 
 /** Switches to [tab], keeping the state of the tab we leave; tapping the selected tab pops it to its root. */
-private fun onTabClicked(navController: NavController, tab: AppTab, alreadySelected: Boolean) {
+internal fun onTabClicked(navController: NavController, tab: AppTab, alreadySelected: Boolean) {
     if (alreadySelected) {
         navController.popBackStack(tab.startRoute, inclusive = false)
         return

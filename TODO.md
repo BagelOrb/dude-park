@@ -6,7 +6,8 @@ In priority order. Finished items are removed; the specs and the
 ## 1. Build queue (specs done, build in this order)
 - [ ] Then in parallel: T14 [export and import](docs/specs/data-export.md) (#37) · T18 [track segmentation](docs/specs/track-segmentation.md) (#41)
 - [ ] Then: T20 [coloured track and regions](docs/specs/timeline-and-activity-colors.md) (#49)
-- [ ] Then: T17 [Timeline tab](docs/specs/timeline-and-activity-colors.md) (#40, blocked by T13, T14 and T16) · T19 [short pauses](docs/specs/track-segmentation.md) (#42)
+- [ ] Then: T19 [short pauses](docs/specs/track-segmentation.md) (#42)
+- [ ] T17 follow-up: when T14 (`DataSource`) is merged, wire it into `TimelineViewModel.observeLog` (the only place the Timeline reads the log) so the Timeline can show a shared export
 
 ## 2. Verify on the real phone (Galaxy S25 FE)
 - [ ] Verify on the real phone (Galaxy S25 FE): install the T4 APK over the current one; tracking with the screen off (count rises ~1/min), stop from app and notification, map shows dots + line, tap card, attribution visible with 3-button navigation
@@ -20,6 +21,8 @@ In priority order. Finished items are removed; the specs and the
 - [ ] Verify T13 on the real phone: Account › Settings lists Tracking, Map and (collapsed) Detection; a changed number shows a dot and its unit, the dialog refuses values outside the range and has *Reset to default*; Map › Filters shows a "Custom: …" chip for a value that is no preset and its choices survive an app restart; changing *Longest gap in a stop* or the accuracy limit changes the map at once; the fix and activity intervals apply after Stop/Start; overflow *Save to file…* writes `dudepark-settings.json`, *Reset all* then *Load from file…* brings the values back
 - [ ] Verify T15 on the real phone: Account › About shows rows only (no paragraphs) in App, Environment, Permissions and Data; Google Play services version is a number (not "—"), activity recognition says `available` (after revoking Physical activity: `not-granted`), MapLibre 13.8.0, tiles host `tiles.openfreemap.org`; long-press selects a value and *Copy all* pastes every row; last backup says "never" on a fresh install and a time after tracking stops; *Restore from backup* is still at the bottom and works
 - [ ] Verify T12 on the real phone with the 17:28–18:10 stop: the two stops merge into one stationary point of 24 fixes, whose circle is smaller (about ±5 m) than either stop's before; the tap card shows that accuracy; a trip away and back (activity estimate in a vehicle) keeps two stops; Account › Settings › Detection has the three new settings (*Error correlation time*, *Longest gap bridged between stops*, *Confidence that counts as moving*)
+
+- [ ] Verify T17 on the real phone: the third tab *Timeline* shows the range chips and legend; with a day of tracking the Activity column has coloured stacked bars (Unknown hatched), gaps stay empty, the Track column shows grey bands for stops and ticks for fixes; pinch zooms between 10 min and 24 h around the fingers, dragging scrolls and stops at the oldest data and at now; midnight rules carry the date; a tap in the Track column or on a bar opens the card (types with confidences, stop or fix) and *Show on map* opens the Map tab centred on that place; a tap away from data says "No data" with the button disabled; changing the range chips changes the map's range too; zoom and scroll survive switching tabs and rotation; TalkBack reads the span summary; back from Timeline goes to Status
 
 ## 2b. Follow-ups
 - [ ] Follow-up: estimate τ (`detection.errorCorrelationMinutes`) from the user's still periods; check that long stops' shrunk σ doesn't keep separate visits to one spot apart too often

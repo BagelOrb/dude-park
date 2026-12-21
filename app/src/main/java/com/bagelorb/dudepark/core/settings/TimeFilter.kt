@@ -1,13 +1,11 @@
-package com.bagelorb.dudepark.feature.map
+package com.bagelorb.dudepark.core.settings
 
 import com.bagelorb.dudepark.core.model.TimeWindow
-import com.bagelorb.dudepark.core.settings.SettingKeys
-import com.bagelorb.dudepark.core.settings.Settings
 import java.time.Clock
 import java.time.Duration
 import java.time.LocalDate
 
-/** Which part of the location log the map shows. */
+/** Which part of the location log the map and the Timeline show (the shared `map.*` settings). */
 sealed interface TimeFilter {
     /** The window this choice means at the clock's current time, in the clock's zone. */
     fun window(clock: Clock): TimeWindow

@@ -1,6 +1,6 @@
 # Spec: Activity colours and the Timeline tab
 
-**Status:** T16 done, T20 ready (its Move part is in T18), T17 ready · **Tickets:** T16 [#39](https://github.com/BagelOrb/dude-park/issues/39) (done), T17 [#40](https://github.com/BagelOrb/dude-park/issues/40) (blocked by T13, T14 and T16), T20 [#49](https://github.com/BagelOrb/dude-park/issues/49)
+**Status:** T16 done, T17 built (reads the user's repositories; T14 wires `DataSource`), T20 ready (its Move part is in T18) · **Tickets:** T16 [#39](https://github.com/BagelOrb/dude-park/issues/39) (done), T17 [#40](https://github.com/BagelOrb/dude-park/issues/40) (built; `DataSource` from T14 still to wire), T20 [#49](https://github.com/BagelOrb/dude-park/issues/49)
 
 ## Goal
 Show Google's activity estimates (recorded since T5) as colours: on the map,

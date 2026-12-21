@@ -98,8 +98,38 @@ estimate, Unknown when none matches; a stationary point is coloured by
 `intervalClass` over its whole period, so a stray first estimate doesn't decide
 it. The tap card's "Class: …" line shows the same class as the dot. Colour is never the
 only cue: the tap card has a "Class: …" line and the Filters sheet has a legend
-row of the five classes (swatch plus name, `ActivityLegend`, drawn in the light palette like the dots). Not
-yet on screen: the Timeline tab ([T17](../specs/timeline-and-activity-colors.md)).
+row of the five classes (swatch plus name, `ActivityLegend`, drawn in the light palette like the dots).
+
+## Timeline (`feature.timeline`)
+The third tab (T17, [spec](../specs/timeline-and-activity-colors.md)) draws activity over time along the
+long axis: time runs top to bottom, newest at the top. At the top are the same time-range chips as the
+map's Filters sheet (`TimeRangeChips`, the shared `map.timeRange` setting, so the two tabs always show the
+same range), then the five-class legend in the palette of the app theme, a note when activity recognition
+isn't allowed (the Status text), and the headings of the columns.
+- **Columns:** *time gutter* (48 dp: a tick and label every few minutes, step chosen so labels stay 40 dp
+  apart; a full-width rule with the date at each local midnight, in the device's zone, so DST days are 23
+  or 25 hours); *Activity (Google)*: one stacked bar per estimate, classes in the fixed order Vehicle,
+  Bicycle, On foot, Still, Unknown, normalised to the bar's width with a 2 px surface gap, cut at
+  `detection.estimateMaxAgeMinutes` so recording gaps stay empty; Unknown is a surface fill with a grey
+  outline and 45° hatch; *Track (our detection)* (24 dp): stationary periods as a grey band, fixes as
+  thin ticks in their class colour (a hollow ring when Unknown). The track comes from `detectTrack`, the
+  entry point the map uses, with the map's merge and hide-inaccurate settings.
+- **Zoom and scroll:** pinch zooms from 10 minutes to 24 hours per screen height (start: 2 hours), around
+  the fingers; dragging scrolls. The top is clamped to `[oldest data + one screen, now]`; a view at the top
+  follows the clock when new data arrives. Zoom and scroll live in `TimelineViewModel`, so they survive tab
+  switches and rotation.
+- **Drawing:** one `Canvas` driven by `scrollable` and `transformable` (pan disabled there), drawing only
+  the bars and marks of the visible span (binary-searched), no chart library. Its `contentDescription` is
+  "Timeline 14:00–16:00, mostly Vehicle" (the `intervalClass` of the span), or "… no activity data".
+- **Tap:** in the Track column the nearest fix or stop within 24 dp; in the Activity column the estimate
+  covering that time plus the nearest fix or stop within 24 dp. The card shows the time, every confidence of
+  the estimate, the stop or fix with its class, and *Show on map*, which switches to the Map tab and
+  centres the camera on that place at street zoom (the map's time range is the same, so the point is
+  there). With nothing hit the card says "No data" and the button is disabled. A tap in the gutter
+  closes the card.
+- **Empty:** "No activity estimates in this time range".
+- **Data:** the user's own repositories, read in one place (`TimelineViewModel.observeLog`) so T14's
+  `DataSource` switch is one line.
 
 ## Account (`feature.account`)
 The tab opens the **Account menu** (`AccountMenuScreen`): a list of entries,

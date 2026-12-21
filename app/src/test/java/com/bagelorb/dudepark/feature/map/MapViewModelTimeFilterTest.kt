@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.feature.map
 
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import com.bagelorb.dudepark.core.settings.TimeFilter
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
 import com.bagelorb.dudepark.core.testing.InMemorySettingsStore

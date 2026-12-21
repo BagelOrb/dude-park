@@ -10,10 +10,11 @@ import com.bagelorb.dudepark.core.data.LocationFixRepository
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.Settings
 import com.bagelorb.dudepark.core.settings.SettingsRepository
+import com.bagelorb.dudepark.core.settings.TimeFilter
+import com.bagelorb.dudepark.core.settings.timeFilterOf
+import com.bagelorb.dudepark.core.settings.toSettingValues
 import com.bagelorb.dudepark.domain.detection.DetectionSettings
-import com.bagelorb.dudepark.domain.detection.TrackPoint
-import com.bagelorb.dudepark.domain.detection.filterInaccurate
-import com.bagelorb.dudepark.domain.detection.mergeStationaryPeriods
+import com.bagelorb.dudepark.domain.detection.detectTrack
 import java.time.Clock
 import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -83,15 +84,8 @@ class MapViewModel(
             ) { fixes, estimates, current, count ->
                 val detection = DetectionSettings.from(current)
                 val filters = mapFiltersOf(current).copy(time = time)
-                // The order: time window (in the query), then merging (which sees the inaccurate fixes as evidence but doesn't show them), then
-                // hiding for the display. Without merging, hiding filters the fixes as before.
-                val accuracyLimit = if (filters.hideInaccurate) detection.accuracyLimitMeters else null
-                val trackPoints = if (filters.mergeStationary) {
-                    mergeStationaryPeriods(fixes, detection, accuracyLimit, estimates)
-                } else {
-                    val shown = if (accuracyLimit != null) filterInaccurate(fixes, accuracyLimit) else fixes
-                    shown.map { TrackPoint.Single(it) }
-                }
+                // The order: time window (in the query), then the detection pipeline (merging, then hiding for the display).
+                val trackPoints = detectTrack(fixes, estimates, detection, filters.mergeStationary, filters.hideInaccurate)
                 MapUiState(buildMapFeatures(trackPoints, estimates, detection.estimateMaxAge), filters, logIsEmpty = count == 0)
             }
         }.stateIn(

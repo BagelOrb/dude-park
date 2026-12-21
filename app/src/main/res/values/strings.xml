@@ -2,6 +2,7 @@
     <string name="app_name">Dude Park</string>
     <string name="tab_status">Status</string>
     <string name="tab_map">Map</string>
+    <string name="tab_timeline">Timeline</string>
     <string name="tab_account">Account</string>
     <string name="account_menu_about">About</string>
 
@@ -130,6 +131,14 @@
     <string name="activity_class_unknown">Unknown</string>
     <string name="map_activity_class">Class: %1$s</string>
     <string name="map_legend_title">Activity colours</string>
+    <string name="timeline_column_activity">Activity (Google)</string>
+    <string name="timeline_column_track">Track (our detection)</string>
+    <string name="timeline_summary">Timeline %1$s–%2$s, mostly %3$s</string>
+    <string name="timeline_summary_empty">Timeline %1$s–%2$s, no activity data</string>
+    <string name="timeline_empty">No activity estimates in this time range</string>
+    <string name="timeline_card_no_data">No data</string>
+    <string name="timeline_card_activity">Google\'s estimate</string>
+    <string name="timeline_show_on_map">Show on map</string>
     <string name="home_activity_title">Latest activity estimate</string>
     <string name="home_activity_none">No activity estimate yet.</string>
     <string name="home_activity_no_permission">Activity isn\'t recorded: the activity recognition permission is missing. Allow it in Settings › Apps › Dude Park › Permissions.</string>
