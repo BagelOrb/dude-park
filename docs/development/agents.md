@@ -30,7 +30,8 @@ and Matt Pocock's [skills](https://github.com/mattpocock/skills):
 - **Keep `CLAUDE.md` short**: only what an agent can't learn from the repo
   (commands, rules, pointers). Architecture and rationale live in `docs/`.
 - **Enforce hard rules deterministically**, not with more emphasis in prose:
-  branch protection on `main` and a `PreToolUse` hook
+  a `PreToolUse` hook (and branch protection on `main`, once the owner
+  switches it on)
   (`.claude/hooks/guard-git.sh`) block direct pushes to `main`, force pushes
   and destructive resets.
 - **Procedures as project skills** in `.claude/skills/` (`tdd`,

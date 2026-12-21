@@ -32,8 +32,11 @@ How a change gets from idea to `main`. Applies to humans and coding agents.
    The squash commit title is the PR title (Conventional Commits style:
    `feat: record a fix every minute`). Delete the branch.
 
-`main` is protected: it only accepts changes through a PR with green checks.
-Nobody pushes to it directly, and a local hook in `.claude/` stops agents from trying.
+Nobody pushes to `main` directly. A local hook in `.claude/` stops agents from
+trying. Branch protection on GitHub (PR required, `checks` required, linear
+history, squash merges only) is the deterministic backstop; it has to be
+switched on by the repo owner in the GitHub settings, because agent sessions
+can't change repository settings (see [TODO](../../TODO.md)).
 
 ## Why GitHub "approve" isn't used
 All PRs are opened under the repo owner's account, and GitHub doesn't let an

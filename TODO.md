@@ -4,6 +4,11 @@
 - [ ] **Battery drain**: the POC polls high-accuracy GPS every minute, all the
   time. Must be fixed before any real-world use. See [battery](docs/design/battery.md).
 
+## Owner setup (can't be done by agents)
+- [ ] Protect `main` in GitHub settings: require a PR, require the `checks`
+  status check, require linear history, include administrators. Allow only
+  squash merges; delete branches after merge. See [workflow](docs/development/workflow.md).
+
 ## Now: [POC location log](docs/specs/poc-location-log.md)
 - [ ] T1 (#1): Architecture skeleton (Compose, packages, test setup)
 - [ ] T2 (#2): Record a fix every minute (Room, foreground service, home screen)
