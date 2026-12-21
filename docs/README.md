@@ -10,6 +10,7 @@ current: docs change in the same PR as the code they describe.
 - [Spec: Map time filter](specs/map-time-filter.md): show one time range on the map
 - [Spec: Accuracy filter and statistical stationary merging](specs/stationary-statistics.md): hide inaccurate fixes; χ² tests at one significance level; bridging an outlier
 - [Spec: Combined stop accuracy and bridging gaps](specs/still-period-gaps.md): stop accuracy shrinks with more fixes; stops at one spot merge across gaps
+- [Spec: Labels and dashboard](specs/labels-and-dashboard.md): ground-truth labels, map workbench controls, Timeline ease of use
 - [Spec: Settings](specs/settings.md): settings file with defaults in the repo; Settings screen
 - [Spec: Export and import](specs/data-export.md): share a time range as a JSON file; view someone else's file
 - [Spec: About overview](specs/about-overview.md): About as plain rows of versions and environment

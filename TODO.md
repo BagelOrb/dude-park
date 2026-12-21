@@ -7,6 +7,9 @@ In priority order. Finished items are removed; the specs and the
 - [ ] Then in parallel: T14 [export and import](docs/specs/data-export.md) (#37) · T18 [track segmentation](docs/specs/track-segmentation.md) (#41)
 - [ ] Then: T17 [Timeline tab](docs/specs/timeline-and-activity-colors.md) (#40, blocked by T13, T14 and T16) · T19 [short pauses](docs/specs/track-segmentation.md) (#42)
 
+- [ ] Then: T22 [ground-truth labels](docs/specs/labels-and-dashboard.md) (#55)
+- [ ] Then in parallel: T23 [map dashboard controls](docs/specs/labels-and-dashboard.md) (#56) · T24 [Timeline ease of use](docs/specs/labels-and-dashboard.md) (#57)
+
 ## 2. Verify on the real phone (Galaxy S25 FE)
 - [ ] Verify on the real phone (Galaxy S25 FE): install the T4 APK over the current one; tracking with the screen off (count rises ~1/min), stop from app and notification, map shows dots + line, tap card, attribution visible with 3-button navigation
 - [ ] Verify T5 on the real phone: allow activity recognition on Start; after a few minutes the Status tab shows an estimate, and the map tap card shows one per fix
