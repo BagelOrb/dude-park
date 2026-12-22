@@ -9,6 +9,7 @@ import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LabelClass
+import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLabelRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
@@ -226,6 +227,7 @@ class MapViewModelControlsTest {
         repeat(3) { fixes.save(aFix(time = t0.plusSeconds(60L * it))) } // a stop at t0
         repeat(3) { fixes.save(aFix(latitude = 52.5, time = t0.plusSeconds(600 + 60L * it))) } // and one at +10 min
         estimates.save(ActivityEstimate(t0.plusSeconds(600), mapOf(ActivityType.STILL to 90)))
+        settings.set(SettingKeys.MIN_STOP_LOCS, 3) // the stops have 3 locs: the navigation is under test
         labels.add(label(630, 700, LabelClass.VEHICLE))
         val vm = viewModel()
 

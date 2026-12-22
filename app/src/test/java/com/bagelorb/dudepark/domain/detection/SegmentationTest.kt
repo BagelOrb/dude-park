@@ -2,31 +2,36 @@ package com.bagelorb.dudepark.domain.detection
 
 import java.util.Random
 import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.ln1p
 import kotlin.math.pow
 import kotlin.math.sqrt
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** The criterion and its dynamic program, on one block: against `scripts/segmentation/seg.py`, brute force and the noise-free cases. */
+/** The criterion, the posterior and the dynamic programs, on one block: against `scripts/segmentation/seg.py`, brute force and the noise-free cases. */
 class SegmentationTest {
     private fun List<SegmentRun>.text() = joinToString(" ") { "${it.first}-${it.end}-${if (it.isMove) "M" else "S"}" }
 
     @Test
     fun theReferenceBlocksGiveTheReferenceDecisions() {
-        val lines = checkNotNull(javaClass.getResourceAsStream("/segmentation/reference.txt")).bufferedReader().readLines()
+        val lines = checkNotNull(javaClass.getResourceAsStream("/segmentation/posterior-reference.txt")).bufferedReader().readLines()
         assertEquals(300, lines.size)
         lines.forEachIndexed { number, line ->
-            val (locs, rho, cost, segments) = line.split('|')
+            val columns = line.split('|')
+            val (locs, rho, z) = columns
             val rows = locs.split(';').map { row -> row.split(',').map { it.toDouble() } }
             val column = { i: Int -> DoubleArray(rows.size) { rows[it][i] } }
 
             val fit = fitBlock(column(0), column(1), column(2), column(3), defaultPriors)
 
-            assertEquals("block $number: segments", segments, fit.segments.text())
+            assertEquals("block $number: segments", columns[4], fit.segments.text())
             assertEquals("block $number: rho", rho.toDouble(), fit.rho, 0.0)
-            assertEquals("block $number: cost", cost.toDouble(), fit.cost, 1e-7 * maxOf(1.0, abs(cost.toDouble())))
+            assertEquals("block $number: z", z.toDouble(), fit.z, 1e-7 * maxOf(1.0, abs(z.toDouble())))
+            val expected = columns[3].split(',').map { it.toDouble() }.toDoubleArray()
+            assertArrayEquals("block $number: P(Stop)", expected, fit.stopProbability, 1e-7)
         }
     }
 
@@ -49,13 +54,20 @@ class SegmentationTest {
     fun aNoiseFreeMoveStartsAtTheReferenceSpeed() {
         val expected = listOf(
             Triple(10, 5.0, 1.75), Triple(20, 5.0, 1.25), Triple(10, 15.0, 4.5),
-            Triple(20, 15.0, 3.0), Triple(10, 40.0, 10.75), Triple(20, 40.0, 6.75),
+            Triple(20, 15.0, 3.0), Triple(10, 40.0, 10.75), Triple(20, 40.0, 7.0),
         )
         for ((count, accuracy, first) in expected) {
             val found = (1..1000).map { it / 4.0 }.first { speed -> line(count, accuracy, speed).any { it.isMove } }
 
             assertEquals("$count locs ±$accuracy m", first, found, 0.0)
         }
+    }
+
+    @Test
+    fun aStillBlockShorterThanAStopIsOneMoveAndOfFiveLocsOneStop() {
+        assertEquals("0-3-M", line(3, 15.0, 0.0).text())
+        assertEquals("0-4-M", line(4, 15.0, 0.0).text())
+        assertEquals("0-5-S", line(5, 15.0, 0.0).text())
     }
 
     @Test
@@ -127,35 +139,70 @@ class SegmentationTest {
         }
     }
 
+    /** Every segmentation of [count] locs into Stops of at least [minStop] and Moves of at least 3 locs. */
+    private fun segmentations(count: Int, minStop: Int, first: Int = 0): List<List<SegmentRun>> {
+        if (first == count) return listOf(emptyList())
+        return (first + 1..count).flatMap { end ->
+            listOf(false, true).filter { move -> end - first >= if (move) 3 else minStop }
+                .flatMap { move -> segmentations(count, minStop, end).map { listOf(SegmentRun(first, end, move)) + it } }
+        }
+    }
+
+    private fun WhitenedBlock.cost(run: SegmentRun) = stop(run.first, run.end).let { if (run.isMove) move(run.first, run.end, it) else it }
+
     @Test
-    fun theDynamicProgramFindsTheCheapestOfAllSegmentationsOfSmallBlocks() {
+    fun theForwardSumsAndTheStopProbabilitiesEqualThoseOfAllSegmentationsOfSmallBlocks() {
         val random = Random(2)
         repeat(100) { run ->
-            val rows = Rows(random, 3 + random.nextInt(6))
-            var best = Double.POSITIVE_INFINITY
-            var text = ""
-            for (r in RHO_GRID) {
-                val rho = correlations(rows.minutes, r)
-                val brute = Whitened(rows, rho)
-                val determinant = 2 * (1 until rows.count).sumOf { ln(1 - rho[it] * rho[it]) }
-
-                fun search(first: Int, cost: Double, segments: List<String>) {
-                    if (first == rows.count && cost + determinant < best) {
-                        best = cost + determinant
-                        text = segments.joinToString(" ")
-                    }
-                    for (end in first + 3..rows.count) {
-                        for (move in listOf(false, true)) search(end, cost + brute.cost(first, end, move), segments + "$first-$end-${if (move) "M" else "S"}")
-                    }
-                }
-                search(0, 0.0, emptyList())
+            val rows = Rows(random, 3 + random.nextInt(7))
+            val minStop = 3 + random.nextInt(3)
+            val rho = correlations(rows.minutes, RHO_GRID[random.nextInt(RHO_GRID.size)])
+            val block = WhitenedBlock(rows.east, rows.north, rows.minutes, rows.sigma, rho, defaultPriors)
+            val all = segmentations(rows.count, minStop).map { segments -> segments to exp(-segments.sumOf { block.cost(it) } / 2) }
+            val total = all.sumOf { it.second }
+            val probability = DoubleArray(rows.count) { loc ->
+                all.filter { (segments, _) -> segments.any { !it.isMove && loc >= it.first && loc < it.end } }.sumOf { it.second } / total
             }
 
-            val fit = fitBlock(rows.east, rows.north, rows.minutes, rows.sigma, defaultPriors)
+            val forward = forwardSums(rows.count, block, minStop)
 
-            assertEquals("run $run", text, fit.segments.text())
-            assertEquals("run $run", best, fit.cost, 1e-5 * maxOf(1.0, abs(best)))
+            assertEquals("run $run: ln F(m)", ln(total), forward[rows.count], 1e-9 * maxOf(1.0, abs(ln(total))))
+            assertArrayEquals("run $run", probability, stopProbabilities(rows.count, block, minStop, forward), 1e-9)
         }
+    }
+
+    @Test
+    fun theSegmentsAreTheCheapestWithinTheLabelledRuns() {
+        val random = Random(3)
+        repeat(100) { run ->
+            val rows = Rows(random, 6 + random.nextInt(4))
+            val block = WhitenedBlock(rows.east, rows.north, rows.minutes, rows.sigma, correlations(rows.minutes, 0.3), defaultPriors)
+            val split = 3 + random.nextInt(rows.count - 5)
+            val stops = BooleanArray(rows.count) { it < split }
+            val expected = segmentations(rows.count, 3)
+                .filter { segments -> segments.all { s -> (s.first until s.end).all { stops[it] != s.isMove } } }
+                .minBy { segments -> segments.sumOf { block.cost(it) } }
+
+            assertEquals("run $run", expected.text(), cheapestWithinRuns(stops, block, 3).text())
+        }
+    }
+
+    private fun labels(minStop: Int, vararg probabilities: Double) =
+        labelStops(probabilities, minStop).joinToString("") { if (it) "S" else "M" }
+
+    @Test
+    fun theLabelsAgreeBestWithTheStopProbabilitiesInRunsOfTheMinimumLengths() {
+        assertEquals("SSSSSMMM", labels(5, 0.9, 0.9, 0.9, 0.9, 0.9, 0.1, 0.1, 0.1))
+        // Three likely Stop locs are too few for a run of 5, and the five around them do not pay for it.
+        assertEquals("MMMMMMMM", labels(5, 0.1, 0.1, 0.7, 0.7, 0.7, 0.1, 0.1, 0.1))
+        assertEquals("MMMSSSMMM", labels(3, 0.1, 0.1, 0.1, 0.9, 0.9, 0.9, 0.1, 0.1, 0.1))
+        // A Move has at least 3 locs: the two unlikely locs at the end join the Stop.
+        assertEquals("SSSSSSSS", labels(5, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.4, 0.4))
+    }
+
+    @Test
+    fun aStopRunIsTakenOnlyWhenItBeatsTheMoveRun() {
+        assertEquals("MMMMM", labels(5, 0.5, 0.5, 0.5, 0.5, 0.5))
     }
 
     private class Flat(val stop: (Int, Int) -> Double, val move: (Int, Int) -> Double) : SegmentCosts {
@@ -163,32 +210,38 @@ class SegmentationTest {
         override fun move(first: Int, end: Int, stopCost: Double) = move.invoke(first, end)
     }
 
-    @Test(expected = IllegalStateException::class)
-    fun costsThatAreNotNumbersFailWithAClearError() {
-        optimalPartition(5, Flat({ _, _ -> Double.NaN }, { _, _ -> Double.NaN }))
-    }
-
-    @Test
-    fun onATieStopBeatsMove() {
-        val found = optimalPartition(5, Flat({ _, _ -> 1.0 }, { _, _ -> 1.0 })).segments
-
-        assertEquals("0-5-S", found.text())
-    }
-
     @Test
     fun onATieTheEarlierStartBeatsTheLaterOne() {
-        // Every segment is free, so every partition costs 0: the last segment starts as early as it can.
-        assertEquals("0-7-S", optimalPartition(7, Flat({ _, _ -> 0.0 }, { _, _ -> 0.0 })).segments.text())
+        // Every segment is free, so every segmentation costs 0: the last segment starts as early as it can.
+        val free = Flat({ _, _ -> 0.0 }, { _, _ -> 0.0 })
+
+        assertEquals("0-7-S", cheapestWithinRuns(BooleanArray(7) { true }, free, 3).text())
+        assertEquals("0-7-M", cheapestWithinRuns(BooleanArray(7), free, 3).text())
+    }
+
+    @Test(expected = IllegalStateException::class)
+    fun costsThatAreNotNumbersFailWithAClearError() {
+        forwardSums(5, Flat({ _, _ -> Double.NaN }, { _, _ -> Double.NaN }), 5)
     }
 
     @Test
-    fun stopBeatsMoveBeforeTheStartDecides() {
-        // A Move from 0 and a Stop from 3 cost the same: the Stop wins although it starts later.
-        val costs = Flat(
-            { first, end -> if (first to end in setOf(3 to 6, 0 to 3)) 1.0 else 10.0 },
-            { first, end -> if (first == 0 && end == 6) 2.0 else 10.0 },
-        )
+    fun aMinimumOfThreeLocsLetsAThreeLocStillBlockBeAStop() {
+        val three = SegmentationPriors(walkingSpeedMetersPerMinute = 80.0, positionReachMinutes = 30.0, minStopLocs = 3)
 
-        assertEquals("0-3-S 3-6-S", optimalPartition(6, costs).segments.text())
+        val fit = fitBlock(DoubleArray(3), DoubleArray(3), DoubleArray(3) { it.toDouble() }, DoubleArray(3) { sigmaOf(15.0) }, three)
+
+        assertEquals("0-3-S", fit.segments.text())
+    }
+
+    @Test
+    fun aBlockShorterThanAStopIsOneMoveHoweverLongTheMinimum() {
+        val ten = SegmentationPriors(walkingSpeedMetersPerMinute = 80.0, positionReachMinutes = 30.0, minStopLocs = 10)
+        // Out and back: two Moves would fit far better, but the block is too short to hold a Stop and is one Move.
+        val east = DoubleArray(9) { 200.0 * minOf(it, 8 - it) }
+
+        val fit = fitBlock(east, DoubleArray(9), DoubleArray(9) { it.toDouble() }, DoubleArray(9) { sigmaOf(5.0) }, ten)
+
+        assertEquals("0-9-M", fit.segments.text())
+        assertArrayEquals(DoubleArray(9), fit.stopProbability, 0.0)
     }
 }

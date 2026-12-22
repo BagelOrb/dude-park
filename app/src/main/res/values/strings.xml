@@ -257,6 +257,8 @@
     <string name="setting_detection_walkingSpeedMetersPerMinute_summary">Normal walking, used to tell standing still from moving. 80 m/min is about 5 km/h.</string>
     <string name="setting_detection_positionReachMinutes_title">Position reach</string>
     <string name="setting_detection_positionReachMinutes_summary">How far you can plausibly be from where a stop or move is centred, in minutes of walking.</string>
+    <string name="setting_detection_minStopLocs_title">Fewest locations in a stop</string>
+    <string name="setting_detection_minStopLocs_summary">A stop needs at least this many locations. A shorter pause is usually counted as moving.</string>
 
     <!-- Account > Data: export, open an export, restore -->
     <string name="data_title">Data</string>

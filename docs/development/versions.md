@@ -16,6 +16,7 @@ uses (see [data](../design/data.md)). Newest first.
 
 | Date | Version code | Commit | DB version | Change |
 |------|-------------:|--------|-----------:|--------|
+| 2026-12-22 | 1037442 | `684eca1` | 4 | Spec: less aggressive stop detection (T25) (#72) |
 | 2026-12-22 | 1037383 | `f1c1b21` | 4 | chore: linters, automatic hooks and a code map (#69) |
 | 2026-12-22 | 1037381 | `921af89` | 4 | Status page: trim static text (#70) |
 | 2026-12-22 | 1037380 | `1681ae1` | 4 | Timeline: scroll follows the finger (#71) |

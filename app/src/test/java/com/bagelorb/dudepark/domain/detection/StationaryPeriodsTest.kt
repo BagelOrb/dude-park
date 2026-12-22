@@ -25,6 +25,11 @@ class StationaryPeriodsTest {
 
     private fun merge(fixes: List<LocationFix>) = mergeStationaryPeriods(fixes, testDetection)
 
+    /** For the tests with a stop of 3 or 4 locs, whose subject is something else (weighting, outliers, order). */
+    private val shortStops = testDetection.copy(minStopLocs = 3)
+
+    private fun mergeShort(fixes: List<LocationFix>) = mergeStationaryPeriods(fixes, shortStops)
+
     private fun north(meters: Double) = 52.0 + meters / METERS_PER_DEGREE
 
     private fun stationary(points: List<TrackPoint>) = points.single() as TrackPoint.Stationary
@@ -54,7 +59,7 @@ class StationaryPeriodsTest {
     fun threeFixesMergeIntoOneStationaryPointAtTheWeightedMeanWithTheFirstTime() {
         // Accuracies 4, 8 and 8 m weigh 4 : 1 : 1, so the mean lies (5 + 5) / 6 = 1.667 m from the first fix.
         val point = stationary(
-            merge(listOf(fixAt(0.0, minutes = 0, accuracy = 4f), fixAt(5.0, minutes = 1, accuracy = 8f), fixAt(5.0, minutes = 2, accuracy = 8f))),
+            mergeShort(listOf(fixAt(0.0, minutes = 0, accuracy = 4f), fixAt(5.0, minutes = 1, accuracy = 8f), fixAt(5.0, minutes = 2, accuracy = 8f))),
         )
 
         assertEquals(north(5.0 / 3), point.latitude, 1e-7)
@@ -67,7 +72,7 @@ class StationaryPeriodsTest {
     @Test
     fun theAccuracyOfAPeriodIsItsCombinedAccuracyNotTheSmallestOfItsFixes() {
         val point = stationary(
-            merge(listOf(fixAt(0.0, minutes = 0, accuracy = 8f), fixAt(0.0, minutes = 1, accuracy = 3f), fixAt(0.0, minutes = 2, accuracy = 6f))),
+            mergeShort(listOf(fixAt(0.0, minutes = 0, accuracy = 8f), fixAt(0.0, minutes = 1, accuracy = 3f), fixAt(0.0, minutes = 2, accuracy = 6f))),
         )
 
         // n_eff = 1 + 2 tanh(0.1) = 1.199; 1/(1/64 + 1/9 + 1/36) = 6.472 m² × 3 / 1.199 = 16.19; the root is 4.024 m, not 3 m.
@@ -99,7 +104,7 @@ class StationaryPeriodsTest {
     fun unsortedInputIsSortedByTimeFirst() {
         val fixes = still(0.0, 0, 3) + still(500.0, 40, 1)
 
-        val points = merge(fixes.reversed())
+        val points = mergeShort(fixes.reversed())
 
         assertEquals(listOf(t0, t0.plusSeconds(40 * 60)), points.map { it.time })
         assertEquals(t0.plusSeconds(120), (points[0] as TrackPoint.Stationary).endTime)
@@ -107,7 +112,7 @@ class StationaryPeriodsTest {
 
     @Test
     fun theSecondOfTwoFixesAtOneTimeStandsAloneAfterTheStop() {
-        val points = merge(still(0.0, 0, 3) + fixAt(0.0, minutes = 0))
+        val points = mergeShort(still(0.0, 0, 3) + fixAt(0.0, minutes = 0))
 
         assertEquals(listOf(true, false), points.map { it is TrackPoint.Stationary })
     }
@@ -116,7 +121,7 @@ class StationaryPeriodsTest {
     fun theResultStaysInTimeOrderAcrossStationaryAndSinglePoints() {
         val fixes = still(0.0, 0, 3) + still(300.0, 40, 1) + still(600.0, 80, 3)
 
-        val points = merge(fixes)
+        val points = mergeShort(fixes)
 
         assertEquals(listOf(0L, 40 * 60L, 80 * 60L), points.map { it.time.epochSecond - t0.epochSecond })
         assertEquals(listOf(true, false, true), points.map { it is TrackPoint.Stationary })
@@ -126,16 +131,16 @@ class StationaryPeriodsTest {
     fun aLongerMaxGapKeepsFixesThatCameLaterThanTheDefaultAllowsInOneBlock() {
         val fixes = still(0.0, 0, 2) + still(0.0, 8, 2)
 
-        assertEquals(4, merge(fixes).size)
-        assertEquals(4, stationary(mergeStationaryPeriods(fixes, testDetection.copy(maxGap = Duration.ofMinutes(10)))).fixCount)
+        assertEquals(4, mergeShort(fixes).size)
+        assertEquals(4, stationary(mergeStationaryPeriods(fixes, shortStops.copy(maxGap = Duration.ofMinutes(10)))).fixCount)
     }
 
     @Test
     fun aHigherMaxJoinAccuracyLetsAVagueFixBeFitted() {
         val fixes = still(0.0, 0, 2) + fixAt(0.0, minutes = 2, accuracy = 120f)
 
-        assertEquals(3, merge(fixes).size)
-        assertEquals(3, stationary(mergeStationaryPeriods(fixes, testDetection.copy(maxJoinAccuracyMeters = 150f))).fixCount)
+        assertEquals(3, mergeShort(fixes).size)
+        assertEquals(3, stationary(mergeStationaryPeriods(fixes, shortStops.copy(maxJoinAccuracyMeters = 150f))).fixCount)
     }
 
     @Test
@@ -168,7 +173,7 @@ class StationaryPeriodsTest {
 
     @Test
     fun aStrayFixAmongFourIsPartOfTheStop() {
-        val point = stationary(merge(still(0.0, 0, 2) + fixAt(12.6, minutes = 2) + still(0.0, 3, 1)))
+        val point = stationary(mergeShort(still(0.0, 0, 2) + fixAt(12.6, minutes = 2) + still(0.0, 3, 1)))
 
         assertEquals(4, point.fixCount)
         assertEquals(0, point.outlierCount)
@@ -191,14 +196,14 @@ class StationaryPeriodsTest {
     fun periodsAtDifferentSpotsAreNeverBridged() {
         val fixes = still(0.0, 0, 3) + fixAt(12.0, minutes = 3) + still(100.0, 4, 3)
 
-        assertEquals(listOf(4, 3), merge(fixes).map { (it as TrackPoint.Stationary).fixCount })
+        assertEquals(listOf(4, 3), mergeShort(fixes).map { (it as TrackPoint.Stationary).fixCount })
     }
 
     @Test
     fun aFixWithoutAccuracyWithinAStopIsListedAfterItAndNotCountedInIt() {
         val noAccuracy = fixAt(12.5, minutes = 2, seconds = 30, accuracy = null)
 
-        val points = merge(still(0.0, 0, 2) + noAccuracy + still(0.0, 3, 2))
+        val points = mergeShort(still(0.0, 0, 2) + noAccuracy + still(0.0, 3, 2))
 
         assertEquals(4, (points[0] as TrackPoint.Stationary).fixCount)
         assertEquals(TrackPoint.Single(noAccuracy), points[1])

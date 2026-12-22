@@ -10,8 +10,9 @@ import kotlin.math.cos
  *
  * The locs are sorted by time (keeping the input order of equal times). A loc is fitted when its accuracy is usable (above 0 and at most
  * [DetectionSettings.maxJoinAccuracyMeters]) and its time differs from the previous fitted loc's; every other loc is Lone. The fitted locs are
- * cut into blocks at gaps of more than [DetectionSettings.maxGap], and each block is split into Stops and Moves of at least 3 locs by an exact
- * dynamic program on the marginal likelihood ([fitBlock]), O(m²) for m locs. A block of fewer than 3 locs gives Lone locs.
+ * cut into blocks at gaps of more than [DetectionSettings.maxGap], and each block is split into Stops of at least
+ * [DetectionSettings.minStopLocs] locs and Moves of at least 3 from the posterior over all segmentations ([fitBlock]), O(m²) for m locs. A block
+ * of fewer than 3 locs gives Lone locs.
  * [checkCancelled] is called throughout the program, from several threads, and may throw to abandon it.
  */
 fun segmentTrack(locs: List<LocationFix>, settings: DetectionSettings, checkCancelled: () -> Unit = {}): List<TrackSegment> {
@@ -29,7 +30,11 @@ fun segmentTrack(locs: List<LocationFix>, settings: DetectionSettings, checkCanc
         }
     }
 
-    val priors = SegmentationPriors(settings.walkingSpeedMetersPerMinute.toDouble(), settings.positionReachMinutes.toDouble())
+    val priors = SegmentationPriors(
+        settings.walkingSpeedMetersPerMinute.toDouble(),
+        settings.positionReachMinutes.toDouble(),
+        settings.minStopLocs,
+    )
     val fitted = blocks.flatMap { segmentBlock(it, priors, checkCancelled) }
     // Stable: at equal times a segment of a block stays before a Lone loc set apart from it.
     return (fitted + lone).sortedBy { it.fixes.first().time }

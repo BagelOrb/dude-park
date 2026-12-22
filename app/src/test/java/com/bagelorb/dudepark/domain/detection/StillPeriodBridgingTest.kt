@@ -149,7 +149,7 @@ class StillPeriodBridgingTest {
     fun aMergedStopBridgesAgainWithAFollowingStop() {
         val fixes = still(0.0, 0.0, 2.0, 3) + still(0.0, 10.0, 12.0, 3) + still(0.0, 25.0, 27.0, 3)
 
-        val point = merge(fixes).single() as TrackPoint.Stationary
+        val point = mergeStationaryPeriods(fixes, testDetection.copy(minStopLocs = 3)).single() as TrackPoint.Stationary
 
         assertEquals(9, point.fixCount)
     }

@@ -24,7 +24,7 @@ MIN_MOVE = 3  # 2 locs fit a velocity exactly; 3 is the shortest run that can sp
 WALK_SPEED = _SETTINGS.get('detection.walkingSpeedMetersPerMinute', 80)
 # A segment's position prior has sd V * REACH_MINUTES per axis.
 REACH_MINUTES = _SETTINGS.get('detection.positionReachMinutes', 30)
-# The fewest locs of a Stop (the owner's choice); until the app has the key, the spec's default applies.
+# The fewest locs of a Stop (the owner's choice).
 MIN_STOP = _SETTINGS.get('detection.minStopLocs', 5)
 
 
@@ -197,6 +197,8 @@ def fit(x, t, sig):
             best = (z, r, stop_cost, move_cost, f)
     z, r, stop_cost, move_cost, f = best
     p_stop = stop_probability(stop_cost, move_cost, f)
+    if m < MIN_STOP:  # too short for a Stop: one Move, even where several would be cheaper
+        return [(0, m, 'M')], r, z, p_stop
     segments, _ = segment(stop_cost, move_cost, labels(p_stop))
     return segments, r, z, p_stop
 

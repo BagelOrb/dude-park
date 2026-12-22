@@ -2,25 +2,26 @@ package com.bagelorb.dudepark.domain.detection
 
 import java.util.stream.Collectors
 import kotlin.math.ln
-import kotlin.math.ln1p
 import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.sqrt
 
 /*
  * The criterion of docs/specs/track-segmentation.md on one block of fitted locs, a port of `scripts/segmentation/seg.py`: the marginal
- * likelihood of Stop and Move segments with heteroscedastic AR(1) errors, the correlation ρ chosen from a grid. The order of the floating-point
- * operations follows the reference, so the decisions are the same.
+ * likelihood of Stop and Move segments with heteroscedastic AR(1) errors, the correlation ρ chosen from a grid. The posterior over all
+ * segmentations and the segmentation that follows it are in `Posterior.kt`. The order of the floating-point operations follows the
+ * reference, except that ln(1 + x) is written out: with x ≥ 0 it differs by at most the rounding of a double, and it is much faster than
+ * `ln1p`.
  */
 
 /** The values of ρ (correlation between successive locs at the median interval) that are tried. Numerical resolution, not a tuned penalty. */
 internal val RHO_GRID = listOf(0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.93)
 
-/** The fewest locs of a segment: 2 fit a velocity exactly, so 3 is the shortest run that can speak against a Move. */
-internal const val MIN_SEGMENT_LOCS = 3
-
-/** The two physical constants: the walking speed V (sd of a Move's velocity) and σ_p = V × reach (sd of a segment's position prior). */
-internal class SegmentationPriors(val walkingSpeedMetersPerMinute: Double, val positionReachMinutes: Double)
+/**
+ * The settings of a fit: the two physical constants, the walking speed V (sd of a Move's velocity) and σ_p = V × reach (sd of a segment's
+ * position prior), and the fewest locs of a Stop.
+ */
+internal class SegmentationPriors(val walkingSpeedMetersPerMinute: Double, val positionReachMinutes: Double, val minStopLocs: Int)
 
 /** A segment of one block: the locs `[first, end)`, and the velocity of a Move (metres per minute, east and north). */
 internal data class SegmentRun(
@@ -31,11 +32,11 @@ internal data class SegmentRun(
     val northMetersPerMinute: Double = 0.0,
 )
 
-/** The segments of a block, the ρ chosen with them and the criterion C. */
-internal class BlockFit(val segments: List<SegmentRun>, val rho: Double, val cost: Double)
-
-/** The cheapest split into segments of one ρ, and what it costs (without ρ's log-determinant). */
-internal class Partition(val segments: List<SegmentRun>, val cost: Double)
+/**
+ * The segments of a block, the ρ chosen with them, [z] (−2 ln of the block's marginal likelihood at that ρ, with the log-determinant of the
+ * whitening) and each loc's posterior probability of lying in a Stop.
+ */
+internal class BlockFit(val segments: List<SegmentRun>, val rho: Double, val z: Double, val stopProbability: DoubleArray)
 
 /** The cost c of a segment `[first, end)` as a Stop and as a Move; [move] is given the Stop's cost of the same locs. */
 internal interface SegmentCosts {
@@ -113,7 +114,7 @@ internal class WhitenedBlock(
         val weight = q00[end] - q00[first]
         val east = u0East[end] - u0East[first]
         val north = u0North[end] - u0North[first]
-        return (yy[end] - yy[first]) - (east * east + north * north) / weight + 2 * ln1p(positionVariance * weight) + segmentType
+        return (yy[end] - yy[first]) - (east * east + north * north) / weight + 2 * ln(1 + positionVariance * weight) + segmentType
     }
 
     /** The Stop's cost with the velocity integrated out too (prior N(0, V²) per axis). */
@@ -124,7 +125,7 @@ internal class WhitenedBlock(
         val ratio = cross / weight
         val east = (u1East[end] - u1East[first]) - (u0East[end] - u0East[first]) * ratio
         val north = (u1North[end] - u1North[first]) - (u0North[end] - u0North[first]) * ratio
-        return stopCost - (east * east + north * north) / (spread + 1 / velocityVariance) + 2 * ln1p(velocityVariance * spread)
+        return stopCost - (east * east + north * north) / (spread + 1 / velocityVariance) + 2 * ln(1 + velocityVariance * spread)
     }
 
     /** [run] as a Move: its velocity, the posterior mean of the slope of the fit. */
@@ -141,55 +142,14 @@ internal class WhitenedBlock(
     }
 }
 
-/**
- * The exact O(count²) dynamic program: F(j) = min over i of F(i − 1) + min(c_Stop, c_Move) of the segment i..j of at least
- * [MIN_SEGMENT_LOCS] locs. On a tie a Stop beats a Move and then the earlier start beats the later one. [checkCancelled] is called once
- * per end.
- */
-internal fun optimalPartition(count: Int, costs: SegmentCosts, checkCancelled: () -> Unit = {}): Partition {
-    val best = DoubleArray(count + 1) { Double.POSITIVE_INFINITY }
-    best[0] = 0.0
-    val start = IntArray(count + 1)
-    val moving = BooleanArray(count + 1)
-    for (end in MIN_SEGMENT_LOCS..count) {
-        checkCancelled()
-        var stopCost = Double.POSITIVE_INFINITY
-        var stopStart = -1
-        var moveCost = Double.POSITIVE_INFINITY
-        var moveStart = -1
-        for (first in 0..end - MIN_SEGMENT_LOCS) {
-            val before = best[first]
-            if (before == Double.POSITIVE_INFINITY) continue
-            val stop = costs.stop(first, end)
-            val move = costs.move(first, end, stop) + before
-            if (stop + before < stopCost) {
-                stopCost = stop + before
-                stopStart = first
-            }
-            if (move < moveCost) {
-                moveCost = move
-                moveStart = first
-            }
-        }
-        val isMove = moveCost < stopCost
-        best[end] = if (isMove) moveCost else stopCost
-        start[end] = if (isMove) moveStart else stopStart
-        moving[end] = isMove
-    }
-
-    check(count < MIN_SEGMENT_LOCS || best[count] != Double.POSITIVE_INFINITY) { "No segmentation of $count locs has a finite cost" }
-    val segments = ArrayDeque<SegmentRun>()
-    var end = count
-    while (end >= MIN_SEGMENT_LOCS && best[end] != Double.POSITIVE_INFINITY) {
-        segments.addFirst(SegmentRun(start[end], end, moving[end]))
-        end = start[end]
-    }
-    return Partition(segments.toList(), best[count])
-}
+/** One value of ρ: the whitened block, its forward sums and −2 ln of its marginal likelihood. */
+private class RhoFit(val rho: Double, val block: WhitenedBlock, val forward: DoubleArray, val z: Double)
 
 /**
- * Chooses ρ and the segmentation of one block jointly, as the pair with the lowest C = 2 Σ ln(1 − ρ_i²) + Σ c; on a tie the smaller ρ.
- * [east] and [north] are metres, [minutes] increasing, [sigma] metres per axis. A block of fewer than [MIN_SEGMENT_LOCS] locs has no segment.
+ * The segments of one block (docs/specs/track-segmentation.md): ρ is the grid value with the largest marginal likelihood summed over all
+ * segmentations (the smaller on a tie), each loc's stop probability follows from it, the locs are labelled Stop or Move to agree with those
+ * best, and the segments are the cheapest within the labelled runs. [east] and [north] are metres, [minutes] increasing, [sigma] metres per
+ * axis. A block of fewer than [MIN_MOVE_LOCS] locs has no segment; one of fewer than a Stop's locs is one Move.
  * The values of ρ are fitted in parallel, so [checkCancelled] must be safe to call from several threads.
  */
 internal fun fitBlock(
@@ -200,18 +160,24 @@ internal fun fitBlock(
     priors: SegmentationPriors,
     checkCancelled: () -> Unit = {},
 ): BlockFit {
-    val none = BlockFit(emptyList(), 0.0, Double.POSITIVE_INFINITY)
-    if (minutes.size < MIN_SEGMENT_LOCS) return none
+    val count = minutes.size
+    if (count < MIN_MOVE_LOCS) return BlockFit(emptyList(), 0.0, Double.POSITIVE_INFINITY, DoubleArray(count))
     val fits = RHO_GRID.parallelStream().map { rho ->
         val correlations = correlations(minutes, rho)
         val block = WhitenedBlock(east, north, minutes, sigma, correlations, priors)
-        val partition = optimalPartition(minutes.size, block, checkCancelled)
+        val forward = forwardSums(count, block, priors.minStopLocs, checkCancelled)
         var determinant = 0.0
-        for (i in 1 until minutes.size) determinant += ln(1 - correlations[i] * correlations[i])
-        val segments = partition.segments.map { if (it.isMove) block.withVelocity(it) else it }
-        BlockFit(segments, rho, partition.cost + 2 * determinant)
+        for (i in 1 until count) determinant += ln(1 - correlations[i] * correlations[i])
+        RhoFit(rho, block, forward, -2 * forward[count] + 2 * determinant)
     }.collect(Collectors.toList()) // in the grid's order
-    var best = none
-    for (fit in fits) if (fit.cost < best.cost) best = fit
-    return best
+    var best = fits.first()
+    for (fit in fits) if (fit.z < best.z) best = fit
+
+    val probability = stopProbabilities(count, best.block, priors.minStopLocs, best.forward, checkCancelled)
+    val segments = if (count < priors.minStopLocs) {
+        listOf(SegmentRun(0, count, isMove = true))
+    } else {
+        cheapestWithinRuns(labelStops(probability, priors.minStopLocs), best.block, priors.minStopLocs, checkCancelled)
+    }
+    return BlockFit(segments.map { if (it.isMove) best.block.withVelocity(it) else it }, best.rho, best.z, probability)
 }
