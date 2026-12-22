@@ -34,7 +34,9 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -173,6 +175,23 @@ class DataSourceTest {
         source.open("content://x/bad.json")
 
         assertEquals(0, viewChanges)
+    }
+
+    @Test
+    fun theLogKeyIsNullForMyDataAndNewForEachOpenedExport() = runTest {
+        documents.files["content://x/a.json"] = exportText(theirLoc)
+        val source = dataSource()
+        assertNull(source.logKey.value)
+
+        source.open("content://x/a.json")
+        val first = source.logKey.value
+        source.setUseMySettings(true)
+        assertSame(first, source.logKey.value)
+        source.open("content://x/a.json")
+        assertNotEquals(first, source.logKey.value)
+        source.close()
+
+        assertNull(source.logKey.value)
     }
 
     @Test

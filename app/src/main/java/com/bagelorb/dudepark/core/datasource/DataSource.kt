@@ -33,7 +33,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -103,6 +102,10 @@ class DataSource(
     private val state = MutableStateFlow<DataView>(DataView.Own)
     val view: StateFlow<DataView> = state.asStateFlow()
 
+    /** The log the viewed repositories read: null is my own. */
+    private val viewedLog = MutableStateFlow<ImportedLog?>(null)
+    override val logKey: StateFlow<Any?> = viewedLog.asStateFlow()
+
     /** The sender's settings of the open import, if they could be read. */
     private var fileSettings: Settings? = null
 
@@ -148,6 +151,7 @@ class DataSource(
         val useMine = file.settings == null
         memory.value = viewSettings(useMine)
         state.value = DataView.Imported(info, useMine, imported)
+        viewedLog.value = imported
         previous?.log?.close() // after the switch: nothing reads it any more
         onViewChanged()
         return OpenResult.Opened
@@ -167,6 +171,7 @@ class DataSource(
         memory.value = null
         fileSettings = null
         state.value = DataView.Own
+        viewedLog.value = null
         current.log.close()
         store.deleteFiles()
         onViewChanged()
@@ -181,7 +186,7 @@ class DataSource(
     /** The log the readers use right now: the open import's, or mine. Flows follow the view; an import being replaced ends quietly. */
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun <T> follow(own: Flow<T>, imported: (ImportedLog) -> Flow<T>): Flow<T> =
-        state.map { (it as? DataView.Imported)?.log }.distinctUntilChanged().flatMapLatest { log ->
+        viewedLog.flatMapLatest { log ->
             if (log == null) {
                 own
             } else {
