@@ -63,11 +63,7 @@ internal fun BoxWithConstraintsScope.MapOverlays(
     TopCards(
         state,
         overlays,
-        TappedPlace(
-            tapped,
-            shownMark(state.parkingMarks, screen.tappedMark, state.window?.log).takeIf { overlays.rawData },
-            overlays.pins.firstOrNull { it.id == screen.tappedPin },
-        ),
+        TappedPlace(tapped, shownMark(state, overlays, screen.tappedMark), shownPin(overlays, screen.tappedPin)),
         TopCardActions(
             onFilters = { screen.showFilters = true },
             onShowParkPins = viewModel::setShowParkPins,

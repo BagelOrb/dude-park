@@ -281,6 +281,11 @@ class MapViewModel(
 
     fun clearSelection() = selections.clear()
 
+    /** A tap that selects nothing clears the selection, but not one that is hidden with the raw data. */
+    fun onNothingTapped() {
+        if (showsRawData(settings.settings.value)) clearSelection()
+    }
+
     /** Puts the playhead at [timeMillis], which stops playback. */
     fun movePlayhead(timeMillis: Long) {
         playback.update { it.copy(playing = false) }

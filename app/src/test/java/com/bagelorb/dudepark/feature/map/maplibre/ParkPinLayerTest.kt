@@ -3,6 +3,8 @@ package com.bagelorb.dudepark.feature.map.maplibre
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.PointF
+import android.graphics.RectF
 import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.Transport
@@ -61,6 +63,16 @@ class ParkPinLayerTest {
             assertTrue("$icon", inner.count(Color.WHITE) > inner.width * inner.height / 12)
         }
         assertEquals("no two logos are the same", images.size, images.map { image -> image.count(Color.WHITE) to image.count(PinColor.RED.argb) }.distinct().size)
+    }
+
+    /** Of the pin that stands on (100, 100), at one pixel per dp. */
+    private fun isHitAt(x: Float, y: Float) =
+        RectF.intersects(pinTouchArea(PointF(x, y), radiusPx = 24f), RectF(83f, 56f, 117f, 100f))
+
+    @Test
+    fun aPinIsHitOnAndBesideItButNotUnderItsTip() {
+        assertTrue(isHitAt(100f, 80f) && isHitAt(77f, 80f) && isHitAt(123f, 80f) && isHitAt(100f, 50f))
+        assertTrue(!isHitAt(100f, 101f) && !isHitAt(70f, 80f) && !isHitAt(100f, 45f))
     }
 
     @Test

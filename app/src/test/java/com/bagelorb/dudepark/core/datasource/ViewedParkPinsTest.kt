@@ -35,6 +35,10 @@ class ViewedParkPinsTest {
         current.value = Current("an export", settings)
         assertFalse(viewed.remove(1))
         assertEquals(listOf(pin), own.parked)
+        own.remove(1)
+        assertFalse(viewed.putBack(1))
+        assertEquals(emptyList<ParkPin>(), own.parked)
+        own.putBack(1)
 
         current.value = Current(null, settings)
         assertTrue(viewed.remove(1))

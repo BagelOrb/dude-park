@@ -7,11 +7,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.feature.map.GeoPoint
-import com.bagelorb.dudepark.feature.map.MapLayers
 import com.bagelorb.dudepark.feature.map.MapUiState
 import com.bagelorb.dudepark.feature.map.ShownOverlays
 import com.bagelorb.dudepark.feature.map.labelBands
 import com.bagelorb.dudepark.feature.map.segmentTicks
+import com.bagelorb.dudepark.feature.map.shownLayers
 import com.bagelorb.dudepark.feature.map.stretchPaths
 import com.bagelorb.dudepark.feature.map.trackSlice
 
@@ -36,7 +36,7 @@ fun MapLayerEffects(host: MapHost, ui: State<MapUiState>, rawData: Boolean, sele
         MapLibreAdapter.updateTruth(readyStyle, bands, stretchPaths(points, state.disagreements), state.parkingMarks)
         MapLibreAdapter.updateTicks(readyStyle, state.detection?.let { segmentTicks(points, it.maxGap) }.orEmpty())
     }
-    val layers = if (rawData) state.layers else MapLayers(shown = emptySet())
+    val layers = shownLayers(state.layers, rawData)
     LaunchedEffect(style, layers) { host.style?.let { MapLibreAdapter.setLayers(it, layers) } }
     LaunchedEffect(style, features, selection) {
         val readyStyle = host.style ?: return@LaunchedEffect

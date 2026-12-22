@@ -179,10 +179,12 @@ class DataSource(
         onViewChanged()
     }
 
-    /** The settings the open import is viewed with: the sender's, or a snapshot of mine, with the whole import in the time range. */
+    /** The settings the open import is viewed with: the sender's, or a snapshot of mine, with the whole import in range and shown. */
     private fun viewSettings(useMine: Boolean): Settings {
         val base = if (useMine) ownSettings.settings.value else checkNotNull(fileSettings)
-        return base.withValues(mapOf(SettingKeys.MAP_TIME_RANGE.name to "all")) ?: base
+        // An export has no park pins, so with its data hidden too the map would be empty.
+        val shown = mapOf(SettingKeys.MAP_TIME_RANGE.name to "all", SettingKeys.MAP_SHOW_RAW_DATA.name to true)
+        return shown.entries.fold(base) { settings, (key, value) -> settings.withValues(mapOf(key to value)) ?: settings }
     }
 
     /** The log the readers use right now: the open import's, or mine. Flows follow the view; an import being replaced ends quietly. */

@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.core.ui
 
+import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import org.junit.Assert.assertEquals
@@ -15,6 +16,12 @@ class PinLooksTest {
         listOf(SettingKeys.PINS_VEHICLE_COLOR, SettingKeys.PINS_BICYCLE_COLOR).forEach { key ->
             assertEquals(PinColor.entries.map { it.option }, testSettingsSpec.def(key.name).options)
         }
+    }
+
+    @Test
+    fun eachLogoIsTheDrawableOfItsName() = PinIcon.entries.forEach { icon ->
+        val name = "ic_pin_" + icon.option.replace(Regex("[A-Z]")) { "_" + it.value.lowercase() }
+        assertEquals(name, R.drawable::class.java.getField(name).getInt(null), icon.drawable)
     }
 
     /** The WCAG contrast for graphics is 3. */

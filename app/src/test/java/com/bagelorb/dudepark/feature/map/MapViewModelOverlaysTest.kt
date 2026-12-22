@@ -125,7 +125,7 @@ class MapViewModelOverlaysTest {
         val off = viewModel.controls.value
         assertNull(off.selection)
         assertNull(off.playheadMillis)
-        assertFalse(off.playing || off.following)
+        assertFalse(off.playing)
         assertEquals(request, off.request)
         assertEquals(selection, selections.selection.value) // the Timeline's too
 
@@ -133,6 +133,37 @@ class MapViewModelOverlaysTest {
 
         assertEquals(selection, viewModel.controls.value.selection)
         assertEquals(500L, viewModel.controls.value.playheadMillis)
+    }
+
+    @Test
+    fun withoutTheRawDataTheMapFollowsNothing() = runTest {
+        val viewModel = viewModel()
+        viewModel.follow()
+        assertTrue(viewModel.controls.value.following)
+
+        viewModel.setShowRawData(false)
+
+        assertFalse(viewModel.controls.value.following)
+    }
+
+    @Test
+    fun aTapWithoutTheRawDataKeepsTheHiddenSelection() = runTest {
+        val viewModel = viewModel()
+        val screen = MapScreenState()
+        val gestures = screen.gestures(viewModel) { null }
+        val selection = rangeSelection(0, 1000)
+        viewModel.select(selection)
+        viewModel.setShowRawData(false)
+
+        gestures.onTap(TapResult(pin = 1), GeoPoint(52.0, 4.0))
+        assertEquals(1L, screen.tappedPin)
+        gestures.onTap(TapResult(), GeoPoint(52.0, 4.0))
+        assertNull(screen.tappedPin)
+        assertEquals(selection, selections.selection.value)
+
+        viewModel.setShowRawData(true)
+        gestures.onTap(TapResult(), GeoPoint(52.0, 4.0))
+        assertNull(selections.selection.value)
     }
 
     @Test

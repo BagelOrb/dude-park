@@ -103,7 +103,7 @@ internal class MapScreenState(tappedMark: TappedMark? = null, showFilters: Boole
             tappedMark = hit.mark?.let { TappedMark(it, logTag(viewModel.uiState.value.window?.log)) }
             tappedPin = hit.pin
             if (hit.selection == null) {
-                viewModel.clearSelection()
+                viewModel.onNothingTapped()
             } else {
                 viewModel.onUserPan() // following would take the tapped place away
                 viewModel.select(hit.selection)

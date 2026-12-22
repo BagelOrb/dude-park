@@ -102,12 +102,13 @@ camera, the tap card, the tapped parking mark or park pin and the Filters sheet 
 Two chips under the *Filters* button switch the two overlays, each by itself; both are settings, so they are remembered.
 - **Park pins** (`map.showParkPins`): a drop in the colour and with the logo chosen for its transport in Account › Settings ›
   Park pins (default: a blue car, a green bicycle), its tip on the place. Pins are over the track, of any age, whatever the time range,
-  and wait for no analysis (`MapViewModel.overlays`). A tap opens a card with the time and *Delete pin*; the snackbar has *Undo*.
+  and wait for no analysis (`MapViewModel.overlays`). A tap on it (8 dp around, not under the
+  tip, where the stop is) opens a card with the time and *Delete pin*; the snackbar has *Undo*.
   An opened export has no pins, so the chip is gone then. `ParkPinLayer` draws one image per look and each pin names its image. The logos are
   Material icons (`ic_pin_*`, Apache 2.0, copied in as vector drawables).
 - **Raw data** (`map.showRawData`): everything below, chosen further by the layers in *Filters*. Off hides all of it, with the legend, the agreement
-  card, the control bar and the action sheet, and a long press selects nothing. The selection is kept, for the Timeline and for when it is
-  switched on again. *Show on map* from the Timeline still moves the camera, but doesn't switch the overlay on.
+  card, the control bar and the action sheet, and a long press selects nothing. The selection is kept (a tap doesn't clear it), for the Timeline and for when it is
+  switched on again. *Show on map* from the Timeline still moves the camera, but doesn't switch the overlay on. An export opens with it on, whatever its settings say.
 
 **Activity colours** ([spec](../specs/timeline-and-activity-colors.md)).
 Each dot is filled with the colour of its activity class (`core.model.ActivityClass`,

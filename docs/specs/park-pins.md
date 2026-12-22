@@ -70,9 +70,9 @@ Two chips on the map, each a setting:
 - **Park pins** (`map.showParkPins`): the pins.
 - **Raw data** (`map.showRawData`): everything recorded or derived from it: locs, track, stops, labels, disagreements, parking marks,
   ticks. The layer switches in *Filters* choose within it. Off also hides the legend, the agreement card, the
-  control bar and the action sheet; the selection stays for the Timeline.
+  control bar and the action sheet; the selection stays for the Timeline, whatever is tapped. An export opens with it on.
 
-Tapping a pin opens a card with its class, time and *Delete*.
+Tapping a pin opens a card with its class, time and *Delete*. Just under its tip a tap is for the stop where the trip ended.
 
 ## Logos
 `pins.vehicleIcon`, `pins.bicycleIcon` and `pins.vehicleColor`, `pins.bicycleColor` are settings with a list of options, in
