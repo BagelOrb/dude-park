@@ -51,7 +51,7 @@ Allowed dependencies:
 ```text
 feature:*    ──▶ core:* except core:database, domain:*
 domain:*     ──▶ core:model, core:settings (pure values, for `DetectionSettings`), domain:*
-core:labels  ──▶ core:*, domain:* (the pure edit rules, the detected track)
+core:labels  ──▶ core:*, domain:labels (the pure edit rules)
 core:backup  ──▶ core:*, domain:labels (the merge rule of a restore)
 core:*       ──▶ core:*
 core:model   ──▶ nothing
@@ -74,12 +74,12 @@ mechanical.
 app/src/main/java/com/bagelorb/dudepark/
 ├── app/                DudeParkApplication, AppContainer, MainActivity, navigation (bottom bar, tab graphs, AppTab)
 ├── domain/
-│   ├── detection/      TrackPoint, DetectionSettings (+ `significanceFraction`), TrackSegment, segmentTrack, the criterion (`Segmentation`), the posterior and its dynamic programs (`Posterior`), mergeStationaryPeriods, Statistics (sigmaFromAccuracy, chiSquare2Critical, filterInaccurate)
+│   ├── detection/      ActivityClasses (class rules), DetectedTrack (class of stops, line pieces and spans), TrackPoint, DetectionSettings (+ `significanceFraction`), TrackSegment, segmentTrack, the criterion (`Segmentation`), the posterior and its dynamic programs (`Posterior`), mergeStationaryPeriods, Statistics (sigmaFromAccuracy, chiSquare2Critical, filterInaccurate)
 │   └── labels/         LabelEdits (pure row diffs), LabelDiff, LabelRestore (backup merge rule), Agreement, disagreements
 ├── core/
-│   ├── model/          LocationFix, ActivityEstimate, ActivityType, estimateFor, Label, ParkingMark
+│   ├── model/          LocationFix, ActivityEstimate, ActivityType, ActivityClass, estimateFor, Label, ParkingMark
 │   ├── database/       DudeParkDatabase, LocationFixEntity/Dao, ActivityEstimateEntity/Dao, LabelEntity/Dao, ParkingMarkDao
-│   ├── labels/         LabelEditor (edits in one transaction, undo and redo), LabelActions, SelectionStore, DetectedTrack, ui/SelectionActionSheet + EditSnackbar
+│   ├── labels/         LabelEditor (edits in one transaction, undo and redo), LabelActions, SelectionStore, ui/SelectionActionSheet + EditSnackbar
 │   ├── activity/       ActivityUpdates (interface) + GoogleActivityUpdates, toActivityEstimate
 │   ├── location/       LocationSource (interface) + FusedLocationSource
 │   ├── backup/         BackupRefresher (throttle), DatabaseSnapshot, BackupTarget/MediaStoreBackupTarget (+ Android storage adapters), BackupRestorer
@@ -151,8 +151,11 @@ app/src/test/java/com/bagelorb/dudepark/
   ViewModels, the `LocationRecorder` (intervals, read when tracking starts), the `BackupRefresher` (interval, read live) and the Settings screen.
 - `core.settings` also holds `TimeFilter` (T17: moved here from `feature.map`, because the map and the Timeline share the `map.timeRange` setting and `feature` may not depend on `feature`); `core.model` gets `MapFocus` (a place and time for the map to show).
 - `feature.timeline` (T17, [spec](../specs/timeline-and-activity-colors.md)): pure geometry in `TimelineViewport` (time → y, scroll, pinch, clamping to [oldest data, now]), `estimateBars` + `visibleIn` (the Activity column), `TimeGrid` (day rules and ticks in the device zone), `TimelineHits` (`trackMarks`, `hitTest`, `visibleSummary`); `TimelineViewModel` (data of the map's time range through `detectTrack` on the compute dispatcher, scroll and zoom state; `observeLog` is the one place it reads the log, through T14's `DataSource`, so it shows an opened export too); `TimelineScreen` (one Canvas with `scrollable` + `transformable`, tap card, *Show on map* through a callback that `AppNavigation` wires to the Map tab).
-- T24 ([spec](../specs/labels-and-dashboard.md)): `core.labels` gained `DetectedTrack` (the class of each stop and line piece,
-  used by `buildMapFeatures` and by the Timeline, so both count the same), `ui.EditSnackbar` and a map request on
+- Activity classes: `core.model.ActivityClass` (every `LabelClass` carries its `activityClass`); `domain.detection` holds
+  the class rules (`ActivityClasses`) and `DetectedTrack` (the class of each stop, line piece and `DetectedSpan`, used by
+  `buildMapFeatures` and by the Timeline, so both count the same). The agreement keeps time no detection item covers apart
+  from the classes.
+- T24 ([spec](../specs/labels-and-dashboard.md)): `core.labels` gained `ui.EditSnackbar` and a map request on
   `SelectionStore`; `feature.timeline` gained `TimelineLanes`, `DaySummary`, `RecordingGaps`, `SpeedSeries`, `TimelineEditing`
   (drag targets, snapping, previews), `CursorReadout`, `TimelineCanvas` (drawing and gestures) and `TimelineHeader`;
   `TimelineViewModel` takes a `TimelineSources` (the `DataSource`'s labels, read-only flow, `LabelActions`, compute dispatcher).

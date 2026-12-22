@@ -19,6 +19,7 @@ current: docs change in the same PR as the code they describe.
 - [Spec: Track segmentation](specs/track-segmentation.md): stops vs movement by statistics; short pauses
 - [Spec: Bottom tabs and accuracy circles](specs/tabs-and-accuracy.md): Status/Map/Account tabs; accuracy circle per loc
 - [Spec: Durable data and activity estimates](specs/durable-data.md): data survives updates and uninstalls; versions; activity estimates
+- [Spec: Architecture refactor](specs/architecture-refactor.md): layers, one track analysis, one camera owner; tickets T26–T37
 - [Glossary](glossary.md): the words we use
 
 ## Design
