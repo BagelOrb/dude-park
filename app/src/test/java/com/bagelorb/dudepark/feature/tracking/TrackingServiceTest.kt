@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.feature.tracking
 
 import android.app.Application
+import android.content.ComponentName
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.backup.BackupRefresher
@@ -11,6 +12,7 @@ import com.bagelorb.dudepark.core.testing.FakeLocationSource
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -45,6 +47,8 @@ class TrackingServiceTest {
     fun stopOnAFreshInstanceEntersAndLeavesTheForeground() {
         service.onStartCommand(stop, 0, 1)
 
+        // The removal drops the notification itself, but the id shows that the service entered the foreground.
+        assertNotEquals(0, shadowOf(service).lastForegroundNotificationId)
         assertTrue(shadowOf(service).isForegroundStopped)
         assertTrue(shadowOf(service).isStoppedBySelf)
     }
@@ -67,7 +71,19 @@ class TrackingServiceTest {
         assertEquals(Intent.ACTION_MAIN, opened.action)
         assertTrue(opened.categories.contains(Intent.CATEGORY_LAUNCHER))
         assertEquals("com.bagelorb.dudepark.app.MainActivity", opened.component?.className)
+        assertNull(opened.`package`)
         assertNull(host.trackingState.failure.value)
+        service.onDestroy()
+    }
+
+    @Test
+    fun withoutALauncherActivityTheNotificationHasNoTapAction() {
+        val activity = ComponentName(host.packageName, "com.bagelorb.dudepark.app.MainActivity")
+        shadowOf(host.packageManager).clearIntentFilterForActivity(activity)
+
+        service.onStartCommand(Intent(host, TrackingService::class.java), 0, 1)
+
+        assertNull(shadowOf(service).lastForegroundNotification.contentIntent)
         service.onDestroy()
     }
 }

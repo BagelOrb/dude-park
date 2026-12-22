@@ -101,7 +101,9 @@ class TrackingService : Service() {
 
     private fun buildNotification(): Notification {
         // What the app's icon does: it brings an open task forward. Without a launcher activity the tap does nothing.
-        val open = packageManager.getLaunchIntentForPackage(packageName)?.let {
+        // The package is cleared because the icon's intent has none, and before Android 14 that difference starts a second
+        // MainActivity on top of e.g. a file picker. The component stays explicit.
+        val open = packageManager.getLaunchIntentForPackage(packageName)?.setPackage(null)?.let {
             PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
         val stop = PendingIntent.getService(
