@@ -26,7 +26,7 @@ adds a new entry point, not for every file.
 | How it is drawn (layers, colours) | [`MapLibreAdapter`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/maplibre/MapLibreAdapter.kt) |
 | Screen wiring and layout | [`MapScreen`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapScreen.kt); over the map: [`MapOverlays`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapOverlays.kt) |
 | Taps and gestures on the map | [`MapGestures`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/maplibre/MapGestures.kt); what a tap hits: [`Selections`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/Selections.kt) |
-| Camera moves | [`MapCameraEffects`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/maplibre/MapCameraEffects.kt) |
+| Who moves the camera (fit, *Show on map*, playback, follow) | [`MapCamera`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapCamera.kt); the moves themselves: [`MapCameraDriver`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/maplibre/MapCameraDriver.kt); asking from another tab: [`MapRequest`](../../app/src/main/java/com/bagelorb/dudepark/core/selection/MapRequest.kt) |
 | The `MapView`, its lifecycle, style, margins | [`MapHost`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/maplibre/MapHost.kt) |
 | **Timeline** |  |
 | Timeline state, scroll, zoom | [`TimelineViewModel`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineViewModel.kt) |

@@ -11,6 +11,7 @@ import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeFilter
+import com.bagelorb.dudepark.core.selection.MapRequest
 import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.selection.SelectionStore
 import com.bagelorb.dudepark.core.settings.SettingKeys
@@ -105,8 +106,8 @@ data class MapControls(
     val speed: PlaybackSpeed = PlaybackSpeed.MINUTE,
     /** Whether the camera follows the newest loc while tracking; a pan turns it off. */
     val following: Boolean = true,
-    /** Counts the moves the camera should make to the playhead (navigation). */
-    val cameraRequest: Int = 0,
+    /** A move the camera is asked to make, until it has been handled. */
+    val request: MapRequest? = null,
 )
 
 /** What the previous and next buttons jump between. */
@@ -118,6 +119,8 @@ enum class NavTarget { STOP, DISAGREEMENT, LABEL }
  */
 data class MapUiState(
     val features: MapFeatures? = null,
+    /** The time range and log [features] are of; null with them. */
+    val window: MapWindowKey? = null,
     val filters: MapFilters,
     val logIsEmpty: Boolean = false,
     val settings: Settings? = null,
@@ -144,7 +147,7 @@ data class MapUiState(
  * in the Settings screen. The selection and playhead are the ones the tabs share; playback and the camera follow are the Map's own.
  */
 class MapViewModel(
-    analysis: TrackAnalysis,
+    private val analysis: TrackAnalysis,
     private val settings: SettingsAccess,
     private val selections: SelectionStore,
     actions: LabelActions,
@@ -175,23 +178,54 @@ class MapViewModel(
             MapUiState(filters = mapFiltersOf(settings.settings.value), settings = settings.settings.value, layers = mapLayersOf(settings.settings.value)),
         )
 
-    private data class Playback(val playing: Boolean = false, val speed: PlaybackSpeed = PlaybackSpeed.MINUTE, val following: Boolean = true, val cameraRequest: Int = 0)
+    private data class Playback(val playing: Boolean = false, val speed: PlaybackSpeed = PlaybackSpeed.MINUTE, val following: Boolean = true)
 
     private val playback = MutableStateFlow(Playback())
 
-    val controls: StateFlow<MapControls> = combine(selections.selection, selections.playhead, playback, ::controlsOf)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, controlsOf(selections.selection.value, selections.playhead.value, playback.value))
+    val controls: StateFlow<MapControls> =
+        combine(selections.selection, selections.playhead, playback, selections.mapRequest, ::controlsOf).stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            controlsOf(selections.selection.value, selections.playhead.value, playback.value, selections.mapRequest.value),
+        )
 
-    /** True while another tab asked the Map to show the selection or the playhead. */
-    val mapRequest: StateFlow<Boolean> = selections.mapRequest
-
-    fun mapShown() = selections.mapShown()
+    /** Decides the camera moves. Here, so that what was fitted and where the camera was survive the map. Main thread only. */
+    val camera = MapCamera()
 
     /**
-     * Whether [state]'s features are those of the time range chosen now. After the range changed on another tab they lag behind, and a
-     * camera move made then would be undone by the fit of the new range.
+     * Whether [state]'s features are those of the log and time range chosen now. After one changed on another tab they lag behind, and
+     * a camera move made then would be undone by the fit of the new ones.
      */
-    fun showsCurrentRange(state: MapUiState): Boolean = state.features != null && state.filters.time == timeFilterOf(settings.settings.value)
+    fun showsCurrentRange(state: MapUiState): Boolean =
+        state.window == MapWindowKey(timeFilterOf(settings.settings.value), analysis.currentLog)
+
+    /** What [camera] decides from. */
+    fun cameraInput(state: MapUiState, controls: MapControls): CameraInput {
+        val points = state.features?.points.orEmpty()
+        return CameraInput(
+            window = state.window,
+            windowIsCurrent = showsCurrentRange(state),
+            overview = state.features?.camera ?: CameraTarget.Default,
+            points = points,
+            cursor = controls.playheadMillis?.let { cursorAt(points, it) },
+            playing = controls.playing,
+            follow = state.newestLoc.takeIf { state.tracking && controls.following },
+            request = controls.request,
+        )
+    }
+
+    /** The camera has made the moves of [step]. */
+    fun requestHandled(step: CameraStep) {
+        // Stop before the request is cleared, or a state in between would take the camera back to the cursor or the newest loc.
+        if (step.taken) playback.update { it.copy(playing = false, following = false) }
+        step.handled?.let(selections::mapShown)
+    }
+
+    /** *Zoom to selection*: asks the camera for the selection's track. */
+    fun zoomToSelection() {
+        val selection = selections.selection.value ?: return
+        selections.requestMap(MapRequest.ShowSelection(selection, selections.playhead.value))
+    }
 
     /** The edits of the action sheet and the parking card. */
     val editing = LabelEditing(actions, selections, viewModelScope)
@@ -278,7 +312,8 @@ class MapViewModel(
         val head = selections.playhead.value ?: if (forward) Long.MIN_VALUE else Long.MAX_VALUE
         val next = (if (forward) nextAfter(times, head) else previousBefore(times, head)) ?: return false
         movePlayhead(next)
-        playback.update { it.copy(following = false, cameraRequest = it.cameraRequest + 1) }
+        playback.update { it.copy(following = false) }
+        selections.requestMap(MapRequest.ShowPlayhead(next))
         return true
     }
 
@@ -299,8 +334,8 @@ class MapViewModel(
         private const val STOP_TIMEOUT_MILLIS = 5_000L
     }
 
-    private fun controlsOf(selection: Selection?, playheadMillis: Long?, playback: Playback) =
-        MapControls(selection, playheadMillis, playback.playing, playback.speed, playback.following, playback.cameraRequest)
+    private fun controlsOf(selection: Selection?, playheadMillis: Long?, playback: Playback, request: MapRequest?) =
+        MapControls(selection, playheadMillis, playback.playing, playback.speed, playback.following, request)
 }
 
 private fun mapUiState(view: TrackView, features: MapFeatures): MapUiState {
@@ -308,6 +343,7 @@ private fun mapUiState(view: TrackView, features: MapFeatures): MapUiState {
     val locs = track.log.locs
     return MapUiState(
         features,
+        MapWindowKey(track.log.time, track.log.source),
         mapFiltersOf(view.settings),
         logIsEmpty = view.logIsEmpty,
         settings = view.settings,

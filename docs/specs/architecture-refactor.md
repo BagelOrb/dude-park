@@ -1,6 +1,6 @@
 # Spec: Architecture refactor
 
-**Status:** in progress (T26–T33 and T35b built) · **Tickets:** T26 [#75](https://github.com/BagelOrb/dude-park/issues/75), T27 [#76](https://github.com/BagelOrb/dude-park/issues/76), T28 [#77](https://github.com/BagelOrb/dude-park/issues/77), T29 [#78](https://github.com/BagelOrb/dude-park/issues/78), T30 [#79](https://github.com/BagelOrb/dude-park/issues/79), T31 [#80](https://github.com/BagelOrb/dude-park/issues/80), T32 [#81](https://github.com/BagelOrb/dude-park/issues/81), T33 [#82](https://github.com/BagelOrb/dude-park/issues/82), T34 [#83](https://github.com/BagelOrb/dude-park/issues/83), T35 [#84](https://github.com/BagelOrb/dude-park/issues/84), T35b [#85](https://github.com/BagelOrb/dude-park/issues/85), T36 [#86](https://github.com/BagelOrb/dude-park/issues/86), T37 [#87](https://github.com/BagelOrb/dude-park/issues/87)
+**Status:** in progress (T26–T34 and T35b built) · **Tickets:** T26 [#75](https://github.com/BagelOrb/dude-park/issues/75), T27 [#76](https://github.com/BagelOrb/dude-park/issues/76), T28 [#77](https://github.com/BagelOrb/dude-park/issues/77), T29 [#78](https://github.com/BagelOrb/dude-park/issues/78), T30 [#79](https://github.com/BagelOrb/dude-park/issues/79), T31 [#80](https://github.com/BagelOrb/dude-park/issues/80), T32 [#81](https://github.com/BagelOrb/dude-park/issues/81), T33 [#82](https://github.com/BagelOrb/dude-park/issues/82), T34 [#83](https://github.com/BagelOrb/dude-park/issues/83), T35 [#84](https://github.com/BagelOrb/dude-park/issues/84), T35b [#85](https://github.com/BagelOrb/dude-park/issues/85), T36 [#86](https://github.com/BagelOrb/dude-park/issues/86), T37 [#87](https://github.com/BagelOrb/dude-park/issues/87)
 
 ## Goal
 Make a new feature cheap to add: one place per rule, one route from the log to the screens, layer rules short enough to
@@ -360,6 +360,8 @@ gestures after a drag.
 Done when: `MapScreen.kt` imports no `org.maplibre`.
 
 ### T34: Map camera
+*Built.*
+
 ```kotlin
 // core/selection
 sealed interface MapRequest {                    // plain classes: each request is new, and mapShown compares identity
@@ -367,6 +369,7 @@ sealed interface MapRequest {                    // plain classes: each request 
     class ShowSelection(val selection: Selection?, val playheadMillis: Long?) : MapRequest
     class ShowPlayhead(val timeMillis: Long) : MapRequest
 }
+// core/track: TrackAnalysis.currentLog, the key of the log viewed now
 // SelectionStore: val mapRequest: StateFlow<MapRequest?>; requestMap(request); mapShown(request) = compareAndSet(request, null)
 
 // feature/map/MapCamera.kt (absorbs CameraAction.kt)
@@ -380,15 +383,17 @@ class MapCamera {
     fun next(input: CameraInput): CameraStep     // the fit (today's rules, per window), then request ?: cursor if playing ?: follow
 }
 // feature/map/maplibre
-class MapCameraDriver { setBottomPadding(px); restore(place); execute(move, bottomPadding); keepClear(at, covered, topCovered, margin) }
+class MapCameraDriver { setBottomPadding(px); restore(place); savePlaces(save); execute(move); keepClear(at, covered, topCovered, margin) }
 ```
 - Requests carry their data, so none is handled with a stale selection or playhead. They are part of `MapControls`.
 - `windowIsCurrent` compares the features' log key and time filter with the current ones. `next` handles a request only then; one with a target sets `taken` and marks the window fitted; one without
   is `handled` but not `taken`.
 - `MapViewModel` owns `camera` and gets `requestHandled(step)`: **first** stop follow and playback (if `taken`), **then** clear
   the request, or a state in between recentres on the newest loc.
-- `MapCameraEffects.kt` goes. One effect: restore `place` once per new map, `setBottomPadding`, `next`, execute, `requestHandled`. It waits for a loaded
-  style and a height above 0. The tap shift stays its own effect.
+- `MapCameraEffects.kt` goes. One effect (`feature/map/MapCameraEffect.kt`): `setBottomPadding`, once per new map restore `place` (padding
+  first: the saved target is the middle of the uncovered map) and start saving it (`savePlaces`: after own moves and on idle), then
+  `next`, execute, `requestHandled`. A change of the padding alone moves nothing else. It waits for a loaded style and a view with a size.
+  The tap shift stays its own effect.
 - `MapUiState` carries the `MapWindowKey` of its features (from `track.log`), so key and features never mismatch.
 - The tap card is derived: the point with the selection's kind (`LOC` or `STOP`) and `startMillis`; the `tapped` state goes.
   Tapped parking mark and Filters sheet: `rememberSaveable`.

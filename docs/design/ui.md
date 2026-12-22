@@ -46,7 +46,7 @@ cut in the database and applied before merging; its end is open, so new locs
 appear while the map is open. The Map and the Timeline share one analysis, so
 where *Today* or *Last 24 hours* start is taken again when the range changes,
 or when you come back after both tabs have been left. When the camera has fitted, changing the time
-range fits it again to the new window's points; a new loc or the stationary
+range or opening or closing an export fits it again to the new window's points; a new loc or the stationary
 switch doesn't. A range without locs shows "No locs in this time range" and
 leaves the camera where it is; "No locs recorded yet." stays for an empty log.
 The switch **Hide inaccurate locs** (on by default, under the time range)
@@ -75,7 +75,7 @@ attribution and logo kept visible. With the filter off, all stored locs are dots
 line in time order; with it on the line joins the track points. The line is coloured by activity (T20, below). The camera fits all locs once when data first
 arrives (locs within about 100 m of each other: street-level zoom on their
 middle instead of an extreme fit); after that, new locs only update the data,
-so panning isn't undone. Each loc with a known, positive accuracy also gets a
+so panning isn't undone (see *Camera* below). Each loc with a known, positive accuracy also gets a
 shaded accuracy circle (T8): a geodesic ring of 64 points (`accuracyCircle`,
 pure) in a `FillLayer` below the line and dots, neutral grey at 15 % opacity with
 a thin outline (colour on the map means only activity); overlapping circles darken where many locs agree. Android
@@ -86,6 +86,17 @@ sits at the top, so it never covers the attribution at the bottom. The compass
 margin follows the status bar inset (the map is edge-to-edge at the top; the
 bottom bar covers the navigation bar). With no locs the map shows the default
 view (the Netherlands) and a card "No locs recorded yet."
+
+**Camera** (`MapCamera`). Every move is instant. A time range of a log not fitted yet is fitted first; on top of that, one of
+these moves the camera, the first that applies:
+1. a request: *Show on map* from the Timeline (a place at street zoom; a selection's track, else the playhead), *Zoom to
+   selection* (the same) and previous/next (the playhead, zoom kept). It waits until the Map shows the chosen time range; one
+   with something to show stops playback and *Follow*, one without is dropped;
+2. playback: centred on the cursor dot;
+3. follow live, while tracking and not turned off: centred on the newest loc, zoom kept (also right after a fit).
+
+A finger on the map, a tap that selects and a long-press drag turn *Follow* off. Returning to the tab or rotating keeps the
+camera, the tap card, the tapped parking mark and the Filters sheet (not after the app was killed).
 
 **Activity colours** (T16, [spec](../specs/timeline-and-activity-colors.md)).
 Each dot is filled with the colour of its activity class (`core.model.ActivityClass`,
@@ -142,7 +153,8 @@ the selection and playhead live in `core.selection.SelectionStore`, shared with 
 - **Selecting:** tap a dot (loc: its moment; stop: its period) or a line piece (within a move: the
   move's whole span; else the first point's end to the second's start). Long-press on the track and drag selects from the loc nearest the press to
   the one nearest the release; the map's gestures are off until the finger lifts. A tap on nothing
-  clears. The selection has a wide translucent band under the track, and dots and line outside it are
+  clears. While the selection is a loc or a stop its tap card shows, also when it was made on the Timeline; another selection
+  (dragged, or with the handles) closes it. The selection has a wide translucent band under the track, and dots and line outside it are
   dimmed by their `t`/`tEnd` properties (seconds from the first point).
 - **Action sheet** (`core.labels.ui.SelectionActionSheet`): assign Vehicle, Bicycle, On foot or Still
   with an optional note; *Split here* (the selected loc, else the playhead); *Merge with previous/next*;

@@ -62,6 +62,9 @@ class TrackAnalysis(
 
     private data class Judged(val track: AnalysedTrack, val truth: Truth, val disagreements: List<Stretch>)
 
+    /** Whose log is viewed now (null: my own); [view] can still be of the one before. */
+    val currentLog: Any? get() = data.current.value.logKey
+
     /** Null until the first run is done. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val view: StateFlow<TrackView?> = data.current

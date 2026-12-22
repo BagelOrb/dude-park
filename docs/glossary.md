@@ -16,6 +16,7 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Selection** | The period picked on the Map or the Timeline that the action sheet acts on: a loc's moment, a stop, a Move, a line piece or a dragged range. Code: `core.selection.Selection`, `SelectionStore`. |
 | **Disagreement** | A labelled stretch where detection gives another class (Unknown and not covered don't count). Code: `disagreements`. |
 | **Playhead** | The moment the scrubber (Map) or the cursor line (Timeline) points at; its place on the track is the cursor dot. |
+| **Map request** | What the Map is asked to move its camera to: a place or the selection from the Timeline, the playhead after previous/next, the selection for *Zoom to selection*. Code: `core.selection.MapRequest`. |
 | **Recording gap** | A time with nothing recorded (no loc, no estimate) for more than `detection.maxGapMinutes`; hatched on the Timeline. Code: `recordingGaps`. |
 | **Move boundary** | The edit that moves the shared edge of two touching labels, keeping both. Code: `LabelEdits.moveBoundary`. |
 | **Backup copy** | A copy of the whole database in `Documents/DudePark/dudepark-backup-<install id>.db` (Android 11+), refreshed when tracking stops and at most every 30 minutes while tracking. It survives an uninstall. Code: `core.backup`, `BackupRefresher`. Avoid: export, cloud backup (the data never leaves the phone). |

@@ -38,7 +38,7 @@ internal fun SelectionSheet(
     state: TimelineUiState,
     selection: Selection,
     viewModel: TimelineViewModel,
-    onShowSelectionOnMap: () -> Unit,
+    onShowOnMap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     SelectionActionSheet(
@@ -50,7 +50,7 @@ internal fun SelectionSheet(
             onZoom = viewModel::zoomToSelection,
             onShowOnMap = {
                 viewModel.showOnMap()
-                onShowSelectionOnMap()
+                onShowOnMap()
             },
         ),
         modifier = modifier,

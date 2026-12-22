@@ -12,6 +12,8 @@ import com.bagelorb.dudepark.core.labels.LabelActions
 import com.bagelorb.dudepark.core.labels.StoredLabelActions
 import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.TimeFilter
+import com.bagelorb.dudepark.core.selection.MapFocus
+import com.bagelorb.dudepark.core.selection.MapRequest
 import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.selection.SelectionKind
 import com.bagelorb.dudepark.core.selection.SelectionStore
@@ -38,6 +40,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -130,8 +133,11 @@ class TimelineViewModelEditsTest {
             vm.select(range(ago(60), ago(30)))
             assertEquals(range(ago(60), ago(30)), awaitState { it.selection != null }.selection)
 
+            vm.movePlayhead(ago(45))
             vm.showOnMap()
-            assertTrue(selections.mapRequest.value)
+            val request = selections.mapRequest.value as MapRequest.ShowSelection
+            assertEquals(range(ago(60), ago(30)), request.selection)
+            assertEquals(ago(45), request.playheadMillis)
             assertEquals(range(ago(60), ago(30)), selections.selection.value)
 
             // As the Map selects: straight into the shared store.
@@ -139,6 +145,15 @@ class TimelineViewModelEditsTest {
             assertEquals(range(ago(20), ago(10)), awaitState { it.selection?.startMillis == ago(20) }.selection)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun aPlaceToShowOnTheMapIsAskedFor() {
+        val focus = MapFocus(52.0, 5.0, java.time.Instant.ofEpochMilli(ago(60)))
+
+        viewModel().showOnMap(focus)
+
+        assertSame(focus, (selections.mapRequest.value as MapRequest.Place).focus)
     }
 
     @Test

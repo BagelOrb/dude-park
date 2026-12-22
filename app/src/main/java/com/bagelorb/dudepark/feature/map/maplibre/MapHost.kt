@@ -30,6 +30,9 @@ import org.maplibre.android.maps.Style
 class MapHost internal constructor(internal val view: MapView) {
     internal var map by mutableStateOf<MapLibreMap?>(null)
     internal var style by mutableStateOf<Style?>(null)
+
+    /** Whether the view has a size: the camera can't be fitted before that. */
+    internal var laidOut by mutableStateOf(false)
 }
 
 /** The [MapHost] of this composition; its view follows the lifecycle and is released when it leaves the composition. */
@@ -38,7 +41,9 @@ fun rememberMapHost(): MapHost {
     val context = LocalContext.current
     val host = remember {
         MapLibre.getInstance(context)
-        MapHost(MapView(context))
+        MapHost(MapView(context)).also { created ->
+            created.view.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ -> created.laidOut = view.width > 0 && view.height > 0 }
+        }
     }
     MapViewLifecycle(host.view)
     return host

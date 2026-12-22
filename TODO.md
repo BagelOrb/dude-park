@@ -5,7 +5,6 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
 
 ## 1. Architecture refactor
 In this order; what blocks what and what can run side by side: [spec](docs/specs/architecture-refactor.md#tickets).
-- [ ] T34 map camera (#83)
 - [ ] T35 navigation files (#84)
 - [ ] T36 typed settings (#86)
 - [ ] T37 documentation (#87)
@@ -38,7 +37,6 @@ In this order; what blocks what and what can run side by side: [spec](docs/specs
   (`IllegalStateException`) as `PermissionRevoked`; give each its own reason.
 - [ ] Tracking: a failure message stays on screen until the next successful start (also while the permission prompt is up); clear it when Start is tapped.
 - [ ] Map: with no network (or a tile-server outage) the style never loads, so the map is blank and the dots/line aren't drawn; fall back to an empty inline style or handle the style-load failure.
-- [ ] Map: camera, "fitted" flag and selected dot are lost on rotation/recreation (`remember`, `onCreate(null)`); save them (T34).
 - [ ] Tracking: `ACTION_STOP` on a fresh service briefly posts and removes the notification (flicker).
 - [ ] Activity updates: if the process dies while tracking, the Play services registration outlives it until the next Start/Stop.
 - [ ] Activity updates: granting the permission while tracking doesn't start updates until the next Start.

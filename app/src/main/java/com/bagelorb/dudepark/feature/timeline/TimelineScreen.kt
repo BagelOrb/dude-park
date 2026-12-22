@@ -34,21 +34,19 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.labels.ui.EditSnackbar
 import com.bagelorb.dudepark.core.model.Label
-import com.bagelorb.dudepark.core.selection.MapFocus
 import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.selection.SelectionKind
 import com.bagelorb.dudepark.core.ui.label
 import kotlinx.coroutines.delay
 
 /**
- * The Timeline tab: wires [TimelineViewModel] to [TimelineContent]; [onShowOnMap] opens the Map tab on a tapped place,
- * [onShowSelectionOnMap] on the shared selection.
+ * The Timeline tab: wires [TimelineViewModel] to [TimelineContent]; [onShowOnMap] opens the Map tab, which by then has been asked
+ * for a tapped place or the shared selection.
  */
 @Composable
 fun TimelineScreen(
     viewModel: TimelineViewModel,
-    onShowOnMap: (MapFocus) -> Unit,
-    onShowSelectionOnMap: () -> Unit,
+    onShowOnMap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -64,7 +62,7 @@ fun TimelineScreen(
             }
         }
     }
-    TimelineContent(state, viewModel, snackbar, onShowOnMap, onShowSelectionOnMap, modifier)
+    TimelineContent(state, viewModel, snackbar, onShowOnMap, modifier)
 }
 
 /** The range chips, legend, day header and navigation on top, the lane headings, and the Canvas with the cards over it. */
@@ -73,8 +71,7 @@ private fun TimelineContent(
     state: TimelineUiState,
     viewModel: TimelineViewModel,
     snackbar: SnackbarHostState,
-    onShowOnMap: (MapFocus) -> Unit,
-    onShowSelectionOnMap: () -> Unit,
+    onShowOnMap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val dark = isSystemInDarkTheme()
@@ -91,7 +88,7 @@ private fun TimelineContent(
                 val selection = state.selection
                 if (selection != null) {
                     val sheetHeight = with(LocalDensity.current) { Modifier.heightIn(max = (heightPx() * SHEET_SHARE).toDp()) }
-                    SelectionSheet(state, selection, viewModel, onShowSelectionOnMap, sheetHeight)
+                    SelectionSheet(state, selection, viewModel, onShowOnMap, sheetHeight)
                 } else {
                     tapped?.let { hit ->
                         HitCard(
@@ -101,7 +98,8 @@ private fun TimelineContent(
                                     viewModel.select(it)
                                     tapped = null
                                 }
-                                onShowOnMap(focus)
+                                viewModel.showOnMap(focus)
+                                onShowOnMap()
                             },
                             onSelect = {
                                 viewModel.select(it)
