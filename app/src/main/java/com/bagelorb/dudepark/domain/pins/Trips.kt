@@ -20,13 +20,16 @@ data class ParkPinRules(
     val maxGap: Duration,
     /** The longest recording gap a trip can go on through. */
     val maxBridgeGap: Duration,
-    /** An ordinary walking pace. */
-    val walkingMetersPerMinute: Double,
+    /** Up to this pace it can be a walk. */
+    val walkMetersPerMinute: Double,
 )
 
 data class Place(val latitude: Double, val longitude: Double)
 
-/** One drive or ride. [start] is null when the log was cut there, so where it began is unknown; [ended] is false while it may go on. */
+/**
+ * One drive or ride. [start] is null when the log was cut on the way, so where it began is unknown; [ended] is false while it may go
+ * on.
+ */
 data class Trip(
     val transport: Transport,
     val start: Place?,
@@ -38,7 +41,8 @@ data class Trip(
 
 /**
  * The trips in a track of [points] in time order with the [pieces] between them, oldest first. [now] ends a trip that has gone on for no
- * [ParkPinRules.minStop], and so does [closed] (tracking stopped). [cutAtStart]: the log goes on before the first point.
+ * [ParkPinRules.minStop], and so does [closed] (tracking stopped). [cutAtStart]: the log goes on before the first point;
+ * a stop there still tells where the trip began.
  */
 fun tripsOf(
     points: List<TrackPoint>,
@@ -57,7 +61,7 @@ fun tripsOf(
             val to = track.endOf(run)
             Trip(
                 transport,
-                start = if (cutAtStart && from == 0) null else track.place(from),
+                start = track.place(from).takeUnless { cutAtStart && from == 0 && points[from] is TrackPoint.Single },
                 startMillis = points[from].endTime.toEpochMilli(),
                 end = track.place(to),
                 endMillis = points[to].time.toEpochMilli(),
@@ -139,7 +143,7 @@ private class TripTrack(private val points: List<TrackPoint>, private val pieces
     /** Whether [piece] is at walking pace: a walk to or from the transport can be in one Move with the ride, and so in its class. */
     private fun isWalk(piece: Int): Boolean =
         length(piece) <= rules.maxGap &&
-            meters(piece, piece + 1) <= BRISK * rules.walkingMetersPerMinute * length(piece).toMillis() / 60_000
+            meters(piece, piece + 1) <= rules.walkMetersPerMinute * length(piece).toMillis() / 60_000
 
     /** Whether [piece] can belong to the trip beside it: moving, but classed Still or Unknown, or the step between the trip and a Move. */
     private fun lags(piece: Int, isNext: Boolean): Boolean {
@@ -153,11 +157,6 @@ private class TripTrack(private val points: List<TrackPoint>, private val pieces
     }
 
     private fun meters(a: Int, b: Int): Double = metersBetween(place(a), place(b))
-
-    private companion object {
-        /** Up to this times the ordinary pace is still a walk: a brisk one, or the error of two locs. */
-        const val BRISK = 1.5
-    }
 }
 
 internal fun metersBetween(a: Place, b: Place): Double = distanceMeters(a.latitude, a.longitude, b.latitude, b.longitude)

@@ -85,6 +85,17 @@ class ParkPinKeeperTest {
     }
 
     @Test
+    fun drivingOffAfterAnyTimeMovesThePin() = runTest {
+        for (minutes in listOf(20, 40, 60, 75, 90, 120, 600)) {
+            val day = ParkPinKeeperTest()
+            day.record { stay(20).drive(10).stay(minutes).drive(20).stay(60) }
+
+            assertEquals("$minutes", 1, day.pins.parked.size)
+            assertTrue("$minutes", day.pins.parked.single().metersFrom(18_000.0) < 100)
+        }
+    }
+
+    @Test
     fun aWholeDayLeavesTheCarAtHomeAndTheBicycleAtTheShop() = runTest {
         record { stay(20).drive(10).walk(5).stay(120).walk(5, northPerMinute = -80.0).drive(10, eastPerMinute = -600.0).stay(60).cycle(8).stay(30) }
 
@@ -245,6 +256,27 @@ class ParkPinKeeperTest {
         keeper.lookSoon()
 
         assertParked()
+    }
+
+    @Test
+    fun deletingAPinDoesNotBringBackTheOneItReplaced() = runTest {
+        pins.addPin(ParkPin(99, 0, SimulatedLog.latitudeOf(0.0), SimulatedLog.longitudeOf(6000.0), Transport.VEHICLE, 0))
+        record { stay(20).drive(10).stay(20) }
+        pins.remove(pins.parked.single().id)
+        record { stay(60) }
+
+        assertParked()
+    }
+
+    @Test
+    fun startingAgainAfterAStopDoesNotBringBackThePinTheNewOneReplaced() = runTest {
+        pins.addPin(ParkPin(99, 0, SimulatedLog.latitudeOf(0.0), SimulatedLog.longitudeOf(6000.0), Transport.VEHICLE, 0))
+        record { stay(20).drive(10) }
+        stopTracking()
+        restart()
+        keeper.lookSoon()
+
+        assertParked(Transport.VEHICLE to 6000.0)
     }
 
     @Test

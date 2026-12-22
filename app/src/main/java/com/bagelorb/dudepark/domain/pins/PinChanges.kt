@@ -49,13 +49,12 @@ private class TransportPins(
 
     private val spots = stored.map { Spot(it.timeMillis, Place(it.latitude, it.longitude), it) }
 
-    /** Gone for good: no trip brings these back, or sets another in their place. */
-    private val gone = spots.filter { spot ->
-        spot.pin?.removal?.let { it.by == PinRemoval.By.USER || it.atMillis < open.decisionsSinceMillis } == true
-    }
-    private val candidates = spots - gone.toSet()
-
+    /** What these did is final as a whole, also where it is dated just after the open period began. */
     private val doneTrips = trips.filter { it.endMillis <= open.tripsAfterMillis }
+
+    /** Gone for good: no trip brings these back, or sets another in their place. */
+    private val gone = spots.filter { spot -> spot.pin?.removal?.let(::isFinal) == true }
+    private val candidates = spots - gone.toSet()
 
     /** The pins that are there, up to the trip looked at. */
     private val here = candidates.filterTo(mutableListOf()) { it.timeMillis < open.decisionsSinceMillis || stands(it) }
@@ -71,14 +70,25 @@ private class TransportPins(
         )
     }
 
+    private fun isFinal(removal: PinRemoval): Boolean = removal.by == PinRemoval.By.USER ||
+        removal.atMillis < open.decisionsSinceMillis || doneTrips.any { isAtEndOf(removal.atMillis, it) }
+
     private fun follow(trip: Trip) {
-        val own = here.firstOrNull { it.pin == null && isLeftBy(it, trip) } ?: ownOf(trip, ::isLeftBy)
+        val own = here.firstOrNull { it.pin == null && isLeftBy(it, trip) } ?: ownOf(trip)
         take(trip.endMillis) { it != own && isLeftBy(it, trip) } // the end of a trip can shift a little between looks
         // Set where tracking was stopped, on the way.
         take(trip.endMillis) { it != own && it.timeMillis > trip.startMillis && it.timeMillis < trip.endMillis }
         trip.start?.let { start -> take(trip.startMillis) { it.timeMillis <= trip.startMillis && isNear(it, start) } }
-        if (!trip.ended || gone.any { isLeftBy(it, trip) }) return
+        arrive(trip, own)
+    }
+
+    /** The pin at the end of [trip], [own] if it has one already, in place of older ones there. */
+    private fun arrive(trip: Trip, own: Spot?) {
+        val isDeleted = gone.any { isLeftBy(it, trip) }
+        // A trip that may go on can have its pin already, from when tracking was stopped.
+        if (!trip.ended && !isDeleted && own !in here) return
         take(trip.endMillis) { it != own && it.timeMillis <= trip.endMillis && isNear(it, trip.end) }
+        if (isDeleted) return
         if (own == null) {
             here += Spot(trip.endMillis, trip.end)
         } else if (own !in here) {
@@ -93,23 +103,22 @@ private class TransportPins(
         }
     }
 
-    /**
-     * Whether a recent pin has its trip: one that is done, or, while the pin is there, one that may still go on. For a trip that is done
-     * its time is enough, as no other pin will come.
-     */
-    private fun stands(spot: Spot): Boolean = if (spot.pin?.removal == null) {
-        doneTrips.any { isAtEndOf(spot, it) } || trips.any { isLeftBy(spot, it) }
-    } else {
-        doneTrips.any { trip -> isAtEndOf(spot, trip) && gone.none { isAtEndOf(it, trip) } && ownOf(trip, ::isAtEndOf) == spot }
+    /** Whether a recent pin has its trip: one that is done, or, while the pin is there, one that may still go on. */
+    private fun stands(spot: Spot): Boolean {
+        val isParked = spot.pin?.removal == null
+        return doneTrips.any { trip -> ownOf(trip) == spot && (isParked || gone.none { isLeftBy(it, trip) }) } ||
+            (isParked && trips.any { isLeftBy(spot, it) })
     }
 
-    /** The one pin of [trip] among those that match it: rather one that is there. */
-    private fun ownOf(trip: Trip, matches: (Spot, Trip) -> Boolean): Spot? = candidates.filter { matches(it, trip) }
+    /** The one pin of [trip] among those it can have left: rather one that is there. */
+    private fun ownOf(trip: Trip): Spot? = candidates.filter { isLeftBy(it, trip) }
         .minWithOrNull(compareBy({ it.pin?.removal != null }, { Math.abs(it.timeMillis - trip.endMillis) }))
 
-    private fun isLeftBy(spot: Spot, trip: Trip): Boolean = isAtEndOf(spot, trip) && isNear(spot, trip.end)
+    /** For a trip before the open period the time is enough: it has its pin, even if its end now shows elsewhere. */
+    private fun isLeftBy(spot: Spot, trip: Trip): Boolean =
+        isAtEndOf(spot.timeMillis, trip) && (trip.endMillis < open.decisionsSinceMillis || isNear(spot, trip.end))
 
-    private fun isAtEndOf(spot: Spot, trip: Trip): Boolean = Math.abs(spot.timeMillis - trip.endMillis) <= rules.minStop.toMillis()
+    private fun isAtEndOf(millis: Long, trip: Trip): Boolean = Math.abs(millis - trip.endMillis) < rules.minStop.toMillis()
 
     private fun isNear(spot: Spot, place: Place): Boolean = metersBetween(spot.place, place) <= rules.nearMeters
 }

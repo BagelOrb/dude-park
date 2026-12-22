@@ -121,7 +121,8 @@ class ParkPinKeeper(
         val unsettled = unsettledSince(points, track.pieces, rules, recent)
         // The first part of the log read may miss the beginning of what it shows.
         val decisionsSince = maxOf(if (settled == null) unsettled else minOf(settled, unsettled), from + lookback)
-        val open = OpenPeriod((settled ?: from).toEpochMilli(), decisionsSince.toEpochMilli())
+        val tripsAfter = settled ?: if (isCut) from + lookback else from
+        val open = OpenPeriod(tripsAfter.toEpochMilli(), decisionsSince.toEpochMilli())
         val trips = tripsOf(points, track.pieces, rules, now, closed, isCut)
         val changes = pinChanges(pins.parkedOrSince(from.toEpochMilli()), trips, rules, open)
         if (!changes.isEmpty) pins.apply(changes)

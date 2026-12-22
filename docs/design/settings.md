@@ -124,6 +124,7 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `pins.nearMeters` | int | 100 | 10–1000 | m |
 | `pins.minTripMeters` | int | 300 | 50–5000 | m |
 | `pins.minStopMinutes` | int | 5 | 1–60 | min |
+| `pins.walkMetersPerMinute` | int | 120 | 20–300 | m/min |
 | `pins.catchUpHours` | int | 24 | 1–168 | h |
 | `detection.accuracyLimitMeters` | int | 50 | 5–500 | m |
 | `detection.significancePercent` | double | 5.0 | 0.1–20 | % |

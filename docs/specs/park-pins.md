@@ -32,8 +32,8 @@ and Bicycle apart:
 - **Start and end place.** Google's class lags a minute or two behind, in which a car covers a kilometre. So the start moves back,
   and the end on, over pieces classed Still or Unknown, up to the stop they lead to, by at most `pins.minStopMinutes`. A
   single piece between a ride and a walk belongs to the ride.
-- A walk to or from the transport can end up in one Move with the ride. So up to `pins.minStopMinutes` at walking pace (1.5 times
-  `detection.walkingSpeedMetersPerMinute`) at either end of a trip isn't part of it.
+- A walk to or from the transport can end up in one Move with the ride. So up to `pins.minStopMinutes` at a pace of at most
+  `pins.walkMetersPerMinute` (120) at either end of a trip isn't part of it.
 - A trip has **ended** once `pins.minStopMinutes` have passed since its last leg, or when tracking stops.
 
 ## Pins
@@ -49,11 +49,12 @@ and Bicycle apart:
 - **Decisions stay open for a while.** The class of a ride can turn as it goes on (a bicycle ride whose first minutes look like a drive). So what
   trips did in the last 40 minutes (`detection.maxBridgeGapMinutes` + 2 × `pins.minStopMinutes`), or since the start of a trip that went on in
   that time, is decided anew at each look: a pin comes back when the trip that took it is no longer in the track, and a pin goes when its own
-  trip isn't. Older decisions are final, and so is every removal by the user.
+  trip isn't. Older decisions are final, and so is every removal by the user. What one trip did becomes final as a whole.
 - A removed pin stays in the table with who removed it (a trip or the user) and when, so looking at the same log again doesn't add it again.
 - Pins are shown whatever the time range is: a car parked last week is still there.
 - **When:** after each saved loc, when tracking stops, and at app start. A look covers the open decisions and the 40 minutes
-  before them; the first one after a start covers `pins.catchUpHours` (24), and so does the one after a restore. It reads no locs when no estimate in it says Vehicle or Bicycle. Looks run beside the recording, one at a time, so a slow one
+  before them; the first one after a start covers `pins.catchUpHours` (24), and so does the one after a restore. A
+  trip in the first 40 minutes of a log that is cut there does nothing: its beginning may be missing. A look reads no locs when no estimate in it says Vehicle or Bicycle. Looks run beside the recording, one at a time, so a slow one
   holds up no loc; when tracking stops, a running one is abandoned for the last. A failure is logged and never stops tracking.
 - `pins.automatic` (on) switches it off; the pins that exist stay until deleted.
 
