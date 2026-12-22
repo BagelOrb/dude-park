@@ -7,6 +7,7 @@ The rules, for main code under `com.bagelorb.dudepark`:
 3. `core.model` and `domain` don't use Android, nor the app's own `R` and `BuildConfig`.
 4. In `core`, only packages with `ui` in their name use Compose.
 5. Areas (`core.labels` and `core.labels.ui` are one) don't depend on each other in a cycle.
+6. Only `feature.map.maplibre` uses MapLibre.
 """
 
 import os
@@ -16,9 +17,10 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCES = os.path.join(ROOT, "app", "src", "main", "java")
 BASE = "com.bagelorb.dudepark."
-IMPORT = re.compile(r"^import\s+([\w.]+)", re.MULTILINE)
+IMPORT = re.compile(r"^import\s+([\w.]+\*?)", re.MULTILINE)
 LAYERS = ["core.model", "domain", "core", "feature", "app"]
 PLATFORM = ("android.", "androidx.", "com.google.android.", "org.maplibre.")
+MAPLIBRE_PACKAGE = "feature.map.maplibre"
 
 
 def module(name):
@@ -37,6 +39,8 @@ def violation(source, target):
     if source == target:
         return None
     layer, target_layer = layer_of(source), layer_of(target)
+    if target_layer not in LAYERS:
+        return "not in a layer package"
     if LAYERS.index(target_layer) > LAYERS.index(layer):
         return f"{layer} may not use {target_layer}, a layer further out"
     if layer == "feature" and target_layer == "feature":
@@ -55,6 +59,8 @@ def platform_violation(package, name):
     compose = name.startswith("androidx.") and "compose" in name.split(".")
     if layer == "core" and compose and "ui" not in package.split("."):
         return "in core, only ui packages use Compose"
+    if name.startswith("org.maplibre.") and not f"{package}.".startswith(f"{MAPLIBRE_PACKAGE}."):
+        return f"only {MAPLIBRE_PACKAGE} uses MapLibre"
     return None
 
 

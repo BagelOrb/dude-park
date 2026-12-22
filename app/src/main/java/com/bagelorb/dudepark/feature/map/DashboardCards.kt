@@ -12,14 +12,61 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.model.ParkingMark
+import com.bagelorb.dudepark.core.ui.label
+import com.bagelorb.dudepark.core.ui.mostLikelyText
 import java.time.Duration
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Locale
+
+/**
+ * The card for a tapped point: a loc's time, or a stationary period's span and loc count; accuracy and the activity estimate
+ * at its (start) time.
+ */
+@Composable
+fun TapCard(point: MapPoint, onInspect: () -> Unit, modifier: Modifier = Modifier) {
+    Card(modifier) {
+        Column(Modifier.padding(16.dp)) {
+            val period = point.period
+            if (period == null) {
+                Text(stringResource(R.string.map_loc_time, TIME_FORMAT.format(point.time)), style = MaterialTheme.typography.bodyLarge)
+            } else {
+                Text(
+                    stringResource(R.string.map_period_time, TIME_FORMAT.format(point.time), TIME_FORMAT.format(period.endTime)),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                val locs = stringResource(R.string.map_period_locs, period.locCount)
+                val text = if (period.outlierCount > 0) {
+                    stringResource(
+                        R.string.map_period_locs_with_outliers,
+                        locs,
+                        pluralStringResource(R.plurals.map_period_outliers, period.outlierCount, period.outlierCount),
+                    )
+                } else {
+                    locs
+                }
+                Text(text, style = MaterialTheme.typography.bodyMedium)
+            }
+            val accuracy = point.accuracyMeters
+                ?.let { stringResource(R.string.gps_accuracy, it) }
+                ?: stringResource(R.string.gps_accuracy_unknown)
+            Text(stringResource(R.string.map_inspect_accuracy, accuracy), style = MaterialTheme.typography.bodyMedium)
+            val activityClass = stringResource(point.activityClass.label())
+            Text(stringResource(R.string.map_activity_class, activityClass), style = MaterialTheme.typography.bodyMedium)
+            point.activity?.mostLikelyText()?.let {
+                val label = if (period == null) R.string.map_loc_activity else R.string.map_period_activity
+                Text(stringResource(label, it), style = MaterialTheme.typography.bodyMedium)
+            }
+            if (period == null) TextButton(onClick = onInspect) { Text(stringResource(R.string.map_inspect)) }
+        }
+    }
+}
 
 /** The card for a tapped parking pin, with *Delete* unless the data is read-only. */
 @Composable
@@ -77,3 +124,7 @@ fun InspectDialog(inspection: LocInspection, onClose: () -> Unit) {
 }
 
 private fun seconds(duration: Duration): Long = duration.seconds
+
+/** A time of day or date and time on the map's cards and control bar. */
+internal val TIME_FORMAT: DateTimeFormatter =
+    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault())

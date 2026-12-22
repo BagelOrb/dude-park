@@ -1,6 +1,10 @@
-package com.bagelorb.dudepark.feature.map
+package com.bagelorb.dudepark.feature.map.maplibre
 
 import com.bagelorb.dudepark.core.model.ActivityClass
+import com.bagelorb.dudepark.feature.map.CameraTarget
+import com.bagelorb.dudepark.feature.map.GeoPoint
+import com.bagelorb.dudepark.feature.map.LinePiece
+import com.bagelorb.dudepark.feature.map.MapFeatures
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith

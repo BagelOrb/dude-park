@@ -66,6 +66,20 @@ class PackageRules(unittest.TestCase):
         self.assert_refused("core.labels", "androidx.compose.runtime.Composable")
         self.assert_refused("core.settings", "androidx.compose.ui.graphics.Color")
 
+    # Rule 6: only feature.map.maplibre imports MapLibre.
+    def test_the_maplibre_package_may_use_maplibre(self):
+        self.assert_allowed("feature.map.maplibre", "org.maplibre.android.maps.MapView", "org.maplibre.geojson.*")
+
+    def test_no_other_package_may_use_maplibre(self):
+        self.assert_refused("feature.map", "org.maplibre.android.maps.MapView")
+        self.assert_refused("feature.timeline", "org.maplibre.geojson.*")
+        self.assert_refused("app", "org.maplibre.android.MapLibre")
+
+    # An app import outside the layer packages is reported, not crashed on.
+    def test_an_app_name_outside_the_layers_is_refused(self):
+        self.assert_refused("feature.map", arch.BASE + "Foo")
+        self.assert_refused("core.data", arch.BASE + "*")
+
     # Rule 5: no cycles between areas.
     def test_a_subpackage_is_part_of_its_area(self):
         files = [

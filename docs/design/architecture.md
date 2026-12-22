@@ -53,6 +53,7 @@ The dependency rules, without exceptions (`scripts/check-architecture.py` enforc
 3. `core.model` and `domain` are pure Kotlin: no Android, `R` or `BuildConfig`.
 4. In `core`, Compose only in packages with `ui` in their name.
 5. No cycles between areas (`core.labels` and `core.labels.ui` are one area).
+6. Only `feature.map.maplibre` imports `org.maplibre`.
 
 Android creates `TrackingService`, so it gets its objects from the application through `TrackingHost`
 instead of using `app`.
@@ -132,9 +133,11 @@ app/src/test/java/com/bagelorb/dudepark/
 - `feature.map`: `buildMapFeatures` (pure: track points → `MapFeatures`: points,
   time-ordered line, accuracy circles, `CameraTarget` default/single/fit), `MapViewModel`
   (`uiState`: `features`, null until the log is read, `filters` and `logIsEmpty`; the filter state is kept in the
-  settings (`map.*`, `detection.*`); takes the `DataSource`'s repositories and `SettingsAccess`, and a `Clock`; the time window is re-queried with `flatMapLatest`), `MapScreen`/`MapContent`
-  (forwards the `MapView` lifecycle; Filters button and bottom sheet; a `MapFocus` from the Timeline centres the camera once), `MapLibreAdapter` (GeoJSON, layers,
-  camera). `MapScreen` also uses MapLibre types, for gestures and camera moves.
+  settings (`map.*`, `detection.*`); takes the `DataSource`'s repositories and `SettingsAccess`, and a `Clock`; the time window is re-queried with `flatMapLatest`), `MapScreen` (wiring and layout;
+  `MapOverlays` has what lies over the map; a `MapFocus` from the Timeline centres the camera once). `feature.map.maplibre` is
+  the only place with MapLibre types: `MapHost` (the `MapView`, its lifecycle, style and ornament margins), `MapGestures` (tap
+  query and drag selection), `MapCameraEffects` (every move of the camera; the order of the effects is the rule),
+  `MapLayerEffects` and `MapLibreAdapter` (GeoJSON, layers, camera). `MapScreen` sees only the `MapHost` handle and plain values.
 
 - Dashboard controls (T23): `feature.map` gains pure geometry and rules (`TrackGeometry`, `Selections`,
   `Scrubber`, `Overlays`, `AgreementCardValues`, `DetectionSliders`, `LocInspection`) and the Compose parts

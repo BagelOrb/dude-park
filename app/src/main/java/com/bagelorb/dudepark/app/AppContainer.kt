@@ -54,7 +54,7 @@ import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.settings.SettingsSpec
 import com.bagelorb.dudepark.core.settings.detectionSettingsOf
-import com.bagelorb.dudepark.feature.map.MapLibreAdapter
+import com.bagelorb.dudepark.feature.map.maplibre.MapLibreAdapter
 import com.bagelorb.dudepark.feature.tracking.LocationRecorder
 import com.bagelorb.dudepark.feature.tracking.ServiceTrackingController
 import com.bagelorb.dudepark.feature.tracking.TrackingController

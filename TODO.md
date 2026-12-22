@@ -6,7 +6,6 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
 ## 1. Architecture refactor
 In this order; what blocks what and what can run side by side: [spec](docs/specs/architecture-refactor.md#tickets).
 - [ ] T32 shared track analysis (#81)
-- [ ] T33 MapScreen by function (#82)
 - [ ] T34 map camera (#83)
 - [ ] T35 navigation files (#84)
 - [ ] T35b Timeline files (after T32) (#85)

@@ -5,7 +5,9 @@ import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.selection.SelectionKind
 import com.bagelorb.dudepark.domain.detection.TrackMove
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SelectionsTest {
@@ -60,6 +62,37 @@ class SelectionsTest {
     @Test
     fun aRangeWithinOneStopIsTheStopsWholePeriod() {
         assertEquals(Selection(0, 100_000, SelectionKind.RANGE), dragSelection(points[0], points[0]))
+    }
+
+    @Test
+    fun aTappedParkingMarkWinsOverADotAndALine() {
+        val hit = tapResult(features(points, ActivityClass.UNKNOWN, ActivityClass.UNKNOWN), mark = 7, dot = { 1 }, line = { 0 })
+
+        assertEquals(TapResult(mark = 7), hit)
+        assertTrue(hit.consumed)
+    }
+
+    @Test
+    fun aTappedDotWinsOverALine() {
+        val drawn = features(points, ActivityClass.UNKNOWN, ActivityClass.UNKNOWN)
+
+        assertEquals(TapResult(point = points[1], selection = selectionOf(points[1])), tapResult(drawn, null, { 1 }, { 0 }))
+    }
+
+    @Test
+    fun aTappedLineSelectsItsPiece() {
+        val drawn = features(points, ActivityClass.UNKNOWN, ActivityClass.UNKNOWN)
+
+        assertEquals(TapResult(selection = selectionOfPiece(drawn, 0)), tapResult(drawn, null, { null }, { 0 }))
+    }
+
+    @Test
+    fun aTapOnNothingSelectsNothing() {
+        val empty = tapResult(null, null, { null }, { null })
+
+        assertEquals(TapResult(), empty)
+        assertFalse(empty.consumed)
+        assertEquals(TapResult(), tapResult(null, null, { 0 }, { 0 }))
     }
 
     private fun piece(track: List<MapPoint>, i: Int, move: TrackMove? = null) =

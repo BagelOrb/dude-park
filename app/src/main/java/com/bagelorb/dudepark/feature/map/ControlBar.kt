@@ -16,8 +16,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -41,6 +43,22 @@ class ControlActions(
     val onPlayhead: (Long) -> Unit,
     val onSelect: (Selection) -> Unit,
 )
+
+/** Playback: while [playing], a step per frame up to [endMillis]. */
+@Composable
+fun PlaybackTicker(playing: Boolean, endMillis: Long?, onAdvance: (elapsedMillis: Long, endMillis: Long) -> Unit) {
+    LaunchedEffect(playing, endMillis) {
+        if (!playing) return@LaunchedEffect
+        val end = endMillis ?: return@LaunchedEffect
+        var last = withFrameMillis { it }
+        while (true) {
+            withFrameMillis {
+                onAdvance(it - last, end)
+                last = it
+            }
+        }
+    }
+}
 
 /**
  * The bar under the map: play and speed, *Follow* (while tracking and panned away), previous and next stop, disagreement and

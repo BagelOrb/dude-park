@@ -3,8 +3,6 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>ComplexCondition:DaySummary.kt$leaves &lt; start || leaves &gt;= end || to.time &lt; reach || to.endTime &lt;= reach || Duration.between(reach, to.time) &gt; maxGap</ID>
-    <ID>ComplexCondition:MapScreen.kt$!mapRequest || readyMap == null || style == null || features == null || !viewModel.showsCurrentRange(state)</ID>
-    <ID>ComplexCondition:MapScreen.kt$readyMap == null || style == null || focus == null || !viewModel.showsCurrentRange(state)</ID>
     <ID>ComplexCondition:SettingsSpec.kt$SettingDef$(low != null &amp;&amp; number &lt; low) || (high != null &amp;&amp; number &gt; high)</ID>
     <ID>ComplexCondition:TrackGeometry.kt$earlier &gt; 0 &amp;&amp; points[earlier].period == null &amp;&amp; points[earlier].move == null &amp;&amp; time &gt; points[earlier].endMillis</ID>
     <ID>CyclomaticComplexMethod:AboutRows.kt$AboutRows$fun build(data: AboutData, texts: AboutTexts, zone: ZoneId): List&lt;AboutGroup&gt;</ID>
@@ -12,7 +10,6 @@
     <ID>CyclomaticComplexMethod:DashboardCards.kt$@Composable fun InspectDialog(inspection: LocInspection, onClose: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:DaySummary.kt$fun daySummary( date: LocalDate, zone: ZoneId, points: List&lt;TrackPoint&gt;, spans: List&lt;DetectedSpan&gt;, labels: List&lt;Label&gt;, maxGap: Duration, /** The time range the data is of: labels reach past it, so they are cut to it. */ window: TimeWindow = TimeWindow(null, null), ): DaySummary</ID>
     <ID>CyclomaticComplexMethod:LabelEditsPropertyTest.kt$LabelEditsPropertyTest$private fun randomEdit(random: Random, labels: List&lt;Label&gt;, nowMillis: Long): LabelDiff?</ID>
-    <ID>CyclomaticComplexMethod:MapScreen.kt$@Composable fun MapScreen( viewModel: MapViewModel, modifier: Modifier = Modifier, focus: MapFocus? = null, onFocusShown: () -&gt; Unit = {}, onShowInTimeline: () -&gt; Unit = {}, )</ID>
     <ID>CyclomaticComplexMethod:SettingsSpec.kt$SettingDef$fun check(raw: Any?): CheckResult</ID>
     <ID>CyclomaticComplexMethod:TimelineCanvas.kt$@Composable internal fun TimelineCanvas( state: TimelineUiState, data: TimelineData, dark: Boolean, actions: CanvasActions, )</ID>
     <ID>CyclomaticComplexMethod:TimelineEditing.kt$fun dragTargetAt( x: Float, y: Float, layout: TimelineLayout, viewport: TimelineViewport, heightPx: Float, selection: Selection?, labels: List&lt;Label&gt;, reachPx: Float, readOnly: Boolean = false, ): DragTarget?</ID>
@@ -20,7 +17,6 @@
     <ID>CyclomaticComplexMethod:TimelineScreen.kt$@Composable private fun TimelineContent( state: TimelineUiState, viewModel: TimelineViewModel, snackbar: SnackbarHostState, onShowOnMap: (MapFocus) -&gt; Unit, onShowSelectionOnMap: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
     <ID>LongMethod:AboutRows.kt$AboutRows$fun build(data: AboutData, texts: AboutTexts, zone: ZoneId): List&lt;AboutGroup&gt;</ID>
     <ID>LongMethod:AppNavigation.kt$@Composable fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier)</ID>
-    <ID>LongMethod:MapScreen.kt$@Composable fun MapScreen( viewModel: MapViewModel, modifier: Modifier = Modifier, focus: MapFocus? = null, onFocusShown: () -&gt; Unit = {}, onShowInTimeline: () -&gt; Unit = {}, )</ID>
     <ID>LongMethod:SettingsScreen.kt$@Composable fun SettingsContent( state: SettingsUiState, onSubmit: (key: String, text: String) -&gt; Boolean, onSetValue: (key: String, value: Any?) -&gt; Unit, onReset: (key: String) -&gt; Unit, onResetAll: () -&gt; Unit, onSaveToFile: () -&gt; Unit, onLoadFromFile: () -&gt; Unit, onMessageShown: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
     <ID>LongMethod:TimelineCanvas.kt$@Composable internal fun TimelineCanvas( state: TimelineUiState, data: TimelineData, dark: Boolean, actions: CanvasActions, )</ID>
     <ID>LongMethod:TimelineScreen.kt$@Composable private fun TimelineContent( state: TimelineUiState, viewModel: TimelineViewModel, snackbar: SnackbarHostState, onShowOnMap: (MapFocus) -&gt; Unit, onShowSelectionOnMap: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
@@ -123,14 +119,6 @@
     <ID>MaxLineLength:MapLibreAdapter.kt$MapLibreAdapter$FeatureCollection.fromFeatures(listOfNotNull(position?.let { Feature.fromGeometry(Point.fromLngLat(it.longitude, it.latitude)) }))</ID>
     <ID>MaxLineLength:MapLibreAdapter.kt$MapLibreAdapter$feature.addStringProperty(COLOR_PROPERTY, ActivityColors.lineColor(piece.activityClass, dark = false))</ID>
     <ID>MaxLineLength:MapLibreAdapter.kt$MapLibreAdapter$iconImage(TICK_IMAGE)</ID>
-    <ID>MaxLineLength:MapScreen.kt$// Filters button, agreement card and tap card share one column at the top, so they never overlap; the end padding keeps the compass free.</ID>
-    <ID>MaxLineLength:MapScreen.kt$// The height is capped so that, on a short screen, it stops below the room the top column may take, and scrolls instead.</ID>
-    <ID>MaxLineLength:MapScreen.kt$FilledTonalButton(onClick = { showFilters = true }) { Text(stringResource(R.string.map_filters, timeFilterShortLabel(filters.time))) }</ID>
-    <ID>MaxLineLength:MapScreen.kt$MapLibreAdapter.updateTruth(readyStyle, labelBands(points, state.labels), stretchPaths(points, state.disagreements), state.parkingMarks)</ID>
-    <ID>MaxLineLength:MapScreen.kt$Text(stringResource(R.string.map_activity_class, stringResource(point.activityClass.label())), style = MaterialTheme.typography.bodyMedium)</ID>
-    <ID>MaxLineLength:MapScreen.kt$Text(stringResource(if (state.logIsEmpty) R.string.map_empty else R.string.map_empty_range), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge)</ID>
-    <ID>MaxLineLength:MapScreen.kt$if (!mapRequest || readyMap == null || style == null || features == null || !viewModel.showsCurrentRange(state)) return@LaunchedEffect</ID>
-    <ID>MaxLineLength:MapScreen.kt$tapped?.let { point -&gt; TapCard(point, { inspection = viewModel.inspect(point) }, Modifier.padding(top = 8.dp).fillMaxWidth()) }</ID>
     <ID>MaxLineLength:MapViewModel.kt$MapViewModel$MapUiState(filters = mapFiltersOf(settings.settings.value), settings = settings.settings.value, layers = mapLayersOf(settings.settings.value))</ID>
     <ID>MaxLineLength:MapViewModel.kt$MapViewModel$Playback</ID>
     <ID>MaxLineLength:MapViewModel.kt$MapViewModel$buildMapFeatures(trackPoints, data.estimates, detection.estimateMaxAge, detection.maxGap, check).also { cache = key to it }</ID>
@@ -204,7 +192,6 @@
     <ID>NestedBlockDepth:TimelineEditing.kt$fun dragTargetAt( x: Float, y: Float, layout: TimelineLayout, viewport: TimelineViewport, heightPx: Float, selection: Selection?, labels: List&lt;Label&gt;, reachPx: Float, readOnly: Boolean = false, ): DragTarget?</ID>
     <ID>ReturnCount:DataSource.kt$DataSource$suspend fun open(uri: String): OpenResult</ID>
     <ID>ReturnCount:ExportReader.kt$ExportReader$fun read(text: String): ExportReadResult</ID>
-    <ID>SpreadOperator:MapScreen.kt$(*MapLibreAdapter.TAPPABLE_LINE_LAYERS, property = MapLibreAdapter.INDEX_PROPERTY)</ID>
     <ID>SwallowedException:AndroidBackupStorage.kt$MediaStoreBackupEntries$e: Exception</ID>
     <ID>SwallowedException:AndroidDeviceEnvironment.kt$AndroidDeviceEnvironment$e: Exception</ID>
     <ID>SwallowedException:AppContainerSettingsMirrorTest.kt$AppContainerSettingsMirrorTest$e: Exception</ID>
