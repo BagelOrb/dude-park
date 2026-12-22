@@ -48,8 +48,9 @@ range fits it again to the new window's points; a new loc or the stationary
 switch doesn't. A range without locs shows "No locs in this time range" and
 leaves the camera where it is; "No locs recorded yet." stays for an empty log.
 The switch **Hide inaccurate locs** (on by default, under the time range)
-hides locs with no accuracy or worse than the accuracy limit (default 50 m)
-before anything else is done with them, so they also play no part in merging.
+doesn't show locs with no accuracy or worse than the accuracy limit (default 50 m).
+With merging on they still count as evidence when stops are bridged
+([spec](../specs/track-segmentation.md)). Switching it is a detection change.
 The third filter is the switch **Merge stationary periods**, on by
 default. With it on,
 `mergeStationaryPeriods` segments the locs into stops and moves (the most likely explanation of the track,
@@ -129,7 +130,7 @@ lies over the bottom of the map (the legend hides), so the map never changes siz
 half the map and scrolls inside; where there is room it stops above the attribution. While it is open the
 camera centres in the part above it, and a tapped place under the sheet or the tap card moves clear of both.
 The geometry and state rules are pure functions in `feature.map`; `MapViewModel` holds the state, and
-the selection and playhead live in `core.labels.SelectionStore`, shared with the Timeline.
+the selection and playhead live in `core.selection.SelectionStore`, shared with the Timeline.
 
 - **Control bar:** play or pause, the speed (1×, 60×, 600×; tap to cycle), *Follow* (only while
   tracking after you panned away), previous and next *Stop*, *Differs* (disagreement) and *Label*,
@@ -153,7 +154,7 @@ the selection and playhead live in `core.labels.SelectionStore`, shared with the
   across the line where a stop and a move meet, moved 17 px off the stop's dot; hidden with the Detection
   layer). The legend explains the label band and the disagreement outline.
 - **Agreement card** (top right, left of the compass): "Agreement 82 %" or "No labelled time", after a
-  detection change "82 % → 88 %"; expanded, labelled and Unknown hours and stop and Move counts. A tap
+  detection change (a tuning slider or *Hide inaccurate locs*) "82 % → 88 %"; expanded, labelled and Unknown hours and stop and Move counts. A tap
   opens the confusion matrix in minutes.
 - **Tuning:** the *Advanced* sliders take their ranges from `defaults.json`
   (`detection.significancePercent` on a log scale). The map recomputes on release, and a newer value
@@ -214,7 +215,7 @@ A dark mark at the gutter's edge shows each disagreement.
 
 A selection opens the Map's action sheet (`core.labels.ui.SelectionActionSheet`, at most 45 % of the lanes,
 over them) with *Zoom to selection* and *Show on map* in place of *Show in Timeline*, and each edit shows the
-same *Undo* snackbar. The selection and playhead are `core.labels.SelectionStore`, so both tabs show the
+same *Undo* snackbar. The selection and playhead are `core.selection.SelectionStore`, so both tabs show the
 same ones: *Show in Timeline* brings the selection on screen (zooming out if it doesn't fit), *Show on map*
 moves the camera to it.
 

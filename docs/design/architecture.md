@@ -13,8 +13,8 @@ that way. Looking for a file? Use the [code map](code-map.md). Platform and libr
   small interfaces with a lot of behaviour behind them. A seam (an interface
   with swappable implementations) is only introduced where something actually
   varies: a real adapter plus a test fake counts.
-- **Dependencies point inwards**: `feature` → `core`, never `core` → `feature`,
-  never `feature` → another `feature`. `core.model` depends on nothing.
+- **Dependencies point inwards**: `core.model` ← `domain` ← `core` ← `feature` ← `app`;
+  a package imports only its own layer or one further left.
 - **Platform at the edges**: Android framework, Play Services and Room live in
   adapters (`core.location`, `core.database`, the tracking service). Logic that
   decides things (recording, later detection and pruning) is plain Kotlin and
@@ -46,21 +46,16 @@ the app is big enough to benefit (build speed, enforced boundaries).
 :feature:debug          Debug modes, diagnostics, database explorer
 ```
 
-Allowed dependencies:
+The dependency rules, without exceptions (`scripts/check-architecture.py` enforces them):
 
-```text
-feature:*    ──▶ core:* except core:database, domain:*
-domain:*     ──▶ core:model, core:settings (pure values, for `DetectionSettings`), domain:*
-core:labels  ──▶ core:*, domain:labels (the pure edit rules)
-core:backup  ──▶ core:*, domain:labels (the merge rule of a restore)
-core:*       ──▶ core:*
-core:model   ──▶ nothing
-:app         ──▶ everything (wiring only)
-```
+1. `core.model` ← `domain` ← `core` ← `feature` ← `app`: a package imports its own layer or one further left.
+2. A feature imports no other feature and not `core.database` (it reads through `core.data`).
+3. `core.model` and `domain` are pure Kotlin: no Android, `R` or `BuildConfig`.
+4. In `core`, Compose only in packages with `ui` in their name.
+5. No cycles between areas (`core.labels` and `core.labels.ui` are one area).
 
-No cycles between packages, and no Android imports in `domain` and `core:model`.
-`scripts/check-architecture.py` enforces this. Android creates `TrackingService`, so
-it gets its objects from the application through `TrackingHost` instead of using `app`.
+Android creates `TrackingService`, so it gets its objects from the application through `TrackingHost`
+instead of using `app`.
 
 ## Current step: one module, target-shaped packages
 
@@ -74,16 +69,19 @@ mechanical.
 app/src/main/java/com/bagelorb/dudepark/
 ├── app/                DudeParkApplication, AppContainer, MainActivity, navigation (bottom bar, tab graphs, AppTab)
 ├── domain/
-│   ├── detection/      ActivityClasses (class rules), DetectedTrack (class of stops, line pieces and spans), TrackPoint, DetectionSettings (+ `significanceFraction`), TrackSegment, segmentTrack, the criterion (`Segmentation`), the posterior and its dynamic programs (`Posterior`), mergeStationaryPeriods, Statistics (sigmaFromAccuracy, chiSquare2Critical, filterInaccurate)
+│   ├── detection/      ActivityClasses (class rules), DetectedTrack (class of stops, line pieces and spans), TrackPoint, detectTrack + undetectedTrack, DetectionSettings, TrackSegment, segmentTrack, the criterion (`Segmentation`), the posterior and its dynamic programs (`Posterior`), mergeStationaryPeriods, Statistics (sigmaFromAccuracy, chiSquare2Critical, filterInaccurate)
 │   └── labels/         LabelEdits (pure row diffs), LabelDiff, LabelRestore (backup merge rule), Agreement, disagreements
 ├── core/
-│   ├── model/          LocationFix, ActivityEstimate, ActivityType, ActivityClass, estimateFor, Label, ParkingMark
+│   ├── model/          LocationFix, ActivityEstimate, ActivityType, ActivityClass, estimateFor, Label, ParkingMark, TimeWindow, TimeFilter
 │   ├── database/       DudeParkDatabase, LocationFixEntity/Dao, ActivityEstimateEntity/Dao, LabelEntity/Dao, ParkingMarkDao
-│   ├── labels/         LabelEditor (edits in one transaction, undo and redo), LabelActions, LabelEditing, SelectionStore, ui/SelectionActionSheet + EditSnackbar
+│   ├── labels/         LabelEditor (edits in one transaction, undo and redo), LabelActions, LabelEditing, SelectionActions, ui/SelectionActionSheet + EditSnackbar
+│   ├── selection/      Selection, SelectionStore (selection and playhead the tabs share), MapFocus
+│   ├── datasource/     DataSource (own data or an opened export), ViewedData (what the Map and the Timeline read), DataView
+│   ├── export/         ExportWriter, ExportReader, DataExporter, ImportStore/RoomImportStore
 │   ├── activity/       ActivityUpdates (interface) + GoogleActivityUpdates, activityEstimateOf
 │   ├── location/       LocationSource (interface) + FusedLocationSource
 │   ├── backup/         BackupRefresher (throttle), DatabaseSnapshot, BackupTarget/MediaStoreBackupTarget (+ Android storage adapters), BackupRestorer
-│   ├── settings/       SettingsSpec, Settings, SettingsFormat, SettingsMigrations, SettingsRepository + SettingsStore/FileSettingsStore, SettingsDocuments/ContentResolverSettingsDocuments
+│   ├── settings/       SettingsSpec, Settings, SettingsFormat, SettingsMigrations, SettingsRepository + SettingsStore/FileSettingsStore, SettingsDocuments/ContentResolverSettingsDocuments, detectionSettingsOf, timeFilterOf
 │   ├── data/           LocationFixRepository, ActivityEstimateRepository, LabelRepository, ParkingMarkRepository (interfaces) + Room-backed implementations
 │   └── ui/             Theme, shared composables
 └── feature/
@@ -130,7 +128,7 @@ app/src/test/java/com/bagelorb/dudepark/
   and `DatabaseRestore`.
 
 - `domain.detection` (T9, first use): `TrackPoint` (`Single` loc or `Stationary` point) and the pure
-  `mergeStationaryPeriods(fixes, settings)` (T18, T25: `segmentTrack` into `Stop`, `Move` and `Lone` segments, O(m²) per block: the posterior over all segmentations, then the segmentation that agrees with it, then T12's `bridgePeriods`), `filterInaccurate`, `detectTrack` (the one pipeline entry point the map and the Timeline call, both off the main thread with a `checkCancelled` hook), and (T13) `DetectionSettings`, the parameter object built from the `detection.*` settings. Depends on `core.model` and `core.settings`.
+  `mergeStationaryPeriods(fixes, settings)` (T18, T25: `segmentTrack` into `Stop`, `Move` and `Lone` segments, O(m²) per block: the posterior over all segmentations, then the segmentation that agrees with it, then T12's `bridgePeriods`), `filterInaccurate`, `detectTrack` (the one pipeline entry point the map and the Timeline call, both off the main thread with a `checkCancelled` hook), and `DetectionSettings`, the parameter object (`core.settings.detectionSettingsOf` builds it from the `detection.*` settings; its accuracy limit is null while *Hide inaccurate locs* is off). `detectTrack` is the pipeline with merging on, `undetectedTrack` with it off. Depends on `core.model` only.
 - `feature.map`: `buildMapFeatures` (pure: track points → `MapFeatures`: points,
   time-ordered line, accuracy circles, `CameraTarget` default/single/fit), `MapViewModel`
   (`uiState`: `features`, null until the log is read, `filters` and `logIsEmpty`; the filter state is kept in the
@@ -143,34 +141,35 @@ app/src/test/java/com/bagelorb/dudepark/
   (`ControlBar`, `FiltersSheet`, `AgreementCard`, `DashboardCards`). `MapViewModel` takes a `MapSources`
   (the `DataSource`'s labels and parking marks, `SelectionStore`, read-only and tracking flows,
   `LabelActions`, the compute dispatcher); it recomputes detection with `mapLatest`, and `detectTrack` and
-  `buildMapFeatures` take a `checkCancelled` hook. `core.labels` has `SelectionStore`, `LabelActions`
+  `buildMapFeatures` take a `checkCancelled` hook. `core.selection` has `SelectionStore`; `core.labels` has `LabelActions`
   (`StoredLabelActions`: labels through `LabelEditor`, parking marks through `DataSource.parkingMarks`) and `selectionActions`
   (which buttons to show); `core.backup.EditBackup` backs up after edits.
 - `core.settings` (T13): see [settings](settings.md). `AppContainer` creates the one `SettingsRepository`
   (defaults from the `assets/settings/defaults.json` asset, user file `filesDir/settings.json`) and passes it to the map and GPS-check
   ViewModels, the `LocationRecorder` (intervals, read when tracking starts), the `BackupRefresher` (interval, read live) and the Settings screen.
-- `core.settings` also holds `TimeFilter` (T17: moved here from `feature.map`, because the map and the Timeline share the `map.timeRange` setting and `feature` may not depend on `feature`); `core.model` gets `MapFocus` (a place and time for the map to show).
-- `feature.timeline` (T17, [spec](../specs/timeline-and-activity-colors.md)): pure geometry in `TimelineViewport` (time → y, scroll, pinch, clamping to [oldest data, now]), `estimateBars` + `visibleIn` (the Activity column), `TimeGrid` (day rules and ticks in the device zone), `TimelineHits` (`trackMarks`, `hitTest`, `visibleSummary`); `TimelineViewModel` (data of the map's time range through `detectTrack` on the compute dispatcher, scroll and zoom state; `observeLog` is the one place it reads the log, through T14's `DataSource`, so it shows an opened export too); `TimelineScreen` (one Canvas with `scrollable` + `transformable`, tap card, *Show on map* through a callback that `AppNavigation` wires to the Map tab).
+- `TimeFilter` is in `core.model` and `timeFilterOf` / `toSettingValues` in `core.settings`, because the map, the Timeline and
+  the export dialog share the choices; `core.selection.MapFocus` is a place and time for the map to show.
+- `feature.timeline` (T17, [spec](../specs/timeline-and-activity-colors.md)): pure geometry in `TimelineViewport` (time → y, scroll, pinch, clamping to [oldest data, now]), `estimateBars` + `visibleIn` (the Activity column), `TimeGrid` (day rules and ticks in the device zone), `TimelineHits` (`trackMarks`, `hitTest`, `visibleSummary`); `TimelineViewModel` (data of the map's time range through `detectTrack` or `undetectedTrack` on the compute dispatcher, scroll and zoom state; `observeLog` is the one place it reads the log, through T14's `DataSource`, so it shows an opened export too); `TimelineScreen` (one Canvas with `scrollable` + `transformable`, tap card, *Show on map* through a callback that `AppNavigation` wires to the Map tab).
 - Activity classes: `core.model.ActivityClass` (every `LabelClass` carries its `activityClass`); `domain.detection` holds
   the class rules (`ActivityClasses`) and `DetectedTrack` (the class of each stop, line piece and `DetectedSpan`, used by
   `buildMapFeatures` and by the Timeline, so both count the same). The agreement keeps time no detection item covers apart
   from the classes.
-- T24 ([spec](../specs/labels-and-dashboard.md)): `core.labels` gained `ui.EditSnackbar` and a map request on
-  `SelectionStore`; `feature.timeline` gained `TimelineLanes`, `DaySummary`, `RecordingGaps`, `SpeedSeries`, `TimelineEditing`
+- T24 ([spec](../specs/labels-and-dashboard.md)): `core.labels` gained `ui.EditSnackbar`, `SelectionStore` a map request; `feature.timeline` gained `TimelineLanes`, `DaySummary`, `RecordingGaps`, `SpeedSeries`, `TimelineEditing`
   (drag targets, snapping, previews), `CursorReadout`, `TimelineCanvas` (drawing and gestures) and `TimelineHeader`;
   `TimelineViewModel` takes a `TimelineSources` (the `DataSource`'s labels, read-only flow, `LabelActions`, compute dispatcher).
 - Label editing: each tab's ViewModel holds its own `core.labels.LabelEditing` as `editing`, which the screen calls. It runs
-  `LabelActions` in the ViewModel's scope, keeps the edited label selected in `SelectionStore` and reports the outcome to that
+  `LabelActions` in the ViewModel's scope, keeps the edited label selected in `core.selection.SelectionStore` and reports the outcome to that
   screen only.
 - `feature.account` (T13): `SettingsScreen` + `SettingsViewModel`, `checkSettingInput` (the dialogs' text → value).
 - `core.export` (T14): `ExportWriter` (hand-written streaming writer, `appendJsonString` escape helper), `ExportReader` (→ `ExportReadResult`:
   `Ok`, `NotAnExport`, `TooNew`, `Invalid`), the model (`ExportHeader`, `ExportFile`), `DataExporter` (counts, write to the cache for
-  sharing, write to a picked document), `ImportStore`/`RoomImportStore` (`imported.db`, atomic) and `DataSource` (own or imported:
-  `view`, `fixes`, `estimates`, `settings`, `open`, `close`, `setUseMySettings`; the Map reads these instead of the repositories).
+  sharing, write to a picked document) and `ImportStore`/`RoomImportStore` (`imported.db`, atomic).
+- `core.datasource`: `DataSource` (own or imported: `view`, `open`, `close`, `setUseMySettings`) implements `ViewedData`
+  (`fixes`, `estimates`, `labels`, `parkingMarks`, `settings`, `readOnly`), which the Map and the Timeline read instead of the
+  repositories. `core.export` doesn't depend on it.
   Repositories gained `count(window)` and `readInChunks(window, chunkSize, consume)` (keyset paging on `id`); `core.settings` gained
-  `SettingsAccess` (what `MapViewModel` writes through; `SettingsRepository` and the in-memory copy while viewing implement it) and now
-  holds `TimeFilter` (moved from `feature.map`, because the export dialog in `feature.account` offers the same choices; the
-  date-range picker moved to `core.ui.CustomRangeDialog` for the same reason).
+  `SettingsAccess` (what `MapViewModel` writes through; `SettingsRepository` and the in-memory copy while viewing implement it).
+  The date-range picker is `core.ui.CustomRangeDialog`, because the export dialog in `feature.account` offers it too.
 - `feature.account` (T14): `DataScreen` + `DataViewModel` (Export dialog, Open export, Restore), `ImportBanner` + `ImportBannerViewModel`
   (rendered by `AppNavigation` above the tabs with `AppTab.showsImportedData`), `exportShareIntent` (FileProvider + grant).
   `app`: `MainActivity` (singleTop, `onNewIntent`) hands `importUriOf(intent)` to `DataSource.open`.

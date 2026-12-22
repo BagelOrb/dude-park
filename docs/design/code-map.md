@@ -12,7 +12,8 @@ adds a new entry point, not for every file.
 | How a position is obtained | [`FusedLocationSource`](../../app/src/main/java/com/bagelorb/dudepark/core/location/FusedLocationSource.kt), [`GpsLocationSource`](../../app/src/main/java/com/bagelorb/dudepark/core/location/GpsLocationSource.kt) |
 | Activity estimates coming in | [`GoogleActivityUpdates`](../../app/src/main/java/com/bagelorb/dudepark/core/activity/GoogleActivityUpdates.kt) → [`ActivityEstimateReceiver`](../../app/src/main/java/com/bagelorb/dudepark/app/ActivityEstimateReceiver.kt) |
 | **Detection and labels** |  |
-| Stops, moves, merging, outliers | [`TrackDetection`](../../app/src/main/java/com/bagelorb/dudepark/domain/detection/TrackDetection.kt) (`detectTrack` is the only entry point; Map and Timeline both call it) |
+| Stops, moves, merging, outliers | [`TrackDetection`](../../app/src/main/java/com/bagelorb/dudepark/domain/detection/TrackDetection.kt) (`detectTrack` with merging on, `undetectedTrack` with it off; Map and Timeline pick by `map.mergeStationary`) |
+| What detection takes from the settings | [`DetectionSettingsOf`](../../app/src/main/java/com/bagelorb/dudepark/core/settings/DetectionSettingsOf.kt) |
 | The activity class of a stop or a line piece | [`ActivityClasses`](../../app/src/main/java/com/bagelorb/dudepark/domain/detection/ActivityClasses.kt) (the class rules), [`DetectedTrack`](../../app/src/main/java/com/bagelorb/dudepark/domain/detection/DetectedTrack.kt) (stops, pieces, spans) |
 | What a label edit does (assign, split, merge) | [`LabelEdits`](../../app/src/main/java/com/bagelorb/dudepark/domain/labels/LabelEdits.kt); transaction and undo: [`LabelEditor`](../../app/src/main/java/com/bagelorb/dudepark/core/labels/LabelEditor.kt) |
 | Running an edit from a screen (outcome, reselection) | [`LabelEditing`](../../app/src/main/java/com/bagelorb/dudepark/core/labels/LabelEditing.kt); on the stored data: [`LabelActions`](../../app/src/main/java/com/bagelorb/dudepark/core/labels/LabelActions.kt) |
@@ -52,6 +53,5 @@ adds a new entry point, not for every file.
 ## Surprises
 Things that aren't where their name suggests:
 - A **loc** is still called `LocationFix`, `fix` or `FixPoint` in code (renamed in the [refactor](../specs/architecture-refactor.md#t30-rename-fix-to-loc)).
-- `core.labels` also holds the selection the tabs share.
-- `DataSource` lives in `core.export`, but it is what the Map and the Timeline read from, also without an export open.
+- `DataSource` (`core.datasource`) is what the Map and the Timeline read from, also without an export open.
 - `ActivityEstimateReceiver` is in `app`, not `core.activity`, because it needs the `AppContainer`. Don't rename or move it: Play services holds `PendingIntent`s for it, also across updates (`ManifestTest`).

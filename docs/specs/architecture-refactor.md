@@ -1,6 +1,6 @@
 # Spec: Architecture refactor
 
-**Status:** in progress (T26, T27, T28 built) · **Tickets:** T26 [#75](https://github.com/BagelOrb/dude-park/issues/75), T27 [#76](https://github.com/BagelOrb/dude-park/issues/76), T28 [#77](https://github.com/BagelOrb/dude-park/issues/77), T29 [#78](https://github.com/BagelOrb/dude-park/issues/78), T30 [#79](https://github.com/BagelOrb/dude-park/issues/79), T31 [#80](https://github.com/BagelOrb/dude-park/issues/80), T32 [#81](https://github.com/BagelOrb/dude-park/issues/81), T33 [#82](https://github.com/BagelOrb/dude-park/issues/82), T34 [#83](https://github.com/BagelOrb/dude-park/issues/83), T35 [#84](https://github.com/BagelOrb/dude-park/issues/84), T35b [#85](https://github.com/BagelOrb/dude-park/issues/85), T36 [#86](https://github.com/BagelOrb/dude-park/issues/86), T37 [#87](https://github.com/BagelOrb/dude-park/issues/87)
+**Status:** in progress (T26–T29 built) · **Tickets:** T26 [#75](https://github.com/BagelOrb/dude-park/issues/75), T27 [#76](https://github.com/BagelOrb/dude-park/issues/76), T28 [#77](https://github.com/BagelOrb/dude-park/issues/77), T29 [#78](https://github.com/BagelOrb/dude-park/issues/78), T30 [#79](https://github.com/BagelOrb/dude-park/issues/79), T31 [#80](https://github.com/BagelOrb/dude-park/issues/80), T32 [#81](https://github.com/BagelOrb/dude-park/issues/81), T33 [#82](https://github.com/BagelOrb/dude-park/issues/82), T34 [#83](https://github.com/BagelOrb/dude-park/issues/83), T35 [#84](https://github.com/BagelOrb/dude-park/issues/84), T35b [#85](https://github.com/BagelOrb/dude-park/issues/85), T36 [#86](https://github.com/BagelOrb/dude-park/issues/86), T37 [#87](https://github.com/BagelOrb/dude-park/issues/87)
 
 ## Goal
 Make a new feature cheap to add: one place per rule, one route from the log to the screens, layer rules short enough to
@@ -185,7 +185,7 @@ Tests: new `LabelEditingTest` on fakes takes over most of both `*EditsTest` file
 Done when: an edit kind is added in `core.labels` and the sheet only.
 
 ### T29: Packages and layer rules
-Mostly moves.
+*Built.* Mostly moves.
 - New `core.datasource`: `DataSource`, `DataView`, `ImportInfo`, `OpenResult` and
   ```kotlin
   /** The data the Map and the Timeline show: the user's own, or an opened export. */
@@ -212,7 +212,8 @@ Mostly moves.
   fun undetectedTrack(fixes, settings, checkCancelled = {}): List<TrackPoint>
   fun filterInaccurate(fixes: List<LocationFix>, limit: Float?): List<LocationFix>   // null keeps all
   ```
-  The caller picks by `map.mergeStationary`; both flags leave `detectTrack`, `TrackKey`, `Tuning` and `timelineData`.
+  The caller picks by `map.mergeStationary`. Both flags leave `detectTrack`; `hideInaccurate` also leaves `TrackKey`,
+  `Tuning` and `timelineData` (`TrackKey` and `Tuning` keep `mergeStationary`, to pick the function).
 - **Hide inaccurate stays a detection input:** hidden locs are still passed to the merge as bridging evidence
   ([segmentation](track-segmentation.md): *Which locs are fitted*). Don't filter before detection.
 - `check-architecture.py` gets rules 1–5: replace `DOMAIN_MAY_USE` and `CORE_USING_DOMAIN` by the layer order

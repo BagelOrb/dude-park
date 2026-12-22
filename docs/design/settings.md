@@ -62,7 +62,7 @@ the current ones; anything else changes nothing.
 - `DetectionSettings` (`domain.detection`) is the parameter object of the
   detection functions (`mergeStationaryPeriods`, `estimateFor`'s max age,
   `filterInaccurate`'s limit). It is built from `Settings` by
-  `DetectionSettings.from`; `significanceFraction` is the only place percent
+  `core.settings.detectionSettingsOf`; `significanceFraction` is the only place percent
   becomes a fraction. Tests build it from the defaults file
   (`testDetection`), which they read from the source tree.
 - `LocationRecorder` reads the loc and activity intervals when `run()` starts,
