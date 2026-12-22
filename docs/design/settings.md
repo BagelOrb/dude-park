@@ -95,8 +95,8 @@ the map keeps its preset chips; a value that is no preset shows as a selected
 
 ## Not settings
 Drawing constants (dot sizes, zoom, style URL), identifiers (channel IDs,
-routes), definitions (`CONFIDENCE_OF_ACCURACY` = 0.68 and what derives from
-it) and plumbing (`MapViewModel.STOP_TIMEOUT_MILLIS`).
+routes), definitions (the 68 % of Android's accuracy and what derives from it,
+`RADIUS_PER_SIGMA` = 1.510) and plumbing (`MapViewModel.STOP_TIMEOUT_MILLIS`).
 
 ## Keys (version 1)
 | Key | Type | Default | Range | Unit |

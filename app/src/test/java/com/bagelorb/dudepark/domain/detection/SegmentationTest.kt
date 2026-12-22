@@ -163,6 +163,11 @@ class SegmentationTest {
         override fun move(first: Int, end: Int, stopCost: Double) = move.invoke(first, end)
     }
 
+    @Test(expected = IllegalStateException::class)
+    fun costsThatAreNotNumbersFailWithAClearError() {
+        optimalPartition(5, Flat({ _, _ -> Double.NaN }, { _, _ -> Double.NaN }))
+    }
+
     @Test
     fun onATieStopBeatsMove() {
         val found = optimalPartition(5, Flat({ _, _ -> 1.0 }, { _, _ -> 1.0 })).segments

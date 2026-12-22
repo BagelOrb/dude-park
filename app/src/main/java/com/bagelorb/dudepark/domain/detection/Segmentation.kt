@@ -177,6 +177,7 @@ internal fun optimalPartition(count: Int, costs: SegmentCosts, checkCancelled: (
         moving[end] = isMove
     }
 
+    check(count < MIN_SEGMENT_LOCS || best[count] != Double.POSITIVE_INFINITY) { "No segmentation of $count locs has a finite cost" }
     val segments = ArrayDeque<SegmentRun>()
     var end = count
     while (end >= MIN_SEGMENT_LOCS && best[end] != Double.POSITIVE_INFINITY) {

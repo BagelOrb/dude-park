@@ -37,7 +37,17 @@ class DaySummaryTest {
 
         val summary = daySummary(day, zone, points, emptyList(), emptyList(), maxGap)
 
-        assertEquals(distanceMeters(52.01, 5.0, 52.001, 5.0), summary.distanceMeters, 1e-6)
+        assertEquals(distanceMeters(52.0, 5.0, 52.001, 5.0), summary.distanceMeters, 1e-6)
+    }
+
+    @Test
+    fun aLoneLocAtTheSameTimeAsTheEndOfAStopAddsNoDistance() {
+        val stop = TrackPoint.Stationary(52.0, 5.0, at(29, 10), at(29, 10, 20), 3, 10f)
+        val points = listOf(stop, single(at(29, 10, 20), 52.01), single(at(29, 10, 22), 52.001))
+
+        val summary = daySummary(day, zone, points, emptyList(), emptyList(), maxGap)
+
+        assertEquals(distanceMeters(52.0, 5.0, 52.001, 5.0), summary.distanceMeters, 1e-6)
     }
 
     @Test

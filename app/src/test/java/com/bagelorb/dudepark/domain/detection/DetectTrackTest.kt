@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.domain.detection
 import com.bagelorb.dudepark.core.testing.aFix
 import com.bagelorb.dudepark.core.testing.testDetection
 import java.time.Instant
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -49,7 +50,7 @@ class DetectTrackTest {
 class DetectTrackCancellationTest {
     @org.junit.Test
     fun theCancellationCheckStopsTheSegmentationAtOnce() {
-        val checks = java.util.concurrent.atomic.AtomicInteger()
+        val checks = AtomicInteger()
         val fixes = (0 until 100).map { com.bagelorb.dudepark.core.testing.aFix(time = java.time.Instant.ofEpochSecond(60L * it)) }
 
         org.junit.Assert.assertThrows(java.util.concurrent.CancellationException::class.java) {
@@ -66,7 +67,7 @@ class DetectTrackCancellationTest {
     /** The segmentation checks once per end of at least 3 locs and per ρ; the checks after those are the bridging's. */
     @org.junit.Test
     fun theCancellationCheckAlsoStopsTheBridging() {
-        val checks = java.util.concurrent.atomic.AtomicInteger()
+        val checks = AtomicInteger()
         val fixes = (0 until 10).map { com.bagelorb.dudepark.core.testing.aFix(time = java.time.Instant.ofEpochSecond(60L * it)) }
         val segmentation = RHO_GRID.size * 8
 

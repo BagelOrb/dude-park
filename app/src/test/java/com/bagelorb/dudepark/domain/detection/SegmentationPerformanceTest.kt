@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.domain.detection
 
+import java.util.concurrent.ForkJoinPool
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -16,7 +17,9 @@ class SegmentationPerformanceTest {
             (System.nanoTime() - start) / 1_000_000
         }
 
-        println("RATE | 1440 locs segment in $millis ms")
-        assertTrue("$millis ms", millis < 1000)
+        // The values of ρ are fitted on the common pool, so the time depends on its size.
+        val pool = "${Runtime.getRuntime().availableProcessors()} processors, parallelism ${ForkJoinPool.commonPool().parallelism}"
+        println("RATE | 1440 locs segment in $millis ms ($pool)")
+        assertTrue("$millis ms ($pool)", millis < 1000)
     }
 }

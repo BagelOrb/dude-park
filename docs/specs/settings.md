@@ -83,9 +83,9 @@ T19 `detection.minStopMinutes` (3), `map.hidePauses` (true).
 - Drawing constants: dot sizes, zoom levels, the style URL.
 - Identifiers: channel IDs, routes.
 - Definitions, which are not tunable because changing them would change what
-  a word means: `CONFIDENCE_OF_ACCURACY` = 0.68 (`Statistics.kt`, the
-  fraction of locs inside the reported accuracy radius) and the constants
-  derived from it, such as the 1.510 that turns an accuracy into a σ.
+  a word means: `RADIUS_PER_SIGMA` = 1.510 (`Statistics.kt`), which turns an
+  accuracy into a σ because 68 % of locs lie inside the reported accuracy
+  radius.
 - Plumbing: `MapViewModel.STOP_TIMEOUT_MILLIS`.
 
 ## Code

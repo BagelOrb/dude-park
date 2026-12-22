@@ -30,7 +30,7 @@ Saving the settings across app restarts, which comes with preferences.
   The model is a 2-D isotropic normal error with standard deviation σ per
   axis. The distance r from the true position then follows a Rayleigh
   distribution, P(r ≤ a) = 1 − exp(−a²/2σ²) = 0.68, so
-  **σ = a / √(2 ln(1/0.32)) ≈ a / 1.510**.
+  **σ = a / √(2 ln(1/0.32)) ≈ a / 1.510** (the app uses 1.510).
 - **Test statistic.** If two estimates of the same point have errors σ₁ and
   σ₂, their difference d satisfies |d|²/(σ₁² + σ₂²) ~ χ² with 2 degrees of
   freedom, whose survival function is p = exp(−x/2). The difference is
