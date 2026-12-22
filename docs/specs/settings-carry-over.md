@@ -38,7 +38,7 @@ The user's settings survive the same events as the recorded data:
 - **Backup:** nothing changes. The snapshot copies the database, row
   included.
 - **Restore** (Account › Data › *Restore*):
-  1. While restoring the fixes and estimates, read `settings_snapshot` from
+  1. While restoring the locs and estimates, read `settings_snapshot` from
      the backup file. Carry its text and `savedAt` in `RestoreResult.Restored`
      (`settings: SettingsSnapshot?`). The merge never copies the backup's
      row into the live database; the live row is only written by applying

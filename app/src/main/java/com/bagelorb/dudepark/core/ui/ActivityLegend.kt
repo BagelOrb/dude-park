@@ -26,20 +26,26 @@ fun ActivityLegend(modifier: Modifier = Modifier, dark: Boolean = false) {
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ActivityClass.entries.forEach { activityClass ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Canvas(Modifier.size(16.dp)) {
-                    val unknown = activityClass == ActivityClass.UNKNOWN
-                    val ring = (if (unknown) 1.5.dp else 1.dp).toPx()
-                    val radius = size.minDimension / 2 - 2.dp.toPx() - ring
-                    drawCircle(Color(ActivityColors.surface(dark)), size.minDimension / 2)
-                    drawCircle(Color(ActivityColors.fill(activityClass, dark)), radius)
-                    drawCircle(
-                        Color(if (unknown) ActivityColors.unknownRing() else ActivityColors.outline(dark)),
-                        radius + ring / 2,
-                        style = Stroke(ring),
-                    )
-                }
+                ActivitySwatch(activityClass, dark)
                 Text(stringResource(activityClass.label()), style = MaterialTheme.typography.bodyMedium)
             }
         }
+    }
+}
+
+/** A 16 dp swatch drawn like the map dot of [activityClass]: fill, relief outline (grey ring for Unknown) and surface ring. */
+@Composable
+fun ActivitySwatch(activityClass: ActivityClass, dark: Boolean, modifier: Modifier = Modifier) {
+    Canvas(modifier.size(16.dp)) {
+        val unknown = activityClass == ActivityClass.UNKNOWN
+        val ring = (if (unknown) 1.5.dp else 1.dp).toPx()
+        val radius = size.minDimension / 2 - 2.dp.toPx() - ring
+        drawCircle(Color(ActivityColors.surface(dark)), size.minDimension / 2)
+        drawCircle(Color(ActivityColors.fill(activityClass, dark)), radius)
+        drawCircle(
+            Color(if (unknown) ActivityColors.unknownRing() else ActivityColors.outline(dark)),
+            radius + ring / 2,
+            style = Stroke(ring),
+        )
     }
 }

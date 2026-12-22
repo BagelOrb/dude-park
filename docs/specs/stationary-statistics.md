@@ -4,7 +4,7 @@
 
 ## Goal
 Two improvements to explore mode's filters:
-1. Hide fixes whose accuracy is too poor to be useful (on by default).
+1. Hide locs whose accuracy is too poor to be useful (on by default).
 2. Make *Merge stationary periods* statistically sound, with one
    significance level α (default 5 %) instead of the hand-picked 2× gate.
    A single outlier inside a long still period should no longer split it.
@@ -15,18 +15,18 @@ GPS errors, which is handled conservatively (below) rather than modelled.
 Saving the settings across app restarts, which comes with preferences.
 
 ## User stories
-1. In **Filters** a switch **Hide inaccurate fixes** is on by default. With it
-   on, fixes with accuracy worse than the limit (default 50 m) or with no
+1. In **Filters** a switch **Hide inaccurate locs** is on by default. With it
+   on, locs with accuracy worse than the limit (default 50 m) or with no
    accuracy are not shown and play no part in merging.
-2. Two still periods at the same spot, separated by one fix that jumped away,
+2. Two still periods at the same spot, separated by one loc that jumped away,
    become one stationary point when that jump is plausible as GPS noise for a
-   period that long. Tapping the point shows "1 outlier" among its fixes.
+   period that long. Tapping the point shows "1 outlier" among its locs.
 3. Under **Advanced** in the sheet I can set the significance level α (1 %,
    5 %, 10 %; default 5 %) and the accuracy limit (20, 50, 100, 200 m;
    default 50 m).
 
 ## The statistical model
-- **Fix error.** Android's accuracy `a` is the radius of 68 % confidence.
+- **Loc error.** Android's accuracy `a` is the radius of 68 % confidence.
   The model is a 2-D isotropic normal error with standard deviation σ per
   axis. The distance r from the true position then follows a Rayleigh
   distribution, P(r ≤ a) = 1 − exp(−a²/2σ²) = 0.68, so
@@ -36,10 +36,10 @@ Saving the settings across app restarts, which comes with preferences.
   freedom, whose survival function is p = exp(−x/2). The difference is
   "significant at α" when p < α, that is when
   **|d|² > c · (σ₁² + σ₂²), with c = −2 ln α** (c = 5.99 at α = 5 %).
-- **Period error.** Successive GPS fixes share most of their error, because
+- **Period error.** Successive GPS locs share most of their error, because
   the same satellites are seen through the same surroundings. Averaging n of
   them does not shrink the error by √n. A period's σ is therefore the
-  smallest σ among its fixes, the same rule the map already uses for the
+  smallest σ among its locs, the same rule the map already uses for the
   period's accuracy circle. Its position stays the inverse-variance
   weighted mean. The Šidák correction below also assumes independent
   errors, so bridging is slightly lenient; the conservative period σ offsets
@@ -47,48 +47,48 @@ Saving the settings across app restarts, which comes with preferences.
 
 ## Behaviour details
 - **Pipeline.** The steps run in this order: time window (T10), then
-  *Hide inaccurate fixes*, then *Merge stationary periods*.
-- **Hide inaccurate fixes.** This step drops fixes with no accuracy, accuracy
-  ≤ 0, or accuracy > `accuracyLimit`. With the switch off, every fix is
-  kept, and the merge treats such fixes as it does now: a fix with accuracy
+  *Hide inaccurate locs*, then *Merge stationary periods*.
+- **Hide inaccurate locs.** This step drops locs with no accuracy, accuracy
+  ≤ 0, or accuracy > `accuracyLimit`. With the switch off, every loc is
+  kept, and the merge treats such locs as it does now: a loc with accuracy
   above `MAX_JOIN_ACCURACY` (100 m) or without accuracy stands alone.
-- **Joining a period** replaces `STILL_GATE`. A fix joins the current period
+- **Joining a period** replaces `STILL_GATE`. A loc joins the current period
   when all of these hold:
   - its accuracy is usable;
-  - it comes at most `MAX_GAP` after the period's last fix;
+  - it comes at most `MAX_GAP` after the period's last loc;
   - its distance d to the period's mean satisfies d² ≤ c · (σ_fix² +
     σ_period²).
 
-  For two fixes of equal accuracy this allows about 2.3 × the accuracy at
+  For two locs of equal accuracy this allows about 2.3 × the accuracy at
   α = 5 %, close to the old 2× gate.
 - **Bridging one outlier.** After the periods are formed, walk them once,
-  greedily, from left to right. Wherever the sequence is period A (2 or more fixes), then exactly
-  one fix o, then period B (1 or more fixes), merge A + o + B into one period
+  greedily, from left to right. Wherever the sequence is period A (2 or more locs), then exactly
+  one loc o, then period B (1 or more locs), merge A + o + B into one period
   when all of these hold:
-  1. **Time:** o comes at most `MAX_GAP` after A's last fix, and B's first
-     fix at most `MAX_GAP` after o.
+  1. **Time:** o comes at most `MAX_GAP` after A's last loc, and B's first
+     loc at most `MAX_GAP` after o.
   2. **Same spot:** the difference between A's mean and B's mean is not
      significant: |m_A − m_B|² ≤ c · (σ_A² + σ_B²).
   3. **Plausible outlier:** o has a usable accuracy (otherwise it stays a
-     single fix); let N = |A| + |B| + 1 be the fix count of the
+     single loc); let N = |A| + |B| + 1 be the loc count of the
      combined period, m and σ_m its mean and σ without o, and
-     z² = |o − m|² / (σ_o² + σ_m²). The chance that at least one of N fixes
+     z² = |o − m|² / (σ_o² + σ_m²). The chance that at least one of N locs
      strays this far by noise is p_any = 1 − (1 − exp(−z²/2))^N, a Šidák
      correction. Merge when **p_any ≥ α**.
 
   The longer the period, the larger the deviation an outlier may have. At
   α = 5 %, N = 2 allows z ≤ 2.7, while N = 60 allows z ≤ 3.8 against 2.45
-  for one fix on its own. The merged period can bridge again with the period
+  for one loc on its own. The merged period can bridge again with the period
   after it, so the walk continues from the merged period. The outlier counts
-  as a fix of the period: it counts toward the fix count and the start and end
+  as a loc of the period: it counts toward the loc count and the start and end
   time, and is kept as `outlierCount`. It takes no part in the mean or σ,
   because it was rejected as noise. When the conditions fail, o stays a single
-  fix: it is a real excursion, such as moving the car a street away.
+  loc: it is a real excursion, such as moving the car a street away.
 - **One cutoff.** The same α is used by the join test, the same-spot test
   and the outlier test. α and the accuracy limit are named in code
   (`DEFAULT_SIGNIFICANCE = 0.05`, `DEFAULT_ACCURACY_LIMIT = 50f`).
   `STILL_GATE` is removed. `MAX_GAP` and `MAX_JOIN_ACCURACY` stay: with a
-  200 m accuracy limit, fixes between 100 and 200 m are shown but never join
+  200 m accuracy limit, locs between 100 and 200 m are shown but never join
   a period, which is intended (they are too vague to place a stop).
 - **Code.** All the logic lives in `domain.detection`:
   - `mergeStationaryPeriods(fixes, significance)` with the bridging step;
@@ -113,7 +113,7 @@ Saving the settings across app restarts, which comes with preferences.
   - `sigmaFromAccuracy` follows the 68 % Rayleigh rule;
   - `chiSquare2Critical(0.05)` ≈ 5.991 and (0.01) ≈ 9.210.
 - Write the join test test-first:
-  - a fix just inside and just outside √(c(σ₁²+σ₂²)) joins or splits;
+  - a loc just inside and just outside √(c(σ₁²+σ₂²)) joins or splits;
   - α = 1 % joins more than α = 10 %;
   - the period σ is the smallest σ, not the √n-shrunk one.
 - Write the bridging tests test-first:
@@ -126,12 +126,12 @@ Saving the settings across app restarts, which comes with preferences.
   - two consecutive outliers do not merge;
   - the outlier is not in the mean but is in the count, the times and
     `outlierCount`;
-  - walking at 1 fix per minute still merges nothing.
+  - walking at 1 loc per minute still merges nothing.
 - Keep the T9 tests that still apply; update the ones written for the 2×
   gate.
 - `filterInaccurate` tests: the boundary is inclusive at the limit; null and
   ≤ 0 are dropped.
-- `MapViewModel` tests: the defaults; the pipeline order (inaccurate fixes are
+- `MapViewModel` tests: the defaults; the pipeline order (inaccurate locs are
   hidden before merging, so they no longer split a period); the settings
   survive a new view model on the same `SavedStateHandle`.
 - Build the Filters sheet with its Advanced section, and the tap card outlier
