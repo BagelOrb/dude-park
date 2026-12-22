@@ -5,7 +5,7 @@
 ## Goal
 Find the most likely explanation of the GPS track as a sequence of **stops**
 and **movement**, with no tuned penalty: the only free constants are physical
-(walking speed and the bridge gap).
+(walking speed and how far a position may reach).
 
 The current merge grows a stop greedily, one loc at a time. A slow walk whose
 locs are close together compared with their accuracy (for example 50 m/min
@@ -91,9 +91,10 @@ in `seg.py`, the whole pipeline with bridging in `bridge.py`.
 - **Physical constants:**
   - **V** = `detection.walkingSpeedMetersPerMinute`, default 80 (normal
     walking, about 5 km/h).
-  - **σ_p** = V × `detection.maxBridgeGapMinutes` (30 min): a segment can be
-    anywhere reachable at walking speed within the longest bridgeable gap. So
-    changing that setting also changes the segmentation.
+  - **σ_p** = V × `detection.positionReachMinutes`, default 30 (range
+    10–120): how far you can plausibly be from where a segment's position prior
+    is centred, expressed as minutes of walking. It is its own setting, so the
+    bridge gap does not affect the segmentation.
 
   The slowest pace that still counts as walking (a stroll, Dutch *slenteren*)
   is about 2.5 km/h = 40 m/min. It is used in the tests, not in the model.
@@ -115,9 +116,9 @@ in `seg.py`, the whole pipeline with bridging in `bridge.py`.
   tests (T12) only.
 
 ### Where the criterion comes from
-C is −2 ln of the marginal likelihood of the whitened block, up to terms that
-are the same for every segmentation and ρ. ρ is not integrated out; the best
-grid value is taken.
+C is −2 ln of the posterior of the segmentation, its segment types and ρ, up
+to a constant: the priors below times the marginal likelihood of the whitened
+block. ρ is not integrated out; the best grid value is taken.
 - A segment's whitened rows are y = r0 a + r1 v + noise, per axis, with unit
   normal noise, a the position and v the velocity (v = 0 for a Stop).
 - **Position:** a has a broad Gaussian prior with sd σ_p. Integrating it out,
@@ -133,44 +134,40 @@ The integrals are exact; the two approximations are the broad-prior form and
 the previous loc's residual at segment boundaries (above).
 
 It replaces BIC ((k + 1) ln m per segment), whose penalty is only right for
-many locs and failed on short blocks. A still phone (±15 m) was one Stop in
-(independent noise / AR 0.82):
+many locs: BIC often failed to call a short still block one Stop.
 
-| Locs | 3 | 4 | 6 | 12 |
-|------|---|---|---|----|
-| BIC | 59 / 54 % | 72 / 70 % | 80 / 69 % | 84 / 75 % |
-| this criterion | 99.5 / 100 % | 99.5 / 100 % | 100 / 100 % | 100 / 100 % |
+### Why σ_p = V × the position reach
+30 minutes was chosen after comparing priors in a design study (the rejected
+ones are not in the scripts):
+- V × the segment's own duration did worse on city-block walks.
+- V × 5 min did worse on city-block walks too.
+- A Markov prior (from the previous loc) split long still phones.
+- V × the block's duration makes the result depend on unrelated history.
 
-### Why σ_p = V × the bridge gap
-It was chosen after comparing the options below in the design study (the
-rejected ones are not in the scripts). Pauses are 5 locs at 40 m/min with
-AR 0.82, between two walks: alone, or inside a full day.
-
-| Position prior | City-block walk, no Stop (independent / AR 0.82) | Still, 200 locs, AR 0.9, one Stop | Pause found, alone / in a day |
-|----------------|---------------|------|------------|
-| V × the segment's own duration | 42 / 65 % | 98 % | 79 / 85 % |
-| Markov: from the previous loc | 67 / 88 % | 70 % | 100 / 100 % |
-| V × the block's duration | 78 / 87 % | 100 % | 90 / 35 % |
-| V × 5 min | 65 / 81 % | 99 % | 93 / 80 % |
-| **V × 30 min (chosen)** | **79 / 88 %** | **100 %** | **87 / 55 %** |
-
-- The block's duration makes the result depend on unrelated history.
-- The segment's own duration and 5 min fail the block walk.
-- The Markov option fails long still phones.
+The chosen prior has a cost: pauses are found less often inside a full day
+than alone. A 5-loc pause at 40 m/min with AR 0.82 noise is found in 87 % of
+cases alone and 72 % inside a day.
 
 ### Known limits
+Full-day figures are from `day.py` (100 days); the others from `rates.py`.
 - **A stroll with correlated noise in a day-long block:** at 40 m/min with
-  AR 0.82, 58 % of the walks in the full-day simulation contain a false Stop
+  AR 0.82, 53 % of the walks in the full-day simulation contain a false Stop
   (3 % at 80 m/min).
-- **A 3-loc pause at 40 m/min** is found in 15 % (independent noise) and 60 %
-  (AR 0.82) alone, 35 % and 50 % in a full day. It is not required.
-- **Pauses inside a full day** are found less often than alone: 5-loc pauses
-  in 55–95 %, 3-loc pauses in 35–95 %; 10-loc pauses always.
+- **A 3-loc pause** at 40 m/min is found in 15 % (independent noise) and 60 %
+  (AR 0.82) alone. In a full day it is found in 49 % and 39 % at 40 m/min, and
+  86 % and 62 % at 80 m/min. It is not required.
+- **Pauses inside a full day:** 5-loc pauses are found in 72–99 %, 10-loc
+  pauses in 97.5–100 %.
 - **City-block walks** have a Stop in about 1 in 5 (independent noise) or 1 in
   8 (AR 0.82).
 - **Very slow drift is a Stop:** without noise, a Move starts at 1.25–10.75
   m/min, depending on accuracy (±5–40 m) and length (10 or 20 locs), far below
   a stroll.
+- **Extreme position reach** (`rates.py --reach`, 200 seeds; indications, the
+  thresholds of the tests hold at the default): at 10 min a city-block walk
+  with independent noise has no Stop in 73 % (79 % at 30 min); at 120 min a
+  5-loc pause at 40 m/min with AR 0.82 is found in 80 % (87 % at 30 min). Below
+  the range it gets much worse, and the broad-prior form no longer holds.
 - **Limitation:** a constant-velocity Move fits a car's turns poorly and
   yields chains of short Moves. That is fine, because only Stops matter.
 - **Cost:** 14 × O(m²) per block, run on `Dispatchers.Default`.
@@ -316,14 +313,18 @@ T12's n_eff, and T13 (#36) for the settings.
   - **Pause:** ±15 m, a straight line: 10 locs walking, k locs still, 10 locs
     walking. The pause is found when some Stop shares at least 2 locs with it,
     and at least half of the shorter of the two.
-- **Required full-day test** (`python3 scripts/segmentation/day.py`): one
-  block of 1 440 locs, ±15 m, AR 0 and 0.82, 10 days per case. Long stops (2
-  hours or more) alternate with six pauses of 3, 5 and 10 locs, each between
-  two walks of 8–19 locs that turn every 5 locs.
-  - Every long stop is one Stop covering at least 95 % of it (measured 100 %,
-    at 40 and 80 m/min).
+- **Required full-day test**, as defined by `scripts/segmentation/day.py`:
+  one block of 1 440 locs at 1 loc/min, ±15 m, at 40 and 80 m/min, AR 0 and
+  0.82, 10 days per case.
+  - A day: a long stop of 240 locs, then six pauses (two each of 3, 5 and 10
+    locs, in random order), each between two walks of 8–19 locs that turn every
+    5 locs. A long stop of 150 locs follows the second pause and one of 120 the
+    fourth; the rest of the day is a last long stop.
+  - In each case at least 95 % of the long stops are one Stop covering at least
+    95 % of them, with no other Stop inside (measured 100 % of 400 in every
+    case, over 100 days).
   - At 80 m/min at least 90 % of the walks have no Stop mostly inside them
-    (measured 100 % independent, 97 % AR 0.82; at 40 m/min 99 % and 42 %,
+    (measured 100 % independent, 97 % AR 0.82; at 40 m/min 99 % and 47 %,
     not required).
 - Move colouring ([T20](timeline-and-activity-colors.md)): a Move's class is
   `intervalClass` over its span with `exclude = {Unknown}`, and its locs are
@@ -344,8 +345,9 @@ T12's n_eff, and T13 (#36) for the settings.
   stationary point from minute 0 to 14 with 12 locs and 0 outliers: the two
   12 m jumps are part of the Stop.
 - Docs:
-  - the key `detection.walkingSpeedMetersPerMinute` (int, default 80, range
-    20–200, m/min) in `defaults.json` and both settings docs
+  - the keys `detection.walkingSpeedMetersPerMinute` (int, default 80, range
+    20–200, m/min) and `detection.positionReachMinutes` (int, default 30,
+    range 10–120, min) in `defaults.json` and both settings docs
     ([spec](settings.md), [design](../design/settings.md));
   - [ui](../design/ui.md) and the glossary (segment, stop, move, block; fold
     its "from T18" notes into the entries, checked against what was built);

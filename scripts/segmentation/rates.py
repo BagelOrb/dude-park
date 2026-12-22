@@ -2,12 +2,15 @@
 
 200 seeds per case, 400 for the short still blocks and the city block.
 Usage: python3 scripts/segmentation/rates.py [seeds]   (a number overrides both, for a quick run)
+       python3 scripts/segmentation/rates.py --reach MINUTES
+           the cases the spec quotes for other values of detection.positionReachMinutes (200 seeds)
 """
 import sys
 from multiprocessing import Pool
 
 import numpy as np
 
+import seg
 from seg import ACC2SIG, run_ml
 from sim import NORMAL, STROLL, succeeds
 
@@ -21,6 +24,18 @@ CASES = (
     + [(f'{k}-loc pause, {v} m/min, AR {r}', 'pause', dict(pause_locs=k, speed=v, r=r), 200)
        for k in (3, 5, 10) for v in (STROLL, NORMAL) for r in (0, .82)]
 )
+
+
+REACH_CASES = [
+    ('still, 12 locs, AR 0.82', 'still', dict(n=12, r=.82)),
+    ('still, 200 locs, AR 0.9', 'still', dict(n=200, r=.9)),
+    ('city block, AR 0', 'block', dict(r=0)),
+    ('5-loc pause, 40 m/min, AR 0.82', 'pause', dict(pause_locs=5, speed=STROLL, r=.82)),
+]
+
+
+def _set_reach(minutes):
+    seg.REACH_MINUTES = minutes
 
 
 def _run(job):
@@ -43,6 +58,12 @@ def fixtures():
 
 
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['--reach']:
+        with Pool(initializer=_set_reach, initargs=(float(sys.argv[2]),)) as pool:
+            for name, case, params in REACH_CASES:
+                results = pool.map(_run, [(case, params, seed) for seed in range(200)], chunksize=5)
+                print(f'| {name} | {100 * sum(results) / 200:.1f} % |', flush=True)
+        sys.exit()
     override = int(sys.argv[1]) if len(sys.argv) > 1 else None
     with Pool() as pool:
         print('| Case | Success |\n|---|---|')

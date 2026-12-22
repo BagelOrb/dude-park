@@ -2,13 +2,22 @@
 
 One block of fitted locs in, segments out. It is a reference for test expectations, not app code.
 """
+import json
+from pathlib import Path
+
 import numpy as np
+
+_DEFAULTS = Path(__file__).resolve().parents[2] / 'app/src/main/assets/settings/defaults.json'
+_SETTINGS = {d['key']: d['default'] for d in json.loads(_DEFAULTS.read_text())['settings']}
 
 ACC2SIG = 1 / 1.510
 GRID = [0, .1, .2, .3, .4, .5, .6, .65, .7, .75, .8, .85, .9, .93]
 MIN_LOCS = 3
-WALK_SPEED = 80.0   # detection.walkingSpeedMetersPerMinute: V, normal walking (about 5 km/h), the sd of a Move's velocity per axis
-REACH_MINUTES = 30  # detection.maxBridgeGapMinutes: a segment's position prior has sd V * REACH_MINUTES per axis
+# The settings come from the app's defaults.json; until the app has the two T18 keys, the spec's defaults apply.
+# V, m/min: normal walking (about 5 km/h), the sd of a Move's velocity per axis.
+WALK_SPEED = _SETTINGS.get('detection.walkingSpeedMetersPerMinute', 80)
+# A segment's position prior has sd V * REACH_MINUTES per axis.
+REACH_MINUTES = _SETTINGS.get('detection.positionReachMinutes', 30)
 
 
 def _cumsum(v):

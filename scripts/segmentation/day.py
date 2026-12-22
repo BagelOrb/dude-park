@@ -1,6 +1,9 @@
-"""Whole days of 1-min locs in one block: long stops, walks with turns, and pauses of 3, 5 and 10 locs (+-15 m).
+"""Whole days of 1-min locs in one block (+-15 m): four long stops, and six pauses, two each of 3, 5 and 10 locs in random order.
 
-Usage: python3 scripts/segmentation/day.py [days]   (default 10, as the spec quotes)
+A day: a long stop of 240 locs; then for each pause a walk of 8-19 locs, the pause and another walk of 8-19 locs, with a long stop of
+150 locs after the second pause and of 120 after the fourth; the rest of the 1440 locs is a last long stop. A walk turns every 5 locs.
+
+Usage: python3 scripts/segmentation/day.py [days]   (default 100, as the spec quotes; about 5 minutes on 4 cores)
 """
 import sys
 from multiprocessing import Pool
@@ -67,7 +70,7 @@ def score(job):
 
 
 if __name__ == '__main__':
-    days = int(sys.argv[1]) if len(sys.argv) > 1 else 10
+    days = int(sys.argv[1]) if len(sys.argv) > 1 else 100
     with Pool() as pool:
         for speed in (STROLL, NORMAL):
             for r in (0, .82):
@@ -76,4 +79,4 @@ if __name__ == '__main__':
                     for key, values in result.items():
                         total.setdefault(key, []).extend(values)
                 print(f'{speed} m/min, AR {r}: '
-                      + ', '.join(f'{k} {100 * np.mean(v):.0f} %' for k, v in sorted(total.items())), flush=True)
+                      + ', '.join(f'{k} {100 * np.mean(v):.1f} % ({sum(v)}/{len(v)})' for k, v in sorted(total.items())), flush=True)

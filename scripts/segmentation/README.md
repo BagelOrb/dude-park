@@ -5,9 +5,10 @@ It is not app code. It needs Python 3 and numpy, and no network.
 
 - `python3 scripts/segmentation/rates.py`: the success rates the spec quotes
   (200 or 400 seeds; some minutes). A number of seeds may be given for a quick
-  run.
+  run; `--reach MINUTES` prints the cases quoted for other values of
+  `detection.positionReachMinutes`.
 - `python3 scripts/segmentation/day.py [days]`: the full-day simulation, 1440
-  locs in one block (default 10 days).
+  locs in one block (default 100 days, about 5 minutes on 4 cores).
 - `python3 scripts/segmentation/bridge.py [track.csv [hide_limit_metres]]`:
   segmentation and T12 bridging of one track, for test expectations. For cases
   with activity estimates, import `pipeline()` and pass `estimates` as
