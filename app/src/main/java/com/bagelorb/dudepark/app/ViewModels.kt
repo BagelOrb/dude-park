@@ -1,12 +1,12 @@
 package com.bagelorb.dudepark.app
 
+import com.bagelorb.dudepark.core.model.SystemZoneClock
 import com.bagelorb.dudepark.feature.account.AboutViewModel
 import com.bagelorb.dudepark.feature.account.DataViewModel
 import com.bagelorb.dudepark.feature.account.ImportBannerViewModel
 import com.bagelorb.dudepark.feature.account.SettingsViewModel
 import com.bagelorb.dudepark.feature.map.MapSources
 import com.bagelorb.dudepark.feature.map.MapViewModel
-import com.bagelorb.dudepark.feature.timeline.TimelineSources
 import com.bagelorb.dudepark.feature.timeline.TimelineViewModel
 import com.bagelorb.dudepark.feature.tracking.GpsCheckViewModel
 import com.bagelorb.dudepark.feature.tracking.TrackingViewModel
@@ -42,13 +42,14 @@ fun AppContainer.mapViewModel() = MapViewModel(
 )
 
 fun AppContainer.timelineViewModel() = TimelineViewModel(
-    dataSource.locs,
-    dataSource.estimates,
+    trackAnalysis,
     dataSource.settings,
     locationPrerequisites,
-    Clock.systemDefaultZone(),
+    SystemZoneClock,
     selectionStore,
-    TimelineSources(labels = dataSource.labels, readOnly = dataSource.readOnly, actions = labelActions, compute = Dispatchers.Default),
+    labelActions,
+    dataSource.readOnly,
+    compute = Dispatchers.Default,
 )
 
 fun AppContainer.settingsViewModel() = SettingsViewModel(settingsRepository)

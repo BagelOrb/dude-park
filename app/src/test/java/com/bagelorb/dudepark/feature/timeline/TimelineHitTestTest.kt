@@ -4,6 +4,7 @@ import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.selection.MapFocus
 import com.bagelorb.dudepark.core.testing.aLoc
+import com.bagelorb.dudepark.core.testing.analysedTrackOf
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Duration
 import java.time.Instant
@@ -33,7 +34,7 @@ class TimelineHitTestTest {
     private fun stationary(startMinutesAgo: Long, endMinutesAgo: Long) = TrackPoint.Stationary(52.0, 5.0, ago(startMinutesAgo), ago(endMinutesAgo), 10, 8f)
 
     private fun hit(x: Float, y: Float, estimates: List<ActivityEstimate> = emptyList(), points: List<TrackPoint> = emptyList()) =
-        hitTest(x, y, layout, viewport, 720f, estimateBars(estimates, maxAge), trackMarks(points, estimates, maxAge), hitRadiusPx = 24f)
+        hitTest(x, y, layout, viewport, 720f, estimateBars(estimates, maxAge), trackMarks(analysedTrackOf(points, estimates, maxAge).points), hitRadiusPx = 24f)
 
     @Test
     fun aTapInTheGutterHitsNothingAtAll() {

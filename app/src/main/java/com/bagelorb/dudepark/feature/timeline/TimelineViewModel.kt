@@ -2,9 +2,6 @@ package com.bagelorb.dudepark.feature.timeline
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
-import com.bagelorb.dudepark.core.data.LabelRepository
-import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.labels.LabelActions
 import com.bagelorb.dudepark.core.labels.LabelEditing
 import com.bagelorb.dudepark.core.labels.SelectionActions
@@ -17,18 +14,16 @@ import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.selection.SelectionStore
-import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.SettingsAccess
-import com.bagelorb.dudepark.core.settings.detectionSettingsOf
 import com.bagelorb.dudepark.core.settings.timeFilterOf
 import com.bagelorb.dudepark.core.settings.toSettingValues
+import com.bagelorb.dudepark.core.track.AnalysedTrack
+import com.bagelorb.dudepark.core.track.TrackAnalysis
+import com.bagelorb.dudepark.core.track.TrackView
+import com.bagelorb.dudepark.core.track.withTrackData
 import com.bagelorb.dudepark.domain.detection.DetectedSpan
-import com.bagelorb.dudepark.domain.detection.DetectionSettings
 import com.bagelorb.dudepark.domain.detection.TrackPoint
-import com.bagelorb.dudepark.domain.detection.detectTrack
-import com.bagelorb.dudepark.domain.detection.detectedSpans
 import com.bagelorb.dudepark.domain.detection.filterInaccurate
-import com.bagelorb.dudepark.domain.detection.undetectedTrack
 import com.bagelorb.dudepark.domain.labels.Stretch
 import com.bagelorb.dudepark.domain.labels.disagreements
 import java.time.Clock
@@ -37,9 +32,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -48,11 +40,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapLatest
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -102,27 +92,20 @@ data class TimelineUiState(
     val canGoToNextDay: Boolean = false,
 )
 
-/** What the Timeline reads and changes besides the log: the labels of the view, whether it is [readOnly] and the [actions] that edit. */
-class TimelineSources(
-    val labels: LabelRepository,
-    val readOnly: Flow<Boolean>,
-    val actions: LabelActions,
-    val compute: CoroutineDispatcher,
-)
-
 /**
- * The Timeline: the data of the map's time range (the shared `map.*` settings, in the `DataSource` view), the labels, the scroll and
- * zoom (kept here so they survive tab switches and rotation) and the selection and playhead shared with the Map. A viewport that is at
- * the top ("now") follows the clock when new data arrives; one that was scrolled away stays put.
+ * The Timeline: the analysed track of the map's time range (the shared `map.*` settings, in the `DataSource` view) from [analysis],
+ * with its labels; the scroll and zoom (kept here so they survive tab switches and rotation) and the selection and playhead shared
+ * with the Map. A viewport that is at the top ("now") follows the clock when new data arrives; one that was scrolled away stays put.
  */
 class TimelineViewModel(
-    private val locs: LocRepository,
-    private val estimates: ActivityEstimateRepository,
+    analysis: TrackAnalysis,
     private val settings: SettingsAccess,
     private val prerequisites: LocationPrerequisites,
     private val clock: Clock,
     private val selections: SelectionStore,
-    private val sources: TimelineSources,
+    actions: LabelActions,
+    readOnly: Flow<Boolean>,
+    compute: CoroutineDispatcher,
 ) : ViewModel() {
     /** The scroll and zoom as the user left them; [followNow] means the top is "now", whatever the clock says at the next emission. */
     private data class View(val viewport: TimelineViewport, val followNow: Boolean)
@@ -146,77 +129,74 @@ class TimelineViewModel(
         gesture = active
     }
 
-    /**
-     * The one place the Timeline reads the log: the locs and the estimates of [window]. The repositories and settings are those of the
-     * `DataSource` (T14), so the tab shows the user's own data or an opened export, as the map does.
-     */
-    private fun observeLog(window: TimeWindow, estimateMaxAge: Duration): Flow<Pair<List<Loc>, List<ActivityEstimate>>> =
-        combine(locs.observeBetween(window), estimates.observeBetween(window, estimateMaxAge)) { locList, estimateList ->
-            locList to estimateList
-        }
+    /** The Timeline's data of the newest track, with the view it goes with; null until the log has been read the first time. */
+    private val loaded: StateFlow<Pair<TrackView, TimelineData>?> = analysis.view
+        .filterNotNull()
+        .withTrackData { timelineData(it) }
+        .flowOn(compute)
+        .tickingOnNewTrack()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
-    private val range = settings.settings.map { timeFilterOf(it) to detectionSettingsOf(it).estimateMaxAge }.distinctUntilChanged()
-
-    /** The settings the detection depends on: a change of another setting recomputes nothing. */
-    private data class Tuning(val detection: DetectionSettings, val mergeStationary: Boolean)
-
-    private val tuning = settings.settings
-        .map { Tuning(detectionSettingsOf(it), it.bool(SettingKeys.MAP_MERGE_STATIONARY)) }
-        .distinctUntilChanged()
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private val data: StateFlow<TimelineData?> = range.flatMapLatest { (filter, estimateMaxAge) ->
-        val window = filter.window(clock)
-        // A newer input cancels a recompute that is still running: the segmentation is O(m²) in the locs of a block.
-        combine(observeLog(window, estimateMaxAge), tuning, ::Pair).mapLatest { (log, current) ->
-            val (locList, estimateList) = log
-            val context = currentCoroutineContext()
-            val check = { context.ensureActive() }
-            val track = if (current.mergeStationary) {
-                detectTrack(locList, estimateList, current.detection, check)
-            } else {
-                undetectedTrack(locList, current.detection, check)
+    /** "Now" moves with a new track only: labelling doesn't shift the lanes. */
+    private fun Flow<Pair<TrackView, TimelineData>>.tickingOnNewTrack() = flow {
+        var ticked: AnalysedTrack? = null
+        collect {
+            if (it.first.track !== ticked) {
+                ticked = it.first.track
+                tick()
             }
-            timelineData(locList, estimateList.sortedBy { it.time }, track.sortedBy { it.time }, current.detection, window)
-        }.flowOn(sources.compute)
-    }.onEach { tick() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+            emit(it)
+        }
+    }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private val labels: StateFlow<List<Label>> = range.flatMapLatest { (filter, _) ->
-        sources.labels.observeBetween(filter.window(clock))
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
+    private fun data(): TimelineData? = loaded.value?.second
 
-    private val disagreeing: Flow<List<Stretch>> =
-        combine(data, labels) { loaded, current -> disagreements(current, loaded?.spans.orEmpty()) }.flowOn(sources.compute)
+    /** The day at the top of the screen; its summary is computed again only when the day, the data or the labels change. */
+    private data class DayOfData(val date: LocalDate, val data: TimelineData?, val labels: List<Label>) {
+        fun sameAs(other: DayOfData) = date == other.date && data === other.data && labels == other.labels
+    }
 
-    /** The day at the top, and its summary; computed again only when the day or the data changes, not on every scroll frame. */
-    private val day: Flow<DaySummary> = combine(
-        combine(view, data, now) { current, loaded, shownNow -> headerDay(effective(current, loaded, shownNow).topMillis, clock.zone) }
-            .distinctUntilChanged(),
-        data,
-        labels,
-    ) { date, loaded, current ->
-        daySummary(
-            date, clock.zone, loaded?.points.orEmpty(), loaded?.spans.orEmpty(), current, loaded?.maxGap ?: Duration.ZERO,
-            loaded?.window ?: TimeWindow(null, null),
-        )
-    }.flowOn(sources.compute)
+    /** What goes on screen together, so that no state pairs data with the labels or the time range of other data. */
+    private data class Content(
+        val time: TimeFilter?,
+        val data: TimelineData?,
+        val labels: List<Label>,
+        val disagreements: List<Stretch>,
+        val day: DaySummary,
+    )
 
-    private data class Truth(val labels: List<Label>, val disagreements: List<Stretch>, val day: DaySummary)
+    private val date: Flow<LocalDate> = combine(view, loaded, now) { current, shown, shownNow ->
+        headerDay(effective(current, shown?.second, shownNow).topMillis, clock.zone)
+    }.distinctUntilChanged()
+
+    private val content: Flow<Content> = combine(date, loaded) { day, shown ->
+        DayOfData(day, shown?.second, shown?.first?.labels.orEmpty()) to shown?.first
+    }
+        .distinctUntilChanged { old, new -> old.first.sameAs(new.first) && old.second?.disagreements == new.second?.disagreements }
+        .map { (day, shown) ->
+            val data = day.data
+            val summary = daySummary(
+                day.date, clock.zone, data?.points.orEmpty(), data?.spans.orEmpty(), day.labels, data?.maxGap ?: Duration.ZERO,
+                data?.window ?: TimeWindow(null, null),
+            )
+            Content(shown?.track?.log?.time, data, day.labels, shown?.disagreements.orEmpty(), summary)
+        }
+        .flowOn(compute)
 
     private data class Shared(val selection: Selection?, val playheadMillis: Long?, val readOnly: Boolean)
 
-    private val truth = combine(labels, disagreeing, day, ::Truth)
-
-    private val shared = combine(selections.selection, selections.playhead, sources.readOnly, ::Shared)
+    private val shared = combine(selections.selection, selections.playhead, readOnly, ::Shared)
 
     private val position = combine(view, now, ::Pair)
 
-    val uiState: StateFlow<TimelineUiState> = combine(data, position, settings.settings, truth, shared) { loaded, (current, shownNow), currentSettings, known, picked ->
-        val viewport = effective(current, loaded, shownNow)
+    // The settings only give the time range while there is no data yet: from then on it changes together with the data.
+    val uiState: StateFlow<TimelineUiState> = combine(content, position, settings.settings, shared) { known, place, currentSettings, picked ->
+        val (current, shownNow) = place
+        val viewport = effective(current, known.data, shownNow)
         val today = LocalDate.now(clock)
+        val shown = headerDay(viewport.topMillis, clock.zone)
         TimelineUiState(
-            timeFilterOf(currentSettings), loaded, viewport, prerequisites.activityRecognitionGranted(),
+            known.time ?: timeFilterOf(currentSettings), known.data, viewport, prerequisites.activityRecognitionGranted(),
             labels = known.labels,
             disagreements = known.disagreements,
             day = known.day,
@@ -224,8 +204,8 @@ class TimelineViewModel(
             selection = picked.selection,
             playheadMillis = picked.playheadMillis,
             readOnly = picked.readOnly,
-            canGoToPreviousDay = loaded?.oldestMillis?.let { it < startOfDay(headerDay(viewport.topMillis, clock.zone), clock.zone) } == true,
-            canGoToNextDay = headerDay(viewport.topMillis, clock.zone) < today,
+            canGoToPreviousDay = known.data?.oldestMillis?.let { it < startOfDay(shown, clock.zone) } == true,
+            canGoToNextDay = shown < today,
         )
     }.stateIn(
         viewModelScope,
@@ -234,18 +214,18 @@ class TimelineViewModel(
     )
 
     /** The edits of the action sheet and of dragged labels. */
-    val editing = LabelEditing(sources.actions, selections, viewModelScope)
+    val editing = LabelEditing(actions, selections, viewModelScope)
 
     init {
         // *Show in Timeline*: the request is answered once the log has been read, so the clamping knows where the data starts.
         viewModelScope.launch {
             selections.timelineRequest.filterNotNull().collect { timeMillis ->
-                val loaded = data.filterNotNull().first()
+                val data = loaded.filterNotNull().first().second
                 val selection = selections.selection.value
                 val from = selection?.startMillis ?: timeMillis
                 val to = selection?.endMillis ?: timeMillis
                 tick()
-                view.value = View(view.value.viewport.showing(from, to, loaded.oldestMillis, now.value, firstDayEnd(loaded)), followNow = false)
+                view.value = View(view.value.viewport.showing(from, to, data.oldestMillis, now.value, firstDayEnd(data)), followNow = false)
                 selections.timelineShown()
             }
         }
@@ -283,14 +263,14 @@ class TimelineViewModel(
 
     fun nextDay() = goToDay(shownDay().plusDays(1))
 
-    private fun shownDay() = headerDay(effective(view.value, data.value, now.value).topMillis, clock.zone)
+    private fun shownDay() = headerDay(effective(view.value, data(), now.value).topMillis, clock.zone)
 
-    private fun oldest() = data.value?.oldestMillis
+    private fun oldest() = data()?.oldestMillis
 
-    private fun firstDayEnd() = firstDayEnd(data.value)
+    private fun firstDayEnd() = firstDayEnd(data())
 
     private fun change(transform: (TimelineViewport) -> TimelineViewport) = view.update { current ->
-        val moved = transform(effective(current, data.value, now.value))
+        val moved = transform(effective(current, data(), now.value))
         View(moved, followNow = moved.topMillis >= now.value)
     }
 
@@ -300,7 +280,7 @@ class TimelineViewModel(
      */
     fun jumpToDisagreement(older: Boolean) {
         val state = uiState.value
-        val viewport = effective(view.value, data.value, now.value)
+        val viewport = effective(view.value, data(), now.value)
         val middle = viewport.topMillis - viewport.spanMillis / 2
         val from = selections.playhead.value?.takeIf { it in (viewport.topMillis - viewport.spanMillis)..viewport.topMillis } ?: middle
         val starts = state.disagreements.map { it.startMillis }
@@ -346,17 +326,13 @@ class TimelineViewModel(
     }
 }
 
-/** [estimates] sorted by time. */
-private fun timelineData(
-    locList: List<Loc>,
-    estimates: List<ActivityEstimate>,
-    points: List<TrackPoint>,
-    detection: DetectionSettings,
-    window: TimeWindow,
-): TimelineData {
-    val spans = detectedSpans(points, estimates, detection.estimateMaxAge, detection.maxGap)
+private fun timelineData(track: AnalysedTrack): TimelineData {
+    val detection = track.tuning.detection
+    val locList = track.log.locs
+    val estimates = track.log.estimates
+    val points = track.points.map { it.point }
     val shownLocs = filterInaccurate(locList, detection.accuracyLimitMeters)
-    val speeds = speedSeries(shownLocs.sortedBy { it.time }, detection.maxGap)
+    val speeds = speedSeries(shownLocs, detection.maxGap)
     val recorded = LongArray(locList.size + estimates.size)
     locList.forEachIndexed { i, loc -> recorded[i] = loc.time.toEpochMilli() }
     estimates.forEachIndexed { i, estimate -> recorded[locList.size + i] = estimate.time.toEpochMilli() }
@@ -369,20 +345,20 @@ private fun timelineData(
         snap[n++] = it.endTime.toEpochMilli()
     }
     snap.sort()
-    val marks = trackMarks(points, estimates, detection.estimateMaxAge)
+    val marks = trackMarks(track.points)
     return TimelineData(
         estimateBars(estimates, detection.estimateMaxAge),
         marks,
-        oldestMillis(locList, estimates, window.fromMillis),
+        oldestMillis(locList, estimates, track.log.window.fromMillis),
         detection.estimateMaxAge,
         points = points,
-        spans = spans,
+        spans = track.spans,
         gaps = recordingGaps(recorded, detection.maxGap.toMillis()),
         speeds = speeds,
         maxSpeed = speeds.maxOfOrNull { it.metersPerSecond } ?: 0f,
         maxGap = detection.maxGap,
         moves = moveSpans(marks),
-        window = window,
+        window = track.log.window,
         snapTimes = snap,
     )
 }

@@ -1,26 +1,41 @@
 package com.bagelorb.dudepark.feature.timeline
 
+import androidx.lifecycle.viewModelScope
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.model.Label
+import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.selection.SelectionKind
 import com.bagelorb.dudepark.core.selection.SelectionStore
 import com.bagelorb.dudepark.core.settings.SettingKeys
+import com.bagelorb.dudepark.core.settings.toSettingValues
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
+import com.bagelorb.dudepark.core.testing.FakeLabelActions
+import com.bagelorb.dudepark.core.testing.FakeLabelRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationPrerequisites
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
+import com.bagelorb.dudepark.core.testing.testTrackAnalysis
+import com.bagelorb.dudepark.core.testing.testViewedData
+import com.bagelorb.dudepark.core.track.analyseTrack
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Duration
 import java.time.Instant
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -56,9 +71,7 @@ class TimelineViewModelTest {
 
     private val settings = testSettingsRepository()
 
-    private val sources = testTimelineSources()
-
-    private fun viewModel() = TimelineViewModel(locs, estimates, settings, prerequisites, clock, SelectionStore(), sources)
+    private fun viewModel() = testTimelineViewModel(locs, estimates, settings, prerequisites, clock)
 
     private fun ago(minutes: Long) = now.minusSeconds(minutes * 60)
 
@@ -76,7 +89,7 @@ class TimelineViewModelTest {
     fun showInTimelineCentresTheViewOnTheSelectionAndAnswersTheRequest() = runTest {
         saveEstimateAgo(20 * 60)
         val selections = SelectionStore()
-        val vm = TimelineViewModel(locs, estimates, settings, prerequisites, clock, selections, sources)
+        val vm = testTimelineViewModel(locs, estimates, settings, prerequisites, clock, selections)
 
         vm.uiState.test {
             awaitLoaded { it.bars.isNotEmpty() }
@@ -300,6 +313,52 @@ class TimelineViewModelTest {
     fun theStateCarriesTheEstimateMaxAgeForTheBarsAndSummary() = runTest {
         viewModel().uiState.test {
             assertNotNull(awaitLoaded().data?.estimateMaxAge)
+        }
+    }
+
+    @Test
+    fun labellingDoesNotMoveNow() = runTest {
+        val labels = FakeLabelRepository()
+        saveEstimateAgo(5)
+        val viewModel = testTimelineViewModel(locs, estimates, settings, prerequisites, clock, labels = labels)
+        viewModel.uiState.test {
+            val before = awaitLoaded { it.bars.isNotEmpty() }.viewport
+
+            clock.advance(Duration.ofMinutes(10))
+            labels.add(Label(1, ago(60).toEpochMilli(), ago(30).toEpochMilli(), LabelClass.VEHICLE, null, 0, 0))
+
+            var state = awaitItem()
+            while (state.labels.isEmpty()) state = awaitItem()
+            assertEquals(before, state.viewport)
+        }
+    }
+
+    @Test
+    fun theRangeChipChangesTogetherWithItsData() = runTest {
+        val release = CountDownLatch(1)
+        saveEstimateAgo(5)
+        settings.update(TimeFilter.All.toSettingValues())
+        val analysis = testTrackAnalysis(testViewedData(locs, estimates, settings), clock, CoroutineScope(SupervisorJob() + Dispatchers.Default)) { log, tuning, check ->
+            if (log.time == TimeFilter.Today) release.await(5, TimeUnit.SECONDS)
+            analyseTrack(log, tuning, check)
+        }
+        val viewModel = TimelineViewModel(
+            analysis, settings, prerequisites, clock, SelectionStore(), FakeLabelActions(), flowOf(false), Dispatchers.Unconfined,
+        )
+        viewModel.uiState.test {
+            assertEquals(TimeFilter.All, awaitLoaded().filter)
+
+            viewModel.setTimeFilter(TimeFilter.Today)
+            Thread.sleep(200)
+
+            expectNoEvents()
+            assertEquals(TimeFilter.All, viewModel.uiState.value.filter)
+            release.countDown()
+            var state = awaitItem()
+            while (state.filter != TimeFilter.Today) state = awaitItem()
+            assertEquals(TimeFilter.Today, state.filter)
+            assertNotNull(state.data?.window?.fromMillis)
+            viewModel.viewModelScope.cancel()
         }
     }
 }

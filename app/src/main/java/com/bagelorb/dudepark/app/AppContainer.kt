@@ -47,6 +47,7 @@ import com.bagelorb.dudepark.core.location.FusedLocationSource
 import com.bagelorb.dudepark.core.location.LocationPrerequisites
 import com.bagelorb.dudepark.core.location.LocationSource
 import com.bagelorb.dudepark.core.model.AppVersion
+import com.bagelorb.dudepark.core.model.SystemZoneClock
 import com.bagelorb.dudepark.core.selection.SelectionStore
 import com.bagelorb.dudepark.core.settings.ContentResolverSettingsDocuments
 import com.bagelorb.dudepark.core.settings.FileSettingsStore
@@ -54,6 +55,7 @@ import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.settings.SettingsSpec
 import com.bagelorb.dudepark.core.settings.detectionSettingsOf
+import com.bagelorb.dudepark.core.track.TrackAnalysis
 import com.bagelorb.dudepark.feature.map.maplibre.MapLibreAdapter
 import com.bagelorb.dudepark.feature.tracking.LocationRecorder
 import com.bagelorb.dudepark.feature.tracking.ServiceTrackingController
@@ -153,6 +155,9 @@ class AppContainer(context: Context) {
 
     /** The edits of the action sheet: labels through [labelEditor], parking marks through the view (both refuse while an export is open). */
     val labelActions = StoredLabelActions(labelEditor, dataSource.parkingMarks, editBackup::onDataEdited)
+
+    /** The analysed track of the viewed data, one for both tabs, computed off the main thread while either is watched. */
+    val trackAnalysis = TrackAnalysis(dataSource, SystemZoneClock, CoroutineScope(SupervisorJob() + Dispatchers.Default))
 
     /** While an import is open, the labels on screen are the sender's: nothing may be edited. */
     private fun viewingImport(): Boolean = dataSource.view.value is DataView.Imported
