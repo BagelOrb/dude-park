@@ -148,8 +148,8 @@ reads and diffs well:
     workflow docs.
 
 ## Status notes
-- Built as specified, with these details (also in the [decision log](../decisions.md)): the Map is the only tab that shows an
-  import so far (the Timeline tab arrives with [T17](timeline-and-activity-colors.md), which reads the same `DataSource`);
+- Built as specified, with these details (also in the [decision log](../decisions.md)): the Map was the only tab that showed an
+  import until [T17](timeline-and-activity-colors.md), whose Timeline tab reads the same `DataSource` and shows the banner too;
   while viewing, the time range is *all* in memory (the import already is the sender's range) and the filter changes of the
   Filters sheet change the in-memory copy only; the export's estimates start `detection.estimateMaxAgeMinutes` before the range;
   *Load from file…* in Settings already read exports since T13 and is covered by a test with the real writer.

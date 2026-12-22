@@ -33,3 +33,9 @@ fun ActivityClass.label(): Int = when (this) {
 fun ActivityEstimate.mostLikelyText(): String? = mostLikely()?.let { (type, confidence) ->
     stringResource(R.string.activity_estimate, stringResource(type.label()), confidence)
 }
+
+/** Every reported type with its confidence, most confident first, e.g. "Walking (80%)"; types with no confidence are left out. */
+@Composable
+fun ActivityEstimate.confidenceTexts(): List<String> =
+    confidences.entries.filter { it.value > 0 }.sortedByDescending { it.value }
+        .map { (type, confidence) -> stringResource(R.string.activity_estimate, stringResource(type.label()), confidence) }

@@ -16,6 +16,7 @@ uses (see [data](../design/data.md)). Newest first.
 
 | Date | Version code | Commit | DB version | Change |
 |------|-------------:|--------|-----------:|--------|
+| 2026-12-22 | 1036897 | `febb679` | 3 | Settings carry over in backups (T21) (#62) |
 | 2026-12-21 | 1036717 | `2407ea7` | 2 | Map legend as an on-map overlay (#61) |
 | 2026-12-21 | 1036710 | `8d31d26` | 2 | Call a GPS reading a loc, not a fix (#60) |
 | 2026-12-21 | 1036696 | `0c43d4e` | 2 | docs: spec T22–T24 labels, map dashboard controls, Timeline ease of use; TODO without phone checks (#58) |
