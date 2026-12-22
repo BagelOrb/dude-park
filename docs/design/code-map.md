@@ -50,7 +50,7 @@ adds a new entry point, not for every file.
 
 ## Surprises
 Things that aren't where their name suggests:
-- A **loc** is still called `LocationFix`, `fix` or `FixPoint` in code (the rename is in [TODO](../../TODO.md)).
+- A **loc** is still called `LocationFix`, `fix` or `FixPoint` in code (renamed in the [refactor](../specs/architecture-refactor.md#t30-rename-fix-to-loc)).
 - `core.labels` also holds the class rules of detection (`DetectedTrack`) and the selection the tabs share.
 - `DataSource` lives in `core.export`, but it is what the Map and the Timeline read from, also without an export open.
 - `ActivityEstimateReceiver` is in `app`, not `core.activity`, because it needs the `AppContainer`.
