@@ -1,18 +1,18 @@
 package com.bagelorb.dudepark.feature.map
 
 import com.bagelorb.dudepark.core.model.LabelClass
+import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.ui.ActivityClass
 import com.bagelorb.dudepark.domain.labels.Agreement
-import com.bagelorb.dudepark.domain.labels.DetectedSpan
 import com.bagelorb.dudepark.domain.labels.Detected
+import com.bagelorb.dudepark.domain.labels.DetectedSpan
 import com.bagelorb.dudepark.domain.labels.Stretch
 import com.bagelorb.dudepark.domain.labels.disagreements
-import com.bagelorb.dudepark.core.model.TimeWindow
 import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OverlaysTest {

@@ -8,8 +8,8 @@ import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LabelRepository
 import com.bagelorb.dudepark.core.data.LocationFixRepository
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
-import com.bagelorb.dudepark.core.data.RoomLabelRepository
 import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
+import com.bagelorb.dudepark.core.data.RoomLabelRepository
 import com.bagelorb.dudepark.core.data.RoomLocationFixRepository
 import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase

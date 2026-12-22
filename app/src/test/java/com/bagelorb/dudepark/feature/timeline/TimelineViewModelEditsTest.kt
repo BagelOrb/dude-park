@@ -1,6 +1,5 @@
 package com.bagelorb.dudepark.feature.timeline
 
-import com.bagelorb.dudepark.domain.labels.Stretch
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -26,6 +25,7 @@ import com.bagelorb.dudepark.core.testing.FakeLocationPrerequisites
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.aFix
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
+import com.bagelorb.dudepark.domain.labels.Stretch
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate

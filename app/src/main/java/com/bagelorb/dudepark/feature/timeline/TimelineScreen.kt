@@ -57,12 +57,12 @@ import com.bagelorb.dudepark.core.ui.mostLikelyText
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.labels.Detected
 import com.bagelorb.dudepark.domain.labels.MergeDirection
-import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 /**
  * The Timeline tab: wires [TimelineViewModel] to [TimelineContent]; [onShowOnMap] opens the Map tab on a tapped place,

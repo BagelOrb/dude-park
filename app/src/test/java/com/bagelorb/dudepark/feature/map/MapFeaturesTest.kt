@@ -19,7 +19,6 @@ class MapFeaturesTest {
     private fun featuresOf(fixes: List<LocationFix>, estimates: List<ActivityEstimate> = emptyList()) =
         buildMapFeatures(fixes.map { TrackPoint.Single(it) }, estimates, testDetection.estimateMaxAge, testDetection.maxGap)
 
-
     @Test
     fun noFixesGiveNoFeaturesAndTheDefaultCamera() {
         val features = featuresOf(emptyList())

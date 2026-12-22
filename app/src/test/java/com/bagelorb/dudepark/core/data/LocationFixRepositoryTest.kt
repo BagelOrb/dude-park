@@ -6,11 +6,11 @@ import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.testing.aFix
 import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import com.bagelorb.dudepark.core.model.TimeWindow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

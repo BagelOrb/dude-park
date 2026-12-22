@@ -130,10 +130,14 @@ class ExportReaderTest {
         assertEquals(3, file.fixes.size)
         assertEquals(
             listOf(
-                Label(0, Instant.parse("2026-03-28T23:00:00Z").toEpochMilli(), Instant.parse("2026-03-29T00:30:00Z").toEpochMilli(), LabelClass.VEHICLE, null,
-                    Instant.parse("2026-03-28T22:00:00Z").toEpochMilli(), Instant.parse("2026-03-28T22:00:00Z").toEpochMilli()),
-                Label(0, Instant.parse("2026-03-29T00:30:00Z").toEpochMilli(), Instant.parse("2026-03-29T01:30:00Z").toEpochMilli(), LabelClass.ON_FOOT, "to \"work\"",
-                    Instant.parse("2026-03-29T00:00:00Z").toEpochMilli(), Instant.parse("2026-03-29T00:10:00Z").toEpochMilli()),
+                Label(
+                    0, Instant.parse("2026-03-28T23:00:00Z").toEpochMilli(), Instant.parse("2026-03-29T00:30:00Z").toEpochMilli(), LabelClass.VEHICLE, null,
+                    Instant.parse("2026-03-28T22:00:00Z").toEpochMilli(), Instant.parse("2026-03-28T22:00:00Z").toEpochMilli(),
+                ),
+                Label(
+                    0, Instant.parse("2026-03-29T00:30:00Z").toEpochMilli(), Instant.parse("2026-03-29T01:30:00Z").toEpochMilli(), LabelClass.ON_FOOT, "to \"work\"",
+                    Instant.parse("2026-03-29T00:00:00Z").toEpochMilli(), Instant.parse("2026-03-29T00:10:00Z").toEpochMilli(),
+                ),
             ),
             file.labels,
         )

@@ -59,8 +59,8 @@ import com.bagelorb.dudepark.core.settings.SettingDef
 import com.bagelorb.dudepark.core.settings.SettingType
 import com.bagelorb.dudepark.core.settings.settingOptionStringName
 import com.bagelorb.dudepark.core.settings.settingStringName
-import com.bagelorb.dudepark.core.ui.stringByName
 import com.bagelorb.dudepark.core.ui.formatNumber
+import com.bagelorb.dudepark.core.ui.stringByName
 import java.time.LocalDate
 
 /** Account › Settings: wires [SettingsViewModel] and the two file pickers to [SettingsContent]. */
@@ -120,9 +120,18 @@ fun SettingsContent(
                         Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.settings_menu))
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.settings_reset_all)) }, onClick = { menuOpen = false; onResetAll() })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.settings_save_to_file)) }, onClick = { menuOpen = false; onSaveToFile() })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.settings_load_from_file)) }, onClick = { menuOpen = false; onLoadFromFile() })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.settings_reset_all)) }, onClick = {
+                            menuOpen = false
+                            onResetAll()
+                        })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.settings_save_to_file)) }, onClick = {
+                            menuOpen = false
+                            onSaveToFile()
+                        })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.settings_load_from_file)) }, onClick = {
+                            menuOpen = false
+                            onLoadFromFile()
+                        })
                     }
                 }
             }
@@ -148,12 +157,18 @@ fun SettingsContent(
         // Look the row up again: the dialog shows the value as it is now.
         val current = state.sections.flatMap { it.rows }.firstOrNull { it.def.key == row.def.key } ?: row
         when (row.def.type) {
-            SettingType.Enum -> EnumDialog(current, onSelect = { onSetValue(row.def.key, it); editing = null }, onDismiss = { editing = null })
+            SettingType.Enum -> EnumDialog(current, onSelect = {
+                onSetValue(row.def.key, it)
+                editing = null
+            }, onDismiss = { editing = null })
             SettingType.Bool -> editing = null
             else -> NumberDialog(
                 current,
                 onSave = { text -> onSubmit(row.def.key, text).also { if (it) editing = null } },
-                onReset = { onReset(row.def.key); editing = null },
+                onReset = {
+                    onReset(row.def.key)
+                    editing = null
+                },
                 onDismiss = { editing = null },
             )
         }

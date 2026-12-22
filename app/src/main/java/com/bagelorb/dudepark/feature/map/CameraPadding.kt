@@ -1,9 +1,7 @@
 package com.bagelorb.dudepark.feature.map
 
-/**
- * Where the camera centres while the action sheet lies over the bottom of the map. MapLibre keeps a camera padding once set, so
- * it follows the sheet: [cameraBottomPadding] while it is open, zero when it closes. All lengths are pixels, y downwards.
- */
+// Where the camera centres while the action sheet lies over the bottom of the map. MapLibre keeps a camera padding once set, so
+// it follows the sheet: cameraBottomPadding while it is open, zero when it closes. All lengths are pixels, y downwards.
 
 /** The action sheet over a map: at most [sheetHeight] high, [gap] above the bottom. */
 data class SheetCover(val sheetHeight: Float, val gap: Float) {

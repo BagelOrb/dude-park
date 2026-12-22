@@ -7,12 +7,12 @@ import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.settings.TimeFilter
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLabelRepository
-import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
-import com.bagelorb.dudepark.core.testing.aFix
-import com.bagelorb.dudepark.core.testing.exportTestSpec
+import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.FakeSettingsDocuments
 import com.bagelorb.dudepark.core.testing.InMemorySettingsStore
+import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.exportTestSpec
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -106,7 +106,10 @@ class DataExporterTest {
     fun anOlderExportInTheCacheIsRemovedSoLocationHistoryDoesNotPileUp() = runTest {
         val cache = folder.newFolder("pile")
         val exporter = exporter(cache)
-        val old = File(cache, "exports/dudepark-export-2026-01-01_2026-01-01.json").also { it.parentFile?.mkdirs(); it.writeText("old") }
+        val old = File(cache, "exports/dudepark-export-2026-01-01_2026-01-01.json").also {
+            it.parentFile?.mkdirs()
+            it.writeText("old")
+        }
 
         exporter.writeToCache(TimeFilter.All)
 

@@ -1,8 +1,8 @@
 package com.bagelorb.dudepark.feature.timeline
 
-import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LabelClass
+import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.testing.aFix
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.detection.distanceMeters

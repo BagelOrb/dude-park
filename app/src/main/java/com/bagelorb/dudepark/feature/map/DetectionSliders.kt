@@ -38,4 +38,3 @@ fun detectionSliders(spec: SettingsSpec): List<DetectionSlider> =
     spec.defs.filter { it.group == DETECTION_GROUP }.map { DetectionSlider(it, logarithmic = it.key == SettingKeys.SIGNIFICANCE_PERCENT) }
 
 private const val DETECTION_GROUP = "detection"
-

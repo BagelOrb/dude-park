@@ -30,6 +30,8 @@ import com.bagelorb.dudepark.core.data.RoomLocationFixRepository
 import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.RoomSettingsMirror
+import com.bagelorb.dudepark.core.environment.AndroidDeviceEnvironment
+import com.bagelorb.dudepark.core.environment.DeviceEnvironment
 import com.bagelorb.dudepark.core.export.DataExporter
 import com.bagelorb.dudepark.core.export.DataSource
 import com.bagelorb.dudepark.core.export.DataView
@@ -41,12 +43,10 @@ import com.bagelorb.dudepark.core.export.displayNameOf
 import com.bagelorb.dudepark.core.labels.LabelActions
 import com.bagelorb.dudepark.core.labels.LabelEditor
 import com.bagelorb.dudepark.core.labels.SelectionStore
-import com.bagelorb.dudepark.core.location.FusedLocationSource
-import com.bagelorb.dudepark.core.location.LocationSource
 import com.bagelorb.dudepark.core.location.AndroidLocationPrerequisites
+import com.bagelorb.dudepark.core.location.FusedLocationSource
 import com.bagelorb.dudepark.core.location.LocationPrerequisites
-import com.bagelorb.dudepark.core.environment.AndroidDeviceEnvironment
-import com.bagelorb.dudepark.core.environment.DeviceEnvironment
+import com.bagelorb.dudepark.core.location.LocationSource
 import com.bagelorb.dudepark.core.model.AppVersion
 import com.bagelorb.dudepark.core.settings.ContentResolverSettingsDocuments
 import com.bagelorb.dudepark.core.settings.FileSettingsStore

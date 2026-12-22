@@ -1,0 +1,28 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{kt,kts}]
+indent_size = 4
+# The official Kotlin coding conventions, with plain alphabetical imports.
+ktlint_code_style = intellij_idea
+ij_kotlin_imports_layout = *
+ktlint_function_naming_ignore_when_annotated_with = Composable
+# detekt checks the line length (140), because its baseline survives moved lines.
+max_line_length = off
+# The code packs related arguments on one line on purpose; wrapping each on its own line would double many calls.
+ktlint_standard_argument-list-wrapping = disabled
+# Without a maximum length this rule would join long expression bodies onto the signature.
+ktlint_standard_function-signature = disabled
+# Blank-line taste rules: churn without readability gain.
+ktlint_standard_blank-line-between-when-conditions = disabled
+ktlint_standard_spacing-between-declarations-with-comments = disabled
+# Files are named after what they are about (SpeedSeries.kt), not after the one class in them.
+ktlint_standard_filename = disabled
+
+[*.md]
+trim_trailing_whitespace = false
