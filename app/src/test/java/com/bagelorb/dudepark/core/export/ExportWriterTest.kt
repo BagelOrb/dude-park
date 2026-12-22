@@ -69,6 +69,13 @@ class ExportWriterTest {
         Label(id, Instant.parse(start).toEpochMilli(), Instant.parse(end).toEpochMilli(), labelClass, note, Instant.parse(created).toEpochMilli(), Instant.parse(updated).toEpochMilli())
 
     @Test
+    fun thePositionReadingsAreWrittenUnderTheKeyFixes() = runTest {
+        fixes.save(fix("2026-03-29T01:00:00Z"))
+
+        assertEquals(true, write().contains("\n  \"fixes\": [\n    {\"t\": \"2026-03-29T03:00:00.000+02:00\", \"lat\": 52.0, \"lon\": 5.0, \"prov\": \"gps\"}\n  ],"))
+    }
+
+    @Test
     fun anEmptyRangeWritesEmptyArraysOnTheirOwnLine() = runTest {
         val text = write()
 

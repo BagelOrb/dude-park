@@ -112,6 +112,17 @@ class ExportReaderTest {
     }
 
     @Test
+    fun aVersion2ExportListsItsPositionReadingsUnderTheKeyFixes() {
+        val text = """{"format": "dudepark-export", "formatVersion": 2, "exportedAt": "2026-12-21T18:30:00+01:00", "timeZone": "UTC",
+            "fixes": [{"t": "2026-03-29T01:00:00.007Z", "lat": 52.5, "lon": 5.25, "acc": 3.5, "alt": 110.5, "spd": 1.25, "brg": 270.0, "prov": "fused"}]}"""
+
+        assertEquals(
+            listOf(LocationFix(52.5, 5.25, 3.5f, 110.5, 1.25f, 270.0f, Instant.parse("2026-03-29T01:00:00.007Z"), "fused")),
+            ok(text).fixes,
+        )
+    }
+
+    @Test
     fun aVersion1FileHasNoLabelsOrParkingMarks() {
         val text = checkNotNull(javaClass.getResourceAsStream("/export/golden-v1.json")).use { it.readBytes().toString(Charsets.UTF_8) }
 
