@@ -67,6 +67,17 @@ class TrackMarksTest {
     }
 
     @Test
+    fun aStopCountsEstimatesThatAreNotInOrderOfTime() {
+        val period = TrackPoint.Stationary(52.0, 5.0, at(0), at(10), 10, 8f)
+        // Newest first, the older one from long before the stop: a binary search for the stop's estimates then finds none.
+        val estimates = listOf(estimate(5, ActivityType.STILL), estimate(-30, ActivityType.IN_VEHICLE))
+
+        val mark = trackMarks(listOf(period), estimates, maxAge).single()
+
+        assertEquals(ActivityClass.STILL, mark.activityClass)
+    }
+
+    @Test
     fun marksAreSortedByTime() {
         val marks = trackMarks(listOf(TrackPoint.Single(aFix(time = at(5))), TrackPoint.Single(aFix(time = at(1)))), emptyList(), maxAge)
 

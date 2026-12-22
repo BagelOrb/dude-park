@@ -62,14 +62,13 @@ import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.labels.Selection
 import com.bagelorb.dudepark.core.labels.ui.EditSnackbar
 import com.bagelorb.dudepark.core.labels.ui.SelectionActionSheet
-import com.bagelorb.dudepark.core.labels.ui.SelectionSheetCallbacks
 import com.bagelorb.dudepark.core.labels.ui.selectionTitle
+import com.bagelorb.dudepark.core.labels.ui.sheetCallbacks
 import com.bagelorb.dudepark.core.model.MapFocus
 import com.bagelorb.dudepark.core.settings.TimeFilter
 import com.bagelorb.dudepark.core.ui.label
 import com.bagelorb.dudepark.core.ui.mostLikelyText
 import com.bagelorb.dudepark.core.ui.timeFilterShortLabel
-import com.bagelorb.dudepark.domain.labels.MergeDirection
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -303,7 +302,7 @@ fun MapScreen(
     }
 
     val snackbar = remember { SnackbarHostState() }
-    EditSnackbar(viewModel.edits, snackbar, viewModel::undo)
+    EditSnackbar(viewModel.editing.outcomes, snackbar, viewModel.editing::undo)
 
     Column(modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).onSizeChanged { mapHeight = it.height }) {
@@ -328,7 +327,7 @@ fun MapScreen(
                     ParkingCard(
                         mark, TIME_FORMAT.format(Instant.ofEpochMilli(mark.timeMillis)), state.readOnly,
                         onDelete = {
-                            viewModel.deleteParkingMark(mark)
+                            viewModel.editing.deleteParkingMark(mark)
                             tappedMark = null
                         },
                         onClose = { tappedMark = null },
@@ -358,13 +357,8 @@ fun MapScreen(
                     SelectionActionSheet(
                         title = selectionTitle(selection),
                         actions = viewModel.actionsFor(selection, state, playhead),
-                        callbacks = SelectionSheetCallbacks(
-                            onAssign = viewModel::assign,
-                            onSplit = viewModel::split,
-                            onMergePrevious = { viewModel.merge(it, MergeDirection.PREVIOUS) },
-                            onMergeNext = { viewModel.merge(it, MergeDirection.NEXT) },
-                            onClearLabel = viewModel::clearLabel,
-                            onParkingMark = viewModel::markParking,
+                        callbacks = sheetCallbacks(
+                            viewModel.editing,
                             onClose = {
                                 viewModel.clearSelection()
                                 tapped = null

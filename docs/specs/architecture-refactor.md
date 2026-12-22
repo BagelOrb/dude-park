@@ -1,6 +1,6 @@
 # Spec: Architecture refactor
 
-**Status:** in progress (T26, T27 built) · **Tickets:** T26 [#75](https://github.com/BagelOrb/dude-park/issues/75), T27 [#76](https://github.com/BagelOrb/dude-park/issues/76), T28 [#77](https://github.com/BagelOrb/dude-park/issues/77), T29 [#78](https://github.com/BagelOrb/dude-park/issues/78), T30 [#79](https://github.com/BagelOrb/dude-park/issues/79), T31 [#80](https://github.com/BagelOrb/dude-park/issues/80), T32 [#81](https://github.com/BagelOrb/dude-park/issues/81), T33 [#82](https://github.com/BagelOrb/dude-park/issues/82), T34 [#83](https://github.com/BagelOrb/dude-park/issues/83), T35 [#84](https://github.com/BagelOrb/dude-park/issues/84), T35b [#85](https://github.com/BagelOrb/dude-park/issues/85), T36 [#86](https://github.com/BagelOrb/dude-park/issues/86), T37 [#87](https://github.com/BagelOrb/dude-park/issues/87)
+**Status:** in progress (T26, T27, T28 built) · **Tickets:** T26 [#75](https://github.com/BagelOrb/dude-park/issues/75), T27 [#76](https://github.com/BagelOrb/dude-park/issues/76), T28 [#77](https://github.com/BagelOrb/dude-park/issues/77), T29 [#78](https://github.com/BagelOrb/dude-park/issues/78), T30 [#79](https://github.com/BagelOrb/dude-park/issues/79), T31 [#80](https://github.com/BagelOrb/dude-park/issues/80), T32 [#81](https://github.com/BagelOrb/dude-park/issues/81), T33 [#82](https://github.com/BagelOrb/dude-park/issues/82), T34 [#83](https://github.com/BagelOrb/dude-park/issues/83), T35 [#84](https://github.com/BagelOrb/dude-park/issues/84), T35b [#85](https://github.com/BagelOrb/dude-park/issues/85), T36 [#86](https://github.com/BagelOrb/dude-park/issues/86), T37 [#87](https://github.com/BagelOrb/dude-park/issues/87)
 
 ## Goal
 Make a new feature cheap to add: one place per rule, one route from the log to the screens, layer rules short enough to
@@ -156,6 +156,8 @@ service test with a fake `TrackingHost` application (Stop on a fresh instance; a
 Done when: nothing outside `app` imports `app`.
 
 ### T28: Label editing once
+*Built.*
+
 ```kotlin
 // core/labels
 interface LabelActions {  // the suspend functions of today's class, same signatures
@@ -172,8 +174,8 @@ class LabelEditing(private val actions: LabelActions, private val selections: Se
     fun deleteParkingMark(mark: ParkingMark); fun undo(undo: Undo)
 }
 ```
-- Both ViewModels expose `val editing = LabelEditing(actions, selections, viewModelScope)`; screens call
-  `viewModel.editing::assign` and so on. No pass-through methods, no `edits`, `editSelection` or `edit` left.
+- Both ViewModels expose `val editing = LabelEditing(actions, selections, viewModelScope)`; screens pass
+  `viewModel.editing` to the sheet's `sheetCallbacks` (`core.labels.ui`), which wires its buttons. No pass-through methods, no `edits`, `editSelection` or `edit` left.
 - `resize` and `moveBoundary` take over `TimelineViewModel`'s reselection logic.
 - `actions` becomes non-null everywhere (no default), so `actionsFor` passes `state.readOnly` alone. Add `FakeLabelActions`
   to `core/testing`.

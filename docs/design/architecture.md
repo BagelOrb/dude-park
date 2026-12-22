@@ -79,7 +79,7 @@ app/src/main/java/com/bagelorb/dudepark/
 ├── core/
 │   ├── model/          LocationFix, ActivityEstimate, ActivityType, ActivityClass, estimateFor, Label, ParkingMark
 │   ├── database/       DudeParkDatabase, LocationFixEntity/Dao, ActivityEstimateEntity/Dao, LabelEntity/Dao, ParkingMarkDao
-│   ├── labels/         LabelEditor (edits in one transaction, undo and redo), LabelActions, SelectionStore, ui/SelectionActionSheet + EditSnackbar
+│   ├── labels/         LabelEditor (edits in one transaction, undo and redo), LabelActions, LabelEditing, SelectionStore, ui/SelectionActionSheet + EditSnackbar
 │   ├── activity/       ActivityUpdates (interface) + GoogleActivityUpdates, activityEstimateOf
 │   ├── location/       LocationSource (interface) + FusedLocationSource
 │   ├── backup/         BackupRefresher (throttle), DatabaseSnapshot, BackupTarget/MediaStoreBackupTarget (+ Android storage adapters), BackupRestorer
@@ -144,7 +144,7 @@ app/src/test/java/com/bagelorb/dudepark/
   (the `DataSource`'s labels and parking marks, `SelectionStore`, read-only and tracking flows,
   `LabelActions`, the compute dispatcher); it recomputes detection with `mapLatest`, and `detectTrack` and
   `buildMapFeatures` take a `checkCancelled` hook. `core.labels` has `SelectionStore`, `LabelActions`
-  (labels through `LabelEditor`, parking marks through `DataSource.parkingMarks`) and `selectionActions`
+  (`StoredLabelActions`: labels through `LabelEditor`, parking marks through `DataSource.parkingMarks`) and `selectionActions`
   (which buttons to show); `core.backup.EditBackup` backs up after edits.
 - `core.settings` (T13): see [settings](settings.md). `AppContainer` creates the one `SettingsRepository`
   (defaults from the `assets/settings/defaults.json` asset, user file `filesDir/settings.json`) and passes it to the map and GPS-check
@@ -159,6 +159,9 @@ app/src/test/java/com/bagelorb/dudepark/
   `SelectionStore`; `feature.timeline` gained `TimelineLanes`, `DaySummary`, `RecordingGaps`, `SpeedSeries`, `TimelineEditing`
   (drag targets, snapping, previews), `CursorReadout`, `TimelineCanvas` (drawing and gestures) and `TimelineHeader`;
   `TimelineViewModel` takes a `TimelineSources` (the `DataSource`'s labels, read-only flow, `LabelActions`, compute dispatcher).
+- Label editing: each tab's ViewModel holds its own `core.labels.LabelEditing` as `editing`, which the screen calls. It runs
+  `LabelActions` in the ViewModel's scope, keeps the edited label selected in `SelectionStore` and reports the outcome to that
+  screen only.
 - `feature.account` (T13): `SettingsScreen` + `SettingsViewModel`, `checkSettingInput` (the dialogs' text → value).
 - `core.export` (T14): `ExportWriter` (hand-written streaming writer, `appendJsonString` escape helper), `ExportReader` (→ `ExportReadResult`:
   `Ok`, `NotAnExport`, `TooNew`, `Invalid`), the model (`ExportHeader`, `ExportFile`), `DataExporter` (counts, write to the cache for

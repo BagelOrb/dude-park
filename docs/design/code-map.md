@@ -15,15 +15,16 @@ adds a new entry point, not for every file.
 | Stops, moves, merging, outliers | [`TrackDetection`](../../app/src/main/java/com/bagelorb/dudepark/domain/detection/TrackDetection.kt) (`detectTrack` is the only entry point; Map and Timeline both call it) |
 | The activity class of a stop or a line piece | [`ActivityClasses`](../../app/src/main/java/com/bagelorb/dudepark/domain/detection/ActivityClasses.kt) (the class rules), [`DetectedTrack`](../../app/src/main/java/com/bagelorb/dudepark/domain/detection/DetectedTrack.kt) (stops, pieces, spans) |
 | What a label edit does (assign, split, merge) | [`LabelEdits`](../../app/src/main/java/com/bagelorb/dudepark/domain/labels/LabelEdits.kt); transaction and undo: [`LabelEditor`](../../app/src/main/java/com/bagelorb/dudepark/core/labels/LabelEditor.kt) |
+| Running an edit from a screen (outcome, reselection) | [`LabelEditing`](../../app/src/main/java/com/bagelorb/dudepark/core/labels/LabelEditing.kt); on the stored data: [`LabelActions`](../../app/src/main/java/com/bagelorb/dudepark/core/labels/LabelActions.kt) |
 | Which edit buttons are offered | [`SelectionActions`](../../app/src/main/java/com/bagelorb/dudepark/core/labels/SelectionActions.kt); the sheet: [`SelectionActionSheet`](../../app/src/main/java/com/bagelorb/dudepark/core/labels/ui/SelectionActionSheet.kt) |
 | Agreement between labels and detection | [`Agreement`](../../app/src/main/java/com/bagelorb/dudepark/domain/labels/Agreement.kt); the card: [`AgreementCardValues`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/AgreementCardValues.kt) |
 | **Map** |  |
-| Map state, filters, playback, edits | [`MapViewModel`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapViewModel.kt) |
+| Map state, filters, playback | [`MapViewModel`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapViewModel.kt) |
 | What is drawn, as plain data | [`MapFeatures`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapFeatures.kt), [`Overlays`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/Overlays.kt) |
 | How it is drawn (layers, colours) | [`MapLibreAdapter`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapLibreAdapter.kt) |
 | Taps, gestures, camera moves, screen layout | [`MapScreen`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapScreen.kt) |
 | **Timeline** |  |
-| Timeline state, scroll, zoom, edits | [`TimelineViewModel`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineViewModel.kt) |
+| Timeline state, scroll, zoom | [`TimelineViewModel`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineViewModel.kt) |
 | Drawing and gestures | [`TimelineCanvas`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineCanvas.kt); lane widths: [`TimelineLanes`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineLanes.kt) |
 | What a touch or drag hits | [`TimelineHits`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineHits.kt), [`TimelineEditing`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineEditing.kt) |
 | **Shared between tabs** |  |
@@ -43,8 +44,8 @@ adds a new entry point, not for every file.
 - **A setting:** the four steps in [settings](settings.md#adding-a-setting).
 - **A database column or table:** [data](data.md): raise the version, add the migration and its test.
 - **A new kind of edit on a label:** a pure function in `LabelEdits` with its test → `LabelEditor` (transaction, undo) →
-  `LabelActions` (outcome for the snackbar) → `SelectionActions` (when it is offered) → the sheet → **both** `MapViewModel` and
-  `TimelineViewModel`, which each hold a copy of the edit methods.
+  `LabelActions` (outcome for the snackbar) → `LabelEditing` (what both tabs call) → `SelectionActions` (when it is offered) → the sheet and its
+  `sheetCallbacks`. Both screens pass `viewModel.editing` to it, so neither changes.
 - **A new map layer:** plain data in `MapFeatures` or `Overlays` with its test → `MapLibreAdapter` → a `LaunchedEffect` in `MapScreen`;
   with a switch, also a `map.show*` setting, `MapLayer` and `MapLayers`.
 

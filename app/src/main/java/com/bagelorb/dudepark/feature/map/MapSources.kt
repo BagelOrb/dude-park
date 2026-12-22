@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.flowOf
 /**
  * What the dashboard controls of the Map need besides the log: the labels and parking marks of the view ([labels] and
  * [parkingMarks] are the `DataSource`'s, so an opened export shows the sender's), the selection the tabs share, whether the view is
- * [readOnly], whether the app [isTracking] (for *Follow live*), and the [actions] that edit (null: nothing can be edited). The
+ * [readOnly], whether the app [isTracking] (for *Follow live*), and the [actions] that edit. The
  * detection runs on [compute].
  */
 class MapSources(
@@ -26,7 +26,7 @@ class MapSources(
     val selections: SelectionStore = SelectionStore(),
     val readOnly: Flow<Boolean> = flowOf(false),
     val isTracking: StateFlow<Boolean> = MutableStateFlow(false),
-    val actions: LabelActions? = null,
+    val actions: LabelActions,
     val compute: CoroutineDispatcher = Dispatchers.Default,
     /** Called at each place a running recompute can be cancelled; tests hold it up there. */
     val onCheckpoint: () -> Unit = {},

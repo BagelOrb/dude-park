@@ -8,14 +8,11 @@ import app.cash.turbine.test
 import com.bagelorb.dudepark.core.data.RoomLabelRepository
 import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
-import com.bagelorb.dudepark.core.database.toModel
-import com.bagelorb.dudepark.core.labels.EditKind
-import com.bagelorb.dudepark.core.labels.EditOutcome
-import com.bagelorb.dudepark.core.labels.LabelActions
 import com.bagelorb.dudepark.core.labels.LabelEditor
 import com.bagelorb.dudepark.core.labels.Selection
 import com.bagelorb.dudepark.core.labels.SelectionKind
 import com.bagelorb.dudepark.core.labels.SelectionStore
+import com.bagelorb.dudepark.core.labels.StoredLabelActions
 import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.settings.TimeFilter
 import com.bagelorb.dudepark.core.settings.toSettingValues
@@ -65,7 +62,7 @@ class TimelineViewModelEditsTest {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         database = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), DudeParkDatabase::class.java).allowMainThreadQueries().build()
         val editor = LabelEditor(database, clock) { Duration.ofMinutes(5) }
-        val actions = LabelActions(editor, RoomParkingMarkRepository(database.parkingMarkDao(), clock))
+        val actions = StoredLabelActions(editor, RoomParkingMarkRepository(database.parkingMarkDao(), clock))
         sources = TimelineSources(labels = RoomLabelRepository(database.labelDao()), actions = actions)
         settings.update(TimeFilter.All.toSettingValues())
     }
@@ -99,36 +96,13 @@ class TimelineViewModelEditsTest {
         vm.uiState.test {
             awaitState { true }
             vm.select(range(ago(60), ago(30)))
-            vm.assign(LabelClass.VEHICLE, "bus")
+            vm.editing.assign(LabelClass.VEHICLE, "bus")
             val state = awaitState { it.labels.isNotEmpty() }
 
             assertEquals("bus", state.labels.single().note)
             vm.movePlayhead(ago(45))
             val actions = vm.actionsFor(awaitState { it.playheadMillis != null }, range(ago(60), ago(30)))
             assertEquals(ago(45), actions.splitAtMillis)
-            cancelAndIgnoreRemainingEvents()
-        }
-    }
-
-    @Test
-    fun resizingAndMovingABoundaryGoThroughTheEditorAndReportThemselves() = runTest {
-        val vm = viewModel()
-        vm.select(range(ago(60), ago(30)))
-
-        vm.edits.test {
-            vm.assign(LabelClass.VEHICLE, null)
-            awaitItem()
-            vm.split(labels().single().id, ago(45))
-            awaitItem()
-            val (first, second) = labels()
-
-            vm.moveBoundary(first.toModel(), second.toModel(), ago(40))
-            assertEquals(EditKind.MOVED, (awaitItem() as EditOutcome.Edited).kind)
-            assertEquals(listOf(ago(40), ago(30)), labels().map { it.endMillis })
-
-            vm.resize(labels().last().toModel(), ago(40), ago(20))
-            assertEquals(EditKind.RESIZED, (awaitItem() as EditOutcome.Edited).kind)
-            assertEquals(ago(20), labels().last().endMillis)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -213,7 +187,7 @@ class TimelineViewModelEditsTest {
         }
         val vm = viewModel()
         vm.select(range(ago(210), ago(90)))
-        vm.assign(LabelClass.VEHICLE, null)
+        vm.editing.assign(LabelClass.VEHICLE, null)
         vm.clearSelection()
 
         vm.uiState.test {
@@ -302,23 +276,6 @@ class TimelineViewModelEditsTest {
                 val shown = awaitState { it.viewport.spanMillis == span && it.day?.date == LocalDate.of(2026, 3, 9) }
                 assertEquals(Instant.parse("2026-03-10T00:00:00Z").toEpochMilli(), shown.viewport.topMillis)
             }
-            cancelAndIgnoreRemainingEvents()
-        }
-    }
-
-    @Test
-    fun resizingTheSelectedLabelKeepsItSelected() = runTest {
-        val vm = viewModel()
-        vm.select(range(ago(60), ago(30)))
-
-        vm.edits.test {
-            vm.assign(LabelClass.VEHICLE, null)
-            awaitItem()
-
-            vm.resize(labels().single().toModel(), ago(40), ago(30))
-            awaitItem()
-
-            assertEquals(range(ago(40), ago(30)), selections.selection.value)
             cancelAndIgnoreRemainingEvents()
         }
     }

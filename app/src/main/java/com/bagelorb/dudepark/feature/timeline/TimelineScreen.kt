@@ -43,8 +43,8 @@ import com.bagelorb.dudepark.core.labels.Selection
 import com.bagelorb.dudepark.core.labels.SelectionKind
 import com.bagelorb.dudepark.core.labels.ui.EditSnackbar
 import com.bagelorb.dudepark.core.labels.ui.SelectionActionSheet
-import com.bagelorb.dudepark.core.labels.ui.SelectionSheetCallbacks
 import com.bagelorb.dudepark.core.labels.ui.selectionTitle
+import com.bagelorb.dudepark.core.labels.ui.sheetCallbacks
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.MapFocus
 import com.bagelorb.dudepark.core.ui.ActivityLegend
@@ -54,7 +54,6 @@ import com.bagelorb.dudepark.core.ui.formatNumber
 import com.bagelorb.dudepark.core.ui.label
 import com.bagelorb.dudepark.core.ui.mostLikelyText
 import com.bagelorb.dudepark.domain.detection.TrackPoint
-import com.bagelorb.dudepark.domain.labels.MergeDirection
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -75,7 +74,7 @@ fun TimelineScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    EditSnackbar(viewModel.edits, snackbar, viewModel::undo)
+    EditSnackbar(viewModel.editing.outcomes, snackbar, viewModel.editing::undo)
     // "Now" at the top moves once a minute while the tab is on screen.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(viewModel, lifecycle) {
@@ -121,8 +120,8 @@ private fun TimelineContent(
                 tapped = null
                 viewModel.select(Selection(from, to, SelectionKind.RANGE))
             },
-            onResize = viewModel::resize,
-            onMoveBoundary = viewModel::moveBoundary,
+            onResize = viewModel.editing::resize,
+            onMoveBoundary = viewModel.editing::moveBoundary,
         )
     }
     val navigation = remember(viewModel) {
@@ -169,13 +168,8 @@ private fun TimelineContent(
                         SelectionActionSheet(
                             title = selectionTitle(selection),
                             actions = viewModel.actionsFor(state, selection),
-                            callbacks = SelectionSheetCallbacks(
-                                onAssign = viewModel::assign,
-                                onSplit = viewModel::split,
-                                onMergePrevious = { viewModel.merge(it, MergeDirection.PREVIOUS) },
-                                onMergeNext = { viewModel.merge(it, MergeDirection.NEXT) },
-                                onClearLabel = viewModel::clearLabel,
-                                onParkingMark = viewModel::markParking,
+                            callbacks = sheetCallbacks(
+                                viewModel.editing,
                                 onClose = viewModel::clearSelection,
                                 onZoom = viewModel::zoomToSelection,
                                 onShowOnMap = {
