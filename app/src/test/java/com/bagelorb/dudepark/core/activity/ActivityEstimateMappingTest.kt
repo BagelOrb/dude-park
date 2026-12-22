@@ -1,9 +1,12 @@
 package com.bagelorb.dudepark.core.activity
 
+import android.content.Intent
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.google.android.gms.location.ActivityRecognitionResult
 import com.google.android.gms.location.DetectedActivity
 import java.time.Instant
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -63,5 +66,21 @@ class ActivityEstimateMappingTest {
         )
 
         assertEquals(mapOf(ActivityType.STILL to 40), estimate.confidences)
+    }
+
+    @Test
+    fun anIntentWithAResultBecomesAnEstimate() {
+        val result = ActivityRecognitionResult(listOf(DetectedActivity(DetectedActivity.STILL, 95)), timeMillis, 1L)
+        val intent = Intent().putExtra("com.google.android.location.internal.EXTRA_ACTIVITY_RESULT", result)
+
+        val estimate = activityEstimateOf(intent)
+
+        assertEquals(Instant.ofEpochMilli(timeMillis), estimate?.time)
+        assertEquals(mapOf(ActivityType.STILL to 95), estimate?.confidences)
+    }
+
+    @Test
+    fun anIntentWithoutAResultIsNoEstimate() {
+        assertNull(activityEstimateOf(Intent()))
     }
 }

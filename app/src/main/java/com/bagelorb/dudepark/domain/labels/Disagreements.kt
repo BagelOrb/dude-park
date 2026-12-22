@@ -1,6 +1,8 @@
 package com.bagelorb.dudepark.domain.labels
 
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.Label
+import com.bagelorb.dudepark.domain.detection.DetectedSpan
 
 /** A stretch of time `[startMillis, endMillis)`. */
 data class Stretch(val startMillis: Long, val endMillis: Long)
@@ -8,7 +10,7 @@ data class Stretch(val startMillis: Long, val endMillis: Long)
 /** The labelled stretches where detection gives another class (Unknown and not covered don't count), joined where they touch. */
 fun disagreements(labels: List<Label>, spans: List<DetectedSpan>): List<Stretch> {
     val differing = labels.flatMap { label ->
-        spans.filter { it.detected != Detected.UNKNOWN && it.detected.name != label.labelClass.name }.mapNotNull { span ->
+        spans.filter { it.differsFrom(label) }.mapNotNull { span ->
             val start = maxOf(label.startMillis, span.startMillis)
             val end = minOf(label.endMillis, span.endMillis)
             if (end > start) Stretch(start, end) else null
@@ -25,3 +27,7 @@ fun disagreements(labels: List<Label>, spans: List<DetectedSpan>): List<Stretch>
     }
     return joined
 }
+
+/** Whether detection gives a class here that is not the labelled one: Unknown never differs. */
+private fun DetectedSpan.differsFrom(label: Label) =
+    activityClass != ActivityClass.UNKNOWN && activityClass != label.labelClass.activityClass

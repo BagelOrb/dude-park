@@ -28,7 +28,7 @@ each time the screen resumes), tracking stopped by itself, or the activity
 recognition permission missing. Start asks for fine + coarse location and, on
 Android 13+, notifications, and on Android 10+ activity recognition (optional:
 tracking starts without it). The tracking notification has a title and a Stop
-action only.
+action; tapping it brings the app forward, as its launcher icon does.
 
 ## Map (`MapScreen` + `MapViewModel`)
 The map is in **explore mode** (the only mode, so no mode switcher; see the
@@ -85,7 +85,7 @@ bottom bar covers the navigation bar). With no locs the map shows the default
 view (the Netherlands) and a card "No locs recorded yet."
 
 **Activity colours** (T16, [spec](../specs/timeline-and-activity-colors.md)).
-Each dot is filled with the colour of its activity class (`core.ui.ActivityClass`,
+Each dot is filled with the colour of its activity class (`core.model.ActivityClass`,
 `ActivityColors`; light and dark values pinned by `ActivityColorsTest`):
 Vehicle blue, On foot orange, Bicycle aqua, Still grey, Unknown white with a
 1.5 dp grey ring in place of every other ring. A coloured dot has a 1 dp outline
@@ -185,7 +185,8 @@ DST days are 23 or 25 hours):
   Still, Unknown, normalised to the lane's width with a 2 px surface gap, cut at
   `detection.estimateMaxAgeMinutes`; Unknown is a surface fill with a grey outline and 45° hatch;
 - **Detected** (24 dp): stops as a grey band, moves as a thin spine in their class colour, locs as thin
-  ticks in their class colour (a move's locs in the move's; a hollow ring when Unknown), from `detectTrack` with the map's merge and hide-inaccurate settings;
+  ticks in their class colour (a move's locs in the move's; a hollow ring when Unknown), from `detectTrack` with the map's merge and
+  hide-inaccurate settings; a stop has the same class as on the map, Unknown never voting;
 - **Labels:** solid class-coloured blocks with the class name and note when tall enough; the selected label
   has a thick outline;
 - **Speed** (56 dp): GPS speed, else distance over time between locs, from 0 to the range's maximum, which

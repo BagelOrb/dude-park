@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.feature.map
 import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
+import com.bagelorb.dudepark.core.testing.FakeLabelActions
 import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
 import com.bagelorb.dudepark.core.testing.aFix
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
@@ -45,7 +46,7 @@ class MapViewModelRecomputeTest {
         val running = CountDownLatch(1)
         val changed = CountDownLatch(1)
         val checks = AtomicInteger()
-        val sources = MapSources(onCheckpoint = {
+        val sources = MapSources(actions = FakeLabelActions(), onCheckpoint = {
             if (checks.incrementAndGet() == 1) {
                 running.countDown()
                 changed.await(5, TimeUnit.SECONDS)

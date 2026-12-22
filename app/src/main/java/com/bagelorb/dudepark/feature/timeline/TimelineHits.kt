@@ -1,13 +1,14 @@
 package com.bagelorb.dudepark.feature.timeline
 
-import com.bagelorb.dudepark.core.labels.stopClass
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.MapFocus
-import com.bagelorb.dudepark.core.ui.ActivityClass
-import com.bagelorb.dudepark.core.ui.activityClass
-import com.bagelorb.dudepark.core.ui.intervalClass
 import com.bagelorb.dudepark.domain.detection.TrackMove
 import com.bagelorb.dudepark.domain.detection.TrackPoint
+import com.bagelorb.dudepark.domain.detection.activityClass
+import com.bagelorb.dudepark.domain.detection.intervalClass
+import com.bagelorb.dudepark.domain.detection.matchedAt
+import com.bagelorb.dudepark.domain.detection.stopClass
 import java.time.Duration
 import java.time.Instant
 
@@ -34,7 +35,7 @@ fun moveSpans(marks: List<TrackMark>): List<MoveSpan> = marks.mapNotNull { mark 
 /**
  * The Detection lane's marks, in time order. A loc of a Move is in the Move's class (`intervalClass` over its span, Unknown never voting).
  * Any other loc is in the class of its matched estimate (the latest one at or before it, at most [maxAge] earlier, the rule of the map's tap
- * card), Unknown without one; a stationary period is in the `intervalClass` of its span.
+ * card), Unknown without one; a stationary period is in the [stopClass] of its span, as on the Map.
  */
 fun trackMarks(points: List<TrackPoint>, estimates: List<ActivityEstimate>, maxAge: Duration): List<TrackMark> {
     val sorted = estimates.sortedBy { it.time }
@@ -44,11 +45,13 @@ fun trackMarks(points: List<TrackPoint>, estimates: List<ActivityEstimate>, maxA
         val mark = when (point) {
             is TrackPoint.Single -> {
                 val activityClass = point.move?.let { move -> moveClasses.getOrPut(move) { stopClass(move.startTime, move.endTime, sorted, maxAge) } }
-                    ?: sorted.matchedTo(point.time, maxAge)?.activityClass() ?: ActivityClass.UNKNOWN
+                    ?: sorted.matchedAt(point.time, maxAge)?.activityClass() ?: ActivityClass.UNKNOWN
                 TrackMark(point, point.time.toEpochMilli(), point.time.toEpochMilli(), activityClass)
             }
             is TrackPoint.Stationary ->
-                TrackMark(point, point.time.toEpochMilli(), point.endTime.toEpochMilli(), intervalClass(point.time, point.endTime, sorted, maxAge))
+                TrackMark(
+                    point, point.time.toEpochMilli(), point.endTime.toEpochMilli(), stopClass(point.time, point.endTime, sorted, maxAge),
+                )
         }
         reach = maxOf(reach, mark.endMillis)
         mark.copy(reachMillis = reach)
@@ -73,17 +76,6 @@ fun List<TrackMark>.visibleMarks(fromMillis: Long, toMillis: Long): List<TrackMa
         if (this[mid].startMillis > toMillis) high = mid else low = mid + 1
     }
     return subList(first, low)
-}
-
-/** [estimateFor] on estimates sorted by time, by binary search, so thousands of locs stay cheap. */
-private fun List<ActivityEstimate>.matchedTo(time: Instant, maxAge: Duration): ActivityEstimate? {
-    var low = 0
-    var high = size
-    while (low < high) {
-        val mid = (low + high) ushr 1
-        if (this[mid].time <= time) low = mid + 1 else high = mid
-    }
-    return getOrNull(low - 1)?.takeIf { it.time >= time.minus(maxAge) }
 }
 
 /** What a tap found: the tapped time, the estimate covering it (or the hit mark's start) and the loc or stop within reach, each possibly null. */

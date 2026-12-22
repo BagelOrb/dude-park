@@ -18,9 +18,7 @@ SOURCES = os.path.join(ROOT, "app", "src", "main", "java")
 BASE = "com.bagelorb.dudepark."
 IMPORT = re.compile(r"^import\s+([\w.]+)", re.MULTILINE)
 DOMAIN_MAY_USE = {"core.model", "core.settings"}
-CORE_USING_DOMAIN = {"core.labels": {"domain.labels", "domain.detection"}, "core.backup": {"domain.labels"}}
-# Old violations by package, file name and imported area. Remove them here when fixed; don't add new ones.
-KNOWN = {("feature.tracking", "TrackingService.kt", "app")}
+CORE_USING_DOMAIN = {"core.labels": {"domain.labels"}, "core.backup": {"domain.labels"}}
 PLATFORM = ("android.", "androidx.", "com.google.android.", "org.maplibre.")
 
 
@@ -91,8 +89,6 @@ def check(files):
                 reason = platform_violation(source, name)
             else:
                 target = module(rest)
-                if (package, os.path.basename(path), target) in KNOWN:
-                    continue
                 reason = violation(source, target)
                 if target != source:
                     edges.setdefault(source, set()).add(target)

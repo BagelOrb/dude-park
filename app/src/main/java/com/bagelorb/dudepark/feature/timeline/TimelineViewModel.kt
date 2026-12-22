@@ -8,20 +8,15 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LabelRepository
 import com.bagelorb.dudepark.core.data.LocationFixRepository
-import com.bagelorb.dudepark.core.labels.EditOutcome
 import com.bagelorb.dudepark.core.labels.LabelActions
+import com.bagelorb.dudepark.core.labels.LabelEditing
 import com.bagelorb.dudepark.core.labels.Selection
 import com.bagelorb.dudepark.core.labels.SelectionActions
-import com.bagelorb.dudepark.core.labels.SelectionKind
 import com.bagelorb.dudepark.core.labels.SelectionStore
-import com.bagelorb.dudepark.core.labels.Undo
-import com.bagelorb.dudepark.core.labels.detectedSpans
-import com.bagelorb.dudepark.core.labels.endTime
 import com.bagelorb.dudepark.core.labels.selectionActions
 import com.bagelorb.dudepark.core.location.LocationPrerequisites
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.Label
-import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.LocationFix
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.settings.SettingKeys
@@ -29,12 +24,12 @@ import com.bagelorb.dudepark.core.settings.SettingsAccess
 import com.bagelorb.dudepark.core.settings.TimeFilter
 import com.bagelorb.dudepark.core.settings.timeFilterOf
 import com.bagelorb.dudepark.core.settings.toSettingValues
+import com.bagelorb.dudepark.domain.detection.DetectedSpan
 import com.bagelorb.dudepark.domain.detection.DetectionSettings
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.detection.detectTrack
+import com.bagelorb.dudepark.domain.detection.detectedSpans
 import com.bagelorb.dudepark.domain.detection.filterInaccurate
-import com.bagelorb.dudepark.domain.labels.DetectedSpan
-import com.bagelorb.dudepark.domain.labels.MergeDirection
 import com.bagelorb.dudepark.domain.labels.Stretch
 import com.bagelorb.dudepark.domain.labels.disagreements
 import java.time.Clock
@@ -48,12 +43,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -117,7 +109,7 @@ data class TimelineUiState(
 class TimelineSources(
     val labels: LabelRepository? = null,
     val readOnly: Flow<Boolean> = flowOf(false),
-    val actions: LabelActions? = null,
+    val actions: LabelActions,
     val compute: CoroutineDispatcher = Dispatchers.Unconfined,
 )
 
@@ -133,7 +125,7 @@ class TimelineViewModel(
     private val prerequisites: LocationPrerequisites,
     private val clock: Clock = Clock.systemDefaultZone(),
     private val selections: SelectionStore = SelectionStore(),
-    private val sources: TimelineSources = TimelineSources(),
+    private val sources: TimelineSources,
 ) : ViewModel() {
     /** The scroll and zoom as the user left them; [followNow] means the top is "now", whatever the clock says at the next emission. */
     private data class View(val viewport: TimelineViewport, val followNow: Boolean)
@@ -239,10 +231,8 @@ class TimelineViewModel(
         TimelineUiState(timeFilterOf(settings.settings.value), null, view.value.viewport, prerequisites.activityRecognitionGranted(), zone = clock.zone),
     )
 
-    private val outcomes = MutableSharedFlow<EditOutcome>(extraBufferCapacity = 8)
-
-    /** How each edit ended, for the snackbar. */
-    val edits: SharedFlow<EditOutcome> = outcomes.asSharedFlow()
+    /** The edits of the action sheet and of dragged labels. */
+    val editing = LabelEditing(sources.actions, selections, viewModelScope)
 
     init {
         // *Show in Timeline*: the request is answered once the log has been read, so the clamping knows where the data starts.
@@ -346,59 +336,8 @@ class TimelineViewModel(
 
     /** What the action sheet offers for the selection. */
     fun actionsFor(state: TimelineUiState, selection: Selection): SelectionActions = selectionActions(
-        selection, state.labels, state.playheadMillis, state.data?.maxGap?.toMillis() ?: 0L, state.readOnly || sources.actions == null,
+        selection, state.labels, state.playheadMillis, state.data?.maxGap?.toMillis() ?: 0L, state.readOnly,
     )
-
-    fun assign(labelClass: LabelClass, note: String?) = editSelection { assign(it.startMillis, it.endMillis, labelClass, note) }
-
-    fun clearLabel() = editSelection { clear(it.startMillis, it.endMillis) }
-
-    fun split(labelId: Long, atMillis: Long) = edit { split(labelId, atMillis) }
-
-    fun merge(labelId: Long, direction: MergeDirection) = edit { merge(labelId, direction) }
-
-    /** A label's edge was dragged; the label stays selected, so it can be dragged again. */
-    fun resize(label: Label, startMillis: Long, endMillis: Long) = edit {
-        resize(label.id, startMillis, endMillis).also {
-            if (it is EditOutcome.Edited) selections.select(Selection(it.startMillis, it.endMillis, SelectionKind.RANGE))
-        }
-    }
-
-    /** The boundary of two labels was dragged; the one that was selected stays selected. */
-    fun moveBoundary(before: Label, after: Label, atMillis: Long) {
-        val start = selections.selection.value?.startMillis
-        edit {
-            moveBoundary(before.id, after.id, atMillis).also {
-                if (it !is EditOutcome.Edited || start == null) return@also
-                if (start >= before.startMillis && start < before.endMillis) {
-                    selections.select(Selection(before.startMillis, atMillis, SelectionKind.RANGE))
-                } else if (start >= after.startMillis && start < after.endMillis) {
-                    selections.select(Selection(atMillis, after.endMillis, SelectionKind.RANGE))
-                }
-            }
-        }
-    }
-
-    fun markParking() = editSelection {
-        val latitude = it.latitude
-        val longitude = it.longitude
-        if (latitude == null || longitude == null) EditOutcome.Refused else addParkingMark(it.startMillis, latitude, longitude)
-    }
-
-    fun undo(undo: Undo) {
-        val actions = sources.actions ?: return
-        viewModelScope.launch { actions.undo(undo) }
-    }
-
-    private fun editSelection(block: suspend LabelActions.(Selection) -> EditOutcome) {
-        val selection = selections.selection.value ?: return
-        edit { block(selection) }
-    }
-
-    private fun edit(block: suspend LabelActions.() -> EditOutcome) {
-        val actions = sources.actions ?: return
-        viewModelScope.launch { outcomes.emit(actions.block()) }
-    }
 
     companion object {
         private const val STOP_TIMEOUT_MILLIS = 5_000L

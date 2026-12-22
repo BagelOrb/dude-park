@@ -1,5 +1,7 @@
 package com.bagelorb.dudepark.core.ui
 
+import com.bagelorb.dudepark.core.model.ActivityClass
+
 /** How a map dot is painted, as CSS colour strings that MapLibre reads from feature properties. */
 data class DotStyle(
     val fill: String,

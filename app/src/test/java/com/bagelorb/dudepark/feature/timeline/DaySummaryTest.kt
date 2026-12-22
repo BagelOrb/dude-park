@@ -1,13 +1,13 @@
 package com.bagelorb.dudepark.feature.timeline
 
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.domain.detection.DetectedSpan
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.detection.distanceMeters
-import com.bagelorb.dudepark.domain.labels.Detected
-import com.bagelorb.dudepark.domain.labels.DetectedSpan
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -52,25 +52,25 @@ class DaySummaryTest {
 
     @Test
     fun aDayThatLosesAnHourHas23Hours() {
-        val spans = listOf(DetectedSpan(ms(28, 23), ms(30, 1), Detected.STILL))
+        val spans = listOf(DetectedSpan(ms(28, 23), ms(30, 1), ActivityClass.STILL))
 
         val summary = daySummary(day, zone, emptyList(), spans, emptyList(), maxGap)
 
-        assertEquals(23 * hour, summary.detected[Detected.STILL])
+        assertEquals(23 * hour, summary.detected[ActivityClass.STILL])
     }
 
     @Test
     fun detectedAndLabelledTimeIsClippedToTheDayPerClass() {
         val spans = listOf(
-            DetectedSpan(ms(28, 23), ms(29, 1), Detected.VEHICLE),
-            DetectedSpan(ms(29, 12), ms(29, 14), Detected.VEHICLE),
-            DetectedSpan(ms(29, 14), ms(29, 15), Detected.UNKNOWN),
+            DetectedSpan(ms(28, 23), ms(29, 1), ActivityClass.VEHICLE),
+            DetectedSpan(ms(29, 12), ms(29, 14), ActivityClass.VEHICLE),
+            DetectedSpan(ms(29, 14), ms(29, 15), ActivityClass.UNKNOWN),
         )
         val labels = listOf(Label(1, ms(29, 22), ms(30, 2), LabelClass.BICYCLE, null, 0, 0))
 
         val summary = daySummary(day, zone, emptyList(), spans, labels, maxGap)
 
-        assertEquals(mapOf(Detected.VEHICLE to 3 * hour, Detected.UNKNOWN to hour), summary.detected)
+        assertEquals(mapOf(ActivityClass.VEHICLE to 3 * hour, ActivityClass.UNKNOWN to hour), summary.detected)
         assertEquals(mapOf(LabelClass.BICYCLE to 2 * hour), summary.labelled)
     }
 

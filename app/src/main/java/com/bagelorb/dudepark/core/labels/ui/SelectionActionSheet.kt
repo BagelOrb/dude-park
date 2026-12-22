@@ -25,10 +25,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
+import com.bagelorb.dudepark.core.labels.LabelEditing
 import com.bagelorb.dudepark.core.labels.SelectionActions
 import com.bagelorb.dudepark.core.model.LabelClass
-import com.bagelorb.dudepark.core.ui.ActivityClass
 import com.bagelorb.dudepark.core.ui.label
+import com.bagelorb.dudepark.domain.labels.MergeDirection
 
 /**
  * What the sheet's buttons do. [onZoom] and [onShowInTimeline] belong to the screen that hosts the sheet; a screen
@@ -45,6 +46,27 @@ class SelectionSheetCallbacks(
     val onZoom: (() -> Unit)? = null,
     val onShowInTimeline: (() -> Unit)? = null,
     val onShowOnMap: (() -> Unit)? = null,
+)
+
+/** The sheet's callbacks on a screen: the edits go to [editing], the other buttons are the screen's own. */
+@Composable
+fun sheetCallbacks(
+    editing: LabelEditing,
+    onClose: () -> Unit,
+    onZoom: (() -> Unit)? = null,
+    onShowInTimeline: (() -> Unit)? = null,
+    onShowOnMap: (() -> Unit)? = null,
+) = SelectionSheetCallbacks(
+    onAssign = editing::assign,
+    onSplit = editing::split,
+    onMergePrevious = { editing.merge(it, MergeDirection.PREVIOUS) },
+    onMergeNext = { editing.merge(it, MergeDirection.NEXT) },
+    onClearLabel = editing::clearLabel,
+    onParkingMark = editing::markParking,
+    onClose = onClose,
+    onZoom = onZoom,
+    onShowInTimeline = onShowInTimeline,
+    onShowOnMap = onShowOnMap,
 )
 
 /**
@@ -77,7 +99,7 @@ fun SelectionActionSheet(
                     LabelClass.entries.forEach { labelClass ->
                         AssistChip(
                             onClick = { callbacks.onAssign(labelClass, note.takeIf { it.isNotBlank() }) },
-                            label = { Text(stringResource(ActivityClass.valueOf(labelClass.name).label())) },
+                            label = { Text(stringResource(labelClass.activityClass.label())) },
                         )
                     }
                 }

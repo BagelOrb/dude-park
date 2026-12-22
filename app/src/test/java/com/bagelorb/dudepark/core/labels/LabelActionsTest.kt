@@ -21,7 +21,7 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class LabelActionsTest {
     private lateinit var database: DudeParkDatabase
-    private lateinit var actions: LabelActions
+    private lateinit var actions: StoredLabelActions
     private var readOnly = false
     private var edits = 0
     private val clock = Clock.fixed(Instant.parse("2026-01-01T12:00:00Z"), ZoneOffset.UTC)
@@ -30,7 +30,7 @@ class LabelActionsTest {
     fun setUp() {
         database = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), DudeParkDatabase::class.java).allowMainThreadQueries().build()
         val editor = LabelEditor(database, clock, readOnly = { readOnly }) { Duration.ofMinutes(5) }
-        actions = LabelActions(editor, RoomParkingMarkRepository(database.parkingMarkDao(), clock)) { edits++ }
+        actions = StoredLabelActions(editor, RoomParkingMarkRepository(database.parkingMarkDao(), clock)) { edits++ }
     }
 
     @After
@@ -72,7 +72,8 @@ class LabelActionsTest {
         val outcome = actions.addParkingMark(5_000, 52.0, 5.0) as EditOutcome.Edited
 
         assertEquals(EditKind.PARKING_ADDED, outcome.kind)
-        assertEquals(1, marks().size)
+        val mark = marks().single()
+        assertEquals(Triple(5_000L, 52.0, 5.0), Triple(mark.timeMillis, mark.lat, mark.lon))
 
         actions.undo(outcome.undo)
 

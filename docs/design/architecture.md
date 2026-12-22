@@ -51,7 +51,7 @@ Allowed dependencies:
 ```text
 feature:*    ──▶ core:* except core:database, domain:*
 domain:*     ──▶ core:model, core:settings (pure values, for `DetectionSettings`), domain:*
-core:labels  ──▶ core:*, domain:* (the pure edit rules, the detected track)
+core:labels  ──▶ core:*, domain:labels (the pure edit rules)
 core:backup  ──▶ core:*, domain:labels (the merge rule of a restore)
 core:*       ──▶ core:*
 core:model   ──▶ nothing
@@ -59,8 +59,8 @@ core:model   ──▶ nothing
 ```
 
 No cycles between packages, and no Android imports in `domain` and `core:model`.
-`scripts/check-architecture.py` enforces this. One old violation is exempt there:
-`TrackingService` uses `app` (the container and `MainActivity`).
+`scripts/check-architecture.py` enforces this. Android creates `TrackingService`, so
+it gets its objects from the application through `TrackingHost` instead of using `app`.
 
 ## Current step: one module, target-shaped packages
 
@@ -74,13 +74,13 @@ mechanical.
 app/src/main/java/com/bagelorb/dudepark/
 ├── app/                DudeParkApplication, AppContainer, MainActivity, navigation (bottom bar, tab graphs, AppTab)
 ├── domain/
-│   ├── detection/      TrackPoint, DetectionSettings (+ `significanceFraction`), TrackSegment, segmentTrack, the criterion (`Segmentation`), the posterior and its dynamic programs (`Posterior`), mergeStationaryPeriods, Statistics (sigmaFromAccuracy, chiSquare2Critical, filterInaccurate)
+│   ├── detection/      ActivityClasses (class rules), DetectedTrack (class of stops, line pieces and spans), TrackPoint, DetectionSettings (+ `significanceFraction`), TrackSegment, segmentTrack, the criterion (`Segmentation`), the posterior and its dynamic programs (`Posterior`), mergeStationaryPeriods, Statistics (sigmaFromAccuracy, chiSquare2Critical, filterInaccurate)
 │   └── labels/         LabelEdits (pure row diffs), LabelDiff, LabelRestore (backup merge rule), Agreement, disagreements
 ├── core/
-│   ├── model/          LocationFix, ActivityEstimate, ActivityType, estimateFor, Label, ParkingMark
+│   ├── model/          LocationFix, ActivityEstimate, ActivityType, ActivityClass, estimateFor, Label, ParkingMark
 │   ├── database/       DudeParkDatabase, LocationFixEntity/Dao, ActivityEstimateEntity/Dao, LabelEntity/Dao, ParkingMarkDao
-│   ├── labels/         LabelEditor (edits in one transaction, undo and redo), LabelActions, SelectionStore, DetectedTrack, ui/SelectionActionSheet + EditSnackbar
-│   ├── activity/       ActivityUpdates (interface) + GoogleActivityUpdates, toActivityEstimate
+│   ├── labels/         LabelEditor (edits in one transaction, undo and redo), LabelActions, LabelEditing, SelectionStore, ui/SelectionActionSheet + EditSnackbar
+│   ├── activity/       ActivityUpdates (interface) + GoogleActivityUpdates, activityEstimateOf
 │   ├── location/       LocationSource (interface) + FusedLocationSource
 │   ├── backup/         BackupRefresher (throttle), DatabaseSnapshot, BackupTarget/MediaStoreBackupTarget (+ Android storage adapters), BackupRestorer
 │   ├── settings/       SettingsSpec, Settings, SettingsFormat, SettingsMigrations, SettingsRepository + SettingsStore/FileSettingsStore, SettingsDocuments/ContentResolverSettingsDocuments
@@ -88,7 +88,7 @@ app/src/main/java/com/bagelorb/dudepark/
 │   └── ui/             Theme, shared composables
 └── feature/
     ├── timeline/       TimelineScreen + ViewModel, pure geometry (viewport, lanes, bars, grid, hit test, drags, day summary)
-    ├── tracking/       TrackingService, LocationRecorder, TrackingScreen + ViewModel
+    ├── tracking/       TrackingService + TrackingHost, LocationRecorder, TrackingScreen + ViewModel
     ├── map/            MapScreen + ViewModel, locs → map features
     └── account/        AccountMenuScreen, SettingsScreen + ViewModel, AboutScreen + ViewModel
 app/src/test/java/com/bagelorb/dudepark/
@@ -98,7 +98,7 @@ app/src/test/java/com/bagelorb/dudepark/
 
 **Built so far (T1–T3, T5):**
 - `app`: `DudeParkApplication`, `AppContainer` (database, repository, sources,
-  recorder, `TrackingState`, controller), `MainActivity`, `AppNavigation` (a `Scaffold` with the bottom `NavigationBar` and a `NavHost` with one nested graph per tab: Status holds status and GPS check, Map, Timeline, Account holds the Account menu and About; the only place that knows several features) and `AppTab`/`tabForRoute` (the pure tab model).
+  recorder, `TrackingState`, controller; the application is the `TrackingHost`), `MainActivity`, `AppNavigation` (a `Scaffold` with the bottom `NavigationBar` and a `NavHost` with one nested graph per tab: Status holds status and GPS check, Map, Timeline, Account holds the Account menu and About; the only place that knows several features) and `AppTab`/`tabForRoute` (the pure tab model).
 - `core.model`: `LocationFix`.
 - `core.database`: `DudeParkDatabase` (schema in `app/schemas/`),
   `LocationFixEntity`, `LocationFixDao`.
@@ -113,13 +113,13 @@ app/src/test/java/com/bagelorb/dudepark/
   platform failures without exceptions or Android types leaking into ViewModels.
 - `core.activity` (T5): `ActivityUpdates` (`start(intervalMillis)`, `stop`; the seam that switches Google's activity
   estimates on and off), `GoogleActivityUpdates` (Activity Recognition client + `PendingIntent`) and
-  `toActivityEstimate` (pure mapper). `app.ActivityEstimateReceiver` stores each result through the
-  `ActivityEstimateRepository` in `AppContainer`. `core.model` gains `ActivityEstimate`/`ActivityType`
+  `activityEstimateOf` / `toActivityEstimate` (pure mappers). `app.ActivityEstimateReceiver` (its name is fixed: Play
+  services holds `PendingIntent`s for it) stores each result through the `ActivityEstimateRepository` in `AppContainer`. `core.model` gains `ActivityEstimate`/`ActivityType`
   and `estimateFor` (the loc ↔ estimate match); `core.data` gains `ActivityEstimateRepository`
   (`save`, `observeLatest`, `observeAll`).
 - `core.ui`: `DudeParkTheme`, activity labels, `ActivityLegend`, `TimeRangeChips` (the time-range chips and date-range picker that the map's Filters sheet and the Timeline share).
 - `feature.tracking`: `LocationRecorder` (deep module), `TrackingState`,
-  `TrackingService` (hosts the recorder), `TrackingController` +
+  `TrackingService` (hosts the recorder; `TrackingHost` is what it needs from the application), `TrackingController` +
   `ServiceTrackingController`, `TrackingViewModel` + `TrackingScreen` (home),
   `GpsCheckViewModel` + `GpsCheckScreen` (the GPS check). `TrackingScreen` is the Status tab.
 - `feature.account` (T7): `AccountMenuScreen` (list of sub-screens; only About so far),
@@ -144,18 +144,24 @@ app/src/test/java/com/bagelorb/dudepark/
   (the `DataSource`'s labels and parking marks, `SelectionStore`, read-only and tracking flows,
   `LabelActions`, the compute dispatcher); it recomputes detection with `mapLatest`, and `detectTrack` and
   `buildMapFeatures` take a `checkCancelled` hook. `core.labels` has `SelectionStore`, `LabelActions`
-  (labels through `LabelEditor`, parking marks through `DataSource.parkingMarks`) and `selectionActions`
+  (`StoredLabelActions`: labels through `LabelEditor`, parking marks through `DataSource.parkingMarks`) and `selectionActions`
   (which buttons to show); `core.backup.EditBackup` backs up after edits.
 - `core.settings` (T13): see [settings](settings.md). `AppContainer` creates the one `SettingsRepository`
   (defaults from the `assets/settings/defaults.json` asset, user file `filesDir/settings.json`) and passes it to the map and GPS-check
   ViewModels, the `LocationRecorder` (intervals, read when tracking starts), the `BackupRefresher` (interval, read live) and the Settings screen.
 - `core.settings` also holds `TimeFilter` (T17: moved here from `feature.map`, because the map and the Timeline share the `map.timeRange` setting and `feature` may not depend on `feature`); `core.model` gets `MapFocus` (a place and time for the map to show).
 - `feature.timeline` (T17, [spec](../specs/timeline-and-activity-colors.md)): pure geometry in `TimelineViewport` (time → y, scroll, pinch, clamping to [oldest data, now]), `estimateBars` + `visibleIn` (the Activity column), `TimeGrid` (day rules and ticks in the device zone), `TimelineHits` (`trackMarks`, `hitTest`, `visibleSummary`); `TimelineViewModel` (data of the map's time range through `detectTrack` on the compute dispatcher, scroll and zoom state; `observeLog` is the one place it reads the log, through T14's `DataSource`, so it shows an opened export too); `TimelineScreen` (one Canvas with `scrollable` + `transformable`, tap card, *Show on map* through a callback that `AppNavigation` wires to the Map tab).
-- T24 ([spec](../specs/labels-and-dashboard.md)): `core.labels` gained `DetectedTrack` (the class of each stop and line piece,
-  used by `buildMapFeatures` and by the Timeline, so both count the same), `ui.EditSnackbar` and a map request on
+- Activity classes: `core.model.ActivityClass` (every `LabelClass` carries its `activityClass`); `domain.detection` holds
+  the class rules (`ActivityClasses`) and `DetectedTrack` (the class of each stop, line piece and `DetectedSpan`, used by
+  `buildMapFeatures` and by the Timeline, so both count the same). The agreement keeps time no detection item covers apart
+  from the classes.
+- T24 ([spec](../specs/labels-and-dashboard.md)): `core.labels` gained `ui.EditSnackbar` and a map request on
   `SelectionStore`; `feature.timeline` gained `TimelineLanes`, `DaySummary`, `RecordingGaps`, `SpeedSeries`, `TimelineEditing`
   (drag targets, snapping, previews), `CursorReadout`, `TimelineCanvas` (drawing and gestures) and `TimelineHeader`;
   `TimelineViewModel` takes a `TimelineSources` (the `DataSource`'s labels, read-only flow, `LabelActions`, compute dispatcher).
+- Label editing: each tab's ViewModel holds its own `core.labels.LabelEditing` as `editing`, which the screen calls. It runs
+  `LabelActions` in the ViewModel's scope, keeps the edited label selected in `SelectionStore` and reports the outcome to that
+  screen only.
 - `feature.account` (T13): `SettingsScreen` + `SettingsViewModel`, `checkSettingInput` (the dialogs' text → value).
 - `core.export` (T14): `ExportWriter` (hand-written streaming writer, `appendJsonString` escape helper), `ExportReader` (→ `ExportReadResult`:
   `Ok`, `NotAnExport`, `TooNew`, `Invalid`), the model (`ExportHeader`, `ExportFile`), `DataExporter` (counts, write to the cache for

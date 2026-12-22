@@ -1,11 +1,10 @@
 package com.bagelorb.dudepark.feature.map
 
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.TimeWindow
-import com.bagelorb.dudepark.core.ui.ActivityClass
+import com.bagelorb.dudepark.domain.detection.DetectedSpan
 import com.bagelorb.dudepark.domain.labels.Agreement
-import com.bagelorb.dudepark.domain.labels.Detected
-import com.bagelorb.dudepark.domain.labels.DetectedSpan
 import com.bagelorb.dudepark.domain.labels.Stretch
 import com.bagelorb.dudepark.domain.labels.disagreements
 import java.time.Duration
@@ -22,12 +21,12 @@ class OverlaysTest {
     private val points = listOf(stop(0, 100), loc(200, 52.01), loc(1000, 52.02), loc(1060, 52.03))
     private val drawn = features(points, ActivityClass.VEHICLE, ActivityClass.UNKNOWN, ActivityClass.ON_FOOT)
 
-    private fun span(from: Long, to: Long, detected: Detected) = DetectedSpan(from * 1000, to * 1000, detected)
+    private fun span(from: Long, to: Long, activityClass: ActivityClass) = DetectedSpan(from * 1000, to * 1000, activityClass)
 
     @Test
     fun theDetectedSpansAreTheStopsAndTheLinePieces() {
         assertEquals(
-            listOf(span(0, 100, Detected.STILL), span(100, 200, Detected.VEHICLE), span(200, 1000, Detected.UNKNOWN), span(1000, 1060, Detected.ON_FOOT)),
+            listOf(span(0, 100, ActivityClass.STILL), span(100, 200, ActivityClass.VEHICLE), span(200, 1000, ActivityClass.UNKNOWN), span(1000, 1060, ActivityClass.ON_FOOT)),
             detectionSpans(drawn),
         )
     }
@@ -36,7 +35,7 @@ class OverlaysTest {
     fun aPieceWithoutTimeMakesNoSpan() {
         val touching = features(listOf(stop(0, 100), loc(100, 52.01)), ActivityClass.VEHICLE)
 
-        assertEquals(listOf(span(0, 100, Detected.STILL)), detectionSpans(touching))
+        assertEquals(listOf(span(0, 100, ActivityClass.STILL)), detectionSpans(touching))
     }
 
     @Test
@@ -50,7 +49,7 @@ class OverlaysTest {
 
     @Test
     fun touchingDisagreementsJoin() {
-        val spans = listOf(span(0, 100, Detected.STILL), span(100, 200, Detected.ON_FOOT))
+        val spans = listOf(span(0, 100, ActivityClass.STILL), span(100, 200, ActivityClass.ON_FOOT))
 
         assertEquals(listOf(Stretch(0, 200_000)), disagreements(listOf(label(0, 200, LabelClass.VEHICLE)), spans))
     }
@@ -132,7 +131,7 @@ class OverlaysTest {
 
     @Test
     fun theCardShowsTheChangeFromThePreviousAgreement() {
-        val spans = listOf(span(0, 100, Detected.STILL))
+        val spans = listOf(span(0, 100, ActivityClass.STILL))
         val before = Agreement.compute(listOf(label(0, 100, LabelClass.VEHICLE)), spans, TimeWindow(null, null))
         val after = Agreement.compute(listOf(label(0, 100, LabelClass.STILL)), spans, TimeWindow(null, null))
 
@@ -169,6 +168,6 @@ class OverlaysTest {
 
         val onTheMap = detectionSpans(buildMapFeatures(points, estimates, maxAge, maxGap))
 
-        assertEquals(com.bagelorb.dudepark.core.labels.detectedSpans(points, estimates, maxAge, maxGap), onTheMap)
+        assertEquals(com.bagelorb.dudepark.domain.detection.detectedSpans(points, estimates, maxAge, maxGap), onTheMap)
     }
 }

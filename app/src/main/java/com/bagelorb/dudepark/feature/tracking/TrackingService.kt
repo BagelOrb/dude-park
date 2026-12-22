@@ -13,8 +13,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import com.bagelorb.dudepark.R
-import com.bagelorb.dudepark.app.DudeParkApplication
-import com.bagelorb.dudepark.app.MainActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,6 +24,7 @@ import kotlinx.coroutines.launch
 /**
  * Foreground service of type `location` that only hosts the [LocationRecorder]: it shows the
  * persistent notification and runs the recorder while it lives. Start it while the app is visible.
+ * The `Application` must be a [TrackingHost].
  */
 class TrackingService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -35,7 +34,8 @@ class TrackingService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val trackingState = (application as DudeParkApplication).container.trackingState
+        val host = application as TrackingHost
+        val trackingState = host.trackingState
         if (intent?.action == ACTION_STOP) {
             // A fresh instance (e.g. after the process died) hasn't called startForeground: if it was started
             // with startForegroundService that would crash, so enter the foreground first (best effort).
@@ -51,7 +51,7 @@ class TrackingService : Service() {
             return START_NOT_STICKY
         }
         if (recording == null) {
-            val recorder = (application as DudeParkApplication).container.locationRecorder
+            val recorder = host.locationRecorder
             recording = scope.launch {
                 try {
                     recorder.run()
@@ -100,9 +100,12 @@ class TrackingService : Service() {
     }
 
     private fun buildNotification(): Notification {
-        val open = PendingIntent.getActivity(
-            this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+        // What the app's icon does: it brings an open task forward. Without a launcher activity the tap does nothing.
+        // The package is cleared because the icon's intent has none, and before Android 14 that difference starts a second
+        // MainActivity on top of e.g. a file picker. The component stays explicit.
+        val open = packageManager.getLaunchIntentForPackage(packageName)?.setPackage(null)?.let {
+            PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        }
         val stop = PendingIntent.getService(
             this, 1, Intent(this, TrackingService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
