@@ -1,4 +1,4 @@
-package com.bagelorb.dudepark.feature.map
+package com.bagelorb.dudepark.feature.map.maplibre
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -12,6 +12,15 @@ import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.ui.ActivityColors
+import com.bagelorb.dudepark.feature.map.CameraTarget
+import com.bagelorb.dudepark.feature.map.GeoPoint
+import com.bagelorb.dudepark.feature.map.LabelBand
+import com.bagelorb.dudepark.feature.map.MapFeatures
+import com.bagelorb.dudepark.feature.map.MapLayers
+import com.bagelorb.dudepark.feature.map.SegmentTick
+import com.bagelorb.dudepark.feature.map.endMillis
+import com.bagelorb.dudepark.feature.map.fitMargin
+import com.bagelorb.dudepark.feature.map.startMillis
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds

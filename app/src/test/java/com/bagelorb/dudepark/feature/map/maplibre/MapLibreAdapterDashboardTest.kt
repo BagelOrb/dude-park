@@ -1,6 +1,10 @@
-package com.bagelorb.dudepark.feature.map
+package com.bagelorb.dudepark.feature.map.maplibre
 
 import com.bagelorb.dudepark.core.model.ActivityClass
+import com.bagelorb.dudepark.feature.map.features
+import com.bagelorb.dudepark.feature.map.loc
+import com.bagelorb.dudepark.feature.map.rangeSelection
+import com.bagelorb.dudepark.feature.map.stop
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
