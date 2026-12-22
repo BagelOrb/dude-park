@@ -258,6 +258,10 @@
     <string name="setting_detection_maxBridgeGapMinutes_summary">Two stops at one spot merge across a gap of at most this long, if nothing in the gap shows movement.</string>
     <string name="setting_detection_movingConfidencePercent_title">Confidence that counts as moving</string>
     <string name="setting_detection_movingConfidencePercent_summary">An activity estimate of walking, running, cycling or driving at least this confident in a gap blocks bridging.</string>
+    <string name="setting_detection_walkingSpeedMetersPerMinute_title">Walking speed</string>
+    <string name="setting_detection_walkingSpeedMetersPerMinute_summary">Normal walking, used to tell standing still from moving. 80 m/min is about 5 km/h.</string>
+    <string name="setting_detection_positionReachMinutes_title">Position reach</string>
+    <string name="setting_detection_positionReachMinutes_summary">How far you can plausibly be from where a stop or move is centred, in minutes of walking.</string>
 
     <!-- Account > Data: export, open an export, restore -->
     <string name="data_title">Data</string>

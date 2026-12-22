@@ -26,6 +26,8 @@
     {"key": "detection.estimateMaxAgeMinutes", "type": "int", "unit": "min", "default": 2, "min": 1, "max": 30, "group": "detection"},
     {"key": "detection.errorCorrelationMinutes", "type": "double", "unit": "min", "default": 5.0, "min": 0.5, "max": 60, "group": "detection"},
     {"key": "detection.maxBridgeGapMinutes", "type": "int", "unit": "min", "default": 30, "min": 1, "max": 240, "group": "detection"},
-    {"key": "detection.movingConfidencePercent", "type": "int", "unit": "%", "default": 50, "min": 1, "max": 100, "group": "detection"}
+    {"key": "detection.movingConfidencePercent", "type": "int", "unit": "%", "default": 50, "min": 1, "max": 100, "group": "detection"},
+    {"key": "detection.walkingSpeedMetersPerMinute", "type": "int", "unit": "m/min", "default": 80, "min": 20, "max": 200, "group": "detection"},
+    {"key": "detection.positionReachMinutes", "type": "int", "unit": "min", "default": 30, "min": 10, "max": 120, "group": "detection"}
   ]
 }

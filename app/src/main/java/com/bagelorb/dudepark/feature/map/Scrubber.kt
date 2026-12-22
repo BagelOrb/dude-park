@@ -17,7 +17,7 @@ class ScrubberGeometry(val startMillis: Long, val endMillis: Long, val widthPx: 
 
 /** The time the scrubber spans: from the first point's start to the last one's end; null without points. */
 fun scrubberRange(points: List<FixPoint>): Pair<Long, Long>? =
-    if (points.isEmpty()) null else points.first().startMillis to points.last().endMillis
+    if (points.isEmpty()) null else points.first().startMillis to points.reachMillis()
 
 enum class ScrubberDrag { PLAYHEAD, START_HANDLE, END_HANDLE }
 

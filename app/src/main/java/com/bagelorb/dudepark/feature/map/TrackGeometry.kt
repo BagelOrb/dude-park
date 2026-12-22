@@ -6,6 +6,9 @@ import com.bagelorb.dudepark.core.labels.Selection
 val FixPoint.startMillis: Long get() = time.toEpochMilli()
 val FixPoint.endMillis: Long get() = (period?.endTime ?: time).toEpochMilli()
 
+/** When the track ends: the latest end of any point, which is the last point's unless a Lone loc lies within the stop before it. */
+fun List<FixPoint>.reachMillis(): Long = maxOf { it.endMillis }
+
 /** Where the track is at [time]: at a stop or loc, else between two of them in proportion to the time; clamped to the ends. [points] are oldest first. */
 fun cursorAt(points: List<FixPoint>, time: Long): GeoPoint? {
     if (points.isEmpty()) return null
@@ -17,6 +20,10 @@ fun cursorAt(points: List<FixPoint>, time: Long): GeoPoint? {
         if (points[middle].startMillis <= time) low = middle + 1 else high = middle
     }
     if (low == 0) return points.first().position
+    // A Lone loc can lie within the stop before it: while that stop lasts, the track is there.
+    var earlier = low - 1
+    while (earlier > 0 && points[earlier].period == null && points[earlier].move == null && time > points[earlier].endMillis) earlier--
+    if (points[earlier].period != null && time <= points[earlier].endMillis) return points[earlier].position
     val from = points[low - 1]
     if (time <= from.endMillis || low == points.size) return from.position
     val to = points[low]
@@ -29,7 +36,7 @@ fun cursorAt(points: List<FixPoint>, time: Long): GeoPoint? {
 
 /** The track from [start] to [end] (the positions at both ends and every point between); one position when they are the same place; empty without overlap. */
 fun trackSlice(points: List<FixPoint>, start: Long, end: Long): List<GeoPoint> {
-    if (points.isEmpty() || end < points.first().startMillis || start > points.last().endMillis) return emptyList()
+    if (points.isEmpty() || end < points.first().startMillis || start > points.reachMillis()) return emptyList()
     val path = mutableListOf(cursorAt(points, start)!!)
     points.filter { it.startMillis > start && it.startMillis < end }.forEach { path += it.position }
     path += cursorAt(points, end)!!

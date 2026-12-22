@@ -1,7 +1,7 @@
 package com.bagelorb.dudepark.core.labels
 
-/** What a selection was made from. [LOC] is one loc's moment, [STOP] a stationary period, [LINE] a piece of track, [RANGE] a dragged range. */
-enum class SelectionKind { LOC, STOP, LINE, RANGE }
+/** What a selection was made from. [LOC] is one loc's moment, [STOP] a stationary period, [LINE] a piece of track, [MOVE] a Move segment, [RANGE] a dragged range. */
+enum class SelectionKind { LOC, STOP, LINE, MOVE, RANGE }
 
 /** A selected period `[startMillis, endMillis]` (equal for a loc); [latitude]/[longitude] is the place of a loc or a stop. */
 data class Selection(

@@ -45,6 +45,8 @@ import java.time.ZoneId
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -60,6 +62,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -82,6 +85,8 @@ data class TimelineData(
     /** The fastest speed of the range: the Speed lane's axis. */
     val maxSpeed: Float = 0f,
     val maxGap: Duration = Duration.ZERO,
+    /** The Moves of the Detection lane, oldest first. */
+    val moves: List<MoveSpan> = emptyList(),
     /** The time range the data is of. */
     val window: TimeWindow = TimeWindow(null, null),
     /** The sorted times of the locs and of the edges of the detected spans, which a dragged handle snaps to. */
@@ -161,14 +166,24 @@ class TimelineViewModel(
 
     private val range = settings.settings.map { timeFilterOf(it) to DetectionSettings.from(it).estimateMaxAge }.distinctUntilChanged()
 
+    /** The settings the detection depends on: a change of another setting recomputes nothing. */
+    private data class Tuning(val detection: DetectionSettings, val mergeStationary: Boolean, val hideInaccurate: Boolean)
+
+    private val tuning = settings.settings
+        .map { Tuning(DetectionSettings.from(it), it.bool(SettingKeys.MAP_MERGE_STATIONARY), it.bool(SettingKeys.MAP_HIDE_INACCURATE)) }
+        .distinctUntilChanged()
+
     @OptIn(ExperimentalCoroutinesApi::class)
     private val data: StateFlow<TimelineData?> = range.flatMapLatest { (filter, estimateMaxAge) ->
         val window = filter.window(clock)
-        combine(observeLog(window, estimateMaxAge), settings.settings) { (fixList, estimateList), current ->
-            val detection = DetectionSettings.from(current)
-            val hide = current.bool(SettingKeys.MAP_HIDE_INACCURATE)
-            val points = detectTrack(fixList, estimateList, detection, current.bool(SettingKeys.MAP_MERGE_STATIONARY), hide).sortedBy { it.time }
-            timelineData(fixList, estimateList.sortedBy { it.time }, points, detection, hide, window)
+        // A newer input cancels a recompute that is still running: the segmentation is O(m²) in the locs of a block.
+        combine(observeLog(window, estimateMaxAge), tuning, ::Pair).mapLatest { (log, current) ->
+            val (fixList, estimateList) = log
+            val context = currentCoroutineContext()
+            val points = detectTrack(fixList, estimateList, current.detection, current.mergeStationary, current.hideInaccurate) {
+                context.ensureActive()
+            }.sortedBy { it.time }
+            timelineData(fixList, estimateList.sortedBy { it.time }, points, current.detection, current.hideInaccurate, window)
         }.flowOn(sources.compute)
     }.onEach { tick() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
@@ -425,9 +440,10 @@ private fun timelineData(
         snap[n++] = it.endTime.toEpochMilli()
     }
     snap.sort()
+    val marks = trackMarks(points, estimates, detection.estimateMaxAge)
     return TimelineData(
         estimateBars(estimates, detection.estimateMaxAge),
-        trackMarks(points, estimates, detection.estimateMaxAge),
+        marks,
         oldestMillis(fixList, estimates, window.fromMillis),
         detection.estimateMaxAge,
         points = points,
@@ -436,6 +452,7 @@ private fun timelineData(
         speeds = speeds,
         maxSpeed = speeds.maxOfOrNull { it.metersPerSecond } ?: 0f,
         maxGap = detection.maxGap,
+        moves = moveSpans(marks),
         window = window,
         snapTimes = snap,
     )

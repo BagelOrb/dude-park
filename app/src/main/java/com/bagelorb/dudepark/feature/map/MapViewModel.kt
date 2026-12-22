@@ -220,7 +220,7 @@ class MapViewModel(
                         disagreements = disagreements(truth.labels, spans),
                         agreement = agreementCard(
                             Agreement.compute(truth.labels, spans, window),
-                            trackCounts(features.points, detection.maxGap),
+                            trackCounts(features.points),
                             previous = null,
                         ),
                         detection = detection,

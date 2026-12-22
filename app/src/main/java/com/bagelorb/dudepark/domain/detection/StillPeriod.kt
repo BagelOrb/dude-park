@@ -8,8 +8,8 @@ import java.time.Instant
 import kotlin.math.exp
 import kotlin.math.expm1
 import kotlin.math.ln1p
-import kotlin.math.min
 import kotlin.math.sqrt
+import kotlin.math.tanh
 
 /**
  * A period of standing still: [members] (fixes with an accuracy, in time order) give the position and accuracy; [outliers] are fixes
@@ -23,7 +23,7 @@ internal class StillPeriod private constructor(
     private val weightSum: Double,
     private val latitudeSum: Double,
     private val longitudeSum: Double,
-    /** n_eff: 1 + Σ min(Δt, τ)/τ over the intervals between successive members. At most the member count, and a long gap adds only one. */
+    /** n_eff: 1 + Σ tanh(Δt / 2τ) over the intervals between successive members, its value for AR(1) errors with time constant τ. */
     val effectiveSamples: Double,
 ) {
     val fixCount get() = members.size + outliers.size
@@ -38,16 +38,12 @@ internal class StillPeriod private constructor(
     /** The 68 % radius of [sigma]: the accuracy of the stationary point. */
     val accuracyMeters: Float get() = accuracyFromSigma(sigma).toFloat()
 
-    fun withMember(fix: LocationFix): StillPeriod = joined(of(listOf(fix), correlation), emptyList(), outliers)
-
     /** This period and [after] as one, with the visible [between] fixes as outliers; the intervals of n_eff run over the combined members. */
-    fun bridged(after: StillPeriod, between: List<LocationFix>): StillPeriod = joined(after, between, outliers + after.outliers)
-
-    private fun joined(after: StillPeriod, between: List<LocationFix>, allOutliers: List<LocationFix>): StillPeriod {
+    fun bridged(after: StillPeriod, between: List<LocationFix>): StillPeriod {
         val gap = Duration.between(endTime, after.startTime).coerceAtLeast(Duration.ZERO)
         return StillPeriod(
             members + after.members,
-            allOutliers + between,
+            outliers + after.outliers + between,
             correlation,
             weightSum + after.weightSum,
             latitudeSum + after.latitudeSum,
@@ -82,12 +78,13 @@ internal class StillPeriod private constructor(
             return StillPeriod(sorted, emptyList(), correlation, weightSum, latitudeSum, longitudeSum, samples)
         }
 
+        /** What an interval adds to n_eff: below one sample, and nearly one once it is some correlation times long. */
         private fun intervalSamples(interval: Duration, correlation: Duration): Double =
-            min(interval.toMillis().toDouble(), correlation.toMillis().toDouble()) / correlation.toMillis()
+            tanh(interval.toMillis().toDouble() / (2 * correlation.toMillis()))
     }
 }
 
-/** What bridging works on, in time order: a [Period] of still fixes, or a [Lone] fix that belongs to no period. */
+/** What bridging works on, in time order: a [Period] of still fixes (a Stop), or a [Lone] fix that belongs to no period (perhaps one of a Move). */
 internal sealed interface BridgeItem {
     val startTime: Instant
 
@@ -99,7 +96,7 @@ internal sealed interface BridgeItem {
         override val fixes: List<LocationFix> get() = period.members + period.outliers
     }
 
-    class Lone(val fix: LocationFix) : BridgeItem {
+    class Lone(val fix: LocationFix, val move: TrackMove? = null) : BridgeItem {
         override val startTime: Instant get() = fix.time
         override val fixes: List<LocationFix> get() = listOf(fix)
     }

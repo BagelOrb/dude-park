@@ -209,9 +209,8 @@ The Map gains a bottom **control bar** with four parts, all of it in
 
 ### Built (T23)
 Choices made where the text above was open:
-- **Segment boundaries** are ticks at both ends of each stop (where a neighbour
-  is not across a recording gap), since T18 is not built; the Move count is the
-  runs of line pieces between stops. Selecting a Move waits for T18.
+- **Segment boundaries**, the Move count and selecting a Move came with
+  [T18](track-segmentation.md#built-t18).
 - **Split here** is offered only when both parts would be at least 10 s.
 - Parking pins can be tapped: the card shows the time and offers *Delete mark*.
 - A disagreement that lies inside one stop is drawn as a dashed ring, a label as

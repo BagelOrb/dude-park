@@ -1,43 +1,70 @@
 package com.bagelorb.dudepark.feature.timeline
 
+import com.bagelorb.dudepark.core.labels.stopClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.MapFocus
 import com.bagelorb.dudepark.core.ui.ActivityClass
 import com.bagelorb.dudepark.core.ui.activityClass
 import com.bagelorb.dudepark.core.ui.intervalClass
+import com.bagelorb.dudepark.domain.detection.TrackMove
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Duration
 import java.time.Instant
 
-/** One thing in the Detection lane: a loc (start = end) or a stationary period, with its class. */
-data class TrackMark(val point: TrackPoint, val startMillis: Long, val endMillis: Long, val activityClass: ActivityClass)
+/**
+ * One thing in the Detection lane: a loc (start = end) or a stationary period, with its class. [reachMillis] is the latest end of this and
+ * all earlier marks: a Lone loc within a stop's time span comes after the stop and ends before it.
+ */
+data class TrackMark(
+    val point: TrackPoint,
+    val startMillis: Long,
+    val endMillis: Long,
+    val activityClass: ActivityClass,
+    val reachMillis: Long = endMillis,
+)
+
+/** The stretch of one Move segment, with its class. */
+data class MoveSpan(val startMillis: Long, val endMillis: Long, val activityClass: ActivityClass)
+
+/** The Moves among the [marks], oldest first: what the Detection lane draws as a spine behind their locs. */
+fun moveSpans(marks: List<TrackMark>): List<MoveSpan> = marks.mapNotNull { mark ->
+    (mark.point as? TrackPoint.Single)?.move?.let { MoveSpan(it.startTime.toEpochMilli(), it.endTime.toEpochMilli(), mark.activityClass) }
+}.distinct()
 
 /**
- * The Detection lane's marks, in time order. A loc is in the class of its matched estimate (the latest one at or before it, at most [maxAge]
- * earlier, the rule of the map's tap card), Unknown without one; a stationary period is in the `intervalClass` of its span.
+ * The Detection lane's marks, in time order. A loc of a Move is in the Move's class (`intervalClass` over its span, Unknown never voting).
+ * Any other loc is in the class of its matched estimate (the latest one at or before it, at most [maxAge] earlier, the rule of the map's tap
+ * card), Unknown without one; a stationary period is in the `intervalClass` of its span.
  */
 fun trackMarks(points: List<TrackPoint>, estimates: List<ActivityEstimate>, maxAge: Duration): List<TrackMark> {
     val sorted = estimates.sortedBy { it.time }
+    val moveClasses = mutableMapOf<TrackMove, ActivityClass>()
+    var reach = Long.MIN_VALUE
     return points.sortedBy { it.time }.map { point ->
-        when (point) {
-            is TrackPoint.Single ->
-                TrackMark(point, point.time.toEpochMilli(), point.time.toEpochMilli(), sorted.matchedTo(point.time, maxAge)?.activityClass() ?: ActivityClass.UNKNOWN)
+        val mark = when (point) {
+            is TrackPoint.Single -> {
+                val activityClass = point.move?.let { move -> moveClasses.getOrPut(move) { stopClass(move.startTime, move.endTime, sorted, maxAge) } }
+                    ?: sorted.matchedTo(point.time, maxAge)?.activityClass() ?: ActivityClass.UNKNOWN
+                TrackMark(point, point.time.toEpochMilli(), point.time.toEpochMilli(), activityClass)
+            }
             is TrackPoint.Stationary ->
                 TrackMark(point, point.time.toEpochMilli(), point.endTime.toEpochMilli(), intervalClass(point.time, point.endTime, sorted, maxAge))
         }
+        reach = maxOf(reach, mark.endMillis)
+        mark.copy(reachMillis = reach)
     }
 }
 
 /**
- * The marks that overlap `[fromMillis, toMillis]`, by binary search. Marks are in time order and don't overlap (a stop's locs are inside
- * the stop), so their ends are in order too.
+ * The marks that overlap `[fromMillis, toMillis]`, by binary search. Marks are in order of their start and of their reach. A few Lone locs
+ * that ended before [fromMillis] can be among them, within a stop that still overlaps.
  */
 fun List<TrackMark>.visibleMarks(fromMillis: Long, toMillis: Long): List<TrackMark> {
     var low = 0
     var high = size
     while (low < high) {
         val mid = (low + high) ushr 1
-        if (this[mid].endMillis >= fromMillis) high = mid else low = mid + 1
+        if (this[mid].reachMillis >= fromMillis) high = mid else low = mid + 1
     }
     val first = low
     high = size

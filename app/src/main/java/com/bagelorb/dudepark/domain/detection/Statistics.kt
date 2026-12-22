@@ -34,4 +34,4 @@ fun filterInaccurate(fixes: List<LocationFix>, limit: Float): List<LocationFix> 
 
 private const val CONFIDENCE_OF_ACCURACY = 0.68
 private val RADIUS_PER_SIGMA = sqrt(2 * ln(1 / (1 - CONFIDENCE_OF_ACCURACY)))
-private const val EARTH_RADIUS_METERS = 6_371_008.8
+internal const val EARTH_RADIUS_METERS = 6_371_008.8

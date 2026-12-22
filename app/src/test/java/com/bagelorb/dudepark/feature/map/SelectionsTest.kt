@@ -2,6 +2,8 @@ package com.bagelorb.dudepark.feature.map
 
 import com.bagelorb.dudepark.core.labels.Selection
 import com.bagelorb.dudepark.core.labels.SelectionKind
+import com.bagelorb.dudepark.core.ui.ActivityClass
+import com.bagelorb.dudepark.domain.detection.TrackMove
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -21,8 +23,25 @@ class SelectionsTest {
 
     @Test
     fun aTappedLinePieceSelectsFromTheFirstPointsEndToTheSecondsStart() {
-        assertEquals(Selection(100_000, 200_000, SelectionKind.LINE), selectionOfPiece(points, 0))
-        assertNull(selectionOfPiece(points, 2))
+        val drawn = features(points, ActivityClass.UNKNOWN, ActivityClass.UNKNOWN)
+
+        assertEquals(Selection(100_000, 200_000, SelectionKind.LINE), selectionOfPiece(drawn, 0))
+        assertNull(selectionOfPiece(drawn, 2))
+    }
+
+    @Test
+    fun aTappedLinePieceOfAMoveSelectsTheMovesSpan() {
+        val walk = move(200, 320)
+        val track = listOf(stop(0, 100), loc(200, move = walk), loc(260, move = walk), loc(320, move = walk))
+        val drawn = MapFeatures(
+            track,
+            listOf(piece(track, 0), piece(track, 1, walk), piece(track, 2, walk)),
+            camera = CameraTarget.Default,
+        )
+
+        assertEquals(Selection(100_000, 200_000, SelectionKind.LINE), selectionOfPiece(drawn, 0))
+        assertEquals(Selection(200_000, 320_000, SelectionKind.MOVE), selectionOfPiece(drawn, 1))
+        assertEquals(Selection(200_000, 320_000, SelectionKind.MOVE), selectionOfPiece(drawn, 2))
     }
 
     @Test
@@ -42,6 +61,9 @@ class SelectionsTest {
     fun aRangeWithinOneStopIsTheStopsWholePeriod() {
         assertEquals(Selection(0, 100_000, SelectionKind.RANGE), dragSelection(points[0], points[0]))
     }
+
+    private fun piece(track: List<FixPoint>, i: Int, move: TrackMove? = null) =
+        LinePiece(track[i].position, track[i + 1].position, ActivityClass.UNKNOWN, move)
 
     @Test
     fun theHandlesSelectInEitherOrder() {

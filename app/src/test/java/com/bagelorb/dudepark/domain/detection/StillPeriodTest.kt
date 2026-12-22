@@ -32,35 +32,38 @@ class StillPeriodTest {
     }
 
     @Test
-    fun fixesAtLeastOneCorrelationTimeApartGiveTheFullRootNGain() {
-        val period = periodOf((0L until 4L).map { fix(10f, it * 300) })
+    fun fixesManyCorrelationTimesApartGiveTheFullRootNGain() {
+        val period = periodOf((0L until 4L).map { fix(10f, it * 3600) })
 
         assertEquals(5f, period.accuracyMeters, 1e-3f)
     }
 
     @Test
-    fun seventeenFixesOf12MetresOver18MinutesGiveAbout5Point6Metres() {
+    fun seventeenFixesOf12MetresOver18MinutesGiveAbout7Point2Metres() {
         val period = periodOf(spread(17, 12f, 18.0))
 
-        assertEquals(5.6f, period.accuracyMeters, 0.1f)
+        assertEquals(2.8, period.effectiveSamples, 0.05)
+        assertEquals(7.2f, period.accuracyMeters, 0.1f)
     }
 
     @Test
-    fun sevenFixesOf16MetresOver6MinutesGiveAbout10Point8Metres() {
+    fun sevenFixesOf16MetresOver6MinutesGiveAbout12Point7Metres() {
         val period = periodOf(spread(7, 16f, 6.0))
 
-        assertEquals(10.8f, period.accuracyMeters, 0.1f)
+        assertEquals(1.6, period.effectiveSamples, 0.05)
+        assertEquals(12.7f, period.accuracyMeters, 0.1f)
     }
 
     @Test
-    fun aThirtyMinuteGapAddsOneSampleNotSix() {
-        assertEquals(2.0, periodOf(listOf(fix(10f, 0), fix(10f, 30 * 60))).effectiveSamples, 1e-9)
+    fun aThirtyMinuteGapAddsLessThanOneSample() {
+        // 1 + tanh(30 / 10)
+        assertEquals(1.99505, periodOf(listOf(fix(10f, 0), fix(10f, 30 * 60))).effectiveSamples, 1e-5)
     }
 
     @Test
-    fun aShortIntervalAddsItsFractionOfASample() {
-        // 1 + 60/300 + 300/300 = 2.2
-        assertEquals(2.2, periodOf(listOf(fix(10f, 0), fix(10f, 60), fix(10f, 360))).effectiveSamples, 1e-9)
+    fun anIntervalAddsTheHyperbolicTangentOfHalfItsLengthInCorrelationTimes() {
+        // 1 + tanh(60/600) + tanh(300/600) = 1 + 0.099668 + 0.462117
+        assertEquals(1.561785, periodOf(listOf(fix(10f, 0), fix(10f, 60), fix(10f, 360))).effectiveSamples, 1e-6)
     }
 
     @Test

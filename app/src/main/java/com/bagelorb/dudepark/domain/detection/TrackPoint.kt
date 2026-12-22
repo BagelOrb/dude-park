@@ -8,8 +8,8 @@ sealed interface TrackPoint {
     /** When the point starts: a fix's time, or the first fix of a stationary period. */
     val time: Instant
 
-    /** A fix that stands alone. */
-    data class Single(val fix: LocationFix) : TrackPoint {
+    /** A fix that is not part of a stop: a loc of a [move], or a Lone loc. */
+    data class Single(val fix: LocationFix, val move: TrackMove? = null) : TrackPoint {
         override val time: Instant get() = fix.time
     }
 
@@ -25,3 +25,6 @@ sealed interface TrackPoint {
         val outlierCount: Int = 0,
     ) : TrackPoint
 }
+
+/** The Move segment a single loc belongs to: its time span and the velocity the segmentation fitted (metres per minute). */
+data class TrackMove(val startTime: Instant, val endTime: Instant, val eastMetersPerMinute: Double, val northMetersPerMinute: Double)

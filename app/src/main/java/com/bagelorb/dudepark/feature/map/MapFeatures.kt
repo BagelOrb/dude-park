@@ -2,10 +2,11 @@ package com.bagelorb.dudepark.feature.map
 
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.labels.matchedAt
-import com.bagelorb.dudepark.core.labels.pieceClass
+import com.bagelorb.dudepark.core.labels.trackPieces
 import com.bagelorb.dudepark.core.labels.stopClass
 import com.bagelorb.dudepark.core.ui.ActivityClass
 import com.bagelorb.dudepark.core.ui.activityClass
+import com.bagelorb.dudepark.domain.detection.TrackMove
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Duration
 import java.time.Instant
@@ -29,12 +30,14 @@ data class FixPoint(
     val activity: ActivityEstimate? = null,
     /** Set for a stationary point, null for a single fix. */
     val period: StationaryPeriod? = null,
-    /** The colouring class: [intervalClass] over the period for a stationary point, else the class of [activity]; Unknown without one. */
+    /** The colouring class: [intervalClass] over the period for a stationary point and over the [move] for a loc of one, else the class of [activity]; Unknown without one. */
     val activityClass: ActivityClass = activity?.activityClass() ?: ActivityClass.UNKNOWN,
+    /** The Move segment the loc belongs to; null for a stationary point and for a loc of no Move. */
+    val move: TrackMove? = null,
 )
 
-/** The piece of track between two successive map points, drawn in the colour of [activityClass]. */
-data class LinePiece(val from: GeoPoint, val to: GeoPoint, val activityClass: ActivityClass)
+/** The piece of track between two successive map points, drawn in the colour of [activityClass]; [move] is set when it lies within a Move. */
+data class LinePiece(val from: GeoPoint, val to: GeoPoint, val activityClass: ActivityClass, val move: TrackMove? = null)
 
 /** Where the camera should look once the map has data. */
 sealed interface CameraTarget {
@@ -68,9 +71,12 @@ fun buildMapFeatures(
     checkCancelled: () -> Unit = {},
 ): MapFeatures {
     val sortedEstimates = estimates.sortedBy { it.time }
+    // A Move's class is the one that occurs most over its span, Unknown never voting.
+    val moveClasses = trackPoints.mapNotNull { (it as? TrackPoint.Single)?.move }.distinct()
+        .associateWith { stopClass(it.startTime, it.endTime, sortedEstimates, estimateMaxAge) }
     val points = trackPoints.sortedBy { it.time }.map {
         checkCancelled()
-        it.toFixPoint(sortedEstimates, estimateMaxAge)
+        it.toFixPoint(sortedEstimates, estimateMaxAge, moveClasses)
     }
     val positions = points.map { it.position }
     return MapFeatures(
@@ -83,9 +89,15 @@ fun buildMapFeatures(
     )
 }
 
-private fun TrackPoint.toFixPoint(estimates: List<ActivityEstimate>, maxAge: Duration): FixPoint = when (this) {
-    is TrackPoint.Single ->
-        FixPoint(GeoPoint(fix.latitude, fix.longitude), fix.time, fix.accuracyMeters, estimates.matchedAt(fix.time, maxAge))
+private fun TrackPoint.toFixPoint(estimates: List<ActivityEstimate>, maxAge: Duration, moveClasses: Map<TrackMove, ActivityClass>): FixPoint = when (this) {
+    is TrackPoint.Single -> {
+        val activity = estimates.matchedAt(fix.time, maxAge)
+        FixPoint(
+            GeoPoint(fix.latitude, fix.longitude), fix.time, fix.accuracyMeters, activity,
+            activityClass = move?.let { moveClasses.getValue(it) } ?: activity?.activityClass() ?: ActivityClass.UNKNOWN,
+            move = move,
+        )
+    }
     is TrackPoint.Stationary ->
         FixPoint(
             GeoPoint(latitude, longitude), time, accuracyMeters, estimates.matchedAt(time, maxAge), StationaryPeriod(endTime, fixCount, outlierCount),
@@ -96,9 +108,10 @@ private fun TrackPoint.toFixPoint(estimates: List<ActivityEstimate>, maxAge: Dur
 /** The end of the period a point stands for: a stationary point's end, a fix's own time. */
 private val FixPoint.endTime: Instant get() = period?.endTime ?: time
 
-/** One piece between each two successive [points], coloured by [pieceClass] from the first point's end to the second's start. */
+/** One piece between each two successive [points], in the class [trackPieces] gives it. */
 private fun linePieces(points: List<FixPoint>, estimates: List<ActivityEstimate>, maxAge: Duration, maxGap: Duration): List<LinePiece> =
-    points.zipWithNext { a, b -> LinePiece(a.position, b.position, pieceClass(a.endTime, b.time, estimates, maxAge, maxGap)) }
+    trackPieces(points.size, { points[it].time }, { points[it].endTime }, { points[it].move }, estimates, maxAge, maxGap)
+        .mapIndexed { i, piece -> LinePiece(points[i].position, points[i + 1].position, piece.activityClass, piece.move) }
 
 internal fun cameraFor(positions: List<GeoPoint>): CameraTarget {
     if (positions.isEmpty()) return CameraTarget.Default

@@ -1,6 +1,6 @@
 # Spec: Activity colours and the Timeline tab
 
-**Status:** T16 done, T17 built, T20 done except its Move part (in T18) · **Tickets:** T16 [#39](https://github.com/BagelOrb/dude-park/issues/39) (done), T17 [#40](https://github.com/BagelOrb/dude-park/issues/40) (built), T20 [#49](https://github.com/BagelOrb/dude-park/issues/49) (done)
+**Status:** T16 done, T17 built, T20 done (its Move part with T18) · **Tickets:** T16 [#39](https://github.com/BagelOrb/dude-park/issues/39) (done), T17 [#40](https://github.com/BagelOrb/dude-park/issues/40) (built), T20 [#49](https://github.com/BagelOrb/dude-park/issues/49) (done)
 
 ## Goal
 Show Google's activity estimates (recorded since T5) as colours: on the map,
@@ -107,8 +107,8 @@ interval varies.
     the recording makes no claim;
   - a Move from segmentation: its time span; its locs are drawn in the
     Move's class instead of their own matched estimate, because one estimate
-    per loc is noisier than the majority over the Move. This part is built in
-    T18 (see its ticket), not here.
+    per loc is noisier than the majority over the Move. This part was built with
+    [T18](track-segmentation.md#built-t18).
 - **Lone locs** (not in a stop or Move) keep the class of their matched
   estimate (T16).
 - **Line style:**

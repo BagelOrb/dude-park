@@ -146,13 +146,13 @@ class MapViewModelTimeFilterTest {
 
     @Test
     fun aStationaryPeriodCrossingTheWindowStartIsCutAtTheStart() = runTest {
-        // Fixes at 24 h 1 min, 24 h and 23 h 59 min ago, one place: only the last two are inside the window.
-        listOf(25L, 24L, 23L).forEach { saveFixAgo(Duration.ofHours(24).plusMinutes(it - 24)) }
+        // Fixes a minute apart from 24 h 1 min ago on, one place: only those from 24 h ago are inside the window.
+        listOf(25L, 24L, 23L, 22L, 21L).forEach { saveFixAgo(Duration.ofHours(24).plusMinutes(it - 24)) }
 
         viewModel().uiState.test {
             val point = awaitLoaded().features?.points?.single()
 
-            assertEquals(2, point?.period?.fixCount)
+            assertEquals(4, point?.period?.fixCount)
         }
     }
 

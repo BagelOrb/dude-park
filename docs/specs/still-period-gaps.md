@@ -1,6 +1,6 @@
 # Spec: Combined stop accuracy and bridging gaps between stops
 
-**Status:** done; [T18](track-segmentation.md#effective-sample-size) replaces the n_eff formula and lets only a Stop be B in bridging · **Ticket:** T12 [#34](https://github.com/BagelOrb/dude-park/issues/34)
+**Status:** done; [T18](track-segmentation.md) replaced the joining of locs and the [n_eff formula](track-segmentation.md#effective-sample-size), and lets only a Stop be B in bridging · **Ticket:** T12 [#34](https://github.com/BagelOrb/dude-park/issues/34)
 
 ## Goal
 The first phone test of T11 showed two problems with stationary points:
@@ -53,7 +53,7 @@ transitions, which comes with the battery loc.
   same uncertainty that the map shows.
 
 ## Behaviour details
-- **Joining** is unchanged here (T18 [segmentation](track-segmentation.md) replaces it later): a loc joins when it comes at most `MAX_GAP`
+- **Joining** is unchanged here (T18 [segmentation](track-segmentation.md) replaced it): a loc joins when it comes at most `MAX_GAP`
   (5 min) after the period's last loc, has an accuracy of at most
   `MAX_JOIN_ACCURACY`, and passes the χ² test.
 - **Bridging** replaces T11's single-outlier bridging. It is one greedy walk

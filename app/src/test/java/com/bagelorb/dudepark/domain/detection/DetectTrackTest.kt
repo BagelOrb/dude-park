@@ -48,7 +48,7 @@ class DetectTrackTest {
 /** A recompute that a newer setting overtakes is cancelled between locs, not run to the end. */
 class DetectTrackCancellationTest {
     @org.junit.Test
-    fun theCancellationCheckStopsTheMergeAtOnce() {
+    fun theCancellationCheckStopsTheSegmentationAtOnce() {
         var checks = 0
         val fixes = (0 until 100).map { com.bagelorb.dudepark.core.testing.aFix(time = java.time.Instant.ofEpochSecond(60L * it)) }
 
@@ -62,18 +62,19 @@ class DetectTrackCancellationTest {
         org.junit.Assert.assertEquals(1, checks)
     }
 
-    /** The merge looks at each loc once; the checks after those are the bridging's. */
+    /** The segmentation checks once per end of at least 3 locs and per ρ; the checks after those are the bridging's. */
     @org.junit.Test
     fun theCancellationCheckAlsoStopsTheBridging() {
         var checks = 0
         val fixes = (0 until 10).map { com.bagelorb.dudepark.core.testing.aFix(time = java.time.Instant.ofEpochSecond(60L * it)) }
+        val segmentation = RHO_GRID.size * 8
 
         org.junit.Assert.assertThrows(java.util.concurrent.CancellationException::class.java) {
             detectTrack(fixes, emptyList(), com.bagelorb.dudepark.core.testing.testDetection, mergeStationary = true, hideInaccurate = true) {
-                if (++checks > fixes.size) throw java.util.concurrent.CancellationException()
+                if (++checks > segmentation) throw java.util.concurrent.CancellationException()
             }
         }
 
-        org.junit.Assert.assertEquals(11, checks)
+        org.junit.Assert.assertEquals(segmentation + 1, checks)
     }
 }

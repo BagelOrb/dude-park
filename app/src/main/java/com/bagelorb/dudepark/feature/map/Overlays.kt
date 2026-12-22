@@ -24,42 +24,43 @@ fun detectionSpans(features: MapFeatures): List<DetectedSpan> {
     )
 }
 
-/** How many stops and Moves the window has. A Move is a run of line pieces between stops; a recording gap ends it (until T18 segments the track). */
+/** How many stops and Move segments the window has. */
 data class TrackCounts(val stops: Int, val moves: Int)
 
-fun trackCounts(points: List<FixPoint>, maxGap: Duration): TrackCounts {
-    var moves = 0
-    var inMove = false
-    points.zipWithNext { a, b ->
-        if (isGap(a, b, maxGap)) {
-            inMove = false
-        } else {
-            // A stop ends the Move before it; a piece leaving a stop starts a new one.
-            if (a.period != null) inMove = false
-            if (!inMove) moves++
-            inMove = true
-        }
-    }
-    return TrackCounts(points.count { it.period != null }, moves)
-}
+fun trackCounts(points: List<FixPoint>): TrackCounts = TrackCounts(points.count { it.period != null }, points.mapNotNull { it.move }.distinct().size)
 
 private fun isGap(a: FixPoint, b: FixPoint, maxGap: Duration) = b.startMillis - a.endMillis > maxGap.toMillis()
 
 /**
- * A mark across the line where a stop and a Move meet. [position] is the stop's; [bearingDegrees] (clockwise from north) points away
- * from the stop along the Move's piece, the way the map moves the tick so that the stop's dot doesn't cover it.
+ * A mark across the line where the segmentation changes between Stop and Move. [position] is the stop's; [bearingDegrees] (clockwise from
+ * north) points away from the stop along the piece next to it, the way the map moves the tick so that the stop's dot doesn't cover it.
  */
 data class SegmentTick(val position: GeoPoint, val bearingDegrees: Float, val timeMillis: Long)
 
 fun segmentTicks(points: List<FixPoint>, maxGap: Duration): List<SegmentTick> = points.indices.flatMap { i ->
     val stop = points[i]
     if (stop.period == null) return@flatMap emptyList<SegmentTick>()
-    val arriving = points.getOrNull(i - 1)?.takeIf { !isGap(it, stop, maxGap) }
-    val leaving = points.getOrNull(i + 1)?.takeIf { !isGap(stop, it, maxGap) }
     listOfNotNull(
-        arriving?.let { SegmentTick(stop.position, bearing(stop.position, it.position), stop.startMillis) },
-        leaving?.let { SegmentTick(stop.position, bearing(stop.position, it.position), stop.endMillis) },
+        moveBoundary(points, i, -1, maxGap)?.let { SegmentTick(stop.position, bearing(stop.position, it.position), stop.startMillis) },
+        moveBoundary(points, i, 1, maxGap)?.let { SegmentTick(stop.position, bearing(stop.position, it.position), stop.endMillis) },
     )
+}
+
+/**
+ * The point next to the stop [index] in direction [step] (−1 back, 1 on) if a Move lies that way: the first point that is no Lone loc is a
+ * Move's, with no recording gap on the way. Null otherwise.
+ */
+private fun moveBoundary(points: List<FixPoint>, index: Int, step: Int, maxGap: Duration): FixPoint? {
+    var i = index
+    var reach = points[index].endMillis // a Lone loc can lie within the stop
+    while (true) {
+        val next = points.getOrNull(i + step) ?: return null
+        val gap = if (step > 0) next.startMillis - reach > maxGap.toMillis() else isGap(next, points[i], maxGap)
+        reach = maxOf(reach, next.endMillis)
+        if (gap || next.period != null) return null
+        if (next.move != null) return points[index + step]
+        i += step
+    }
 }
 
 /** The direction from [from] to [to] in degrees clockwise from north (flat earth: the two are close). */

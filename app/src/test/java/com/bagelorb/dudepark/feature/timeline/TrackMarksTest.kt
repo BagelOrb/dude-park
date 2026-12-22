@@ -4,6 +4,7 @@ import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.testing.aFix
 import com.bagelorb.dudepark.core.ui.ActivityClass
+import com.bagelorb.dudepark.domain.detection.TrackMove
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Duration
 import java.time.Instant
@@ -60,6 +61,48 @@ class TrackMarksTest {
         val marks = trackMarks(listOf(TrackPoint.Single(aFix(time = at(5))), TrackPoint.Single(aFix(time = at(1)))), emptyList(), maxAge)
 
         assertEquals(listOf(at(1).toEpochMilli(), at(5).toEpochMilli()), marks.map { it.startMillis })
+    }
+
+    @Test
+    fun theLocsOfAMoveAreMarkedInTheMovesClass() {
+        val move = TrackMove(at(0), at(3), 0.0, 80.0)
+        val points = (0L..3L).map { TrackPoint.Single(aFix(time = at(it)), move) }
+        val estimates = listOf(estimate(0, ActivityType.WALKING), estimate(1, ActivityType.WALKING), estimate(2, ActivityType.STILL))
+
+        val marks = trackMarks(points, estimates, maxAge)
+
+        assertEquals(List(4) { ActivityClass.ON_FOOT }, marks.map { it.activityClass })
+    }
+
+    @Test
+    fun eachMoveIsOneSpanInItsClass() {
+        val first = TrackMove(at(0), at(2), 0.0, 80.0)
+        val second = TrackMove(at(5), at(6), 0.0, 80.0)
+        val points = listOf(0L to first, 2L to first, 5L to second, 6L to second).map { (minute, move) -> TrackPoint.Single(aFix(time = at(minute)), move) } +
+            TrackPoint.Stationary(52.0, 5.0, at(3), at(4), 4, 8f)
+
+        val spans = moveSpans(trackMarks(points, emptyList(), maxAge))
+
+        assertEquals(
+            listOf(
+                MoveSpan(at(0).toEpochMilli(), at(2).toEpochMilli(), ActivityClass.UNKNOWN),
+                MoveSpan(at(5).toEpochMilli(), at(6).toEpochMilli(), ActivityClass.UNKNOWN),
+            ),
+            spans,
+        )
+    }
+
+    @Test
+    fun aStopThatContainsALoneLocStaysVisibleAfterThatLoc() {
+        val points = listOf(
+            TrackPoint.Stationary(52.0, 5.0, at(0), at(10), 10, 8f),
+            TrackPoint.Single(aFix(time = at(1))),
+            TrackPoint.Single(aFix(time = at(12))),
+        )
+
+        val visible = trackMarks(points, emptyList(), maxAge).visibleMarks(at(5).toEpochMilli(), at(8).toEpochMilli())
+
+        assertEquals(at(0).toEpochMilli(), visible.first().startMillis)
     }
 
     private val viewport = TimelineViewport(at(0).toEpochMilli(), 10 * 60_000L)

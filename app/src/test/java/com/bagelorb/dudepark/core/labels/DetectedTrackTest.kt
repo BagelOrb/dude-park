@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.core.labels
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.domain.detection.TrackMove
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.labels.Detected
 import com.bagelorb.dudepark.domain.labels.DetectedSpan
@@ -46,5 +47,16 @@ class DetectedTrackTest {
     @Test
     fun aLoneLocCoversNothing() {
         assertEquals(emptyList<DetectedSpan>(), detectedSpans(listOf(single(0)), emptyList(), maxAge, maxGap))
+    }
+
+    @Test
+    fun piecesWithinAMoveHaveTheClassThatOccursMostOverIt() {
+        val move = TrackMove(at(0), at(3), 0.0, 80.0)
+        val points = (0..3L).map { TrackPoint.Single(aFix(time = at(it)), move) }
+        val estimates = listOf(estimate(0, ActivityType.WALKING), estimate(1, ActivityType.WALKING), estimate(2, ActivityType.IN_VEHICLE))
+
+        val spans = detectedSpans(points, estimates, maxAge, maxGap)
+
+        assertEquals(List(3) { Detected.ON_FOOT }, spans.map { it.detected })
     }
 }
