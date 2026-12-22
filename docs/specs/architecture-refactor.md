@@ -1,6 +1,6 @@
 # Spec: Architecture refactor
 
-**Status:** in progress (T26–T34 and T35b built) · **Tickets:** T26 [#75](https://github.com/BagelOrb/dude-park/issues/75), T27 [#76](https://github.com/BagelOrb/dude-park/issues/76), T28 [#77](https://github.com/BagelOrb/dude-park/issues/77), T29 [#78](https://github.com/BagelOrb/dude-park/issues/78), T30 [#79](https://github.com/BagelOrb/dude-park/issues/79), T31 [#80](https://github.com/BagelOrb/dude-park/issues/80), T32 [#81](https://github.com/BagelOrb/dude-park/issues/81), T33 [#82](https://github.com/BagelOrb/dude-park/issues/82), T34 [#83](https://github.com/BagelOrb/dude-park/issues/83), T35 [#84](https://github.com/BagelOrb/dude-park/issues/84), T35b [#85](https://github.com/BagelOrb/dude-park/issues/85), T36 [#86](https://github.com/BagelOrb/dude-park/issues/86), T37 [#87](https://github.com/BagelOrb/dude-park/issues/87)
+**Status:** in progress (T26–T35b built) · **Tickets:** T26 [#75](https://github.com/BagelOrb/dude-park/issues/75), T27 [#76](https://github.com/BagelOrb/dude-park/issues/76), T28 [#77](https://github.com/BagelOrb/dude-park/issues/77), T29 [#78](https://github.com/BagelOrb/dude-park/issues/78), T30 [#79](https://github.com/BagelOrb/dude-park/issues/79), T31 [#80](https://github.com/BagelOrb/dude-park/issues/80), T32 [#81](https://github.com/BagelOrb/dude-park/issues/81), T33 [#82](https://github.com/BagelOrb/dude-park/issues/82), T34 [#83](https://github.com/BagelOrb/dude-park/issues/83), T35 [#84](https://github.com/BagelOrb/dude-park/issues/84), T35b [#85](https://github.com/BagelOrb/dude-park/issues/85), T36 [#86](https://github.com/BagelOrb/dude-park/issues/86), T37 [#87](https://github.com/BagelOrb/dude-park/issues/87)
 
 ## Goal
 Make a new feature cheap to add: one place per rule, one route from the log to the screens, layer rules short enough to
@@ -409,10 +409,12 @@ Also: `ui.md`, decision log, remove the TODO item on camera and selected dot los
 Done when: `moveCamera` is called only in the driver.
 
 ### T35: Navigation files
+*Built.*
+
 One `NavGraphBuilder.xxxGraph(container, navController)` per tab in `app/`, plus `BottomBar`; `AppNavigation` keeps the
 scaffold, the import banner and the switch to the Map on opening an export. No behaviour change: keep `saveState`,
 `restoreState` and the structure that stops the map being recreated when the banner appears.
-Done when: a new screen touches one graph file.
+Done when: a new screen touches one graph file (besides its route and tab in `AppTabs.kt` and, with a ViewModel, `ViewModels.kt`).
 
 ### T35b: Timeline files
 *Built.*

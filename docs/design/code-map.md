@@ -44,7 +44,8 @@ adds a new entry point, not for every file.
 | Export and import format | [`ExportWriter`](../../app/src/main/java/com/bagelorb/dudepark/core/export/ExportWriter.kt), [`ExportReader`](../../app/src/main/java/com/bagelorb/dudepark/core/export/ExportReader.kt); format: [export-format](export-format.md) |
 | Backup and restore | [`BackupRefresher`](../../app/src/main/java/com/bagelorb/dudepark/core/backup/BackupRefresher.kt), [`BackupRestorer`](../../app/src/main/java/com/bagelorb/dudepark/core/backup/BackupRestorer.kt) |
 | **App** |  |
-| A new screen, tab or link between features | [`AppNavigation`](../../app/src/main/java/com/bagelorb/dudepark/app/AppNavigation.kt), [`AppTabs`](../../app/src/main/java/com/bagelorb/dudepark/app/AppTabs.kt) |
+| A new screen or a link between features | its tab's graph: [`StatusGraph`](../../app/src/main/java/com/bagelorb/dudepark/app/StatusGraph.kt), [`MapGraph`](../../app/src/main/java/com/bagelorb/dudepark/app/MapGraph.kt), [`TimelineGraph`](../../app/src/main/java/com/bagelorb/dudepark/app/TimelineGraph.kt), [`AccountGraph`](../../app/src/main/java/com/bagelorb/dudepark/app/AccountGraph.kt); routes and their tab: [`AppTabs`](../../app/src/main/java/com/bagelorb/dudepark/app/AppTabs.kt) |
+| A new tab, the bottom bar, the import banner | [`AppTabs`](../../app/src/main/java/com/bagelorb/dudepark/app/AppTabs.kt), [`BottomBar`](../../app/src/main/java/com/bagelorb/dudepark/app/BottomBar.kt), [`AppNavigation`](../../app/src/main/java/com/bagelorb/dudepark/app/AppNavigation.kt) |
 | Creating app-wide objects | [`AppContainer`](../../app/src/main/java/com/bagelorb/dudepark/app/AppContainer.kt) |
 | What a ViewModel gets | [`ViewModels.kt`](../../app/src/main/java/com/bagelorb/dudepark/app/ViewModels.kt) |
 

@@ -18,7 +18,6 @@ import androidx.compose.ui.unit.sp
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.ui.ActivityColors
-import com.bagelorb.dudepark.core.ui.label
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.labels.Stretch
 import java.time.Instant
