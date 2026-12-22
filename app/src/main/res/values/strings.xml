@@ -133,7 +133,6 @@
     <string name="activity_class_still">Still</string>
     <string name="activity_class_unknown">Unknown</string>
     <string name="map_activity_class">Class: %1$s</string>
-    <string name="map_legend_title">Activity colours</string>
     <string name="timeline_column_activity">Activity (Google)</string>
     <string name="timeline_column_track">Track (our detection)</string>
     <string name="timeline_summary">Timeline %1$s–%2$s, mostly %3$s</string>
@@ -142,6 +141,11 @@
     <string name="timeline_card_no_data">No data</string>
     <string name="timeline_card_activity">Google\'s estimate</string>
     <string name="timeline_show_on_map">Show on map</string>
+    <string name="map_legend_chip">Legend</string>
+    <string name="map_legend_chip_description">Show the legend</string>
+    <string name="map_legend_hide_description">Hide the legend</string>
+    <string name="map_legend_line_solid">Track, coloured by activity</string>
+    <string name="map_legend_line_dashed">Track, Unknown or gap</string>
     <string name="home_activity_title">Latest activity estimate</string>
     <string name="home_activity_none">No activity estimate yet.</string>
     <string name="home_activity_no_permission">Activity isn\'t recorded: the activity recognition permission is missing. Allow it in Settings › Apps › Dude Park › Permissions.</string>
@@ -200,6 +204,8 @@
     <string name="setting_map_hideInaccurate_summary">Hide locs with no accuracy or one worse than the accuracy limit.</string>
     <string name="setting_map_mergeStationary_title">Merge stationary periods</string>
     <string name="setting_map_mergeStationary_summary">Show a period of standing still as one point.</string>
+    <string name="setting_map_showLegend_title">Show map legend</string>
+    <string name="setting_map_showLegend_summary">Show the legend of activity colours and line styles on the map; tap it there to collapse it.</string>
 
     <string name="setting_detection_accuracyLimitMeters_title">Accuracy limit</string>
     <string name="setting_detection_accuracyLimitMeters_summary">Locs with a worse accuracy are hidden while hiding inaccurate locs is on.</string>

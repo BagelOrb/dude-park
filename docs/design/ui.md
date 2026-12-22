@@ -97,8 +97,28 @@ for the Timeline, T17). The class of a single loc is the class of its matched
 estimate, Unknown when none matches; a stationary point is coloured by
 `intervalClass` over its whole period, so a stray first estimate doesn't decide
 it. The tap card's "Class: …" line shows the same class as the dot. Colour is never the
-only cue: the tap card has a "Class: …" line and the Filters sheet has a legend
-row of the five classes (swatch plus name, `ActivityLegend`, drawn in the light palette like the dots).
+only cue: the tap card has a "Class: …" line and the map carries a legend (below).
+
+**Legend overlay** (`MapLegend`). A compact card in the map's bottom-left corner, 64 dp above the map's bottom edge so it clears the
+logo and attribution button, and at the opposite side and end of the screen from the Filters column, the tap card and the compass.
+Collapsed it is a small "Legend" chip; expanded it lists the five classes (`ActivitySwatch`, the same swatch as the dots, plus the
+name) and the two line styles of T20 (a solid line in a class colour, and a dashed grey line for Unknown or a gap), from the pure
+`legendClasses()` and `legendLines()`. Tapping the card toggles it (it consumes the tap, so the map doesn't see it). The state is the
+setting `map.showLegend` (default on, so it survives a restart and can be changed in Account › Settings); `MapViewModel.setShowLegend`
+writes it. Always the light palette on a translucent white card, like the dots. The Filters sheet no longer has a legend.
+
+**Coloured track and regions** (T20, `buildMapFeatures` and `MapLibreAdapter`). A region takes the class
+that occurs most in it by estimate time, Unknown never voting (`intervalClass` with `exclude = {Unknown}`;
+Still counts). A stationary point's class uses this rule, so a stop of Still and Unknown estimates is
+Still. The line is one `LinePiece` between each two successive visible points (hidden inaccurate locs
+are not endpoints, so there are points − 1 pieces): its class is that of the interval from the first
+point's end to the second's start; an empty interval takes the class of the estimate matched to the
+second point; a piece across more than `detection.maxGapMinutes` is Unknown. Lone locs keep their
+matched estimate's class. The source has one feature per piece with `class` and `color` properties. Four
+layers split on `class`: a 5 dp casing (`#1f1f1f` at 70 %) under a 3 dp line, for solid pieces with round
+caps and joins, and the same pair for Unknown pieces with a dash pattern (dash lengths are in line
+widths: 6 dp on, 6 dp off) and butt caps. The dashed casing is dashed too, so the gaps show the basemap.
+Unknown pieces are grey `#8a8a8a` and dashed, Still pieces solid grey. The line has no tap target.
 
 ## Timeline (`feature.timeline`)
 The third tab (T17, [spec](../specs/timeline-and-activity-colors.md)) draws activity over time along the
@@ -130,19 +150,6 @@ isn't allowed (the Status text), and the headings of the columns.
 - **Empty:** "No activity estimates in this time range".
 - **Data:** the `DataSource` of T14 (`TimelineViewModel.observeLog`): the user's own log, or an opened export
   with the import banner on top, exactly as on the map.
-
-**Coloured track and regions** (T20, `buildMapFeatures` and `MapLibreAdapter`). A region takes the class
-that occurs most in it by estimate time, Unknown never voting (`intervalClass` with `exclude = {Unknown}`;
-Still counts). A stationary point's class uses this rule, so a stop of Still and Unknown estimates is
-Still. The line is one `LinePiece` between each two successive visible points (hidden inaccurate locs
-are not endpoints, so there are points − 1 pieces): its class is that of the interval from the first
-point's end to the second's start; an empty interval takes the class of the estimate matched to the
-second point; a piece across more than `detection.maxGapMinutes` is Unknown. Lone locs keep their
-matched estimate's class. The source has one feature per piece with `class` and `color` properties. Four
-layers split on `class`: a 5 dp casing (`#1f1f1f` at 70 %) under a 3 dp line, for solid pieces with round
-caps and joins, and the same pair for Unknown pieces with a dash pattern (dash lengths are in line
-widths: 6 dp on, 6 dp off) and butt caps. The dashed casing is dashed too, so the gaps show the basemap.
-Unknown pieces are grey `#8a8a8a` and dashed, Still pieces solid grey. The line has no tap target.
 
 ## Account (`feature.account`)
 The tab opens the **Account menu** (`AccountMenuScreen`): a list of entries,

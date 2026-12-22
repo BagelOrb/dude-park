@@ -31,6 +31,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -182,6 +183,8 @@ private fun TimelineCanvas(
     Canvas(
         Modifier
             .fillMaxSize()
+            // Bars and stops reach past the visible span; keep them off the headings and chips.
+            .clipToBounds()
             .onSizeChanged { size = it }
             .semantics { contentDescription = summary }
             .pointerInput(Unit) {
@@ -221,7 +224,8 @@ private fun TimelineCanvas(
 @Composable
 private fun timelineSummary(viewport: TimelineViewport, data: TimelineData, time: DateTimeFormatter): String {
     val topMinute = viewport.topMillis / MILLIS_PER_MINUTE
-    val (span, activityClass) = remember(data, topMinute, viewport.spanMillis, time) {
+    val startMinute = (viewport.topMillis - viewport.spanMillis) / MILLIS_PER_MINUTE
+    val (span, activityClass) = remember(data, startMinute, topMinute, viewport.spanMillis, time) {
         val range = time.format(Instant.ofEpochMilli(viewport.topMillis - viewport.spanMillis)) to time.format(Instant.ofEpochMilli(viewport.topMillis))
         range to visibleSummary(viewport, data.bars, data.estimateMaxAge)
     }
@@ -298,7 +302,7 @@ private fun DrawScope.drawUnknown(origin: Offset, extent: Size, surface: Color) 
     drawRect(grey, origin, extent, style = Stroke(1.dp.toPx()))
 }
 
-/** A stationary period is a grey band; a fix is a thin tick in its class colour, or a hollow ring when its class is Unknown. */
+/** A stationary period is a grey band; a loc is a thin tick in its class colour, or a hollow ring when its class is Unknown. */
 private fun DrawScope.drawMark(mark: TrackMark, viewport: TimelineViewport, layout: TimelineLayout, dark: Boolean) {
     val centerX = layout.trackStartPx + layout.trackPx / 2
     val bottom = viewport.yOf(mark.startMillis, size.height)
@@ -326,7 +330,7 @@ private fun DrawScope.drawMark(mark: TrackMark, viewport: TimelineViewport, layo
     }
 }
 
-/** What the tap found: the time, Google's estimate there with every confidence, and the stop or fix; *Show on map* needs a stop or fix. */
+/** What the tap found: the time, Google's estimate there with every confidence, and the stop or loc; *Show on map* needs a stop or loc. */
 @Composable
 private fun HitCard(hit: TimelineHit, onShowOnMap: (MapFocus) -> Unit, modifier: Modifier = Modifier) {
     val dateTime = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault())

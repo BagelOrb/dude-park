@@ -5,12 +5,17 @@ import android.content.res.Configuration
 import android.graphics.RectF
 import android.os.Bundle
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -50,7 +55,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.model.MapFocus
 import com.bagelorb.dudepark.core.settings.TimeFilter
-import com.bagelorb.dudepark.core.ui.ActivityLegend
 import com.bagelorb.dudepark.core.ui.TimeRangeChips
 import com.bagelorb.dudepark.core.ui.timeFilterShortLabel
 import com.bagelorb.dudepark.core.ui.formatNumber
@@ -75,6 +79,7 @@ fun MapScreen(viewModel: MapViewModel, modifier: Modifier = Modifier, focus: Map
         onMergeStationaryChange = viewModel::setMergeStationary,
         onSignificanceChange = viewModel::setSignificance,
         onAccuracyLimitChange = viewModel::setAccuracyLimit,
+        onShowLegendChange = viewModel::setShowLegend,
     )
     MapContent(state.features, state.filters, state.logIsEmpty, viewModel::today, actions, modifier, focus, onFocusShown)
 }
@@ -87,6 +92,8 @@ class FilterActions(
     /** The significance level in percent. */
     val onSignificanceChange: (Double) -> Unit,
     val onAccuracyLimitChange: (Int) -> Unit,
+    /** Expand (true) or collapse (false) the legend on the map. */
+    val onShowLegendChange: (Boolean) -> Unit,
 )
 
 /** The map with the location log on it, the tap card and the empty-state message. */
@@ -189,7 +196,7 @@ fun MapContent(
         onFocusShown()
     }
 
-    Box(modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
         if (features != null && features.points.isEmpty()) {
             Card(Modifier.align(Alignment.Center).padding(16.dp)) {
@@ -202,6 +209,19 @@ fun MapContent(
             FilledTonalButton(onClick = { showFilters = true }) { Text(stringResource(R.string.map_filters, timeFilterShortLabel(filters.time))) }
             selected?.let { TapCard(it, Modifier.padding(top = 8.dp).fillMaxWidth()) }
         }
+        // Bottom left, above the attribution (which sits 8 dp from the bottom of the map, left of the compass-free corner) and clear of
+        // the Filters column at the top; the bottom bar is below the map.
+        MapLegend(
+            expanded = filters.showLegend,
+            onToggle = { actions.onShowLegendChange(!filters.showLegend) },
+            // Safe-drawing insets at the sides (cutouts, landscape navigation bar); the height is capped so that, on a short screen,
+            // it stops below the room the top column (Filters button and tap card) may take, and scrolls instead.
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
+                .padding(start = 16.dp, bottom = LEGEND_BOTTOM_MARGIN)
+                .heightIn(max = (maxHeight - LEGEND_BOTTOM_MARGIN - TOP_COLUMN_RESERVE).coerceAtLeast(LEGEND_MIN_HEIGHT)),
+        )
     }
 
     if (showFilters) {
@@ -263,12 +283,6 @@ private fun FiltersSheet(
                 style = MaterialTheme.typography.titleMedium,
             )
             TimeRangeChips(filters.time, today, onTimeFilterChange)
-            Text(
-                stringResource(R.string.map_legend_title),
-                Modifier.padding(top = 16.dp, bottom = 8.dp),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            ActivityLegend()
             SwitchRow(R.string.map_filter_hide_inaccurate, filters.hideInaccurate, actions.onHideInaccurateChange)
             SwitchRow(R.string.map_filter_merge_stationary, filters.mergeStationary, actions.onMergeStationaryChange)
             TextButton(onClick = { showAdvanced = !showAdvanced }) {
@@ -398,6 +412,13 @@ private class MapViewForwarder(private val mapView: MapView) {
 
 private val TAP_RADIUS = 24.dp
 private val MAP_CONTROL_MARGIN = 8.dp
+
+/** The legend sits above the logo and attribution button (about 48 dp high, 8 dp from the bottom). */
+private val LEGEND_BOTTOM_MARGIN = 64.dp
+
+/** The room kept for the top column: status bar, Filters button and a tap card. The legend scrolls inside what is left. */
+private val TOP_COLUMN_RESERVE = 280.dp
+private val LEGEND_MIN_HEIGHT = 40.dp
 
 /** Room for the logo that MapLibre puts left of the attribution button. */
 private val ATTRIBUTION_START_MARGIN = 92.dp

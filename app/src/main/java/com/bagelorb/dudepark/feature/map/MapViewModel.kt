@@ -38,6 +38,8 @@ data class MapFilters(
     val accuracyLimitMeters: Int,
     /** The significance level α of the statistical tests of merging, in percent. */
     val significancePercent: Double,
+    /** Whether the legend on the map is expanded (it is a small chip when not). */
+    val showLegend: Boolean,
 )
 
 /** The filters the [settings] describe (the time filter is the one of the settings; the ViewModel replaces it while a window loads). */
@@ -47,6 +49,7 @@ fun mapFiltersOf(settings: Settings) = MapFilters(
     hideInaccurate = settings.bool(SettingKeys.MAP_HIDE_INACCURATE),
     accuracyLimitMeters = settings.int(SettingKeys.ACCURACY_LIMIT_METERS),
     significancePercent = settings.double(SettingKeys.SIGNIFICANCE_PERCENT),
+    showLegend = settings.bool(SettingKeys.MAP_SHOW_LEGEND),
 )
 
 /**
@@ -99,6 +102,10 @@ class MapViewModel(
 
     fun setMergeStationary(enabled: Boolean) {
         settings.set(SettingKeys.MAP_MERGE_STATIONARY, enabled)
+    }
+
+    fun setShowLegend(expanded: Boolean) {
+        settings.set(SettingKeys.MAP_SHOW_LEGEND, expanded)
     }
 
     fun setHideInaccurate(enabled: Boolean) {
