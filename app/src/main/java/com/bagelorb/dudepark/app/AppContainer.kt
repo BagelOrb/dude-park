@@ -130,7 +130,7 @@ class AppContainer(context: Context) {
 
     private val editBackup = EditBackup(
         CoroutineScope(SupervisorJob() + Dispatchers.IO),
-        delay = { Duration.ofSeconds(settingsRepository.settings.value.int(SettingKeys.BACKUP_AFTER_EDIT_SECONDS).toLong()) },
+        delay = { Duration.ofSeconds(settingsRepository.settings.value[SettingKeys.BACKUP_AFTER_EDIT_SECONDS].toLong()) },
         isTracking = { trackingState.isTracking.value },
         backUp = backupRefresher::backUpNow,
     )

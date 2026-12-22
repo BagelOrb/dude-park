@@ -29,9 +29,9 @@ class LocationRecorder(
     suspend fun run() {
         val current = settings.settings.value
         trackingState.set(true)
-        activityUpdates.start(current.int(SettingKeys.ACTIVITY_INTERVAL_SECONDS) * 1000L)
+        activityUpdates.start(current[SettingKeys.ACTIVITY_INTERVAL_SECONDS] * 1000L)
         try {
-            source.locs(current.int(SettingKeys.LOC_INTERVAL_SECONDS) * 1000L).collect {
+            source.locs(current[SettingKeys.LOC_INTERVAL_SECONDS] * 1000L).collect {
                 repository.save(it)
                 backupRefresher.onLocSaved()
             }

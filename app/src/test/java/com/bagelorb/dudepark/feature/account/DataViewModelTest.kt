@@ -16,6 +16,7 @@ import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.SettingsMigration
 import com.bagelorb.dudepark.core.settings.SettingsSnapshot
 import com.bagelorb.dudepark.core.settings.SettingsSpec
+import com.bagelorb.dudepark.core.settings.set
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeDatabaseRestore
 import com.bagelorb.dudepark.core.testing.FakeImportStore
@@ -94,7 +95,7 @@ class DataViewModelTest {
 
     @Test
     fun theExportDialogStartsWithTheChoiceOfTheMap() = runTest {
-        settings.update(mapOf(SettingKeys.MAP_TIME_RANGE to "last7d"))
+        settings.update(mapOf(SettingKeys.MAP_TIME_RANGE.name to "last7d"))
         val vm = viewModel()
 
         vm.onExportClicked()
@@ -346,7 +347,7 @@ class DataViewModelTest {
 
         restoreAndSettle(vm)
 
-        assertEquals(9, settings.settings.value.int("detection.maxGapMinutes"))
+        assertEquals(9, settings.settings.value[SettingKeys.MAX_GAP_MINUTES])
         assertEquals(SettingsRestoreOutcome.Applied, vm.uiState.value.settingsOutcome)
         assertNull(vm.uiState.value.settingsPrompt)
     }
@@ -373,7 +374,7 @@ class DataViewModelTest {
 
         assertEquals(saved, vm.uiState.value.settingsPrompt?.savedAt)
         assertNull(vm.uiState.value.settingsOutcome)
-        assertEquals(120, settings.settings.value.int("tracking.fixIntervalSeconds"))
+        assertEquals(120, settings.settings.value[SettingKeys.LOC_INTERVAL_SECONDS])
     }
 
     @Test
@@ -386,8 +387,8 @@ class DataViewModelTest {
         vm.onKeepMySettings()
         runCurrent()
 
-        assertEquals(120, settings.settings.value.int("tracking.fixIntervalSeconds"))
-        assertEquals(5, settings.settings.value.int("detection.maxGapMinutes"))
+        assertEquals(120, settings.settings.value[SettingKeys.LOC_INTERVAL_SECONDS])
+        assertEquals(5, settings.settings.value[SettingKeys.MAX_GAP_MINUTES])
         assertEquals(SettingsRestoreOutcome.Kept, vm.uiState.value.settingsOutcome)
         assertNull(vm.uiState.value.settingsPrompt)
     }
@@ -402,8 +403,8 @@ class DataViewModelTest {
         vm.onReplaceSettings()
         runCurrent()
 
-        assertEquals(60, settings.settings.value.int("tracking.fixIntervalSeconds"))
-        assertEquals(9, settings.settings.value.int("detection.maxGapMinutes"))
+        assertEquals(60, settings.settings.value[SettingKeys.LOC_INTERVAL_SECONDS])
+        assertEquals(9, settings.settings.value[SettingKeys.MAX_GAP_MINUTES])
         assertEquals(SettingsRestoreOutcome.Applied, vm.uiState.value.settingsOutcome)
         assertNull(vm.uiState.value.settingsPrompt)
     }
@@ -418,7 +419,7 @@ class DataViewModelTest {
 
         assertEquals(SettingsRestoreOutcome.NoneInBackup, vm.uiState.value.settingsOutcome)
         assertNull(vm.uiState.value.settingsPrompt)
-        assertEquals(120, settings.settings.value.int("tracking.fixIntervalSeconds"))
+        assertEquals(120, settings.settings.value[SettingKeys.LOC_INTERVAL_SECONDS])
         assertTrue(vm.uiState.value.restoreResult is RestoreResult.Restored)
     }
 
@@ -432,7 +433,7 @@ class DataViewModelTest {
 
         assertEquals(SettingsRestoreOutcome.Unreadable, vm.uiState.value.settingsOutcome)
         assertNull(vm.uiState.value.settingsPrompt)
-        assertEquals(120, settings.settings.value.int("tracking.fixIntervalSeconds"))
+        assertEquals(120, settings.settings.value[SettingKeys.LOC_INTERVAL_SECONDS])
         assertTrue(vm.uiState.value.restoreResult is RestoreResult.Restored)
     }
 
@@ -446,7 +447,7 @@ class DataViewModelTest {
 
         restoreAndSettle(vm)
 
-        assertEquals(9, v2.settings.value.int("detection.maxGapMinutes"))
+        assertEquals(9, v2.settings.value[SettingKeys.MAX_GAP_MINUTES])
     }
 
     @Test

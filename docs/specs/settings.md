@@ -92,7 +92,7 @@ T19 `detection.minStopMinutes` (3), `map.hidePauses` (true).
 ## Code
 - **`core.settings`:**
   - `SettingsSpec`, the parsed defaults, with their constraints;
-  - `Settings`, an immutable set of values with typed accessors per key;
+  - `Settings`, an immutable set of values with typed access through a `SettingKey<T>` per setting;
   - `SettingsRepository`, which exposes `settings: StateFlow<Settings>`,
     `set(key, value)`, `reset(key)`, `resetAll()`, `exportTo(uri)` and
     `importFrom(uri)`. A file store does the reading and writing.

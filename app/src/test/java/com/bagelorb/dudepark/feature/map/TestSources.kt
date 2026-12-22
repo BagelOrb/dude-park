@@ -12,6 +12,7 @@ import com.bagelorb.dudepark.core.testing.FakeLabelActions
 import com.bagelorb.dudepark.core.testing.NoLabels
 import com.bagelorb.dudepark.core.testing.NoParkingMarks
 import com.bagelorb.dudepark.core.testing.analysedTrackOf
+import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import com.bagelorb.dudepark.core.testing.testTrackAnalysis
 import com.bagelorb.dudepark.core.testing.testViewedData
 import com.bagelorb.dudepark.domain.detection.TrackPoint
@@ -59,3 +60,9 @@ fun buildMapFeatures(
     maxGap: Duration,
     checkCancelled: () -> Unit = {},
 ): MapFeatures = buildMapFeatures(analysedTrackOf(points, estimates, estimateMaxAge, maxGap), checkCancelled)
+
+/** A detection slider released where it shows [value]. */
+fun MapViewModel.releaseSlider(key: String, value: Number) {
+    val slider = detectionSliders(testSettingsSpec).single { it.def.key == key }
+    setDetection(slider, slider.position(value.toDouble()))
+}

@@ -4,6 +4,7 @@ import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.settings.SettingKeys
+import com.bagelorb.dudepark.core.settings.set
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.InMemorySettingsStore

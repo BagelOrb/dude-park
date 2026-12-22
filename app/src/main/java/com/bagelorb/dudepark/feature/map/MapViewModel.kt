@@ -14,9 +14,11 @@ import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.selection.MapRequest
 import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.selection.SelectionStore
+import com.bagelorb.dudepark.core.settings.SettingKey
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.Settings
 import com.bagelorb.dudepark.core.settings.SettingsAccess
+import com.bagelorb.dudepark.core.settings.set
 import com.bagelorb.dudepark.core.settings.timeFilterOf
 import com.bagelorb.dudepark.core.settings.toSettingValues
 import com.bagelorb.dudepark.core.track.TrackAnalysis
@@ -62,26 +64,22 @@ data class MapFilters(
 /** The filters the [settings] describe. */
 fun mapFiltersOf(settings: Settings) = MapFilters(
     time = timeFilterOf(settings),
-    mergeStationary = settings.bool(SettingKeys.MAP_MERGE_STATIONARY),
-    hideInaccurate = settings.bool(SettingKeys.MAP_HIDE_INACCURATE),
-    accuracyLimitMeters = settings.int(SettingKeys.ACCURACY_LIMIT_METERS),
-    significancePercent = settings.double(SettingKeys.SIGNIFICANCE_PERCENT),
-    showLegend = settings.bool(SettingKeys.MAP_SHOW_LEGEND),
+    mergeStationary = settings[SettingKeys.MAP_MERGE_STATIONARY],
+    hideInaccurate = settings[SettingKeys.MAP_HIDE_INACCURATE],
+    accuracyLimitMeters = settings[SettingKeys.ACCURACY_LIMIT_METERS],
+    significancePercent = settings[SettingKeys.SIGNIFICANCE_PERCENT],
+    showLegend = settings[SettingKeys.MAP_SHOW_LEGEND],
 )
 
-/** Which layers of the map are drawn (the `map.show*` settings). */
-data class MapLayers(
-    val labels: Boolean = true,
-    val detection: Boolean = true,
-    val disagreement: Boolean = true,
-    val parking: Boolean = true,
-    val segments: Boolean = true,
-) {
+/** Which layers of the map are drawn (the `map.show*` settings): every one unless [shown] says otherwise. */
+data class MapLayers(val shown: Set<MapLayer> = MapLayer.entries.toSet()) {
+    operator fun contains(layer: MapLayer): Boolean = layer in shown
+
     /** The segment ticks mark the detected track, so they go when the detection layer does. */
-    val ticks: Boolean get() = segments && detection
+    val ticks: Boolean get() = MapLayer.SEGMENTS in shown && MapLayer.DETECTION in shown
 }
 
-enum class MapLayer(val key: String) {
+enum class MapLayer(val key: SettingKey<Boolean>) {
     LABELS(SettingKeys.MAP_SHOW_LABELS),
     DETECTION(SettingKeys.MAP_SHOW_DETECTION),
     DISAGREEMENT(SettingKeys.MAP_SHOW_DISAGREEMENT),
@@ -89,13 +87,7 @@ enum class MapLayer(val key: String) {
     SEGMENTS(SettingKeys.MAP_SHOW_SEGMENTS),
 }
 
-fun mapLayersOf(settings: Settings) = MapLayers(
-    labels = settings.bool(SettingKeys.MAP_SHOW_LABELS),
-    detection = settings.bool(SettingKeys.MAP_SHOW_DETECTION),
-    disagreement = settings.bool(SettingKeys.MAP_SHOW_DISAGREEMENT),
-    parking = settings.bool(SettingKeys.MAP_SHOW_PARKING),
-    segments = settings.bool(SettingKeys.MAP_SHOW_SEGMENTS),
-)
+fun mapLayersOf(settings: Settings) = MapLayers(MapLayer.entries.filter { settings[it.key] }.toSet())
 
 /** What the controls hold that is not a setting: the selection and playhead the tabs share, playback and the camera follow. */
 data class MapControls(
@@ -249,9 +241,9 @@ class MapViewModel(
         settings.set(SettingKeys.MAP_HIDE_INACCURATE, enabled)
     }
 
-    /** A detection slider was released at [value] (an `Int` or a `Double`, by the setting). */
-    fun setDetection(key: String, value: Any) {
-        settings.set(key, value)
+    /** A detection slider was released at [position] (0 to 1). */
+    fun setDetection(slider: DetectionSlider, position: Float) {
+        settings.set(slider.def.key, slider.value(position))
     }
 
     /** Restores the defaults of every `detection.*` setting. */

@@ -36,7 +36,7 @@ class BackupRefresher(
 
     suspend fun onLocSaved() {
         val last = lastAttempt
-        val interval = Duration.ofMinutes(settings.settings.value.int(SettingKeys.BACKUP_INTERVAL_MINUTES).toLong())
+        val interval = Duration.ofMinutes(settings.settings.value[SettingKeys.BACKUP_INTERVAL_MINUTES].toLong())
         if (last == null || !clock.instant().isBefore(last + interval)) attempt()
     }
 

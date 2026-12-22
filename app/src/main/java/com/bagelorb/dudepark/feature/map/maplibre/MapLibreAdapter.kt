@@ -15,6 +15,7 @@ import com.bagelorb.dudepark.core.ui.ActivityColors
 import com.bagelorb.dudepark.feature.map.GeoPoint
 import com.bagelorb.dudepark.feature.map.LabelBand
 import com.bagelorb.dudepark.feature.map.MapFeatures
+import com.bagelorb.dudepark.feature.map.MapLayer
 import com.bagelorb.dudepark.feature.map.MapLayers
 import com.bagelorb.dudepark.feature.map.SegmentTick
 import com.bagelorb.dudepark.feature.map.endMillis
@@ -371,10 +372,10 @@ internal object MapLibreAdapter {
         fun show(ids: List<String>, shown: Boolean) = ids.forEach {
             style.getLayer(it)?.setProperties(visibility(if (shown) Property.VISIBLE else Property.NONE))
         }
-        show(listOf(BAND_LAYER, "$BAND_LAYER-point"), layers.labels)
-        show(TRACK_LAYERS + listOf(CIRCLES_LAYER, HALO_LAYER, DOTS_LAYER), layers.detection)
-        show(listOf(DISAGREEMENT_LAYER, DISAGREEMENT_POINT_LAYER), layers.disagreement)
-        show(listOf(PARKING_LAYER), layers.parking)
+        show(listOf(BAND_LAYER, "$BAND_LAYER-point"), MapLayer.LABELS in layers)
+        show(TRACK_LAYERS + listOf(CIRCLES_LAYER, HALO_LAYER, DOTS_LAYER), MapLayer.DETECTION in layers)
+        show(listOf(DISAGREEMENT_LAYER, DISAGREEMENT_POINT_LAYER), MapLayer.DISAGREEMENT in layers)
+        show(listOf(PARKING_LAYER), MapLayer.PARKING in layers)
         show(listOf(TICK_LAYER), layers.ticks)
     }
 

@@ -20,6 +20,7 @@ import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.Settings
+import com.bagelorb.dudepark.core.settings.set
 import com.bagelorb.dudepark.core.settings.timeFilterOf
 import com.bagelorb.dudepark.core.settings.toSettingValues
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
@@ -230,10 +231,10 @@ class TrackAnalysisTest {
             asked += timeFilterOf(settings.settings.value) to tuningOf(settings.settings.value)
         }
 
-        change(TimeFilter.Today, SettingKeys.MAP_MERGE_STATIONARY to false)
-        change(TimeFilter.All, SettingKeys.ESTIMATE_MAX_AGE_MINUTES to 7)
+        change(TimeFilter.Today, SettingKeys.MAP_MERGE_STATIONARY.name to false)
+        change(TimeFilter.All, SettingKeys.ESTIMATE_MAX_AGE_MINUTES.name to 7)
         saveLocs(today.plusSeconds(60))
-        change(TimeFilter.Today, SettingKeys.MAP_MERGE_STATIONARY to true)
+        change(TimeFilter.Today, SettingKeys.MAP_MERGE_STATIONARY.name to true)
 
         job.cancel()
         assertTrue(seen.size >= 4)
@@ -338,7 +339,7 @@ class TrackAnalysisTest {
             val next = awaitItem()!!
             assertEquals(TimeFilter.Today, next.track.log.time)
             assertEquals(listOf(today), next.times)
-            assertEquals(false, next.settings.bool(SettingKeys.MAP_SHOW_LABELS))
+            assertEquals(false, next.settings[SettingKeys.MAP_SHOW_LABELS])
         }
     }
 

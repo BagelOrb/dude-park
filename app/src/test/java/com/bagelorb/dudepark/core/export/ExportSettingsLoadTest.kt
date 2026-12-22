@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.core.export
 
 import com.bagelorb.dudepark.core.settings.ImportResult
+import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLabelRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
@@ -41,7 +42,7 @@ class ExportSettingsLoadTest {
 
         assertEquals(ImportResult.Imported, mine.importFrom("content://export"))
 
-        assertEquals(30, mine.settings.value.int("tracking.fixIntervalSeconds"))
+        assertEquals(30, mine.settings.value[SettingKeys.LOC_INTERVAL_SECONDS])
     }
 
     @Test
@@ -51,7 +52,7 @@ class ExportSettingsLoadTest {
 
         mine.importFrom("content://export")
 
-        assertEquals("today", mine.settings.value.string("map.timeRange"))
+        assertEquals("today", mine.settings.value[SettingKeys.MAP_TIME_RANGE])
     }
 
     @Test
@@ -61,6 +62,6 @@ class ExportSettingsLoadTest {
 
         mine.importFrom("content://export")
 
-        assertEquals(10.0, mine.settings.value.double("detection.significancePercent"), 0.0)
+        assertEquals(10.0, mine.settings.value[SettingKeys.SIGNIFICANCE_PERCENT], 0.0)
     }
 }

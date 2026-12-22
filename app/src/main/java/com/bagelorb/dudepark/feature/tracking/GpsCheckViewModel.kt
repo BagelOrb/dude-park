@@ -66,7 +66,7 @@ class GpsCheckViewModel(
         searchJob = viewModelScope.launch {
             if (showLastKnown) source.lastKnownLoc()?.let(::showLoc)
             _uiState.update { it.copy(status = GpsStatus.Searching, isSearching = true, permissionPromptPending = false) }
-            val timeoutSeconds = settings.settings.value.int(SettingKeys.GPS_SEARCH_TIMEOUT_SECONDS)
+            val timeoutSeconds = settings.settings.value[SettingKeys.GPS_SEARCH_TIMEOUT_SECONDS]
             val result = withTimeoutOrNull(timeoutSeconds * 1000L) { source.currentLoc() }
             _uiState.update { applyResult(it, result, promptForPermission) }
         }

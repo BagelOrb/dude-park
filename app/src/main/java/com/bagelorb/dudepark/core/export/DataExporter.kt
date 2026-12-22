@@ -104,7 +104,7 @@ class DataExporter(
         return ExportRange(window.fromMillis?.let(Instant::ofEpochMilli), window.toMillis?.let(Instant::ofEpochMilli), choiceOf(filter))
     }
 
-    private fun choiceOf(filter: TimeFilter): String = filter.toSettingValues().getValue(SettingKeys.MAP_TIME_RANGE) as String
+    private fun choiceOf(filter: TimeFilter): String = filter.toSettingValues().getValue(SettingKeys.MAP_TIME_RANGE.name) as String
 
     companion object {
         /** Folder of the cache the share sheet reads from; `res/xml/file_paths.xml` names it. */

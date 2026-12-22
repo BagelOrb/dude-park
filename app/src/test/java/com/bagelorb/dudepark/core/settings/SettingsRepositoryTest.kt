@@ -23,7 +23,7 @@ class SettingsRepositoryTest {
     fun startsFromTheSavedFile() {
         store.text = """{"version":1,"values":{"detection.maxGapMinutes":9}}"""
 
-        assertEquals(9, repository().settings.value.int("detection.maxGapMinutes"))
+        assertEquals(9, repository().settings.value[SettingKeys.MAX_GAP_MINUTES])
     }
 
     @Test
@@ -33,7 +33,7 @@ class SettingsRepositoryTest {
         repository.settings.test {
             awaitItem()
             assertTrue(repository.set("tracking.fixIntervalSeconds", 120))
-            assertEquals(120, awaitItem().int("tracking.fixIntervalSeconds"))
+            assertEquals(120, awaitItem()[SettingKeys.LOC_INTERVAL_SECONDS])
         }
         assertEquals("""{"version":1,"values":{"tracking.fixIntervalSeconds":120}}""", store.text)
     }
@@ -45,7 +45,7 @@ class SettingsRepositoryTest {
         assertFalse(repository.set("tracking.fixIntervalSeconds", 9))
         assertFalse(repository.set("no.such.key", 1))
         assertEquals(0, store.writes)
-        assertEquals(60, repository.settings.value.int("tracking.fixIntervalSeconds"))
+        assertEquals(60, repository.settings.value[SettingKeys.LOC_INTERVAL_SECONDS])
     }
 
     @Test
@@ -67,8 +67,8 @@ class SettingsRepositoryTest {
             assertFalse(repository.update(mapOf("detection.maxGapMinutes" to 9, "detection.accuracyLimitMeters" to 1)))
             assertTrue(repository.update(mapOf("map.customFirstDay" to LocalDate.of(2026, 3, 1), "map.customLastDay" to LocalDate.of(2026, 3, 2))))
             val next = awaitItem()
-            assertEquals(LocalDate.of(2026, 3, 2), next.date("map.customLastDay"))
-            assertEquals(5, next.int("detection.maxGapMinutes"))
+            assertEquals(LocalDate.of(2026, 3, 2), next[SettingKeys.MAP_CUSTOM_LAST_DAY])
+            assertEquals(5, next[SettingKeys.MAX_GAP_MINUTES])
         }
     }
 
@@ -145,6 +145,6 @@ class SettingsRepositoryTest {
         assertEquals(ImportResult.Failed, repository.importFrom("content://y"))
         assertEquals(ImportResult.Failed, repository.importFrom("content://missing"))
 
-        assertEquals(9, repository.settings.value.int("detection.maxGapMinutes"))
+        assertEquals(9, repository.settings.value[SettingKeys.MAX_GAP_MINUTES])
     }
 }

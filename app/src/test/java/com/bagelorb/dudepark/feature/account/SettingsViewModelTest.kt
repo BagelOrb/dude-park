@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.feature.account
 
+import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.testing.FakeSettingsDocuments
 import com.bagelorb.dudepark.core.testing.InMemorySettingsStore
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
@@ -63,7 +64,7 @@ class SettingsViewModelTest {
 
         assertFalse(vm.submit("tracking.fixIntervalSeconds", "5"))
 
-        assertEquals(60, settings.settings.value.int("tracking.fixIntervalSeconds"))
+        assertEquals(60, settings.settings.value[SettingKeys.LOC_INTERVAL_SECONDS])
     }
 
     @Test
@@ -73,8 +74,8 @@ class SettingsViewModelTest {
         vm.setValue("map.hideInaccurate", false)
         vm.setValue("map.timeRange", "all")
 
-        assertFalse(settings.settings.value.bool("map.hideInaccurate"))
-        assertEquals("all", settings.settings.value.string("map.timeRange"))
+        assertFalse(settings.settings.value[SettingKeys.MAP_HIDE_INACCURATE])
+        assertEquals("all", settings.settings.value[SettingKeys.MAP_TIME_RANGE])
     }
 
     @Test

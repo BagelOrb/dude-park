@@ -54,8 +54,8 @@ fun MapLegend(expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modi
                 legendLines().forEach { line ->
                     LegendRow(stringResource(line.label())) { LineSample(line) }
                 }
-                if (layers.labels) LegendRow(stringResource(R.string.map_legend_labels)) { BandSample() }
-                if (layers.disagreement) LegendRow(stringResource(R.string.map_legend_disagreement)) { DisagreementSample() }
+                if (MapLayer.LABELS in layers) LegendRow(stringResource(R.string.map_legend_labels)) { BandSample() }
+                if (MapLayer.DISAGREEMENT in layers) LegendRow(stringResource(R.string.map_legend_disagreement)) { DisagreementSample() }
             }
         }
     }

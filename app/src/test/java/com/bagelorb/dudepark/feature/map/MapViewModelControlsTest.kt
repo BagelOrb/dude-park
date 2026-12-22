@@ -10,6 +10,7 @@ import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.selection.SelectionKind
 import com.bagelorb.dudepark.core.selection.SelectionStore
 import com.bagelorb.dudepark.core.settings.SettingKeys
+import com.bagelorb.dudepark.core.settings.set
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLabelRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
@@ -86,18 +87,18 @@ class MapViewModelControlsTest {
     @Test
     fun allLayersAreOnByDefaultAndATogglesIsAStoredSetting() = runTest {
         viewModel().uiState.test {
-            assertEquals(MapLayers(labels = true, detection = true, disagreement = true, parking = true, segments = true), awaitLoaded().layers)
+            assertEquals(MapLayers(MapLayer.entries.toSet()), awaitLoaded().layers)
         }
 
         viewModel().setLayer(MapLayer.LABELS, false)
         viewModel().setLayer(MapLayer.SEGMENTS, false)
 
-        assertFalse(settings.settings.value.bool("map.showLabels"))
-        assertFalse(settings.settings.value.bool("map.showSegments"))
+        assertFalse(settings.settings.value[SettingKeys.MAP_SHOW_LABELS])
+        assertFalse(settings.settings.value[SettingKeys.MAP_SHOW_SEGMENTS])
         val restarted = testMapViewModel(locs, estimates, testSettingsRepository(store), clock)
         restarted.uiState.test {
             val layers = awaitLoaded().layers
-            assertEquals(false to true, layers.labels to layers.detection)
+            assertEquals(false to true, (MapLayer.LABELS in layers) to (MapLayer.DETECTION in layers))
         }
     }
 
@@ -128,7 +129,7 @@ class MapViewModelControlsTest {
             assertEquals(480 / 3600.0, card.unknownHours, 1e-9)
             assertNull(card.previousPercent)
 
-            viewModel().setDetection("detection.maxGapMinutes", 10)
+            viewModel().releaseSlider("detection.maxGapMinutes", 10)
 
             val after = awaitLoaded { it.agreement?.percent != 100 }.agreement!!
             // In one block the three locs are a Move, whose class (Vehicle: 2 minutes against 1 of Still) holds for its whole span.
@@ -160,7 +161,7 @@ class MapViewModelControlsTest {
 
         vm.uiState.test {
             awaitLoaded()
-            vm.setDetection("detection.maxGapMinutes", 10)
+            vm.releaseSlider("detection.maxGapMinutes", 10)
             awaitLoaded { it.agreement?.previousPercent == 100 }
 
             labels.add(label(600, 700, LabelClass.STILL))
@@ -172,8 +173,8 @@ class MapViewModelControlsTest {
     @Test
     fun resetDetectionRestoresEveryDetectionSettingAndNothingElse() = runTest {
         val vm = viewModel()
-        vm.setDetection("detection.maxGapMinutes", 10)
-        vm.setDetection("detection.significancePercent", 1.0)
+        vm.releaseSlider("detection.maxGapMinutes", 10)
+        vm.releaseSlider("detection.significancePercent", 1.0)
         vm.setMergeStationary(false)
 
         vm.resetDetection()
@@ -290,7 +291,7 @@ class MapViewModelControlsTest {
             val first = awaitLoaded().features
 
             vm.setLayer(MapLayer.LABELS, false)
-            assertSame(first, awaitLoaded { !it.layers.labels }.features)
+            assertSame(first, awaitLoaded { MapLayer.LABELS !in it.layers }.features)
             labels.add(label(0, 60, LabelClass.VEHICLE))
             assertSame(first, awaitLoaded { it.labels.isNotEmpty() }.features)
         }
