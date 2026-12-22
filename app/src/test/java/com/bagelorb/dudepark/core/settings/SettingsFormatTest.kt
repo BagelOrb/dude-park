@@ -12,7 +12,7 @@ class SettingsFormatTest {
     private val spec = SettingsSpec.parse(SettingsSpecTest.DEFAULTS_JSON)
     private val logged = mutableListOf<String>()
 
-    private fun read(text: String?) = SettingsFormat.read(spec, text) { logged += it }
+    private fun read(text: String?) = SettingsFormat.read(spec, text, log = { logged += it })
 
     private fun file(values: String, version: Int = 1) = """{"version": $version, "values": {$values}}"""
 

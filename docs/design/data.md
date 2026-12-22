@@ -39,6 +39,17 @@ app's private storage. The location log never goes to cloud backup
   isn't a Dude Park database gives an error message, and a failure while
   writing into the live database (rolled back) gets its own message. Restoring several backups
   in turn is fine.
+- **Settings in the backup (T21):** the table `settings_snapshot` holds one row (`id` = 1, `json` = the text of `settings.json`,
+  `savedAt` = epoch millis), so the snapshot carries the settings. `SettingsRepository` hands every new file text to the
+  `SettingsMirror` seam; `RoomSettingsMirror` writes the row on an IO coroutine through one lock and keeps only the newest
+  waiting text (serial and conflated: an older text never lands last). A mirror write never blocks or fails `apply()`; an error is
+  logged and the next sync repairs it. It also syncs at app start (`AppContainer`) and, with a flush, just before each snapshot
+  (`SnapshotBackup`'s `beforeSnapshot`), so a user who never opens Settings still gets them in the backup. The row keeps its
+  `savedAt` when the text is unchanged. `imported.db` never gets or reads a row; `settings.json` stays the source of truth.
+  On restore, `BackupRestorer` reads the backup's row into `RestoreResult.Restored.settings` and never copies it into the live
+  database; `DataViewModel` then applies it (fresh install: no override outside `map.*`) or asks *Replace* / *Keep mine*, through
+  `SettingsRepository.readText` (parsed once, before any dialog) and `replaceAll`. A backup without a row (from before T21, migrated by Room to an empty table) or with unreadable
+  JSON restores the data, leaves the settings alone and says so. See the [spec](../specs/settings-carry-over.md).
 - Not backed up: anything outside the database (there is none yet). A change
   to the backup format is a database change: it follows the migration rules.
 
@@ -88,6 +99,7 @@ KB, are also packaged in the debug APK).
 |------------|---------|-----------|
 | 1 | `location_fix` table | — |
 | 2 | `activity_estimate` table (time, one nullable confidence column per activity type) | `AutoMigration(1, 2)` |
+| 3 | `settings_snapshot` table (one row: the settings file text and when it was saved) | `AutoMigration(2, 3)` |
 
 Which app versions and commits use which database version:
 [versions](../development/versions.md).

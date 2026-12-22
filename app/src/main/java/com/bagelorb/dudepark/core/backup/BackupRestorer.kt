@@ -7,6 +7,8 @@ import androidx.room.withTransaction
 import com.bagelorb.dudepark.core.database.ActivityEstimateEntity
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.LocationFixEntity
+import com.bagelorb.dudepark.core.database.toModel
+import com.bagelorb.dudepark.core.settings.SettingsSnapshot
 import java.io.File
 import java.io.InputStream
 import kotlinx.coroutines.CancellationException
@@ -17,7 +19,14 @@ import kotlinx.coroutines.withContext
 /** What happened when a backup file was restored. */
 sealed interface RestoreResult {
     /** The rows of the backup whose time wasn't stored yet were added; the others were skipped. */
-    data class Restored(val fixesAdded: Int, val fixesSkipped: Int, val estimatesAdded: Int, val estimatesSkipped: Int) : RestoreResult
+    data class Restored(
+        val fixesAdded: Int,
+        val fixesSkipped: Int,
+        val estimatesAdded: Int,
+        val estimatesSkipped: Int,
+        /** The settings the backup carried, or null for a backup from before T21 (or with an empty row). */
+        val settings: SettingsSnapshot? = null,
+    ) : RestoreResult
 
     /** The backup comes from a newer app (database version [fileVersion]); nothing was changed. */
     data class TooNew(val fileVersion: Int, val appVersion: Int) : RestoreResult
@@ -78,15 +87,17 @@ class BackupRestorer(
         val backup = Room.databaseBuilder(context, DudeParkDatabase::class.java, file.absolutePath).build()
         val fixes: List<LocationFixEntity>
         val estimates: List<ActivityEstimateEntity>
+        val settings: SettingsSnapshot?
         try {
             // Opening the file migrates it; a file that isn't a Dude Park database fails here.
             fixes = backup.locationFixDao().getAll()
             estimates = backup.activityEstimateDao().getAll()
+            settings = backup.settingsSnapshotDao().get()?.toModel()
         } finally {
             backup.close()
         }
         return try {
-            merge(fixes, estimates)
+            merge(fixes, estimates, settings)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -94,7 +105,7 @@ class BackupRestorer(
         }
     }
 
-    private suspend fun merge(fixes: List<LocationFixEntity>, estimates: List<ActivityEstimateEntity>): RestoreResult.Restored =
+    private suspend fun merge(fixes: List<LocationFixEntity>, estimates: List<ActivityEstimateEntity>, settings: SettingsSnapshot?): RestoreResult.Restored =
         live.withTransaction {
             val knownFixTimes = live.locationFixDao().times().toMutableSet()
             // add() is false for a time already present, also one repeated inside the backup itself
@@ -103,7 +114,7 @@ class BackupRestorer(
             val knownEstimateTimes = live.activityEstimateDao().times().toMutableSet()
             val newEstimates = estimates.filter { knownEstimateTimes.add(it.timeMillis) }.map { it.copy(id = 0) }
             live.activityEstimateDao().insertAll(newEstimates)
-            RestoreResult.Restored(newFixes.size, fixes.size - newFixes.size, newEstimates.size, estimates.size - newEstimates.size)
+            RestoreResult.Restored(newFixes.size, fixes.size - newFixes.size, newEstimates.size, estimates.size - newEstimates.size, settings)
         }
 
     private fun deleteWithSidecars(file: File) {

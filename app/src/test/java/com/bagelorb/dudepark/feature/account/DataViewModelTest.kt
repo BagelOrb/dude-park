@@ -12,6 +12,9 @@ import com.bagelorb.dudepark.core.export.OpenResult
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.settings.SettingKeys
+import com.bagelorb.dudepark.core.settings.SettingsMigration
+import com.bagelorb.dudepark.core.settings.SettingsSnapshot
+import com.bagelorb.dudepark.core.settings.SettingsSpec
 import com.bagelorb.dudepark.core.settings.TimeFilter
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeDatabaseRestore
@@ -31,6 +34,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -316,5 +320,140 @@ class DataViewModelTest {
 
         assertTrue(restore.restored.isEmpty())
         assertNull(vm.uiState.value.restoreResult)
+    }
+
+    // --- Settings carry over (T21) ---
+
+    private val saved = Instant.parse("2026-12-20T08:00:00Z")
+    private val backupSettings = SettingsSnapshot("""{"version":1,"values":{"detection.maxGapMinutes":9}}""", saved)
+
+    private fun restoredWith(snapshot: SettingsSnapshot?) {
+        restore.result = RestoreResult.Restored(1, 0, 0, 0, snapshot)
+    }
+
+    private fun TestScope.restoreAndSettle(vm: DataViewModel) {
+        vm.onBackupFilePicked("content://picked/1")
+        runCurrent()
+    }
+
+    @Test
+    fun aFreshInstallAppliesTheBackupsSettingsWithoutAsking() = runTest {
+        restoredWith(backupSettings)
+        val vm = viewModel()
+
+        restoreAndSettle(vm)
+
+        assertEquals(9, settings.settings.value.int("detection.maxGapMinutes"))
+        assertEquals(SettingsRestoreOutcome.Applied, vm.uiState.value.settingsOutcome)
+        assertNull(vm.uiState.value.settingsPrompt)
+    }
+
+    @Test
+    fun mapOverridesAloneStillCountAsAFreshInstall() = runTest {
+        settings.set(SettingKeys.MAP_TIME_RANGE, "last7d")
+        restoredWith(backupSettings)
+        val vm = viewModel()
+
+        restoreAndSettle(vm)
+
+        assertEquals(SettingsRestoreOutcome.Applied, vm.uiState.value.settingsOutcome)
+        assertNull(vm.uiState.value.settingsPrompt)
+    }
+
+    @Test
+    fun changedSettingsAskBeforeAnythingIsReplaced() = runTest {
+        settings.set("tracking.fixIntervalSeconds", 120)
+        restoredWith(backupSettings)
+        val vm = viewModel()
+
+        restoreAndSettle(vm)
+
+        assertEquals(saved, vm.uiState.value.settingsPrompt?.savedAt)
+        assertNull(vm.uiState.value.settingsOutcome)
+        assertEquals(120, settings.settings.value.int("tracking.fixIntervalSeconds"))
+    }
+
+    @Test
+    fun keepMineChangesNothing() = runTest {
+        settings.set("tracking.fixIntervalSeconds", 120)
+        restoredWith(backupSettings)
+        val vm = viewModel()
+        restoreAndSettle(vm)
+
+        vm.onKeepMySettings()
+        runCurrent()
+
+        assertEquals(120, settings.settings.value.int("tracking.fixIntervalSeconds"))
+        assertEquals(5, settings.settings.value.int("detection.maxGapMinutes"))
+        assertEquals(SettingsRestoreOutcome.Kept, vm.uiState.value.settingsOutcome)
+        assertNull(vm.uiState.value.settingsPrompt)
+    }
+
+    @Test
+    fun replaceAppliesTheBackupsSettings() = runTest {
+        settings.set("tracking.fixIntervalSeconds", 120)
+        restoredWith(backupSettings)
+        val vm = viewModel()
+        restoreAndSettle(vm)
+
+        vm.onReplaceSettings()
+        runCurrent()
+
+        assertEquals(60, settings.settings.value.int("tracking.fixIntervalSeconds"))
+        assertEquals(9, settings.settings.value.int("detection.maxGapMinutes"))
+        assertEquals(SettingsRestoreOutcome.Applied, vm.uiState.value.settingsOutcome)
+        assertNull(vm.uiState.value.settingsPrompt)
+    }
+
+    @Test
+    fun aBackupFromBeforeT21RestoresDataLeavesSettingsAndSaysSo() = runTest {
+        settings.set("tracking.fixIntervalSeconds", 120)
+        restoredWith(null)
+        val vm = viewModel()
+
+        restoreAndSettle(vm)
+
+        assertEquals(SettingsRestoreOutcome.NoneInBackup, vm.uiState.value.settingsOutcome)
+        assertNull(vm.uiState.value.settingsPrompt)
+        assertEquals(120, settings.settings.value.int("tracking.fixIntervalSeconds"))
+        assertTrue(vm.uiState.value.restoreResult is RestoreResult.Restored)
+    }
+
+    @Test
+    fun corruptSnapshotJsonLeavesSettingsAloneAndSaysSoWithoutAsking() = runTest {
+        settings.set("tracking.fixIntervalSeconds", 120)
+        restoredWith(SettingsSnapshot("{not json", saved))
+        val vm = viewModel()
+
+        restoreAndSettle(vm)
+
+        assertEquals(SettingsRestoreOutcome.Unreadable, vm.uiState.value.settingsOutcome)
+        assertNull(vm.uiState.value.settingsPrompt)
+        assertEquals(120, settings.settings.value.int("tracking.fixIntervalSeconds"))
+        assertTrue(vm.uiState.value.restoreResult is RestoreResult.Restored)
+    }
+
+    @Test
+    fun aBackupWhoseSettingsAreOlderRunsTheMigrationChain() = runTest {
+        val specV2 = SettingsSpec(testSettingsSpec.version + 1, testSettingsSpec.defs)
+        val rename = SettingsMigration(from = 1) { old -> old.mapKeys { (key, _) -> if (key == "old.gap") "detection.maxGapMinutes" else key } }
+        val v2 = testSettingsRepository(spec = specV2, migrations = listOf(rename))
+        val vm = DataViewModel(restore, true, dataSource, exporter(), v2)
+        restoredWith(SettingsSnapshot("""{"version":1,"values":{"old.gap":9}}""", saved))
+
+        restoreAndSettle(vm)
+
+        assertEquals(9, v2.settings.value.int("detection.maxGapMinutes"))
+    }
+
+    @Test
+    fun aRestoreThatFailedTouchesNoSettings() = runTest {
+        restore.result = RestoreResult.Failed
+        val vm = viewModel()
+
+        restoreAndSettle(vm)
+
+        assertNull(vm.uiState.value.settingsOutcome)
+        assertNull(vm.uiState.value.settingsPrompt)
     }
 }

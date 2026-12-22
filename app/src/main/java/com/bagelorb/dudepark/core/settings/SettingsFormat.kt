@@ -15,12 +15,12 @@ import kotlinx.serialization.json.jsonPrimitive
  */
 object SettingsFormat {
     /** The settings of file [text] (null: no file) laid over the defaults. */
-    fun read(spec: SettingsSpec, text: String?, log: (String) -> Unit): Settings =
-        if (text == null) Settings.defaults(spec) else readFile(spec, text, log) ?: Settings.defaults(spec)
+    fun read(spec: SettingsSpec, text: String?, log: (String) -> Unit, steps: List<SettingsMigration> = SettingsMigrations.STEPS): Settings =
+        if (text == null) Settings.defaults(spec) else readFile(spec, text, log, steps) ?: Settings.defaults(spec)
 
     /** Like [read], but null (logged) when [text] is not a usable settings file, so a caller can tell. */
-    fun readFile(spec: SettingsSpec, text: String, log: (String) -> Unit): Settings? {
-        val values = parseValues(spec, text, log) ?: return null
+    fun readFile(spec: SettingsSpec, text: String, log: (String) -> Unit, steps: List<SettingsMigration> = SettingsMigrations.STEPS): Settings? {
+        val values = parseValues(spec, text, log, steps) ?: return null
         return overlay(Settings.defaults(spec), values, log)
     }
 
@@ -69,17 +69,17 @@ object SettingsFormat {
         null
     }
 
-    private fun parseValues(spec: SettingsSpec, text: String, log: (String) -> Unit): Map<String, JsonElement>? {
+    private fun parseValues(spec: SettingsSpec, text: String, log: (String) -> Unit, steps: List<SettingsMigration>): Map<String, JsonElement>? {
         val root = parseRoot(text)
         if (root == null) {
             log("Settings file is not a JSON object; using the defaults")
             return null
         }
-        return valuesOf(spec, root, log)
+        return valuesOf(spec, root, log, steps)
     }
 
     /** The `values` of a settings object, migrated to the current version; null (logged) if that is impossible. */
-    private fun valuesOf(spec: SettingsSpec, container: JsonObject, log: (String) -> Unit): Map<String, JsonElement>? {
+    private fun valuesOf(spec: SettingsSpec, container: JsonObject, log: (String) -> Unit, steps: List<SettingsMigration> = SettingsMigrations.STEPS): Map<String, JsonElement>? {
         val version = try {
             container["version"]?.jsonPrimitive?.int
         } catch (e: Exception) {
@@ -90,7 +90,7 @@ object SettingsFormat {
             log("Settings file has no version or values; using the defaults")
             return null
         }
-        val migrated = SettingsMigrations.migrate(version, values.toMap(), spec.version)
+        val migrated = SettingsMigrations.migrate(version, values.toMap(), spec.version, steps)
         if (migrated == null) log("Settings file of version $version cannot be migrated; using the defaults")
         return migrated
     }
