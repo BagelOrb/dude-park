@@ -64,6 +64,7 @@ Nothing else may change. Each PR names the ones it brings.
 10. (T34) A tap that selects always turns follow off.
 11. (T34) A loc or stop selected on the Timeline shows its card on the Map.
 12. (T34) *Zoom to selection* on a selection without track goes to the playhead; a request without any target is dropped.
+13. (T34) Dragging the scrubber handles closes an open tap card, which now follows the selection.
 
 ## Tickets
 Rules for all of them:
@@ -236,8 +237,8 @@ changed line with a string literal; baseline entries with renamed signatures: fi
 shrinks. About 127 files change.
 Tests first: a literal version-2 export reads, and the writer emits `"fixes"`. `MigrationTest` passes unchanged;
 `git diff --exit-code app/schemas` after a build.
-Also: drop the TODO item to write `locs` in exports (a new format version older apps refuse, for no user benefit) with a row
-in the decision log; update the glossary.
+Also: add a decision log row that exports keep the key `fixes` (writing `locs` needs a format version older apps refuse, for
+no user benefit); update the glossary.
 Done when: no identifier calls a position reading a fix, and the persisted strings are unchanged.
 
 ### T31: Explicit wiring
@@ -262,8 +263,8 @@ New `core.track`: `AnalysedTrack.kt` (pure) and `TrackAnalysis.kt` (flow). `View
 data class AnalysedPoint(val point: TrackPoint, val activityClass: ActivityClass, val estimate: ActivityEstimate?) // estimate at its start
 data class Tuning(val detection: DetectionSettings, val mergeStationary: Boolean)
 fun tuningOf(settings: Settings): Tuning
-/** [fixes] and [estimates] are sorted by time. */
-data class TrackLog(val source: Any?, val time: TimeFilter, val window: TimeWindow, val fixes: List<Loc>, val estimates: List<ActivityEstimate>)
+/** [locs] and [estimates] are sorted by time. */
+data class TrackLog(val source: Any?, val time: TimeFilter, val window: TimeWindow, val locs: List<Loc>, val estimates: List<ActivityEstimate>)
 /** Compared by identity: a new instance is a new detection run. */
 class AnalysedTrack(val log: TrackLog, val tuning: Tuning, val points: List<AnalysedPoint>, val pieces: List<TrackPiece>, val spans: List<DetectedSpan>)
 fun analyseTrack(log: TrackLog, tuning: Tuning, checkCancelled: () -> Unit = {}): AnalysedTrack
@@ -288,8 +289,13 @@ The flow:
 same instance.
 
 Adoption:
-- `AppContainer` holds one `TrackAnalysis(dataSource, Clock.systemDefaultZone(), CoroutineScope(SupervisorJob() +
-  Dispatchers.Default))`. Not `container.clock` (UTC would shift *Today*).
+- `AppContainer` holds one `TrackAnalysis(dataSource, SystemZoneClock, CoroutineScope(SupervisorJob() +
+  Dispatchers.Default))`. Not `container.clock` (UTC would shift *Today*). `SystemZoneClock` (new, `core.model`) is a `Clock`
+  that reads `ZoneId.systemDefault()` on each call, because `Clock.systemDefaultZone()` would keep the zone for the life of the
+  app. Both ViewModels get it too.
+- Both ViewModels take a required `compute: CoroutineDispatcher` (`ViewModels.kt` passes `Dispatchers.Default`, tests
+  `Unconfined`). `withTrackData` and every derived flow (features, `timelineData`, agreement, day summary) run with
+  `flowOn(compute)`, never on Main.
 - `analyseTrack` calls `detectTrack` or `undetectedTrack`, then classes each point once (stop: `stopClass`; loc of a Move:
   the Move's; else `matchedAt`), with `trackPieces` and `spansOfTrack`.
 - `buildMapFeatures(track, checkCancelled)` only does geometry. `trackMarks` takes `List<AnalysedPoint>`.
@@ -306,11 +312,12 @@ ViewModel tests use a `testTrackAnalysis` helper on `Dispatchers.Unconfined`.
 Done when: `detectTrack` has one caller.
 
 ### T33: MapScreen by function
-Move only: camera effects stay together, unchanged.
+Move only: the camera code stays together, its behaviour unchanged.
 
 | File (`feature/map/`) | Content |
 |---|---|
-| `MapScreen.kt` | wiring, layout, camera effects |
+| `MapScreen.kt` | wiring, layout |
+| `maplibre/MapCameraEffects.kt` | the camera effects, *Zoom to selection* and the tap shift |
 | `maplibre/MapHost.kt` | view, lifecycle, style, ornament margins |
 | `maplibre/MapGestures.kt` | tap query, drag selection |
 | `maplibre/MapLayerEffects.kt` | the layer effects |
@@ -321,7 +328,9 @@ Move only: camera effects stay together, unchanged.
 | `Selections.kt` | gains a pure "hit ids → tap result" (test it: parking mark > dot > line) |
 
 `check-architecture.py`: `org.maplibre.` only in package `feature.map.maplibre` (rule 6, with tests). So the package's API to
-`MapScreen` uses no MapLibre types (a `MapHost` handle).
+`MapScreen` uses no MapLibre types: the camera
+effects take the `MapHost` handle and plain values (`GeoPoint`, `CameraTarget`), and a tap reports a `GeoPoint`. T34
+replaces those effects.
 Traps: the baseline's `SpreadOperator` entry moves file. Keep the two-frame wait before the tap shift, and re-enabling
 gestures after a drag.
 Done when: `MapScreen.kt` imports no `org.maplibre`.
@@ -350,11 +359,11 @@ class MapCamera {
 class MapCameraDriver { setBottomPadding(px); restore(place); execute(move, bottomPadding); keepClear(at, covered, topCovered, margin) }
 ```
 - Requests carry their data, so none is handled with a stale selection or playhead. They are part of `MapControls`.
-- `next` handles a request only if `windowIsCurrent`; one with a target sets `taken` and marks the window fitted; one without
+- `windowIsCurrent` compares the features' log key and time filter with the current ones. `next` handles a request only then; one with a target sets `taken` and marks the window fitted; one without
   is `handled` but not `taken`.
 - `MapViewModel` owns `camera` and gets `requestHandled(step)`: **first** stop follow and playback (if `taken`), **then** clear
   the request, or a state in between recentres on the newest loc.
-- One effect: restore `place` once per new map, `setBottomPadding`, `next`, execute, `requestHandled`. It waits for a loaded
+- `MapCameraEffects.kt` goes. One effect: restore `place` once per new map, `setBottomPadding`, `next`, execute, `requestHandled`. It waits for a loaded
   style and a height above 0. The tap shift stays its own effect.
 - `MapUiState` carries the `MapWindowKey` of its features (from `track.log`), so key and features never mismatch.
 - The tap card is derived: the point with the selection's kind (`LOC` or `STOP`) and `startMillis`; the `tapped` state goes.
@@ -404,7 +413,8 @@ Done when: reading a setting with the wrong type doesn't compile.
 ### T37: Documentation
 `architecture.md` by subject (replace *Built so far* and the module wishlist's stale parts) matching the structure above;
 ticket numbers out of KDoc and comments; home `README.md` says what the app does now; remove TODO items done here.
-Done when: a search for `\bT[0-9]+\b` in `app/src` finds nothing and no doc describes a removed type.
+Done when: a search for `\bT[0-9]+\b` in `app/src` finds nothing, and no page in `docs/design`, `docs/development` or the
+glossary describes a removed type.
 
 ## Done when
 All tickets are merged, the dependency rules pass without exemptions, and only the listed behaviour changes are visible.
