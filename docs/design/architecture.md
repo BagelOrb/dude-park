@@ -59,8 +59,8 @@ core:model   ──▶ nothing
 ```
 
 No cycles between packages, and no Android imports in `domain` and `core:model`.
-`scripts/check-architecture.py` enforces this. One old violation is exempt there:
-`TrackingService` uses `app` (the container and `MainActivity`).
+`scripts/check-architecture.py` enforces this. Android creates `TrackingService`, so
+it gets its objects from the application through `TrackingHost` instead of using `app`.
 
 ## Current step: one module, target-shaped packages
 
@@ -80,7 +80,7 @@ app/src/main/java/com/bagelorb/dudepark/
 │   ├── model/          LocationFix, ActivityEstimate, ActivityType, ActivityClass, estimateFor, Label, ParkingMark
 │   ├── database/       DudeParkDatabase, LocationFixEntity/Dao, ActivityEstimateEntity/Dao, LabelEntity/Dao, ParkingMarkDao
 │   ├── labels/         LabelEditor (edits in one transaction, undo and redo), LabelActions, SelectionStore, ui/SelectionActionSheet + EditSnackbar
-│   ├── activity/       ActivityUpdates (interface) + GoogleActivityUpdates, toActivityEstimate
+│   ├── activity/       ActivityUpdates (interface) + GoogleActivityUpdates, activityEstimateOf
 │   ├── location/       LocationSource (interface) + FusedLocationSource
 │   ├── backup/         BackupRefresher (throttle), DatabaseSnapshot, BackupTarget/MediaStoreBackupTarget (+ Android storage adapters), BackupRestorer
 │   ├── settings/       SettingsSpec, Settings, SettingsFormat, SettingsMigrations, SettingsRepository + SettingsStore/FileSettingsStore, SettingsDocuments/ContentResolverSettingsDocuments
@@ -88,7 +88,7 @@ app/src/main/java/com/bagelorb/dudepark/
 │   └── ui/             Theme, shared composables
 └── feature/
     ├── timeline/       TimelineScreen + ViewModel, pure geometry (viewport, lanes, bars, grid, hit test, drags, day summary)
-    ├── tracking/       TrackingService, LocationRecorder, TrackingScreen + ViewModel
+    ├── tracking/       TrackingService + TrackingHost, LocationRecorder, TrackingScreen + ViewModel
     ├── map/            MapScreen + ViewModel, locs → map features
     └── account/        AccountMenuScreen, SettingsScreen + ViewModel, AboutScreen + ViewModel
 app/src/test/java/com/bagelorb/dudepark/
@@ -98,7 +98,7 @@ app/src/test/java/com/bagelorb/dudepark/
 
 **Built so far (T1–T3, T5):**
 - `app`: `DudeParkApplication`, `AppContainer` (database, repository, sources,
-  recorder, `TrackingState`, controller), `MainActivity`, `AppNavigation` (a `Scaffold` with the bottom `NavigationBar` and a `NavHost` with one nested graph per tab: Status holds status and GPS check, Map, Timeline, Account holds the Account menu and About; the only place that knows several features) and `AppTab`/`tabForRoute` (the pure tab model).
+  recorder, `TrackingState`, controller; the application is the `TrackingHost`), `MainActivity`, `AppNavigation` (a `Scaffold` with the bottom `NavigationBar` and a `NavHost` with one nested graph per tab: Status holds status and GPS check, Map, Timeline, Account holds the Account menu and About; the only place that knows several features) and `AppTab`/`tabForRoute` (the pure tab model).
 - `core.model`: `LocationFix`.
 - `core.database`: `DudeParkDatabase` (schema in `app/schemas/`),
   `LocationFixEntity`, `LocationFixDao`.
@@ -113,13 +113,13 @@ app/src/test/java/com/bagelorb/dudepark/
   platform failures without exceptions or Android types leaking into ViewModels.
 - `core.activity` (T5): `ActivityUpdates` (`start(intervalMillis)`, `stop`; the seam that switches Google's activity
   estimates on and off), `GoogleActivityUpdates` (Activity Recognition client + `PendingIntent`) and
-  `toActivityEstimate` (pure mapper). `app.ActivityEstimateReceiver` stores each result through the
-  `ActivityEstimateRepository` in `AppContainer`. `core.model` gains `ActivityEstimate`/`ActivityType`
+  `activityEstimateOf` / `toActivityEstimate` (pure mappers). `app.ActivityEstimateReceiver` (its name is fixed: Play
+  services holds `PendingIntent`s for it) stores each result through the `ActivityEstimateRepository` in `AppContainer`. `core.model` gains `ActivityEstimate`/`ActivityType`
   and `estimateFor` (the loc ↔ estimate match); `core.data` gains `ActivityEstimateRepository`
   (`save`, `observeLatest`, `observeAll`).
 - `core.ui`: `DudeParkTheme`, activity labels, `ActivityLegend`, `TimeRangeChips` (the time-range chips and date-range picker that the map's Filters sheet and the Timeline share).
 - `feature.tracking`: `LocationRecorder` (deep module), `TrackingState`,
-  `TrackingService` (hosts the recorder), `TrackingController` +
+  `TrackingService` (hosts the recorder; `TrackingHost` is what it needs from the application), `TrackingController` +
   `ServiceTrackingController`, `TrackingViewModel` + `TrackingScreen` (home),
   `GpsCheckViewModel` + `GpsCheckScreen` (the GPS check). `TrackingScreen` is the Status tab.
 - `feature.account` (T7): `AccountMenuScreen` (list of sub-screens; only About so far),

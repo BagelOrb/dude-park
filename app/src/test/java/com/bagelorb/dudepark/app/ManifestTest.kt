@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
@@ -14,7 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** The parts of the manifest that open and share export files, checked against the merged manifest. */
+/** The manifest's component names and the parts that open and share export files, checked against the merged manifest. */
 @RunWith(RobolectricTestRunner::class)
 class ManifestTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -27,6 +28,18 @@ class ManifestTest {
     private fun send(type: String) = Intent(Intent.ACTION_SEND).setType(type)
 
     private val mainActivity = MainActivity::class.java.name
+
+    // Literals on purpose: installed apps and Play services hold these names, so a moved or renamed class must fail here.
+    @Test
+    fun theComponentNamesNeverChange() {
+        val flags = PackageManager.GET_ACTIVITIES or PackageManager.GET_RECEIVERS or PackageManager.GET_SERVICES
+        val info = context.packageManager.getPackageInfo(context.packageName, flags)
+
+        assertEquals("com.bagelorb.dudepark.app.DudeParkApplication", info.applicationInfo?.className)
+        assertTrue("com.bagelorb.dudepark.app.MainActivity" in info.activities.orEmpty().map { it.name })
+        assertTrue("com.bagelorb.dudepark.app.ActivityEstimateReceiver" in info.receivers.orEmpty().map { it.name })
+        assertTrue("com.bagelorb.dudepark.feature.tracking.TrackingService" in info.services.orEmpty().map { it.name })
+    }
 
     @Test
     fun viewOfAContentFileOpensTheAppForTheThreeTypesChatAppsUse() {
