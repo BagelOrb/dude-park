@@ -32,8 +32,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.bagelorb.dudepark.R
-import com.bagelorb.dudepark.core.export.DataSource
-import com.bagelorb.dudepark.core.export.DataView
+import com.bagelorb.dudepark.core.datasource.DataSource
+import com.bagelorb.dudepark.core.datasource.DataView
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 

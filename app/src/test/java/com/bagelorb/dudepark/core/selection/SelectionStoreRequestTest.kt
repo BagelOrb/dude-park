@@ -1,4 +1,4 @@
-package com.bagelorb.dudepark.core.labels
+package com.bagelorb.dudepark.core.selection
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

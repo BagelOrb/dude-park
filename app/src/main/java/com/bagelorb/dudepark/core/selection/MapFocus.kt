@@ -1,4 +1,4 @@
-package com.bagelorb.dudepark.core.model
+package com.bagelorb.dudepark.core.selection
 
 import java.time.Instant
 

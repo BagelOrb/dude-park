@@ -2,13 +2,13 @@ package com.bagelorb.dudepark.feature.map
 
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
-import com.bagelorb.dudepark.core.labels.Selection
-import com.bagelorb.dudepark.core.labels.SelectionKind
-import com.bagelorb.dudepark.core.labels.SelectionStore
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LabelClass
+import com.bagelorb.dudepark.core.selection.Selection
+import com.bagelorb.dudepark.core.selection.SelectionKind
+import com.bagelorb.dudepark.core.selection.SelectionStore
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLabelActions
@@ -282,7 +282,7 @@ class MapViewModelControlsTest {
         val stale = vm.uiState.value.copy(features = buildMapFeatures(emptyList(), estimateMaxAge = java.time.Duration.ZERO, maxGap = java.time.Duration.ZERO))
 
         assertTrue(vm.showsCurrentRange(stale))
-        vm.setTimeFilter(com.bagelorb.dudepark.core.settings.TimeFilter.All)
+        vm.setTimeFilter(com.bagelorb.dudepark.core.model.TimeFilter.All)
 
         assertFalse(vm.showsCurrentRange(stale))
     }

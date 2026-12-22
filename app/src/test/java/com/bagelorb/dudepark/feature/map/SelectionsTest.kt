@@ -1,8 +1,8 @@
 package com.bagelorb.dudepark.feature.map
 
-import com.bagelorb.dudepark.core.labels.Selection
-import com.bagelorb.dudepark.core.labels.SelectionKind
 import com.bagelorb.dudepark.core.model.ActivityClass
+import com.bagelorb.dudepark.core.selection.Selection
+import com.bagelorb.dudepark.core.selection.SelectionKind
 import com.bagelorb.dudepark.domain.detection.TrackMove
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

@@ -16,7 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
-import com.bagelorb.dudepark.core.settings.TimeFilter
+import com.bagelorb.dudepark.core.model.TimeFilter
 import java.time.LocalDate
 import java.util.Formatter
 

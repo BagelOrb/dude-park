@@ -2,7 +2,7 @@ package com.bagelorb.dudepark.feature.timeline
 
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
-import com.bagelorb.dudepark.core.model.MapFocus
+import com.bagelorb.dudepark.core.selection.MapFocus
 import com.bagelorb.dudepark.domain.detection.TrackMove
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.detection.activityClass

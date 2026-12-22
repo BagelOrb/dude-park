@@ -25,8 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
+import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.settings.Settings
-import com.bagelorb.dudepark.core.settings.TimeFilter
 import com.bagelorb.dudepark.core.settings.settingStringName
 import com.bagelorb.dudepark.core.ui.TimeRangeChips
 import com.bagelorb.dudepark.core.ui.formatNumber

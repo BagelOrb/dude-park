@@ -1,8 +1,8 @@
 package com.bagelorb.dudepark.feature.map
 
-import com.bagelorb.dudepark.core.labels.Selection
-import com.bagelorb.dudepark.core.labels.SelectionKind
 import com.bagelorb.dudepark.core.model.LabelClass
+import com.bagelorb.dudepark.core.selection.Selection
+import com.bagelorb.dudepark.core.selection.SelectionKind
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLabelActions
 import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository

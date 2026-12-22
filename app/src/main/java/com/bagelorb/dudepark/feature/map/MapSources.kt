@@ -3,10 +3,10 @@ package com.bagelorb.dudepark.feature.map
 import com.bagelorb.dudepark.core.data.LabelRepository
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.labels.LabelActions
-import com.bagelorb.dudepark.core.labels.SelectionStore
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
+import com.bagelorb.dudepark.core.selection.SelectionStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow

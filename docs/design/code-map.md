@@ -28,8 +28,8 @@ adds a new entry point, not for every file.
 | Drawing and gestures | [`TimelineCanvas`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineCanvas.kt); lane widths: [`TimelineLanes`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineLanes.kt) |
 | What a touch or drag hits | [`TimelineHits`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineHits.kt), [`TimelineEditing`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineEditing.kt) |
 | **Shared between tabs** |  |
-| Selection and playhead | [`SelectionStore`](../../app/src/main/java/com/bagelorb/dudepark/core/labels/SelectionStore.kt) |
-| Own data or an opened export | [`DataSource`](../../app/src/main/java/com/bagelorb/dudepark/core/export/DataSource.kt): the Map and the Timeline read through it; Status and About always show own data |
+| Selection and playhead | [`SelectionStore`](../../app/src/main/java/com/bagelorb/dudepark/core/selection/SelectionStore.kt) |
+| Own data or an opened export | [`DataSource`](../../app/src/main/java/com/bagelorb/dudepark/core/datasource/DataSource.kt): the Map and the Timeline read through it; Status and About always show own data |
 | Colours and names of activities | [`ActivityColors`](../../app/src/main/java/com/bagelorb/dudepark/core/ui/ActivityColors.kt), [`ActivityLabels`](../../app/src/main/java/com/bagelorb/dudepark/core/ui/ActivityLabels.kt) |
 | **Storage and files** |  |
 | Queries on the log and labels | [`LocationFixRepository`](../../app/src/main/java/com/bagelorb/dudepark/core/data/LocationFixRepository.kt), [`LabelRepository`](../../app/src/main/java/com/bagelorb/dudepark/core/data/LabelRepository.kt) |

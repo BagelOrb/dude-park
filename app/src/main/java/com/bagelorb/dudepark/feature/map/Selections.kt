@@ -1,7 +1,7 @@
 package com.bagelorb.dudepark.feature.map
 
-import com.bagelorb.dudepark.core.labels.Selection
-import com.bagelorb.dudepark.core.labels.SelectionKind
+import com.bagelorb.dudepark.core.selection.Selection
+import com.bagelorb.dudepark.core.selection.SelectionKind
 import com.bagelorb.dudepark.domain.detection.distanceMeters
 
 /** The selection of a tapped dot: a loc's moment, or a stop's period, with its place. */

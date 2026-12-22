@@ -30,7 +30,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
-import com.bagelorb.dudepark.core.labels.Selection
+import com.bagelorb.dudepark.core.selection.Selection
 
 /** What the control bar does. */
 class ControlActions(

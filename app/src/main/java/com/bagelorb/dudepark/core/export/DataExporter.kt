@@ -4,9 +4,9 @@ import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LabelRepository
 import com.bagelorb.dudepark.core.data.LocationFixRepository
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
+import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.SettingsRepository
-import com.bagelorb.dudepark.core.settings.TimeFilter
 import com.bagelorb.dudepark.core.settings.toSettingValues
 import java.io.File
 import java.io.OutputStream

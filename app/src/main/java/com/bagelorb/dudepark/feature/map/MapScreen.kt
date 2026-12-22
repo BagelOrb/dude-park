@@ -59,13 +59,13 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
-import com.bagelorb.dudepark.core.labels.Selection
 import com.bagelorb.dudepark.core.labels.ui.EditSnackbar
 import com.bagelorb.dudepark.core.labels.ui.SelectionActionSheet
 import com.bagelorb.dudepark.core.labels.ui.selectionTitle
 import com.bagelorb.dudepark.core.labels.ui.sheetCallbacks
-import com.bagelorb.dudepark.core.model.MapFocus
-import com.bagelorb.dudepark.core.settings.TimeFilter
+import com.bagelorb.dudepark.core.model.TimeFilter
+import com.bagelorb.dudepark.core.selection.MapFocus
+import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.ui.label
 import com.bagelorb.dudepark.core.ui.mostLikelyText
 import com.bagelorb.dudepark.core.ui.timeFilterShortLabel

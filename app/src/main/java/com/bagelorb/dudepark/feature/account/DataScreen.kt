@@ -46,7 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.backup.RestoreResult
 import com.bagelorb.dudepark.core.export.ExportCounts
-import com.bagelorb.dudepark.core.settings.TimeFilter
+import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.ui.CustomRangeDialog
 import com.bagelorb.dudepark.core.ui.TIME_PRESETS
 import java.time.LocalDate

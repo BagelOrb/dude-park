@@ -1,6 +1,5 @@
-package com.bagelorb.dudepark.core.settings
+package com.bagelorb.dudepark.core.model
 
-import com.bagelorb.dudepark.core.model.TimeWindow
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate

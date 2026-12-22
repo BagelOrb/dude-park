@@ -10,8 +10,8 @@ import androidx.compose.ui.platform.LocalContext
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.labels.EditKind
 import com.bagelorb.dudepark.core.labels.EditOutcome
-import com.bagelorb.dudepark.core.labels.Selection
 import com.bagelorb.dudepark.core.labels.Undo
+import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.ui.label
 import java.time.Instant
 import java.time.ZoneId
