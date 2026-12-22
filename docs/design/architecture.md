@@ -73,8 +73,9 @@ The Status tab and About read the own repositories directly, also while an expor
 
 ## The shared track
 `AppContainer` holds one `TrackAnalysis` over the `DataSource`, so both tabs always show the same track.
-- A change of the log, the time range, the export or a detection setting runs `analyseTrack` again, off the main thread,
-  and cancels a run still going. A label edit or any other setting runs nothing.
+- A change of the log, the time range, the export or a setting detection depends on (`detection.*`, and the switches
+  *Merge stationary periods* and *Hide inaccurate locs*) runs `analyseTrack` again, off the main thread, and cancels a
+  run still going. A label edit or any other setting runs nothing.
 - A `TrackView` is consistent: its settings, its log and its track belong together. `ViewedData.current` holds whose log is
   viewed and its settings in one value, and a mismatched pair is held back. So a ViewModel never combines
   `settings.settings` into screen data itself.
@@ -83,10 +84,11 @@ The Status tab and About read the own repositories directly, also while an expor
 - `withTrackData` builds a tab's own data (map features, Timeline lanes) once per track, not on label or layer changes.
 
 ## Wiring and state
-- `ViewModels.kt` names what each ViewModel gets. Constructors have no defaults, so a forgotten dependency doesn't compile.
+- `ViewModels.kt` names what each ViewModel gets. A constructor defaults only what production really
+  uses, so a forgotten dependency doesn't compile.
 - Each ViewModel lives with its back stack entry; a tab keeps its stack while away.
 - What tabs share goes through `SelectionStore`: the selection, the playhead and the `MapRequest` that asks the Map to move.
-- Each tab's ViewModel has its own `LabelEditing`, so only the screen that edited shows the outcome. While an export is
+- The Map's and the Timeline's ViewModels each have their own `LabelEditing`, so only the screen that edited shows the outcome. While an export is
   open the editor and the parking mark writes refuse.
 - Lasting choices are [settings](settings.md) (the Map's filters too); `ViewedData.settings` is a copy in memory while an
   export is open.
