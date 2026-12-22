@@ -182,7 +182,7 @@ class DataSource(
     /** The settings the open import is viewed with: the sender's, or a snapshot of mine, with the whole import in the time range. */
     private fun viewSettings(useMine: Boolean): Settings {
         val base = if (useMine) ownSettings.settings.value else checkNotNull(fileSettings)
-        return base.withValues(mapOf(SettingKeys.MAP_TIME_RANGE to "all")) ?: base
+        return base.withValues(mapOf(SettingKeys.MAP_TIME_RANGE.name to "all")) ?: base
     }
 
     /** The log the readers use right now: the open import's, or mine. Flows follow the view; an import being replaced ends quietly. */

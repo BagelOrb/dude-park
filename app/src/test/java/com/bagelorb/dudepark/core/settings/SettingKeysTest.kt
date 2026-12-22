@@ -1,0 +1,91 @@
+package com.bagelorb.dudepark.core.settings
+
+import com.bagelorb.dudepark.core.testing.testSettingsSpec
+import java.lang.reflect.ParameterizedType
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class SettingKeysTest {
+    /** A constant of [SettingKeys], the name an installed app stores it under, and whether its type takes null. */
+    private class Pin(val key: SettingKey<*>, val storedName: String, val nullable: Boolean)
+
+    private inline fun <reified T> pin(key: SettingKey<T>, storedName: String) = Pin(key, storedName, null is T)
+
+    /** Written out and never derived: a name is what stored values are found by, so it must not change or move to another constant. */
+    private val pins = listOf(
+        pin(SettingKeys.LOC_INTERVAL_SECONDS, "tracking.fixIntervalSeconds"),
+        pin(SettingKeys.ACTIVITY_INTERVAL_SECONDS, "tracking.activityIntervalSeconds"),
+        pin(SettingKeys.BACKUP_INTERVAL_MINUTES, "tracking.backupIntervalMinutes"),
+        pin(SettingKeys.GPS_SEARCH_TIMEOUT_SECONDS, "tracking.gpsSearchTimeoutSeconds"),
+        pin(SettingKeys.BACKUP_AFTER_EDIT_SECONDS, "tracking.backupAfterEditSeconds"),
+        pin(SettingKeys.MAP_TIME_RANGE, "map.timeRange"),
+        pin(SettingKeys.MAP_CUSTOM_FIRST_DAY, "map.customFirstDay"),
+        pin(SettingKeys.MAP_CUSTOM_LAST_DAY, "map.customLastDay"),
+        pin(SettingKeys.MAP_HIDE_INACCURATE, "map.hideInaccurate"),
+        pin(SettingKeys.MAP_MERGE_STATIONARY, "map.mergeStationary"),
+        pin(SettingKeys.MAP_SHOW_LEGEND, "map.showLegend"),
+        pin(SettingKeys.MAP_SHOW_LABELS, "map.showLabels"),
+        pin(SettingKeys.MAP_SHOW_DETECTION, "map.showDetection"),
+        pin(SettingKeys.MAP_SHOW_DISAGREEMENT, "map.showDisagreement"),
+        pin(SettingKeys.MAP_SHOW_PARKING, "map.showParking"),
+        pin(SettingKeys.MAP_SHOW_SEGMENTS, "map.showSegments"),
+        pin(SettingKeys.ACCURACY_LIMIT_METERS, "detection.accuracyLimitMeters"),
+        pin(SettingKeys.SIGNIFICANCE_PERCENT, "detection.significancePercent"),
+        pin(SettingKeys.MAX_GAP_MINUTES, "detection.maxGapMinutes"),
+        pin(SettingKeys.MAX_JOIN_ACCURACY_METERS, "detection.maxJoinAccuracyMeters"),
+        pin(SettingKeys.ESTIMATE_MAX_AGE_MINUTES, "detection.estimateMaxAgeMinutes"),
+        pin(SettingKeys.ERROR_CORRELATION_MINUTES, "detection.errorCorrelationMinutes"),
+        pin(SettingKeys.MAX_BRIDGE_GAP_MINUTES, "detection.maxBridgeGapMinutes"),
+        pin(SettingKeys.MOVING_CONFIDENCE_PERCENT, "detection.movingConfidencePercent"),
+        pin(SettingKeys.WALKING_SPEED_METERS_PER_MINUTE, "detection.walkingSpeedMetersPerMinute"),
+        pin(SettingKeys.POSITION_REACH_MINUTES, "detection.positionReachMinutes"),
+        pin(SettingKeys.MIN_STOP_LOCS, "detection.minStopLocs"),
+    )
+
+    /** Every [SettingKey] of [SettingKeys] by name, with the type argument it was declared with (kept in the field's signature). */
+    private val declared: List<Pair<String, Class<*>>> = SettingKeys::class.java.declaredFields
+        .filter { it.type == SettingKey::class.java }
+        .map { field ->
+            field.isAccessible = true
+            val key = field.get(SettingKeys) as SettingKey<*>
+            key.name to (field.genericType as ParameterizedType).actualTypeArguments.single() as Class<*>
+        }
+
+    @Test
+    fun everyKeyIsDefinedWithTheTypeItIsDeclaredWith() {
+        declared.forEach { (name, type) ->
+            val expected: Class<*> = when (testSettingsSpec.def(name).type) {
+                SettingType.Int -> Int::class.javaObjectType
+                SettingType.Double -> Double::class.javaObjectType
+                SettingType.Bool -> Boolean::class.javaObjectType
+                SettingType.Date -> LocalDate::class.java
+                SettingType.Enum -> String::class.java
+            }
+            assertEquals(name, expected, type)
+        }
+    }
+
+    @Test
+    fun everyConstantHasItsStoredName() {
+        pins.forEach { assertEquals(it.storedName, it.key.name) }
+        assertEquals("map.", SettingKeys.MAP_PREFIX)
+    }
+
+    @Test
+    fun everyKeyIsPinned() {
+        assertEquals(declared.map { it.first }.sorted(), pins.map { it.storedName }.sorted())
+    }
+
+    /** A date can be unset, so its key's type takes null; every other setting always has a value. */
+    @Test
+    fun onlyDateKeysAreNullable() {
+        pins.forEach { assertEquals(it.storedName, testSettingsSpec.def(it.storedName).type == SettingType.Date, it.nullable) }
+    }
+
+    /** The code reads every setting of the file, so each one has a key, and only one. */
+    @Test
+    fun theKeysAreExactlyTheSettingsOfTheDefaultsFile() {
+        assertEquals(testSettingsSpec.defs.map { it.key }.sorted(), declared.map { it.first }.sorted())
+    }
+}

@@ -29,7 +29,7 @@ data class AnalysedPoint(val point: TrackPoint, val activityClass: ActivityClass
 /** The settings the detection depends on: a change of any other setting analyses nothing again. */
 data class Tuning(val detection: DetectionSettings, val mergeStationary: Boolean)
 
-fun tuningOf(settings: Settings) = Tuning(detectionSettingsOf(settings), settings.bool(SettingKeys.MAP_MERGE_STATIONARY))
+fun tuningOf(settings: Settings) = Tuning(detectionSettingsOf(settings), settings[SettingKeys.MAP_MERGE_STATIONARY])
 
 /**
  * The part of the log that is analysed: the [locs] and [estimates] of [window], both sorted by time. [time] is the filter the window

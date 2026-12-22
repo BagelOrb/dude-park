@@ -16,17 +16,19 @@ import org.robolectric.RobolectricTestRunner
 class AppGraphsTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
-    private fun routesByGraph(): Map<String?, List<String?>> {
+    private fun appGraph(): NavGraph {
         val container = (context as DudeParkApplication).container
         val navController = NavHostController(context).apply { navigatorProvider.addNavigator(ComposeNavigator()) }
-        val graph = navController.createGraph(startDestination = AppTab.START.graphRoute) {
+        return navController.createGraph(startDestination = AppTab.START.graphRoute) {
             statusGraph(container, navController)
             mapGraph(container, navController)
             timelineGraph(container, navController)
             accountGraph(container, navController)
         }
-        return graph.associate { tab -> tab.route to (tab as NavGraph).map { it.route } }
     }
+
+    private fun routesByGraph(): Map<String?, List<String?>> =
+        appGraph().associate { tab -> tab.route to (tab as NavGraph).map { it.route } }
 
     @Test
     fun eachTabGraphHoldsItsScreens() {
@@ -38,6 +40,14 @@ class AppGraphsTest {
                 "account-graph" to listOf("account-menu", "settings", "data", "about"),
             ),
             routesByGraph().mapValues { (_, routes) -> routes.sortedBy { screenOrder.indexOf(it) } },
+        )
+    }
+
+    @Test
+    fun eachTabGraphStartsAtItsRoot() {
+        assertEquals(
+            AppTab.entries.associate { it.graphRoute to it.startRoute },
+            appGraph().associate { tab -> tab.route to (tab as NavGraph).startDestinationRoute },
         )
     }
 

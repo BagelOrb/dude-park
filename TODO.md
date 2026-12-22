@@ -5,7 +5,6 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
 
 ## 1. Architecture refactor
 In this order; what blocks what and what can run side by side: [spec](docs/specs/architecture-refactor.md#tickets).
-- [ ] T36 typed settings (#86)
 - [ ] T37 documentation (#87)
 
 ## 2. Follow-ups

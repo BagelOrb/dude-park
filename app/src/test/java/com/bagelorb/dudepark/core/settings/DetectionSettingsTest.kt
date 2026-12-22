@@ -41,24 +41,24 @@ class DetectionSettingsTest {
         assertEquals(80, detection.walkingSpeedMetersPerMinute)
         assertEquals(30, detection.positionReachMinutes)
         assertEquals(5, detection.minStopLocs)
-        val minStop = testSettingsSpec.def(SettingKeys.MIN_STOP_LOCS)
+        val minStop = testSettingsSpec.def(SettingKeys.MIN_STOP_LOCS.name)
         assertEquals(3.0 to 30.0, minStop.min to minStop.max)
-        val walking = testSettingsSpec.def(SettingKeys.WALKING_SPEED_METERS_PER_MINUTE)
-        val reach = testSettingsSpec.def(SettingKeys.POSITION_REACH_MINUTES)
+        val walking = testSettingsSpec.def(SettingKeys.WALKING_SPEED_METERS_PER_MINUTE.name)
+        val reach = testSettingsSpec.def(SettingKeys.POSITION_REACH_MINUTES.name)
         assertEquals(20.0 to 200.0, walking.min to walking.max)
         assertEquals(10.0 to 120.0, reach.min to reach.max)
     }
 
     @Test
     fun withHidingOffThereIsNoAccuracyLimit() {
-        val settings = Settings.defaults(testSettingsSpec).withValues(mapOf(SettingKeys.MAP_HIDE_INACCURATE to false))!!
+        val settings = Settings.defaults(testSettingsSpec).withValues(mapOf(SettingKeys.MAP_HIDE_INACCURATE.name to false))!!
 
         assertNull(detectionSettingsOf(settings).accuracyLimitMeters)
     }
 
     @Test
     fun aFractionalCorrelationTimeKeepsItsSeconds() {
-        val settings = Settings.defaults(testSettingsSpec).withValues(mapOf(SettingKeys.ERROR_CORRELATION_MINUTES to 2.5))!!
+        val settings = Settings.defaults(testSettingsSpec).withValues(mapOf(SettingKeys.ERROR_CORRELATION_MINUTES.name to 2.5))!!
 
         assertEquals(Duration.ofSeconds(150), detectionSettingsOf(settings).errorCorrelation)
     }
@@ -67,17 +67,17 @@ class DetectionSettingsTest {
     fun changedSettingsReachTheDetectionSettings() {
         val settings = Settings.defaults(testSettingsSpec).withValues(
             mapOf(
-                SettingKeys.ACCURACY_LIMIT_METERS to 80,
-                SettingKeys.SIGNIFICANCE_PERCENT to 1.0,
-                SettingKeys.MAX_GAP_MINUTES to 10,
-                SettingKeys.MAX_JOIN_ACCURACY_METERS to 150,
-                SettingKeys.ESTIMATE_MAX_AGE_MINUTES to 4,
-                SettingKeys.ERROR_CORRELATION_MINUTES to 8.0,
-                SettingKeys.MAX_BRIDGE_GAP_MINUTES to 45,
-                SettingKeys.MOVING_CONFIDENCE_PERCENT to 70,
-                SettingKeys.WALKING_SPEED_METERS_PER_MINUTE to 90,
-                SettingKeys.POSITION_REACH_MINUTES to 45,
-                SettingKeys.MIN_STOP_LOCS to 7,
+                SettingKeys.ACCURACY_LIMIT_METERS.name to 80,
+                SettingKeys.SIGNIFICANCE_PERCENT.name to 1.0,
+                SettingKeys.MAX_GAP_MINUTES.name to 10,
+                SettingKeys.MAX_JOIN_ACCURACY_METERS.name to 150,
+                SettingKeys.ESTIMATE_MAX_AGE_MINUTES.name to 4,
+                SettingKeys.ERROR_CORRELATION_MINUTES.name to 8.0,
+                SettingKeys.MAX_BRIDGE_GAP_MINUTES.name to 45,
+                SettingKeys.MOVING_CONFIDENCE_PERCENT.name to 70,
+                SettingKeys.WALKING_SPEED_METERS_PER_MINUTE.name to 90,
+                SettingKeys.POSITION_REACH_MINUTES.name to 45,
+                SettingKeys.MIN_STOP_LOCS.name to 7,
             ),
         )!!
 

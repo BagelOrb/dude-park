@@ -16,6 +16,8 @@ uses (see [data](../design/data.md)). Newest first.
 
 | Date | Version code | Commit | DB version | Change |
 |------|-------------:|--------|-----------:|--------|
+| 2026-12-22 | 1037740 | `b6b2f26` | 4 | fix: map camera follow-up: view kept when leaving mid-fling, parking mark tied to its log (#102) |
+| 2026-12-22 | 1037731 | `724e2e3` | 4 | refactor: one navigation graph file per tab (T35) (#100) |
 | 2026-12-22 | 1037722 | `338b29b` | 4 | refactor: one class decides the map camera (T34) (#99) |
 | 2026-12-22 | 1037700 | `fec262b` | 4 | refactor: the Timeline files by function (T35b) (#98) |
 | 2026-12-22 | 1037689 | `56db97d` | 4 | refactor: one shared track analysis for the Map and the Timeline (T32) (#97) |

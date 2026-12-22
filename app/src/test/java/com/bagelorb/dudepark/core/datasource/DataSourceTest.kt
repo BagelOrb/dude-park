@@ -53,7 +53,7 @@ class DataSourceTest {
 
     // My settings: the interval is 90 s and the map shows the last 7 days.
     private val ownSettings = testSettingsRepository(settingsStore, documents, spec = exportTestSpec).also {
-        it.update(mapOf("tracking.fixIntervalSeconds" to 90, SettingKeys.MAP_TIME_RANGE to "last7d"))
+        it.update(mapOf("tracking.fixIntervalSeconds" to 90, SettingKeys.MAP_TIME_RANGE.name to "last7d"))
     }
     private val store = FakeImportStore()
     private val logged = mutableListOf<String>()
@@ -82,7 +82,7 @@ class DataSourceTest {
 
         assertEquals(DataView.Own, source.view.value)
         assertEquals(listOf(myLoc), source.locs.observeAll().first())
-        assertEquals(90, source.settings.settings.value.int("tracking.fixIntervalSeconds"))
+        assertEquals(90, source.settings.settings.value[SettingKeys.LOC_INTERVAL_SECONDS])
     }
 
     @Test
@@ -314,8 +314,8 @@ class DataSourceTest {
         source.open("content://x/a.json")
 
         val effective = source.settings.settings.value
-        assertEquals(30, effective.int("tracking.fixIntervalSeconds")) // the sender's
-        assertEquals("all", effective.string(SettingKeys.MAP_TIME_RANGE)) // the import is already the sender's range
+        assertEquals(30, effective[SettingKeys.LOC_INTERVAL_SECONDS]) // the sender's
+        assertEquals("all", effective[SettingKeys.MAP_TIME_RANGE]) // the import is already the sender's range
     }
 
     @Test
@@ -332,7 +332,7 @@ class DataSourceTest {
 
         assertEquals(writesBefore, settingsStore.writes)
         assertEquals(textBefore, settingsStore.text)
-        assertEquals(90, ownSettings.settings.value.int("tracking.fixIntervalSeconds"))
+        assertEquals(90, ownSettings.settings.value[SettingKeys.LOC_INTERVAL_SECONDS])
     }
 
     @Test
@@ -343,8 +343,8 @@ class DataSourceTest {
 
         source.settings.set("detection.significancePercent", 10.0)
 
-        assertEquals(10.0, source.settings.settings.value.double("detection.significancePercent"), 0.0)
-        assertEquals(5.0, ownSettings.settings.value.double("detection.significancePercent"), 0.0)
+        assertEquals(10.0, source.settings.settings.value[SettingKeys.SIGNIFICANCE_PERCENT], 0.0)
+        assertEquals(5.0, ownSettings.settings.value[SettingKeys.SIGNIFICANCE_PERCENT], 0.0)
     }
 
     @Test
@@ -353,8 +353,8 @@ class DataSourceTest {
 
         source.settings.set("tracking.fixIntervalSeconds", 120)
 
-        assertEquals(120, ownSettings.settings.value.int("tracking.fixIntervalSeconds"))
-        assertEquals(120, source.settings.settings.value.int("tracking.fixIntervalSeconds"))
+        assertEquals(120, ownSettings.settings.value[SettingKeys.LOC_INTERVAL_SECONDS])
+        assertEquals(120, source.settings.settings.value[SettingKeys.LOC_INTERVAL_SECONDS])
     }
 
     @Test
@@ -364,12 +364,12 @@ class DataSourceTest {
         source.open("content://x/a.json")
 
         source.setUseMySettings(true)
-        assertEquals(90, source.settings.settings.value.int("tracking.fixIntervalSeconds"))
-        assertEquals("all", source.settings.settings.value.string(SettingKeys.MAP_TIME_RANGE))
+        assertEquals(90, source.settings.settings.value[SettingKeys.LOC_INTERVAL_SECONDS])
+        assertEquals("all", source.settings.settings.value[SettingKeys.MAP_TIME_RANGE])
         assertTrue((source.view.value as DataView.Imported).useMySettings)
 
         source.setUseMySettings(false)
-        assertEquals(30, source.settings.settings.value.int("tracking.fixIntervalSeconds"))
+        assertEquals(30, source.settings.settings.value[SettingKeys.LOC_INTERVAL_SECONDS])
         assertFalse((source.view.value as DataView.Imported).useMySettings)
     }
 
@@ -395,7 +395,7 @@ class DataSourceTest {
         val view = source.view.value as DataView.Imported
         assertFalse(view.info.hasFileSettings)
         assertTrue(view.useMySettings)
-        assertEquals(90, source.settings.settings.value.int("tracking.fixIntervalSeconds"))
+        assertEquals(90, source.settings.settings.value[SettingKeys.LOC_INTERVAL_SECONDS])
     }
 
     @Test
@@ -406,7 +406,7 @@ class DataSourceTest {
 
         source.close()
 
-        assertEquals("last7d", source.settings.settings.value.string(SettingKeys.MAP_TIME_RANGE))
+        assertEquals("last7d", source.settings.settings.value[SettingKeys.MAP_TIME_RANGE])
         assertNull(source.view.value.let { (it as? DataView.Imported) })
     }
 

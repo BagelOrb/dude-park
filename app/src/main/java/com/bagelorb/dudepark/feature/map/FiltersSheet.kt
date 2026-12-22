@@ -40,7 +40,7 @@ class FilterActions(
     val onMergeStationaryChange: (Boolean) -> Unit,
     val onLayerChange: (MapLayer, Boolean) -> Unit,
     /** A detection slider was released. */
-    val onDetectionChange: (key: String, value: Any) -> Unit,
+    val onDetectionChange: (slider: DetectionSlider, position: Float) -> Unit,
     val onResetDetection: () -> Unit,
 )
 
@@ -64,11 +64,11 @@ fun FiltersSheet(
             SwitchRow(R.string.map_filter_hide_inaccurate, filters.hideInaccurate, actions.onHideInaccurateChange)
             SwitchRow(R.string.map_filter_merge_stationary, filters.mergeStationary, actions.onMergeStationaryChange)
             Heading(R.string.map_layers_title)
-            SwitchRow(R.string.map_layer_labels, layers.labels) { actions.onLayerChange(MapLayer.LABELS, it) }
-            SwitchRow(R.string.map_layer_detection, layers.detection) { actions.onLayerChange(MapLayer.DETECTION, it) }
-            SwitchRow(R.string.map_layer_disagreement, layers.disagreement) { actions.onLayerChange(MapLayer.DISAGREEMENT, it) }
-            SwitchRow(R.string.map_layer_parking, layers.parking) { actions.onLayerChange(MapLayer.PARKING, it) }
-            SwitchRow(R.string.map_layer_segments, layers.segments) { actions.onLayerChange(MapLayer.SEGMENTS, it) }
+            SwitchRow(R.string.map_layer_labels, MapLayer.LABELS in layers) { actions.onLayerChange(MapLayer.LABELS, it) }
+            SwitchRow(R.string.map_layer_detection, MapLayer.DETECTION in layers) { actions.onLayerChange(MapLayer.DETECTION, it) }
+            SwitchRow(R.string.map_layer_disagreement, MapLayer.DISAGREEMENT in layers) { actions.onLayerChange(MapLayer.DISAGREEMENT, it) }
+            SwitchRow(R.string.map_layer_parking, MapLayer.PARKING in layers) { actions.onLayerChange(MapLayer.PARKING, it) }
+            SwitchRow(R.string.map_layer_segments, MapLayer.SEGMENTS in layers) { actions.onLayerChange(MapLayer.SEGMENTS, it) }
             TextButton(onClick = { showAdvanced = !showAdvanced }) {
                 Text(stringResource(R.string.map_filter_advanced) + if (showAdvanced) " ▲" else " ▼")
             }
@@ -84,7 +84,7 @@ fun FiltersSheet(
 
 /** One detection setting: its value follows the finger, and is stored (so the map recomputes) on release. */
 @Composable
-private fun SliderRow(slider: DetectionSlider, stored: Any?, onChange: (String, Any) -> Unit) {
+private fun SliderRow(slider: DetectionSlider, stored: Any?, onChange: (DetectionSlider, Float) -> Unit) {
     val value = (stored as Number).toDouble()
     var position by remember(value) { mutableFloatStateOf(slider.position(value)) }
     var dragging by remember(value) { mutableStateOf(false) }
@@ -101,7 +101,7 @@ private fun SliderRow(slider: DetectionSlider, stored: Any?, onChange: (String, 
                 dragging = true
                 position = it
             },
-            onValueChangeFinished = { onChange(slider.def.key, slider.value(position)) },
+            onValueChangeFinished = { onChange(slider, position) },
         )
     }
 }

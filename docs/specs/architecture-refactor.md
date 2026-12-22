@@ -1,6 +1,6 @@
 # Spec: Architecture refactor
 
-**Status:** in progress (T26–T35b built) · **Tickets:** T26 [#75](https://github.com/BagelOrb/dude-park/issues/75), T27 [#76](https://github.com/BagelOrb/dude-park/issues/76), T28 [#77](https://github.com/BagelOrb/dude-park/issues/77), T29 [#78](https://github.com/BagelOrb/dude-park/issues/78), T30 [#79](https://github.com/BagelOrb/dude-park/issues/79), T31 [#80](https://github.com/BagelOrb/dude-park/issues/80), T32 [#81](https://github.com/BagelOrb/dude-park/issues/81), T33 [#82](https://github.com/BagelOrb/dude-park/issues/82), T34 [#83](https://github.com/BagelOrb/dude-park/issues/83), T35 [#84](https://github.com/BagelOrb/dude-park/issues/84), T35b [#85](https://github.com/BagelOrb/dude-park/issues/85), T36 [#86](https://github.com/BagelOrb/dude-park/issues/86), T37 [#87](https://github.com/BagelOrb/dude-park/issues/87)
+**Status:** in progress (T26–T36 built) · **Tickets:** T26 [#75](https://github.com/BagelOrb/dude-park/issues/75), T27 [#76](https://github.com/BagelOrb/dude-park/issues/76), T28 [#77](https://github.com/BagelOrb/dude-park/issues/77), T29 [#78](https://github.com/BagelOrb/dude-park/issues/78), T30 [#79](https://github.com/BagelOrb/dude-park/issues/79), T31 [#80](https://github.com/BagelOrb/dude-park/issues/80), T32 [#81](https://github.com/BagelOrb/dude-park/issues/81), T33 [#82](https://github.com/BagelOrb/dude-park/issues/82), T34 [#83](https://github.com/BagelOrb/dude-park/issues/83), T35 [#84](https://github.com/BagelOrb/dude-park/issues/84), T35b [#85](https://github.com/BagelOrb/dude-park/issues/85), T36 [#86](https://github.com/BagelOrb/dude-park/issues/86), T37 [#87](https://github.com/BagelOrb/dude-park/issues/87)
 
 ## Goal
 Make a new feature cheap to add: one place per rule, one route from the log to the screens, layer rules short enough to
@@ -432,19 +432,23 @@ Trap: don't change `pointerInput` keys; a new key cancels a gesture in progress.
 Done when: the existing Timeline tests pass and the big baseline entries of these files are gone.
 
 ### T36: Typed settings
+*Built.*
+
 ```kotlin
 class SettingKey<T>(val name: String)
 object SettingKeys { val MAP_SHOW_LABELS = SettingKey<Boolean>("map.showLabels") /* … */; const val MAP_PREFIX = "map." }
-operator fun <T> Settings.get(key: SettingKey<T>): T
+class Settings { operator fun <T> get(key: SettingKey<T>): T }   // a member: nothing to import
 fun <T> SettingsAccess.set(key: SettingKey<T>, value: T): Boolean
 ```
-- The string/`Any?` API stays for the generic Settings screen, the file format and multi-key `update`.
+- The string/`Any?` API stays for the generic Settings screen, the file format and multi-key `update`; the typed reads by
+  name (`int("…")`, `bool("…")`, …) go.
 - `setDetection(key: String, value: Any)` → `setDetection(slider: DetectionSlider, position: Float)` (it calls
   `slider.value(position)`).
 - `MapLayers` wraps a `Set<MapLayer>` built from `MapLayer.entries`; the second list in `mapLayersOf` goes.
 
 Constraint: key strings unchanged.
-Tests: every `SettingKeys` entry exists in `defaults.json` with the matching type.
+Tests: every `SettingKeys` entry exists in `defaults.json` with the matching type, and every setting of the file has one
+(the code reads them all).
 Done when: reading a setting with the wrong type doesn't compile.
 
 ### T37: Documentation

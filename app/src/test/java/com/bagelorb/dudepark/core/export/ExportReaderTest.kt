@@ -6,6 +6,7 @@ import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkingMark
+import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLabelRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
@@ -262,7 +263,7 @@ class ExportReaderTest {
     fun aValueOutsideItsRangeInTheSettingsIsIgnored() = runTest {
         val text = export(emptyList()).replace("\"tracking.fixIntervalSeconds\": 30", "\"tracking.fixIntervalSeconds\": 1")
 
-        assertEquals(60, ok(text).settings?.int("tracking.fixIntervalSeconds"))
+        assertEquals(60, ok(text).settings?.get(SettingKeys.LOC_INTERVAL_SECONDS))
         assertTrue(logged.any { it.contains("tracking.fixIntervalSeconds") })
     }
 }

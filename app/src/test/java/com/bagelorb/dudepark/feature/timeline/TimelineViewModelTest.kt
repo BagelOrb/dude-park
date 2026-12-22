@@ -13,6 +13,7 @@ import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.selection.SelectionKind
 import com.bagelorb.dudepark.core.selection.SelectionStore
 import com.bagelorb.dudepark.core.settings.SettingKeys
+import com.bagelorb.dudepark.core.settings.set
 import com.bagelorb.dudepark.core.settings.toSettingValues
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLabelActions
@@ -150,7 +151,7 @@ class TimelineViewModelTest {
     fun choosingARangeWritesTheSharedSettingSoTheMapFollows() = runTest {
         viewModel().setTimeFilter(TimeFilter.Today)
 
-        assertEquals("today", settings.settings.value.string(SettingKeys.MAP_TIME_RANGE))
+        assertEquals("today", settings.settings.value[SettingKeys.MAP_TIME_RANGE])
     }
 
     @Test

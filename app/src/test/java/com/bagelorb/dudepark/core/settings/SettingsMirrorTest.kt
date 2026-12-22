@@ -70,7 +70,7 @@ class SettingsMirrorTest {
 
         assertTrue(repository.set("tracking.fixIntervalSeconds", 120))
 
-        assertEquals(120, repository.settings.value.int("tracking.fixIntervalSeconds"))
+        assertEquals(120, repository.settings.value[SettingKeys.LOC_INTERVAL_SECONDS])
         assertEquals("""{"version":1,"values":{"tracking.fixIntervalSeconds":120}}""", store.text)
         assertTrue(logged.any { "mirror" in it })
     }
@@ -103,8 +103,8 @@ class SettingsMirrorTest {
 
         repository.replaceAll(checkNotNull(repository.readText("""{"version":1,"values":{"detection.maxGapMinutes":9}}""")))
 
-        assertEquals(60, repository.settings.value.int("tracking.fixIntervalSeconds"))
-        assertEquals(9, repository.settings.value.int("detection.maxGapMinutes"))
+        assertEquals(60, repository.settings.value[SettingKeys.LOC_INTERVAL_SECONDS])
+        assertEquals(9, repository.settings.value[SettingKeys.MAX_GAP_MINUTES])
         assertEquals("""{"version":1,"values":{"detection.maxGapMinutes":9}}""", store.text)
         assertEquals(store.text, mirror.written.last())
     }
@@ -115,8 +115,8 @@ class SettingsMirrorTest {
 
         repository.replaceAll(checkNotNull(repository.readText("""{"version":1,"values":{"no.such.key":1,"tracking.fixIntervalSeconds":9,"detection.maxGapMinutes":9}}""")))
 
-        assertEquals(60, repository.settings.value.int("tracking.fixIntervalSeconds"))
-        assertEquals(9, repository.settings.value.int("detection.maxGapMinutes"))
+        assertEquals(60, repository.settings.value[SettingKeys.LOC_INTERVAL_SECONDS])
+        assertEquals(9, repository.settings.value[SettingKeys.MAX_GAP_MINUTES])
     }
 
     @Test
@@ -127,7 +127,7 @@ class SettingsMirrorTest {
 
         assertNull(repository.readText("not json {"))
 
-        assertEquals(120, repository.settings.value.int("tracking.fixIntervalSeconds"))
+        assertEquals(120, repository.settings.value[SettingKeys.LOC_INTERVAL_SECONDS])
         assertEquals(writes, mirror.written.size)
     }
 
@@ -160,7 +160,7 @@ class SettingsMirrorTest {
 
         repository.replaceAll(checkNotNull(repository.readText("""{"version":1,"values":{"old.gap":9}}""")))
 
-        assertEquals(9, repository.settings.value.int("detection.maxGapMinutes"))
+        assertEquals(9, repository.settings.value[SettingKeys.MAX_GAP_MINUTES])
         assertEquals("""{"version":2,"values":{"detection.maxGapMinutes":9}}""", mirror.written.last())
     }
 }

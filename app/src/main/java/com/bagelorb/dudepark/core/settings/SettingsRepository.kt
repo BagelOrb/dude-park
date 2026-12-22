@@ -18,6 +18,9 @@ interface SettingsAccess {
     fun update(changes: Map<String, Any?>): Boolean
 }
 
+/** Sets the setting of [key]; false (and nothing changes) if [value] is outside its range or options. */
+fun <T> SettingsAccess.set(key: SettingKey<T>, value: T): Boolean = set(key.name, value)
+
 /**
  * The one holder of the settings: [settings] is the current set, each change is saved to the user file at once.
  * Saving is a small synchronous write; a failing write is logged and the new value still applies until the app stops.

@@ -425,7 +425,7 @@ locs to look still instead of three.
 - Settings: `detection.minStopLocs` (int, default 5, range 3–30, locs) in
   `defaults.json`, both settings docs ([spec](settings.md),
   [design](../design/settings.md)) and the Settings screen's detection group.
-  Wire it as the other detection keys: a constant in `SettingKeys`, a field of
+  Wire it as the other detection keys: a `SettingKey` in `SettingKeys`, a field of
   `DetectionSettings`, and from there into `fitBlock` (with V and the reach,
   in `SegmentationPriors` or next to it). No settings migration: it is a new
   key, and a missing key reads as its default, so older settings, backups and

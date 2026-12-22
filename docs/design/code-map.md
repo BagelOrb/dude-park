@@ -60,7 +60,8 @@ adds a new entry point, not for every file.
 - **Something both tabs show about the track:** a field of `AnalysedTrack` (from the log and the detection settings) or of
   `TrackView` (also from labels and marks), with its test in `core/track`.
 - **A new map layer:** plain data in `MapFeatures` or `Overlays` with its test → `MapLibreAdapter` → a `LaunchedEffect` in `MapLayerEffects`;
-  with a switch, also a `map.show*` setting, `MapLayer` and `MapLayers`.
+  with a switch, also a `map.show*` setting and a `MapLayer` entry
+  (`MapLayers` is the set of those shown).
 
 ## Surprises
 Things that aren't where their name suggests:

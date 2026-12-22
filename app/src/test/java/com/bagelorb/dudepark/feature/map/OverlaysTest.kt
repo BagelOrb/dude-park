@@ -90,8 +90,8 @@ class OverlaysTest {
     @Test
     fun ticksAreHiddenWithTheSegmentsOrTheDetectionLayer() {
         assertTrue(MapLayers().ticks)
-        assertFalse(MapLayers(segments = false).ticks)
-        assertFalse(MapLayers(detection = false).ticks)
+        assertFalse(MapLayers(MapLayer.entries.toSet() - MapLayer.SEGMENTS).ticks)
+        assertFalse(MapLayers(MapLayer.entries.toSet() - MapLayer.DETECTION).ticks)
     }
 
     @Test

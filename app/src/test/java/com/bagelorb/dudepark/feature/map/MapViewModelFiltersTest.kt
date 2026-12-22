@@ -60,7 +60,7 @@ class MapViewModelFiltersTest {
 
     private val store = InMemorySettingsStore()
     // The stops of these tests have 3 or 4 locs: the filters are under test, not the fewest locs of a stop.
-    private val settings = testSettingsRepository(store, overrides = mapOf(SettingKeys.MIN_STOP_LOCS to 3))
+    private val settings = testSettingsRepository(store, overrides = mapOf(SettingKeys.MIN_STOP_LOCS.name to 3))
 
     private fun viewModel() = testMapViewModel(locs, estimates, settings, clock)
 
@@ -142,7 +142,7 @@ class MapViewModelFiltersTest {
         vm.uiState.test {
             assertEquals(0, awaitLoaded().features?.points?.size)
 
-            vm.setDetection("detection.accuracyLimitMeters", 200)
+            vm.releaseSlider("detection.accuracyLimitMeters", 200)
             val raised = awaitItem()
             assertEquals(200, raised.filters.accuracyLimitMeters)
             assertEquals(1, raised.features?.points?.size)
@@ -176,7 +176,7 @@ class MapViewModelFiltersTest {
         vm.uiState.test {
             assertEquals(2, awaitLoaded().features?.points?.size) // 5 %: the two stops may be 10.5 m apart
 
-            vm.setDetection("detection.significancePercent", 1.0) // 13.0 m
+            vm.releaseSlider("detection.significancePercent", 1.0) // 13.0 m
             val strict = awaitItem()
             assertEquals(1.0, strict.filters.significancePercent, 0.0)
             assertEquals(1, strict.features?.points?.size)
@@ -187,8 +187,8 @@ class MapViewModelFiltersTest {
     fun theAccuracySettingsSurviveARestartOfTheApp() = runTest {
         viewModel().apply {
             setHideInaccurate(false)
-            setDetection("detection.accuracyLimitMeters", 100)
-            setDetection("detection.significancePercent", 10.0)
+            releaseSlider("detection.accuracyLimitMeters", 100)
+            releaseSlider("detection.significancePercent", 10.0)
         }
 
         val filters = viewModelAfterRestart().uiState.value.filters
@@ -207,7 +207,7 @@ class MapViewModelFiltersTest {
     fun togglingTheLegendIsASettingThatSurvivesARestart() = runTest {
         viewModel().setShowLegend(false)
 
-        assertEquals(false, settings.settings.value.bool("map.showLegend"))
+        assertEquals(false, settings.settings.value[SettingKeys.MAP_SHOW_LEGEND])
         assertFalse(viewModelAfterRestart().uiState.value.filters.showLegend)
 
         viewModel().setShowLegend(true)

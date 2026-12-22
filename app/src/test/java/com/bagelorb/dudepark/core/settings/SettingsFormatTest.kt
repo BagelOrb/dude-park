@@ -20,7 +20,7 @@ class SettingsFormatTest {
     fun aMissingFileMeansAllDefaults() {
         val settings = read(null)
 
-        assertEquals(60, settings.int("tracking.fixIntervalSeconds"))
+        assertEquals(60, settings[SettingKeys.LOC_INTERVAL_SECONDS])
         assertTrue(settings.changed().isEmpty())
     }
 
@@ -36,10 +36,10 @@ class SettingsFormatTest {
     fun aValueInTheFileOverridesItsDefault() {
         val settings = read(file(""""tracking.fixIntervalSeconds": 120, "map.hideInaccurate": false, "detection.significancePercent": 1.5"""))
 
-        assertEquals(120, settings.int("tracking.fixIntervalSeconds"))
-        assertFalse(settings.bool("map.hideInaccurate"))
-        assertEquals(1.5, settings.double("detection.significancePercent"), 0.0)
-        assertEquals(30, settings.int("tracking.backupIntervalMinutes"))
+        assertEquals(120, settings[SettingKeys.LOC_INTERVAL_SECONDS])
+        assertFalse(settings[SettingKeys.MAP_HIDE_INACCURATE])
+        assertEquals(1.5, settings[SettingKeys.SIGNIFICANCE_PERCENT], 0.0)
+        assertEquals(30, settings[SettingKeys.BACKUP_INTERVAL_MINUTES])
     }
 
     @Test
@@ -53,60 +53,60 @@ class SettingsFormatTest {
     fun aValueOfTheWrongTypeFallsBackToTheDefaultAndIsLogged() {
         val settings = read(file(""""tracking.fixIntervalSeconds": "fast", "map.mergeStationary": 1"""))
 
-        assertEquals(60, settings.int("tracking.fixIntervalSeconds"))
-        assertTrue(settings.bool("map.mergeStationary"))
+        assertEquals(60, settings[SettingKeys.LOC_INTERVAL_SECONDS])
+        assertTrue(settings[SettingKeys.MAP_MERGE_STATIONARY])
         assertEquals(2, logged.size)
     }
 
     @Test
     fun aFractionIsNotAnInt() {
-        assertEquals(60, read(file(""""tracking.fixIntervalSeconds": 90.5""")).int("tracking.fixIntervalSeconds"))
+        assertEquals(60, read(file(""""tracking.fixIntervalSeconds": 90.5"""))[SettingKeys.LOC_INTERVAL_SECONDS])
     }
 
     @Test
     fun aValueOutsideItsRangeFallsBackToTheDefault() {
         val settings = read(file(""""tracking.fixIntervalSeconds": 9, "detection.maxGapMinutes": 61, "tracking.backupIntervalMinutes": 5"""))
 
-        assertEquals(60, settings.int("tracking.fixIntervalSeconds"))
-        assertEquals(5, settings.int("detection.maxGapMinutes"))
-        assertEquals(5, settings.int("tracking.backupIntervalMinutes"))
+        assertEquals(60, settings[SettingKeys.LOC_INTERVAL_SECONDS])
+        assertEquals(5, settings[SettingKeys.MAX_GAP_MINUTES])
+        assertEquals(5, settings[SettingKeys.BACKUP_INTERVAL_MINUTES])
         assertEquals(2, logged.size)
     }
 
     @Test
     fun anEnumOutsideItsOptionsFallsBackToTheDefault() {
-        assertEquals("last24h", read(file(""""map.timeRange": "yesterday"""")).string("map.timeRange"))
-        assertEquals("all", read(file(""""map.timeRange": "all"""")).string("map.timeRange"))
+        assertEquals("last24h", read(file(""""map.timeRange": "yesterday""""))[SettingKeys.MAP_TIME_RANGE])
+        assertEquals("all", read(file(""""map.timeRange": "all""""))[SettingKeys.MAP_TIME_RANGE])
     }
 
     @Test
     fun aDateIsAnIsoStringOrNull() {
         val settings = read(file(""""map.timeRange": "custom", "map.customFirstDay": "2026-03-01", "map.customLastDay": "2026-03-05""""))
 
-        assertEquals(LocalDate.of(2026, 3, 1), settings.date("map.customFirstDay"))
-        assertEquals(LocalDate.of(2026, 3, 5), settings.date("map.customLastDay"))
-        assertNull(read(file(""""map.customFirstDay": null""")).date("map.customFirstDay"))
+        assertEquals(LocalDate.of(2026, 3, 1), settings[SettingKeys.MAP_CUSTOM_FIRST_DAY])
+        assertEquals(LocalDate.of(2026, 3, 5), settings[SettingKeys.MAP_CUSTOM_LAST_DAY])
+        assertNull(read(file(""""map.customFirstDay": null"""))[SettingKeys.MAP_CUSTOM_FIRST_DAY])
     }
 
     @Test
     fun aMalformedDateFallsBackToTheDefault() {
         val settings = read(file(""""map.customFirstDay": "1 March", "map.customLastDay": "2026-02-30""""))
 
-        assertNull(settings.date("map.customFirstDay"))
-        assertNull(settings.date("map.customLastDay"))
+        assertNull(settings[SettingKeys.MAP_CUSTOM_FIRST_DAY])
+        assertNull(settings[SettingKeys.MAP_CUSTOM_LAST_DAY])
     }
 
     @Test
     fun aFirstDayAfterTheLastDayResetsBothDays() {
         val settings = read(file(""""map.customFirstDay": "2026-03-09", "map.customLastDay": "2026-03-05""""))
 
-        assertNull(settings.date("map.customFirstDay"))
-        assertNull(settings.date("map.customLastDay"))
+        assertNull(settings[SettingKeys.MAP_CUSTOM_FIRST_DAY])
+        assertNull(settings[SettingKeys.MAP_CUSTOM_LAST_DAY])
     }
 
     @Test
     fun oneDayAloneIsKept() {
-        assertEquals(LocalDate.of(2026, 3, 9), read(file(""""map.customFirstDay": "2026-03-09"""")).date("map.customFirstDay"))
+        assertEquals(LocalDate.of(2026, 3, 9), read(file(""""map.customFirstDay": "2026-03-09""""))[SettingKeys.MAP_CUSTOM_FIRST_DAY])
     }
 
     @Test
@@ -158,6 +158,6 @@ class SettingsFormatTest {
     fun aFileFromANewerVersionIsReadByItsKnownKeys() {
         val settings = read(file(""""tracking.fixIntervalSeconds": 90, "future.key": 1""", version = 7))
 
-        assertEquals(90, settings.int("tracking.fixIntervalSeconds"))
+        assertEquals(90, settings[SettingKeys.LOC_INTERVAL_SECONDS])
     }
 }

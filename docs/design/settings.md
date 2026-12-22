@@ -47,12 +47,12 @@ backups restore wrongly). A fresh install (no override outside `map.*`) applies 
 | Class | Role |
 |-------|------|
 | `SettingsSpec`, `SettingDef` | The parsed defaults with their constraints; `SettingDef.check(raw)` validates one value (type, range, options, date). |
-| `Settings` | Immutable full set of values; typed accessors `int`, `double`, `bool`, `string` (enum), `date`; `changed()`; `withValues(changes)` (null if any is invalid). |
+| `Settings` | Immutable full set of values; `settings[key]` reads one as the type of its `SettingKey`, `value(name)` reads any by name; `changed()`; `withValues(changes)` (null if any is invalid). |
 | `SettingsFormat` | Pure: read, overlay, write, read an export. |
 | `SettingsRepository` | One instance, made by `AppContainer`. `settings: StateFlow<Settings>`, `set`, `update` (several values in one step), `reset`, `resetAll`, `exportTo(uri)`, `importFrom(uri)`. Each change is saved at once. |
 | `SettingsStore` / `FileSettingsStore` | Reads and writes the text of the user file. |
 | `SettingsDocuments` / `ContentResolverSettingsDocuments` | Reads and writes the files the user picks (URIs as strings). |
-| `SettingKeys` | The key constants code refers to. |
+| `SettingKeys` | The keys code refers to, each a `SettingKey<T>` with the name and the Kotlin type of the value, so that `settings[key]` and `set(key, value)` with another type don't compile. `SettingKeysTest` checks every key against `defaults.json`. |
 
 Loading a file through *Load from file…* replaces the values with those of a
 settings file, or applies an export's non-default non-`map.*` values on top of
@@ -88,8 +88,11 @@ the map keeps its preset chips; a value that is no preset shows as a selected
 2. Add `setting_<key with . → _>_title` and `…_summary` to `strings.xml`
    (and `…_option_<option>` for each enum option, `settings_section_<group>` for
    a new group). `SettingsStringsTest` fails until they exist.
-3. Add a constant to `SettingKeys` and read the value through `Settings`
-   (`DetectionSettings` for detection). Never write the default in code.
+3. Add a `SettingKey` of the matching type to `SettingKeys` (`int` → `Int`,
+   `double` → `Double`, `bool` → `Boolean`, `enum` → `String`, `date` →
+   `LocalDate?`) and read the value through `Settings` (`DetectionSettings` for
+   detection). Never write the default in code. `SettingKeysTest` fails while the
+   file and `SettingKeys` differ.
 4. If the meaning of an existing key changes, bump `"version"` in
    `defaults.json` and add a `SettingsMigration` with a test.
 
