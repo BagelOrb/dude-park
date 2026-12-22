@@ -76,7 +76,7 @@ its `finally`). `GoogleActivityUpdates` calls
 `PendingIntent` is a mutable broadcast (`FLAG_MUTABLE`, so Play Services can add
 the result on Android 12+) to the non-exported `ActivityEstimateReceiver`. The
 receiver turns each `ActivityRecognitionResult` into an
-[activity estimate](../glossary.md) (`toActivityEstimate`) and saves it with
+[activity estimate](../glossary.md) (`activityEstimateOf`) and saves it with
 `goAsync()` in a coroutine. The estimate that belongs to a loc is the latest one
 at or before the loc, at most 2 minutes earlier (`estimateFor`).
 `ACTIVITY_RECOGNITION` is asked on Start (Android 10+) together with the

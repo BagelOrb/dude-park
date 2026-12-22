@@ -10,8 +10,10 @@ val FixPoint.endMillis: Long get() = (period?.endTime ?: time).toEpochMilli()
 fun List<FixPoint>.reachMillis(): Long = maxOf { it.endMillis }
 
 /** Where the track is at [time]: at a stop or loc, else between two of them in proportion to the time; clamped to the ends. [points] are oldest first. */
-fun cursorAt(points: List<FixPoint>, time: Long): GeoPoint? {
-    if (points.isEmpty()) return null
+fun cursorAt(points: List<FixPoint>, time: Long): GeoPoint? = if (points.isEmpty()) null else positionAt(points, time)
+
+/** [cursorAt] for [points] that aren't empty. */
+private fun positionAt(points: List<FixPoint>, time: Long): GeoPoint {
     // The last point that has started by [time].
     var low = 0
     var high = points.size
@@ -37,9 +39,9 @@ fun cursorAt(points: List<FixPoint>, time: Long): GeoPoint? {
 /** The track from [start] to [end] (the positions at both ends and every point between); one position when they are the same place; empty without overlap. */
 fun trackSlice(points: List<FixPoint>, start: Long, end: Long): List<GeoPoint> {
     if (points.isEmpty() || end < points.first().startMillis || start > points.reachMillis()) return emptyList()
-    val path = mutableListOf(cursorAt(points, start)!!)
+    val path = mutableListOf(positionAt(points, start))
     points.filter { it.startMillis > start && it.startMillis < end }.forEach { path += it.position }
-    path += cursorAt(points, end)!!
+    path += positionAt(points, end)
     return path.filterIndexed { i, point -> i == 0 || point != path[i - 1] }
 }
 
