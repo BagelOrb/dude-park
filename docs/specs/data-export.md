@@ -48,7 +48,7 @@ reads and diffs well:
   zone, not necessarily the zone the user was in then, and reads the instant,
   ignoring the zone. The round trip (epoch millis → file → epoch millis) is
   exact.
-- **Fixes:** the keys are `t` (time), `lat`, `lon`, `acc`, `alt`, `spd`,
+- **Locs:** the keys are `t` (time), `lat`, `lon`, `acc`, `alt`, `spd`,
   `brg` and `prov` (the columns `latitude`, `longitude`, `accuracy_meters`,
   `altitude_meters`, `speed_mps`, `bearing_degrees` and `provider`). A key
   whose value is null is omitted. The database `id` is not exported. New
@@ -69,7 +69,7 @@ reads and diffs well:
 - **Export…** opens a dialog:
   - the range, with the same choices as the map's time filter and the map's
     current choice preselected;
-  - the number of fixes and estimates it will contain;
+  - the number of locs and estimates it will contain;
   - the location-history warning.
 - **Share** writes the file to the cache and opens the Android share sheet
   (`ACTION_SEND`, `application/json`, through a `FileProvider`). Plumbing: a
@@ -77,7 +77,7 @@ reads and diffs well:
   `res/xml/file_paths.xml` with the cache directory `exports/`, and
   `FLAG_GRANT_READ_URI_PERMISSION` on the intent.
   **Save…** writes it with a `CreateDocument` picker. The file name is
-  `dudepark-export-<first day>_<last day>.json` (local days; an open start is my oldest fix, an open end today).
+  `dudepark-export-<first day>_<last day>.json` (local days; an open start is my oldest loc, an open end today).
 - **Background work:** the export runs off the main thread and streams. The
   DAOs get a chunked query with keyset paging on `id` (1000 rows per chunk),
   because today's repositories only expose a `Flow<List<…>>` of everything.
@@ -135,7 +135,7 @@ reads and diffs well:
   - the JSON string-escape helper (quotes, backslash, control characters);
   - the chunked query: keyset paging returns every row once, across chunk
     boundaries;
-  - streaming 10 000 fixes holds at most one chunk of rows at a time (the
+  - streaming 10 000 locs holds at most one chunk of rows at a time (the
     test counts held rows, not heap size);
   - a failed import leaves the previous `imported.db` untouched.
 - The Data menu with Export, Open export and Restore (moved from About), the

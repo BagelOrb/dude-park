@@ -40,12 +40,12 @@ another phone can open it ([spec](../specs/data-export.md)) and a person or Clau
 | `app` | The build that wrote it: version name, version code, git commit and the Room database version. |
 | `device` | Phone model and Android API level. |
 | `timeZone` | The phone's zone when it exported. It only decides the offsets written next to the instants (see Times). |
-| `range` | `from` (included) and `to` (excluded) of the fixes in the file; `null` is open. `choice` is the time filter that was chosen: `today`, `last24h`, `last7d`, `all` or `custom`. |
+| `range` | `from` (included) and `to` (excluded) of the locs in the file; `null` is open. `choice` is the time filter that was chosen: `today`, `last24h`, `last7d`, `all` or `custom`. |
 | `settings` | The effective values of **every** setting at export time, not only the changed ones, so the reader knows each number that was in force. The same `{"version", "values"}` shape as the user's settings file, with the keys from [settings](settings.md). `map.*` keys are the sender's view state. |
 | `fixes` | The location log inside the range, one record per line, in database order (by `id`, normally oldest first; do not rely on it). |
-| `activityEstimates` | The activity estimates, one record per line, from the range's start minus `detection.estimateMaxAgeMinutes` (so the first fix still finds its estimate) to its end. |
+| `activityEstimates` | The activity estimates, one record per line, from the range's start minus `detection.estimateMaxAgeMinutes` (so the first loc still finds its estimate) to its end. |
 
-### Fix record
+### Loc record
 | Key | Column | Unit | Always there |
 |-----|--------|------|--------------|
 | `t` | `time_millis` | ISO-8601 instant | yes |
@@ -77,4 +77,4 @@ the clock of the exporting phone's zone, not necessarily where the person was. E
 
 ## Reading it by hand
 The numbers behind a map are `fixes` plus the `detection.*` values in `settings`: that is everything the detection ran on. To
-check one stop, take the fixes between two times and read `acc` as the 68 % radius of each fix.
+check one stop, take the locs between two times and read `acc` as the 68 % radius of each loc.

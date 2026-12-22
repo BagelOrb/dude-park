@@ -13,6 +13,7 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
 - [ ] Follow-up: estimate τ (`detection.errorCorrelationMinutes`) from the user's still periods; check that long stops' shrunk σ doesn't keep separate visits to one spot apart too often
 - [ ] Timeline accessibility: per-item semantics for the Canvas (it only has a summary contentDescription now)
 - [ ] Segmentation: if the required AR(1) still-phone test fails or the phone shows splits, try a ln(m) change-point penalty (c·ln(m)/2 per segment for the free change point) and a minimum displacement for a Move
+- [ ] Rename code identifiers from fix to loc (`LocationFix` → `Loc`, `FixPoint`, map layer ids, etc.) after the in-flight branches (T17, T21, T22, legend, T18) merge, to avoid conflicts. Rename the export JSON key `fixes` → `locs` together with T22's formatVersion 2, with the reader accepting both.
 
 ## 3. Owner setup (can't be done by agents)
 - [ ] Protect `main` in GitHub settings: require a PR, require the `checks`
@@ -30,7 +31,7 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
 
 ## 5. POC follow-ups (from the reviews of #8 and #9)
 - [ ] Tracking: report the real failure reason. A Room error while saving a
-  fix shows as `LocationUnavailable` and a refused foreground start
+  loc shows as `LocationUnavailable` and a refused foreground start
   (`IllegalStateException`) as `PermissionRevoked`; give each its own reason.
 - [ ] Tracking: a failure message stays on screen until the next successful start (also while the permission prompt is up); clear it when Start is tapped.
 - [ ] Map: with no network (or a tile-server outage) the style never loads, so the map is blank and the dots/line aren't drawn; fall back to an empty inline style or handle the style-load failure.

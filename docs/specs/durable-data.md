@@ -7,7 +7,7 @@ T6 [#14](https://github.com/BagelOrb/dude-park/issues/14)
 ## Goal
 The recorded data is never lost by installing a new version, by uninstalling
 and reinstalling, or by a change of the storage format. Every build has a
-higher version than the one before. Next to GPS fixes, the app records Google's
+higher version than the one before. Next to GPS locs, the app records Google's
 activity estimates (in a vehicle, on foot, still …) in the same database.
 
 ## Out of scope
@@ -23,7 +23,7 @@ mode changes, a release signing key.
 3. When the storage format changes, my old data is converted and kept.
 4. While tracking, the app also records how Google estimates I'm moving
    (vehicle, bicycle, foot, still …, with confidence), and the map's tap card
-   and the home screen show the estimate that belongs to a fix.
+   and the home screen show the estimate that belongs to a loc.
 5. When I uninstall the app, a copy of my data stays on the phone, and after
    reinstalling I can restore it.
 
@@ -58,8 +58,8 @@ mode changes, a release signing key.
   mutable `PendingIntent`. Each result is stored as one **activity estimate**:
   its time plus a confidence (0–100, missing = not reported) for each
   activity type (`IN_VEHICLE`, `ON_BICYCLE`, `ON_FOOT`, `WALKING`, `RUNNING`,
-  `STILL`, `TILTING`, `UNKNOWN`). The estimate that belongs to a fix is the
-  latest one at or before the fix's time, at most 2 minutes earlier.
+  `STILL`, `TILTING`, `UNKNOWN`). The estimate that belongs to a loc is the
+  latest one at or before the loc's time, at most 2 minutes earlier.
   `ACTIVITY_RECOGNITION` (Android 10+) is requested on Start; without it
   tracking still runs and the home screen says activity isn't recorded.
 - **Backup copy:** on Android 11+, the app keeps a copy of its database in
@@ -78,7 +78,7 @@ mode changes, a release signing key.
   `Documents/DudePark/`) chooses one of the backup files; restoring several in
   turn is fine because merging skips duplicates. The
   file is opened as a separate Room database (so older versions are migrated),
-  and its fixes and activity estimates are merged into the live database;
+  and its locs and activity estimates are merged into the live database;
   rows whose time already exists are skipped. A newer database version than
   the app knows is refused with a message.
 
@@ -102,12 +102,12 @@ mode changes, a release signing key.
   version 2 with `AutoMigration(1, 2)`; schema `2.json` exported.
 - Migration test infrastructure: schemas as test assets,
   `MigrationTestHelper` on Robolectric, a test that fills a v1 database and
-  checks the fixes after migrating to v2. The test covers every version from
+  checks the locs after migrating to v2. The test covers every version from
   1 up, so later versions only add a case.
 - `core.activity`: an `ActivitySource`/recorder seam started and stopped with
   tracking; Android adapter with the receiver.
 - `ActivityEstimateRepository` (`save`, `observeLatest`, `observeAll`); the
-  fix ↔ estimate matching is a pure, tested function.
+  loc ↔ estimate matching is a pure, tested function.
 - Home screen: latest estimate (most likely type + confidence) or why it's
   missing; map tap card: the matching estimate.
 - Docs: [data](../design/data.md) table row for v2,

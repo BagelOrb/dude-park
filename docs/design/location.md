@@ -1,10 +1,10 @@
 # Location
 
 ## POC: continuous logging
-The [POC spec](../specs/poc-location-log.md) records a fix every 60 s with the
+The [POC spec](../specs/poc-location-log.md) records a loc every 60 s with the
 fused location provider (`PRIORITY_HIGH_ACCURACY`) from a foreground service
 of type `location`, started while the app is visible, so no
-background-location permission is needed. Every fix is stored unfiltered.
+background-location permission is needed. Every loc is stored unfiltered.
 **This drains the battery: see [battery](battery.md), a must-fix.**
 
 ### As built (T2)
@@ -13,7 +13,7 @@ background-location permission is needed. Every fix is stored unfiltered.
   `PRIORITY_HIGH_ACCURACY`, interval and minimum interval 60 s; `awaitClose`
   removes the updates. Missing or revoked fine location fails the flow with a
   `SecurityException`.
-- `LocationRecorder.run()` collects it and saves every fix unchanged to the
+- `LocationRecorder.run()` collects it and saves every loc unchanged to the
   Room location log. `TrackingService` (foreground service, type `location`,
   `START_NOT_STICKY`) hosts the recorder, shows an ongoing low-importance
   notification with a **Stop** action, and stops itself if the recorder fails.
@@ -33,7 +33,7 @@ background-location permission is needed. Every fix is stored unfiltered.
   or copied by device transfer.
 - Permissions: Start needs precise location (fine + coarse asked together);
   `POST_NOTIFICATIONS` is asked on Android 13+ but optional.
-- Fused fixes carry the provider name `fused` (or whatever the fused provider
+- Fused locs carry the provider name `fused` (or whatever the fused provider
   reports); the GPS check keeps using the raw `gps` provider.
 
 The sections below describe the original one-screen GPS check, which T1 of
@@ -48,17 +48,17 @@ Play Services' `FusedLocationProviderClient`.
 - It needs no Google Play Services, so it also works on de-Googled phones and
   emulators without Play.
 
-Trade-off: a first fix can take tens of seconds, and it usually doesn't come
+Trade-off: a first loc can take tens of seconds, and it usually doesn't come
 indoors.
 
 **Planned for the full app:** continuous tracking uses the fused location
 provider together with Activity Recognition (below). Direct GPS reads stay
 available as a debug mode. See [technology](technology.md).
 
-## Getting a fix
+## Getting a loc
 - Android 11+ (API 30): `LocationManager.getCurrentLocation(GPS_PROVIDER, …)`.
 - Older versions: `requestSingleUpdate(GPS_PROVIDER, …)`.
-- On launch the screen first shows the last known GPS fix (if any), then
+- On launch the screen first shows the last known GPS loc (if any), then
   requests a fresh one. **Refresh** requests a fresh one again.
 
 ## Permissions
@@ -77,8 +77,8 @@ its `finally`). `GoogleActivityUpdates` calls
 the result on Android 12+) to the non-exported `ActivityEstimateReceiver`. The
 receiver turns each `ActivityRecognitionResult` into an
 [activity estimate](../glossary.md) (`toActivityEstimate`) and saves it with
-`goAsync()` in a coroutine. The estimate that belongs to a fix is the latest one
-at or before the fix, at most 2 minutes earlier (`estimateFor`).
+`goAsync()` in a coroutine. The estimate that belongs to a loc is the latest one
+at or before the loc, at most 2 minutes earlier (`estimateFor`).
 `ACTIVITY_RECOGNITION` is asked on Start (Android 10+) together with the
 location permissions; without it tracking still runs, `start()` only logs the
 refusal, and the Status tab says activity isn't recorded. Only these
@@ -93,7 +93,7 @@ starts or stops an activity: `IN_VEHICLE`, `ON_BICYCLE`, `WALKING`, `RUNNING`,
   accelerometer, and classifies them with on-device machine-learning models. On many
   phones this runs on a low-power sensor hub. Google doesn't document which
   other signals it uses.
-- **Cost:** very low battery use, and it works without a GPS fix.
+- **Cost:** very low battery use, and it works without a GPS loc.
 - **Latency:** a transition can be reported tens of seconds to a few minutes
   after it happens. So the app should look *back* in its location database
   for the actual spot (for example, where the speed dropped to walking pace)

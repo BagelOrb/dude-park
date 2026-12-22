@@ -25,7 +25,7 @@ app's private storage. The location log never goes to cloud backup
   this install didn't create are never touched or deleted, so after reinstalls
   several backup files exist.
 - **When:** `BackupRefresher` (called by `LocationRecorder`) backs up when
-  tracking stops and, while tracking, after a saved fix if the last attempt
+  tracking stops and, while tracking, after a saved loc if the last attempt
   was ≥ 30 minutes ago. A failure is logged and ignored; it never stops
   tracking. After each successful backup `BackupRefresher` writes `lastBackupAt` to the
   persisted `BackupState`; About shows it ("never" until then; not written on Android 10 and older,
@@ -34,7 +34,7 @@ app's private storage. The location log never goes to cloud backup
   system picker; `BackupRestorer` copies it to the cache, reads
   `PRAGMA user_version` (newer than `DudeParkDatabase.VERSION` → refused,
   nothing changed), opens it as a separate `DudeParkDatabase` (Room migrates
-  older versions) and inserts, in one transaction, every fix and activity
+  older versions) and inserts, in one transaction, every loc and activity
   estimate whose time doesn't exist in the live database (new ids). A file that
   isn't a Dude Park database gives an error message, and a failure while
   writing into the live database (rolled back) gets its own message. Restoring several backups
@@ -86,8 +86,8 @@ app's private storage. The location log never goes to cloud backup
 `MigrationTest` (`app/src/test/.../core/database/`) runs on Robolectric with
 Room's `MigrationTestHelper`. For every version from 1 up to
 `DudeParkDatabase.VERSION` it creates that version's database from its
-exported schema, fills it with sample fixes, migrates to the newest version
-with schema validation and checks the fixes. **When you raise the version, add
+exported schema, fills it with sample locs, migrates to the newest version
+with schema validation and checks the locs. **When you raise the version, add
 the new version to the `seeders` map in that test** (a test fails if one is
 missing); the loop then covers the new migration. The schemas reach the test as
 assets: `app/build.gradle.kts` adds `app/schemas` to the `debug` assets,

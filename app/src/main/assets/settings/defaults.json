@@ -11,6 +11,7 @@
     {"key": "map.customLastDay", "type": "date", "default": null, "group": "map"},
     {"key": "map.hideInaccurate", "type": "bool", "default": true, "group": "map"},
     {"key": "map.mergeStationary", "type": "bool", "default": true, "group": "map"},
+    {"key": "map.showLegend", "type": "bool", "default": true, "group": "map"},
 
     {"key": "detection.accuracyLimitMeters", "type": "int", "unit": "m", "default": 50, "min": 5, "max": 500, "group": "detection"},
     {"key": "detection.significancePercent", "type": "double", "unit": "%", "default": 5.0, "min": 0.1, "max": 20, "group": "detection"},
