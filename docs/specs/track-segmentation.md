@@ -140,6 +140,31 @@ stops.
   The Timeline's Track column ([T17](timeline-and-activity-colors.md)) draws
   the segments.
 
+### Bridging the segments
+T12's bridging walks the items in the order of the result. Only a **period**
+(`BridgeItem.Period`) can be its A or B:
+
+| From the segmentation | In bridging |
+|-----------------------|-------------|
+| **Stop** segment | one period (`BridgeItem.Period`) |
+| **Move** segment | each of its locs is a `BridgeItem.Lone` |
+| `Lone` with usable accuracy (a same-time duplicate, or a loc in a block of fewer than 3 fitted locs) | `BridgeItem.Lone`: evidence or a possible outlier, never B |
+| `Lone` without usable accuracy | `BridgeItem.Lone`, never B; as in T12 |
+| Hidden loc | not an item; evidence only, as in T12 |
+
+- **Stop–Move–Stop** can still be bridged, as T12 intends: a Move whose locs
+  all pass the outlier (Šidák) test against the spot is GPS noise, and its
+  locs become outliers of the bridged stop.
+- **This changes T12,** where B may be a single loc. A stop needs at least 3
+  fitted locs, and bridging must not bring 1-loc stops back. So the T12 test
+  `aLoneFixCanBeTheSecondPartOfABridge` (5 still locs at minutes 0–4 and one
+  at minute 10) changes its expectation: the loc at minute 10 is a block of its
+  own, so the result is a stationary point and a single loc, not one point.
+- **A `Lone` loc within a Stop's time span** is listed after that Stop, so it
+  is treated as lying between that Stop and the next item: it is evidence for a
+  bridge from that Stop, or an outlier candidate of it. It plays no part in a
+  bridge that ends at that Stop.
+
 ### Effective sample size
 T18 changes T12's n_eff to **n_eff = 1 + Σ tanh(Δt_i / (2τ))**, which is the
 value for AR(1) errors with time constant τ. T12's 1 + Σ min(Δt, τ)/τ is
@@ -193,7 +218,9 @@ T12's n_eff, and T13 (#36) for the settings.
   - shown locs without usable accuracy, the second of two same-time locs, and
     blocks of fewer than 3 fitted locs become Lone; hidden locs are not in the
     result;
-  - n_eff follows the tanh formula (update T12's tests and code comments).
+  - n_eff follows the tanh formula (update T12's tests and code comments);
+  - bridging: Stop–Move–Stop at one spot merges, and a Stop followed after a
+    block gap by 1 or 2 locs at the same spot does not.
 - **Required** simulation tests, on the result of the segmentation: 200 seeds
   each, seeded RNG, 1 loc/min, noise per axis with σ = accuracy / 1.510. AR ρ
   means AR(1) noise with that correlation between successive locs. If the implementer cannot reach a
@@ -229,11 +256,17 @@ T12's n_eff, and T13 (#36) for the settings.
   only Unknown estimates.
 - Performance test: 1 440 locs (one day, one block) segment in under 1 s
   on the JVM test machine.
-- The map and timeline use segments. T12's tests keep passing, with the stop
-  inputs now coming from segmentation and the new n_eff values.
+- The map and timeline use segments.
+- T12's bridging and n_eff tests are kept where their premise holds. Cases
+  that depend on the old greedy join are re-derived under ML-BIC, among them
+  `twoVisibleOutliersNearTheSpotBetweenTheStopsMergeAsOutliers` and the
+  greedy-join cases of `StationaryPeriodsTest`. The new expectations come from
+  a reference computation of the criterion above on the same input, followed
+  by bridging, not from what the implementation happens to output. Tests of
+  the join step itself are removed.
 - Docs:
-  - [ui](../design/ui.md) and the glossary (segment, stop, move, block; check
-    the Stationary period entry against what was built);
+  - [ui](../design/ui.md) and the glossary (segment, stop, move, block; fold
+    its "from T18" notes into the entries, checked against what was built);
   - decisions;
   - mark the joining step of the [T11 spec](stationary-statistics.md) as
     replaced;
