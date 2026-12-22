@@ -40,6 +40,9 @@ Ground truth the user assigns, in their own tables; the location log is never ed
   tracking. After each successful backup `BackupRefresher` writes `lastBackupAt` to the
   persisted `BackupState`; About shows it ("never" until then; not written on Android 10 and older,
   where there is no backup copy).
+  After a label or parking mark edit (T23), `EditBackup` backs up once the
+  edits have paused for `tracking.backupAfterEditSeconds` (10), unless
+  tracking is on, whose own backups cover it.
 - **Restore:** *Restore from backup* in Account › Data picks a file with the
   system picker; `BackupRestorer` copies it to the cache, reads
   `PRAGMA user_version` (newer than `DudeParkDatabase.VERSION` → refused,

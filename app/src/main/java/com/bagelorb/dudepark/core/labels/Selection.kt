@@ -1,0 +1,15 @@
+package com.bagelorb.dudepark.core.labels
+
+/** What a selection was made from. [LOC] is one loc's moment, [STOP] a stationary period, [LINE] a piece of track, [RANGE] a dragged range. */
+enum class SelectionKind { LOC, STOP, LINE, RANGE }
+
+/** A selected period `[startMillis, endMillis]` (equal for a loc); [latitude]/[longitude] is the place of a loc or a stop. */
+data class Selection(
+    val startMillis: Long,
+    val endMillis: Long,
+    val kind: SelectionKind,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+) {
+    val lengthMillis: Long get() = endMillis - startMillis
+}

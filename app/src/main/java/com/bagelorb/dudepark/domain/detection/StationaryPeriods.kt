@@ -18,6 +18,7 @@ fun mergeStationaryPeriods(
     settings: DetectionSettings,
     accuracyLimit: Float? = null,
     estimates: List<ActivityEstimate> = emptyList(),
+    checkCancelled: () -> Unit = {},
 ): List<TrackPoint> {
     val (hidden, shown) = fixes.sortedBy { it.time }.partition { accuracyLimit != null && !(it.accuracyMeters?.let { a -> a > 0f && a <= accuracyLimit } ?: false) }
     val critical = chiSquare2Critical(settings.significance)
@@ -30,6 +31,7 @@ fun mergeStationaryPeriods(
     }
 
     for (fix in shown) {
+        checkCancelled()
         val accuracy = fix.accuracyMeters?.takeIf { it > 0f && it <= settings.maxJoinAccuracyMeters }
         val current = period
         when {
@@ -45,7 +47,7 @@ fun mergeStationaryPeriods(
         }
     }
     close()
-    return bridgePeriods(items, hidden, estimates, settings).map {
+    return bridgePeriods(items, hidden, estimates, settings, checkCancelled).map {
         when (it) {
             is BridgeItem.Period -> it.period.toTrackPoint()
             is BridgeItem.Lone -> TrackPoint.Single(it.fix)

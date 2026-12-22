@@ -59,10 +59,9 @@ no moving activity estimate in the gap shows movement (`bridgePeriods`). The
 pipeline is time window, then merging (it sees the hidden inaccurate locs as
 evidence), then hiding for the display. Its tap card shows start and end time, the number of merged
 locs (with "· n outliers" when it bridged any), the accuracy and the activity
-estimate at the start. An **Advanced** row below the switches expands two rows of
-chips: the significance level α (1 %, 5 %, 10 %; default 5 %) and the accuracy
-limit (20, 50, 100, 200 m; default 50 m). The sheet's choices are settings (`map.*`, `detection.*`), so they survive an app restart; a value that is no
-preset (set in Account › Settings) shows as an extra selected "Custom: …" chip. The tap card sits
+estimate at the start. Below the switches are the *Layers* and, behind an **Advanced** row, a slider
+for every detection setting (see *Dashboard controls*). The sheet's choices are settings (`map.*`, `detection.*`),
+so they survive an app restart. The tap card sits
 below the Filters button in the same column, so they never overlap, and both stay
 clear of the attribution at the bottom and the compass at the right.
 MapLibre `MapView` in an `AndroidView`, OpenFreeMap liberty style,
@@ -118,7 +117,45 @@ matched estimate's class. The source has one feature per piece with `class` and 
 layers split on `class`: a 5 dp casing (`#1f1f1f` at 70 %) under a 3 dp line, for solid pieces with round
 caps and joins, and the same pair for Unknown pieces with a dash pattern (dash lengths are in line
 widths: 6 dp on, 6 dp off) and butt caps. The dashed casing is dashed too, so the gaps show the basemap.
-Unknown pieces are grey `#8a8a8a` and dashed, Still pieces solid grey. The line has no tap target.
+Unknown pieces are grey `#8a8a8a` and dashed, Still pieces solid grey.
+
+### Dashboard controls (T23, [spec](../specs/labels-and-dashboard.md))
+The screen is the map with the **control bar** under it. While something is selected the **action sheet**
+lies over the bottom of the map (the legend hides), so the map never changes size. The sheet covers at most
+half the map and scrolls inside; where there is room it stops above the attribution. While it is open the
+camera centres in the part above it, and a tapped place under the sheet or the tap card moves clear of both.
+The geometry and state rules are pure functions in `feature.map`; `MapViewModel` holds the state, and
+the selection and playhead live in `core.labels.SelectionStore`, so the Timeline can use them.
+
+- **Control bar:** play or pause, the speed (1×, 60×, 600×; tap to cycle), *Follow* (only while
+  tracking after you panned away), previous and next *Stop*, *Differs* (disagreement) and *Label*,
+  the playhead's time, and the scrubber. A touch on the scrubber's bar drags the playhead, a touch on
+  one of the two handles under it sets the selection. Playback moves the camera with the cursor dot,
+  one `moveCamera` per frame.
+- **Selecting:** tap a dot (loc: its moment; stop: its period) or a line piece (the first point's end
+  to the second's start). Long-press on the track and drag selects from the loc nearest the press to
+  the one nearest the release; the map's gestures are off until the finger lifts. A tap on nothing
+  clears. The selection has a wide translucent band under the track, and dots and line outside it are
+  dimmed by their `t`/`tEnd` properties (seconds from the first point).
+- **Action sheet** (`core.labels.ui.SelectionActionSheet`): assign Vehicle, Bicycle, On foot or Still
+  with an optional note; *Split here* (the selected loc, else the playhead); *Merge with previous/next*;
+  *Clear label*; *Parking mark here*; *Zoom to selection*; *Show in Timeline* (the Timeline centres on
+  the middle of the selection). An edit shows only when it would do something. Every edit shows a
+  snackbar with *Undo*. While an export is open the sheet says editing is off.
+- **Layers:** Labels (10 dp band at 35 % in the class colour), Detection (dots, line, accuracy
+  circles), Disagreements (dashed `#1f1f1f` outline around the stretch; a dashed ring when it lies in
+  one stop), Parking marks ("P" pin; tap it for its time and *Delete mark*). A label or selection inside one stop is
+  a disc wider than the stop's dot (18 and 24 px radius), so it shows around it. Segment boundaries (a tick
+  across the line at each end of a stop, moved 17 px off the dot; hidden with the Detection layer) stand in
+  until T18 segments the track. The legend explains the label band and the disagreement outline.
+- **Agreement card** (top right, left of the compass): "Agreement 82 %" or "No labelled time", after a
+  detection change "82 % → 88 %"; expanded, labelled and Unknown hours and stop and Move counts. A tap
+  opens the confusion matrix in minutes.
+- **Tuning:** the *Advanced* sliders take their ranges from `defaults.json`
+  (`detection.significancePercent` on a log scale). The map recomputes on release, and a newer value
+  cancels a recompute still running. *Reset detection* restores the defaults.
+- **Inspect:** the tap card of a single loc opens every stored column, the matched activity estimate
+  with its age, and the distance and time to the previous and next loc.
 
 ## Timeline (`feature.timeline`)
 The third tab (T17, [spec](../specs/timeline-and-activity-colors.md)) draws activity over time along the

@@ -2,6 +2,9 @@ package com.bagelorb.dudepark.feature.timeline
 
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import com.bagelorb.dudepark.core.labels.Selection
+import com.bagelorb.dudepark.core.labels.SelectionKind
+import com.bagelorb.dudepark.core.labels.SelectionStore
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.settings.SettingKeys
@@ -64,6 +67,24 @@ class TimelineViewModelTest {
         while (true) {
             val state = awaitItem()
             if (state.data != null && accept(state.data)) return state
+        }
+    }
+
+    @Test
+    fun showInTimelineCentresTheViewOnTheSelectionAndAnswersTheRequest() = runTest {
+        saveEstimateAgo(20 * 60)
+        val selections = SelectionStore()
+        val vm = TimelineViewModel(fixes, estimates, settings, prerequisites, clock, selections)
+
+        vm.uiState.test {
+            awaitLoaded { it.bars.isNotEmpty() }
+            selections.select(Selection(ago(600).toEpochMilli(), ago(590).toEpochMilli(), SelectionKind.RANGE))
+
+            selections.requestTimeline()
+
+            val viewport = awaitItem().viewport
+            assertEquals(ago(595).toEpochMilli() + viewport.spanMillis / 2, viewport.topMillis)
+            assertNull(selections.timelineRequest.value)
         }
     }
 

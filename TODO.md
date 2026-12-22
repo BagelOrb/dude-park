@@ -5,10 +5,9 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
 
 ## 1. Build queue (specs done, build in this order)
 - [ ] Next: T18 [track segmentation](docs/specs/track-segmentation.md) (#41), statistics being revised
-- [ ] Then in parallel: T23 [map dashboard controls](docs/specs/labels-and-dashboard.md) (#56) · T24 [Timeline ease of use](docs/specs/labels-and-dashboard.md) (#57)
+- [ ] Then: T24 [Timeline ease of use](docs/specs/labels-and-dashboard.md) (#57)
 
 ## 2. Follow-ups
-- [ ] T23: trigger a backup after label and parking mark edits. The backup copy is only refreshed while tracking and when it stops, so labels made afterwards are unprotected against an uninstall until the next recording
 - [ ] Later (owner's call): T19 [short pauses](docs/specs/track-segmentation.md) (#42), filtering traffic-light stops between stretches of the same transport; specced, not scheduled
 - [ ] Follow-up: estimate τ (`detection.errorCorrelationMinutes`) from the user's still periods; check that long stops' shrunk σ doesn't keep separate visits to one spot apart too often
 - [ ] Timeline accessibility: per-item semantics for the Canvas (it only has a summary contentDescription now)

@@ -8,11 +8,16 @@ import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class BackupRefresherTest {
     private val backup = FakeDatabaseBackup()
     private val clock = TestClock()
@@ -114,5 +119,26 @@ class BackupRefresherTest {
         refresher.onFixSaved()
 
         assertEquals(Instant.parse("2026-01-01T10:00:00Z"), state.lastBackupAt)
+    }
+
+    @Test
+    fun backupsNeverRunAtTheSameTime() = runTest {
+        var running = 0
+        var most = 0
+        val slow = object : DatabaseBackup {
+            override suspend fun backUp() {
+                running++
+                most = maxOf(most, running)
+                delay(1_000)
+                running--
+            }
+        }
+        val refresher = BackupRefresher(slow, clock, settings, state) { _, error -> errors += error }
+
+        launch { refresher.backUpNow() }
+        launch { refresher.onTrackingStopped() }
+        advanceUntilIdle()
+
+        assertEquals(1, most)
     }
 }

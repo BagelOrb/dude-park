@@ -35,7 +35,7 @@ import com.bagelorb.dudepark.core.ui.legendLines
  * styles. Tapping it calls [onToggle]. Always the light palette, like the map (the basemap is light in both app themes).
  */
 @Composable
-fun MapLegend(expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+fun MapLegend(expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier, layers: MapLayers = MapLayers()) {
     val description = stringResource(if (expanded) R.string.map_legend_hide_description else R.string.map_legend_chip_description)
     Surface(
         modifier = modifier.clickable(onClickLabel = description, role = Role.Button, onClick = onToggle),
@@ -54,6 +54,8 @@ fun MapLegend(expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modi
                 legendLines().forEach { line ->
                     LegendRow(stringResource(line.label())) { LineSample(line) }
                 }
+                if (layers.labels) LegendRow(stringResource(R.string.map_legend_labels)) { BandSample() }
+                if (layers.disagreement) LegendRow(stringResource(R.string.map_legend_disagreement)) { DisagreementSample() }
             }
         }
     }
@@ -84,5 +86,25 @@ private fun LineSample(line: LegendLine) {
         val cap = if (dashed) StrokeCap.Butt else StrokeCap.Round
         drawLine(casing, Offset(2.dp.toPx(), y), Offset(size.width - 2.dp.toPx(), y), 5.dp.toPx(), cap, dash)
         drawLine(color, Offset(2.dp.toPx(), y), Offset(size.width - 2.dp.toPx(), y), 3.dp.toPx(), cap, dash)
+    }
+}
+
+/** The translucent band of a label, in a class colour. */
+@Composable
+private fun BandSample() {
+    val color = Color(android.graphics.Color.parseColor(ActivityColors.lineColor(LegendLine.SOLID.sampleClass, dark = false))).copy(alpha = 0.35f)
+    Canvas(Modifier.size(width = 28.dp, height = 16.dp)) {
+        drawLine(color, Offset(5.dp.toPx(), size.height / 2), Offset(size.width - 5.dp.toPx(), size.height / 2), 10.dp.toPx(), StrokeCap.Round)
+    }
+}
+
+/** The dashed border of a disagreement: two dashed lines. */
+@Composable
+private fun DisagreementSample() {
+    Canvas(Modifier.size(width = 28.dp, height = 16.dp)) {
+        val dash = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))
+        listOf(2.dp.toPx(), size.height - 2.dp.toPx()).forEach { y ->
+            drawLine(Color(0xFF1F1F1F), Offset(2.dp.toPx(), y), Offset(size.width - 2.dp.toPx(), y), 2.dp.toPx(), pathEffect = dash)
+        }
     }
 }

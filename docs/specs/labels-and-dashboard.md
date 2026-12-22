@@ -1,6 +1,6 @@
 # Spec: Ground-truth labels, map dashboard controls and Timeline ease of use
 
-**Status:** T22 built (see the notes under it); T23 and T24 ready · **Tickets:** T22 [#55](https://github.com/BagelOrb/dude-park/issues/55),
+**Status:** T22 and T23 built (see the notes under each); T24 ready · **Tickets:** T22 [#55](https://github.com/BagelOrb/dude-park/issues/55),
 T23 [#56](https://github.com/BagelOrb/dude-park/issues/56),
 T24 [#57](https://github.com/BagelOrb/dude-park/issues/57)
 
@@ -206,6 +206,25 @@ The Map gains a bottom **control bar** with four parts, all of it in
   decimals, accuracy, altitude, speed, bearing, provider), all activity
   confidences of the matched estimate and that estimate's age, and the
   distance and time to the previous and next loc.
+
+### Built (T23)
+Choices made where the text above was open:
+- **Segment boundaries** are ticks at both ends of each stop (where a neighbour
+  is not across a recording gap), since T18 is not built; the Move count is the
+  runs of line pieces between stops. Selecting a Move waits for T18.
+- **Split here** is offered only when both parts would be at least 10 s.
+- Parking pins can be tapped: the card shows the time and offers *Delete mark*.
+- A disagreement that lies inside one stop is drawn as a dashed ring, a label as
+  a disc wider than the stop's dot.
+- The action sheet lies over the map (a map that resizes under a finger would
+  shift the drag). The camera padding follows the sheet and is zero without it.
+- *Show in Timeline* centres the Timeline on the selection; showing the
+  selection there is T24.
+- The *Advanced* chips (significance, accuracy limit) became sliders.
+- After a label or parking mark edit the backup copy is refreshed once edits
+  pause for `tracking.backupAfterEditSeconds` (10), unless tracking is on.
+- A newer map state cancels a running recompute between locs
+  (`checkCancelled`).
 
 ## T24: Timeline ease of use
 These additions go on top of T17.

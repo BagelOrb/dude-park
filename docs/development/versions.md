@@ -16,6 +16,7 @@ uses (see [data](../design/data.md)). Newest first.
 
 | Date | Version code | Commit | DB version | Change |
 |------|-------------:|--------|-----------:|--------|
+| 2026-12-22 | 1036929 | `d478167` | 4 | Labels core: labels, parking marks, edits, undo, agreement, export v2 (T22) (#63) |
 | 2026-12-22 | 1036915 | `2176fd3` | 3 | Timeline tab (T17) (#59) |
 | 2026-12-22 | 1036897 | `febb679` | 3 | Settings carry over in backups (T21) (#62) |
 | 2026-12-21 | 1036717 | `2407ea7` | 2 | Map legend as an on-map overlay (#61) |
