@@ -12,7 +12,7 @@ data class EditContext(val nowMillis: Long, val firstFreeId: Long, val maxGapMil
 enum class MergeDirection { PREVIOUS, NEXT }
 
 /**
- * The edit operations on labels as pure functions (docs/specs/labels-and-dashboard.md, T22). Each takes the labels that are relevant
+ * The edit operations on labels as pure functions (docs/specs/labels-and-dashboard.md). Each takes the labels that are relevant
  * to it (sorted or not, never overlapping) and returns the [LabelDiff] that keeps them non-overlapping and none shorter than
  * [MIN_LENGTH_MILLIS]. A null result means the edit is refused; an empty diff means it changes nothing.
  *

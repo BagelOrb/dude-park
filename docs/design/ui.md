@@ -33,11 +33,11 @@ action; tapping it brings the app forward, as its launcher icon does.
 ## Map (`MapScreen` + `MapViewModel`)
 The map is in **explore mode** (the only mode, so no mode switcher; see the
 [spec](../specs/map-explore.md)). A **Filters** button at the top left opens a
-Material 3 bottom sheet with two filters, both kept across rotation (not across
-app restarts yet). The button shows the time range: `Filters · Last 24 h`,
+Material 3 bottom sheet with the time range, the filter switches,
+the layers and the detection sliders. The button shows the time range: `Filters · Last 24 h`,
 `Filters · Today`, `Filters · Last 7 days`, `Filters · All` or
 `Filters · 3–5 Dec` (a localized short date range, one date for one day).
-**Time range** (T10, [spec](../specs/map-time-filter.md)) is a row of
+**Time range** ([spec](../specs/map-time-filter.md)) is a row of
 `FilterChip`s: Today, Last 24 hours (default), Last 7 days, All, Custom…
 Custom… opens a Material 3 date-range picker (first and last day; days after
 today can't be picked; both days needed to confirm; cancelling keeps the
@@ -72,11 +72,11 @@ below the Filters button in the same column, so they never overlap, and both sta
 clear of the attribution at the bottom and the compass at the right.
 MapLibre `MapView` in an `AndroidView`, OpenFreeMap liberty style,
 attribution and logo kept visible. With the filter off, all stored locs are dots joined by a
-line in time order; with it on the line joins the track points. The line is coloured by activity (T20, below). The camera fits all locs once when data first
+line in time order; with it on the line joins the track points. The line is coloured by activity (below). The camera fits all locs once when data first
 arrives (locs within about 100 m of each other: street-level zoom on their
 middle instead of an extreme fit); after that, new locs only update the data,
 so panning isn't undone (see *Camera* below). Each loc with a known, positive accuracy also gets a
-shaded accuracy circle (T8): a geodesic ring of 64 points (`accuracyCircle`,
+shaded accuracy circle: a geodesic ring of 64 points (`accuracyCircle`,
 pure) in a `FillLayer` below the line and dots, neutral grey at 15 % opacity with
 a thin outline (colour on the map means only activity); overlapping circles darken where many locs agree. Android
 reports one accuracy radius (68 % confidence), so it is a circle, not an
@@ -98,7 +98,7 @@ these moves the camera, the first that applies:
 A finger on the map, a tap that selects and a long-press drag turn *Follow* off. Returning to the tab or rotating keeps the
 camera, the tap card, the tapped parking mark and the Filters sheet (not after the app was killed).
 
-**Activity colours** (T16, [spec](../specs/timeline-and-activity-colors.md)).
+**Activity colours** ([spec](../specs/timeline-and-activity-colors.md)).
 Each dot is filled with the colour of its activity class (`core.model.ActivityClass`,
 `ActivityColors`; light and dark values pinned by `ActivityColorsTest`):
 Vehicle blue, On foot orange, Bicycle aqua, Still grey, Unknown white with a
@@ -109,7 +109,7 @@ reach the layer as per-feature properties (`fill`, `ring`, `ringWidth`, `surface
 `haloRadius`), so one layer styles all dots. The map always uses the
 light-mode colours, outline and surface ring, because the OpenFreeMap liberty
 basemap is light in both app themes (the dark palette stays in `ActivityColors`
-for the Timeline, T17). The class of a single loc is the class of its matched
+for the Timeline). The class of a single loc is the class of its matched
 estimate, Unknown when none matches; a stationary point is coloured by
 `intervalClass` over its whole period, so a stray first estimate doesn't decide
 it. The tap card's "Class: …" line shows the same class as the dot. Colour is never the
@@ -118,12 +118,12 @@ only cue: the tap card has a "Class: …" line and the map carries a legend (bel
 **Legend overlay** (`MapLegend`). A compact card in the map's bottom-left corner, 64 dp above the map's bottom edge so it clears the
 logo and attribution button, and at the opposite side and end of the screen from the Filters column, the tap card and the compass.
 Collapsed it is a small "Legend" chip; expanded it lists the five classes (`ActivitySwatch`, the same swatch as the dots, plus the
-name) and the two line styles of T20 (a solid line in a class colour, and a dashed grey line for Unknown or a gap), from the pure
+name) and the two line styles of the track (a solid line in a class colour, and a dashed grey line for Unknown or a gap), from the pure
 `legendClasses()` and `legendLines()`. Tapping the card toggles it (it consumes the tap, so the map doesn't see it). The state is the
 setting `map.showLegend` (default on, so it survives a restart and can be changed in Account › Settings); `MapViewModel.setShowLegend`
 writes it. Always the light palette on a translucent white card, like the dots. The Filters sheet no longer has a legend.
 
-**Coloured track and regions** (T20, `buildMapFeatures` and `MapLibreAdapter`). A region takes the class
+**Coloured track and regions** (`buildMapFeatures` and `MapLibreAdapter`). A region takes the class
 that occurs most in it by estimate time, Unknown never voting (`intervalClass` with `exclude = {Unknown}`;
 Still counts). A stationary point's class uses this rule, so a stop of Still and Unknown estimates is
 Still. The line is one `LinePiece` between each two successive visible points (hidden inaccurate locs
@@ -137,7 +137,7 @@ caps and joins, and the same pair for Unknown pieces with a dash pattern (dash l
 widths: 6 dp on, 6 dp off) and butt caps. The dashed casing is dashed too, so the gaps show the basemap.
 Unknown pieces are grey `#8a8a8a` and dashed, Still pieces solid grey.
 
-### Dashboard controls (T23, [spec](../specs/labels-and-dashboard.md))
+### Dashboard controls ([spec](../specs/labels-and-dashboard.md))
 The screen is the map with the **control bar** under it. While something is selected the **action sheet**
 lies over the bottom of the map (the legend hides), so the map never changes size. The sheet covers at most
 half the map and scrolls inside; where there is room it stops above the attribution. While it is open the
@@ -178,8 +178,8 @@ the selection and playhead live in `core.selection.SelectionStore`, shared with 
   with its age, and the distance and time to the previous and next loc.
 
 ## Timeline (`feature.timeline`)
-The third tab (T17 [spec](../specs/timeline-and-activity-colors.md), T24
-[spec](../specs/labels-and-dashboard.md)) draws what happened along the long axis: time runs top to bottom,
+The third tab ([colours and Timeline](../specs/timeline-and-activity-colors.md),
+[labels and dashboard](../specs/labels-and-dashboard.md)) draws what happened along the long axis: time runs top to bottom,
 newest at the top. Above the lanes:
 - the time-range chips of the map's Filters sheet (`TimeRangeChips`, the shared `map.timeRange` setting, so
   the two tabs always show the same range; the chip changes together with its data; one scrolling row), the five-class legend and a note when activity
@@ -237,7 +237,7 @@ moves the camera to it.
 - **Drawing:** only what is in the visible span, found by binary search; no chart library. Its
   `contentDescription` is "Timeline 14:00–16:00, mostly Vehicle", or "… no activity data".
 - **Empty:** "No activity estimates in this time range" when there are no estimates, locs or labels.
-- **Data:** the `DataSource` of T14: the user's own log and labels, or an opened export with the import
+- **Data:** the `DataSource`: the user's own log and labels, or an opened export with the import
   banner on top (the sheet then says editing is off), exactly as on the map.
 
 ## Account (`feature.account`)
@@ -252,7 +252,7 @@ only when what they open is built; today there are three (Settings, Data, About)
   open a dialog with the range and *Reset to default*, booleans are switches,
   enums a single-choice dialog. The overflow menu has *Reset all*, *Save to
   file…* and *Load from file…*. See [settings](settings.md).
-- **Data** (`DataScreen` + `DataViewModel`, T14, between Settings and About; [spec](../specs/data-export.md)): three entries and the
+- **Data** (`DataScreen` + `DataViewModel`, between Settings and About; [spec](../specs/data-export.md)): three entries and the
   messages under them.
   - **Export…** opens a dialog: the range as chips with the same choices as the map's time filter (Today, Last 24 hours, Last 7
     days, All, Custom… with the same date-range picker), the map's current choice preselected; the number of locs and activity
@@ -267,7 +267,7 @@ only when what they open is built; today there are three (Settings, Data, About)
     database version, not a Dude Park backup). If the backup carries settings, a fresh install (no override outside `map.*`) gets
     them applied; otherwise a dialog asks *Replace* / *Keep mine* ("saved <date>"). A backup without usable settings says so.
   - While an export is open, a first row says "Viewing <file>" with **Close export**.
-- **About** (`AboutScreen` + `AboutViewModel`, T15): a plain overview of
+- **About** (`AboutScreen` + `AboutViewModel`): a plain overview of
   `label   value` rows in four groups, with no explanatory text. **App**:
   version name and code, commit, database version, settings version, install
   ID (first 8 characters). **Environment**: device model, Android version
@@ -283,7 +283,7 @@ only when what they open is built; today there are three (Settings, Data, About)
   re-read when the screen resumes; the imported file follows the open export.
   About has no buttons: *Restore from backup* is in Account › Data.
 
-### Viewing an export (T14)
+### Viewing an export
 While an opened export is the data source (`DataSource`, [data](data.md)), the **Map** tab shows the export's locs and estimates
 instead of your own, under a **banner** at the top: "Viewing <file name> · <model> · <range> · Close" (the range in the sender's
 zone, from–to to the minute, `…` for an open end, "all" without bounds). The banner's ⋮ menu has a **Use my settings** switch:
@@ -292,7 +292,7 @@ of yours (a file whose settings can't be read starts on yours, with the switch d
 viewing, because the export already is the sender's range. The Status tab and recording are not affected: tracking keeps writing to
 your own database. Changes in the Filters sheet change the in-memory copy only: nothing is written to `settings.json`. Opening a
 file (from Account › Data, or from another app) switches to the Map tab. **Close** deletes the import and goes back to your data;
-an open export does not survive a cold start. The Timeline tab ([T17](../specs/timeline-and-activity-colors.md)) gets the same banner
+an open export does not survive a cold start. The Timeline tab gets the same banner
 (`AppTab.showsImportedData`). The compass keeps the status-bar offset it has without the banner.
 
 ## GPS check screen (opened from Status)

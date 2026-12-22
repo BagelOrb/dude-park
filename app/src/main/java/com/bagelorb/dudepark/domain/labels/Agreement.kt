@@ -36,7 +36,7 @@ data class AgreementResult(
 object Agreement {
     /**
      * The agreement of [labels] with detection's [spans] inside [window]; labels and spans are clipped to it. [spans] must not
-     * overlap each other. The caller builds them from the detection the map draws (T23): stationary point or pause, move or line
+     * overlap each other. The caller builds them from the detection the map draws: stationary point or pause, move or line
      * piece by its region class, a recording gap as Unknown.
      */
     fun compute(labels: List<Label>, spans: List<DetectedSpan>, window: TimeWindow): AgreementResult {

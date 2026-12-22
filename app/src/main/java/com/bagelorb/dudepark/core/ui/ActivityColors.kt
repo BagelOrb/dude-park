@@ -13,7 +13,7 @@ data class DotStyle(
     val surfaceWidth: Float,
 )
 
-/** The colours of the five [ActivityClass]es for light and dark mode, as 0xAARRGGBB. Used by the map, the legend and (T17) the timeline. */
+/** The colours of the five [ActivityClass]es for light and dark mode, as 0xAARRGGBB. Used by the map, the legend and the timeline. */
 object ActivityColors {
     private const val GREY = 0xFF8A8A8A.toInt()
     private const val WHITE = 0xFFFFFFFF.toInt()

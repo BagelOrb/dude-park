@@ -3,11 +3,7 @@
 In priority order. Only work an agent can (partly) do; the owner verifies on the phone, so there are no phone-check items. Finished items are removed; the specs and the
 [decision log](docs/decisions.md) keep the history.
 
-## 1. Architecture refactor
-In this order; what blocks what and what can run side by side: [spec](docs/specs/architecture-refactor.md#tickets).
-- [ ] T37 documentation (#87)
-
-## 2. Follow-ups
+## 1. Follow-ups
 - [ ] Later (owner's call): T19 [short pauses](docs/specs/track-segmentation.md) (#42), filtering traffic-light stops between stretches of the same transport; specced, not scheduled
 - [ ] Follow-up: estimate τ (`detection.errorCorrelationMinutes`) from the user's still periods; check that long stops' shrunk σ doesn't keep separate visits to one spot apart too often
 - [ ] Segmentation speed for long blocks: a week recorded without a 5-minute gap takes several seconds on a 4-core JVM (estimated from a day, 50 times; longer on the phone), and a new loc restarts it, so *Last 7 days* or *All* may never finish while tracking. Keeping the last result per block (exact) first; a bounded segment length or cutting blocks needs the owner's approval
@@ -15,12 +11,11 @@ In this order; what blocks what and what can run side by side: [spec](docs/specs
 - [ ] Segmentation: once the owner exports a real walk (Account › Data › Export), add it as a regression fixture
 - [ ] Segmentation: evaluate Activity Recognition as evidence in the segment-type likelihood; the main candidate for the false Stops in a stroll with correlated noise
 
-## 3. Owner setup (can't be done by agents)
-- [ ] Protect `main` in GitHub settings: require a PR, require the `checks`
-  status check, require linear history, include administrators. Allow only
-  squash merges; delete branches after merge. See [workflow](docs/development/workflow.md).
+## 2. Owner setup (can't be done by agents)
+- [ ] `main` is protected, but require the `checks` and `lint` status checks there
+  (the GitHub API lists no required check).
 
-## 4. ‼️ Must fix: battery drain
+## 3. ‼️ Must fix: battery drain
 - [ ] The POC polls high-accuracy GPS every minute, all the time. Must be
   fixed before any real-world use. The fix uses Activity Recognition
   transitions (ENTER/EXIT events) to only poll GPS around movement. See
@@ -29,7 +24,7 @@ In this order; what blocks what and what can run side by side: [spec](docs/specs
   from the activity estimate and from the movement the GPS itself shows
   (see [brainstorm](docs/product/brainstorm.md)).
 
-## 5. POC follow-ups (from the reviews of #8 and #9)
+## 4. POC follow-ups (from the reviews of #8 and #9)
 - [ ] Tracking: report the real failure reason. A Room error while saving a
   loc shows as `LocationUnavailable` and a refused foreground start
   (`IllegalStateException`) as `PermissionRevoked`; give each its own reason.
@@ -39,9 +34,9 @@ In this order; what blocks what and what can run side by side: [spec](docs/specs
 - [ ] Activity updates: if the process dies while tracking, the Play services registration outlives it until the next Start/Stop.
 - [ ] Activity updates: granting the permission while tracking doesn't start updates until the next Start.
 
-## 6. Next features (see [brainstorm](docs/product/brainstorm.md))
+## 5. Next features (see [brainstorm](docs/product/brainstorm.md))
 - [ ] Mode-of-transport change detection (activity estimates + transitions + GPS track)
 
-## 7. Before other devices or a public release
+## 6. Before other devices or a public release
 - [ ] Release signing: a secret release key instead of the committed debug key (anyone can sign with the committed one).
 - [ ] The APK only contains `arm64-v8a` native code (MapLibre), to keep it small for the one test phone. Before supporting other devices or emulators (x86_64), drop the `abiFilters` in `app/build.gradle.kts` or ship an App Bundle / per-ABI APK splits. See [build](docs/development/build.md).

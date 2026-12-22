@@ -17,7 +17,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * *Load from file…* in Settings (built in T13) takes a real export: only the non-default, non-`map.*` values of the sender are
+ * *Load from file…* in Settings takes a real export: only the non-default, non-`map.*` values of the sender are
  * applied to mine. The file here is made by the real [ExportWriter].
  */
 class ExportSettingsLoadTest {
