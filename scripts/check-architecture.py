@@ -2,11 +2,11 @@
 """Fail if a Kotlin import breaks the package rules of docs/design/architecture.md.
 
 The rules, for main code under `com.bagelorb.dudepark`:
-- `feature.x` imports no other `feature.y`, nor `core.database` (go through `core.data`), nor `app`.
-- `domain` and `core.model` don't use Android, nor the app's own `R` and `BuildConfig`.
-- `core` and `domain` import neither `feature` nor `app`; `core.model` imports no other package of the app.
-- `domain` imports only `core.model`, `core.settings` and `domain`; `core` imports `domain` only as CORE_USING_DOMAIN says.
-- Packages don't depend on each other in a cycle.
+1. `core.model` <- `domain` <- `core` <- `feature` <- `app`: a package imports its own layer or one further left.
+2. A feature imports no other feature and not `core.database` (go through `core.data`).
+3. `core.model` and `domain` don't use Android, nor the app's own `R` and `BuildConfig`.
+4. In `core`, only packages with `ui` in their name use Compose.
+5. Areas (`core.labels` and `core.labels.ui` are one) don't depend on each other in a cycle.
 """
 
 import os
@@ -17,8 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCES = os.path.join(ROOT, "app", "src", "main", "java")
 BASE = "com.bagelorb.dudepark."
 IMPORT = re.compile(r"^import\s+([\w.]+)", re.MULTILINE)
-DOMAIN_MAY_USE = {"core.model", "core.settings"}
-CORE_USING_DOMAIN = {"core.labels": {"domain.labels"}, "core.backup": {"domain.labels"}}
+LAYERS = ["core.model", "domain", "core", "feature", "app"]
 PLATFORM = ("android.", "androidx.", "com.google.android.", "org.maplibre.")
 
 
@@ -28,31 +27,35 @@ def module(name):
     return parts[0] if parts[0] == "app" else ".".join(parts[:2])
 
 
+def layer_of(area):
+    """Return the layer of an area, one of LAYERS: `core.model` is its own, apart from the rest of `core`."""
+    return area if area == "core.model" else area.split(".")[0]
+
+
 def violation(source, target):
     """Return why code in area `source` may not import app area `target`, or None when it may."""
-    if source == target or source == "app":
+    if source == target:
         return None
-    layer, target_layer = source.split(".")[0], target.split(".")[0]
-    if target_layer == "app":
-        return "only app may use app"
-    if source == "core.model":
-        return "core.model depends on nothing"
-    if target_layer == "feature":
-        return "a feature never uses another feature" if layer == "feature" else f"{layer} never uses a feature"
+    layer, target_layer = layer_of(source), layer_of(target)
+    if LAYERS.index(target_layer) > LAYERS.index(layer):
+        return f"{layer} may not use {target_layer}, a layer further out"
+    if layer == "feature" and target_layer == "feature":
+        return "a feature never uses another feature"
     if layer == "feature" and target == "core.database":
         return "features read data through core.data"
-    if layer == "domain" and target_layer == "core" and target not in DOMAIN_MAY_USE:
-        return "domain may use only core.model and core.settings"
-    if layer == "core" and target_layer == "domain" and target not in CORE_USING_DOMAIN.get(source, ()):
-        return "this core package may not use this part of domain"
     return None
 
 
-def platform_violation(source, name):
-    """Return why area `source` may not import `name`, a platform or generated class, or None when it may."""
-    pure = source == "core.model" or source.startswith("domain.")
+def platform_violation(package, name):
+    """Return why `package` may not import `name`, a platform or generated class, or None when it may."""
+    layer = layer_of(module(package))
     platform = name.startswith((*PLATFORM, BASE + "R.")) or name in (BASE + "R", BASE + "BuildConfig")
-    return "domain and core.model are pure Kotlin" if pure and platform else None
+    if layer in ("core.model", "domain") and platform:
+        return "domain and core.model are pure Kotlin"
+    compose = name.startswith("androidx.") and "compose" in name.split(".")
+    if layer == "core" and compose and "ui" not in package.split("."):
+        return "in core, only ui packages use Compose"
+    return None
 
 
 def find_cycle(edges):
@@ -86,7 +89,7 @@ def check(files):
         for name in IMPORT.findall(text):
             rest = name[len(BASE) :]
             if not name.startswith(BASE) or rest.split(".")[0] in ("R", "BuildConfig"):
-                reason = platform_violation(source, name)
+                reason = platform_violation(package, name)
             else:
                 target = module(rest)
                 reason = violation(source, target)

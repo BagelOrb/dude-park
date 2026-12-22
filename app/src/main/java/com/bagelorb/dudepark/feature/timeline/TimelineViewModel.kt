@@ -22,6 +22,7 @@ import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.selection.SelectionStore
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.SettingsAccess
+import com.bagelorb.dudepark.core.settings.detectionSettingsOf
 import com.bagelorb.dudepark.core.settings.timeFilterOf
 import com.bagelorb.dudepark.core.settings.toSettingValues
 import com.bagelorb.dudepark.domain.detection.DetectedSpan
@@ -156,13 +157,13 @@ class TimelineViewModel(
     private fun observeLog(window: TimeWindow, estimateMaxAge: Duration): Flow<Pair<List<LocationFix>, List<ActivityEstimate>>> =
         combine(fixes.observeBetween(window), estimates.observeBetween(window, estimateMaxAge)) { fixList, estimateList -> fixList to estimateList }
 
-    private val range = settings.settings.map { timeFilterOf(it) to DetectionSettings.from(it).estimateMaxAge }.distinctUntilChanged()
+    private val range = settings.settings.map { timeFilterOf(it) to detectionSettingsOf(it).estimateMaxAge }.distinctUntilChanged()
 
     /** The settings the detection depends on: a change of another setting recomputes nothing. */
     private data class Tuning(val detection: DetectionSettings, val mergeStationary: Boolean, val hideInaccurate: Boolean)
 
     private val tuning = settings.settings
-        .map { Tuning(DetectionSettings.from(it), it.bool(SettingKeys.MAP_MERGE_STATIONARY), it.bool(SettingKeys.MAP_HIDE_INACCURATE)) }
+        .map { Tuning(detectionSettingsOf(it), it.bool(SettingKeys.MAP_MERGE_STATIONARY), it.bool(SettingKeys.MAP_HIDE_INACCURATE)) }
         .distinctUntilChanged()
 
     @OptIn(ExperimentalCoroutinesApi::class)

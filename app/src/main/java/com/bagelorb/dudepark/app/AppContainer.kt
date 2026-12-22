@@ -53,6 +53,7 @@ import com.bagelorb.dudepark.core.settings.FileSettingsStore
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.settings.SettingsSpec
+import com.bagelorb.dudepark.core.settings.detectionSettingsOf
 import com.bagelorb.dudepark.domain.detection.DetectionSettings
 import com.bagelorb.dudepark.feature.map.MapLibreAdapter
 import com.bagelorb.dudepark.feature.map.MapSources
@@ -103,7 +104,7 @@ class AppContainer(context: Context) {
     val parkingMarkRepository: ParkingMarkRepository = RoomParkingMarkRepository(database.parkingMarkDao(), clock)
 
     /** Label edits with undo and redo. Restore and opening or closing an import clear its history. */
-    val labelEditor = LabelEditor(database, clock, readOnly = ::viewingImport) { DetectionSettings.from(settingsRepository.settings.value).maxGap }
+    val labelEditor = LabelEditor(database, clock, readOnly = ::viewingImport) { detectionSettingsOf(settingsRepository.settings.value).maxGap }
     private val activityUpdates: ActivityUpdates = GoogleActivityUpdates(appContext, ActivityEstimateReceiver::class.java)
 
     // Backup copy in Documents/DudePark/, and restoring from it by merging. Android 11+ only: the snapshot uses
@@ -184,7 +185,7 @@ class AppContainer(context: Context) {
         ExportApp(appVersion.name, appVersion.code, appVersion.commit, appVersion.databaseVersion),
         ExportDevice(deviceEnvironment.deviceModel, deviceEnvironment.apiLevel),
         Clock.systemDefaultZone(), appContext.cacheDir,
-        estimateLookback = { DetectionSettings.from(settingsRepository.settings.value).estimateMaxAge },
+        estimateLookback = { detectionSettingsOf(settingsRepository.settings.value).estimateMaxAge },
         openOutput = { uri -> appContext.contentResolver.openOutputStream(Uri.parse(uri), "wt") ?: throw IOException("Cannot open $uri for writing") },
         log = { message -> Log.w("Export", message) },
     )

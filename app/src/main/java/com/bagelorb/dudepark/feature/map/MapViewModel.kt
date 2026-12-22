@@ -20,6 +20,7 @@ import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.Settings
 import com.bagelorb.dudepark.core.settings.SettingsAccess
+import com.bagelorb.dudepark.core.settings.detectionSettingsOf
 import com.bagelorb.dudepark.core.settings.timeFilterOf
 import com.bagelorb.dudepark.core.settings.toSettingValues
 import com.bagelorb.dudepark.domain.detection.DetectionSettings
@@ -175,7 +176,7 @@ class MapViewModel(
     // The window is computed each time the time filter changes or the collection starts, not every minute.
     @OptIn(ExperimentalCoroutinesApi::class)
     private val computed: Flow<MapUiState> = settings.settings
-        .map { timeFilterOf(it) to DetectionSettings.from(it).estimateMaxAge }
+        .map { timeFilterOf(it) to detectionSettingsOf(it).estimateMaxAge }
         .distinctUntilChanged()
         .flatMapLatest { (time, estimateMaxAge) ->
             val window = time.window(clock)
@@ -190,7 +191,7 @@ class MapViewModel(
             // A newer input cancels a recompute that is still running.
             combine(log, ground, settings.settings, ::Triple).mapLatest { (data, truth, current) ->
                 withContext(sources.compute) {
-                    val detection = DetectionSettings.from(current)
+                    val detection = detectionSettingsOf(current)
                     val filters = mapFiltersOf(current).copy(time = time)
                     val key = TrackKey(data.fixes, data.estimates, detection, filters.mergeStationary, filters.hideInaccurate)
                     val features = cache?.takeIf { it.first == key }?.second ?: run {
