@@ -1,5 +1,8 @@
 package com.bagelorb.dudepark.core.labels
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.CompletableDeferred
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -199,4 +202,67 @@ class LabelEditorTest {
     }
 
     private suspend fun LabelEditor.labelIdAt(millis: Long): Long = labels().first { it.startMillis == millis }.id
+
+    @Test
+    fun aGapOfExactlyMaxGapIsStillSeenByTheLoad() = runBlocking {
+        editor.assign(0, 30 * minute, LabelClass.VEHICLE)
+        editor.assign(35 * minute, 40 * minute, LabelClass.STILL)
+
+        editor.merge(editor.labelIdAt(35 * minute), MergeDirection.PREVIOUS)
+
+        assertEquals(listOf(Triple(0L, 40L, LabelClass.VEHICLE)), labels().shape())
+    }
+
+    @Test
+    fun whileAnImportIsOpenEveryEditIsRefused() = runBlocking {
+        var viewingImport = false
+        val guarded = LabelEditor(database, clock, readOnly = { viewingImport }) { maxGap }
+        guarded.assign(0, 10 * minute, LabelClass.STILL)
+        guarded.assign(20 * minute, 30 * minute, LabelClass.STILL)
+        guarded.undo()
+        val before = labels()
+        val id = before.single().id
+        viewingImport = true
+
+        assertNull(guarded.assign(40 * minute, 50 * minute, LabelClass.VEHICLE))
+        assertNull(guarded.clear(0, 10 * minute))
+        assertNull(guarded.split(id, 5 * minute))
+        assertNull(guarded.setClass(id, LabelClass.VEHICLE))
+        assertNull(guarded.setNote(id, "x"))
+        assertNull(guarded.delete(id))
+        assertNull(guarded.resize(id, 0, 5 * minute))
+        assertNull(guarded.undo())
+        assertNull(guarded.redo())
+        assertEquals(before, labels())
+    }
+
+    @Test
+    fun clearingTheHistoryWaitsForWhatIsChangingTheData() = runBlocking {
+        editor.assign(0, 10 * minute, LabelClass.STILL)
+        val gate = CompletableDeferred<Unit>()
+        val replacing = launch(start = CoroutineStart.UNDISPATCHED) { editor.replaceData { gate.await() } }
+
+        val clearing = launch(start = CoroutineStart.UNDISPATCHED) { editor.clearHistory() }
+
+        assertFalse(clearing.isCompleted)
+        gate.complete(Unit)
+        replacing.join()
+        clearing.join()
+        assertEquals(0, editor.undoDepth)
+    }
+
+    @Test
+    fun anEditStartedWhileTheDataIsReplacedWaitsAndStaysUndoable() = runBlocking {
+        editor.assign(0, 10 * minute, LabelClass.STILL)
+        val gate = CompletableDeferred<Unit>()
+        val replacing = launch(start = CoroutineStart.UNDISPATCHED) { editor.replaceData { gate.await() } }
+        val editing = launch(start = CoroutineStart.UNDISPATCHED) { editor.assign(20 * minute, 30 * minute, LabelClass.STILL) }
+
+        assertEquals(1, labels().size)
+        gate.complete(Unit)
+        replacing.join()
+        editing.join()
+
+        assertEquals(1, editor.undoDepth) // only the edit made after the replacement
+    }
 }

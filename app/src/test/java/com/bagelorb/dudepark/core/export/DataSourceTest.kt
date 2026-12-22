@@ -375,4 +375,21 @@ class DataSourceTest {
         assertEquals("last7d", source.settings.settings.value.string(SettingKeys.MAP_TIME_RANGE))
         assertNull(source.view.value.let { (it as? DataView.Imported) })
     }
+
+    @Test
+    fun whileAnImportIsOpenParkingMarkWritesAreRefusedAndMineStayUntouched() = runTest {
+        val mine = ownMarks.add(5, 1.0, 1.0, "mine")!! // the sender's mark has the same id
+        documents.files["content://x/l.json"] = exportTextWith(theirLabel, theirMark)
+        val source = dataSource()
+        source.open("content://x/l.json")
+
+        assertNull(source.parkingMarks.add(6, 2.0, 2.0, null))
+        assertFalse(source.parkingMarks.move(mine.id, 9, 9.0, 9.0))
+        assertFalse(source.parkingMarks.setNote(mine.id, "theirs"))
+        assertFalse(source.parkingMarks.delete(mine.id))
+        assertEquals(listOf(mine), ownMarks.observeBetween(TimeWindow(null, null)).first())
+
+        source.close()
+        assertTrue(source.parkingMarks.delete(mine.id))
+    }
 }

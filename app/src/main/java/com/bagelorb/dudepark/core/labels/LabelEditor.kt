@@ -21,11 +21,13 @@ import kotlinx.coroutines.sync.withLock
  *
  * Every edit loads the labels that matter to it from the database by time, not from what a screen shows: those overlapping the
  * edit's span widened by `detection.maxGapMinutes` ([maxGap]) on each side. An edit returns the applied [LabelDiff] (empty: it
- * changed nothing and is not on the stack), or null when it was refused, or when the label it names no longer exists.
+ * changed nothing and is not on the stack), or null when it was refused, or when the label it names no longer exists. While
+ * [readOnly] (an import is being viewed) every edit, undo and redo is refused.
  */
 class LabelEditor(
     private val database: DudeParkDatabase,
     private val clock: Clock,
+    private val readOnly: () -> Boolean = { false },
     private val maxGap: () -> Duration,
 ) {
     private val dao = database.labelDao()
@@ -61,27 +63,43 @@ class LabelEditor(
 
     /** Reverts the newest edit; null when there is none. */
     suspend fun undo(): LabelDiff? = mutex.withLock {
+        if (readOnly()) return null
         val diff = undoStack.lastOrNull() ?: return null
         database.withTransaction { apply(diff.inverse()) }
-        // Restore may have cleared the history meanwhile: then there is nothing to move over.
-        if (undoStack.removeLastOrNull() != null) redoStack.addLast(diff)
+        undoStack.removeLast()
+        redoStack.addLast(diff)
         diff.inverse()
     }
 
     /** Repeats the newest undone edit; null when there is none. */
     suspend fun redo(): LabelDiff? = mutex.withLock {
+        if (readOnly()) return null
         val diff = redoStack.lastOrNull() ?: return null
         database.withTransaction { apply(diff) }
-        if (redoStack.removeLastOrNull() != null) undoStack.addLast(diff)
+        redoStack.removeLast()
+        undoStack.addLast(diff)
         diff
     }
 
-    fun clearHistory() {
+    /** Empties both stacks, after any edit that is still being applied. */
+    suspend fun clearHistory() = mutex.withLock { dropHistory() }
+
+    /**
+     * Runs [block], which changes the labels from outside the editor (a restore's merge), with no edit in between, then drops the
+     * history: its diffs no longer fit the data. A [block] that fails (and so changed nothing) keeps it.
+     */
+    suspend fun replaceData(block: suspend () -> Unit) = mutex.withLock {
+        block()
+        dropHistory()
+    }
+
+    private fun dropHistory() {
         undoStack.clear()
         redoStack.clear()
     }
 
     private suspend fun edit(startMillis: Long, endMillis: Long, operation: (List<Label>, EditContext) -> LabelDiff?): LabelDiff? = mutex.withLock {
+        if (readOnly()) return null
         record(database.withTransaction { run(startMillis, endMillis, operation) })
     }
 
@@ -91,6 +109,7 @@ class LabelEditor(
         otherEndMillis: Long? = null,
         operation: (Label, List<Label>, EditContext) -> LabelDiff?,
     ): LabelDiff? = mutex.withLock {
+        if (readOnly()) return null
         record(
             database.withTransaction {
                 val label = dao.get(labelId)?.toModel() ?: return@withTransaction null

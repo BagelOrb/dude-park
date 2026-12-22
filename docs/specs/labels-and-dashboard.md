@@ -121,6 +121,12 @@ Choices made where the text above was open:
 - **Under 10 s:** `assign` and `resize` of a shorter range are refused (no
   diff); `clear` accepts any range.
 - A merge keeps the id of the longer label (the earlier on a tie).
+- **Joining** reaches only the labels of the same class and note that the
+  edited range overlaps or touches, never further along a chain. Assigning
+  inside such a label changes nothing. `resize` joins at a touching edge only
+  if that edge moved, so it doesn't undo a split at the other edge.
+- While an import is open, the label editor and the parking mark writes
+  refuse.
 - `LabelEditor` returns the applied diff, an empty one (nothing changed, not
   on the undo stack) or null (refused). The snackbar is T23.
 - Columns are snake_case like the other tables (`start_millis`, …).

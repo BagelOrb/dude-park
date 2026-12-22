@@ -93,7 +93,7 @@ class DataSource(
     scope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     /** Called after an import was opened or closed: the label edit history (undo and redo) doesn't carry over to the other view. */
-    private val onViewChanged: () -> Unit = {},
+    private val onViewChanged: suspend () -> Unit = {},
 ) {
     private val state = MutableStateFlow<DataView>(DataView.Own)
     val view: StateFlow<DataView> = state.asStateFlow()
@@ -238,15 +238,17 @@ class DataSource(
             (currentLog()?.labels ?: ownLabels).readInChunks(window, chunkSize, consume)
     }
 
-    /** Reads follow the view; writes go to my own marks (the screens don't offer them while an import is open). */
+    /** Reads follow the view. Writes change my own marks, and are refused while an import is open: the ids on screen are the sender's. */
     private inner class ViewedParkingMarks : ParkingMarkRepository {
-        override suspend fun add(timeMillis: Long, latitude: Double, longitude: Double, note: String?) = ownParkingMarks.add(timeMillis, latitude, longitude, note)
+        override suspend fun add(timeMillis: Long, latitude: Double, longitude: Double, note: String?) =
+            if (currentLog() != null) null else ownParkingMarks.add(timeMillis, latitude, longitude, note)
 
-        override suspend fun move(id: Long, timeMillis: Long, latitude: Double, longitude: Double) = ownParkingMarks.move(id, timeMillis, latitude, longitude)
+        override suspend fun move(id: Long, timeMillis: Long, latitude: Double, longitude: Double) =
+            currentLog() == null && ownParkingMarks.move(id, timeMillis, latitude, longitude)
 
-        override suspend fun setNote(id: Long, note: String?) = ownParkingMarks.setNote(id, note)
+        override suspend fun setNote(id: Long, note: String?) = currentLog() == null && ownParkingMarks.setNote(id, note)
 
-        override suspend fun delete(id: Long) = ownParkingMarks.delete(id)
+        override suspend fun delete(id: Long) = currentLog() == null && ownParkingMarks.delete(id)
 
         override fun observeBetween(window: TimeWindow) = follow(ownParkingMarks.observeBetween(window)) { it.parkingMarks.observeBetween(window) }
 

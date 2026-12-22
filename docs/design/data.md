@@ -20,7 +20,7 @@ Ground truth the user assigns, in their own tables; the location log is never ed
 - **Editing:** `domain.labels.LabelEdits` are pure functions that return a row diff (inserted, deleted, updated with old values,
   ids kept). `core.labels.LabelEditor` loads the labels around the edit by time (the span widened by `detection.maxGapMinutes`),
   applies the diff in one transaction and keeps an in-memory undo and redo stack of 50 steps. Restore and opening or closing an
-  import clear the stacks.
+  import clear the stacks, and while an import is open the editor and the parking mark writes refuse.
 
 ## Backup copy and restore
 - **Backup copy** (Android 11+; Android 7–10 get none, because `VACUUM INTO` needs SQLite 3.27 and Android 10 ships 3.22): `DatabaseSnapshot`

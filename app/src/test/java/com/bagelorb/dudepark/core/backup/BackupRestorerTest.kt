@@ -254,7 +254,7 @@ class BackupRestorerTest {
         editor.assign(time(0).toEpochMilli(), time(5).toEpochMilli(), LabelClass.STILL)
         editor.assign(time(10).toEpochMilli(), time(15).toEpochMilli(), LabelClass.STILL)
         editor.undo()
-        val withHistory = BackupRestorer(context, live, { uri -> files.getValue(uri).inputStream() }, cacheDir, Dispatchers.Unconfined, onMerged = editor::clearHistory)
+        val withHistory = BackupRestorer(context, live, { uri -> files.getValue(uri).inputStream() }, cacheDir, Dispatchers.Unconfined, replacing = editor::replaceData)
 
         withHistory.restore(backupFile("b", fixTimes = listOf(1)))
 
@@ -267,7 +267,7 @@ class BackupRestorerTest {
         val editor = LabelEditor(live, TestClock()) { Duration.ofMinutes(5) }
         editor.assign(time(0).toEpochMilli(), time(5).toEpochMilli(), LabelClass.STILL)
         files["text"] = File(context.cacheDir, "not-a-db.txt").apply { writeText("not a database ".repeat(50)) }
-        val withHistory = BackupRestorer(context, live, { uri -> files.getValue(uri).inputStream() }, cacheDir, Dispatchers.Unconfined, onMerged = editor::clearHistory)
+        val withHistory = BackupRestorer(context, live, { uri -> files.getValue(uri).inputStream() }, cacheDir, Dispatchers.Unconfined, replacing = editor::replaceData)
 
         withHistory.restore("text")
 

@@ -59,4 +59,22 @@ class LabelEditsPropertyTest {
             }
         }
     }
+
+    /** The editor loads only the labels near the edit: an assign must give the same diff from those as from all of them. */
+    @Test
+    fun anAssignDoesNotDependOnHowManyFurtherLabelsWereLoaded() {
+        repeat(300) { seed ->
+            val random = Random(seed)
+            var labels = emptyList<Label>()
+            repeat(60) { step ->
+                val context = EditContext(5_000_000L + step, 1_000L + step * 10, maxGap)
+                val start = random.nextLong(0, 2_000) * second
+                val end = start + random.nextLong(10, 400) * second
+                val cls = LabelClass.entries[random.nextInt(2)]
+                val touching = labels.filter { it.startMillis <= end && it.endMillis >= start }
+                assertEquals("seed $seed step $step", LabelEdits.assign(labels, start, end, cls, null, context), LabelEdits.assign(touching, start, end, cls, null, context))
+                labels = (randomEdit(random, labels, 5_000_000L + step) ?: return@repeat).applyTo(labels)
+            }
+        }
+    }
 }

@@ -60,7 +60,11 @@ class FakeParkingMarkRepository : ParkingMarkRepository {
         return true
     }
 
-    override suspend fun delete(id: Long) = marks.update { all -> all.filter { it.id != id } }
+    override suspend fun delete(id: Long): Boolean {
+        if (marks.value.none { it.id == id }) return false
+        marks.update { all -> all.filter { it.id != id } }
+        return true
+    }
 
     override fun observeBetween(window: TimeWindow): Flow<List<ParkingMark>> = marks.map { inside(window).sortedBy { it.timeMillis } }
 

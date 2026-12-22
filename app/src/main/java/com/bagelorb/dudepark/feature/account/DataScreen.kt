@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.feature.account
 
+import android.content.res.Resources
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -249,17 +250,20 @@ private fun SettingsRestoreOutcome.textRes(): Int = when (this) {
 @Composable
 private fun RestoreMessage(result: RestoreResult) {
     when (result) {
-        is RestoreResult.Restored -> Text(
-            stringResource(
-                R.string.data_restore_done, result.fixesAdded, result.estimatesAdded, result.fixesSkipped + result.estimatesSkipped,
-            ),
-        )
+        is RestoreResult.Restored -> Text(restoreSummary(LocalContext.current.resources, result))
         is RestoreResult.TooNew ->
             Text(stringResource(R.string.data_restore_too_new, result.fileVersion, result.appVersion), color = MaterialTheme.colorScheme.error)
         RestoreResult.Failed -> Text(stringResource(R.string.data_restore_failed), color = MaterialTheme.colorScheme.error)
         RestoreResult.Unreadable -> Text(stringResource(R.string.data_restore_unreadable), color = MaterialTheme.colorScheme.error)
     }
 }
+
+/** What a finished restore says: what was added, and how much the phone already had. */
+internal fun restoreSummary(resources: Resources, result: RestoreResult.Restored): String =
+    resources.getString(
+        R.string.data_restore_done, result.fixesAdded, result.estimatesAdded, result.labelsAdded, result.marksAdded,
+        result.fixesSkipped + result.estimatesSkipped + result.labelsSkipped + result.marksSkipped,
+    )
 
 /** What a data export may be delivered as: `.json` files often arrive as one of the last two (see the intent filters). */
 private val EXPORT_MIME_TYPES = arrayOf("application/json", "application/octet-stream", "text/plain")

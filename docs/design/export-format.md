@@ -14,7 +14,7 @@ version 1 example.
   "format": "dudepark-export",
   "formatVersion": 2,
   "exportedAt": "2026-12-21T18:30:00+01:00",
-  "app": {"versionName": "0.2-66822f2", "versionCode": 1036427, "commit": "66822f2", "databaseVersion": 3},
+  "app": {"versionName": "0.2-66822f2", "versionCode": 1036427, "commit": "66822f2", "databaseVersion": 4},
   "device": {"model": "SM-S731B", "androidApi": 35},
   "timeZone": "Europe/Amsterdam",
   "range": {"from": "2026-12-20T18:30:00.000+01:00", "to": null, "choice": "last24h"},

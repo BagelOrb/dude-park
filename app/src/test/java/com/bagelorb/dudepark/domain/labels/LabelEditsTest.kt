@@ -218,10 +218,10 @@ class LabelEditsTest {
     fun resizeTrimsNeighboursAndJoinsSameClassOnes() {
         val before = listOf(label(1, 0, 20, STILL), label(2, 30, 40, VEHICLE), label(3, 40, 60, VEHICLE))
 
-        val after = apply(before, LabelEdits.resize(before, before[1], 15 * minute, 40 * minute, context))
+        val after = apply(before, LabelEdits.resize(before, before[1], 15 * minute, 45 * minute, context))
 
         assertEquals(listOf(Triple(0L, 15L, STILL), Triple(15L, 60L, VEHICLE)), after.shape())
-        assertEquals(2L, after[1].id) // the resized label's id survives... as the earliest id in the joined run
+        assertEquals(2L, after[1].id) // the earliest id of what was joined
     }
 
     @Test
@@ -248,5 +248,78 @@ class LabelEditsTest {
         assertEquals(2L, LabelEdits.selectedLabel(labels, 10 * minute)?.id)
         assertEquals(1L, LabelEdits.selectedLabel(labels, 10 * minute - 1)?.id)
         assertNull(LabelEdits.selectedLabel(labels, 20 * minute))
+    }
+
+    /** STILL 0–30 and 30–60: the two parts of a split, which must stay apart. */
+    private val splitPair = listOf(label(1, 0, 30, STILL), label(2, 30, 60, STILL))
+
+    @Test
+    fun assignAfterASplitPairJoinsOnlyTheTouchingPartNotTheWholeChain() {
+        val after = apply(splitPair, LabelEdits.assign(splitPair, 60 * minute, 70 * minute, STILL, null, context))
+
+        assertEquals(listOf(Triple(0L, 30L, STILL), Triple(30L, 70L, STILL)), after.shape())
+    }
+
+    @Test
+    fun assigningTheSameClassInsideOnePartOfASplitPairChangesNothing() {
+        assertTrue(checkNotNull(LabelEdits.assign(splitPair, 40 * minute, 50 * minute, STILL, null, context)).isEmpty)
+        assertTrue(checkNotNull(LabelEdits.assign(splitPair, 30 * minute, 50 * minute, STILL, null, context)).isEmpty) // from the split boundary
+    }
+
+    @Test
+    fun extendingFromInsideOnePartDoesNotAbsorbItsSplitTwin() {
+        val after = apply(splitPair, LabelEdits.assign(splitPair, 40 * minute, 70 * minute, STILL, null, context))
+
+        assertEquals(listOf(Triple(0L, 30L, STILL), Triple(30L, 70L, STILL)), after.shape())
+    }
+
+    @Test
+    fun resizingTheOuterEdgeOfASplitPartDoesNotReJoinItsTwin() {
+        val after = apply(splitPair, LabelEdits.resize(splitPair, splitPair[1], 30 * minute, 50 * minute, context))
+
+        assertEquals(listOf(Triple(0L, 30L, STILL), Triple(30L, 50L, STILL)), after.shape())
+    }
+
+    @Test
+    fun assigningTheSameClassNearTheStartOfALabelErasesNothing() {
+        val before = listOf(label(1, 0, 60, STILL))
+
+        val diff = checkNotNull(LabelEdits.assign(before, 5_000, 30 * minute, STILL, null, context))
+
+        assertTrue(diff.isEmpty)
+    }
+
+    @Test
+    fun extendingALabelFromNearItsStartKeepsItsStart() {
+        val before = listOf(label(1, 0, 60, STILL))
+
+        val after = apply(before, LabelEdits.assign(before, 5_000, 70 * minute, STILL, null, context))
+
+        assertEquals(listOf(Triple(0L, 70L, STILL)), after.shape())
+        assertEquals(0L, after.single().startMillis)
+    }
+
+    @Test
+    fun extendingALabelBackwardsFromNearItsEndKeepsItsEnd() {
+        val before = listOf(label(1, 10, 60, STILL))
+
+        val after = apply(before, LabelEdits.assign(before, 0, 60 * minute - 5_000, STILL, null, context))
+
+        assertEquals(listOf(0L to 60 * minute), after.map { it.startMillis to it.endMillis })
+    }
+
+    @Test
+    fun mergeAcrossAGapOfExactlyMaxGapIsAllowed() {
+        val before = listOf(label(1, 0, 10), label(2, 15, 30))
+
+        assertEquals(listOf(Triple(0L, 30L, VEHICLE)), apply(before, LabelEdits.merge(before, before[0], MergeDirection.NEXT, context)).shape())
+    }
+
+    @Test
+    fun splitLeavingExactlyTheMinimumOnEitherSideIsAllowed() {
+        val before = listOf(label(1, 0, 60))
+
+        assertEquals(2, apply(before, LabelEdits.split(before, before[0], 10_000, context)).size)
+        assertEquals(2, apply(before, LabelEdits.split(before, before[0], 60 * minute - 10_000, context)).size)
     }
 }

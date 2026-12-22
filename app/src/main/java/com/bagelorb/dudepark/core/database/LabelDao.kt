@@ -60,7 +60,7 @@ interface ParkingMarkDao {
     suspend fun update(entity: ParkingMarkEntity)
 
     @Query("DELETE FROM parking_marks WHERE id = :id")
-    suspend fun delete(id: Long)
+    suspend fun delete(id: Long): Int
 
     @Query("SELECT * FROM parking_marks WHERE id = :id")
     suspend fun get(id: Long): ParkingMarkEntity?

@@ -23,11 +23,17 @@ object LabelEdits {
     /** A label is never shorter than this: a trim leaving less drops the remnant. The spec fixes it; it is not a setting. */
     const val MIN_LENGTH_MILLIS = 10_000L
 
-    /** [startMillis, endMillis) gets [labelClass]; the parts of other labels it overlaps are trimmed or split, then touching labels of the same class and note are joined. Refused under the minimum length. */
+    /**
+     * [startMillis, endMillis) gets [labelClass]; the parts of other labels it overlaps are trimmed or split, then the new label is
+     * joined with the labels of the same class and note that it overlaps or that touch it: never further than those, so the parts
+     * of a split elsewhere stay apart. A range already inside such a label changes nothing. Refused under the minimum length.
+     */
     fun assign(labels: List<Label>, startMillis: Long, endMillis: Long, labelClass: LabelClass, note: String?, context: EditContext): LabelDiff? {
         if (endMillis - startMillis < MIN_LENGTH_MILLIS) return null
         val created = Label(NEW, startMillis, endMillis, labelClass, note.orNone(), context.nowMillis, context.nowMillis)
-        return place(labels, labels, created, context)
+        val alreadySo = labels.any { it.startMillis <= startMillis && it.endMillis >= endMillis && it.sameKind(created) }
+        if (alreadySo) return LabelDiff()
+        return place(labels, labels, created, joinAtStart = true, joinAtEnd = true, context)
     }
 
     /** The range loses its labels: overlapping ones are trimmed or split, nothing is joined. */
@@ -67,10 +73,17 @@ object LabelEdits {
 
     fun delete(label: Label) = LabelDiff(deleted = listOf(label))
 
-    /** [label] gets the new span; neighbours are trimmed as in [assign], then touching labels of the same class and note are joined. Refused under the minimum length. */
+    /**
+     * [label] gets the new span; neighbours are trimmed as in [assign], then it is joined with the labels of the same class and
+     * note that it now overlaps, or that touch an edge that moved. A neighbour at an edge that stayed (the other part of a split)
+     * is left alone. Refused under the minimum length.
+     */
     fun resize(labels: List<Label>, label: Label, newStartMillis: Long, newEndMillis: Long, context: EditContext): LabelDiff? {
         if (newEndMillis - newStartMillis < MIN_LENGTH_MILLIS) return null
-        return place(labels, labels.filter { it.id != label.id }, label.copy(startMillis = newStartMillis, endMillis = newEndMillis), context)
+        return place(
+            labels, labels.filter { it.id != label.id }, label.copy(startMillis = newStartMillis, endMillis = newEndMillis),
+            joinAtStart = newStartMillis != label.startMillis, joinAtEnd = newEndMillis != label.endMillis, context,
+        )
     }
 
     /**
@@ -87,24 +100,29 @@ object LabelEdits {
     private fun change(old: Label, new: Label, context: EditContext) =
         if (old == new) LabelDiff() else LabelDiff(updated = listOf(LabelUpdate(old, new.copy(updatedMillis = context.nowMillis))))
 
-    /** Puts [target] among [others] (trimmed around it) and joins it with touching labels of the same class and note. */
-    private fun place(before: List<Label>, others: List<Label>, target: Label, context: EditContext): LabelDiff {
-        val working = (cut(others, target.startMillis, target.endMillis, context) + target).sortedBy { it.startMillis }
-        var first = working.indexOfFirst { it.startMillis == target.startMillis }
-        var last = first
-        while (first > 0 && working[first - 1].joinsWith(working[first])) first--
-        while (last < working.lastIndex && working[last].joinsWith(working[last + 1])) last++
-        val group = working.subList(first, last + 1)
+    /**
+     * Puts [target] among [others]: the labels of its class and note that it overlaps, or touches at an edge to join at, become part
+     * of it (whole, so no remnant of them is cut off first), and the rest is trimmed around it. The earliest of their ids survives.
+     */
+    private fun place(before: List<Label>, others: List<Label>, target: Label, joinAtStart: Boolean, joinAtEnd: Boolean, context: EditContext): LabelDiff {
+        val absorbed = others.filter {
+            it.sameKind(target) && (
+                (it.startMillis < target.endMillis && it.endMillis > target.startMillis) ||
+                    (joinAtStart && it.endMillis == target.startMillis) || (joinAtEnd && it.startMillis == target.endMillis)
+                )
+        }
+        val group = (absorbed + target).sortedBy { it.startMillis }
+        val survivor = group.firstOrNull { it.id != NEW } ?: target
         val joined = target.copy(
-            id = group.firstOrNull { it.id != NEW }?.id ?: NEW,
-            startMillis = group.first().startMillis,
-            endMillis = group.last().endMillis,
-            createdMillis = group.firstOrNull { it.id != NEW }?.createdMillis ?: target.createdMillis,
+            id = survivor.id,
+            startMillis = group.minOf { it.startMillis },
+            endMillis = group.maxOf { it.endMillis },
+            createdMillis = survivor.createdMillis,
         )
-        return finish(before, working.take(first) + joined + working.drop(last + 1), context)
+        return finish(before, cut(others - absorbed.toSet(), joined.startMillis, joined.endMillis, context) + joined, context)
     }
 
-    private fun Label.joinsWith(next: Label) = endMillis == next.startMillis && labelClass == next.labelClass && note == next.note
+    private fun Label.sameKind(other: Label) = labelClass == other.labelClass && note == other.note
 
     /** [labels] without the range: overlapping ones are trimmed or split; a part under the minimum is dropped. A split's right part is a new row. */
     private fun cut(labels: List<Label>, startMillis: Long, endMillis: Long, context: EditContext): List<Label> = labels.flatMap { label ->

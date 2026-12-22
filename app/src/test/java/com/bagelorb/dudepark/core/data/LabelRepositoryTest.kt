@@ -83,7 +83,7 @@ class LabelRepositoryTest {
 
     @Test
     fun aParkingMarkIsAddedMovedAnnotatedAndDeleted() = runBlocking {
-        val mark = marks.add(5 * minute, 52.0, 4.0, " ")
+        val mark = checkNotNull(marks.add(5 * minute, 52.0, 4.0, " "))
         assertNull(mark.note) // blank is none
         assertEquals(clock.millis(), mark.createdMillis)
 

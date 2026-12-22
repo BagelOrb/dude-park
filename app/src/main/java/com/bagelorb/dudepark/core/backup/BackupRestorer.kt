@@ -68,8 +68,8 @@ class BackupRestorer(
     private val opener: BackupFileOpener,
     private val cacheDir: File,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
-    /** Called after a restore that changed the live database (the undo stacks no longer match it). */
-    private val onMerged: () -> Unit = {},
+    /** Runs the merge into the live database; the app keeps label edits out of it and drops their undo history (`LabelEditor.replaceData`). */
+    private val replacing: suspend (suspend () -> Unit) -> Unit = { it() },
 ) : DatabaseRestore {
     override suspend fun restore(uri: String): RestoreResult = withContext(dispatcher) {
         cacheDir.mkdirs()
@@ -113,7 +113,9 @@ class BackupRestorer(
             backup.close()
         }
         return try {
-            merge(fixes, estimates, labels, marks, settings).also { onMerged() }
+            lateinit var result: RestoreResult.Restored
+            replacing { result = merge(fixes, estimates, labels, marks, settings) }
+            result
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

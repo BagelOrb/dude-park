@@ -49,15 +49,16 @@ class RoomLabelRepository(private val dao: LabelDao) : LabelRepository {
 
 /** The parking marks: add, move, set the note, delete, and read by time. */
 interface ParkingMarkRepository {
-    /** Adds a mark and returns it with its id. */
-    suspend fun add(timeMillis: Long, latitude: Double, longitude: Double, note: String?): ParkingMark
+    /** Adds a mark and returns it with its id; null if the marks can't be changed now. */
+    suspend fun add(timeMillis: Long, latitude: Double, longitude: Double, note: String?): ParkingMark?
 
     /** Moves the mark to a new place and time; false if it no longer exists. */
     suspend fun move(id: Long, timeMillis: Long, latitude: Double, longitude: Double): Boolean
 
     suspend fun setNote(id: Long, note: String?): Boolean
 
-    suspend fun delete(id: Long)
+    /** False if the mark wasn't deleted. */
+    suspend fun delete(id: Long): Boolean
 
     /** The marks with a time inside [window], oldest first; emits again on each change. */
     fun observeBetween(window: TimeWindow): Flow<List<ParkingMark>>
@@ -87,7 +88,7 @@ class RoomParkingMarkRepository(private val dao: ParkingMarkDao, private val clo
         return true
     }
 
-    override suspend fun delete(id: Long) = dao.delete(id)
+    override suspend fun delete(id: Long): Boolean = dao.delete(id) > 0
 
     override fun observeBetween(window: TimeWindow): Flow<List<ParkingMark>> =
         dao.observeBetween(window.fromMillis ?: Long.MIN_VALUE, window.toMillis ?: Long.MAX_VALUE).map { rows -> rows.map(ParkingMarkEntity::toModel) }

@@ -96,7 +96,7 @@ class AppContainer(context: Context) {
     val parkingMarkRepository: ParkingMarkRepository = RoomParkingMarkRepository(database.parkingMarkDao(), clock)
 
     /** Label edits with undo and redo. Restore and opening or closing an import clear its history. */
-    val labelEditor = LabelEditor(database, clock) { DetectionSettings.from(settingsRepository.settings.value).maxGap }
+    val labelEditor = LabelEditor(database, clock, readOnly = ::viewingImport) { DetectionSettings.from(settingsRepository.settings.value).maxGap }
     private val activityUpdates: ActivityUpdates = GoogleActivityUpdates(appContext, ActivityEstimateReceiver::class.java)
 
     // Backup copy in Documents/DudePark/, and restoring from it by merging. Android 11+ only: the snapshot uses
@@ -112,7 +112,7 @@ class AppContainer(context: Context) {
     private val backupRefresher = BackupRefresher(backup, clock, settingsRepository, backupState.takeIf { backupAvailable }) { message, error -> Log.w("Backup", message, error) }
     val databaseRestore: DatabaseRestore = BackupRestorer(
         appContext, database, ContentResolverBackupFileOpener(appContext.contentResolver), File(appContext.cacheDir, "restore"),
-        onMerged = labelEditor::clearHistory,
+        replacing = labelEditor::replaceData,
     )
 
     val trackingState = TrackingState()
@@ -135,6 +135,9 @@ class AppContainer(context: Context) {
         displayName = appContext.contentResolver::displayNameOf, log = { message -> Log.w("Export", message) },
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), onViewChanged = labelEditor::clearHistory,
     )
+
+    /** While an import is open, the labels on screen are the sender's: nothing may be edited. */
+    private fun viewingImport(): Boolean = dataSource.view.value is DataView.Imported
 
     /** The file name of the export being viewed, or null (the About overview shows it). */
     val importedFileName: Flow<String?> = dataSource.view.map { (it as? DataView.Imported)?.info?.fileName }
