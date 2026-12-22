@@ -62,14 +62,13 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 /**
- * The Timeline tab: wires [TimelineViewModel] to [TimelineContent]; [onShowOnMap] opens the Map tab on a tapped place,
- * [onShowSelectionOnMap] on the shared selection.
+ * The Timeline tab: wires [TimelineViewModel] to [TimelineContent]; [onShowOnMap] opens the Map tab, which by then has been asked
+ * for a tapped place or the shared selection.
  */
 @Composable
 fun TimelineScreen(
     viewModel: TimelineViewModel,
-    onShowOnMap: (MapFocus) -> Unit,
-    onShowSelectionOnMap: () -> Unit,
+    onShowOnMap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -85,7 +84,7 @@ fun TimelineScreen(
             }
         }
     }
-    TimelineContent(state, viewModel, snackbar, onShowOnMap, onShowSelectionOnMap, modifier)
+    TimelineContent(state, viewModel, snackbar, onShowOnMap, modifier)
 }
 
 /** The range chips, legend, day header and navigation on top, the lane headings, and the Canvas with the cards over it. */
@@ -94,8 +93,7 @@ private fun TimelineContent(
     state: TimelineUiState,
     viewModel: TimelineViewModel,
     snackbar: SnackbarHostState,
-    onShowOnMap: (MapFocus) -> Unit,
-    onShowSelectionOnMap: () -> Unit,
+    onShowOnMap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val dark = isSystemInDarkTheme()
@@ -174,7 +172,7 @@ private fun TimelineContent(
                                 onZoom = viewModel::zoomToSelection,
                                 onShowOnMap = {
                                     viewModel.showOnMap()
-                                    onShowSelectionOnMap()
+                                    onShowOnMap()
                                 },
                             ),
                             modifier = with(LocalDensity.current) { Modifier.heightIn(max = (height * SHEET_SHARE).toDp()) },
@@ -189,7 +187,8 @@ private fun TimelineContent(
                                         viewModel.select(it)
                                         tapped = null
                                     }
-                                    onShowOnMap(focus)
+                                    viewModel.showOnMap(focus)
+                                    onShowOnMap()
                                 },
                                 onSelect = {
                                     viewModel.select(it)

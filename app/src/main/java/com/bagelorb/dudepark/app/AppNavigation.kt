@@ -31,7 +31,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import com.bagelorb.dudepark.core.datasource.DataView
-import com.bagelorb.dudepark.core.selection.MapFocus
 import com.bagelorb.dudepark.feature.account.AboutScreen
 import com.bagelorb.dudepark.feature.account.AboutViewModel
 import com.bagelorb.dudepark.feature.account.AccountMenuScreen
@@ -60,9 +59,6 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val selected = tabForRoute(backStackEntry?.destination?.route)
-    // The place the Timeline asks the Map to show; the Map clears it once the camera is there.
-    var mapFocus by remember { mutableStateOf<MapFocus?>(null) }
-
     val bannerViewModel: ImportBannerViewModel = viewModel { container.importBannerViewModel() }
     val dataView by bannerViewModel.view.collectAsStateWithLifecycle()
     val imported = dataView as? DataView.Imported
@@ -121,8 +117,6 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
                             val viewModel: MapViewModel = viewModel { container.mapViewModel() }
                             MapScreen(
                                 viewModel,
-                                focus = mapFocus,
-                                onFocusShown = { mapFocus = null },
                                 onShowInTimeline = {
                                     container.selectionStore.requestTimeline()
                                     onTabClicked(navController, AppTab.Timeline, alreadySelected = false)
@@ -135,11 +129,7 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
                             val viewModel: TimelineViewModel = viewModel { container.timelineViewModel() }
                             TimelineScreen(
                                 viewModel,
-                                onShowOnMap = { focus ->
-                                    mapFocus = focus
-                                    onTabClicked(navController, AppTab.Map, alreadySelected = false)
-                                },
-                                onShowSelectionOnMap = { onTabClicked(navController, AppTab.Map, alreadySelected = false) },
+                                onShowOnMap = { onTabClicked(navController, AppTab.Map, alreadySelected = false) },
                             )
                         }
                     }

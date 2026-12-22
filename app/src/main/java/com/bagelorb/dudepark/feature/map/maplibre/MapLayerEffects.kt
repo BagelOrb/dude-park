@@ -12,12 +12,17 @@ import com.bagelorb.dudepark.feature.map.segmentTicks
 import com.bagelorb.dudepark.feature.map.stretchPaths
 import com.bagelorb.dudepark.feature.map.trackSlice
 
-/** What is drawn besides the track itself: labels, disagreements, parking marks, ticks, the layer switches, [selection] and [cursor]. */
+/** What is drawn: the track, the labels, disagreements, parking marks and ticks, the layer switches, [selection] and [cursor]. */
 @Composable
 fun MapLayerEffects(host: MapHost, ui: State<MapUiState>, selection: Selection?, cursor: GeoPoint?) {
     val state by ui
     val features = state.features
     val style = host.style
+    // New data goes into the existing sources.
+    LaunchedEffect(style, features) {
+        val readyStyle = host.style ?: return@LaunchedEffect
+        if (features != null) MapLibreAdapter.update(readyStyle, features)
+    }
     LaunchedEffect(style, features, state.labels, state.disagreements, state.parkingMarks, state.detection) {
         val readyStyle = host.style ?: return@LaunchedEffect
         val points = features?.points ?: return@LaunchedEffect

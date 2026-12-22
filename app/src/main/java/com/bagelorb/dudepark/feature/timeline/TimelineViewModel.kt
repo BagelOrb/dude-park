@@ -12,6 +12,8 @@ import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.model.TimeWindow
+import com.bagelorb.dudepark.core.selection.MapFocus
+import com.bagelorb.dudepark.core.selection.MapRequest
 import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.selection.SelectionStore
 import com.bagelorb.dudepark.core.settings.SettingsAccess
@@ -314,7 +316,10 @@ class TimelineViewModel(
     }
 
     /** Asks the Map to show the selection or playhead; the caller switches tabs. */
-    fun showOnMap() = selections.requestMap()
+    fun showOnMap() = selections.requestMap(MapRequest.ShowSelection(selections.selection.value, selections.playhead.value))
+
+    /** Asks the Map to show [focus]; the caller switches tabs. */
+    fun showOnMap(focus: MapFocus) = selections.requestMap(MapRequest.Place(focus))
 
     /** What the action sheet offers for the selection. */
     fun actionsFor(state: TimelineUiState, selection: Selection): SelectionActions = selectionActions(

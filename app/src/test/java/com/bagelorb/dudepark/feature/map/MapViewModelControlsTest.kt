@@ -309,7 +309,7 @@ class MapViewModelControlsTest {
     fun aCameraRequestWaitsForTheFeaturesOfTheCurrentTimeRange() {
         val settings = testSettingsRepository()
         val vm = testMapViewModel(FakeLocRepository(), FakeActivityEstimateRepository(), settings, Clock.systemDefaultZone(), compute = Dispatchers.Default)
-        val stale = vm.uiState.value.copy(features = buildMapFeatures(emptyList(), estimateMaxAge = java.time.Duration.ZERO, maxGap = java.time.Duration.ZERO))
+        val stale = vm.uiState.value.copy(window = MapWindowKey(com.bagelorb.dudepark.core.model.TimeFilter.Last24Hours, null))
 
         assertTrue(vm.showsCurrentRange(stale))
         vm.setTimeFilter(com.bagelorb.dudepark.core.model.TimeFilter.All)

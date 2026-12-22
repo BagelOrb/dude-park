@@ -24,6 +24,31 @@ class SelectionsTest {
     }
 
     @Test
+    fun theCardIsThatOfTheDotTheSelectionWasMadeFrom() {
+        val within = listOf(stop(0, 100, 52.0), loc(0, 52.01), loc(200, 52.02))
+
+        assertEquals(within[0], selectedPoint(within, selectionOf(within[0])))
+        assertEquals(within[1], selectedPoint(within, selectionOf(within[1])))
+        assertEquals(within[2], selectedPoint(within, selectionOf(within[2])))
+    }
+
+    @Test
+    fun aStopThatGrowsKeepsItsCard() {
+        val selection = selectionOf(stop(0, 100))
+        val grown = stop(0, 160)
+
+        assertEquals(grown, selectedPoint(listOf(grown, loc(200)), selection))
+    }
+
+    @Test
+    fun otherSelectionsHaveNoCard() {
+        assertNull(selectedPoint(points, null))
+        assertNull(selectedPoint(points, Selection(0, 100_000, SelectionKind.RANGE)))
+        assertNull(selectedPoint(points, Selection(200_000, 200_000, SelectionKind.LINE)))
+        assertNull(selectedPoint(points, Selection(999_000, 999_000, SelectionKind.LOC)))
+    }
+
+    @Test
     fun aTappedLinePieceSelectsFromTheFirstPointsEndToTheSecondsStart() {
         val drawn = features(points, ActivityClass.UNKNOWN, ActivityClass.UNKNOWN)
 

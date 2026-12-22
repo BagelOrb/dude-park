@@ -76,7 +76,7 @@ app/src/main/java/com/bagelorb/dudepark/
 │   ├── model/          Loc, ActivityEstimate, ActivityType, ActivityClass, estimateFor, Label, ParkingMark, TimeWindow, TimeFilter
 │   ├── database/       DudeParkDatabase, LocEntity/Dao, ActivityEstimateEntity/Dao, LabelEntity/Dao, ParkingMarkDao
 │   ├── labels/         LabelEditor (edits in one transaction, undo and redo), LabelActions, LabelEditing, SelectionActions, ui/SelectionActionSheet + EditSnackbar
-│   ├── selection/      Selection, SelectionStore (selection and playhead the tabs share), MapFocus
+│   ├── selection/      Selection, SelectionStore (selection and playhead the tabs share, the Map request), MapRequest, MapFocus
 │   ├── datasource/     DataSource (own data or an opened export), ViewedData (what the Map and the Timeline read), DataView
 │   ├── track/          AnalysedTrack (analyseTrack: one classified track), TrackAnalysis (the shared flow to the tabs)
 │   ├── export/         ExportWriter, ExportReader, DataExporter, ImportStore/RoomImportStore
@@ -135,10 +135,14 @@ app/src/test/java/com/bagelorb/dudepark/
   time-ordered line, accuracy circles, `CameraTarget` default/single/fit), `MapViewModel`
   (`uiState`: `features`, null until the log is read, `filters` and `logIsEmpty`; the filter state is kept in the
   settings (`map.*`, `detection.*`); takes the `TrackAnalysis`, the viewed `SettingsAccess` and a `Clock`), `MapScreen` (wiring and layout;
-  `MapOverlays` has what lies over the map; a `MapFocus` from the Timeline centres the camera once). `feature.map.maplibre` is
+  `MapOverlays` has what lies over the map). `feature.map.maplibre` is
   the only place with MapLibre types: `MapHost` (the `MapView`, its lifecycle, style and ornament margins), `MapGestures` (tap
-  query and drag selection), `MapCameraEffects` (every move of the camera; the order of the effects is the rule),
-  `MapLayerEffects` and `MapLibreAdapter` (GeoJSON, layers, camera). `MapScreen` sees only the `MapHost` handle and plain values.
+  query and drag selection), `MapCameraDriver` (the only code that moves the camera by itself),
+  `MapLayerEffects` and `MapLibreAdapter` (GeoJSON, layers). `MapScreen` sees only the `MapHost` and driver handles and plain values.
+- Camera: the pure `MapCamera` decides from one `CameraInput` snapshot: a window (`MapWindowKey`: time range and log) is fitted
+  once, then a `MapRequest`, else playback, else follow live moves on top. `MapViewModel` owns it, so what it fitted and where the
+  camera was (`CameraPlace`) survive rotation and tab switches. One effect (`MapCameraEffect`) executes its decisions on the driver.
+  Other tabs ask through `SelectionStore.requestMap`; the request carries its selection, playhead or place.
 
 - Dashboard controls (T23): `feature.map` gains pure geometry and rules (`TrackGeometry`, `Selections`,
   `Scrubber`, `Overlays`, `AgreementCardValues`, `DetectionSliders`, `LocInspection`) and the Compose parts
@@ -151,8 +155,8 @@ app/src/test/java/com/bagelorb/dudepark/
   (defaults from the `assets/settings/defaults.json` asset, user file `filesDir/settings.json`) and passes it to the map and GPS-check
   ViewModels, the `LocationRecorder` (intervals, read when tracking starts), the `BackupRefresher` (interval, read live) and the Settings screen.
 - `TimeFilter` is in `core.model` and `timeFilterOf` / `toSettingValues` in `core.settings`, because the map, the Timeline and
-  the export dialog share the choices; `core.selection.MapFocus` is a place and time for the map to show.
-- `feature.timeline` (T17, [spec](../specs/timeline-and-activity-colors.md)): pure geometry in `TimelineViewport` (time → y, scroll, pinch, clamping to [oldest data, now]), `estimateBars` + `visibleIn` (the Activity column), `TimeGrid` (day rules and ticks in the device zone), `TimelineHits` (`trackMarks`, `hitTest`, `visibleSummary`); `TimelineViewModel` (data of the map's time range from the `TrackAnalysis`, built once per analysed track on the compute dispatcher, so it shows an opened export too; scroll and zoom state); `TimelineScreen` (one Canvas with `scrollable` + `transformable`, tap card, *Show on map* through a callback that `AppNavigation` wires to the Map tab).
+  the export dialog share the choices; `core.selection.MapFocus` is a place and time for the map to show (in a `MapRequest.Place`).
+- `feature.timeline` (T17, [spec](../specs/timeline-and-activity-colors.md)): pure geometry in `TimelineViewport` (time → y, scroll, pinch, clamping to [oldest data, now]), `estimateBars` + `visibleIn` (the Activity column), `TimeGrid` (day rules and ticks in the device zone), `TimelineHits` (`trackMarks`, `hitTest`, `visibleSummary`); `TimelineViewModel` (data of the map's time range from the `TrackAnalysis`, built once per analysed track on the compute dispatcher, so it shows an opened export too; scroll and zoom state); `TimelineScreen` (one Canvas with `scrollable` + `transformable`, tap card, *Show on map* asks through the `SelectionStore` and `AppNavigation` only switches to the Map tab).
 - Activity classes: `core.model.ActivityClass` (every `LabelClass` carries its `activityClass`); `domain.detection` holds
   the class rules (`ActivityClasses`) and `DetectedTrack` (the class of each stop, line piece and `DetectedSpan`, applied
   once per track by `core.track.analyseTrack`, so the Map and the Timeline count the same). The agreement keeps time no detection item covers apart

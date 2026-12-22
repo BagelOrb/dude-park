@@ -14,6 +14,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,62 +25,43 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.core.labels.ui.EditSnackbar
-import com.bagelorb.dudepark.core.selection.MapFocus
-import com.bagelorb.dudepark.feature.map.maplibre.FocusRequest
-import com.bagelorb.dudepark.feature.map.maplibre.MapCameraEffects
 import com.bagelorb.dudepark.feature.map.maplibre.MapGestures
 import com.bagelorb.dudepark.feature.map.maplibre.MapHostEffects
 import com.bagelorb.dudepark.feature.map.maplibre.MapHostView
-import com.bagelorb.dudepark.feature.map.maplibre.MapInsets
 import com.bagelorb.dudepark.feature.map.maplibre.MapLayerEffects
-import com.bagelorb.dudepark.feature.map.maplibre.MapStates
-import com.bagelorb.dudepark.feature.map.maplibre.Tap
+import com.bagelorb.dudepark.feature.map.maplibre.rememberMapCameraDriver
 import com.bagelorb.dudepark.feature.map.maplibre.rememberMapHost
-import com.bagelorb.dudepark.feature.map.maplibre.zoomToSelection
 import java.time.Instant
 
 /** The map screen: the map with its overlays (with a selection, the action sheet among them) and the control bar under it. */
 @Composable
-fun MapScreen(
-    viewModel: MapViewModel,
-    modifier: Modifier = Modifier,
-    focus: MapFocus? = null,
-    onFocusShown: () -> Unit = {},
-    onShowInTimeline: () -> Unit = {},
-) {
-    val states = MapStates(
-        viewModel.uiState.collectAsStateWithLifecycle(),
-        viewModel.controls.collectAsStateWithLifecycle(),
-        viewModel.mapRequest.collectAsStateWithLifecycle(),
-    )
-    val state by states.ui
-    val controls by states.controls
+fun MapScreen(viewModel: MapViewModel, modifier: Modifier = Modifier, onShowInTimeline: () -> Unit = {}) {
+    val ui = viewModel.uiState.collectAsStateWithLifecycle()
+    val state by ui
+    val controls by viewModel.controls.collectAsStateWithLifecycle()
     val features = state.features
     val selection = controls.selection
     val currentFeatures by rememberUpdatedState(features)
     val host = rememberMapHost()
-    val screen = remember { MapScreenState() }
+    val screen = rememberSaveable(saver = MapScreenState.Saver) { MapScreenState() }
     val cover = screen.sheetCover()
     val bottomPadding = cameraBottomPadding(sheetOpen = selection != null, cover)
 
-    // The order of the effects below matters: see [MapCameraEffects].
     MapHostEffects(host, screen.gestures(viewModel) { currentFeatures })
-    val insets = MapInsets(cover, bottomPadding) { screen.topCardsBottom }
     val range = features?.points?.let(::scrubberRange)
-    val cursor = controls.playheadMillis?.let { time -> features?.points?.let { cursorAt(it, time) } }
-    MapCameraEffects(host, viewModel, states, insets, screen.lastTap, FocusRequest(focus, onFocusShown), cursor)
-    MapLayerEffects(host, states.ui, selection, cursor)
+    val input = viewModel.cameraInput(state, controls)
+    val driver = rememberMapCameraDriver(host)
+    CameraEffect(driver, viewModel.camera, input, bottomPadding, viewModel::requestHandled)
+    TapShiftEffect(driver, screen.lastTap, cover) { screen.topCardsBottom }
+    MapLayerEffects(host, ui, selection, input.cursor)
     PlaybackTicker(controls.playing, range?.second, viewModel::advance)
 
     val snackbar = remember { SnackbarHostState() }
     EditSnackbar(viewModel.editing.outcomes, snackbar, viewModel.editing::undo)
 
     val sheetActions = SheetActions(
-        onClose = {
-            viewModel.clearSelection()
-            screen.tapped = null
-        },
-        onZoom = { selection?.let { zoomToSelection(host, viewModel, features, it, bottomPadding) } },
+        onClose = viewModel::clearSelection,
+        onZoom = viewModel::zoomToSelection,
         onShowInTimeline = onShowInTimeline,
     )
     Column(modifier.fillMaxSize()) {
@@ -93,11 +77,10 @@ fun MapScreen(
 }
 
 /** What the screen itself remembers, besides the view model's state. */
-internal class MapScreenState {
-    var tapped by mutableStateOf<MapPoint?>(null)
-    var tappedMark by mutableStateOf<Long?>(null)
+internal class MapScreenState(tappedMark: Long? = null, showFilters: Boolean = false) {
+    var tappedMark by mutableStateOf(tappedMark)
     var inspection by mutableStateOf<LocInspection?>(null)
-    var showFilters by mutableStateOf(false)
+    var showFilters by mutableStateOf(showFilters)
     var lastTap by mutableStateOf<Tap?>(null)
     var topCardsBottom by mutableFloatStateOf(0f)
     var mapHeight by mutableIntStateOf(0)
@@ -112,18 +95,27 @@ internal class MapScreenState {
         features = features,
         onTap = { hit, place ->
             tappedMark = hit.mark
-            tapped = hit.point
-            if (hit.selection != null) viewModel.select(hit.selection) else viewModel.clearSelection()
-            // Cards and the sheet are about to open: once they are laid out, the tapped place is moved clear of them.
-            if (hit.selection != null) lastTap = Tap(place)
+            if (hit.selection == null) {
+                viewModel.clearSelection()
+            } else {
+                viewModel.onUserPan() // following would take the tapped place away
+                viewModel.select(hit.selection)
+                // Cards and the sheet are about to open: once they are laid out, the tapped place is moved clear of them.
+                lastTap = Tap(place)
+            }
         },
-        onDragStart = {
-            tapped = null
-            viewModel.onUserPan() // following would move the track under the finger
-        },
+        onDragStart = viewModel::onUserPan, // following would move the track under the finger
         onDragSelect = viewModel::select,
         onPan = viewModel::onUserPan,
     )
+
+    companion object {
+        /** What of it survives a rotation and a tab switch. */
+        val Saver: Saver<MapScreenState, Any> = listSaver<MapScreenState, Any?>(
+            save = { listOf(it.tappedMark, it.showFilters) },
+            restore = { MapScreenState(it[0] as Long?, it[1] as Boolean) },
+        )
+    }
 }
 
 @Composable

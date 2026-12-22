@@ -12,19 +12,13 @@ import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.ui.ActivityColors
-import com.bagelorb.dudepark.feature.map.CameraTarget
 import com.bagelorb.dudepark.feature.map.GeoPoint
 import com.bagelorb.dudepark.feature.map.LabelBand
 import com.bagelorb.dudepark.feature.map.MapFeatures
 import com.bagelorb.dudepark.feature.map.MapLayers
 import com.bagelorb.dudepark.feature.map.SegmentTick
 import com.bagelorb.dudepark.feature.map.endMillis
-import com.bagelorb.dudepark.feature.map.fitMargin
 import com.bagelorb.dudepark.feature.map.startMillis
-import org.maplibre.android.camera.CameraUpdateFactory
-import org.maplibre.android.geometry.LatLng
-import org.maplibre.android.geometry.LatLngBounds
-import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.CircleLayer
@@ -139,12 +133,6 @@ internal object MapLibreAdapter {
     private const val SURFACE_PROPERTY = "surface"
     private const val LOC_RADIUS = 6f
     private const val STATIONARY_RADIUS = 10f
-
-    /** Zoom for a camera on one place, and for the empty map (the Netherlands). */
-    private const val SINGLE_POINT_ZOOM = 16.0
-    private const val DEFAULT_ZOOM = 6.0
-    private val DEFAULT_CENTER = LatLng(52.1, 5.3)
-    private const val FIT_PADDING_PX = 120
 
     /** Adds the (empty) sources and the line and dot layers to a freshly loaded [style]. */
     fun addLayers(style: Style, context: Context) {
@@ -445,22 +433,4 @@ internal object MapLibreAdapter {
             }
         },
     )
-
-    /**
-     * Moves the camera to [target], keeping it centred above [bottomPadding] pixels of the [width] by [height] map. A move to a
-     * point keeps the padding the map already has; a fit would leave its margins behind, so the padding is set again after it.
-     */
-    fun moveCamera(map: MapLibreMap, target: CameraTarget, width: Int, height: Int, bottomPadding: Float) {
-        when (target) {
-            CameraTarget.Default -> map.moveCamera(CameraUpdateFactory.newLatLngZoom(DEFAULT_CENTER, DEFAULT_ZOOM))
-            is CameraTarget.Single ->
-                map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(target.point.latitude, target.point.longitude), SINGLE_POINT_ZOOM))
-            is CameraTarget.Fit -> {
-                val margin = fitMargin(width.toFloat(), height.toFloat(), bottomPadding, FIT_PADDING_PX)
-                val bounds = LatLngBounds.from(target.north, target.east, target.south, target.west)
-                map.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, margin, margin, margin, margin + bottomPadding.toInt()))
-                map.moveCamera(CameraUpdateFactory.paddingTo(0.0, 0.0, 0.0, bottomPadding.toDouble()))
-            }
-        }
-    }
 }

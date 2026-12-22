@@ -9,22 +9,23 @@ class SelectionStore {
     private val selected = MutableStateFlow<Selection?>(null)
     private val head = MutableStateFlow<Long?>(null)
     private val request = MutableStateFlow<Long?>(null)
-    private val toMap = MutableStateFlow(false)
+    private val toMap = MutableStateFlow<MapRequest?>(null)
     val selection: StateFlow<Selection?> = selected.asStateFlow()
     val playhead: StateFlow<Long?> = head.asStateFlow()
 
     /** Set while the Timeline is asked to show the selection (or the playhead); it clears it once it has. */
     val timelineRequest: StateFlow<Long?> = request.asStateFlow()
 
-    /** True while the Map is asked to show the selection (or the playhead); it clears it once it has. */
-    val mapRequest: StateFlow<Boolean> = toMap.asStateFlow()
+    /** What the Map is asked to show; it clears a request once it has handled it. */
+    val mapRequest: StateFlow<MapRequest?> = toMap.asStateFlow()
 
-    fun requestMap() {
-        toMap.value = true
+    fun requestMap(request: MapRequest) {
+        toMap.value = request
     }
 
-    fun mapShown() {
-        toMap.value = false
+    /** Clears [request], unless a newer one has taken its place. */
+    fun mapShown(request: MapRequest) {
+        toMap.compareAndSet(request, null)
     }
 
     fun select(selection: Selection) {

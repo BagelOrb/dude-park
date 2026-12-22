@@ -20,6 +20,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -49,9 +50,13 @@ internal fun BoxWithConstraintsScope.MapOverlays(
     sheetActions: SheetActions,
 ) {
     if (state.features?.points?.isEmpty() == true) EmptyMapCard(state.logIsEmpty, Modifier.align(Alignment.Center))
+    val selection = controls.selection
+    val points = state.features?.points
+    // The tap card follows the selection, so it survives whatever the selection does.
+    val tapped = remember(points, selection) { selectedPoint(points.orEmpty(), selection) }
     TopCards(
         state,
-        screen.tapped,
+        tapped,
         screen.tappedMark,
         TopCardActions(
             onFilters = { screen.showFilters = true },
@@ -65,7 +70,6 @@ internal fun BoxWithConstraintsScope.MapOverlays(
         Modifier.align(Alignment.TopStart),
         onBottomChanged = { screen.topCardsBottom = it },
     )
-    val selection = controls.selection
     // Bottom left, above the attribution (which sits 8 dp from the bottom of the map); the action sheet takes its place.
     if (selection == null) {
         LegendOverlay(

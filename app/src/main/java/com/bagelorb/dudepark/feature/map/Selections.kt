@@ -10,6 +10,13 @@ fun selectionOf(point: MapPoint): Selection = Selection(
     point.position.latitude, point.position.longitude,
 )
 
+/** The dot the tap card is about: that of a selected loc or stop, which a growing stop stays; null for any other selection. */
+fun selectedPoint(points: List<MapPoint>, selection: Selection?): MapPoint? {
+    if (selection == null || (selection.kind != SelectionKind.LOC && selection.kind != SelectionKind.STOP)) return null
+    val stop = selection.kind == SelectionKind.STOP
+    return points.firstOrNull { it.startMillis == selection.startMillis && (it.period != null) == stop }
+}
+
 /** What a tap on the map hit: the id of a parking [mark], or the [point] of a dot, and what the tap selects. */
 data class TapResult(val mark: Long? = null, val point: MapPoint? = null, val selection: Selection? = null) {
     /** Whether the tap was for something on the map. */
