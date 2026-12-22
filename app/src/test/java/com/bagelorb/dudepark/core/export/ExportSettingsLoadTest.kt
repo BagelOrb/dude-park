@@ -1,16 +1,15 @@
 package com.bagelorb.dudepark.core.export
 
 import com.bagelorb.dudepark.core.settings.ImportResult
-import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLabelRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.FakeSettingsDocuments
-import com.bagelorb.dudepark.core.testing.InMemorySettingsStore
 import com.bagelorb.dudepark.core.testing.anExportHeader
 import com.bagelorb.dudepark.core.testing.exportTestSettings
 import com.bagelorb.dudepark.core.testing.exportTestSpec
+import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import java.time.Duration
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -31,7 +30,7 @@ class ExportSettingsLoadTest {
         }.toString()
     }
 
-    private fun me() = SettingsRepository(exportTestSpec, InMemorySettingsStore(), documents) { }.also {
+    private fun me() = testSettingsRepository(documents = documents, spec = exportTestSpec).also {
         it.update(mapOf("tracking.fixIntervalSeconds" to 120, "detection.significancePercent" to 10.0, "map.timeRange" to "today"))
     }
 

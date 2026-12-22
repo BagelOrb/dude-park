@@ -1,10 +1,7 @@
 package com.bagelorb.dudepark.feature.account
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.bagelorb.dudepark.core.backup.DatabaseRestore
 import com.bagelorb.dudepark.core.backup.RestoreResult
 import com.bagelorb.dudepark.core.datasource.DataSource
@@ -224,17 +221,5 @@ class DataViewModel(
     private fun applySettings(loaded: Settings) {
         settings.replaceAll(loaded)
         local.update { it.copy(settingsOutcome = SettingsRestoreOutcome.Applied) }
-    }
-
-    companion object {
-        fun factory(
-            restore: DatabaseRestore,
-            backupAvailable: Boolean,
-            dataSource: DataSource,
-            exporter: DataExporter,
-            settings: SettingsRepository,
-        ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { DataViewModel(restore, backupAvailable, dataSource, exporter, settings) }
-        }
     }
 }

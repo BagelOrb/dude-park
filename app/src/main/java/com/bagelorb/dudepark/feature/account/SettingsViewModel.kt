@@ -1,10 +1,7 @@
 package com.bagelorb.dudepark.feature.account
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.bagelorb.dudepark.core.settings.CheckResult
 import com.bagelorb.dudepark.core.settings.ImportResult
 import com.bagelorb.dudepark.core.settings.SettingDef
@@ -85,10 +82,4 @@ class SettingsViewModel(
         current.spec.defs.groupBy { it.group }.map { (group, defs) ->
             SettingsSection(group, defs.map { SettingRow(it, current.value(it.key), current.isDefault(it.key)) })
         }
-
-    companion object {
-        fun factory(settings: SettingsRepository): ViewModelProvider.Factory = viewModelFactory {
-            initializer { SettingsViewModel(settings) }
-        }
-    }
 }

@@ -25,6 +25,9 @@ Test-driven development, adapted from Matt Pocock's
   services. Use hand-written **fakes** in `app/src/test/.../core/testing/`
   (e.g. `FakeLocationSource`), not mocking libraries. A fake must behave like
   the real thing would (no "mock drift").
+- **No test-only defaults in production code**: a constructor defaults only what production really uses (`Dispatchers.IO`).
+  Tests that don't care about a dependency use a no-op from `core/testing` (`NoLabels`, `NoSettingsMirror`) or a test
+  builder that supplies it (`testSettingsRepository`, `testLabelEditor`).
 - **Don't fake what you own**: test the real repository against a real
   in-memory Room database (Robolectric), not a fake DAO.
 

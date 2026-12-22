@@ -11,7 +11,6 @@ import com.bagelorb.dudepark.core.selection.SelectionKind
 import com.bagelorb.dudepark.core.selection.SelectionStore
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
-import com.bagelorb.dudepark.core.testing.FakeLabelActions
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationPrerequisites
 import com.bagelorb.dudepark.core.testing.TestClock
@@ -57,9 +56,9 @@ class TimelineViewModelTest {
 
     private val settings = testSettingsRepository()
 
-    private val sources = TimelineSources(actions = FakeLabelActions())
+    private val sources = testTimelineSources()
 
-    private fun viewModel() = TimelineViewModel(locs, estimates, settings, prerequisites, clock, sources = sources)
+    private fun viewModel() = TimelineViewModel(locs, estimates, settings, prerequisites, clock, SelectionStore(), sources)
 
     private fun ago(minutes: Long) = now.minusSeconds(minutes * 60)
 

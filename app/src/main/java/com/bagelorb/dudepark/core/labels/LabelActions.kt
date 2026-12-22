@@ -57,7 +57,7 @@ interface LabelActions {
 class StoredLabelActions(
     private val editor: LabelEditor,
     private val parkingMarks: ParkingMarkRepository,
-    private val afterEdit: () -> Unit = {},
+    private val afterEdit: () -> Unit,
 ) : LabelActions {
     override suspend fun assign(startMillis: Long, endMillis: Long, labelClass: LabelClass, note: String?): EditOutcome =
         outcome(editor.assign(startMillis, endMillis, labelClass, note), EditKind.ASSIGNED, startMillis, endMillis, labelClass)

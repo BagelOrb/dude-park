@@ -26,7 +26,7 @@ class SettingsRepository(
     private val spec: SettingsSpec,
     private val store: SettingsStore,
     private val documents: SettingsDocuments,
-    private val mirror: SettingsMirror = SettingsMirror.None,
+    private val mirror: SettingsMirror,
     /** The version steps a settings file of an older version goes through; injected by tests. */
     private val migrations: List<SettingsMigration> = SettingsMigrations.STEPS,
     private val log: (String) -> Unit,

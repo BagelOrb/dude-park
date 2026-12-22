@@ -17,3 +17,10 @@ class FakeSettingsMirror : SettingsMirror {
         flushes++
     }
 }
+
+/** No copy is kept. */
+object NoSettingsMirror : SettingsMirror {
+    override fun write(text: String) = Unit
+
+    override suspend fun flush() = Unit
+}

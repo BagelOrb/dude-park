@@ -7,13 +7,6 @@ interface SettingsMirror {
 
     /** Returns once every text handed over so far has been written (or has failed and been logged). */
     suspend fun flush()
-
-    /** No copy is kept (tests and where no database is involved). */
-    object None : SettingsMirror {
-        override fun write(text: String) = Unit
-
-        override suspend fun flush() = Unit
-    }
 }
 
 /** The settings as a backup file held them: the file text and when the copy was saved. */

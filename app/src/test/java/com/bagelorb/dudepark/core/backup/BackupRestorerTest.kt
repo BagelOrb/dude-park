@@ -13,7 +13,6 @@ import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.SettingsSnapshotEntity
 import com.bagelorb.dudepark.core.database.toEntity
-import com.bagelorb.dudepark.core.labels.LabelEditor
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.Label
@@ -23,10 +22,10 @@ import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.settings.SettingsSnapshot
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.aLoc
+import com.bagelorb.dudepark.core.testing.testBackupRestorer
+import com.bagelorb.dudepark.core.testing.testLabelEditor
 import java.io.File
-import java.time.Duration
 import java.time.Instant
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -58,7 +57,7 @@ class BackupRestorerTest {
         live = Room.inMemoryDatabaseBuilder(context, DudeParkDatabase::class.java).allowMainThreadQueries().build()
         locs = RoomLocRepository(live.locDao())
         estimates = RoomActivityEstimateRepository(live.activityEstimateDao())
-        restorer = BackupRestorer(context, live, { uri -> files.getValue(uri).inputStream() }, cacheDir, Dispatchers.Unconfined)
+        restorer = testBackupRestorer(context, live, { uri -> files.getValue(uri).inputStream() }, cacheDir)
     }
 
     @After
@@ -184,7 +183,7 @@ class BackupRestorerTest {
 
     @Test
     fun aUriThatCannotBeOpenedGivesAnError() = runBlocking {
-        assertEquals(RestoreResult.Unreadable, BackupRestorer(context, live, { error("gone") }, File(context.cacheDir, "r"), Dispatchers.Unconfined).restore("x"))
+        assertEquals(RestoreResult.Unreadable, testBackupRestorer(context, live, { error("gone") }, File(context.cacheDir, "r")).restore("x"))
     }
 
     private fun label(from: Int, to: Int, cls: LabelClass = LabelClass.VEHICLE) =
@@ -216,7 +215,7 @@ class BackupRestorerTest {
 
     @Test
     fun aBackupLabelOverlappingALiveOneIsClippedAndLiveWins() = runBlocking {
-        LabelEditor(live, TestClock()) { Duration.ofMinutes(5) }.assign(time(10).toEpochMilli(), time(20).toEpochMilli(), LabelClass.STILL)
+        testLabelEditor(live, TestClock()).assign(time(10).toEpochMilli(), time(20).toEpochMilli(), LabelClass.STILL)
 
         val result = restorer.restore(backupWith("b", listOf(label(0, 15), label(30, 40)), emptyList())) as RestoreResult.Restored
 
@@ -230,7 +229,7 @@ class BackupRestorerTest {
 
     @Test
     fun aBackupLabelCoveredByLiveOnesIsSkipped() = runBlocking {
-        LabelEditor(live, TestClock()) { Duration.ofMinutes(5) }.assign(time(0).toEpochMilli(), time(30).toEpochMilli(), LabelClass.STILL)
+        testLabelEditor(live, TestClock()).assign(time(0).toEpochMilli(), time(30).toEpochMilli(), LabelClass.STILL)
 
         val result = restorer.restore(backupWith("b", listOf(label(5, 10)), emptyList()))
 
@@ -250,11 +249,11 @@ class BackupRestorerTest {
 
     @Test
     fun restoringClearsTheUndoAndRedoStacks() = runBlocking {
-        val editor = LabelEditor(live, TestClock()) { Duration.ofMinutes(5) }
+        val editor = testLabelEditor(live, TestClock())
         editor.assign(time(0).toEpochMilli(), time(5).toEpochMilli(), LabelClass.STILL)
         editor.assign(time(10).toEpochMilli(), time(15).toEpochMilli(), LabelClass.STILL)
         editor.undo()
-        val withHistory = BackupRestorer(context, live, { uri -> files.getValue(uri).inputStream() }, cacheDir, Dispatchers.Unconfined, replacing = editor::replaceData)
+        val withHistory = testBackupRestorer(context, live, { uri -> files.getValue(uri).inputStream() }, cacheDir, replacing = editor::replaceData)
 
         withHistory.restore(backupFile("b", locTimes = listOf(1)))
 
@@ -264,10 +263,10 @@ class BackupRestorerTest {
 
     @Test
     fun aRefusedRestoreKeepsTheUndoStack() = runBlocking {
-        val editor = LabelEditor(live, TestClock()) { Duration.ofMinutes(5) }
+        val editor = testLabelEditor(live, TestClock())
         editor.assign(time(0).toEpochMilli(), time(5).toEpochMilli(), LabelClass.STILL)
         files["text"] = File(context.cacheDir, "not-a-db.txt").apply { writeText("not a database ".repeat(50)) }
-        val withHistory = BackupRestorer(context, live, { uri -> files.getValue(uri).inputStream() }, cacheDir, Dispatchers.Unconfined, replacing = editor::replaceData)
+        val withHistory = testBackupRestorer(context, live, { uri -> files.getValue(uri).inputStream() }, cacheDir, replacing = editor::replaceData)
 
         withHistory.restore("text")
 

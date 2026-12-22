@@ -39,7 +39,7 @@ class MapViewModelEditsTest {
         FakeActivityEstimateRepository(),
         testSettingsRepository(),
         clock,
-        MapSources(actions = actions, compute = Dispatchers.Unconfined),
+        testMapSources(actions = actions),
     )
 
     @Test

@@ -8,7 +8,6 @@ import app.cash.turbine.test
 import com.bagelorb.dudepark.core.data.RoomLabelRepository
 import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
-import com.bagelorb.dudepark.core.labels.LabelEditor
 import com.bagelorb.dudepark.core.labels.StoredLabelActions
 import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.TimeFilter
@@ -21,6 +20,7 @@ import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationPrerequisites
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.aLoc
+import com.bagelorb.dudepark.core.testing.testLabelEditor
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.domain.labels.Stretch
 import java.time.Duration
@@ -36,7 +36,6 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -61,9 +60,9 @@ class TimelineViewModelEditsTest {
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         database = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), DudeParkDatabase::class.java).allowMainThreadQueries().build()
-        val editor = LabelEditor(database, clock) { Duration.ofMinutes(5) }
-        val actions = StoredLabelActions(editor, RoomParkingMarkRepository(database.parkingMarkDao(), clock))
-        sources = TimelineSources(labels = RoomLabelRepository(database.labelDao()), actions = actions)
+        val editor = testLabelEditor(database, clock)
+        val actions = StoredLabelActions(editor, RoomParkingMarkRepository(database.parkingMarkDao(), clock)) {}
+        sources = testTimelineSources(labels = RoomLabelRepository(database.labelDao()), actions = actions)
         settings.update(TimeFilter.All.toSettingValues())
     }
 
@@ -109,7 +108,7 @@ class TimelineViewModelEditsTest {
 
     @Test
     fun theSheetOffersNothingToEditWhileViewingAnExport() = runTest {
-        val vm = viewModel(TimelineSources(labels = sources.labels, readOnly = flowOf(true), actions = sources.actions))
+        val vm = viewModel(testTimelineSources(labels = sources.labels, readOnly = flowOf(true), actions = sources.actions))
 
         vm.uiState.test {
             val state = awaitState { it.readOnly }
