@@ -20,9 +20,13 @@ import com.bagelorb.dudepark.core.backup.NoBackupTarget
 import com.bagelorb.dudepark.core.backup.SharedPreferencesBackupState
 import com.bagelorb.dudepark.core.backup.SnapshotBackup
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
+import com.bagelorb.dudepark.core.data.LabelRepository
 import com.bagelorb.dudepark.core.data.LocationFixRepository
+import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
+import com.bagelorb.dudepark.core.data.RoomLabelRepository
 import com.bagelorb.dudepark.core.data.RoomLocationFixRepository
+import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.export.DataExporter
 import com.bagelorb.dudepark.core.export.DataSource
@@ -32,6 +36,7 @@ import com.bagelorb.dudepark.core.export.ExportDevice
 import com.bagelorb.dudepark.core.export.ExportReader
 import com.bagelorb.dudepark.core.export.RoomImportStore
 import com.bagelorb.dudepark.core.export.displayNameOf
+import com.bagelorb.dudepark.core.labels.LabelEditor
 import com.bagelorb.dudepark.core.location.FusedLocationSource
 import com.bagelorb.dudepark.core.location.LocationSource
 import com.bagelorb.dudepark.core.location.AndroidLocationPrerequisites
@@ -80,6 +85,13 @@ class AppContainer(context: Context) {
     val locationFixRepository: LocationFixRepository = RoomLocationFixRepository(database.locationFixDao())
 
     val activityEstimateRepository: ActivityEstimateRepository = RoomActivityEstimateRepository(database.activityEstimateDao())
+
+    /** My own labels and parking marks (ground truth, apart from the log). Labels change only through [labelEditor]. */
+    val labelRepository: LabelRepository = RoomLabelRepository(database.labelDao())
+    val parkingMarkRepository: ParkingMarkRepository = RoomParkingMarkRepository(database.parkingMarkDao(), clock)
+
+    /** Label edits with undo and redo. Restore and opening or closing an import clear its history. */
+    val labelEditor = LabelEditor(database, clock) { DetectionSettings.from(settingsRepository.settings.value).maxGap }
     private val activityUpdates: ActivityUpdates = GoogleActivityUpdates(appContext, ActivityEstimateReceiver::class.java)
 
     // Backup copy in Documents/DudePark/, and restoring from it by merging. Android 11+ only: the snapshot uses
@@ -95,6 +107,7 @@ class AppContainer(context: Context) {
     private val backupRefresher = BackupRefresher(backup, clock, settingsRepository, backupState.takeIf { backupAvailable }) { message, error -> Log.w("Backup", message, error) }
     val databaseRestore: DatabaseRestore = BackupRestorer(
         appContext, database, ContentResolverBackupFileOpener(appContext.contentResolver), File(appContext.cacheDir, "restore"),
+        onMerged = labelEditor::clearHistory,
     )
 
     val trackingState = TrackingState()
@@ -111,18 +124,18 @@ class AppContainer(context: Context) {
      * lives in `imported.db` next to the database and is deleted when this is created, so it never survives a cold start.
      */
     val dataSource = DataSource(
-        locationFixRepository, activityEstimateRepository, settingsRepository,
+        locationFixRepository, activityEstimateRepository, labelRepository, parkingMarkRepository, settingsRepository,
         RoomImportStore(appContext, appContext.getDatabasePath(RoomImportStore.FILE_NAME).parentFile ?: appContext.filesDir),
         ExportReader(settingsSpec) { message -> Log.w("Export", message) }, documents,
         displayName = appContext.contentResolver::displayNameOf, log = { message -> Log.w("Export", message) },
-        scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), onViewChanged = labelEditor::clearHistory,
     )
 
     /** The file name of the export being viewed, or null (the About overview shows it). */
     val importedFileName: Flow<String?> = dataSource.view.map { (it as? DataView.Imported)?.info?.fileName }
 
     val dataExporter = DataExporter(
-        locationFixRepository, activityEstimateRepository, settingsRepository,
+        locationFixRepository, activityEstimateRepository, labelRepository, parkingMarkRepository, settingsRepository,
         ExportApp(appVersion.name, appVersion.code, appVersion.commit, appVersion.databaseVersion),
         ExportDevice(deviceEnvironment.deviceModel, deviceEnvironment.apiLevel),
         Clock.systemDefaultZone(), appContext.cacheDir,

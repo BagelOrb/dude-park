@@ -7,7 +7,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.bagelorb.dudepark.core.backup.BackupState
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
+import com.bagelorb.dudepark.core.data.LabelRepository
 import com.bagelorb.dudepark.core.data.LocationFixRepository
+import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.location.LocationPrerequisites
 import com.bagelorb.dudepark.core.environment.DeviceEnvironment
 import com.bagelorb.dudepark.core.model.AppVersion
@@ -29,6 +31,8 @@ data class AboutUiState(
 class AboutViewModel(
     fixes: LocationFixRepository,
     estimates: ActivityEstimateRepository,
+    labels: LabelRepository,
+    parkingMarks: ParkingMarkRepository,
     private val prerequisites: LocationPrerequisites,
     private val version: AppVersion,
     private val settings: SettingsRepository,
@@ -46,17 +50,23 @@ class AboutViewModel(
         val lastBackupAt: Instant?,
     )
 
-    private data class Observed(val fixCount: Int, val estimateCount: Int, val oldestFix: Instant?, val importedFile: String?)
+    private data class Counts(val fixes: Int, val estimates: Int, val labels: Int, val labelledMillis: Long, val parkingMarks: Int)
+
+    private data class Observed(val counts: Counts, val oldestFix: Instant?, val importedFile: String?)
 
     private val snapshot = MutableStateFlow(readSnapshot())
 
-    private val observed = combine(fixes.observeCount(), estimates.observeCount(), fixes.observeOldest(), importedFile) { fixCount, estimateCount, oldest, imported ->
-        Observed(fixCount, estimateCount, oldest?.time, imported)
+    private val counts = combine(
+        fixes.observeCount(), estimates.observeCount(), labels.observeCount(), labels.observeLabelledMillis(), parkingMarks.observeCount(), ::Counts,
+    )
+
+    private val observed = combine(counts, fixes.observeOldest(), importedFile) { counts, oldest, imported ->
+        Observed(counts, oldest?.time, imported)
     }
 
     val uiState: StateFlow<AboutUiState> = combine(observed, snapshot) { observed, snapshot ->
         AboutUiState(data(snapshot, observed))
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, AboutUiState(data(snapshot.value, Observed(0, 0, null, null))))
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, AboutUiState(data(snapshot.value, Observed(Counts(0, 0, 0, 0, 0), null, null))))
 
     /** The screen came to the foreground: permissions may have changed in the system settings meanwhile. */
     fun onResumed() = snapshot.update { readSnapshot() }
@@ -88,8 +98,11 @@ class AboutViewModel(
         maplibreVersion = environment.maplibreVersion,
         tilesHost = environment.tilesHost,
         permissions = snapshot.permissions,
-        fixCount = observed.fixCount,
-        estimateCount = observed.estimateCount,
+        fixCount = observed.counts.fixes,
+        estimateCount = observed.counts.estimates,
+        labelCount = observed.counts.labels,
+        labelledMillis = observed.counts.labelledMillis,
+        parkingMarkCount = observed.counts.parkingMarks,
         oldestFix = observed.oldestFix,
         databaseSizeBytes = snapshot.databaseSizeBytes,
         lastBackupAt = snapshot.lastBackupAt,
@@ -100,6 +113,8 @@ class AboutViewModel(
         fun factory(
             fixes: LocationFixRepository,
             estimates: ActivityEstimateRepository,
+            labels: LabelRepository,
+            parkingMarks: ParkingMarkRepository,
             prerequisites: LocationPrerequisites,
             version: AppVersion,
             settings: SettingsRepository,
@@ -107,7 +122,7 @@ class AboutViewModel(
             environment: DeviceEnvironment,
             importedFile: Flow<String?>,
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { AboutViewModel(fixes, estimates, prerequisites, version, settings, backupState, environment, importedFile) }
+            initializer { AboutViewModel(fixes, estimates, labels, parkingMarks, prerequisites, version, settings, backupState, environment, importedFile) }
         }
     }
 }

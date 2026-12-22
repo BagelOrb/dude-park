@@ -2,9 +2,14 @@ package com.bagelorb.dudepark.core.export
 
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.model.Label
+import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
+import com.bagelorb.dudepark.core.testing.FakeLabelRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
+import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.anExportHeader
 import com.bagelorb.dudepark.core.testing.exportTestSettings
 import java.time.Duration
@@ -17,11 +22,13 @@ import org.junit.Test
 class ExportWriterTest {
     private val fixes = FakeLocationFixRepository()
     private val estimates = FakeActivityEstimateRepository()
+    private val labels = FakeLabelRepository()
+    private val marks = FakeParkingMarkRepository()
 
     private suspend fun write(
         header: ExportHeader = anExportHeader(),
         lookback: Duration = Duration.ZERO,
-    ): String = StringBuilder().also { ExportWriter(fixes, estimates).write(it, header, exportTestSettings(), lookback) }.toString()
+    ): String = StringBuilder().also { ExportWriter(fixes, estimates, labels, marks).write(it, header, exportTestSettings(), lookback) }.toString()
 
     private fun fix(time: String, lat: Double = 52.0, lon: Double = 5.0, accuracy: Float? = null, provider: String = "gps") = LocationFix(
         latitude = lat, longitude = lon, accuracyMeters = accuracy, altitudeMeters = null, speedMetersPerSecond = null,
@@ -29,7 +36,7 @@ class ExportWriterTest {
     )
 
     @Test
-    fun theOutputMatchesTheCommittedGoldenFileByteForByte() = runTest {
+    fun theOutputMatchesTheCommittedFormatVersion2GoldenFileByteForByte() = runTest {
         fixes.save(
             LocationFix(
                 latitude = 52.2297001, longitude = 21.0122002, accuracyMeters = 12.0f, altitudeMeters = 110.5,
@@ -46,16 +53,26 @@ class ExportWriterTest {
             ),
         )
 
-        val golden = checkNotNull(javaClass.getResourceAsStream("/export/golden-v1.json")).use { it.readBytes() }
+        val instant = Instant::parse
+        labels.add(label(1, "2026-03-28T22:00:00Z", "2026-03-29T00:30:00Z", LabelClass.VEHICLE, null, "2026-03-28T22:00:00Z", "2026-03-28T22:00:00Z")) // starts before the range: clipped
+        labels.add(label(2, "2026-03-29T00:30:00Z", "2026-03-29T01:30:00Z", LabelClass.ON_FOOT, "to \"work\"", "2026-03-29T00:00:00Z", "2026-03-29T00:10:00Z"))
+        labels.add(label(3, "2026-03-29T23:00:00Z", "2026-03-30T00:00:00Z", LabelClass.STILL, null, "2026-03-29T00:00:00Z", "2026-03-29T00:00:00Z")) // starts at the range's end: not in it
+        marks.addMark(ParkingMark(1, instant("2026-03-29T01:00:00Z").toEpochMilli(), 52.0, 5.0, "garage", instant("2026-03-29T01:05:00Z").toEpochMilli()))
+        marks.addMark(ParkingMark(2, instant("2026-03-29T23:00:00Z").toEpochMilli(), 52.0, 5.0, null, 0)) // at the range's end: not in it
+
+        val golden = checkNotNull(javaClass.getResourceAsStream("/export/golden-v2.json")).use { it.readBytes() }
 
         assertArrayEquals(golden, write().toByteArray(Charsets.UTF_8))
     }
+
+    private fun label(id: Long, start: String, end: String, labelClass: LabelClass, note: String?, created: String, updated: String) =
+        Label(id, Instant.parse(start).toEpochMilli(), Instant.parse(end).toEpochMilli(), labelClass, note, Instant.parse(created).toEpochMilli(), Instant.parse(updated).toEpochMilli())
 
     @Test
     fun anEmptyRangeWritesEmptyArraysOnTheirOwnLine() = runTest {
         val text = write()
 
-        assertEquals(true, text.contains("  \"fixes\": [],\n  \"activityEstimates\": []\n}\n"))
+        assertEquals(true, text.contains("  \"fixes\": [],\n  \"activityEstimates\": [],\n  \"labels\": [],\n  \"parkingMarks\": []\n}\n"))
     }
 
     @Test

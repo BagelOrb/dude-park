@@ -59,6 +59,8 @@
     <string name="about_permission_activity">Physical activity</string>
     <string name="about_fixes">Fixes</string>
     <string name="about_activity_estimates">Activity estimates</string>
+    <string name="about_labels">Labels</string>
+    <string name="about_parking_marks">Parking marks</string>
     <string name="about_oldest_fix">Oldest fix</string>
     <string name="about_database_size">Database size</string>
     <string name="about_last_backup">Last backup</string>

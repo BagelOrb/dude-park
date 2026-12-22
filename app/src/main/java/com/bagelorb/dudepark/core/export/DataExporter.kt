@@ -1,7 +1,9 @@
 package com.bagelorb.dudepark.core.export
 
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
+import com.bagelorb.dudepark.core.data.LabelRepository
 import com.bagelorb.dudepark.core.data.LocationFixRepository
+import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.settings.TimeFilter
@@ -27,6 +29,8 @@ data class ExportCounts(val fixes: Int, val estimates: Int)
 class DataExporter(
     private val fixes: LocationFixRepository,
     private val estimates: ActivityEstimateRepository,
+    labels: LabelRepository,
+    parkingMarks: ParkingMarkRepository,
     private val settings: SettingsRepository,
     private val app: ExportApp,
     private val device: ExportDevice,
@@ -38,7 +42,7 @@ class DataExporter(
     private val log: (String) -> Unit,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    private val writer = ExportWriter(fixes, estimates)
+    private val writer = ExportWriter(fixes, estimates, labels, parkingMarks)
 
     /**
      * The name to offer for an export of [filter] made now: `dudepark-export-<first day>_<last day>.json` (local days, both included).

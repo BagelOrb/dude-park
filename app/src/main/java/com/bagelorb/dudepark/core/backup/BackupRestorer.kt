@@ -6,7 +6,12 @@ import androidx.room.Room
 import androidx.room.withTransaction
 import com.bagelorb.dudepark.core.database.ActivityEstimateEntity
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
+import com.bagelorb.dudepark.core.database.LabelEntity
 import com.bagelorb.dudepark.core.database.LocationFixEntity
+import com.bagelorb.dudepark.core.database.ParkingMarkEntity
+import com.bagelorb.dudepark.core.database.toEntity
+import com.bagelorb.dudepark.core.database.toModel
+import com.bagelorb.dudepark.domain.labels.LabelRestore
 import java.io.File
 import java.io.InputStream
 import kotlinx.coroutines.CancellationException
@@ -17,7 +22,18 @@ import kotlinx.coroutines.withContext
 /** What happened when a backup file was restored. */
 sealed interface RestoreResult {
     /** The rows of the backup whose time wasn't stored yet were added; the others were skipped. */
-    data class Restored(val fixesAdded: Int, val fixesSkipped: Int, val estimatesAdded: Int, val estimatesSkipped: Int) : RestoreResult
+    data class Restored(
+        val fixesAdded: Int,
+        val fixesSkipped: Int,
+        val estimatesAdded: Int,
+        val estimatesSkipped: Int,
+        /** Label pieces added (a backup label clipped around live ones can give several, or none). */
+        val labelsAdded: Int = 0,
+        /** Backup labels that gave no piece: wholly covered by live labels, or only remnants under the minimum. */
+        val labelsSkipped: Int = 0,
+        val marksAdded: Int = 0,
+        val marksSkipped: Int = 0,
+    ) : RestoreResult
 
     /** The backup comes from a newer app (database version [fileVersion]); nothing was changed. */
     data class TooNew(val fileVersion: Int, val appVersion: Int) : RestoreResult
@@ -49,6 +65,8 @@ class BackupRestorer(
     private val opener: BackupFileOpener,
     private val cacheDir: File,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    /** Called after a restore that changed the live database (the undo stacks no longer match it). */
+    private val onMerged: () -> Unit = {},
 ) : DatabaseRestore {
     override suspend fun restore(uri: String): RestoreResult = withContext(dispatcher) {
         cacheDir.mkdirs()
@@ -78,15 +96,19 @@ class BackupRestorer(
         val backup = Room.databaseBuilder(context, DudeParkDatabase::class.java, file.absolutePath).build()
         val fixes: List<LocationFixEntity>
         val estimates: List<ActivityEstimateEntity>
+        val labels: List<LabelEntity>
+        val marks: List<ParkingMarkEntity>
         try {
             // Opening the file migrates it; a file that isn't a Dude Park database fails here.
             fixes = backup.locationFixDao().getAll()
             estimates = backup.activityEstimateDao().getAll()
+            labels = backup.labelDao().getAll()
+            marks = backup.parkingMarkDao().getAll()
         } finally {
             backup.close()
         }
         return try {
-            merge(fixes, estimates)
+            merge(fixes, estimates, labels, marks).also { onMerged() }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -94,7 +116,12 @@ class BackupRestorer(
         }
     }
 
-    private suspend fun merge(fixes: List<LocationFixEntity>, estimates: List<ActivityEstimateEntity>): RestoreResult.Restored =
+    private suspend fun merge(
+        fixes: List<LocationFixEntity>,
+        estimates: List<ActivityEstimateEntity>,
+        labels: List<LabelEntity>,
+        marks: List<ParkingMarkEntity>,
+    ): RestoreResult.Restored =
         live.withTransaction {
             val knownFixTimes = live.locationFixDao().times().toMutableSet()
             // add() is false for a time already present, also one repeated inside the backup itself
@@ -103,7 +130,18 @@ class BackupRestorer(
             val knownEstimateTimes = live.activityEstimateDao().times().toMutableSet()
             val newEstimates = estimates.filter { knownEstimateTimes.add(it.timeMillis) }.map { it.copy(id = 0) }
             live.activityEstimateDao().insertAll(newEstimates)
-            RestoreResult.Restored(newFixes.size, fixes.size - newFixes.size, newEstimates.size, estimates.size - newEstimates.size)
+            // Live labels win: a backup label keeps only the time no live label covers.
+            val pieces = LabelRestore.piecesToAdd(live.labelDao().getAll().map { it.toModel() }, labels.map { it.toModel() })
+            live.labelDao().insertAll(pieces.map { it.toEntity() })
+            val labelsWithPieces = labels.count { backupLabel -> pieces.any { it.startMillis >= backupLabel.startMillis && it.endMillis <= backupLabel.endMillis } }
+            // Parking marks merge like fixes: an exact duplicate (time and place) is skipped.
+            val knownMarks = live.parkingMarkDao().getAll().mapTo(mutableSetOf()) { Triple(it.timeMillis, it.lat, it.lon) }
+            val newMarks = marks.filter { knownMarks.add(Triple(it.timeMillis, it.lat, it.lon)) }.map { it.copy(id = 0) }
+            live.parkingMarkDao().insertAll(newMarks)
+            RestoreResult.Restored(
+                newFixes.size, fixes.size - newFixes.size, newEstimates.size, estimates.size - newEstimates.size,
+                pieces.size, labels.size - labelsWithPieces, newMarks.size, marks.size - newMarks.size,
+            )
         }
 
     private fun deleteWithSidecars(file: File) {

@@ -5,19 +5,23 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [LocationFixEntity::class, ActivityEstimateEntity::class],
+    entities = [LocationFixEntity::class, ActivityEstimateEntity::class, LabelEntity::class, ParkingMarkEntity::class],
     version = DudeParkDatabase.VERSION,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class DudeParkDatabase : RoomDatabase() {
     abstract fun locationFixDao(): LocationFixDao
 
     abstract fun activityEstimateDao(): ActivityEstimateDao
 
+    abstract fun labelDao(): LabelDao
+
+    abstract fun parkingMarkDao(): ParkingMarkDao
+
     companion object {
         /** Keep in step with the exported schema; `scripts/version-table.py` reads it from here. */
-        const val VERSION = 2
+        const val VERSION = 3
 
         const val FILE_NAME = "dudepark.db"
     }

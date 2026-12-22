@@ -4,6 +4,8 @@ import com.bagelorb.dudepark.core.data.LocationFixRepository
 import com.bagelorb.dudepark.core.model.LocationFix
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
+import com.bagelorb.dudepark.core.testing.FakeLabelRepository
+import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.anExportHeader
 import com.bagelorb.dudepark.core.testing.exportTestSettings
 import java.time.Duration
@@ -79,7 +81,7 @@ class ExportWriterMemoryTest {
         val output = CountingOutput()
         val fixes = GeneratedFixes(total = 10_000, written = { output.records })
 
-        ExportWriter(fixes, FakeActivityEstimateRepository()).write(output, anExportHeader(), exportTestSettings(), Duration.ZERO)
+        ExportWriter(fixes, FakeActivityEstimateRepository(), FakeLabelRepository(), FakeParkingMarkRepository()).write(output, anExportHeader(), exportTestSettings(), Duration.ZERO)
 
         assertEquals(10_000, output.records)
         assertEquals(ExportWriter.CHUNK_SIZE, fixes.largestChunk)

@@ -2,9 +2,14 @@ package com.bagelorb.dudepark.core.export
 
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.model.Label
+import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
+import com.bagelorb.dudepark.core.testing.FakeLabelRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
+import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.anExportHeader
 import com.bagelorb.dudepark.core.testing.exportTestSettings
 import com.bagelorb.dudepark.core.testing.exportTestSpec
@@ -29,11 +34,15 @@ class ExportReaderTest {
     private suspend fun export(
         fixes: List<LocationFix>,
         estimates: List<ActivityEstimate> = emptyList(),
+        labels: List<Label> = emptyList(),
+        marks: List<ParkingMark> = emptyList(),
         header: ExportHeader = anExportHeader(range = ExportRange(null, null, "all")),
     ): String {
         val fixLog = FakeLocationFixRepository().also { log -> fixes.forEach { log.save(it) } }
         val estimateLog = FakeActivityEstimateRepository().also { log -> estimates.forEach { log.save(it) } }
-        return StringBuilder().also { ExportWriter(fixLog, estimateLog).write(it, header, exportTestSettings(), Duration.ZERO) }.toString()
+        val labelLog = FakeLabelRepository().also { log -> labels.forEach { log.add(it) } }
+        val markLog = FakeParkingMarkRepository().also { log -> marks.forEach { log.addMark(it) } }
+        return StringBuilder().also { ExportWriter(fixLog, estimateLog, labelLog, markLog).write(it, header, exportTestSettings(), Duration.ZERO) }.toString()
     }
 
     private fun ok(text: String): ExportFile = (reader.read(text) as ExportReadResult.Ok).file
@@ -103,6 +112,59 @@ class ExportReaderTest {
     }
 
     @Test
+    fun aVersion1FileHasNoLabelsOrParkingMarks() {
+        val text = checkNotNull(javaClass.getResourceAsStream("/export/golden-v1.json")).use { it.readBytes().toString(Charsets.UTF_8) }
+
+        val file = ok(text)
+
+        assertEquals(emptyList<Label>(), file.labels)
+        assertEquals(emptyList<ParkingMark>(), file.parkingMarks)
+    }
+
+    @Test
+    fun theCommittedFormatVersion2FileIsRead() {
+        val text = checkNotNull(javaClass.getResourceAsStream("/export/golden-v2.json")).use { it.readBytes().toString(Charsets.UTF_8) }
+
+        val file = ok(text)
+
+        assertEquals(3, file.fixes.size)
+        assertEquals(
+            listOf(
+                Label(0, Instant.parse("2026-03-28T23:00:00Z").toEpochMilli(), Instant.parse("2026-03-29T00:30:00Z").toEpochMilli(), LabelClass.VEHICLE, null,
+                    Instant.parse("2026-03-28T22:00:00Z").toEpochMilli(), Instant.parse("2026-03-28T22:00:00Z").toEpochMilli()),
+                Label(0, Instant.parse("2026-03-29T00:30:00Z").toEpochMilli(), Instant.parse("2026-03-29T01:30:00Z").toEpochMilli(), LabelClass.ON_FOOT, "to \"work\"",
+                    Instant.parse("2026-03-29T00:00:00Z").toEpochMilli(), Instant.parse("2026-03-29T00:10:00Z").toEpochMilli()),
+            ),
+            file.labels,
+        )
+        assertEquals(
+            listOf(ParkingMark(0, Instant.parse("2026-03-29T01:00:00Z").toEpochMilli(), 52.0, 5.0, "garage", Instant.parse("2026-03-29T01:05:00Z").toEpochMilli())),
+            file.parkingMarks,
+        )
+    }
+
+    @Test
+    fun labelsAndParkingMarksSurviveTheRoundTrip() = runTest {
+        val labels = listOf(
+            Label(1, 1_767_225_600_123, 1_767_225_660_456, LabelClass.BICYCLE, "né \u00e9", 1_767_225_000_000, 1_767_225_100_000),
+            Label(2, 1_767_226_000_000, 1_767_226_100_000, LabelClass.STILL, null, 5, 6),
+        )
+        val marks = listOf(ParkingMark(1, 1_767_225_700_000, 52.1234567, 4.7654321, "level 2", 1_767_225_800_000))
+
+        val file = ok(export(emptyList(), labels = labels, marks = marks))
+
+        assertEquals(labels.map { it.copy(id = 0) }, file.labels)
+        assertEquals(marks.map { it.copy(id = 0) }, file.parkingMarks)
+    }
+
+    @Test
+    fun aLabelWithAnUnknownClassRefusesTheWholeFile() {
+        val text = checkNotNull(javaClass.getResourceAsStream("/export/golden-v2.json")).use { it.readBytes().toString(Charsets.UTF_8) }.replace("\"VEHICLE\"", "\"HOVERCRAFT\"")
+
+        assertEquals(true, reader.read(text) is ExportReadResult.Invalid)
+    }
+
+    @Test
     fun aFileOfAnotherFormatIsNotAnExport() {
         assertEquals(ExportReadResult.NotAnExport, reader.read("""{"format": "something-else", "formatVersion": 1, "fixes": []}"""))
     }
@@ -115,15 +177,15 @@ class ExportReaderTest {
     @Test
     fun aNewerFormatVersionIsRefusedWithBothVersions() {
         assertEquals(
-            ExportReadResult.TooNew(fileVersion = 2, supportedVersion = 1),
-            reader.read("""{"format": "dudepark-export", "formatVersion": 2, "fixes": []}"""),
+            ExportReadResult.TooNew(fileVersion = 3, supportedVersion = 2),
+            reader.read("""{"format": "dudepark-export", "formatVersion": 3, "fixes": []}"""),
         )
     }
 
     @Test
     fun aNewerFormatVersionIsRefusedBeforeTheRestIsLookedAt() {
         assertEquals(
-            ExportReadResult.TooNew(fileVersion = 7, supportedVersion = 1),
+            ExportReadResult.TooNew(fileVersion = 7, supportedVersion = 2),
             reader.read("""{"format": "dudepark-export", "formatVersion": 7, "fixes": "now an object"}"""),
         )
     }

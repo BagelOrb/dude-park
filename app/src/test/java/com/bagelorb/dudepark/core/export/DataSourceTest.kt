@@ -1,9 +1,15 @@
 package com.bagelorb.dudepark.core.export
 
+import com.bagelorb.dudepark.core.model.Label
+import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.ParkingMark
+import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
+import com.bagelorb.dudepark.core.testing.FakeLabelRepository
+import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.FakeImportStore
 import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
 import com.bagelorb.dudepark.core.testing.FakeSettingsDocuments
@@ -35,6 +41,9 @@ import org.junit.Test
 class DataSourceTest {
     private val ownFixes = FakeLocationFixRepository()
     private val ownEstimates = FakeActivityEstimateRepository()
+    private val ownLabels = FakeLabelRepository()
+    private val ownMarks = FakeParkingMarkRepository()
+    private var viewChanges = 0
     private val settingsStore = InMemorySettingsStore()
     private val documents = FakeSettingsDocuments()
 
@@ -46,15 +55,16 @@ class DataSourceTest {
     private val logged = mutableListOf<String>()
 
     private fun TestScope.dataSource() = DataSource(
-        ownFixes, ownEstimates, ownSettings, store, ExportReader(exportTestSpec) { logged += it }, documents,
+        ownFixes, ownEstimates, ownLabels, ownMarks, ownSettings, store, ExportReader(exportTestSpec) { logged += it }, documents,
         displayName = { uri -> uri.substringAfterLast('/') }, log = { logged += it },
         scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)), dispatcher = UnconfinedTestDispatcher(testScheduler),
+        onViewChanged = { viewChanges++ },
     )
 
     private suspend fun exportText(vararg fixes: LocationFix): String {
         val log = FakeLocationFixRepository().also { repo -> fixes.forEach { repo.save(it) } }
         return StringBuilder().also {
-            ExportWriter(log, FakeActivityEstimateRepository()).write(it, anExportHeader(), exportTestSettings(), Duration.ZERO)
+            ExportWriter(log, FakeActivityEstimateRepository(), FakeLabelRepository(), FakeParkingMarkRepository()).write(it, anExportHeader(), exportTestSettings(), Duration.ZERO)
         }.toString()
     }
 
@@ -91,6 +101,63 @@ class DataSourceTest {
         store.deleteGate?.complete(Unit)
         assertEquals(OpenResult.Opened, opening.await())
         assertEquals(listOf("delete", "import"), store.events)
+    }
+
+    private suspend fun exportTextWith(label: Label, mark: ParkingMark): String {
+        val labels = FakeLabelRepository().also { it.add(label) }
+        val marks = FakeParkingMarkRepository().also { it.addMark(mark) }
+        return StringBuilder().also {
+            ExportWriter(FakeLocationFixRepository(), FakeActivityEstimateRepository(), labels, marks).write(it, anExportHeader(range = ExportRange(null, null, "all")), exportTestSettings(), Duration.ZERO)
+        }.toString()
+    }
+
+    private val theirLabel = Label(1, 1_000_000, 1_600_000, LabelClass.VEHICLE, null, 0, 0)
+    private val theirMark = ParkingMark(1, 1_300_000, 52.0, 5.0, "p", 0)
+
+    @Test
+    fun openingAnExportShowsTheSendersLabelsAndParkingMarksInsteadOfMine() = runTest {
+        ownLabels.add(theirLabel.copy(id = 9, labelClass = LabelClass.STILL))
+        documents.files["content://x/l.json"] = exportTextWith(theirLabel, theirMark)
+        val source = dataSource()
+
+        source.open("content://x/l.json")
+
+        assertEquals(listOf(LabelClass.VEHICLE), source.labels.observeBetween(TimeWindow(null, null)).first().map { it.labelClass })
+        assertEquals(1, source.labels.observeCount().first())
+        assertEquals(listOf(52.0), source.parkingMarks.observeBetween(TimeWindow(null, null)).first().map { it.latitude })
+    }
+
+    @Test
+    fun closingTheImportShowsMyLabelsAgain() = runTest {
+        ownLabels.add(theirLabel.copy(id = 9, labelClass = LabelClass.STILL))
+        documents.files["content://x/l.json"] = exportTextWith(theirLabel, theirMark)
+        val source = dataSource()
+        source.open("content://x/l.json")
+
+        source.close()
+
+        assertEquals(listOf(LabelClass.STILL), source.labels.observeBetween(TimeWindow(null, null)).first().map { it.labelClass })
+    }
+
+    @Test
+    fun openingAndClosingAnImportEachTellTheEditorToDropItsHistory() = runTest {
+        documents.files["content://x/l.json"] = exportTextWith(theirLabel, theirMark)
+        val source = dataSource()
+
+        source.open("content://x/l.json")
+        assertEquals(1, viewChanges)
+        source.close()
+        assertEquals(2, viewChanges)
+    }
+
+    @Test
+    fun aRefusedFileDoesNotTouchTheEditorHistory() = runTest {
+        documents.files["content://x/bad.json"] = "not json"
+        val source = dataSource()
+
+        source.open("content://x/bad.json")
+
+        assertEquals(0, viewChanges)
     }
 
     @Test
@@ -177,7 +244,7 @@ class DataSourceTest {
         val source = dataSource()
         source.open("content://x/a.json")
 
-        assertEquals(OpenResult.TooNew(fileVersion = 9, supportedVersion = 1), source.open("content://x/new.json"))
+        assertEquals(OpenResult.TooNew(fileVersion = 9, supportedVersion = 2), source.open("content://x/new.json"))
         assertEquals("a.json", (source.view.value as DataView.Imported).info.fileName)
         assertEquals(listOf(theirFix), source.fixes.observeAll().first())
     }

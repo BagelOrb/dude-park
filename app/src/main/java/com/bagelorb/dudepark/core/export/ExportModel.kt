@@ -2,7 +2,9 @@ package com.bagelorb.dudepark.core.export
 
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.settings.Settings
 import java.time.Instant
@@ -14,7 +16,7 @@ object ExportFormat {
     const val NAME = "dudepark-export"
 
     /** Bumped when a field changes meaning; the reader accepts this and every older version. */
-    const val VERSION = 1
+    const val VERSION = 2
 }
 
 /** The build that wrote the file. */
@@ -45,6 +47,9 @@ class ExportFile(
     val settings: Settings?,
     val fixes: List<LocationFix>,
     val estimates: List<ActivityEstimate>,
+    /** Version 2 and later; empty for a version 1 file. The ids are not in the file: they are 0. */
+    val labels: List<Label> = emptyList(),
+    val parkingMarks: List<ParkingMark> = emptyList(),
 )
 
 /** The key of an activity type in the file: the name of its database column (`in_vehicle`, `on_foot`, …). */
