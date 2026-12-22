@@ -185,7 +185,7 @@ class SegmentationTest {
     fun stopBeatsMoveBeforeTheStartDecides() {
         // A Move from 0 and a Stop from 3 cost the same: the Stop wins although it starts later.
         val costs = Flat(
-            { first, end -> if ((first == 3 && end == 6) || (first == 0 && end == 3)) 1.0 else 10.0 },
+            { first, end -> if (first to end in setOf(3 to 6, 0 to 3)) 1.0 else 10.0 },
             { first, end -> if (first == 0 && end == 6) 2.0 else 10.0 },
         )
 
