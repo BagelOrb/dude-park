@@ -1,5 +1,6 @@
-package com.bagelorb.dudepark.core.ui
+package com.bagelorb.dudepark.domain.detection
 
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.ActivityType.IN_VEHICLE
@@ -9,6 +10,8 @@ import com.bagelorb.dudepark.core.model.ActivityType.RUNNING
 import com.bagelorb.dudepark.core.model.ActivityType.STILL
 import com.bagelorb.dudepark.core.model.ActivityType.TILTING
 import com.bagelorb.dudepark.core.model.ActivityType.WALKING
+import com.bagelorb.dudepark.domain.detection.activityClass
+import com.bagelorb.dudepark.domain.detection.intervalClass
 import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals

@@ -1,9 +1,9 @@
 package com.bagelorb.dudepark.feature.timeline
 
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.testing.aFix
-import com.bagelorb.dudepark.core.ui.ActivityClass
 import com.bagelorb.dudepark.domain.detection.TrackMove
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Duration
@@ -53,6 +53,16 @@ class TrackMarksTest {
         val mark = trackMarks(listOf(period), estimates, maxAge).single()
 
         assertEquals(at(0).toEpochMilli() to at(10).toEpochMilli(), mark.startMillis to mark.endMillis)
+        assertEquals(ActivityClass.STILL, mark.activityClass)
+    }
+
+    @Test
+    fun aStopOfMostlyTiltingWithSomeStillIsStillBecauseUnknownNeverVotes() {
+        val period = TrackPoint.Stationary(52.0, 5.0, at(0), at(10), 10, 8f)
+        val estimates = (0L..9L).map { estimate(it, if (it < 7) ActivityType.TILTING else ActivityType.STILL) }
+
+        val mark = trackMarks(listOf(period), estimates, maxAge).single()
+
         assertEquals(ActivityClass.STILL, mark.activityClass)
     }
 

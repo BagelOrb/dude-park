@@ -1,6 +1,6 @@
 package com.bagelorb.dudepark.feature.map
 
-import com.bagelorb.dudepark.core.ui.ActivityClass
+import com.bagelorb.dudepark.core.model.ActivityClass
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement

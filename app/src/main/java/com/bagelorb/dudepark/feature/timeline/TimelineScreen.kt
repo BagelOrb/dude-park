@@ -47,7 +47,6 @@ import com.bagelorb.dudepark.core.labels.ui.SelectionSheetCallbacks
 import com.bagelorb.dudepark.core.labels.ui.selectionTitle
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.MapFocus
-import com.bagelorb.dudepark.core.ui.ActivityClass
 import com.bagelorb.dudepark.core.ui.ActivityLegend
 import com.bagelorb.dudepark.core.ui.TimeRangeChips
 import com.bagelorb.dudepark.core.ui.confidenceTexts
@@ -55,7 +54,6 @@ import com.bagelorb.dudepark.core.ui.formatNumber
 import com.bagelorb.dudepark.core.ui.label
 import com.bagelorb.dudepark.core.ui.mostLikelyText
 import com.bagelorb.dudepark.domain.detection.TrackPoint
-import com.bagelorb.dudepark.domain.labels.Detected
 import com.bagelorb.dudepark.domain.labels.MergeDirection
 import java.time.Instant
 import java.time.ZoneId
@@ -232,11 +230,12 @@ private fun Readout(state: TimelineUiState, data: TimelineData, timeMillis: Long
             val estimate = readout.estimate?.mostLikelyText() ?: stringResource(R.string.timeline_nothing)
             Text(stringResource(R.string.timeline_readout_estimate, estimate), style = MaterialTheme.typography.bodySmall)
             val detected = when (val found = readout.detected) {
-                null, Detected.NOT_COVERED -> stringResource(R.string.timeline_nothing)
-                else -> stringResource(ActivityClass.valueOf(found.name).label())
+                null -> stringResource(R.string.timeline_nothing)
+                else -> stringResource(found.label())
             }
             Text(stringResource(R.string.timeline_readout_detected, detected), style = MaterialTheme.typography.bodySmall)
-            val label = readout.label?.let { stringResource(ActivityClass.valueOf(it.labelClass.name).label()) } ?: stringResource(R.string.timeline_nothing)
+            val label = readout.label?.let { stringResource(it.labelClass.activityClass.label()) }
+                ?: stringResource(R.string.timeline_nothing)
             Text(stringResource(R.string.timeline_readout_label, label), style = MaterialTheme.typography.bodySmall)
             readout.metersPerSecond?.let {
                 Text(

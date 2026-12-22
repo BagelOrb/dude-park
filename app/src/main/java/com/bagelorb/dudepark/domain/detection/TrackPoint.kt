@@ -8,9 +8,13 @@ sealed interface TrackPoint {
     /** When the point starts: a fix's time, or the first fix of a stationary period. */
     val time: Instant
 
+    /** When the point ends: a stop's end, a loc's own time. */
+    val endTime: Instant
+
     /** A fix that is not part of a stop: a loc of a [move], or a Lone loc. */
     data class Single(val fix: LocationFix, val move: TrackMove? = null) : TrackPoint {
         override val time: Instant get() = fix.time
+        override val endTime: Instant get() = fix.time
     }
 
     /**
@@ -21,7 +25,7 @@ sealed interface TrackPoint {
         val latitude: Double,
         val longitude: Double,
         override val time: Instant,
-        val endTime: Instant,
+        override val endTime: Instant,
         val fixCount: Int,
         val accuracyMeters: Float,
         /** How many of the [fixCount] fixes are outliers bridged inside the period: counted, but not part of the position or accuracy. */

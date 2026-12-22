@@ -22,12 +22,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.LabelClass
-import com.bagelorb.dudepark.core.ui.ActivityClass
 import com.bagelorb.dudepark.core.ui.formatNumber
 import com.bagelorb.dudepark.core.ui.label
 import com.bagelorb.dudepark.domain.labels.AgreementResult
-import com.bagelorb.dudepark.domain.labels.Detected
 import kotlin.math.roundToLong
 
 /** The collapsible card at the top right: the agreement, and when expanded the hours and counts. Tapping it opens the confusion matrix. */
@@ -72,12 +71,14 @@ private fun ConfusionTable(result: AgreementResult) {
     Column(Modifier.horizontalScroll(rememberScrollState())) {
         Row {
             Cell(stringResource(R.string.map_agreement_matrix_corner), FIRST_WIDTH)
-            Detected.entries.forEach { Cell(stringResource(it.title())) }
+            ActivityClass.entries.forEach { Cell(stringResource(it.label())) }
+            Cell(stringResource(R.string.map_agreement_not_covered))
         }
         LabelClass.entries.forEach { labelClass ->
             Row {
-                Cell(stringResource(ActivityClass.valueOf(labelClass.name).label()), FIRST_WIDTH)
-                Detected.entries.forEach { Cell(minutes(result.millis(labelClass, it))) }
+                Cell(stringResource(labelClass.activityClass.label()), FIRST_WIDTH)
+                ActivityClass.entries.forEach { Cell(minutes(result.millis(labelClass, it))) }
+                Cell(minutes(result.notCoveredMillis(labelClass)))
             }
         }
     }
@@ -86,11 +87,6 @@ private fun ConfusionTable(result: AgreementResult) {
 @Composable
 private fun Cell(text: String, width: androidx.compose.ui.unit.Dp = CELL_WIDTH) {
     Text(text, Modifier.width(width).padding(vertical = 4.dp), style = MaterialTheme.typography.bodySmall)
-}
-
-private fun Detected.title(): Int = when (this) {
-    Detected.NOT_COVERED -> R.string.map_agreement_not_covered
-    else -> ActivityClass.valueOf(name).label()
 }
 
 private fun hours(hours: Double) = formatNumber((hours * 10).roundToLong() / 10.0)

@@ -5,7 +5,6 @@
     <ID>ComplexCondition:DaySummary.kt$leaves &lt; start || leaves &gt;= end || to.time &lt; reach || to.endTime &lt;= reach || Duration.between(reach, to.time) &gt; maxGap</ID>
     <ID>ComplexCondition:MapScreen.kt$!mapRequest || readyMap == null || style == null || features == null || !viewModel.showsCurrentRange(state)</ID>
     <ID>ComplexCondition:MapScreen.kt$readyMap == null || style == null || focus == null || !viewModel.showsCurrentRange(state)</ID>
-    <ID>ComplexCondition:SegmentationTest.kt$SegmentationTest$first == 3 &amp;&amp; end == 6 || first == 0 &amp;&amp; end == 3</ID>
     <ID>ComplexCondition:SettingsSpec.kt$SettingDef$(low != null &amp;&amp; number &lt; low) || (high != null &amp;&amp; number &gt; high)</ID>
     <ID>ComplexCondition:TrackGeometry.kt$earlier &gt; 0 &amp;&amp; points[earlier].period == null &amp;&amp; points[earlier].move == null &amp;&amp; time &gt; points[earlier].endMillis</ID>
     <ID>CyclomaticComplexMethod:AboutRows.kt$AboutRows$fun build(data: AboutData, texts: AboutTexts, zone: ZoneId): List&lt;AboutGroup&gt;</ID>
@@ -19,7 +18,6 @@
     <ID>CyclomaticComplexMethod:TimelineEditing.kt$fun dragTargetAt( x: Float, y: Float, layout: TimelineLayout, viewport: TimelineViewport, heightPx: Float, selection: Selection?, labels: List&lt;Label&gt;, reachPx: Float, readOnly: Boolean = false, ): DragTarget?</ID>
     <ID>CyclomaticComplexMethod:TimelineEditing.kt$fun snapCandidates(base: LongArray, labels: List&lt;Label&gt;, dragged: DragTarget?): LongArray</ID>
     <ID>CyclomaticComplexMethod:TimelineScreen.kt$@Composable private fun TimelineContent( state: TimelineUiState, viewModel: TimelineViewModel, snackbar: SnackbarHostState, onShowOnMap: (MapFocus) -&gt; Unit, onShowSelectionOnMap: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
-    <ID>DestructuringDeclarationWithTooManyEntries:SegmentationTest.kt$SegmentationTest$val (locs, rho, cost, segments) = line.split('|')</ID>
     <ID>LongMethod:AboutRows.kt$AboutRows$fun build(data: AboutData, texts: AboutTexts, zone: ZoneId): List&lt;AboutGroup&gt;</ID>
     <ID>LongMethod:AppNavigation.kt$@Composable fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier)</ID>
     <ID>LongMethod:MapScreen.kt$@Composable fun MapScreen( viewModel: MapViewModel, modifier: Modifier = Modifier, focus: MapFocus? = null, onFocusShown: () -&gt; Unit = {}, onShowInTimeline: () -&gt; Unit = {}, )</ID>
@@ -40,14 +38,11 @@
     <ID>MaxLineLength:AboutScreen.kt$Row</ID>
     <ID>MaxLineLength:AboutViewModel.kt$AboutViewModel$fixes.observeCount()</ID>
     <ID>MaxLineLength:AboutViewModel.kt$AboutViewModel.Companion$initializer { AboutViewModel(fixes, estimates, labels, parkingMarks, prerequisites, version, settings, backupState, environment, importedFile) }</ID>
-    <ID>MaxLineLength:ActivityClass.kt$entries.filter { it.value.toDouble() &gt; 0 }.minWithOrNull(compareBy({ -it.value.toDouble() }, { it.key.ordinal }))?.key ?: ActivityClass.UNKNOWN</ID>
     <ID>MaxLineLength:ActivityColors.kt$ActivityColors$/** The colour of a piece of track in [activityClass] as a CSS string: the class fill, with grey for Unknown (whose dot fill is white). */</ID>
     <ID>MaxLineLength:ActivityColors.kt$ActivityColors$return if (alpha == 0xFF) "#%02x%02x%02x".format(red, green, blue) else "rgba($red,$green,$blue,${"%.1f".format(java.util.Locale.ROOT, alpha / 255f)})"</ID>
     <ID>MaxLineLength:ActivityEstimateDao.kt$ActivityEstimateDao$@Query("SELECT * FROM activity_estimate WHERE id &gt; :afterId AND time_millis &gt;= :fromMillis AND time_millis &lt; :toMillis ORDER BY id ASC LIMIT :limit")</ID>
     <ID>MaxLineLength:ActivityEstimateRepository.kt$RoomActivityEstimateRepository$override suspend</ID>
     <ID>MaxLineLength:ActivityEstimateRepository.kt$RoomActivityEstimateRepository$override suspend fun count(window: TimeWindow): Int</ID>
-    <ID>MaxLineLength:Agreement.kt$AgreementResult$/** The 4×6 confusion matrix (label class by detected class, in millis) and what follows from it; equal matrices are equal results, so an unchanged state is not emitted again. */</ID>
-    <ID>MaxLineLength:Agreement.kt$DetectedSpan$/** A stretch `[startMillis, endMillis)` that detection gives the class [detected] (never [Detected.NOT_COVERED]); the class the map draws for it. */</ID>
     <ID>MaxLineLength:AgreementCardValues.kt$AgreementCardValues$/** What the agreement card shows. A null [percent] is "no labelled time", not 0 %. [previousPercent] is set after a detection setting changed. */</ID>
     <ID>MaxLineLength:AppContainer.kt$AppContainer$*</ID>
     <ID>MaxLineLength:AppContainer.kt$AppContainer$/** The edits of the action sheet: labels through [labelEditor], parking marks through the view (both refuse while an export is open). */</ID>
@@ -141,7 +136,6 @@
     <ID>MaxLineLength:MapLibreAdapter.kt$MapLibreAdapter$FeatureCollection.fromFeatures(listOfNotNull(position?.let { Feature.fromGeometry(Point.fromLngLat(it.longitude, it.latitude)) }))</ID>
     <ID>MaxLineLength:MapLibreAdapter.kt$MapLibreAdapter$feature.addStringProperty(COLOR_PROPERTY, ActivityColors.lineColor(piece.activityClass, dark = false))</ID>
     <ID>MaxLineLength:MapLibreAdapter.kt$MapLibreAdapter$iconImage(TICK_IMAGE)</ID>
-    <ID>MaxLineLength:MapLibreAdapter.kt$MapLibreAdapter$it.addStringProperty(COLOR_PROPERTY, ActivityColors.lineColor(ActivityClass.valueOf(band.labelClass.name), dark = false))</ID>
     <ID>MaxLineLength:MapScreen.kt$/** The card for a tapped point: a fix's time, or a stationary period's span and fix count; accuracy and the activity estimate at its (start) time. */</ID>
     <ID>MaxLineLength:MapScreen.kt$// Filters button, agreement card and tap card share one column at the top, so they never overlap; the end padding keeps the compass free.</ID>
     <ID>MaxLineLength:MapScreen.kt$// The height is capped so that, on a short screen, it stops below the room the top column may take, and scrolls instead.</ID>
@@ -159,8 +153,6 @@
     <ID>MaxLineLength:MapViewModel.kt$MapViewModel$fun</ID>
     <ID>MaxLineLength:MapViewModel.kt$MapViewModel$val trackPoints = detectTrack(data.fixes, data.estimates, detection, filters.mergeStationary, filters.hideInaccurate, check)</ID>
     <ID>MaxLineLength:Overlays.kt$fun trackCounts(points: List&lt;FixPoint&gt;): TrackCounts</ID>
-    <ID>MaxLineLength:Segmentation.kt$*</ID>
-    <ID>MaxLineLength:Segmentation.kt$/* * The criterion of docs/specs/track-segmentation.md on one block of fitted locs, a port of `scripts/segmentation/seg.py`: the marginal * likelihood of Stop and Move segments with heteroscedastic AR(1) errors, the correlation ρ chosen from a grid. The order of the floating-point * operations follows the reference, so the decisions are the same. */</ID>
     <ID>MaxLineLength:Segmentation.kt$/** The values of ρ (correlation between successive locs at the median interval) that are tried. Numerical resolution, not a tuned penalty. */</ID>
     <ID>MaxLineLength:Segmentation.kt$WhitenedBlock$*</ID>
     <ID>MaxLineLength:Selection.kt$SelectionKind$/** What a selection was made from. [LOC] is one loc's moment, [STOP] a stationary period, [LINE] a piece of track, [MOVE] a Move segment, [RANGE] a dragged range. */</ID>
@@ -206,7 +198,6 @@
     <ID>MaxLineLength:TimelineHeader.kt$val color = if (activityClass == ActivityClass.UNKNOWN) ActivityColors.unknownRing() else ActivityColors.fill(activityClass, dark)</ID>
     <ID>MaxLineLength:TimelineHits.kt$*</ID>
     <ID>MaxLineLength:TimelineHits.kt$TimelineHit$/** What a tap found: the tapped time, the estimate covering it (or the hit mark's start) and the loc or stop within reach, each possibly null. */</ID>
-    <ID>MaxLineLength:TimelineHits.kt$TrackMark(point, point.time.toEpochMilli(), point.endTime.toEpochMilli(), intervalClass(point.time, point.endTime, sorted, maxAge))</ID>
     <ID>MaxLineLength:TimelineHits.kt$val</ID>
     <ID>MaxLineLength:TimelineLanes.kt$/** Detection and Speed have a fixed width; Activity and Labels share what is left (Activity the larger part), with [gapPx] between lanes. */</ID>
     <ID>MaxLineLength:TimelineLanes.kt$TimelineLayout$data</ID>
@@ -215,7 +206,6 @@
     <ID>MaxLineLength:TimelineScreen.kt$Text(stringResource(R.string.timeline_empty), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge)</ID>
     <ID>MaxLineLength:TimelineScreen.kt$is TrackPoint.Single -&gt; Text(stringResource(R.string.map_fix_time, dateTime.format(point.time)), style = MaterialTheme.typography.bodyMedium)</ID>
     <ID>MaxLineLength:TimelineScreen.kt$private</ID>
-    <ID>MaxLineLength:TimelineScreen.kt$val label = readout.label?.let { stringResource(ActivityClass.valueOf(it.labelClass.name).label()) } ?: stringResource(R.string.timeline_nothing)</ID>
     <ID>MaxLineLength:TimelineScreen.kt$viewModel::goToNow</ID>
     <ID>MaxLineLength:TimelineViewModel.kt$/** The earliest of the first loc and the first estimate; an estimate kept from before [windowStartMillis] counts from the window's start. */</ID>
     <ID>MaxLineLength:TimelineViewModel.kt$TimelineData$/** The start of the oldest loc or estimate inside the range (an estimate kept from before the range counts from the range's start), or null without data. */</ID>
@@ -231,7 +221,6 @@
     <ID>MaxLineLength:TimelineViewport.kt$return TimelineViewport(top, newSpan.coerceIn(TimelineSpan.MIN_MILLIS, TimelineSpan.MAX_MILLIS)).clamped(oldestMillis, nowMillis, firstDayEndMillis)</ID>
     <ID>MaxLineLength:TrackGeometry.kt$/** The track from [start] to [end] (the positions at both ends and every point between); one position when they are the same place; empty without overlap. */</ID>
     <ID>MaxLineLength:TrackGeometry.kt$/** Where the track is at [time]: at a stop or loc, else between two of them in proportion to the time; clamped to the ends. [points] are oldest first. */</ID>
-    <ID>MaxLineLength:TrackPoint.kt$TrackPoint.Stationary$/** A stationary period of 3 or more locs: the weighted mean position (without outliers), [time] to [endTime], and the combined accuracy of its locs (the 68 % radius of the period's σ, docs/specs/still-period-gaps.md). */</ID>
     <ID>MaxLineLength:TrackSegmentation.kt$*</ID>
     <ID>MaxLineLength:TrackSegmentation.kt$/** The segments of one block: its positions in metres east and north of its first loc (equirectangular) and its times in minutes from it. */</ID>
     <ID>NestedBlockDepth:SegmentationDayTest.kt$SegmentationDayTest$@Test fun aWholeDayInOneBlockKeepsItsLongStopsAndItsWalks()</ID>

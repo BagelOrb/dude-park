@@ -12,7 +12,6 @@ import com.bagelorb.dudepark.core.labels.EditKind
 import com.bagelorb.dudepark.core.labels.EditOutcome
 import com.bagelorb.dudepark.core.labels.Selection
 import com.bagelorb.dudepark.core.labels.Undo
-import com.bagelorb.dudepark.core.ui.ActivityClass
 import com.bagelorb.dudepark.core.ui.label
 import java.time.Instant
 import java.time.ZoneId
@@ -43,7 +42,7 @@ private fun messageOf(context: Context, outcome: EditOutcome, at: (Long) -> Stri
     is EditOutcome.Edited -> when (outcome.kind) {
         EditKind.ASSIGNED -> context.getString(
             R.string.map_edit_assigned, at(outcome.startMillis), at(outcome.endMillis),
-            outcome.labelClass?.let { context.getString(ActivityClass.valueOf(it.name).label()) }.orEmpty(),
+            outcome.labelClass?.let { context.getString(it.activityClass.label()) }.orEmpty(),
         )
         EditKind.CLEARED -> context.getString(R.string.map_edit_cleared, at(outcome.startMillis), at(outcome.endMillis))
         EditKind.SPLIT -> context.getString(R.string.map_edit_split, at(outcome.startMillis))

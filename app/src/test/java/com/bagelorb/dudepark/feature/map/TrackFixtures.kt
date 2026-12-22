@@ -1,8 +1,8 @@
 package com.bagelorb.dudepark.feature.map
 
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LabelClass
-import com.bagelorb.dudepark.core.ui.ActivityClass
 import com.bagelorb.dudepark.domain.detection.TrackMove
 import java.time.Instant
 

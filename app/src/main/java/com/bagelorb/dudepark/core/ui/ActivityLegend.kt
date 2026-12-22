@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.bagelorb.dudepark.core.model.ActivityClass
 
 /**
  * One row of the five activity classes, each a swatch drawn like its map dot plus its name: colour is never the only cue.
