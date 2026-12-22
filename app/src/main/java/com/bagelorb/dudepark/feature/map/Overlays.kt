@@ -2,27 +2,10 @@ package com.bagelorb.dudepark.feature.map
 
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LabelClass
-import com.bagelorb.dudepark.domain.detection.DetectedSpan
-import com.bagelorb.dudepark.domain.detection.spansOfTrack
 import com.bagelorb.dudepark.domain.labels.Stretch
 import java.time.Duration
 import kotlin.math.atan2
 import kotlin.math.cos
-
-/**
- * What detection says over time, as the map draws it: each stop with its class, each line piece between two points with its class
- * (Unknown across a recording gap). Time before the first or after the last point is in no span.
- */
-fun detectionSpans(features: MapFeatures): List<DetectedSpan> {
-    val points = features.points
-    return spansOfTrack(
-        points.size,
-        startMillis = { points[it].startMillis },
-        endMillis = { points[it].endMillis },
-        stopClass = { i -> points[i].takeIf { it.period != null }?.activityClass },
-        pieceClass = { features.line[it].activityClass },
-    )
-}
 
 /** How many stops and Move segments the window has. */
 data class TrackCounts(val stops: Int, val moves: Int)

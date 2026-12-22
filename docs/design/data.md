@@ -84,7 +84,7 @@ Ground truth the user assigns, in their own tables; the location log is never ed
 - **No migration:** `imported.db` is always created fresh at the current schema and deleted at the next start, so it has no data to
   migrate and adds no database version; the user's `dudepark.db` is not touched by any of this (no destructive change).
 - **What the Map reads:** `DataSource` switches between the own repositories and the import's, with settings in memory while an
-  import is open (see [ui](ui.md)).
+  import is open (see [ui](ui.md)). `ViewedData.logKey` says whose log it is, new for each opened export.
 
 ## Migration rules
 - Never enable `fallbackToDestructiveMigration`.

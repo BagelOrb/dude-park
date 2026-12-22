@@ -78,6 +78,7 @@ app/src/main/java/com/bagelorb/dudepark/
 │   ├── labels/         LabelEditor (edits in one transaction, undo and redo), LabelActions, LabelEditing, SelectionActions, ui/SelectionActionSheet + EditSnackbar
 │   ├── selection/      Selection, SelectionStore (selection and playhead the tabs share), MapFocus
 │   ├── datasource/     DataSource (own data or an opened export), ViewedData (what the Map and the Timeline read), DataView
+│   ├── track/          AnalysedTrack (analyseTrack: one classified track), TrackAnalysis (the shared flow to the tabs)
 │   ├── export/         ExportWriter, ExportReader, DataExporter, ImportStore/RoomImportStore
 │   ├── activity/       ActivityUpdates (interface) + GoogleActivityUpdates, activityEstimateOf
 │   ├── location/       LocationSource (interface) + FusedLocationSource
@@ -129,11 +130,11 @@ app/src/test/java/com/bagelorb/dudepark/
   and `DatabaseRestore`.
 
 - `domain.detection` (T9, first use): `TrackPoint` (`Single` loc or `Stationary` point) and the pure
-  `mergeStationaryPeriods(locs, settings)` (T18, T25: `segmentTrack` into `Stop`, `Move` and `Lone` segments, O(m²) per block: the posterior over all segmentations, then the segmentation that agrees with it, then T12's `bridgePeriods`), `filterInaccurate`, `detectTrack` (the one pipeline entry point the map and the Timeline call, both off the main thread with a `checkCancelled` hook), and `DetectionSettings`, the parameter object (`core.settings.detectionSettingsOf` builds it from the `detection.*` settings; its accuracy limit is null while *Hide inaccurate locs* is off). `detectTrack` is the pipeline with merging on, `undetectedTrack` with it off. Depends on `core.model` only.
-- `feature.map`: `buildMapFeatures` (pure: track points → `MapFeatures`: points,
+  `mergeStationaryPeriods(locs, settings)` (T18, T25: `segmentTrack` into `Stop`, `Move` and `Lone` segments, O(m²) per block: the posterior over all segmentations, then the segmentation that agrees with it, then T12's `bridgePeriods`), `filterInaccurate`, `detectTrack`, and `DetectionSettings`, the parameter object (`core.settings.detectionSettingsOf` builds it from the `detection.*` settings; its accuracy limit is null while *Hide inaccurate locs* is off). `detectTrack` is the pipeline with merging on, `undetectedTrack` with it off; `core.track.analyseTrack` calls one of the two, and takes a `checkCancelled` hook. Depends on `core.model` only.
+- `feature.map`: `buildMapFeatures` (pure: `AnalysedTrack` → `MapFeatures`: points,
   time-ordered line, accuracy circles, `CameraTarget` default/single/fit), `MapViewModel`
   (`uiState`: `features`, null until the log is read, `filters` and `logIsEmpty`; the filter state is kept in the
-  settings (`map.*`, `detection.*`); takes the `DataSource`'s repositories and `SettingsAccess`, and a `Clock`; the time window is re-queried with `flatMapLatest`), `MapScreen` (wiring and layout;
+  settings (`map.*`, `detection.*`); takes the `TrackAnalysis`, the viewed `SettingsAccess` and a `Clock`), `MapScreen` (wiring and layout;
   `MapOverlays` has what lies over the map; a `MapFocus` from the Timeline centres the camera once). `feature.map.maplibre` is
   the only place with MapLibre types: `MapHost` (the `MapView`, its lifecycle, style and ornament margins), `MapGestures` (tap
   query and drag selection), `MapCameraEffects` (every move of the camera; the order of the effects is the rule),
@@ -141,10 +142,9 @@ app/src/test/java/com/bagelorb/dudepark/
 
 - Dashboard controls (T23): `feature.map` gains pure geometry and rules (`TrackGeometry`, `Selections`,
   `Scrubber`, `Overlays`, `AgreementCardValues`, `DetectionSliders`, `LocInspection`) and the Compose parts
-  (`ControlBar`, `FiltersSheet`, `AgreementCard`, `DashboardCards`). `MapViewModel` takes a `MapSources`
-  (the `DataSource`'s labels and parking marks, `SelectionStore`, read-only and tracking flows,
-  `LabelActions`, the compute dispatcher; `ViewModels.kt` builds it); it recomputes detection with `mapLatest`, and `detectTrack` and
-  `buildMapFeatures` take a `checkCancelled` hook. `core.selection` has `SelectionStore`; `core.labels` has `LabelActions`
+  (`ControlBar`, `FiltersSheet`, `AgreementCard`, `DashboardCards`). `MapViewModel` also takes the `SelectionStore`, the
+  read-only and tracking flows, `LabelActions` and the compute dispatcher, on which it builds the features once per analysed
+  track. `core.selection` has `SelectionStore`; `core.labels` has `LabelActions`
   (`StoredLabelActions`: labels through `LabelEditor`, parking marks through `DataSource.parkingMarks`) and `selectionActions`
   (which buttons to show); `core.backup.EditBackup` backs up after edits.
 - `core.settings` (T13): see [settings](settings.md). `AppContainer` creates the one `SettingsRepository`
@@ -152,14 +152,13 @@ app/src/test/java/com/bagelorb/dudepark/
   ViewModels, the `LocationRecorder` (intervals, read when tracking starts), the `BackupRefresher` (interval, read live) and the Settings screen.
 - `TimeFilter` is in `core.model` and `timeFilterOf` / `toSettingValues` in `core.settings`, because the map, the Timeline and
   the export dialog share the choices; `core.selection.MapFocus` is a place and time for the map to show.
-- `feature.timeline` (T17, [spec](../specs/timeline-and-activity-colors.md)): pure geometry in `TimelineViewport` (time → y, scroll, pinch, clamping to [oldest data, now]), `estimateBars` + `visibleIn` (the Activity column), `TimeGrid` (day rules and ticks in the device zone), `TimelineHits` (`trackMarks`, `hitTest`, `visibleSummary`); `TimelineViewModel` (data of the map's time range through `detectTrack` or `undetectedTrack` on the compute dispatcher, scroll and zoom state; `observeLog` is the one place it reads the log, through T14's `DataSource`, so it shows an opened export too); `TimelineScreen` (one Canvas with `scrollable` + `transformable`, tap card, *Show on map* through a callback that `AppNavigation` wires to the Map tab).
+- `feature.timeline` (T17, [spec](../specs/timeline-and-activity-colors.md)): pure geometry in `TimelineViewport` (time → y, scroll, pinch, clamping to [oldest data, now]), `estimateBars` + `visibleIn` (the Activity column), `TimeGrid` (day rules and ticks in the device zone), `TimelineHits` (`trackMarks`, `hitTest`, `visibleSummary`); `TimelineViewModel` (data of the map's time range from the `TrackAnalysis`, built once per analysed track on the compute dispatcher, so it shows an opened export too; scroll and zoom state); `TimelineScreen` (one Canvas with `scrollable` + `transformable`, tap card, *Show on map* through a callback that `AppNavigation` wires to the Map tab).
 - Activity classes: `core.model.ActivityClass` (every `LabelClass` carries its `activityClass`); `domain.detection` holds
-  the class rules (`ActivityClasses`) and `DetectedTrack` (the class of each stop, line piece and `DetectedSpan`, used by
-  `buildMapFeatures` and by the Timeline, so both count the same). The agreement keeps time no detection item covers apart
+  the class rules (`ActivityClasses`) and `DetectedTrack` (the class of each stop, line piece and `DetectedSpan`, applied
+  once per track by `core.track.analyseTrack`, so the Map and the Timeline count the same). The agreement keeps time no detection item covers apart
   from the classes.
 - T24 ([spec](../specs/labels-and-dashboard.md)): `core.labels` gained `ui.EditSnackbar`, `SelectionStore` a map request; `feature.timeline` gained `TimelineLanes`, `DaySummary`, `RecordingGaps`, `SpeedSeries`, `TimelineEditing`
-  (drag targets, snapping, previews), `CursorReadout`, `TimelineCanvas` (drawing and gestures) and `TimelineHeader`;
-  `TimelineViewModel` takes a `TimelineSources` (the `DataSource`'s labels, read-only flow, `LabelActions`, compute dispatcher).
+  (drag targets, snapping, previews), `CursorReadout`, `TimelineCanvas` (drawing and gestures) and `TimelineHeader`.
 - Label editing: each tab's ViewModel holds its own `core.labels.LabelEditing` as `editing`, which the screen calls. It runs
   `LabelActions` in the ViewModel's scope, keeps the edited label selected in `core.selection.SelectionStore` and reports the outcome to that
   screen only.
@@ -171,8 +170,14 @@ app/src/test/java/com/bagelorb/dudepark/
   (`locs`, `estimates`, `labels`, `parkingMarks`, `settings`, `readOnly`), which the Map and the Timeline read instead of the
   repositories. `core.export` doesn't depend on it.
   Repositories gained `count(window)` and `readInChunks(window, chunkSize, consume)` (keyset paging on `id`); `core.settings` gained
-  `SettingsAccess` (what `MapViewModel` writes through; `SettingsRepository` and the in-memory copy while viewing implement it).
+  `SettingsAccess` (what the tabs write through; `SettingsRepository` and the in-memory copy while viewing implement it).
   The date-range picker is `core.ui.CustomRangeDialog`, because the export dialog in `feature.account` offers it too.
+- Shared track analysis (`core.track`): `AppContainer` holds one `TrackAnalysis` over the `DataSource`, on
+  `Dispatchers.Default`. Its `view` pairs an `AnalysedTrack` with the settings, labels, parking marks and disagreements that go
+  with it: a change of the time range, the log, the export or a detection setting runs `analyseTrack` again (cancelling a run
+  that is still going); an edit or another setting doesn't. A pair of settings and a track they don't ask for is held back, and
+  `ViewedData.logKey` keeps one log's data from being shown as another's. It runs only while a tab collects it and forgets
+  everything afterwards. `withTrackData` builds each tab's own data once per track.
 - `feature.account` (T14): `DataScreen` + `DataViewModel` (Export dialog, Open export, Restore), `ImportBanner` + `ImportBannerViewModel`
   (rendered by `AppNavigation` above the tabs with `AppTab.showsImportedData`), `exportShareIntent` (FileProvider + grant).
   `app`: `MainActivity` (singleTop, `onNewIntent`) hands `importUriOf(intent)` to `DataSource.open`.

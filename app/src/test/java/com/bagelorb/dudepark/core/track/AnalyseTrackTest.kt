@@ -129,6 +129,24 @@ class AnalyseTrackTest {
     }
 
     @Test
+    fun theSpansOfALoneLocWithinAStopDoNotOverlap() {
+        val points = listOf(TrackPoint.Stationary(52.0, 5.0, at(0), at(20), 20, 5f), single(1), single(21))
+        val estimates = (0..19L).map { estimate(it, ActivityType.STILL) } + estimate(20, ActivityType.WALKING)
+
+        assertEquals(
+            listOf(DetectedSpan(ms(0), ms(20), ActivityClass.STILL), DetectedSpan(ms(20), ms(21), ActivityClass.ON_FOOT)),
+            analysed(points, estimates).spans,
+        )
+    }
+
+    @Test
+    fun aPieceWithoutTimeMakesNoSpan() {
+        val points = listOf(TrackPoint.Stationary(52.0, 5.0, at(0), at(10), 10, 8f), single(10))
+
+        assertEquals(listOf(DetectedSpan(ms(0), ms(10), ActivityClass.UNKNOWN)), analysed(points).spans)
+    }
+
+    @Test
     fun aCancelledRunStops() {
         val (log, tuning) = stillLog(mergeStationary = false)
 

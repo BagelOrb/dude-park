@@ -19,32 +19,21 @@ class OverlaysTest {
 
     // stop 0–100, piece to 200 (vehicle), loc 200, gap of 800 s to loc 1000, loc 1000 → 1060 (on foot)
     private val points = listOf(stop(0, 100), loc(200, 52.01), loc(1000, 52.02), loc(1060, 52.03))
-    private val drawn = features(points, ActivityClass.VEHICLE, ActivityClass.UNKNOWN, ActivityClass.ON_FOOT)
 
     private fun span(from: Long, to: Long, activityClass: ActivityClass) = DetectedSpan(from * 1000, to * 1000, activityClass)
 
-    @Test
-    fun theDetectedSpansAreTheStopsAndTheLinePieces() {
-        assertEquals(
-            listOf(span(0, 100, ActivityClass.STILL), span(100, 200, ActivityClass.VEHICLE), span(200, 1000, ActivityClass.UNKNOWN), span(1000, 1060, ActivityClass.ON_FOOT)),
-            detectionSpans(drawn),
-        )
-    }
-
-    @Test
-    fun aPieceWithoutTimeMakesNoSpan() {
-        val touching = features(listOf(stop(0, 100), loc(100, 52.01)), ActivityClass.VEHICLE)
-
-        assertEquals(listOf(span(0, 100, ActivityClass.STILL)), detectionSpans(touching))
-    }
+    /** What detection says over time for [points], drawn with vehicle, Unknown and on-foot pieces. */
+    private val drawnSpans = listOf(
+        span(0, 100, ActivityClass.STILL), span(100, 200, ActivityClass.VEHICLE), span(200, 1000, ActivityClass.UNKNOWN),
+        span(1000, 1060, ActivityClass.ON_FOOT),
+    )
 
     @Test
     fun disagreementsAreTheComparedStretchesWithAnotherClass() {
-        val spans = detectionSpans(drawn)
         val labels = listOf(label(50, 1100, LabelClass.VEHICLE))
 
         // 50–100 STILL differs, 100–200 agrees, 200–1000 Unknown, 1000–1060 On foot differs, after that not covered
-        assertEquals(listOf(Stretch(50_000, 100_000), Stretch(1_000_000, 1_060_000)), disagreements(labels, spans))
+        assertEquals(listOf(Stretch(50_000, 100_000), Stretch(1_000_000, 1_060_000)), disagreements(labels, drawnSpans))
     }
 
     @Test
@@ -117,7 +106,7 @@ class OverlaysTest {
     @Test
     fun theAgreementCardShowsPercentHoursAndCounts() {
         val labels = listOf(label(0, 100, LabelClass.STILL), label(100, 200, LabelClass.BICYCLE), label(200, 3800, LabelClass.ON_FOOT))
-        val result = Agreement.compute(labels, detectionSpans(drawn), TimeWindow(null, null))
+        val result = Agreement.compute(labels, drawnSpans, TimeWindow(null, null))
 
         val card = agreementCard(result, TrackCounts(1, 2), previous = null)
 
@@ -146,28 +135,5 @@ class OverlaysTest {
         val card = agreementCard(Agreement.compute(emptyList(), emptyList(), TimeWindow(null, null)), TrackCounts(0, 0), previous = null)
 
         assertNull(card.percent)
-    }
-
-    @Test
-    fun theMapAndTheTimelineBuildTheSameDetectedSpans() {
-        val start = java.time.Instant.parse("2026-03-10T10:00:00Z")
-        fun at(minute: Long) = start.plusSeconds(minute * 60)
-        val points = listOf(
-            com.bagelorb.dudepark.domain.detection.TrackPoint.Stationary(52.0, 5.0, at(0), at(10), 5, 10f),
-            com.bagelorb.dudepark.domain.detection.TrackPoint.Single(com.bagelorb.dudepark.core.testing.aLoc(time = at(12))),
-            com.bagelorb.dudepark.domain.detection.TrackPoint.Stationary(52.1, 5.0, at(14), at(20), 5, 10f),
-            com.bagelorb.dudepark.domain.detection.TrackPoint.Single(com.bagelorb.dudepark.core.testing.aLoc(time = at(40))),
-        )
-        val estimates = (0..21L).map {
-            com.bagelorb.dudepark.core.model.ActivityEstimate(
-                at(it), mapOf((if (it % 3 == 0L) com.bagelorb.dudepark.core.model.ActivityType.STILL else com.bagelorb.dudepark.core.model.ActivityType.WALKING) to 90),
-            )
-        }
-        val maxAge = java.time.Duration.ofMinutes(2)
-        val maxGap = java.time.Duration.ofMinutes(5)
-
-        val onTheMap = detectionSpans(buildMapFeatures(points, estimates, maxAge, maxGap))
-
-        assertEquals(com.bagelorb.dudepark.domain.detection.detectedSpans(points, estimates, maxAge, maxGap), onTheMap)
     }
 }

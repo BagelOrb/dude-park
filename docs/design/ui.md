@@ -43,7 +43,9 @@ Custom… opens a Material 3 date-range picker (first and last day; days after
 today can't be picked; both days needed to confirm; cancelling keeps the
 previous choice) and the map then shows those whole local days. The window is
 cut in the database and applied before merging; its end is open, so new locs
-appear while the map is open. When the camera has fitted, changing the time
+appear while the map is open. The Map and the Timeline share one analysis, so
+where *Today* or *Last 24 hours* start is taken again when the range changes,
+or when you come back after both tabs have been left. When the camera has fitted, changing the time
 range fits it again to the new window's points; a new loc or the stationary
 switch doesn't. A range without locs shows "No locs in this time range" and
 leaves the camera where it is; "No locs recorded yet." stays for an empty log.
@@ -167,7 +169,7 @@ The third tab (T17 [spec](../specs/timeline-and-activity-colors.md), T24
 [spec](../specs/labels-and-dashboard.md)) draws what happened along the long axis: time runs top to bottom,
 newest at the top. Above the lanes:
 - the time-range chips of the map's Filters sheet (`TimeRangeChips`, the shared `map.timeRange` setting, so
-  the two tabs always show the same range; one scrolling row), the five-class legend and a note when activity
+  the two tabs always show the same range; the chip changes together with its data; one scrolling row), the five-class legend and a note when activity
   recognition isn't allowed;
 - the **day header** of the day at the top edge, always the same height (one line each and both bars, so
   scrolling across days doesn't resize the lanes): date, number of stops, distance, a thin stacked bar of the
@@ -186,8 +188,8 @@ DST days are 23 or 25 hours):
   Still, Unknown, normalised to the lane's width with a 2 px surface gap, cut at
   `detection.estimateMaxAgeMinutes`; Unknown is a surface fill with a grey outline and 45° hatch;
 - **Detected** (24 dp): stops as a grey band, moves as a thin spine in their class colour, locs as thin
-  ticks in their class colour (a move's locs in the move's; a hollow ring when Unknown), from `detectTrack` with the map's merge and
-  hide-inaccurate settings; a stop has the same class as on the map, Unknown never voting;
+  ticks in their class colour (a move's locs in the move's; a hollow ring when Unknown), from the same analysed track as the map, so with
+  its merge and hide-inaccurate settings; a stop has the same class as on the map, Unknown never voting;
 - **Labels:** solid class-coloured blocks with the class name and note when tall enough; the selected label
   has a thick outline;
 - **Speed** (56 dp): GPS speed, else distance over time between locs, from 0 to the range's maximum, which

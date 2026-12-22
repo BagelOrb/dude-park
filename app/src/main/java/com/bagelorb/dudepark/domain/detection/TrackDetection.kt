@@ -4,8 +4,8 @@ import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.Loc
 
 /**
- * The detection pipeline as the screens use it with merging on: the locs of a time window become track points. The merging sees the
- * inaccurate locs as evidence but doesn't show them ([DetectionSettings.accuracyLimitMeters]). With merging off the screens call
+ * The detection pipeline as the app runs it with merging on: the locs of a time window become track points. The merging sees the
+ * inaccurate locs as evidence but doesn't show them ([DetectionSettings.accuracyLimitMeters]). With merging off the analysis calls
  * [undetectedTrack] instead. [estimates] are the window's activity estimates.
  */
 fun detectTrack(

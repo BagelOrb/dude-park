@@ -6,7 +6,7 @@ import java.time.Duration
 import java.time.Instant
 
 /*
- * The class detection gives the parts of a track, as the Map draws them and the Timeline counts them. Every list of estimates here
+ * The class detection gives the parts of a track, as the screens draw and count them. Every list of estimates here
  * must be sorted by time; only the estimates that can reach the interval are looked at, so a long log stays cheap.
  */
 
@@ -68,7 +68,7 @@ inline fun trackPieces(
 /**
  * What detection says over time, for [size] points in time order: each stop with its class ([stopClass] is null for a loc) and each
  * piece to the next point with its class; time before the first or after the last point is in no span, and spans don't overlap (a Lone
- * loc can lie within the stop before it). The Map and the Timeline both build their spans here.
+ * loc can lie within the stop before it).
  */
 inline fun spansOfTrack(
     size: Int,
@@ -86,20 +86,6 @@ inline fun spansOfTrack(
         if (i + 1 < size && startMillis(i + 1) > reach) spans += DetectedSpan(reach, startMillis(i + 1), pieceClass(i))
     }
     return spans
-}
-
-/** [spansOfTrack] of a detected track. */
-fun detectedSpans(points: List<TrackPoint>, estimates: List<ActivityEstimate>, maxAge: Duration, maxGap: Duration): List<DetectedSpan> {
-    val pieces = trackPieces(
-        points.size, { points[it].time }, { points[it].endTime }, { (points[it] as? TrackPoint.Single)?.move }, estimates, maxAge, maxGap,
-    )
-    return spansOfTrack(
-        points.size,
-        startMillis = { points[it].time.toEpochMilli() },
-        endMillis = { points[it].endTime.toEpochMilli() },
-        stopClass = { i -> (points[i] as? TrackPoint.Stationary)?.let { stopClass(it.time, it.endTime, estimates, maxAge) } },
-        pieceClass = { pieces[it].activityClass },
-    )
 }
 
 /** The estimates that can count in `[start, end)`: those no more than [maxAge] before [start] and before [end]. */
