@@ -10,10 +10,12 @@ fun selectionOf(point: FixPoint): Selection = Selection(
     point.position.latitude, point.position.longitude,
 )
 
-/** The selection of the line piece [index] (between points [index] and [index] + 1): the first one's end to the second one's start. */
-fun selectionOfPiece(points: List<FixPoint>, index: Int): Selection? {
-    val from = points.getOrNull(index) ?: return null
-    val to = points.getOrNull(index + 1) ?: return null
+/** The selection of the line piece [index] (between points [index] and [index] + 1): the Move's span within one, else the first one's end to the second one's start. */
+fun selectionOfPiece(features: MapFeatures, index: Int): Selection? {
+    val piece = features.line.getOrNull(index) ?: return null
+    piece.move?.let { return Selection(it.startTime.toEpochMilli(), it.endTime.toEpochMilli(), SelectionKind.MOVE) }
+    val from = features.points[index]
+    val to = features.points[index + 1]
     return Selection(from.endMillis, maxOf(from.endMillis, to.startMillis), SelectionKind.LINE)
 }
 

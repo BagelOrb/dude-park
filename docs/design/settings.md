@@ -95,8 +95,8 @@ the map keeps its preset chips; a value that is no preset shows as a selected
 
 ## Not settings
 Drawing constants (dot sizes, zoom, style URL), identifiers (channel IDs,
-routes), definitions (`CONFIDENCE_OF_ACCURACY` = 0.68 and what derives from
-it) and plumbing (`MapViewModel.STOP_TIMEOUT_MILLIS`).
+routes), definitions (the 68 % of Android's accuracy and what derives from it,
+`RADIUS_PER_SIGMA` = 1.510) and plumbing (`MapViewModel.STOP_TIMEOUT_MILLIS`).
 
 ## Keys (version 1)
 | Key | Type | Default | Range | Unit |
@@ -120,7 +120,7 @@ it) and plumbing (`MapViewModel.STOP_TIMEOUT_MILLIS`).
 | `detection.errorCorrelationMinutes` | double | 5.0 | 0.5–60 | min |
 | `detection.maxBridgeGapMinutes` | int | 30 | 1–240 | min |
 | `detection.movingConfidencePercent` | int | 50 | 1–100 | % |
+| `detection.walkingSpeedMetersPerMinute` | int | 80 | 20–200 | m/min |
+| `detection.positionReachMinutes` | int | 30 | 10–120 | min |
 
-Later tickets add their keys: T18 `detection.walkingSpeedMetersPerMinute`
-(int, 80, 20–200, m/min) and `detection.positionReachMinutes` (int, 30,
-10–120, min; [spec](../specs/track-segmentation.md)); T19 `detection.minStopMinutes`, `map.hidePauses`.
+Later tickets add their keys: T19 `detection.minStopMinutes`, `map.hidePauses`.

@@ -56,17 +56,21 @@ class OverlaysTest {
     }
 
     @Test
-    fun countsAreTheStopsAndTheRunsOfPiecesBetweenThem() {
-        assertEquals(TrackCounts(1, 2), trackCounts(points, maxGap)) // the gap ends the first Move
-        assertEquals(TrackCounts(2, 1), trackCounts(listOf(stop(0, 100), loc(150), stop(200, 300)), maxGap))
-        assertEquals(TrackCounts(2, 1), trackCounts(listOf(stop(0, 100), stop(200, 300)), maxGap))
-        assertEquals(TrackCounts(1, 0), trackCounts(listOf(stop(0, 100)), maxGap))
-        assertEquals(TrackCounts(0, 0), trackCounts(emptyList(), maxGap))
+    fun countsAreTheStopsAndTheMovesOfTheSegmentation() {
+        val first = move(150, 160)
+        val second = move(400, 460)
+        val track = listOf(stop(0, 100), loc(150, move = first), loc(155), loc(160, move = first), stop(200, 300), loc(400, move = second), loc(460, move = second))
+
+        assertEquals(TrackCounts(2, 2), trackCounts(track))
+        assertEquals(TrackCounts(2, 0), trackCounts(listOf(stop(0, 100), loc(150), stop(200, 300))))
+        assertEquals(TrackCounts(0, 0), trackCounts(emptyList()))
     }
 
     @Test
-    fun aTickSitsAtEachEndOfAStopThatAMoveTouches() {
-        val track = listOf(loc(0, 51.99), stop(60, 100, 52.0), loc(160, 52.01))
+    fun aTickSitsWhereAStopAndAMoveMeet() {
+        val before = move(0, 0)
+        val after = move(160, 160)
+        val track = listOf(loc(0, 51.99, move = before), stop(60, 100, 52.0), loc(160, 52.01, move = after))
 
         val ticks = segmentTicks(track, maxGap)
 
@@ -78,9 +82,21 @@ class OverlaysTest {
     }
 
     @Test
-    fun noTickAcrossARecordingGapOrWithoutAStop() {
-        assertEquals(emptyList<SegmentTick>(), segmentTicks(listOf(stop(0, 100), loc(2000, 52.01)), maxGap))
-        assertEquals(emptyList<SegmentTick>(), segmentTicks(listOf(loc(0), loc(60, 52.01)), maxGap))
+    fun aLoneLocBetweenAStopAndAMoveDoesNotHideTheirBoundary() {
+        val after = move(200, 260)
+        val track = listOf(stop(0, 100, 52.0), loc(150, 51.99), loc(200, 52.01, move = after), loc(260, 52.02, move = after))
+
+        val ticks = segmentTicks(track, maxGap)
+
+        assertEquals(listOf(100_000L), ticks.map { it.timeMillis })
+        assertEquals(180f, ticks[0].bearingDegrees, 0.5f) // along the piece the map draws from the stop
+    }
+
+    @Test
+    fun noTickWithoutAMoveOrAcrossARecordingGapOrWithoutAStop() {
+        assertEquals(emptyList<SegmentTick>(), segmentTicks(listOf(stop(0, 100), loc(150, 52.01), stop(200, 300, 52.02)), maxGap))
+        assertEquals(emptyList<SegmentTick>(), segmentTicks(listOf(stop(0, 100), loc(2000, 52.01, move = move(2000, 2000))), maxGap))
+        assertEquals(emptyList<SegmentTick>(), segmentTicks(listOf(loc(0, move = move(0, 60)), loc(60, 52.01, move = move(0, 60))), maxGap))
     }
 
     @Test

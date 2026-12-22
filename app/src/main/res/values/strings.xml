@@ -245,11 +245,11 @@
     <string name="setting_detection_accuracyLimitMeters_title">Accuracy limit</string>
     <string name="setting_detection_accuracyLimitMeters_summary">Locs with a worse accuracy are hidden while hiding inaccurate locs is on.</string>
     <string name="setting_detection_significancePercent_title">Significance level</string>
-    <string name="setting_detection_significancePercent_summary">The chance of calling noise a real movement in the statistical tests. Lower merges more.</string>
-    <string name="setting_detection_maxGapMinutes_title">Longest gap in a stop</string>
-    <string name="setting_detection_maxGapMinutes_summary">A loc joins a stationary period only if it comes at most this long after the period\'s last loc.</string>
-    <string name="setting_detection_maxJoinAccuracyMeters_title">Worst accuracy that can join a stop</string>
-    <string name="setting_detection_maxJoinAccuracyMeters_summary">Locs with a worse accuracy never join a stationary period.</string>
+    <string name="setting_detection_significancePercent_summary">Used only to decide whether two stops at one spot merge into one: the chance of calling noise a real movement. Lower merges more.</string>
+    <string name="setting_detection_maxGapMinutes_title">Gap that splits the track</string>
+    <string name="setting_detection_maxGapMinutes_summary">A longer gap between locs splits the track before stops and moves are found; stops at one spot can still merge across it. It also counts as a recording gap.</string>
+    <string name="setting_detection_maxJoinAccuracyMeters_title">Worst accuracy used to find stops</string>
+    <string name="setting_detection_maxJoinAccuracyMeters_summary">Locs with a worse accuracy are not used to find stops and moves. Merging two stops can still count them as GPS noise.</string>
     <string name="setting_detection_estimateMaxAgeMinutes_title">Oldest activity estimate for a loc</string>
     <string name="setting_detection_estimateMaxAgeMinutes_summary">An activity estimate belongs to a loc if it is at most this much older.</string>
     <string name="setting_detection_errorCorrelationMinutes_title">Error correlation time</string>
@@ -258,6 +258,10 @@
     <string name="setting_detection_maxBridgeGapMinutes_summary">Two stops at one spot merge across a gap of at most this long, if nothing in the gap shows movement.</string>
     <string name="setting_detection_movingConfidencePercent_title">Confidence that counts as moving</string>
     <string name="setting_detection_movingConfidencePercent_summary">An activity estimate of walking, running, cycling or driving at least this confident in a gap blocks bridging.</string>
+    <string name="setting_detection_walkingSpeedMetersPerMinute_title">Walking speed</string>
+    <string name="setting_detection_walkingSpeedMetersPerMinute_summary">Normal walking, used to tell standing still from moving. 80 m/min is about 5 km/h.</string>
+    <string name="setting_detection_positionReachMinutes_title">Position reach</string>
+    <string name="setting_detection_positionReachMinutes_summary">How far you can plausibly be from where a stop or move is centred, in minutes of walking.</string>
 
     <!-- Account > Data: export, open an export, restore -->
     <string name="data_title">Data</string>

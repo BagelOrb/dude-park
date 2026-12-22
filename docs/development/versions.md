@@ -16,6 +16,7 @@ uses (see [data](../design/data.md)). Newest first.
 
 | Date | Version code | Commit | DB version | Change |
 |------|-------------:|--------|-----------:|--------|
+| 2026-12-22 | 1037246 | `05f3164` | 4 | Timeline ease of use (T24) (#66) |
 | 2026-12-22 | 1037240 | `0ff04a2` | 4 | Spec T18: marginal-likelihood segmentation (walking-speed prior) + reference scripts (#64) |
 | 2026-12-22 | 1037203 | `205e1fc` | 4 | Map dashboard controls (T23) (#65) |
 | 2026-12-22 | 1036929 | `d478167` | 4 | Labels core: labels, parking marks, edits, undo, agreement, export v2 (T22) (#63) |

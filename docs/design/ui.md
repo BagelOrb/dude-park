@@ -50,11 +50,12 @@ hides locs with no accuracy or worse than the accuracy limit (default 50 m)
 before anything else is done with them, so they also play no part in merging.
 The third filter is the switch **Merge stationary periods**, on by
 default. With it on,
-`mergeStationaryPeriods` turns each period of standing still into one
+`mergeStationaryPeriods` segments the locs into stops and moves (the most likely explanation of the track,
+[spec](../specs/track-segmentation.md)) and turns each stop into one
 stationary point: a larger dot (10 px against 6 px) at the weighted mean position, with an accuracy circle of the period's
 combined accuracy: the 68 % radius of σ_period, which shrinks as the stop gets
 more locs spread over more time (`StillPeriod`, [spec](../specs/still-period-gaps.md)).
-Stops at one spot are bridged across gaps of up to 30 minutes when no loc and
+The locs of a move stay single dots, in the move's activity class. Stops at one spot are bridged across gaps of up to 30 minutes when no loc and
 no moving activity estimate in the gap shows movement (`bridgePeriods`). The
 pipeline is time window, then merging (it sees the hidden inaccurate locs as
 evidence), then hiding for the display. Its tap card shows start and end time, the number of merged
@@ -112,8 +113,9 @@ Still counts). A stationary point's class uses this rule, so a stop of Still and
 Still. The line is one `LinePiece` between each two successive visible points (hidden inaccurate locs
 are not endpoints, so there are points − 1 pieces): its class is that of the interval from the first
 point's end to the second's start; an empty interval takes the class of the estimate matched to the
-second point; a piece across more than `detection.maxGapMinutes` is Unknown. Lone locs keep their
-matched estimate's class. The source has one feature per piece with `class` and `color` properties. Four
+second point; a piece across more than `detection.maxGapMinutes` is Unknown. A Move of the
+[segmentation](../specs/track-segmentation.md) is a region too: its locs and the pieces within its span take
+the class that occurs most over it. Locs in no stop or move keep their matched estimate's class. The source has one feature per piece with `class` and `color` properties. Four
 layers split on `class`: a 5 dp casing (`#1f1f1f` at 70 %) under a 3 dp line, for solid pieces with round
 caps and joins, and the same pair for Unknown pieces with a dash pattern (dash lengths are in line
 widths: 6 dp on, 6 dp off) and butt caps. The dashed casing is dashed too, so the gaps show the basemap.
@@ -132,8 +134,8 @@ the selection and playhead live in `core.labels.SelectionStore`, shared with the
   the playhead's time, and the scrubber. A touch on the scrubber's bar drags the playhead, a touch on
   one of the two handles under it sets the selection. Playback moves the camera with the cursor dot,
   one `moveCamera` per frame.
-- **Selecting:** tap a dot (loc: its moment; stop: its period) or a line piece (the first point's end
-  to the second's start). Long-press on the track and drag selects from the loc nearest the press to
+- **Selecting:** tap a dot (loc: its moment; stop: its period) or a line piece (within a move: the
+  move's whole span; else the first point's end to the second's start). Long-press on the track and drag selects from the loc nearest the press to
   the one nearest the release; the map's gestures are off until the finger lifts. A tap on nothing
   clears. The selection has a wide translucent band under the track, and dots and line outside it are
   dimmed by their `t`/`tEnd` properties (seconds from the first point).
@@ -146,8 +148,8 @@ the selection and playhead live in `core.labels.SelectionStore`, shared with the
   circles), Disagreements (dashed `#1f1f1f` outline around the stretch; a dashed ring when it lies in
   one stop), Parking marks ("P" pin; tap it for its time and *Delete mark*). A label or selection inside one stop is
   a disc wider than the stop's dot (18 and 24 px radius), so it shows around it. Segment boundaries (a tick
-  across the line at each end of a stop, moved 17 px off the dot; hidden with the Detection layer) stand in
-  until T18 segments the track. The legend explains the label band and the disagreement outline.
+  across the line where a stop and a move meet, moved 17 px off the stop's dot; hidden with the Detection
+  layer). The legend explains the label band and the disagreement outline.
 - **Agreement card** (top right, left of the compass): "Agreement 82 %" or "No labelled time", after a
   detection change "82 % → 88 %"; expanded, labelled and Unknown hours and stop and Move counts. A tap
   opens the confusion matrix in minutes.
@@ -180,8 +182,8 @@ DST days are 23 or 25 hours):
 - **Activity (Google):** one stacked bar per estimate, classes in the fixed order Vehicle, Bicycle, On foot,
   Still, Unknown, normalised to the lane's width with a 2 px surface gap, cut at
   `detection.estimateMaxAgeMinutes`; Unknown is a surface fill with a grey outline and 45° hatch;
-- **Detected** (24 dp): stops as a grey band, locs as thin ticks in their class colour (a hollow ring when
-  Unknown), from `detectTrack` with the map's merge and hide-inaccurate settings;
+- **Detected** (24 dp): stops as a grey band, moves as a thin spine in their class colour, locs as thin
+  ticks in their class colour (a move's locs in the move's; a hollow ring when Unknown), from `detectTrack` with the map's merge and hide-inaccurate settings;
 - **Labels:** solid class-coloured blocks with the class name and note when tall enough; the selected label
   has a thick outline;
 - **Speed** (56 dp): GPS speed, else distance over time between locs, from 0 to the range's maximum, which

@@ -38,6 +38,11 @@ ViewModels are tested through their `StateFlow<UiState>` with Turbine and
 `kotlinx-coroutines-test` (`runTest`, `StandardTestDispatcher` injected or set as
 `Dispatchers.Main`).
 
+Statistical code is tested on seeded simulations with the thresholds of its
+spec (`SegmentationSimulationTest`, `SegmentationDayTest`); the measured rates
+are printed into the test report. The full-day test has the JUnit category
+`SlowTest`; it runs with the others, in CI too.
+
 ## Robolectric
 Used for tests that need real Android classes: the repository on in-memory
 Room (`LocationFixRepositoryTest`) and `Location.toLocationFix()`

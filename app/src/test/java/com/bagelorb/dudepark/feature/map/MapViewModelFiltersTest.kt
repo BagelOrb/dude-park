@@ -149,31 +149,32 @@ class MapViewModelFiltersTest {
 
     @Test
     fun hiddenInaccurateFixesAreNotShownNorCountedButShownOnesBecomeOutliers() = runTest {
-        // 150 m is too vague to join a period: shown, it is a bridged outlier of the period (5 fixes, 1 outlier); hidden, it is not counted.
-        listOf(0L, 1L, 3L, 4L).forEach { fixes.save(aFix(time = t0.plusSeconds(60 * it))) }
-        fixes.save(aFix(accuracyMeters = 150f, time = t0.plusSeconds(120)))
+        // 150 m is too vague to be fitted: between two stops at one spot it is a bridged outlier when shown; hidden, it is not counted.
+        listOf(0L, 1L, 2L, 10L, 11L, 12L).forEach { fixes.save(aFix(time = t0.plusSeconds(60 * it))) }
+        fixes.save(aFix(accuracyMeters = 150f, time = t0.plusSeconds(6 * 60)))
         val vm = viewModel()
 
         vm.uiState.test {
-            assertEquals(4, awaitLoaded().features?.points?.single()?.period?.fixCount)
+            assertEquals(6, awaitLoaded().features?.points?.single()?.period?.fixCount)
 
             vm.setHideInaccurate(false)
             val shown = awaitItem().features?.points?.single()?.period
-            assertEquals(5, shown?.fixCount)
+            assertEquals(7, shown?.fixCount)
             assertEquals(1, shown?.outlierCount)
         }
     }
 
+    /** The segmentation uses no significance level; bridging does. */
     @Test
-    fun theSignificanceLevelDecidesWhetherTwoFixesTwelveMetresApartMerge() = runTest {
-        fixes.save(aFix(latitude = north(0.0), accuracyMeters = 5f, time = t0))
-        fixes.save(aFix(latitude = north(12.0), accuracyMeters = 5f, time = t0.plusSeconds(60)))
+    fun theSignificanceLevelDecidesWhetherTwoStopsTwelveMetresApartMerge() = runTest {
+        (0L until 3L).forEach { fixes.save(aFix(latitude = north(0.0), accuracyMeters = 5f, time = t0.plusSeconds(60 * it))) }
+        (10L until 13L).forEach { fixes.save(aFix(latitude = north(12.0), accuracyMeters = 5f, time = t0.plusSeconds(60 * it))) }
         val vm = viewModel()
 
         vm.uiState.test {
-            assertEquals(2, awaitLoaded().features?.points?.size) // 5 %: limit 11.46 m
+            assertEquals(2, awaitLoaded().features?.points?.size) // 5 %: the two stops may be 10.5 m apart
 
-            vm.setDetection("detection.significancePercent", 1.0) // limit 14.2 m
+            vm.setDetection("detection.significancePercent", 1.0) // 13.0 m
             val strict = awaitItem()
             assertEquals(1.0, strict.filters.significancePercent, 0.0)
             assertEquals(1, strict.features?.points?.size)
@@ -237,11 +238,10 @@ class MapViewModelFiltersTest {
     }
 
     @Test
-    fun theMaxGapSettingDecidesWhetherALateFixJoinsThePeriod() = runTest {
-        fixes.save(aFix(time = t0))
-        fixes.save(aFix(time = t0.plusSeconds(8 * 60)))
+    fun theMaxGapSettingDecidesWhetherLateFixesAreInOneBlock() = runTest {
+        listOf(0L, 1L, 9L, 10L).forEach { fixes.save(aFix(time = t0.plusSeconds(60 * it))) }
         viewModel().uiState.test {
-            assertEquals(2, awaitLoaded().features?.points?.size)
+            assertEquals(4, awaitLoaded().features?.points?.size)
 
             settings.set("detection.maxGapMinutes", 10)
 
@@ -276,8 +276,8 @@ class MapViewModelFiltersTest {
             val point = awaitLoaded().features?.points?.single()
 
             assertEquals(8, point?.period?.fixCount)
-            // Fixes at minutes 0–3 and 23–26: n_eff = 1 + (3 + 5 + 3)/5 = 3.2, so ±10 m becomes 10 / √3.2 = ±5.59 m.
-            assertEquals(5.59f, point?.accuracyMeters!!, 0.05f)
+            // Fixes at minutes 0–3 and 23–26: n_eff = 1 + 6 tanh(0.1) + tanh(2) = 2.562, so ±10 m becomes 10 / √2.562 = ±6.25 m.
+            assertEquals(6.25f, point?.accuracyMeters!!, 0.05f)
         }
     }
 

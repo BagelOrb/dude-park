@@ -6,9 +6,9 @@ import org.junit.Test
 
 class StatisticsTest {
     @Test
-    fun sigmaIsTheAccuracyDividedByTheRayleighFactorOf1Point5096() {
-        // Worked by hand: sqrt(2 ln(1 / 0.32)) = sqrt(2 × 1.13943) = 1.50960.
-        assertEquals(10.0 / 1.5096, sigmaFromAccuracy(10.0), 1e-3)
+    fun sigmaIsTheAccuracyDividedByTheRayleighFactorOf1Point510() {
+        // Worked by hand: sqrt(2 ln(1 / 0.32)) = sqrt(2 × 1.13943) = 1.50960, rounded to 1.510.
+        assertEquals(10.0 / 1.510, sigmaFromAccuracy(10.0), 1e-9)
     }
 
     @Test

@@ -46,8 +46,8 @@ class StillPeriodBridgingTest {
     fun theMergedStopIsMoreAccurateThanEitherPart() {
         val point = merge(phoneStops()).single() as TrackPoint.Stationary
 
-        // The first stop alone is 5.6 m; adding the second stop's fixes and one more independent sample can only improve it.
-        assertTrue(point.accuracyMeters < 5.6f)
+        // The first stop alone is 7.2 m; adding the second stop's fixes and another independent sample can only improve it.
+        assertTrue(point.accuracyMeters < 7.1f)
     }
 
     @Test
@@ -127,13 +127,15 @@ class StillPeriodBridgingTest {
     }
 
     @Test
-    fun twoVisibleOutliersNearTheSpotBetweenTheStopsMergeAsOutliers() {
+    fun twoSmallJumpsBetweenTwoStillStretchesArePartOfTheStop() {
         val fixes = still(0.0, 0.0, 4.0, 5) + fixAt(12.0, 6.0) + fixAt(-12.0, 8.0) + still(0.0, 10.0, 14.0, 5)
 
         val point = merge(fixes).single() as TrackPoint.Stationary
 
         assertEquals(12, point.fixCount)
-        assertEquals(2, point.outlierCount)
+        assertEquals(0, point.outlierCount)
+        assertEquals(t0, point.time)
+        assertEquals(t0.plusSeconds(14 * 60), point.endTime)
     }
 
     @Test
@@ -160,10 +162,11 @@ class StillPeriodBridgingTest {
     }
 
     @Test
-    fun aLoneFixCanBeTheSecondPartOfABridge() {
-        val fixes = still(0.0, 0.0, 4.0, 5) + fixAt(0.0, 10.0)
+    fun aStopFollowedAfterABlockGapByOneOrTwoLocsAtTheSameSpotDoesNotMergeWithThem() {
+        val stop = still(0.0, 0.0, 4.0, 5)
 
-        assertEquals(1, merge(fixes).size)
+        assertEquals(2, merge(stop + fixAt(0.0, 10.0)).size)
+        assertEquals(3, merge(stop + fixAt(0.0, 10.0) + fixAt(0.0, 11.0)).size)
     }
 
     @Test

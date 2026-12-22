@@ -4,11 +4,12 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
 [decision log](docs/decisions.md) keep the history.
 
 ## 1. Build queue (specs done, build in this order)
-- [ ] Next: T18 [track segmentation](docs/specs/track-segmentation.md) (#41): spec revised (marginal likelihood), build the T18 implementation
+Nothing queued.
 
 ## 2. Follow-ups
 - [ ] Later (owner's call): T19 [short pauses](docs/specs/track-segmentation.md) (#42), filtering traffic-light stops between stretches of the same transport; specced, not scheduled
 - [ ] Follow-up: estimate τ (`detection.errorCorrelationMinutes`) from the user's still periods; check that long stops' shrunk σ doesn't keep separate visits to one spot apart too often
+- [ ] Segmentation speed for long blocks: a week recorded without a 5-minute gap takes about 10 s on a 4-core JVM (longer on the phone), and a new loc restarts it, so *Last 7 days* or *All* may never finish while tracking. Keeping the last result per block (exact) first; a bounded segment length or cutting blocks needs the owner's approval
 - [ ] Timeline accessibility: per-item semantics for the Canvas (it only has a summary contentDescription now)
 - [ ] Segmentation: once the owner exports a real walk (Account › Data › Export), add it as a regression fixture
 - [ ] Segmentation: evaluate Activity Recognition as evidence in the segment-type likelihood; the main candidate for the false Stops in a stroll with correlated noise

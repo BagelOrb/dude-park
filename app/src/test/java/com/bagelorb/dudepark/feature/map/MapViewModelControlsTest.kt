@@ -129,7 +129,8 @@ class MapViewModelControlsTest {
             viewModel().setDetection("detection.maxGapMinutes", 10)
 
             val after = awaitLoaded { it.agreement?.percent != 100 }.agreement!!
-            assertEquals(11, after.percent)
+            // In one block the three locs are a Move, whose class (Vehicle: 2 minutes against 1 of Still) holds for its whole span.
+            assertEquals(0, after.percent)
             assertEquals(100, after.previousPercent)
         }
     }

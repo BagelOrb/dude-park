@@ -195,6 +195,7 @@ internal fun TimelineCanvas(
         data.gaps.visibleStretches(from, to).forEach { drawGap(it, viewport, layout, colors.outlineVariant) }
         val surface = Color(ActivityColors.surface(dark))
         data.bars.visibleIn(from, to).forEach { drawBar(it, viewport, layout, dark, surface, strokes) }
+        data.moves.filter { it.endMillis >= from && it.startMillis <= to }.forEach { drawMove(it, viewport, layout, dark) }
         data.marks.visibleMarks(from, to).forEach { drawMark(it, viewport, layout, dark, strokes) }
         val shownDrag = drag
         state.labels.forEachVisible(from, to) { label ->
@@ -417,6 +418,18 @@ private fun DrawScope.drawBar(bar: EstimateBar, viewport: TimelineViewport, layo
     }
 }
 
+/** A Move is a thin spine from its first loc to its last, in its class colour (the grey of Unknown rings without one). */
+private fun DrawScope.drawMove(move: MoveSpan, viewport: TimelineViewport, layout: TimelineLayout, dark: Boolean) {
+    val centerX = layout.detection.startPx + layout.detection.widthPx / 2
+    val color = if (move.activityClass == ActivityClass.UNKNOWN) ActivityColors.unknownRing() else ActivityColors.fill(move.activityClass, dark)
+    drawLine(
+        Color(color),
+        Offset(centerX, viewport.yOf(move.startMillis, size.height)),
+        Offset(centerX, viewport.yOf(move.endMillis, size.height)),
+        strokeWidth = MOVE_WIDTH.toPx(),
+    )
+}
+
 /** A stationary period is a grey band; a loc is a thin tick in its class colour, or a hollow ring when its class is Unknown. */
 private fun DrawScope.drawMark(mark: TrackMark, viewport: TimelineViewport, layout: TimelineLayout, dark: Boolean, strokes: Strokes) {
     val lane = layout.detection
@@ -546,6 +559,7 @@ private val LABEL_TEXT = Color(0xFF111111)
 private val HIT_RADIUS = 24.dp
 private val SNAP_REACH = 12.dp
 private val TICK_MIN_GAP = 40.dp
+private val MOVE_WIDTH = 4.dp
 /** The surface-coloured gap between the segments of a bar: 2 px, whatever the density. */
 private const val SEGMENT_GAP_PX = 2f
 private val HATCH_STEP = 6.dp

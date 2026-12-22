@@ -29,6 +29,8 @@ object SettingKeys {
     const val ERROR_CORRELATION_MINUTES = "detection.errorCorrelationMinutes"
     const val MAX_BRIDGE_GAP_MINUTES = "detection.maxBridgeGapMinutes"
     const val MOVING_CONFIDENCE_PERCENT = "detection.movingConfidencePercent"
+    const val WALKING_SPEED_METERS_PER_MINUTE = "detection.walkingSpeedMetersPerMinute"
+    const val POSITION_REACH_MINUTES = "detection.positionReachMinutes"
 
     /** The keys of the map filters: view state of this phone, which an import from another phone never changes. */
     const val MAP_PREFIX = "map."

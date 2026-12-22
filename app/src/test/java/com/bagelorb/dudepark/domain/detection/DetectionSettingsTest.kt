@@ -36,6 +36,18 @@ class DetectionSettingsTest {
     }
 
     @Test
+    fun theDefaultsFileGivesTheSegmentationConstants() {
+        val detection = DetectionSettings.from(Settings.defaults(testSettingsSpec))
+
+        assertEquals(80, detection.walkingSpeedMetersPerMinute)
+        assertEquals(30, detection.positionReachMinutes)
+        val walking = testSettingsSpec.def(SettingKeys.WALKING_SPEED_METERS_PER_MINUTE)
+        val reach = testSettingsSpec.def(SettingKeys.POSITION_REACH_MINUTES)
+        assertEquals(20.0 to 200.0, walking.min to walking.max)
+        assertEquals(10.0 to 120.0, reach.min to reach.max)
+    }
+
+    @Test
     fun aFractionalCorrelationTimeKeepsItsSeconds() {
         val settings = Settings.defaults(testSettingsSpec).withValues(mapOf(SettingKeys.ERROR_CORRELATION_MINUTES to 2.5))!!
 
@@ -54,6 +66,8 @@ class DetectionSettingsTest {
                 SettingKeys.ERROR_CORRELATION_MINUTES to 8.0,
                 SettingKeys.MAX_BRIDGE_GAP_MINUTES to 45,
                 SettingKeys.MOVING_CONFIDENCE_PERCENT to 70,
+                SettingKeys.WALKING_SPEED_METERS_PER_MINUTE to 90,
+                SettingKeys.POSITION_REACH_MINUTES to 45,
             ),
         )!!
 
@@ -67,5 +81,7 @@ class DetectionSettingsTest {
         assertEquals(Duration.ofMinutes(8), detection.errorCorrelation)
         assertEquals(Duration.ofMinutes(45), detection.maxBridgeGap)
         assertEquals(70, detection.movingConfidence)
+        assertEquals(90, detection.walkingSpeedMetersPerMinute)
+        assertEquals(45, detection.positionReachMinutes)
     }
 }

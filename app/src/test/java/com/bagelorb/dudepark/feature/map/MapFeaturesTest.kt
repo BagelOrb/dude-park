@@ -6,6 +6,7 @@ import com.bagelorb.dudepark.core.model.LocationFix
 import com.bagelorb.dudepark.core.testing.aFix
 import com.bagelorb.dudepark.core.testing.testDetection
 import com.bagelorb.dudepark.core.ui.ActivityClass
+import com.bagelorb.dudepark.domain.detection.TrackMove
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Duration
 import java.time.Instant
@@ -221,6 +222,52 @@ class MapFeaturesTest {
         val features = buildMapFeatures(listOf(stationary), estimates.toList(), Duration.ofSeconds(60), testDetection.maxGap)
 
         assertEquals(ActivityClass.ON_FOOT, features.points.single().activityClass)
+    }
+
+    private val walk = TrackMove(Instant.parse("2026-01-01T10:00:00Z"), Instant.parse("2026-01-01T10:02:00Z"), 0.0, 80.0)
+
+    private fun walking(time: String, latitude: Double) =
+        TrackPoint.Single(aFix(latitude = latitude, time = Instant.parse("2026-01-01T$time:00Z")), walk)
+
+    private fun moveFeatures(vararg estimates: ActivityEstimate, extra: List<TrackPoint> = emptyList()) = buildMapFeatures(
+        listOf(walking("10:00", 52.0), walking("10:01", 52.001), walking("10:02", 52.002)) + extra,
+        estimates.toList(), testDetection.estimateMaxAge, testDetection.maxGap,
+    )
+
+    @Test
+    fun theLocsAndPiecesOfAMoveAreDrawnInTheClassThatOccursMostOverItsSpan() {
+        // Still for all but the last half minute: the Move is Still, even the loc whose own estimate says On foot.
+        val features = moveFeatures(at("10:00", ActivityType.STILL to 90), ActivityEstimate(Instant.parse("2026-01-01T10:01:30Z"), mapOf(ActivityType.WALKING to 90)))
+
+        assertEquals(List(3) { ActivityClass.STILL }, features.points.map { it.activityClass })
+        assertEquals(List(2) { ActivityClass.STILL }, features.line.map { it.activityClass })
+        assertEquals(listOf(walk, walk), features.line.map { it.move })
+        assertEquals(ActivityType.WALKING, features.points.last().activity?.mostLikely()?.first)
+    }
+
+    @Test
+    fun aMoveWithOnlyUnknownEstimatesIsUnknown() {
+        val features = moveFeatures(at("10:00", ActivityType.TILTING to 90), at("10:01", ActivityType.UNKNOWN to 90))
+
+        assertEquals(List(3) { ActivityClass.UNKNOWN }, features.points.map { it.activityClass })
+        assertEquals(List(2) { ActivityClass.UNKNOWN }, features.line.map { it.activityClass })
+    }
+
+    @Test
+    fun aLoneLocWithinAMoveKeepsItsOwnClassWhileThePiecesAroundItAreTheMoves() {
+        val lone = TrackPoint.Single(aFix(latitude = 52.0015, time = Instant.parse("2026-01-01T10:01:30Z")))
+
+        val features = moveFeatures(at("10:00", ActivityType.WALKING to 90), ActivityEstimate(Instant.parse("2026-01-01T10:01:30Z"), mapOf(ActivityType.STILL to 90)), extra = listOf(lone))
+
+        assertEquals(listOf(ActivityClass.ON_FOOT, ActivityClass.ON_FOOT, ActivityClass.STILL, ActivityClass.ON_FOOT), features.points.map { it.activityClass })
+        assertEquals(List(3) { ActivityClass.ON_FOOT }, features.line.map { it.activityClass })
+    }
+
+    @Test
+    fun aPieceLeavingAMoveIsNotPartOfIt() {
+        val features = moveFeatures(at("10:00", ActivityType.WALKING to 90), extra = listOf(single("10:03", latitude = 52.01)))
+
+        assertNull(features.line.last().move)
     }
 
     private fun single(time: String, latitude: Double = 52.0) =

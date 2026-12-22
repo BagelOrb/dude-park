@@ -26,6 +26,10 @@ data class DetectionSettings(
     val maxBridgeGap: Duration,
     /** An activity estimate with a moving type at least this confident (percent, 0–100) blocks bridging. */
     val movingConfidence: Int,
+    /** V: normal walking, the scale of a Move's velocity in the segmentation. */
+    val walkingSpeedMetersPerMinute: Int,
+    /** A segment's position prior reaches this many minutes of walking (σ_p = V × reach). */
+    val positionReachMinutes: Int,
 ) {
     companion object {
         fun from(settings: Settings) = DetectionSettings(
@@ -37,6 +41,8 @@ data class DetectionSettings(
             errorCorrelation = Duration.ofMillis((settings.double(SettingKeys.ERROR_CORRELATION_MINUTES) * MILLIS_PER_MINUTE).roundToLong()),
             maxBridgeGap = Duration.ofMinutes(settings.int(SettingKeys.MAX_BRIDGE_GAP_MINUTES).toLong()),
             movingConfidence = settings.int(SettingKeys.MOVING_CONFIDENCE_PERCENT),
+            walkingSpeedMetersPerMinute = settings.int(SettingKeys.WALKING_SPEED_METERS_PER_MINUTE),
+            positionReachMinutes = settings.int(SettingKeys.POSITION_REACH_MINUTES),
         )
 
         private const val MILLIS_PER_MINUTE = 60_000

@@ -32,6 +32,6 @@ fun chiSquare2Critical(alpha: Double): Double = -2 * ln(alpha)
 fun filterInaccurate(fixes: List<LocationFix>, limit: Float): List<LocationFix> =
     fixes.filter { fix -> fix.accuracyMeters?.let { it > 0f && it <= limit } == true }
 
-private const val CONFIDENCE_OF_ACCURACY = 0.68
-private val RADIUS_PER_SIGMA = sqrt(2 * ln(1 / (1 - CONFIDENCE_OF_ACCURACY)))
-private const val EARTH_RADIUS_METERS = 6_371_008.8
+/** √(2 ln(1 / (1 − 0.68))), rounded as in the specs and in `scripts/segmentation/seg.py`. */
+private const val RADIUS_PER_SIGMA = 1.510
+internal const val EARTH_RADIUS_METERS = 6_371_008.8

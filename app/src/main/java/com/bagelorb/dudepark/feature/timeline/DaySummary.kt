@@ -52,12 +52,20 @@ fun daySummary(
         if (millis > 0) labelled.merge(label.labelClass, millis, Long::plus)
     }
     var distance = 0.0
+    var reach = Instant.MIN // a Lone loc can lie within the stop before it
+    var from: TrackPoint? = null // the point that reaches furthest: where the way goes on from
     for (i in 0 until points.size - 1) {
-        val from = points[i]
+        val point = points[i]
         val to = points[i + 1]
-        val leaves = from.endTime.toEpochMilli()
-        if (leaves < start || leaves >= end || Duration.between(from.endTime, to.time) > maxGap) continue
-        distance += distanceMeters(from.latitude, from.longitude, to.latitude, to.longitude)
+        if (point.endTime > reach) {
+            reach = point.endTime
+            from = point
+        }
+        val leaves = reach.toEpochMilli()
+        // Not to a point that lies inside a stop, nor across a recording gap.
+        if (leaves < start || leaves >= end || to.time < reach || to.endTime <= reach || Duration.between(reach, to.time) > maxGap) continue
+        val last = requireNotNull(from)
+        distance += distanceMeters(last.latitude, last.longitude, to.latitude, to.longitude)
     }
     val stops = points.count { it is TrackPoint.Stationary && it.time.toEpochMilli() < end && it.endTime.toEpochMilli() > start }
     return DaySummary(date, detected, labelled, distance, stops)

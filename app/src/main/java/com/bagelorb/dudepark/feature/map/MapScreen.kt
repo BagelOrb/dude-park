@@ -168,7 +168,7 @@ fun MapScreen(
                 val points = currentFeatures?.points.orEmpty()
                 tappedMark = mark
                 tapped = dot?.let(points::getOrNull)
-                val selected = tapped?.let(::selectionOf) ?: piece?.let { selectionOfPiece(points, it) }
+                val selected = tapped?.let(::selectionOf) ?: piece?.let { index -> currentFeatures?.let { selectionOfPiece(it, index) } }
                 if (selected != null) viewModel.select(selected) else viewModel.clearSelection()
                 // Cards and the sheet are about to open: once they are laid out, the tapped place is moved clear of them.
                 if (selected != null) lastTap = Tap(tapped?.let { LatLng(it.position.latitude, it.position.longitude) } ?: latLng)

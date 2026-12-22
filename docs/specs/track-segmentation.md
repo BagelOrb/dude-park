@@ -1,6 +1,6 @@
 # Spec: Statistical track segmentation
 
-**Status:** T18 revised (marginal likelihood), to be built; T19 postponed by the owner · **Tickets:** T18 [#41](https://github.com/BagelOrb/dude-park/issues/41), T19 [#42](https://github.com/BagelOrb/dude-park/issues/42)
+**Status:** T18 built (see [Built (T18)](#built-t18)); T19 postponed by the owner · **Tickets:** T18 [#41](https://github.com/BagelOrb/dude-park/issues/41), T19 [#42](https://github.com/BagelOrb/dude-park/issues/42)
 
 ## Goal
 Find the most likely explanation of the GPS track as a sequence of **stops**
@@ -223,6 +223,31 @@ about 2× too high for them. τ stays `detection.errorCorrelationMinutes` and is
 used for bridging only; the segmentation estimates its own ρ. For T12's
 examples: 17 locs of ±12 m over 18 min give n_eff = 2.8 and ±7.2 m, and 7 locs
 of ±16 m over 6 min give n_eff = 1.6 and ±12.7 m.
+
+### Built (T18)
+Choices made where the text above was open:
+- **Code:** `domain.detection`: `segmentTrack` (which locs are fitted and the
+  blocks), `Segmentation.kt` (`fitBlock`: the criterion and the dynamic
+  program, a port of `seg.py`). `scripts/segmentation/fixtures.py` writes 300
+  blocks with the reference's segments, ρ and cost, which the Kotlin tests
+  must reproduce.
+- **A Move's velocity** is the posterior mean of the slope, in metres per
+  minute.
+- **On the map and the Timeline** the locs of a Move are single points that
+  carry the Move (`TrackMove`), after bridging: a Move that a bridge takes in
+  is gone. The line pieces within a Move's span are drawn in its class, and
+  tapping one selects the Move. The Timeline draws a Move as a thin spine.
+- **Segment ticks** sit where a stop and a Move meet, not across a recording
+  gap; Lone locs in between don't hide the boundary. The Move count is the
+  number of Moves, so it is 0 with *Merge stationary periods* off.
+- **A Lone loc within a stop's time span** comes after the stop, so the map's
+  cursor, the agreement spans and the Timeline's cull allow for points that
+  lie inside an earlier one.
+- **Time:** the values of ρ are fitted in parallel, with the same result.
+  1 440 locs in one block take about 0.2 s on the 4-core JVM test machine
+  (0.6 s on one core).
+  It grows with the square of a block's length, so a week recorded without a
+  gap over `detection.maxGapMinutes` is about 50 times that (see TODO).
 
 ## Short pauses (T19)
 - **Transport class of a Move:** `intervalClass`
