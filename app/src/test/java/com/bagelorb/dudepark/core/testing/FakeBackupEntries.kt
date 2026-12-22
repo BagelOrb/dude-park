@@ -2,10 +2,10 @@ package com.bagelorb.dudepark.core.testing
 
 import com.bagelorb.dudepark.core.backup.BackupEntries
 import com.bagelorb.dudepark.core.backup.BackupState
-import java.time.Instant
 import com.bagelorb.dudepark.core.backup.NewBackupEntry
 import java.io.ByteArrayOutputStream
 import java.io.OutputStream
+import java.time.Instant
 
 /** In-memory stand-in for the MediaStore entries. [failWrites] makes every new entry's stream fail, like a full disk. */
 class FakeBackupEntries : BackupEntries {

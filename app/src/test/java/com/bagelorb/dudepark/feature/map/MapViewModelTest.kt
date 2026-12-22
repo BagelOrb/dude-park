@@ -8,10 +8,10 @@ import app.cash.turbine.test
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LocationFixRepository
 import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
-import com.bagelorb.dudepark.core.model.ActivityEstimate
-import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.data.RoomLocationFixRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
+import com.bagelorb.dudepark.core.model.ActivityEstimate
+import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.testing.aFix
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import java.time.Clock

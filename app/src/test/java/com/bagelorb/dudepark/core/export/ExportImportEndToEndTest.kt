@@ -5,12 +5,12 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.RoomLabelRepository
-import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.data.RoomLocationFixRepository
+import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
+import com.bagelorb.dudepark.core.labels.LabelEditor
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
-import com.bagelorb.dudepark.core.labels.LabelEditor
 import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.LocationFix
 import com.bagelorb.dudepark.core.model.TimeWindow

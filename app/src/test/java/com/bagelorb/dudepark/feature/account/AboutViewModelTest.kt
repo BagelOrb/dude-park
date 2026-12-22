@@ -2,17 +2,17 @@ package com.bagelorb.dudepark.feature.account
 
 import com.bagelorb.dudepark.core.location.LocationAccess
 import com.bagelorb.dudepark.core.model.ActivityEstimate
-import com.bagelorb.dudepark.core.model.Label
-import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.AppVersion
+import com.bagelorb.dudepark.core.model.Label
+import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
-import com.bagelorb.dudepark.core.testing.FakeLabelRepository
-import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.FakeBackupState
 import com.bagelorb.dudepark.core.testing.FakeDeviceEnvironment
+import com.bagelorb.dudepark.core.testing.FakeLabelRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationPrerequisites
+import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.aFix
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.core.testing.testSettingsSpec

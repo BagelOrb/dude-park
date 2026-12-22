@@ -1,8 +1,5 @@
 package com.bagelorb.dudepark.core.labels
 
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.CompletableDeferred
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -14,7 +11,10 @@ import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.domain.labels.MergeDirection
 import java.time.Duration
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals

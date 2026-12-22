@@ -11,11 +11,12 @@ Process: `docs/development/workflow.md`.
 1. Read the ticket (GitHub issue) and its spec in `docs/specs/`, plus
    `docs/design/architecture.md`, `docs/development/coding-standards.md` and
    `docs/glossary.md`.
+   Find the files to change with `docs/design/code-map.md`.
 2. `git checkout main && git pull --ff-only && git checkout -b feat/<short-name>`.
 3. Build it with the `tdd` skill. Commit in small steps with clear messages.
 4. Update the docs in the same branch (architecture, decisions, glossary,
    TODO, spec status, `docs/README.md` links). Run `python3 scripts/check-doc-links.py`.
-5. Run `./gradlew testDebugUnitTest lintDebug assembleDebug`; it must pass.
+5. Run `scripts/lint.sh --fix` and `./gradlew testDebugUnitTest lintDebug assembleDebug`; it must pass.
 6. `git push -u origin <branch>` and open the PR with
    `gh api repos/BagelOrb/dude-park/pulls -f title='<conventional title>' -f head=<branch> -f base=main -F body=@pr.md`, following
    `.github/pull_request_template.md` and including `Closes #<issue>`.

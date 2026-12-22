@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Checks exactly what is being committed, in a temporary copy, and never changes files or what is staged.
+# Switch on once per clone: git config core.hooksPath .githooks
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+changed="$(git diff --cached --name-only --no-renames)"
+grep -qE '\.(kt|kts|py|md|yml|toml)$|^\.editorconfig$|^scripts/|^config/' <<<"$changed" || exit 0
+
+copy="$(mktemp -d)"
+trap 'rm -rf "$copy"' EXIT
+git checkout-index --all --prefix="$copy/"
+if ! "$copy/scripts/lint.sh"; then
+  echo "pre-commit: not committed. Run scripts/lint.sh --fix, stage the result and commit again." >&2
+  exit 1
+fi

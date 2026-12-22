@@ -14,6 +14,7 @@ Nothing queued.
 - [ ] Segmentation: once the owner exports a real walk (Account › Data › Export), add it as a regression fixture
 - [ ] Segmentation: evaluate Activity Recognition as evidence in the segment-type likelihood; the main candidate for the false Stops in a stroll with correlated noise
 - [ ] Rename code identifiers from fix to loc (`LocationFix` → `Loc`, `FixPoint`, map layer ids, etc.) after the in-flight branches (T17, T21, T18) merge, to avoid conflicts. Rename the export JSON key `fixes` → `locs` as a follow-up to T22's formatVersion 2 (which kept `fixes`), with the reader accepting both.
+- [ ] Docs: replace the per-ticket list *Built so far* in [architecture](docs/design/architecture.md) by a description by subject, and remove ticket numbers from KDoc ([standards](docs/development/coding-standards.md))
 
 ## 3. Owner setup (can't be done by agents)
 - [ ] Protect `main` in GitHub settings: require a PR, require the `checks`

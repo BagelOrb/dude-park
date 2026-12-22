@@ -7,12 +7,12 @@ import app.cash.turbine.test
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
-import java.time.Instant
+import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.testing.testDetection
 import java.time.Duration
+import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import com.bagelorb.dudepark.core.model.TimeWindow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

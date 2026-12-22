@@ -9,6 +9,7 @@ Usage: python3 scripts/version-table.py [--check] [--ref <ref>]
 Needs the full history, so don't run it in a shallow CI checkout; CI only runs
 the unit test (scripts/test_version_table.py).
 """
+
 import argparse
 import os
 import re
@@ -108,7 +109,7 @@ def collect(ref):
 def render(commits):
     flags = flag_decreases([(code, literal) for _, _, code, literal, _, _ in commits])
     lines = [INTRO.rstrip("\n")]
-    for (sha, date, code, _, db, subject), flagged in zip(commits, flags):
+    for (sha, date, code, _, db, subject), flagged in zip(commits, flags, strict=True):
         if flagged:
             print(f"warning: version code of {sha} ({code}) is not greater than the one before it", file=sys.stderr)
         lines.append(f"| {date} | {code}{' ⚠' if flagged else ''} | `{sha}` | {db if db is not None else '—'} | {subject} |")

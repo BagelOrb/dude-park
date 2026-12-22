@@ -20,7 +20,8 @@ Don't merge the two lists: a change can pass one and fail the other.
   linked from `README.md`.
 - PR body has evidence (test output, screenshots) and a merge-danger call.
 - Report what affects correctness, architecture or maintainability; skip
-  pure style that tooling would catch.
+  pure style: `scripts/lint.sh` checks that.
+- `config/detekt/baseline.xml` has no new lines.
 
 ## Verdict
 End the review with `Verdict: APPROVE` or `Verdict: REQUEST CHANGES`, and list

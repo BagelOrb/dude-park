@@ -42,7 +42,10 @@ class DatabaseSnapshotTest {
 
     private fun count(file: File, table: String): Int =
         SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use {
-            it.rawQuery("SELECT COUNT(*) FROM $table", null).use { c -> c.moveToFirst(); c.getInt(0) }
+            it.rawQuery("SELECT COUNT(*) FROM $table", null).use { c ->
+                c.moveToFirst()
+                c.getInt(0)
+            }
         }
 
     @Test

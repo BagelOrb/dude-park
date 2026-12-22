@@ -88,7 +88,7 @@ class RoomSettingsMirrorTest {
     }
 
     @Test
-    fun ABurstOfWritesIsConflatedToTheLatestText() = runBlocking {
+    fun aBurstOfWritesIsConflatedToTheLatestText() = runBlocking {
         val scope = TestScope(StandardTestDispatcher()) // nothing runs until flush() or the scheduler is advanced
         val mirror = mirror(scope)
 

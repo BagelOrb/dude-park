@@ -62,8 +62,8 @@ import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.labels.Selection
 import com.bagelorb.dudepark.core.labels.ui.EditSnackbar
 import com.bagelorb.dudepark.core.labels.ui.SelectionActionSheet
-import com.bagelorb.dudepark.core.labels.ui.selectionTitle
 import com.bagelorb.dudepark.core.labels.ui.SelectionSheetCallbacks
+import com.bagelorb.dudepark.core.labels.ui.selectionTitle
 import com.bagelorb.dudepark.core.model.MapFocus
 import com.bagelorb.dudepark.core.settings.TimeFilter
 import com.bagelorb.dudepark.core.ui.label
@@ -337,17 +337,19 @@ fun MapScreen(
                 }
             }
             // Bottom left, above the attribution (which sits 8 dp from the bottom of the map); the action sheet takes its place.
-            if (selection == null) MapLegend(
-                expanded = filters.showLegend,
-                onToggle = { viewModel.setShowLegend(!filters.showLegend) },
-                // The height is capped so that, on a short screen, it stops below the room the top column may take, and scrolls instead.
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
-                    .padding(start = 16.dp, bottom = LEGEND_BOTTOM_MARGIN)
-                    .heightIn(max = (maxHeight - LEGEND_BOTTOM_MARGIN - TOP_COLUMN_RESERVE).coerceAtLeast(LEGEND_MIN_HEIGHT)),
-                layers = state.layers,
-            )
+            if (selection == null) {
+                MapLegend(
+                    expanded = filters.showLegend,
+                    onToggle = { viewModel.setShowLegend(!filters.showLegend) },
+                    // The height is capped so that, on a short screen, it stops below the room the top column may take, and scrolls instead.
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
+                        .padding(start = 16.dp, bottom = LEGEND_BOTTOM_MARGIN)
+                        .heightIn(max = (maxHeight - LEGEND_BOTTOM_MARGIN - TOP_COLUMN_RESERVE).coerceAtLeast(LEGEND_MIN_HEIGHT)),
+                    layers = state.layers,
+                )
+            }
             // Over the map, not under it: the map must keep its size, or a drag that opens the sheet would select the wrong places.
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 SnackbarHost(snackbar)

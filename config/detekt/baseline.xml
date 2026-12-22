@@ -1,0 +1,282 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:DaySummary.kt$leaves &lt; start || leaves &gt;= end || to.time &lt; reach || to.endTime &lt;= reach || Duration.between(reach, to.time) &gt; maxGap</ID>
+    <ID>ComplexCondition:MapScreen.kt$!mapRequest || readyMap == null || style == null || features == null || !viewModel.showsCurrentRange(state)</ID>
+    <ID>ComplexCondition:MapScreen.kt$readyMap == null || style == null || focus == null || !viewModel.showsCurrentRange(state)</ID>
+    <ID>ComplexCondition:SegmentationTest.kt$SegmentationTest$first == 3 &amp;&amp; end == 6 || first == 0 &amp;&amp; end == 3</ID>
+    <ID>ComplexCondition:SettingsSpec.kt$SettingDef$(low != null &amp;&amp; number &lt; low) || (high != null &amp;&amp; number &gt; high)</ID>
+    <ID>ComplexCondition:TrackGeometry.kt$earlier &gt; 0 &amp;&amp; points[earlier].period == null &amp;&amp; points[earlier].move == null &amp;&amp; time &gt; points[earlier].endMillis</ID>
+    <ID>CyclomaticComplexMethod:AboutRows.kt$AboutRows$fun build(data: AboutData, texts: AboutTexts, zone: ZoneId): List&lt;AboutGroup&gt;</ID>
+    <ID>CyclomaticComplexMethod:ControlBar.kt$@Composable private fun Scrubber(startMillis: Long, endMillis: Long, controls: MapControls, actions: ControlActions, modifier: Modifier = Modifier)</ID>
+    <ID>CyclomaticComplexMethod:DashboardCards.kt$@Composable fun InspectDialog(inspection: LocInspection, onClose: () -&gt; Unit)</ID>
+    <ID>CyclomaticComplexMethod:DaySummary.kt$fun daySummary( date: LocalDate, zone: ZoneId, points: List&lt;TrackPoint&gt;, spans: List&lt;DetectedSpan&gt;, labels: List&lt;Label&gt;, maxGap: Duration, /** The time range the data is of: labels reach past it, so they are cut to it. */ window: TimeWindow = TimeWindow(null, null), ): DaySummary</ID>
+    <ID>CyclomaticComplexMethod:LabelEditsPropertyTest.kt$LabelEditsPropertyTest$private fun randomEdit(random: Random, labels: List&lt;Label&gt;, nowMillis: Long): LabelDiff?</ID>
+    <ID>CyclomaticComplexMethod:MapScreen.kt$@Composable fun MapScreen( viewModel: MapViewModel, modifier: Modifier = Modifier, focus: MapFocus? = null, onFocusShown: () -&gt; Unit = {}, onShowInTimeline: () -&gt; Unit = {}, )</ID>
+    <ID>CyclomaticComplexMethod:SettingsSpec.kt$SettingDef$fun check(raw: Any?): CheckResult</ID>
+    <ID>CyclomaticComplexMethod:TimelineCanvas.kt$@Composable internal fun TimelineCanvas( state: TimelineUiState, data: TimelineData, dark: Boolean, actions: CanvasActions, )</ID>
+    <ID>CyclomaticComplexMethod:TimelineEditing.kt$fun dragTargetAt( x: Float, y: Float, layout: TimelineLayout, viewport: TimelineViewport, heightPx: Float, selection: Selection?, labels: List&lt;Label&gt;, reachPx: Float, readOnly: Boolean = false, ): DragTarget?</ID>
+    <ID>CyclomaticComplexMethod:TimelineEditing.kt$fun snapCandidates(base: LongArray, labels: List&lt;Label&gt;, dragged: DragTarget?): LongArray</ID>
+    <ID>CyclomaticComplexMethod:TimelineScreen.kt$@Composable private fun TimelineContent( state: TimelineUiState, viewModel: TimelineViewModel, snackbar: SnackbarHostState, onShowOnMap: (MapFocus) -&gt; Unit, onShowSelectionOnMap: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:SegmentationTest.kt$SegmentationTest$val (locs, rho, cost, segments) = line.split('|')</ID>
+    <ID>LongMethod:AboutRows.kt$AboutRows$fun build(data: AboutData, texts: AboutTexts, zone: ZoneId): List&lt;AboutGroup&gt;</ID>
+    <ID>LongMethod:AppNavigation.kt$@Composable fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier)</ID>
+    <ID>LongMethod:MapScreen.kt$@Composable fun MapScreen( viewModel: MapViewModel, modifier: Modifier = Modifier, focus: MapFocus? = null, onFocusShown: () -&gt; Unit = {}, onShowInTimeline: () -&gt; Unit = {}, )</ID>
+    <ID>LongMethod:SettingsScreen.kt$@Composable fun SettingsContent( state: SettingsUiState, onSubmit: (key: String, text: String) -&gt; Boolean, onSetValue: (key: String, value: Any?) -&gt; Unit, onReset: (key: String) -&gt; Unit, onResetAll: () -&gt; Unit, onSaveToFile: () -&gt; Unit, onLoadFromFile: () -&gt; Unit, onMessageShown: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:TimelineCanvas.kt$@Composable internal fun TimelineCanvas( state: TimelineUiState, data: TimelineData, dark: Boolean, actions: CanvasActions, )</ID>
+    <ID>LongMethod:TimelineScreen.kt$@Composable private fun TimelineContent( state: TimelineUiState, viewModel: TimelineViewModel, snackbar: SnackbarHostState, onShowOnMap: (MapFocus) -&gt; Unit, onShowSelectionOnMap: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:AboutViewModel.kt$AboutViewModel$( fixes: LocationFixRepository, estimates: ActivityEstimateRepository, labels: LabelRepository, parkingMarks: ParkingMarkRepository, private val prerequisites: LocationPrerequisites, private val version: AppVersion, private val settings: SettingsRepository, private val backupState: BackupState, private val environment: DeviceEnvironment, /** The file name of the open export, or null. */ importedFile: Flow&lt;String?&gt;, )</ID>
+    <ID>LongParameterList:AboutViewModel.kt$AboutViewModel.Companion$( fixes: LocationFixRepository, estimates: ActivityEstimateRepository, labels: LabelRepository, parkingMarks: ParkingMarkRepository, prerequisites: LocationPrerequisites, version: AppVersion, settings: SettingsRepository, backupState: BackupState, environment: DeviceEnvironment, importedFile: Flow&lt;String?&gt;, )</ID>
+    <ID>LongParameterList:DataExporter.kt$DataExporter$( private val fixes: LocationFixRepository, private val estimates: ActivityEstimateRepository, labels: LabelRepository, parkingMarks: ParkingMarkRepository, private val settings: SettingsRepository, private val app: ExportApp, private val device: ExportDevice, private val clock: Clock, private val cacheDir: File, /** How far before a range its estimates reach (the detection's `estimateMaxAge`, which the settings can change). */ private val estimateLookback: () -&gt; Duration, private val openOutput: (uri: String) -&gt; OutputStream, private val log: (String) -&gt; Unit, private val dispatcher: CoroutineDispatcher = Dispatchers.IO, )</ID>
+    <ID>LongParameterList:DataScreen.kt$( state: DataUiState, onExport: () -&gt; Unit, onOpenExport: () -&gt; Unit, onRestore: () -&gt; Unit, onReplaceSettings: () -&gt; Unit, onKeepMySettings: () -&gt; Unit, onCloseExport: () -&gt; Unit, onRangeChosen: (TimeFilter) -&gt; Unit, onShare: () -&gt; Unit, onSave: () -&gt; Unit, onDismissExport: () -&gt; Unit, onExportMessageShown: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:DataSource.kt$DataSource$( private val ownFixes: LocationFixRepository, private val ownEstimates: ActivityEstimateRepository, private val ownLabels: LabelRepository, private val ownParkingMarks: ParkingMarkRepository, private val ownSettings: SettingsRepository, private val store: ImportStore, private val reader: ExportReader, private val documents: SettingsDocuments, private val displayName: (uri: String) -&gt; String?, private val log: (String) -&gt; Unit, scope: CoroutineScope, private val dispatcher: CoroutineDispatcher = Dispatchers.IO, /** Called after an import was opened or closed: the label edit history (undo and redo) doesn't carry over to the other view. */ private val onViewChanged: suspend () -&gt; Unit = {}, )</ID>
+    <ID>LongParameterList:SettingsScreen.kt$( state: SettingsUiState, onSubmit: (key: String, text: String) -&gt; Boolean, onSetValue: (key: String, value: Any?) -&gt; Unit, onReset: (key: String) -&gt; Unit, onResetAll: () -&gt; Unit, onSaveToFile: () -&gt; Unit, onLoadFromFile: () -&gt; Unit, onMessageShown: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:TimelineCanvas.kt$( label: Label, startMillis: Long, endMillis: Long, viewport: TimelineViewport, layout: TimelineLayout, dark: Boolean, texts: TextCache, classNames: Map&lt;ActivityClass, String&gt;, outline: Color?, strokes: Strokes, )</ID>
+    <ID>LongParameterList:TimelineEditing.kt$( x: Float, y: Float, layout: TimelineLayout, viewport: TimelineViewport, heightPx: Float, selection: Selection?, labels: List&lt;Label&gt;, reachPx: Float, readOnly: Boolean = false, )</ID>
+    <ID>LongParameterList:TimelineHits.kt$( x: Float, y: Float, layout: TimelineLayout, viewport: TimelineViewport, heightPx: Float, bars: List&lt;EstimateBar&gt;, marks: List&lt;TrackMark&gt;, hitRadiusPx: Float, )</ID>
+    <ID>LoopWithTooManyJumpStatements:Agreement.kt$Agreement$for</ID>
+    <ID>LoopWithTooManyJumpStatements:ControlBar.kt$while</ID>
+    <ID>MaxLineLength:AboutScreen.kt$Row</ID>
+    <ID>MaxLineLength:AboutViewModel.kt$AboutViewModel$fixes.observeCount()</ID>
+    <ID>MaxLineLength:AboutViewModel.kt$AboutViewModel.Companion$initializer { AboutViewModel(fixes, estimates, labels, parkingMarks, prerequisites, version, settings, backupState, environment, importedFile) }</ID>
+    <ID>MaxLineLength:ActivityClass.kt$entries.filter { it.value.toDouble() &gt; 0 }.minWithOrNull(compareBy({ -it.value.toDouble() }, { it.key.ordinal }))?.key ?: ActivityClass.UNKNOWN</ID>
+    <ID>MaxLineLength:ActivityColors.kt$ActivityColors$/** The colour of a piece of track in [activityClass] as a CSS string: the class fill, with grey for Unknown (whose dot fill is white). */</ID>
+    <ID>MaxLineLength:ActivityColors.kt$ActivityColors$return if (alpha == 0xFF) "#%02x%02x%02x".format(red, green, blue) else "rgba($red,$green,$blue,${"%.1f".format(java.util.Locale.ROOT, alpha / 255f)})"</ID>
+    <ID>MaxLineLength:ActivityEstimateDao.kt$ActivityEstimateDao$@Query("SELECT * FROM activity_estimate WHERE id &gt; :afterId AND time_millis &gt;= :fromMillis AND time_millis &lt; :toMillis ORDER BY id ASC LIMIT :limit")</ID>
+    <ID>MaxLineLength:ActivityEstimateRepository.kt$RoomActivityEstimateRepository$override suspend</ID>
+    <ID>MaxLineLength:ActivityEstimateRepository.kt$RoomActivityEstimateRepository$override suspend fun count(window: TimeWindow): Int</ID>
+    <ID>MaxLineLength:Agreement.kt$AgreementResult$/** The 4×6 confusion matrix (label class by detected class, in millis) and what follows from it; equal matrices are equal results, so an unchanged state is not emitted again. */</ID>
+    <ID>MaxLineLength:Agreement.kt$DetectedSpan$/** A stretch `[startMillis, endMillis)` that detection gives the class [detected] (never [Detected.NOT_COVERED]); the class the map draws for it. */</ID>
+    <ID>MaxLineLength:AgreementCardValues.kt$AgreementCardValues$/** What the agreement card shows. A null [percent] is "no labelled time", not 0 %. [previousPercent] is set after a detection setting changed. */</ID>
+    <ID>MaxLineLength:AppContainer.kt$AppContainer$*</ID>
+    <ID>MaxLineLength:AppContainer.kt$AppContainer$/** The edits of the action sheet: labels through [labelEditor], parking marks through the view (both refuse while an export is open). */</ID>
+    <ID>MaxLineLength:AppContainer.kt$AppContainer$RoomSettingsMirror(database.settingsSnapshotDao(), clock, CoroutineScope(SupervisorJob() + Dispatchers.IO)) { message -&gt; Log.w("Settings", message) }</ID>
+    <ID>MaxLineLength:AppContainer.kt$AppContainer$openOutput = { uri -&gt; appContext.contentResolver.openOutputStream(Uri.parse(uri), "wt") ?: throw IOException("Cannot open $uri for writing") }</ID>
+    <ID>MaxLineLength:AppContainer.kt$AppContainer$private val backup = SnapshotBackup(DatabaseSnapshot(database, File(appContext.cacheDir, "backup/snapshot.db")), backupTarget) { settingsRepository.flushMirror() }</ID>
+    <ID>MaxLineLength:AppContainer.kt$AppContainer$private val backupRefresher = BackupRefresher(backup, clock, settingsRepository, backupState.takeIf { backupAvailable }) { message, error -&gt; Log.w("Backup", message, error) }</ID>
+    <ID>MaxLineLength:AppContainer.kt$AppContainer$private val settingsSpec = SettingsSpec.parse(appContext.assets.open("settings/defaults.json").use { it.readBytes().toString(Charsets.UTF_8) })</ID>
+    <ID>MaxLineLength:AppContainer.kt$AppContainer$val</ID>
+    <ID>MaxLineLength:AppContainer.kt$AppContainer$val locationRecorder = LocationRecorder(locationSource, locationFixRepository, trackingState, activityUpdates, backupRefresher, settingsRepository)</ID>
+    <ID>MaxLineLength:AppNavigation.kt$container.dataSource.fixes</ID>
+    <ID>MaxLineLength:AppNavigation.kt$container.databaseRestore</ID>
+    <ID>MaxLineLength:AppNavigation.kt$factory = GpsCheckViewModel.factory(container.locationSource, container.clock, container.settingsRepository)</ID>
+    <ID>MaxLineLength:AppTabs.kt$/** The tab a destination [route] belongs to (the GPS check belongs to Status, Settings, Data and About to Account), or null for an unknown route. */</ID>
+    <ID>MaxLineLength:AppTabs.kt$AppTab$/** Whether the tab shows the data of an opened export, and so the banner that says so (the Status tab and recording are not affected). */</ID>
+    <ID>MaxLineLength:BackupRefresher.kt$BackupRefresher$*</ID>
+    <ID>MaxLineLength:BackupRestorer.kt$BackupRestorer$/** Runs the merge into the live database; the app keeps label edits out of it and drops their undo history (`LabelEditor.replaceData`). */</ID>
+    <ID>MaxLineLength:BackupRestorer.kt$BackupRestorer$val labelsWithPieces = labels.count { backupLabel -&gt; pieces.any { it.startMillis &gt;= backupLabel.startMillis &amp;&amp; it.endMillis &lt;= backupLabel.endMillis } }</ID>
+    <ID>MaxLineLength:ControlBar.kt$TextButton</ID>
+    <ID>MaxLineLength:ControlBar.kt$drawLine(colors.primary, Offset(geometry.x(selection.startMillis), barY), Offset(geometry.x(selection.endMillis), barY), 6.dp.toPx())</ID>
+    <ID>MaxLineLength:CustomRangeDialog.kt$/** The date-range picker of the map's time filter, shared with the export dialog; confirming needs both days. Days after today can't be picked. */</ID>
+    <ID>MaxLineLength:CustomRangeDialog.kt$TextButton</ID>
+    <ID>MaxLineLength:DashboardCards.kt$add(stringResource(R.string.map_inspect_estimate, estimate.confidences.entries.sortedByDescending { it.value }.joinToString { "${it.key} ${it.value} %" }))</ID>
+    <ID>MaxLineLength:DashboardCards.kt$add(stringResource(R.string.map_inspect_speed, loc.speedMetersPerSecond?.let { String.format(Locale.ROOT, "%.1f m/s", it) } ?: none))</ID>
+    <ID>MaxLineLength:DashboardCards.kt$fun</ID>
+    <ID>MaxLineLength:DashboardCards.kt$stringResource(title, if (meters == null || duration == null) none else stringResource(R.string.map_inspect_neighbour, meters, seconds(duration)))</ID>
+    <ID>MaxLineLength:DashboardCards.kt$text = { Column(Modifier.verticalScroll(rememberScrollState())) { lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall) } } }</ID>
+    <ID>MaxLineLength:DataScreen.kt$FilterChip(selected = filter == preset, onClick = { onRangeChosen(preset) }, label = { Text(stringResource(label)) })</ID>
+    <ID>MaxLineLength:DataScreen.kt$Text(stringResource(R.string.data_restore_too_new, result.fileVersion, result.appVersion), color = MaterialTheme.colorScheme.error)</ID>
+    <ID>MaxLineLength:DataScreen.kt$if (counts == null) stringResource(R.string.export_dialog_counting) else stringResource(R.string.export_dialog_counts, counts.fixes, counts.estimates)</ID>
+    <ID>MaxLineLength:DataScreen.kt$label = { Text(if (filter is TimeFilter.Custom) "${filter.first} – ${filter.last}" else stringResource(R.string.map_time_custom)) }</ID>
+    <ID>MaxLineLength:DataScreen.kt$state.openFailure?.let { failure -&gt; openFailureText(context, failure)?.let { Text(it, color = MaterialTheme.colorScheme.error) } }</ID>
+    <ID>MaxLineLength:DataScreen.kt$val openLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { viewModel.onOpenExportPicked(it?.toString()) }</ID>
+    <ID>MaxLineLength:DataScreen.kt$val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { viewModel.onSaveTargetPicked(it?.toString()) }</ID>
+    <ID>MaxLineLength:DataSource.kt$DataSource$/** Deleting the import of the last run; an import started meanwhile (a shared file opens the app) waits for it, or it would delete that one. */</ID>
+    <ID>MaxLineLength:DataSource.kt$DataSource$/** The banner's *Use my settings* switch: run the detection with my settings (true) or the sender's (false). Resets changes made in the view. */</ID>
+    <ID>MaxLineLength:DataSource.kt$DataSource$val info = ImportInfo(name ?: uri.substringAfterLast('/'), file.header.device.model, file.header.range, file.header.zone, file.settings != null)</ID>
+    <ID>MaxLineLength:DataSource.kt$DataSource.ViewedParkingMarks$override fun observeBetween(window: TimeWindow)</ID>
+    <ID>MaxLineLength:DataViewModel.kt$DataViewModel$it.copy(exportBusy = false, exportDialog = null, exportMessage = if (saved) ExportMessage.Saved else ExportMessage.SaveFailed)</ID>
+    <ID>MaxLineLength:DataViewModel.kt$DataViewModel$local.update { state -&gt; if (state.exportDialog?.filter == filter) state.copy(exportDialog = ExportDialog(filter, counts)) else state }</ID>
+    <ID>MaxLineLength:DaySummary.kt$val millis = overlap(maxOf(label.startMillis, window.fromMillis ?: Long.MIN_VALUE), minOf(label.endMillis, window.toMillis ?: Long.MAX_VALUE))</ID>
+    <ID>MaxLineLength:DetectionSettings.kt$DetectionSettings.Companion$errorCorrelation = Duration.ofMillis((settings.double(SettingKeys.ERROR_CORRELATION_MINUTES) * MILLIS_PER_MINUTE).roundToLong())</ID>
+    <ID>MaxLineLength:DocumentName.kt$/** The file name the provider behind the document [uri] shows to the user, or null if it doesn't say. Blocking: call it off the main thread. */</ID>
+    <ID>MaxLineLength:DudeParkDatabase.kt$DudeParkDatabase$entities = [LocationFixEntity::class, ActivityEstimateEntity::class, SettingsSnapshotEntity::class, LabelEntity::class, ParkingMarkEntity::class]</ID>
+    <ID>MaxLineLength:EditSnackbar.kt$val result = host.showSnackbar(message, undo?.let { context.getString(R.string.map_edit_undo) }, duration = SnackbarDuration.Long)</ID>
+    <ID>MaxLineLength:ExportModel.kt$ExportRange$/** The part of the log the file holds, `[from, to)`; a null bound is open. [choice] names the time filter that was chosen (`last24h`, `custom`, …). */</ID>
+    <ID>MaxLineLength:ExportReader.kt$ExportReader$0</ID>
+    <ID>MaxLineLength:ExportReader.kt$ExportReader$return Label(0, start.toEpochMilli(), end.toEpochMilli(), labelClass, record.text("note"), created.toEpochMilli(), (record.time("updated", where) ?: created).toEpochMilli())</ID>
+    <ID>MaxLineLength:ExportWriter.kt$ExportWriter$out.append(" \"device\": {\"model\": ").appendJsonString(header.device.model).append(", \"androidApi\": ${header.device.androidApi}},\n")</ID>
+    <ID>MaxLineLength:GoogleActivityUpdates.kt$GoogleActivityUpdates$return PendingIntent.getBroadcast(appContext, REQUEST_CODE, Intent(appContext, receiver), PendingIntent.FLAG_UPDATE_CURRENT or mutable)</ID>
+    <ID>MaxLineLength:GpsCheckViewModel.kt$GpsCheckViewModel$val result = withTimeoutOrNull(settings.settings.value.int(SettingKeys.GPS_SEARCH_TIMEOUT_SECONDS) * 1000L) { source.currentFix() }</ID>
+    <ID>MaxLineLength:ImportStore.kt$ImportStore$suspend</ID>
+    <ID>MaxLineLength:ImportStore.kt$ImportedLog$/** The opened import as its logs to read (the labels and parking marks are the sender's, read-only). [close] releases what they read from (the database); the file stays. */</ID>
+    <ID>MaxLineLength:ImportStore.kt$RoomImportStore$RoomLabelRepository(database.labelDao())</ID>
+    <ID>MaxLineLength:ImportStore.kt$RoomImportStore$for (start in rows.indices step ExportWriter.CHUNK_SIZE) write(rows.subList(start, minOf(start + ExportWriter.CHUNK_SIZE, rows.size)))</ID>
+    <ID>MaxLineLength:LabelActions.kt$EditOutcome$Edited : EditOutcome</ID>
+    <ID>MaxLineLength:LabelActions.kt$LabelActions$private</ID>
+    <ID>MaxLineLength:LabelDao.kt$LabelDao$@Query("SELECT * FROM labels WHERE id &gt; :afterId AND start_millis &lt; :toMillis AND end_millis &gt; :fromMillis ORDER BY id ASC LIMIT :limit")</ID>
+    <ID>MaxLineLength:LabelDao.kt$ParkingMarkDao$@Query("SELECT * FROM parking_marks WHERE id &gt; :afterId AND time_millis &gt;= :fromMillis AND time_millis &lt; :toMillis ORDER BY id ASC LIMIT :limit")</ID>
+    <ID>MaxLineLength:LabelDiff.kt$LabelDiff.Companion$updated = after.mapNotNull { n -&gt; old[n.id]?.takeIf { it != n }?.let { LabelUpdate(it, n) } }.sortedBy { it.new.startMillis }</ID>
+    <ID>MaxLineLength:LabelEditor.kt$LabelEditor$editLabel(labelId, newStartMillis, newEndMillis) { label, labels, context -&gt; LabelEdits.resize(labels, label, newStartMillis, newEndMillis, context) }</ID>
+    <ID>MaxLineLength:LabelEditor.kt$LabelEditor$private suspend</ID>
+    <ID>MaxLineLength:LabelEditor.kt$LabelEditor$run</ID>
+    <ID>MaxLineLength:LabelEdits.kt$LabelEdits$/** The diff from [before] to [working]: ids for the new rows (in time order), update time on rows whose content changed, nothing for rows that didn't. */</ID>
+    <ID>MaxLineLength:LabelEdits.kt$LabelEdits$/** [labels] without the range: overlapping ones are trimmed or split; a part under the minimum is dropped. A split's right part is a new row. */</ID>
+    <ID>MaxLineLength:LabelEdits.kt$LabelEdits$fun</ID>
+    <ID>MaxLineLength:LabelEdits.kt$LabelEdits$fun setClass(label: Label, labelClass: LabelClass, context: EditContext): LabelDiff</ID>
+    <ID>MaxLineLength:LabelEdits.kt$LabelEdits$private</ID>
+    <ID>MaxLineLength:LabelEdits.kt$LabelEdits$val</ID>
+    <ID>MaxLineLength:LabelEdits.kt$LabelEdits$val moved = labels.filter { it.id != left.id &amp;&amp; it.id != right.id } + left.copy(endMillis = atMillis) + right.copy(startMillis = atMillis)</ID>
+    <ID>MaxLineLength:LabelRepository.kt$RoomLabelRepository$dao.observeOverlapping(window.fromMillis ?: Long.MIN_VALUE, window.toMillis ?: Long.MAX_VALUE).map { rows -&gt; rows.map(LabelEntity::toModel) }</ID>
+    <ID>MaxLineLength:LabelRepository.kt$RoomLabelRepository$override suspend fun count(window: TimeWindow): Int</ID>
+    <ID>MaxLineLength:LabelRepository.kt$RoomParkingMarkRepository$dao.observeBetween(window.fromMillis ?: Long.MIN_VALUE, window.toMillis ?: Long.MAX_VALUE).map { rows -&gt; rows.map(ParkingMarkEntity::toModel) }</ID>
+    <ID>MaxLineLength:LabelRepository.kt$RoomParkingMarkRepository$override suspend fun count(window: TimeWindow): Int</ID>
+    <ID>MaxLineLength:LabelRestore.kt$LabelRestore$if (coveredEnd &lt;= start || coveredStart &gt;= end) listOf(start to end) else listOfNotNull((start to coveredStart).takeIf { start &lt; coveredStart }, (coveredEnd to end).takeIf { coveredEnd &lt; end })</ID>
+    <ID>MaxLineLength:LocationFixDao.kt$LocationFixDao$@Query("SELECT * FROM location_fix WHERE id &gt; :afterId AND time_millis &gt;= :fromMillis AND time_millis &lt; :toMillis ORDER BY id ASC LIMIT :limit")</ID>
+    <ID>MaxLineLength:LocationFixRepository.kt$RoomLocationFixRepository$override suspend fun count(window: TimeWindow): Int</ID>
+    <ID>MaxLineLength:MapFeatures.kt$/** Turns the track points (and the estimates that belong to their start times) into what the map draws and where to look. Sorts by time, so input order doesn't matter. */</ID>
+    <ID>MaxLineLength:MapFeatures.kt$FixPoint$/** The colouring class: [intervalClass] over the period for a stationary point and over the [move] for a loc of one, else the class of [activity]; Unknown without one. */</ID>
+    <ID>MaxLineLength:MapFeatures.kt$GeoPoint(latitude, longitude)</ID>
+    <ID>MaxLineLength:MapFeatures.kt$LinePiece$/** The piece of track between two successive map points, drawn in the colour of [activityClass]; [move] is set when it lies within a Move. */</ID>
+    <ID>MaxLineLength:MapFeatures.kt$MapFeatures$/** The track through all points in time order, one piece between each two successive points (points − 1 pieces); empty with fewer than two points. */</ID>
+    <ID>MaxLineLength:MapFeatures.kt$private</ID>
+    <ID>MaxLineLength:MapLegend.kt$Text(stringResource(R.string.map_legend_chip), Modifier.padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.labelLarge)</ID>
+    <ID>MaxLineLength:MapLegend.kt$drawLine(color, Offset(5.dp.toPx(), size.height / 2), Offset(size.width - 5.dp.toPx(), size.height / 2), 10.dp.toPx(), StrokeCap.Round)</ID>
+    <ID>MaxLineLength:MapLegend.kt$val color = Color(android.graphics.Color.parseColor(ActivityColors.lineColor(LegendLine.SOLID.sampleClass, dark = false))).copy(alpha = 0.35f)</ID>
+    <ID>MaxLineLength:MapLibreAdapter.kt$MapLibreAdapter$.</ID>
+    <ID>MaxLineLength:MapLibreAdapter.kt$MapLibreAdapter$/** Which features the solid and the dashed (Unknown) line layers draw: the dash pattern is not data-driven in MapLibre, so two layers split on the class. */</ID>
+    <ID>MaxLineLength:MapLibreAdapter.kt$MapLibreAdapter$// The surface ring is a bigger disc below the dots (MapLibre centres a stroke on the radius, so the disc reaches radius + ringWidth / 2 + surfaceWidth); the dot has its relief outline (or the Unknown grey ring) as stroke.</ID>
+    <ID>MaxLineLength:MapLibreAdapter.kt$MapLibreAdapter$Feature.fromGeometry(Point.fromLngLat(mark.longitude, mark.latitude)).also { it.addNumberProperty(ID_PROPERTY, mark.id) }</ID>
+    <ID>MaxLineLength:MapLibreAdapter.kt$MapLibreAdapter$FeatureCollection.fromFeatures(listOfNotNull(position?.let { Feature.fromGeometry(Point.fromLngLat(it.longitude, it.latitude)) }))</ID>
+    <ID>MaxLineLength:MapLibreAdapter.kt$MapLibreAdapter$feature.addStringProperty(COLOR_PROPERTY, ActivityColors.lineColor(piece.activityClass, dark = false))</ID>
+    <ID>MaxLineLength:MapLibreAdapter.kt$MapLibreAdapter$iconImage(TICK_IMAGE)</ID>
+    <ID>MaxLineLength:MapLibreAdapter.kt$MapLibreAdapter$it.addStringProperty(COLOR_PROPERTY, ActivityColors.lineColor(ActivityClass.valueOf(band.labelClass.name), dark = false))</ID>
+    <ID>MaxLineLength:MapScreen.kt$/** The card for a tapped point: a fix's time, or a stationary period's span and fix count; accuracy and the activity estimate at its (start) time. */</ID>
+    <ID>MaxLineLength:MapScreen.kt$// Filters button, agreement card and tap card share one column at the top, so they never overlap; the end padding keeps the compass free.</ID>
+    <ID>MaxLineLength:MapScreen.kt$// The height is capped so that, on a short screen, it stops below the room the top column may take, and scrolls instead.</ID>
+    <ID>MaxLineLength:MapScreen.kt$// which is why the state carries them together), so panning isn't undone by every new fix. A window without fixes leaves the camera alone.</ID>
+    <ID>MaxLineLength:MapScreen.kt$FilledTonalButton(onClick = { showFilters = true }) { Text(stringResource(R.string.map_filters, timeFilterShortLabel(filters.time))) }</ID>
+    <ID>MaxLineLength:MapScreen.kt$MapLibreAdapter.updateTruth(readyStyle, labelBands(points, state.labels), stretchPaths(points, state.disagreements), state.parkingMarks)</ID>
+    <ID>MaxLineLength:MapScreen.kt$Text(stringResource(R.string.map_activity_class, stringResource(point.activityClass.label())), style = MaterialTheme.typography.bodyMedium)</ID>
+    <ID>MaxLineLength:MapScreen.kt$Text(stringResource(if (state.logIsEmpty) R.string.map_empty else R.string.map_empty_range), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge)</ID>
+    <ID>MaxLineLength:MapScreen.kt$if (!mapRequest || readyMap == null || style == null || features == null || !viewModel.showsCurrentRange(state)) return@LaunchedEffect</ID>
+    <ID>MaxLineLength:MapScreen.kt$stringResource(R.string.map_period_fixes_with_outliers, fixes, pluralStringResource(R.plurals.map_period_outliers, period.outlierCount, period.outlierCount))</ID>
+    <ID>MaxLineLength:MapScreen.kt$tapped?.let { point -&gt; TapCard(point, { inspection = viewModel.inspect(point) }, Modifier.padding(top = 8.dp).fillMaxWidth()) }</ID>
+    <ID>MaxLineLength:MapViewModel.kt$MapViewModel$MapUiState(filters = mapFiltersOf(settings.settings.value), settings = settings.settings.value, layers = mapLayersOf(settings.settings.value))</ID>
+    <ID>MaxLineLength:MapViewModel.kt$MapViewModel$Playback</ID>
+    <ID>MaxLineLength:MapViewModel.kt$MapViewModel$buildMapFeatures(trackPoints, data.estimates, detection.estimateMaxAge, detection.maxGap, check).also { cache = key to it }</ID>
+    <ID>MaxLineLength:MapViewModel.kt$MapViewModel$fun</ID>
+    <ID>MaxLineLength:MapViewModel.kt$MapViewModel$val trackPoints = detectTrack(data.fixes, data.estimates, detection, filters.mergeStationary, filters.hideInaccurate, check)</ID>
+    <ID>MaxLineLength:Overlays.kt$fun trackCounts(points: List&lt;FixPoint&gt;): TrackCounts</ID>
+    <ID>MaxLineLength:Segmentation.kt$*</ID>
+    <ID>MaxLineLength:Segmentation.kt$/* * The criterion of docs/specs/track-segmentation.md on one block of fitted locs, a port of `scripts/segmentation/seg.py`: the marginal * likelihood of Stop and Move segments with heteroscedastic AR(1) errors, the correlation ρ chosen from a grid. The order of the floating-point * operations follows the reference, so the decisions are the same. */</ID>
+    <ID>MaxLineLength:Segmentation.kt$/** The values of ρ (correlation between successive locs at the median interval) that are tried. Numerical resolution, not a tuned penalty. */</ID>
+    <ID>MaxLineLength:Segmentation.kt$WhitenedBlock$*</ID>
+    <ID>MaxLineLength:Selection.kt$SelectionKind$/** What a selection was made from. [LOC] is one loc's moment, [STOP] a stationary period, [LINE] a piece of track, [MOVE] a Move segment, [RANGE] a dragged range. */</ID>
+    <ID>MaxLineLength:SelectionActions.kt$fun</ID>
+    <ID>MaxLineLength:Selections.kt$/** The selection of the line piece [index] (between points [index] and [index] + 1): the Move's span within one, else the first one's end to the second one's start. */</ID>
+    <ID>MaxLineLength:SettingInput.kt$/** What the text typed into the dialog of [def] means: the typed value (range checked), or why it is no value. An empty date is "no date". */</ID>
+    <ID>MaxLineLength:SettingInput.kt$private</ID>
+    <ID>MaxLineLength:SettingStrings.kt$/** The name of the string resource with the [part] ("title" or "summary") of setting [key]: `detection.maxGapMinutes` → `setting_detection_maxGapMinutes_title`. */</ID>
+    <ID>MaxLineLength:SettingsFormat.kt$SettingsFormat$def != null &amp;&amp; !key.startsWith(SettingKeys.MAP_PREFIX) &amp;&amp; (def.check(jsonToRaw(element)) as? CheckResult.Ok)?.value != def.default</ID>
+    <ID>MaxLineLength:SettingsFormat.kt$SettingsFormat$fun</ID>
+    <ID>MaxLineLength:SettingsFormat.kt$SettingsFormat$private</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape).semantics { contentDescription = changedText })</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$Modifier.fillMaxWidth().selectable(selected = option == row.value, onClick = { onSelect(option) }).padding(vertical = 8.dp)</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$Text(stringResource(R.string.settings_default_value, editText(def.default).ifEmpty { stringResource(R.string.settings_value_not_set) }), style = MaterialTheme.typography.bodySmall)</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$supportingText = { Text(if (valid || def.type == SettingType.Date) rangeText(def) else stringResource(R.string.settings_invalid_value) + " " + rangeText(def)) }</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { viewModel.saveTo(it?.toString()) }</ID>
+    <ID>MaxLineLength:SettingsSpec.kt$SettingsSpec.Companion$return SettingDef(key, type, text("unit"), checked.value, min, max, options, text("group") ?: throw IllegalArgumentException("$key has no group"))</ID>
+    <ID>MaxLineLength:SettingsViewModel.kt$SettingsViewModel$/** State and events of the Settings screen (Account › Settings): every setting of the defaults file, grouped, over the [SettingsRepository]. */</ID>
+    <ID>MaxLineLength:StationaryPeriods.kt$*</ID>
+    <ID>MaxLineLength:StationaryPeriods.kt$val (hidden, shown) = fixes.sortedBy { it.time }.partition { accuracyLimit != null &amp;&amp; !(it.accuracyMeters?.let { a -&gt; a &gt; 0f &amp;&amp; a &lt;= accuracyLimit } ?: false) }</ID>
+    <ID>MaxLineLength:Statistics.kt$*</ID>
+    <ID>MaxLineLength:StillPeriod.kt$*</ID>
+    <ID>MaxLineLength:StillPeriod.kt$BridgeItem$/** What bridging works on, in time order: a [Period] of still fixes (a Stop), or a [Lone] fix that belongs to no period (perhaps one of a Move). */</ID>
+    <ID>MaxLineLength:StillPeriod.kt$StillPeriod$*</ID>
+    <ID>MaxLineLength:StillPeriod.kt$StillPeriod$/** This period and [after] as one, with the visible [between] fixes as outliers; the intervals of n_eff run over the combined members. */</ID>
+    <ID>MaxLineLength:StillPeriod.kt$private val MOVING_TYPES = setOf(ActivityType.IN_VEHICLE, ActivityType.ON_BICYCLE, ActivityType.ON_FOOT, ActivityType.WALKING, ActivityType.RUNNING)</ID>
+    <ID>MaxLineLength:TimeGrid.kt$*</ID>
+    <ID>MaxLineLength:TimelineCanvas.kt$/** "Timeline 14:00–16:00, mostly Vehicle": the span on screen and the class most of it is in; recomputed only when the span's minutes change. */</ID>
+    <ID>MaxLineLength:TimelineCanvas.kt$/** One estimate's stacked bar; Unknown is a surface fill with a grey outline and a 45° hatch, since white would vanish on a light surface. */</ID>
+    <ID>MaxLineLength:TimelineCanvas.kt$data.speeds</ID>
+    <ID>MaxLineLength:TimelineCanvas.kt$private</ID>
+    <ID>MaxLineLength:TimelineCanvas.kt$val color = if (move.activityClass == ActivityClass.UNKNOWN) ActivityColors.unknownRing() else ActivityColors.fill(move.activityClass, dark)</ID>
+    <ID>MaxLineLength:TimelineCanvas.kt$val range = time.format(Instant.ofEpochMilli(viewport.topMillis - viewport.spanMillis)) to time.format(Instant.ofEpochMilli(viewport.topMillis))</ID>
+    <ID>MaxLineLength:TimelineEditing.kt$DragTarget$if (atStart) minOf(timeMillis, label.endMillis - LabelEdits.MIN_LENGTH_MILLIS) else maxOf(timeMillis, label.startMillis + LabelEdits.MIN_LENGTH_MILLIS)</ID>
+    <ID>MaxLineLength:TimelineEditing.kt$DragTarget$is Boundary -&gt; timeMillis.coerceIn(before.startMillis + LabelEdits.MIN_LENGTH_MILLIS, after.endMillis - LabelEdits.MIN_LENGTH_MILLIS)</ID>
+    <ID>MaxLineLength:TimelineEditing.kt$merged[i] = if (fromEdges &gt;= count || (fromBase &lt; base.size &amp;&amp; base[fromBase] &lt;= edges[fromEdges])) base[fromBase++] else edges[fromEdges++]</ID>
+    <ID>MaxLineLength:TimelineHeader.kt$AssistChip(onClick = actions.onNextDay, enabled = state.canGoToNextDay, label = { Text(stringResource(R.string.timeline_next_day)) })</ID>
+    <ID>MaxLineLength:TimelineHeader.kt$AssistChip(onClick = actions.onPreviousDay, enabled = state.canGoToPreviousDay, label = { Text(stringResource(R.string.timeline_previous_day)) })</ID>
+    <ID>MaxLineLength:TimelineHeader.kt$AssistChip(onClick = { actions.onDisagreement(false) }, enabled = any, label = { Text(stringResource(R.string.timeline_newer_difference)) })</ID>
+    <ID>MaxLineLength:TimelineHeader.kt$AssistChip(onClick = { actions.onDisagreement(true) }, enabled = any, label = { Text(stringResource(R.string.timeline_older_difference)) })</ID>
+    <ID>MaxLineLength:TimelineHeader.kt$Text(day?.let { dayTitle(it) }.orEmpty(), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:TimelineHeader.kt$stringResource(R.string.timeline_class_hours, stringResource(it.label()), String.format(Locale.getDefault(), "%.1f", millis.getValue(it) / MILLIS_PER_HOUR))</ID>
+    <ID>MaxLineLength:TimelineHeader.kt$val color = if (activityClass == ActivityClass.UNKNOWN) ActivityColors.unknownRing() else ActivityColors.fill(activityClass, dark)</ID>
+    <ID>MaxLineLength:TimelineHits.kt$*</ID>
+    <ID>MaxLineLength:TimelineHits.kt$TimelineHit$/** What a tap found: the tapped time, the estimate covering it (or the hit mark's start) and the loc or stop within reach, each possibly null. */</ID>
+    <ID>MaxLineLength:TimelineHits.kt$TrackMark(point, point.time.toEpochMilli(), point.endTime.toEpochMilli(), intervalClass(point.time, point.endTime, sorted, maxAge))</ID>
+    <ID>MaxLineLength:TimelineHits.kt$val</ID>
+    <ID>MaxLineLength:TimelineLanes.kt$/** Detection and Speed have a fixed width; Activity and Labels share what is left (Activity the larger part), with [gapPx] between lanes. */</ID>
+    <ID>MaxLineLength:TimelineLanes.kt$TimelineLayout$data</ID>
+    <ID>MaxLineLength:TimelineScreen.kt$Text(stringResource(R.string.map_activity_class, stringResource(it.activityClass.label())), style = MaterialTheme.typography.bodyMedium)</ID>
+    <ID>MaxLineLength:TimelineScreen.kt$Text(stringResource(R.string.timeline_card_activity), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelMedium)</ID>
+    <ID>MaxLineLength:TimelineScreen.kt$Text(stringResource(R.string.timeline_empty), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge)</ID>
+    <ID>MaxLineLength:TimelineScreen.kt$is TrackPoint.Single -&gt; Text(stringResource(R.string.map_fix_time, dateTime.format(point.time)), style = MaterialTheme.typography.bodyMedium)</ID>
+    <ID>MaxLineLength:TimelineScreen.kt$private</ID>
+    <ID>MaxLineLength:TimelineScreen.kt$val label = readout.label?.let { stringResource(ActivityClass.valueOf(it.labelClass.name).label()) } ?: stringResource(R.string.timeline_nothing)</ID>
+    <ID>MaxLineLength:TimelineScreen.kt$viewModel::goToNow</ID>
+    <ID>MaxLineLength:TimelineViewModel.kt$/** The earliest of the first loc and the first estimate; an estimate kept from before [windowStartMillis] counts from the window's start. */</ID>
+    <ID>MaxLineLength:TimelineViewModel.kt$TimelineData$/** The start of the oldest loc or estimate inside the range (an estimate kept from before the range counts from the range's start), or null without data. */</ID>
+    <ID>MaxLineLength:TimelineViewModel.kt$TimelineViewModel$TimelineUiState(timeFilterOf(settings.settings.value), null, view.value.viewport, prerequisites.activityRecognitionGranted(), zone = clock.zone)</ID>
+    <ID>MaxLineLength:TimelineViewModel.kt$TimelineViewModel$canGoToPreviousDay = loaded?.oldestMillis?.let { it &lt; startOfDay(headerDay(viewport.topMillis, clock.zone), clock.zone) } == true</ID>
+    <ID>MaxLineLength:TimelineViewModel.kt$TimelineViewModel$combine(fixes.observeBetween(window), estimates.observeBetween(window, estimateMaxAge)) { fixList, estimateList -&gt; fixList to estimateList }</ID>
+    <ID>MaxLineLength:TimelineViewModel.kt$TimelineViewModel$fun</ID>
+    <ID>MaxLineLength:TimelineViewModel.kt$TimelineViewModel$val</ID>
+    <ID>MaxLineLength:TimelineViewModel.kt$TimelineViewModel$view.value = View(view.value.viewport.showing(from, to, loaded.oldestMillis, now.value, firstDayEnd(loaded)), followNow = false)</ID>
+    <ID>MaxLineLength:TimelineViewModel.kt$val times = fixList.map { it.time.toEpochMilli() } + estimateList.map { maxOf(it.time.toEpochMilli(), windowStartMillis ?: Long.MIN_VALUE) }</ID>
+    <ID>MaxLineLength:TimelineViewport.kt$TimelineViewport$fun</ID>
+    <ID>MaxLineLength:TimelineViewport.kt$fun</ID>
+    <ID>MaxLineLength:TimelineViewport.kt$return TimelineViewport(top, newSpan.coerceIn(TimelineSpan.MIN_MILLIS, TimelineSpan.MAX_MILLIS)).clamped(oldestMillis, nowMillis, firstDayEndMillis)</ID>
+    <ID>MaxLineLength:TrackGeometry.kt$/** The track from [start] to [end] (the positions at both ends and every point between); one position when they are the same place; empty without overlap. */</ID>
+    <ID>MaxLineLength:TrackGeometry.kt$/** Where the track is at [time]: at a stop or loc, else between two of them in proportion to the time; clamped to the ends. [points] are oldest first. */</ID>
+    <ID>MaxLineLength:TrackPoint.kt$TrackPoint.Stationary$/** A stationary period of 3 or more locs: the weighted mean position (without outliers), [time] to [endTime], and the combined accuracy of its locs (the 68 % radius of the period's σ, docs/specs/still-period-gaps.md). */</ID>
+    <ID>MaxLineLength:TrackSegmentation.kt$*</ID>
+    <ID>MaxLineLength:TrackSegmentation.kt$/** The segments of one block: its positions in metres east and north of its first loc (equirectangular) and its times in minutes from it. */</ID>
+    <ID>NestedBlockDepth:SegmentationDayTest.kt$SegmentationDayTest$@Test fun aWholeDayInOneBlockKeepsItsLongStopsAndItsWalks()</ID>
+    <ID>NestedBlockDepth:TimelineEditing.kt$fun dragTargetAt( x: Float, y: Float, layout: TimelineLayout, viewport: TimelineViewport, heightPx: Float, selection: Selection?, labels: List&lt;Label&gt;, reachPx: Float, readOnly: Boolean = false, ): DragTarget?</ID>
+    <ID>ReturnCount:DataSource.kt$DataSource$suspend fun open(uri: String): OpenResult</ID>
+    <ID>ReturnCount:ExportReader.kt$ExportReader$fun read(text: String): ExportReadResult</ID>
+    <ID>SpreadOperator:MapScreen.kt$(*MapLibreAdapter.TAPPABLE_LINE_LAYERS, property = MapLibreAdapter.INDEX_PROPERTY)</ID>
+    <ID>SwallowedException:AndroidBackupStorage.kt$MediaStoreBackupEntries$e: Exception</ID>
+    <ID>SwallowedException:AndroidDeviceEnvironment.kt$AndroidDeviceEnvironment$e: Exception</ID>
+    <ID>SwallowedException:AppContainerSettingsMirrorTest.kt$AppContainerSettingsMirrorTest$e: Exception</ID>
+    <ID>SwallowedException:BackupRefresherTest.kt$BackupRefresherTest$e: CancellationException</ID>
+    <ID>SwallowedException:BackupRestorer.kt$BackupRestorer$e: Exception</ID>
+    <ID>SwallowedException:DataViewModel.kt$DataViewModel$e: Exception</ID>
+    <ID>SwallowedException:DocumentName.kt$e: Exception</ID>
+    <ID>SwallowedException:ExportReader.kt$ExportReader$e: DateTimeException</ID>
+    <ID>SwallowedException:LocationRecorder.kt$LocationRecorder$e: Exception</ID>
+    <ID>SwallowedException:LocationRecorder.kt$LocationRecorder$e: SecurityException</ID>
+    <ID>SwallowedException:SettingsFormat.kt$SettingsFormat$e: Exception</ID>
+    <ID>SwallowedException:SettingsStore.kt$FileSettingsStore$e: java.io.IOException</ID>
+    <ID>ThrowsCount:SettingsSpec.kt$SettingsSpec.Companion$fun parse(text: String): SettingsSpec</ID>
+    <ID>ThrowsCount:SettingsSpec.kt$SettingsSpec.Companion$private fun parseDef(json: JsonObject): SettingDef</ID>
+    <ID>TooGenericExceptionCaught:ActivityEstimateReceiver.kt$ActivityEstimateReceiver$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AndroidBackupStorage.kt$MediaStoreBackupEntries$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AndroidDeviceEnvironment.kt$AndroidDeviceEnvironment$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:BackupRefresher.kt$BackupRefresher$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:BackupRestorer.kt$BackupRestorer$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:BackupTarget.kt$MediaStoreBackupTarget$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:DataExporter.kt$DataExporter$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:DataExporter.kt$DataExporter$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:DataSource.kt$DataSource$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:DataViewModel.kt$DataViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:DocumentName.kt$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ExportReader.kt$ExportReader$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:GoogleActivityUpdates.kt$GoogleActivityUpdates$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:ImportStore.kt$RoomImportStore$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:LocationRecorder.kt$LocationRecorder$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:RoomSettingsMirror.kt$RoomSettingsMirror$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SettingsFormat.kt$SettingsFormat$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SettingsRepository.kt$SettingsRepository$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SettingsSpec.kt$SettingsSpec.Companion$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:TrackingService.kt$TrackingService$e: Exception</ID>
+    <ID>TooManyFunctions:MapViewModel.kt$MapViewModel : ViewModel</ID>
+    <ID>TooManyFunctions:TimelineViewModel.kt$TimelineViewModel : ViewModel</ID>
+    <ID>UseCheckOrError:FakeSettingsMirror.kt$FakeSettingsMirror$throw IllegalStateException("mirror is broken")</ID>
+    <ID>UseCheckOrError:RoomImportStoreTest.kt$RoomImportStoreTest.&lt;no name provided&gt;$throw IllegalStateException("boom")</ID>
+    <ID>UseCheckOrError:RoomSettingsMirrorTest.kt$RoomSettingsMirrorTest.SpyDao$throw IllegalStateException("disk full")</ID>
+  </CurrentIssues>
+</SmellBaseline>

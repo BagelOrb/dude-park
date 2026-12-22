@@ -2,7 +2,11 @@
 
 Android app (Kotlin, single `:app` module). Docs index: `docs/README.md`.
 
+Where is what: `docs/design/code-map.md`. Start there; read other docs only when the change touches them.
+
 ## Commands
+- Fast checks, no SDK needed: `scripts/lint.sh` (`--fix` formats). The pre-commit hook runs it;
+  switch it on with `git config core.hooksPath .githooks`.
 - Checks (run before every PR): `./gradlew testDebugUnitTest lintDebug assembleDebug`
 - One test class: `./gradlew testDebugUnitTest --tests '*NameOfTest'`
 - Local builds need `local.properties` with `sdk.dir=…` (gitignored); in cloud
@@ -26,6 +30,7 @@ Android app (Kotlin, single `:app` module). Docs index: `docs/README.md`.
   never destructive fallback (`docs/design/data.md`).
 - Follow `docs/development/coding-standards.md` and the package/dependency rules
   in `docs/design/architecture.md` (`feature` → `core`, never `feature` → `feature`).
+- KDoc: prose with `[references]`, no `@param` lists, no ticket numbers. Never add to the detekt baseline.
 - Use the words in `docs/glossary.md`.
 - A GPS position reading is a *loc* (plural *locs*), never a "fix". User-facing sentences may say "location".
 - Tunable numbers are settings in `assets/settings/defaults.json`, never constants in code
@@ -33,7 +38,7 @@ Android app (Kotlin, single `:app` module). Docs index: `docs/README.md`.
 
 ## Documentation
 - Update docs in the same PR as the code: architecture, `docs/decisions.md`,
-  glossary, `TODO.md`, the spec's status.
+  glossary, `TODO.md`, the spec's status, and the code map when an entry point moves.
 - Every doc must be reachable from the home `README.md`, directly or through a
   chain of links (normally via `docs/README.md`). When you add, rename or move
   a doc, update the links so this stays true.

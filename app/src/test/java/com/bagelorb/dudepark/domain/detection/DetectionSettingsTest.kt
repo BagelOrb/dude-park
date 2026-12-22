@@ -1,7 +1,7 @@
 package com.bagelorb.dudepark.domain.detection
 
-import com.bagelorb.dudepark.core.settings.Settings
 import com.bagelorb.dudepark.core.settings.SettingKeys
+import com.bagelorb.dudepark.core.settings.Settings
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import java.time.Duration
 import org.junit.Assert.assertEquals

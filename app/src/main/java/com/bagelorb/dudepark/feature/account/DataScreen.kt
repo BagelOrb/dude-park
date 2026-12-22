@@ -1,8 +1,8 @@
 package com.bagelorb.dudepark.feature.account
 
-import android.content.res.Resources
 import android.content.Context
 import android.content.Intent
+import android.content.res.Resources
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -228,7 +228,10 @@ private fun ExportDialog(
         CustomRangeDialog(
             initial = filter as? TimeFilter.Custom,
             today = LocalDate.now(),
-            onConfirm = { customOpen = false; onRangeChosen(it) },
+            onConfirm = {
+                customOpen = false
+                onRangeChosen(it)
+            },
             onDismiss = { customOpen = false },
         )
     }

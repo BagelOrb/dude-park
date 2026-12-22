@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Fail if a Markdown doc isn't reachable from README.md, or a relative link is broken."""
+
 import os
 import re
 import sys

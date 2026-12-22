@@ -1,0 +1,28 @@
+# Only what differs from detekt's defaults. Formatting is ktlint's job (.editorconfig); detekt guards size, complexity and
+# likely bugs. Existing findings are in baseline.xml: don't add to it by hand, see docs/development/coding-standards.md.
+complexity:
+  LongParameterList:
+    functionThreshold: 8
+    constructorThreshold: 9
+    ignoreDefaultParameters: true
+  TooManyFunctions:
+    thresholdInFiles: 20
+    thresholdInClasses: 20
+    thresholdInObjects: 20
+    thresholdInInterfaces: 15
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+  MatchingDeclarationName:
+    active: false # files are named after their subject
+
+style:
+  MagicNumber:
+    active: false # tunable numbers are settings; the rest are drawing constants
+  MaxLineLength:
+    maxLineLength: 140
+    excludes: ['**/test/**'] # spec-like tests may carry long literals
+  ReturnCount:
+    max: 4
+    excludeGuardClauses: true

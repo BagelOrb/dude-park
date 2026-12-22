@@ -1,7 +1,7 @@
 # Architecture
 
 How the code is organised, where it's heading, and the rules that keep it
-that way. Platform and library choices are in [technology](technology.md).
+that way. Looking for a file? Use the [code map](code-map.md). Platform and library choices are in [technology](technology.md).
 
 ## Principles
 
@@ -49,14 +49,18 @@ the app is big enough to benefit (build speed, enforced boundaries).
 Allowed dependencies:
 
 ```text
-feature:*  ──▶ core:data, core:model, core:ui, domain:*
-domain:*   ──▶ core:model, core:settings (pure values, for `DetectionSettings`)
-core.labels, core.backup ──▶ domain.labels (the pure edit and merge rules)
-core.labels.ui ──▶ core.ui
-core:data  ──▶ core:database, core:datastore, core:location, core:model
-core:*     ──▶ core:model
-:app       ──▶ everything (wiring only)
+feature:*    ──▶ core:* except core:database, domain:*
+domain:*     ──▶ core:model, core:settings (pure values, for `DetectionSettings`), domain:*
+core:labels  ──▶ core:*, domain:* (the pure edit rules, the detected track)
+core:backup  ──▶ core:*, domain:labels (the merge rule of a restore)
+core:*       ──▶ core:*
+core:model   ──▶ nothing
+:app         ──▶ everything (wiring only)
 ```
+
+No cycles between packages, and no Android imports in `domain` and `core:model`.
+`scripts/check-architecture.py` enforces this. One old violation is exempt there:
+`TrackingService` uses `app` (the container and `MainActivity`).
 
 ## Current step: one module, target-shaped packages
 
@@ -132,7 +136,7 @@ app/src/test/java/com/bagelorb/dudepark/
   (`uiState`: `features`, null until the log is read, `filters` and `logIsEmpty`; the filter state is kept in the
   settings (`map.*`, `detection.*`); takes the `DataSource`'s repositories and `SettingsAccess`, and a `Clock`; the time window is re-queried with `flatMapLatest`), `MapScreen`/`MapContent`
   (forwards the `MapView` lifecycle; Filters button and bottom sheet; a `MapFocus` from the Timeline centres the camera once), `MapLibreAdapter` (GeoJSON, layers,
-  camera: the only code that touches MapLibre types).
+  camera). `MapScreen` also uses MapLibre types, for gestures and camera moves.
 
 - Dashboard controls (T23): `feature.map` gains pure geometry and rules (`TrackGeometry`, `Selections`,
   `Scrubber`, `Overlays`, `AgreementCardValues`, `DetectionSliders`, `LocInspection`) and the Compose parts

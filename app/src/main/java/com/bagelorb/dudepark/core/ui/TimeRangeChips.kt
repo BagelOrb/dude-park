@@ -67,4 +67,3 @@ fun timeFilterShortLabel(filter: TimeFilter): String = when (filter) {
         "UTC",
     ).toString()
 }
-

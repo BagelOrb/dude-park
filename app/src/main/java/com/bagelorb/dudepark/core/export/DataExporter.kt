@@ -109,6 +109,5 @@ class DataExporter(
     companion object {
         /** Folder of the cache the share sheet reads from; `res/xml/file_paths.xml` names it. */
         const val EXPORT_DIR = "exports"
-
     }
 }

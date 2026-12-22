@@ -1,0 +1,11 @@
+line-length = 140
+# Reference models that the Kotlin port is compared with; they stay as published in the spec.
+extend-exclude = ["scripts/segmentation"]
+
+[lint]
+# pycodestyle, pyflakes, isort, pyupgrade, bugbear, docstring format
+select = ["E", "F", "I", "UP", "B", "D"]
+ignore = ["D1"] # a docstring where it helps, not everywhere
+
+[lint.pydocstyle]
+convention = "google"
