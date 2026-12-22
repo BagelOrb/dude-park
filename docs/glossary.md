@@ -28,6 +28,7 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Stationary point** | The one point a stationary period of 2 or more locs becomes on the map: weighted mean position, start time, end time, loc count (outliers included), outlier count and the combined accuracy of its locs (the 68 % radius of the period's σ). Code: `TrackPoint.Stationary`. |
 | **Track point** | One point of the track the map draws: a single loc (`TrackPoint.Single`) or a stationary point. |
 | **Time filter** | The map filter that shows only locs inside a time window: Today, Last 24 hours (default), Last 7 days, All, or Custom (whole local days). Code: `TimeFilter` in `core.settings`; its `window(clock)` is a `TimeWindow` `[from, to)` in epoch millis with null for an open bound. |
+| **Timeline** | The tab that draws activity over time, newest at the top: a time gutter, the *Activity* column (one stacked bar per Google estimate, five classes) and the *Track* column (what our detection made of the locs: stationary periods and locs). Code: `feature.timeline`. |
 | **Explore mode** | The map mode that shows any data in the database through filters (time filter, hide inaccurate locs, merge stationary periods). The other modes (default, candidates) come later. |
 | **Tracking** | The app is recording locs in the background (foreground service running; `TrackingState`). |
 | **Recorder** | The code that stores every loc a location source delivers into the location log (`LocationRecorder`); the tracking service only hosts it. |

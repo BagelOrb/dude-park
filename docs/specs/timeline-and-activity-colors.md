@@ -1,6 +1,6 @@
 # Spec: Activity colours and the Timeline tab
 
-**Status:** T16 done, T20 done except its Move part (in T18; phone check in TODO), T17 ready · **Tickets:** T16 [#39](https://github.com/BagelOrb/dude-park/issues/39) (done), T17 [#40](https://github.com/BagelOrb/dude-park/issues/40) (blocked by T13, T14 and T16), T20 [#49](https://github.com/BagelOrb/dude-park/issues/49) (done)
+**Status:** T16 done, T17 built, T20 done except its Move part (in T18) · **Tickets:** T16 [#39](https://github.com/BagelOrb/dude-park/issues/39) (done), T17 [#40](https://github.com/BagelOrb/dude-park/issues/40) (built), T20 [#49](https://github.com/BagelOrb/dude-park/issues/49) (done)
 
 ## Goal
 Show Google's activity estimates (recorded since T5) as colours: on the map,
@@ -215,7 +215,7 @@ interval varies.
 
 ### T17: Timeline tab · #40
 **Blocked by:** T16 (#39) for the colours, T13 (#36) for the shared
-time-range setting, and T14 (#37) for `DataSource`.
+time-range setting, and T14 (#37) for `DataSource` (all done).
 - Test-first:
   - the time → y mapping with zoom, and the clamping to
     [oldest data, now];

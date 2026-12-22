@@ -82,6 +82,7 @@ app/src/main/java/com/bagelorb/dudepark/
 │   ├── data/           LocationFixRepository, ActivityEstimateRepository, LabelRepository, ParkingMarkRepository (interfaces) + Room-backed implementations
 │   └── ui/             Theme, shared composables
 └── feature/
+    ├── timeline/       TimelineScreen + ViewModel, pure geometry (viewport, bars, grid, hit test)
     ├── tracking/       TrackingService, LocationRecorder, TrackingScreen + ViewModel
     ├── map/            MapScreen + ViewModel, locs → map features
     └── account/        AccountMenuScreen, SettingsScreen + ViewModel, AboutScreen + ViewModel
@@ -92,7 +93,7 @@ app/src/test/java/com/bagelorb/dudepark/
 
 **Built so far (T1–T3, T5):**
 - `app`: `DudeParkApplication`, `AppContainer` (database, repository, sources,
-  recorder, `TrackingState`, controller), `MainActivity`, `AppNavigation` (a `Scaffold` with the bottom `NavigationBar` and a `NavHost` with one nested graph per tab: Status holds status and GPS check, Map, Account holds the Account menu and About; the only place that knows several features) and `AppTab`/`tabForRoute` (the pure tab model).
+  recorder, `TrackingState`, controller), `MainActivity`, `AppNavigation` (a `Scaffold` with the bottom `NavigationBar` and a `NavHost` with one nested graph per tab: Status holds status and GPS check, Map, Timeline, Account holds the Account menu and About; the only place that knows several features) and `AppTab`/`tabForRoute` (the pure tab model).
 - `core.model`: `LocationFix`.
 - `core.database`: `DudeParkDatabase` (schema in `app/schemas/`),
   `LocationFixEntity`, `LocationFixDao`.
@@ -111,7 +112,7 @@ app/src/test/java/com/bagelorb/dudepark/
   `ActivityEstimateRepository` in `AppContainer`. `core.model` gains `ActivityEstimate`/`ActivityType`
   and `estimateFor` (the loc ↔ estimate match); `core.data` gains `ActivityEstimateRepository`
   (`save`, `observeLatest`, `observeAll`).
-- `core.ui`: `DudeParkTheme`, activity labels.
+- `core.ui`: `DudeParkTheme`, activity labels, `ActivityLegend`, `TimeRangeChips` (the time-range chips and date-range picker that the map's Filters sheet and the Timeline share).
 - `feature.tracking`: `LocationRecorder` (deep module), `TrackingState`,
   `TrackingService` (hosts the recorder), `TrackingController` +
   `ServiceTrackingController`, `TrackingViewModel` + `TrackingScreen` (home),
@@ -124,18 +125,19 @@ app/src/test/java/com/bagelorb/dudepark/
   and `DatabaseRestore`.
 
 - `domain.detection` (T9, first use): `TrackPoint` (`Single` loc or `Stationary` point) and the pure
-  `mergeStationaryPeriods(fixes, settings)` (T11: χ² join test, one-outlier bridging), `filterInaccurate`, and (T13) `DetectionSettings`, the parameter object built from the `detection.*` settings. Depends on `core.model` and `core.settings`.
+  `mergeStationaryPeriods(fixes, settings)` (T11: χ² join test, one-outlier bridging), `filterInaccurate`, `detectTrack` (the one pipeline entry point the map and the Timeline call; T18 replaces what is inside), and (T13) `DetectionSettings`, the parameter object built from the `detection.*` settings. Depends on `core.model` and `core.settings`.
 - `feature.map`: `buildMapFeatures` (pure: track points → `MapFeatures`: points,
   time-ordered line, accuracy circles, `CameraTarget` default/single/fit), `MapViewModel`
   (`uiState`: `features`, null until the log is read, `filters` and `logIsEmpty`; the filter state is kept in the
-  settings (`map.*`, `detection.*`); takes the `DataSource`'s repositories and `SettingsAccess`, and a `Clock`; the time window is re-queried with `flatMapLatest`), `TimeFilter`
-  (now in `core.settings`; sealed; `window(clock)` → `core.model.TimeWindow`), `MapScreen`/`MapContent`
-  (forwards the `MapView` lifecycle; Filters button and bottom sheet), `MapLibreAdapter` (GeoJSON, layers,
+  settings (`map.*`, `detection.*`); takes the `DataSource`'s repositories and `SettingsAccess`, and a `Clock`; the time window is re-queried with `flatMapLatest`), `MapScreen`/`MapContent`
+  (forwards the `MapView` lifecycle; Filters button and bottom sheet; a `MapFocus` from the Timeline centres the camera once), `MapLibreAdapter` (GeoJSON, layers,
   camera: the only code that touches MapLibre types).
 
 - `core.settings` (T13): see [settings](settings.md). `AppContainer` creates the one `SettingsRepository`
   (defaults from the `assets/settings/defaults.json` asset, user file `filesDir/settings.json`) and passes it to the map and GPS-check
   ViewModels, the `LocationRecorder` (intervals, read when tracking starts), the `BackupRefresher` (interval, read live) and the Settings screen.
+- `core.settings` also holds `TimeFilter` (T17: moved here from `feature.map`, because the map and the Timeline share the `map.timeRange` setting and `feature` may not depend on `feature`); `core.model` gets `MapFocus` (a place and time for the map to show).
+- `feature.timeline` (T17, [spec](../specs/timeline-and-activity-colors.md)): pure geometry in `TimelineViewport` (time → y, scroll, pinch, clamping to [oldest data, now]), `estimateBars` + `visibleIn` (the Activity column), `TimeGrid` (day rules and ticks in the device zone), `TimelineHits` (`trackMarks`, `hitTest`, `visibleSummary`); `TimelineViewModel` (data of the map's time range through `detectTrack`, scroll and zoom state; `observeLog` is the one place it reads the log, through T14's `DataSource`, so it shows an opened export too); `TimelineScreen` (one Canvas with `scrollable` + `transformable`, tap card, *Show on map* through a callback that `AppNavigation` wires to the Map tab).
 - `feature.account` (T13): `SettingsScreen` + `SettingsViewModel`, `checkSettingInput` (the dialogs' text → value).
 - `core.export` (T14): `ExportWriter` (hand-written streaming writer, `appendJsonString` escape helper), `ExportReader` (→ `ExportReadResult`:
   `Ok`, `NotAnExport`, `TooNew`, `Invalid`), the model (`ExportHeader`, `ExportFile`), `DataExporter` (counts, write to the cache for

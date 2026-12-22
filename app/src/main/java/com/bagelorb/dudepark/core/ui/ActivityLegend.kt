@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * One row of the five activity classes, each a swatch drawn like its map dot plus its name: colour is never the only cue.
- * [dark] picks the palette: the map is always light, so its Filters legend keeps the default; the Timeline follows the app theme.
+ * [dark] picks the palette: the map is always light, so its legend overlay keeps the default; the Timeline follows the app theme.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

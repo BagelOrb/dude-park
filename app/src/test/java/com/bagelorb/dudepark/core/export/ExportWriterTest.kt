@@ -125,4 +125,14 @@ class ExportWriterTest {
 
         assertEquals(listOf("2026-03-29T01:59:59.999+01:00", "2026-03-29T03:00:00.000+02:00"), times)
     }
+
+    @Test
+    fun aLabelRunningPastTheRangesEndIsClippedToIt() = runTest {
+        // The range ends at 2026-03-29T23:00Z, which is 2026-03-30T01:00 in Amsterdam.
+        labels.add(label(1, "2026-03-29T22:00:00Z", "2026-03-30T02:00:00Z", LabelClass.STILL, null, "2026-03-29T00:00:00Z", "2026-03-29T00:00:00Z"))
+
+        val line = write().lines().single { "\"class\"" in it }
+
+        assertEquals(true, line.contains("\"end\": \"2026-03-30T01:00:00.000+02:00\""))
+    }
 }

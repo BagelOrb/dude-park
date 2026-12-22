@@ -322,4 +322,15 @@ class LabelEditsTest {
         assertEquals(2, apply(before, LabelEdits.split(before, before[0], 10_000, context)).size)
         assertEquals(2, apply(before, LabelEdits.split(before, before[0], 60 * minute - 10_000, context)).size)
     }
+
+    @Test
+    fun resizingAnEdgeToExactlyTouchASameClassNeighbourJoinsThem() {
+        val before = listOf(label(1, 0, 10), label(2, 20, 30), label(3, 40, 50))
+
+        val fromStart = apply(before, LabelEdits.resize(before, before[1], 10 * minute, 30 * minute, context))
+        val fromEnd = apply(before, LabelEdits.resize(before, before[1], 20 * minute, 40 * minute, context))
+
+        assertEquals(listOf(Triple(0L, 30L, VEHICLE), Triple(40L, 50L, VEHICLE)), fromStart.shape())
+        assertEquals(listOf(Triple(0L, 10L, VEHICLE), Triple(20L, 50L, VEHICLE)), fromEnd.shape())
+    }
 }

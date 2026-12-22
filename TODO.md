@@ -5,7 +5,6 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
 
 ## 1. Build queue (specs done, build in this order)
 - [ ] Next: T18 [track segmentation](docs/specs/track-segmentation.md) (#41), statistics being revised
-- [ ] In parallel: T17 [Timeline tab](docs/specs/timeline-and-activity-colors.md) (#40)
 - [ ] Then in parallel: T23 [map dashboard controls](docs/specs/labels-and-dashboard.md) (#56) · T24 [Timeline ease of use](docs/specs/labels-and-dashboard.md) (#57)
 
 ## 2. Follow-ups

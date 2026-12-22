@@ -76,7 +76,7 @@ failure case carries the truth too.
       takes the class and note of the longer one.
     - `setClass(label, class)`, `setNote(label, note)`, `delete(label)`.
     - `resize(label, newStart, newEnd)`: neighbours are trimmed as in
-      `assign`, then same-class touching labels are joined.
+      `assign`, then touching labels of the same class and note are joined.
   - Joining happens only inside `assign` and `resize`.
 - **Undo/redo:** `LabelEditor` (in `core.labels`) applies an edit in one
   transaction and keeps an in-memory undo and redo stack of up to 50 steps
@@ -242,6 +242,10 @@ These additions go on top of T17.
     `core.labels.ui` composable.
   - A tap on a label block selects that label.
   - Drag a label's edge to resize it.
+  - Note: dragging the boundary between two split parts of the same class and
+    note currently merges them (`resize` shrinks one, extends the other and
+    joins at the moved edge). T24 should offer a separate "move boundary"
+    operation that keeps the split.
 - **Linked selection:** the selected range is shared through a
   `SelectionStore` in `AppContainer`. *Show on map* and the Map's *Show in
   Timeline* open the other tab with the same selection and playhead. The

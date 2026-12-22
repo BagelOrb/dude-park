@@ -97,8 +97,7 @@ for the Timeline, T17). The class of a single loc is the class of its matched
 estimate, Unknown when none matches; a stationary point is coloured by
 `intervalClass` over its whole period, so a stray first estimate doesn't decide
 it. The tap card's "Class: …" line shows the same class as the dot. Colour is never the
-only cue: the tap card has a "Class: …" line and the map carries a legend (below). Not
-yet on screen: the Timeline tab ([T17](../specs/timeline-and-activity-colors.md)).
+only cue: the tap card has a "Class: …" line and the map carries a legend (below).
 
 **Legend overlay** (`MapLegend`). A compact card in the map's bottom-left corner, 64 dp above the map's bottom edge so it clears the
 logo and attribution button, and at the opposite side and end of the screen from the Filters column, the tap card and the compass.
@@ -120,6 +119,37 @@ layers split on `class`: a 5 dp casing (`#1f1f1f` at 70 %) under a 3 dp line, fo
 caps and joins, and the same pair for Unknown pieces with a dash pattern (dash lengths are in line
 widths: 6 dp on, 6 dp off) and butt caps. The dashed casing is dashed too, so the gaps show the basemap.
 Unknown pieces are grey `#8a8a8a` and dashed, Still pieces solid grey. The line has no tap target.
+
+## Timeline (`feature.timeline`)
+The third tab (T17, [spec](../specs/timeline-and-activity-colors.md)) draws activity over time along the
+long axis: time runs top to bottom, newest at the top. At the top are the same time-range chips as the
+map's Filters sheet (`TimeRangeChips`, the shared `map.timeRange` setting, so the two tabs always show the
+same range), then the five-class legend in the palette of the app theme, a note when activity recognition
+isn't allowed (the Status text), and the headings of the columns.
+- **Columns:** *time gutter* (48 dp: a tick and label every few minutes, step chosen so labels stay 40 dp
+  apart; a full-width rule with the date at each local midnight, in the device's zone, so DST days are 23
+  or 25 hours); *Activity (Google)*: one stacked bar per estimate, classes in the fixed order Vehicle,
+  Bicycle, On foot, Still, Unknown, normalised to the bar's width with a 2 px surface gap, cut at
+  `detection.estimateMaxAgeMinutes` so recording gaps stay empty; Unknown is a surface fill with a grey
+  outline and 45° hatch; *Track (our detection)* (24 dp): stationary periods as a grey band, locs as
+  thin ticks in their class colour (a hollow ring when Unknown). The track comes from `detectTrack`, the
+  entry point the map uses, with the map's merge and hide-inaccurate settings.
+- **Zoom and scroll:** pinch zooms from 10 minutes to 24 hours per screen height (start: 2 hours), around
+  the fingers; dragging scrolls. The top is clamped to `[oldest data + one screen, now]`; a view at the top
+  follows the clock when new data arrives. Zoom and scroll live in `TimelineViewModel`, so they survive tab
+  switches and rotation.
+- **Drawing:** one `Canvas` driven by `scrollable` and `transformable` (pan disabled there), drawing only
+  the bars and marks of the visible span (binary-searched), no chart library. Its `contentDescription` is
+  "Timeline 14:00–16:00, mostly Vehicle" (the `intervalClass` of the span), or "… no activity data".
+- **Tap:** in the Track column the nearest loc or stop within 24 dp; in the Activity column the estimate
+  covering that time plus the nearest loc or stop within 24 dp. The card shows the time, every confidence of
+  the estimate, the stop or loc with its class, and *Show on map*, which switches to the Map tab and
+  centres the camera on that place at street zoom (the map's time range is the same, so the point is
+  there). With nothing hit the card says "No data" and the button is disabled. A tap in the gutter
+  closes the card.
+- **Empty:** "No activity estimates in this time range".
+- **Data:** the `DataSource` of T14 (`TimelineViewModel.observeLog`): the user's own log, or an opened export
+  with the import banner on top, exactly as on the map.
 
 ## Account (`feature.account`)
 The tab opens the **Account menu** (`AccountMenuScreen`): a list of entries,
