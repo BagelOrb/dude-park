@@ -122,5 +122,6 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `detection.movingConfidencePercent` | int | 50 | 1–100 | % |
 | `detection.walkingSpeedMetersPerMinute` | int | 80 | 20–200 | m/min |
 | `detection.positionReachMinutes` | int | 30 | 10–120 | min |
+| `detection.minStopLocs` | int | 5 | 3–30 | locs |
 
 Later tickets add their keys: T19 `detection.minStopMinutes`, `map.hidePauses`.

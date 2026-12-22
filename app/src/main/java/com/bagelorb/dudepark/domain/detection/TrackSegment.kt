@@ -7,7 +7,10 @@ sealed interface TrackSegment {
     /** The locs of the segment, in time order. */
     val fixes: List<LocationFix>
 
-    /** Standing still around one position: at least 3 locs. Bridging (T12) turns it into a stationary point. */
+    /**
+     * Standing still around one position: at least [DetectionSettings.minStopLocs] locs. Bridging (T12) turns it into a stationary
+     * point.
+     */
     data class Stop(override val fixes: List<LocationFix>) : TrackSegment
 
     /** Moving at a constant velocity (metres per minute, east and north): at least 3 locs, drawn as single locs. */

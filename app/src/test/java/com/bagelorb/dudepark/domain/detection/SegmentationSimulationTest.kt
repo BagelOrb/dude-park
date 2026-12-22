@@ -5,7 +5,8 @@ import org.junit.Test
 
 /**
  * The required simulation tests of docs/specs/track-segmentation.md: seeded cases, with the thresholds of its table. The measured rates are
- * printed (and are in the test report), 200 seeds per case and 400 for the short still blocks and the city block.
+ * printed (and are in the test report), 200 seeds per case and 400 for the walks, the short still blocks and the city
+ * block.
  */
 class SegmentationSimulationTest {
     private fun rate(name: String, required: Double, seeds: Int = 200, success: (Int) -> Boolean): String? {
@@ -22,9 +23,35 @@ class SegmentationSimulationTest {
     private fun List<SegmentRun>.kinds() = joinToString("") { if (it.isMove) "M" else "S" }
 
     @Test
-    fun aShortStillBlockIsOneStop() = assertAll(
-        listOf(3, 4, 5, 6, 8, 12).flatMap { n ->
+    fun walksThroughStreetsHaveNoStop() = assertAll(
+        listOf(
+            Walk("5-25 m", 5.0, 25.0, 1.0, stroll = 97.0, normal = 99.0),
+            Walk("15-40 m", 15.0, 40.0, 1.0, stroll = 92.0, normal = 99.0),
+            Walk("5-25 m, error 1.5x", 5.0, 25.0, 1.5, stroll = 97.0, normal = 99.0),
+        ).flatMap { w ->
+            listOf(STROLL to w.stroll, NORMAL to w.normal).flatMap { (v, required) ->
+                listOf(0.0, 0.82).map { r ->
+                    rate("walk, $v m/min, ${w.name}, AR $r", required, 400) { seed ->
+                        streetWalk(seed, v, r, w.minAccuracy, w.maxAccuracy, w.errorScale).fit().all { it.isMove }
+                    }
+                }
+            }
+        },
+    )
+
+    private class Walk(val name: String, val minAccuracy: Double, val maxAccuracy: Double, val errorScale: Double, val stroll: Double, val normal: Double)
+
+    @Test
+    fun aStillBlockOfFiveLocsOrMoreIsOneStop() = assertAll(
+        listOf(5, 6, 8, 12).flatMap { n ->
             listOf(0.0, 0.82).map { r -> rate("still, $n locs, AR $r", 96.0, 400) { stillPhone(it, n, r).fit().kinds() == "S" } }
+        },
+    )
+
+    @Test
+    fun aStillBlockShorterThanAStopIsOneMove() = assertAll(
+        listOf(3, 4).flatMap { n ->
+            listOf(0.0, 0.82).map { r -> rate("still, $n locs, AR $r", 99.0, 400) { stillPhone(it, n, r).fit().kinds() == "M" } }
         },
     )
 
@@ -37,8 +64,8 @@ class SegmentationSimulationTest {
 
     @Test
     fun aCityBlockWalkHasNoStop() = assertAll(
-        listOf(0.0 to 72.0, 0.82 to 82.0).map { (r, required) ->
-            rate("city block, AR $r", required, 400) { seed -> cityBlockWalk(seed, r).fit().all { it.isMove } }
+        listOf(0.0, 0.82).map { r ->
+            rate("city block, AR $r", 96.0, 400) { seed -> cityBlockWalk(seed, r).fit().all { it.isMove } }
         },
     )
 

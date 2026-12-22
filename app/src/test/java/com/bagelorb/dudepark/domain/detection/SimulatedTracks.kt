@@ -17,7 +17,7 @@ internal class SimulatedBlock(val east: DoubleArray, val north: DoubleArray, val
     fun fit(priors: SegmentationPriors = defaultPriors): List<SegmentRun> = fitBlock(east, north, minutes, sigma, priors).segments
 }
 
-internal val defaultPriors = SegmentationPriors(walkingSpeedMetersPerMinute = 80.0, positionReachMinutes = 30.0)
+internal val defaultPriors = SegmentationPriors(walkingSpeedMetersPerMinute = 80.0, positionReachMinutes = 30.0, minStopLocs = 5)
 
 internal const val STROLL = 40.0
 internal const val NORMAL = 80.0
@@ -30,6 +30,12 @@ private class Track(val count: Int) {
     val north = DoubleArray(count)
     fun block(sigma: DoubleArray) = SimulatedBlock(east, north, DoubleArray(count) { it.toDouble() }, sigma)
 }
+
+/**
+ * A generator for a case that draws its shape first. [Random] with successive small seeds starts with nearly the same number (its first
+ * `nextDouble` is about 0.73 for every seed below a few hundred), which would give every walk the same duration.
+ */
+private fun seeded(seed: Int) = Random(java.util.SplittableRandom(seed.toLong()).nextLong())
 
 /** AR(1) noise per axis with correlation [r] between successive locs. */
 private fun Random.noise(count: Int, sigma: Double, r: Double): Array<DoubleArray> {
@@ -82,7 +88,7 @@ internal fun pausedWalk(seed: Int, pauseLocs: Int, speed: Double, r: Double): Si
 
 /** 20–30 locs at one speed between stroll and normal, 4–6 right-angle turns, ±15 to 40 m per loc. */
 internal fun cityBlockWalk(seed: Int, r: Double): SimulatedBlock {
-    val random = Random(seed.toLong())
+    val random = seeded(seed)
     val count = 20 + random.nextInt(11)
     val turns = 4 + random.nextInt(3)
     var turnAt: List<Int>
@@ -102,6 +108,41 @@ internal fun cityBlockWalk(seed: Int, r: Double): SimulatedBlock {
     for (i in 0 until count) {
         track.east[i] += standard[i][0] * sigma[i]
         track.north[i] += standard[i][1] * sigma[i]
+    }
+    return track.block(sigma)
+}
+
+/**
+ * A walk of 2–20 min (uniform) through streets: straight legs of 1–4 min (uniform) with right-angle turns left or right, one loc a minute from
+ * the start, accuracy per loc uniform in [minAccuracy]..[maxAccuracy] m. The AR(1) noise is on the standardised error, multiplied by each loc's
+ * σ and by [errorScale] (1.5 is a phone whose accuracy is optimistic).
+ */
+internal fun streetWalk(seed: Int, speed: Double, r: Double, minAccuracy: Double, maxAccuracy: Double, errorScale: Double): SimulatedBlock {
+    val random = seeded(seed)
+    val duration = 2 + random.nextDouble() * 18
+    val count = duration.toInt() + 1
+    var heading = random.nextDouble() * 2 * PI
+    var turn = 1 + random.nextDouble() * 3
+    val track = Track(count)
+    for (i in 1 until count) {
+        var at = i - 1.0
+        var east = track.east[i - 1]
+        var north = track.north[i - 1]
+        while (turn < i) {
+            east += speed * (turn - at) * cos(heading)
+            north += speed * (turn - at) * sin(heading)
+            at = turn
+            heading += (if (random.nextBoolean()) 1 else -1) * PI / 2
+            turn += 1 + random.nextDouble() * 3
+        }
+        track.east[i] = east + speed * (i - at) * cos(heading)
+        track.north[i] = north + speed * (i - at) * sin(heading)
+    }
+    val sigma = DoubleArray(count) { sigmaOf(minAccuracy + random.nextDouble() * (maxAccuracy - minAccuracy)) }
+    val standard = random.noise(count, 1.0, r)
+    for (i in 0 until count) {
+        track.east[i] += errorScale * standard[i][0] * sigma[i]
+        track.north[i] += errorScale * standard[i][1] * sigma[i]
     }
     return track.block(sigma)
 }

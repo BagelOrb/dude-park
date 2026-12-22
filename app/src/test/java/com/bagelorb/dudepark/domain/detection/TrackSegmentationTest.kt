@@ -5,6 +5,7 @@ import com.bagelorb.dudepark.core.testing.aFix
 import com.bagelorb.dudepark.core.testing.testDetection
 import java.time.Instant
 import java.util.Random
+import java.util.concurrent.CancellationException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.cos
 import org.junit.Assert.assertEquals
@@ -25,6 +26,9 @@ class TrackSegmentationTest {
     private fun still(startMinute: Int, count: Int, metersNorth: Double = 0.0) = (0 until count).map { loc(metersNorth, (startMinute + it).toDouble()) }
 
     private fun segment(locs: List<LocationFix>) = segmentTrack(locs, testDetection)
+
+    /** For the tests with a stop of 3 or 4 locs whose subject is something else. */
+    private val shortStops = testDetection.copy(minStopLocs = 3)
 
     /** "S5 M10 L" and so on: each segment's kind and loc count. */
     private fun List<TrackSegment>.shape() = joinToString(" ") {
@@ -116,7 +120,7 @@ class TrackSegmentationTest {
         val first = loc(0.0, 2.0, accuracy = 7f)
         val second = loc(0.0, 2.0, accuracy = 9f)
 
-        val segments = segment(listOf(loc(0.0, 0.0), loc(0.0, 1.0), first, second, loc(0.0, 3.0)))
+        val segments = segmentTrack(listOf(loc(0.0, 0.0), loc(0.0, 1.0), first, second, loc(0.0, 3.0)), shortStops)
 
         assertEquals("S4 L", segments.shape())
         assertEquals(second, (segments[1] as TrackSegment.Lone).fix)
@@ -124,7 +128,7 @@ class TrackSegmentationTest {
 
     @Test
     fun anUnusableLocAtTheTimeOfAUsableOneLeavesTheUsableOneFitted() {
-        val segments = segment(listOf(loc(0.0, 0.0, accuracy = null)) + still(0, 3))
+        val segments = segmentTrack(listOf(loc(0.0, 0.0, accuracy = null)) + still(0, 3), shortStops)
 
         assertEquals("S3 L", segments.shape())
     }
@@ -140,7 +144,19 @@ class TrackSegmentationTest {
 
         segmentTrack(still(0, 10), testDetection) { checks.incrementAndGet() }
 
-        assertEquals(RHO_GRID.size * 8, checks.get()) // one per end of at least 3 locs, per rho
+        // One per end of at least 3 locs per rho (forward), one per start of one (backward) and one per loc (the segments within the runs).
+        assertEquals(RHO_GRID.size * 8 + 8 + 10, checks.get())
+    }
+
+    @Test(expected = CancellationException::class)
+    fun aCancellationCheckThatThrowsAbandonsTheSegmentation() {
+        segmentTrack(still(0, 200), testDetection) { throw CancellationException() }
+    }
+
+    @Test
+    fun theMinimumStopLocsSettingIsUsed() {
+        assertEquals("M4", segment(still(0, 4)).shape())
+        assertEquals("S4", segmentTrack(still(0, 4), testDetection.copy(minStopLocs = 4)).shape())
     }
 
     @Test

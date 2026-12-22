@@ -30,6 +30,8 @@ data class DetectionSettings(
     val walkingSpeedMetersPerMinute: Int,
     /** A segment's position prior reaches this many minutes of walking (σ_p = V × reach). */
     val positionReachMinutes: Int,
+    /** The fewest locs of a Stop of the segmentation. */
+    val minStopLocs: Int,
 ) {
     companion object {
         fun from(settings: Settings) = DetectionSettings(
@@ -43,6 +45,7 @@ data class DetectionSettings(
             movingConfidence = settings.int(SettingKeys.MOVING_CONFIDENCE_PERCENT),
             walkingSpeedMetersPerMinute = settings.int(SettingKeys.WALKING_SPEED_METERS_PER_MINUTE),
             positionReachMinutes = settings.int(SettingKeys.POSITION_REACH_MINUTES),
+            minStopLocs = settings.int(SettingKeys.MIN_STOP_LOCS),
         )
 
         private const val MILLIS_PER_MINUTE = 60_000

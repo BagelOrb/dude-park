@@ -4,6 +4,7 @@ import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
 import com.bagelorb.dudepark.core.testing.InMemorySettingsStore
@@ -58,7 +59,8 @@ class MapViewModelFiltersTest {
     }
 
     private val store = InMemorySettingsStore()
-    private val settings = testSettingsRepository(store)
+    // The stops of these tests have 3 or 4 locs: the filters are under test, not the fewest locs of a stop.
+    private val settings = testSettingsRepository(store, overrides = mapOf(SettingKeys.MIN_STOP_LOCS to 3))
 
     private fun viewModel() = MapViewModel(fixes, estimates, settings, clock, onTestThread())
 

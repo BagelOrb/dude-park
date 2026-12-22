@@ -74,7 +74,7 @@ mechanical.
 app/src/main/java/com/bagelorb/dudepark/
 ├── app/                DudeParkApplication, AppContainer, MainActivity, navigation (bottom bar, tab graphs, AppTab)
 ├── domain/
-│   ├── detection/      TrackPoint, DetectionSettings (+ `significanceFraction`), TrackSegment, segmentTrack, the criterion (`Segmentation`), mergeStationaryPeriods, Statistics (sigmaFromAccuracy, chiSquare2Critical, filterInaccurate)
+│   ├── detection/      TrackPoint, DetectionSettings (+ `significanceFraction`), TrackSegment, segmentTrack, the criterion (`Segmentation`), the posterior and its dynamic programs (`Posterior`), mergeStationaryPeriods, Statistics (sigmaFromAccuracy, chiSquare2Critical, filterInaccurate)
 │   └── labels/         LabelEdits (pure row diffs), LabelDiff, LabelRestore (backup merge rule), Agreement, disagreements
 ├── core/
 │   ├── model/          LocationFix, ActivityEstimate, ActivityType, estimateFor, Label, ParkingMark
@@ -130,7 +130,7 @@ app/src/test/java/com/bagelorb/dudepark/
   and `DatabaseRestore`.
 
 - `domain.detection` (T9, first use): `TrackPoint` (`Single` loc or `Stationary` point) and the pure
-  `mergeStationaryPeriods(fixes, settings)` (T18: `segmentTrack` into `Stop`, `Move` and `Lone` segments, an exact O(m²) dynamic program per block on the marginal likelihood, then T12's `bridgePeriods`), `filterInaccurate`, `detectTrack` (the one pipeline entry point the map and the Timeline call, both off the main thread with a `checkCancelled` hook), and (T13) `DetectionSettings`, the parameter object built from the `detection.*` settings. Depends on `core.model` and `core.settings`.
+  `mergeStationaryPeriods(fixes, settings)` (T18, T25: `segmentTrack` into `Stop`, `Move` and `Lone` segments, O(m²) per block: the posterior over all segmentations, then the segmentation that agrees with it, then T12's `bridgePeriods`), `filterInaccurate`, `detectTrack` (the one pipeline entry point the map and the Timeline call, both off the main thread with a `checkCancelled` hook), and (T13) `DetectionSettings`, the parameter object built from the `detection.*` settings. Depends on `core.model` and `core.settings`.
 - `feature.map`: `buildMapFeatures` (pure: track points → `MapFeatures`: points,
   time-ordered line, accuracy circles, `CameraTarget` default/single/fit), `MapViewModel`
   (`uiState`: `features`, null until the log is read, `filters` and `logIsEmpty`; the filter state is kept in the

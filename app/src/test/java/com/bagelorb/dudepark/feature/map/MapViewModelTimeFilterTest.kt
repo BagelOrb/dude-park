@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.feature.map
 
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.TimeFilter
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
@@ -48,6 +49,9 @@ class MapViewModelTimeFilterTest {
 
     /** A view model on a settings repository that reads and writes [store]: a new one is the app after a restart. */
     private fun viewModel() = MapViewModel(fixes, estimates, testSettingsRepository(store), clock, onTestThread())
+
+    /** For the tests with a stop of 3 or 4 locs, whose subject is the time window, not the fewest locs of a stop. */
+    private fun allowShortStops() = testSettingsRepository(store).set(SettingKeys.MIN_STOP_LOCS, 3)
 
     private suspend fun saveFixAgo(ago: Duration, latitude: Double = 52.0) = fixes.save(aFix(latitude = latitude, time = now - ago))
 
@@ -135,6 +139,7 @@ class MapViewModelTimeFilterTest {
 
     @Test
     fun mergingStationaryPeriodsStillAppliesInsideTheWindow() = runTest {
+        allowShortStops()
         repeat(3) { saveFixAgo(Duration.ofHours(2).minusMinutes(it.toLong())) }
 
         viewModel().uiState.test {
@@ -146,6 +151,7 @@ class MapViewModelTimeFilterTest {
 
     @Test
     fun aStationaryPeriodCrossingTheWindowStartIsCutAtTheStart() = runTest {
+        allowShortStops()
         // Fixes a minute apart from 24 h 1 min ago on, one place: only those from 24 h ago are inside the window.
         listOf(25L, 24L, 23L, 22L, 21L).forEach { saveFixAgo(Duration.ofHours(24).plusMinutes(it - 24)) }
 

@@ -1,6 +1,6 @@
 # Spec: Statistical track segmentation
 
-**Status:** T18 built (see [Built (T18)](#built-t18)); [Less merging (T25)](#less-merging-t25) specced, not built (the model below already describes it); T19 postponed by the owner · **Tickets:** T18 [#41](https://github.com/BagelOrb/dude-park/issues/41), T25 [#73](https://github.com/BagelOrb/dude-park/issues/73), T19 [#42](https://github.com/BagelOrb/dude-park/issues/42)
+**Status:** T18 built (see [Built (T18)](#built-t18)); [Less merging (T25)](#less-merging-t25) built (see [Built (T25)](#built-t25)); T19 postponed by the owner · **Tickets:** T18 [#41](https://github.com/BagelOrb/dude-park/issues/41), T25 [#73](https://github.com/BagelOrb/dude-park/issues/73), T19 [#42](https://github.com/BagelOrb/dude-park/issues/42)
 
 ## Goal
 Find the most likely explanation of the GPS track as a sequence of **stops**
@@ -281,11 +281,8 @@ of ±16 m over 6 min give n_eff = 1.6 and ±12.7 m.
 ### Built (T18)
 Choices made where the text above was open:
 - **Code:** `domain.detection`: `segmentTrack` (which locs are fitted and the
-  blocks), `Segmentation.kt` (`fitBlock`: the criterion and the dynamic
-  program, a port of T18's `seg.py`). The Kotlin tests reproduce the 300
-  blocks of `segmentation/reference.txt` (T18's segments, ρ and cost); until
-  [Less merging](#ticket-t25-less-merging--73) is built, `fixtures.py` already writes
-  the new `posterior-reference.txt` next to it.
+  blocks) and `Segmentation.kt` (`fitBlock`, the criterion; since T25 the
+  dynamic programs are in `Posterior.kt`, see [Built (T25)](#built-t25)).
 - **A Move's velocity** is the posterior mean of the slope, in metres per
   minute.
 - **On the map and the Timeline** the locs of a Move are single points that
@@ -298,11 +295,11 @@ Choices made where the text above was open:
 - **A Lone loc within a stop's time span** comes after the stop, so the map's
   cursor, the agreement spans and the Timeline's cull allow for points that
   lie inside an earlier one.
-- **Time:** the values of ρ are fitted in parallel, with the same result.
-  1 440 locs in one block take about 0.2 s on the 4-core JVM test machine
-  (0.6 s on one core).
+- **Time:** the values of ρ are fitted in parallel, with the same result (see
+  [Built (T25)](#built-t25) for the times).
   It grows with the square of a block's length, so a week recorded without a
-  gap over `detection.maxGapMinutes` is about 50 times that (see TODO).
+  gap over `detection.maxGapMinutes` is about 50 times that of a day (see
+  TODO).
 
 ## Less merging (T25)
 The owner found, on the phone, that walking locs were absorbed into stops:
@@ -528,6 +525,23 @@ locs to look still instead of three.
   `seg.py`. The TODO on week-long blocks becomes more pressing.
 - Docs: glossary (Stop, stationary period, stationary point: at least
   `detection.minStopLocs` locs), this spec's status, decisions, TODO.
+
+### Built (T25)
+Choices made where the text above was open:
+- **Code:** `Segmentation.kt` has the costs and `fitBlock`; `Posterior.kt` the
+  forward sums, P(Stop) from the backward sums, the labels and the segments
+  within them. The stop probability is not shown anywhere. The Kotlin tests
+  reproduce the 300 blocks of `segmentation/posterior-reference.txt`.
+- **A block too short for a Stop** is one Move also when the setting is above
+  6 and two or more Moves would be cheaper (`seg.py` does the same).
+- **Speed:** ln(1 + x) is computed as written (not `ln1p`), and a term of a
+  log-sum-exp below exp(−50) of the largest is skipped; both are below the
+  rounding of a double. 1 440 locs in one block take about 0.15 s on the
+  4-core JVM test machine (0.4 s on one core).
+- **Rates** of the Kotlin tests are close to the table above. The one with
+  little margin: walks at 40 m/min with 15–40 m, AR 0, have no Stop in about
+  93 % over 4 000 seeds (Python about 94 %; the 96.0 % of the table is its
+  first 400 seeds), against a required 92 %.
 
 ## Short pauses (T19)
 - **Transport class of a Move:** `intervalClass`
