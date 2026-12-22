@@ -5,6 +5,8 @@ import com.bagelorb.dudepark.core.ui.ActivityClass
 import com.bagelorb.dudepark.domain.labels.Agreement
 import com.bagelorb.dudepark.domain.labels.DetectedSpan
 import com.bagelorb.dudepark.domain.labels.Detected
+import com.bagelorb.dudepark.domain.labels.Stretch
+import com.bagelorb.dudepark.domain.labels.disagreements
 import com.bagelorb.dudepark.core.model.TimeWindow
 import java.time.Duration
 import org.junit.Assert.assertEquals

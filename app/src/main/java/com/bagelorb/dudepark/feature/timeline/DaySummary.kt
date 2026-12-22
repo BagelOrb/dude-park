@@ -1,0 +1,79 @@
+package com.bagelorb.dudepark.feature.timeline
+
+import com.bagelorb.dudepark.core.labels.endTime
+import com.bagelorb.dudepark.core.model.Label
+import com.bagelorb.dudepark.core.model.LabelClass
+import com.bagelorb.dudepark.domain.detection.TrackPoint
+import com.bagelorb.dudepark.domain.detection.distanceMeters
+import com.bagelorb.dudepark.domain.labels.Detected
+import com.bagelorb.dudepark.domain.labels.DetectedSpan
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+/**
+ * What the header says about local day [date]: time per detected and per labelled class (classes without time are left out),
+ * the distance of the line pieces that start that day (none across a recording gap) and the number of stops touching the day.
+ */
+data class DaySummary(
+    val date: LocalDate,
+    val detected: Map<Detected, Long>,
+    val labelled: Map<LabelClass, Long>,
+    val distanceMeters: Double,
+    val stops: Int,
+)
+
+/** A day is from one local midnight to the next, so 23 or 25 hours when the clock changes. [points] are in time order. */
+fun daySummary(
+    date: LocalDate,
+    zone: ZoneId,
+    points: List<TrackPoint>,
+    spans: List<DetectedSpan>,
+    labels: List<Label>,
+    maxGap: Duration,
+): DaySummary {
+    val start = startOfDay(date, zone)
+    val end = startOfDay(date.plusDays(1), zone)
+
+    fun overlap(from: Long, to: Long) = maxOf(0L, minOf(to, end) - maxOf(from, start))
+
+    val detected = mutableMapOf<Detected, Long>()
+    spans.forEach { span ->
+        val millis = overlap(span.startMillis, span.endMillis)
+        if (millis > 0) detected.merge(span.detected, millis, Long::plus)
+    }
+    val labelled = mutableMapOf<LabelClass, Long>()
+    labels.forEach { label ->
+        val millis = overlap(label.startMillis, label.endMillis)
+        if (millis > 0) labelled.merge(label.labelClass, millis, Long::plus)
+    }
+    var distance = 0.0
+    for (i in 0 until points.size - 1) {
+        val from = points[i]
+        val to = points[i + 1]
+        val leaves = from.endTime.toEpochMilli()
+        if (leaves < start || leaves >= end || Duration.between(from.endTime, to.time) > maxGap) continue
+        distance += distanceMeters(from.latitude, from.longitude, to.latitude, to.longitude)
+    }
+    val stops = points.count { it is TrackPoint.Stationary && it.time.toEpochMilli() < end && it.endTime.toEpochMilli() > start }
+    return DaySummary(date, detected, labelled, distance, stops)
+}
+
+private val TrackPoint.latitude: Double get() = when (this) {
+    is TrackPoint.Single -> fix.latitude
+    is TrackPoint.Stationary -> latitude
+}
+
+private val TrackPoint.longitude: Double get() = when (this) {
+    is TrackPoint.Single -> fix.longitude
+    is TrackPoint.Stationary -> longitude
+}
+
+fun startOfDay(date: LocalDate, zone: ZoneId): Long = date.atStartOfDay(zone).toInstant().toEpochMilli()
+
+/** The day of the header: that of the time at the top edge; midnight itself still belongs to the day that ends there. */
+fun headerDay(topMillis: Long, zone: ZoneId): LocalDate = Instant.ofEpochMilli(topMillis - 1).atZone(zone).toLocalDate()
+
+/** The top edge that shows [date]: its end. */
+fun topForDay(date: LocalDate, zone: ZoneId): Long = startOfDay(date.plusDays(1), zone)

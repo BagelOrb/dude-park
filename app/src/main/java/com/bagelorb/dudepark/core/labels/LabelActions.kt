@@ -5,7 +5,7 @@ import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.domain.labels.LabelDiff
 import com.bagelorb.dudepark.domain.labels.MergeDirection
 
-enum class EditKind { ASSIGNED, CLEARED, SPLIT, MERGED, PARKING_ADDED, PARKING_DELETED }
+enum class EditKind { ASSIGNED, CLEARED, SPLIT, MERGED, RESIZED, MOVED, PARKING_ADDED, PARKING_DELETED }
 
 /** How to take an edit back. */
 sealed interface Undo {
@@ -52,6 +52,15 @@ class LabelActions(
         val merged = diff?.updated?.firstOrNull()?.new
         return outcome(diff, EditKind.MERGED, merged?.startMillis ?: 0, merged?.endMillis ?: 0, merged?.labelClass)
     }
+
+    suspend fun resize(labelId: Long, startMillis: Long, endMillis: Long): EditOutcome {
+        val diff = editor.resize(labelId, startMillis, endMillis)
+        val resized = diff?.updated?.firstOrNull { it.new.id == labelId }?.new
+        return outcome(diff, EditKind.RESIZED, resized?.startMillis ?: startMillis, resized?.endMillis ?: endMillis, resized?.labelClass)
+    }
+
+    suspend fun moveBoundary(leftId: Long, rightId: Long, atMillis: Long): EditOutcome =
+        outcome(editor.moveBoundary(leftId, rightId, atMillis), EditKind.MOVED, atMillis, atMillis)
 
     suspend fun addParkingMark(timeMillis: Long, latitude: Double, longitude: Double): EditOutcome {
         val mark = parkingMarks.add(timeMillis, latitude, longitude, note = null) ?: return EditOutcome.Refused

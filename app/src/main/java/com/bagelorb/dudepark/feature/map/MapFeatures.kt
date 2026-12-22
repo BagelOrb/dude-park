@@ -1,10 +1,11 @@
 package com.bagelorb.dudepark.feature.map
 
 import com.bagelorb.dudepark.core.model.ActivityEstimate
-import com.bagelorb.dudepark.core.model.estimateFor
+import com.bagelorb.dudepark.core.labels.matchedAt
+import com.bagelorb.dudepark.core.labels.pieceClass
+import com.bagelorb.dudepark.core.labels.stopClass
 import com.bagelorb.dudepark.core.ui.ActivityClass
 import com.bagelorb.dudepark.core.ui.activityClass
-import com.bagelorb.dudepark.core.ui.intervalClass
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Duration
 import java.time.Instant
@@ -66,14 +67,15 @@ fun buildMapFeatures(
     maxGap: Duration,
     checkCancelled: () -> Unit = {},
 ): MapFeatures {
+    val sortedEstimates = estimates.sortedBy { it.time }
     val points = trackPoints.sortedBy { it.time }.map {
         checkCancelled()
-        it.toFixPoint(estimates, estimateMaxAge)
+        it.toFixPoint(sortedEstimates, estimateMaxAge)
     }
     val positions = points.map { it.position }
     return MapFeatures(
         points = points,
-        line = linePieces(points, estimates, estimateMaxAge, maxGap),
+        line = linePieces(points, sortedEstimates, estimateMaxAge, maxGap),
         circles = points.mapNotNull { p ->
             p.accuracyMeters?.takeIf { it > 0f }?.let { accuracyCircle(p.position, it.toDouble()) }
         },
@@ -83,34 +85,20 @@ fun buildMapFeatures(
 
 private fun TrackPoint.toFixPoint(estimates: List<ActivityEstimate>, maxAge: Duration): FixPoint = when (this) {
     is TrackPoint.Single ->
-        FixPoint(GeoPoint(fix.latitude, fix.longitude), fix.time, fix.accuracyMeters, estimateFor(fix.time, estimates, maxAge))
+        FixPoint(GeoPoint(fix.latitude, fix.longitude), fix.time, fix.accuracyMeters, estimates.matchedAt(fix.time, maxAge))
     is TrackPoint.Stationary ->
         FixPoint(
-            GeoPoint(latitude, longitude), time, accuracyMeters, estimateFor(time, estimates, maxAge), StationaryPeriod(endTime, fixCount, outlierCount),
-            activityClass = intervalClass(time, endTime, estimates, maxAge, exclude = REGION_EXCLUDE),
+            GeoPoint(latitude, longitude), time, accuracyMeters, estimates.matchedAt(time, maxAge), StationaryPeriod(endTime, fixCount, outlierCount),
+            activityClass = stopClass(time, endTime, estimates, maxAge),
         )
 }
 
 /** The end of the period a point stands for: a stationary point's end, a fix's own time. */
 private val FixPoint.endTime: Instant get() = period?.endTime ?: time
 
-/**
- * One piece between each two successive [points], coloured by the interval from the first point's end to the second's start (one
- * rule for every region: [intervalClass] without Unknown). An empty interval takes the estimate matched to the second point, and a
- * piece across more than [maxGap] is Unknown: a gap in the recording makes no claim.
- */
+/** One piece between each two successive [points], coloured by [pieceClass] from the first point's end to the second's start. */
 private fun linePieces(points: List<FixPoint>, estimates: List<ActivityEstimate>, maxAge: Duration, maxGap: Duration): List<LinePiece> =
-    points.zipWithNext { a, b ->
-        val activityClass = when {
-            Duration.between(a.endTime, b.time) > maxGap -> ActivityClass.UNKNOWN
-            b.time <= a.endTime -> estimateFor(b.time, estimates, maxAge)?.activityClass() ?: ActivityClass.UNKNOWN
-            else -> intervalClass(a.endTime, b.time, estimates, maxAge, exclude = REGION_EXCLUDE)
-        }
-        LinePiece(a.position, b.position, activityClass)
-    }
-
-/** Unknown is never a vote in a region of the map: a region is the label that occurs most among the others. */
-private val REGION_EXCLUDE = setOf(ActivityClass.UNKNOWN)
+    points.zipWithNext { a, b -> LinePiece(a.position, b.position, pieceClass(a.endTime, b.time, estimates, maxAge, maxGap)) }
 
 internal fun cameraFor(positions: List<GeoPoint>): CameraTarget {
     if (positions.isEmpty()) return CameraTarget.Default

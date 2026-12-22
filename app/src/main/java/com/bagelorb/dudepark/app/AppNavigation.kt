@@ -153,7 +153,8 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
                                     container.dataSource.estimates,
                                     container.dataSource.settings,
                                     container.locationPrerequisites,
-                                    selections = container.selectionStore,
+                                    container.selectionStore,
+                                    container.timelineSources,
                                 ),
                             )
                             TimelineScreen(
@@ -162,6 +163,7 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
                                     mapFocus = focus
                                     onTabClicked(navController, AppTab.Map, alreadySelected = false)
                                 },
+                                onShowSelectionOnMap = { onTabClicked(navController, AppTab.Map, alreadySelected = false) },
                             )
                         }
                     }

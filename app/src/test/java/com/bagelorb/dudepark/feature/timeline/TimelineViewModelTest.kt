@@ -82,9 +82,11 @@ class TimelineViewModelTest {
 
             selections.requestTimeline()
 
-            val viewport = awaitItem().viewport
+            var viewport = awaitItem().viewport
+            while (viewport.topMillis == now.toEpochMilli()) viewport = awaitItem().viewport
             assertEquals(ago(595).toEpochMilli() + viewport.spanMillis / 2, viewport.topMillis)
             assertNull(selections.timelineRequest.value)
+            cancelAndIgnoreRemainingEvents()
         }
     }
 

@@ -1,6 +1,6 @@
 # Spec: Ground-truth labels, map dashboard controls and Timeline ease of use
 
-**Status:** T22 and T23 built (see the notes under each); T24 ready · **Tickets:** T22 [#55](https://github.com/BagelOrb/dude-park/issues/55),
+**Status:** T22, T23 and T24 built (see the notes under each) · **Tickets:** T22 [#55](https://github.com/BagelOrb/dude-park/issues/55),
 T23 [#56](https://github.com/BagelOrb/dude-park/issues/56),
 T24 [#57](https://github.com/BagelOrb/dude-park/issues/57)
 
@@ -272,6 +272,17 @@ These additions go on top of T17.
 - **Cursor:** a horizontal cursor line follows the finger while scrubbing,
   with a readout of the time, the estimate (class and confidence), the
   detected class, the label and the speed.
+
+### Built (T24)
+Choices made where the text above was open:
+- **Move boundary** (`LabelEdits.moveBoundary`): dragging an edge that two touching labels share moves both,
+  whatever their classes; it is refused when a part would be under 10 s. Another edge is `resize`.
+- A drag in the time gutter scrubs the cursor, which is the shared playhead; a tap sets it too.
+- The day header counts the data of the map's time range. Detected time uses the classes of the Agreement
+  definition; a line piece's distance counts on the day it starts.
+- A recording gap is a time with neither a loc nor an estimate.
+- Snapping uses the locs, the label edges (not the one being dragged) and the edges of detected stretches.
+- A tap on a loc or stop shows the T17 card, which gained *Select*.
 
 ## Tests (test-first, all pure where possible)
 - **T22:**

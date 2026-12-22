@@ -43,3 +43,16 @@ data class TimelineViewport(val topMillis: Long, val spanMillis: Long) {
         fun initial(nowMillis: Long) = TimelineViewport(nowMillis, TimelineSpan.DEFAULT_MILLIS)
     }
 }
+
+/** The same middle time (now stays at the top when it is there) with [newSpan] on screen; for the zoom chips. */
+fun TimelineViewport.withSpan(newSpan: Long, oldestMillis: Long?, nowMillis: Long): TimelineViewport {
+    val top = if (topMillis >= nowMillis) nowMillis else topMillis - spanMillis / 2 + newSpan / 2
+    return TimelineViewport(top, newSpan.coerceIn(TimelineSpan.MIN_MILLIS, TimelineSpan.MAX_MILLIS)).clamped(oldestMillis, nowMillis)
+}
+
+/** Shows `[fromMillis, toMillis]` in the middle, zooming out only when it doesn't fit with room around it. */
+fun TimelineViewport.showing(fromMillis: Long, toMillis: Long, oldestMillis: Long?, nowMillis: Long): TimelineViewport {
+    val length = toMillis - fromMillis
+    val span = maxOf(spanMillis, length + length / 2).coerceAtMost(TimelineSpan.MAX_MILLIS)
+    return TimelineViewport((fromMillis + toMillis) / 2 + span / 2, span).clamped(oldestMillis, nowMillis)
+}

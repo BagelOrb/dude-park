@@ -16,6 +16,7 @@ import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.InMemorySettingsStore
 import com.bagelorb.dudepark.core.testing.aFix
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
+import com.bagelorb.dudepark.domain.labels.Stretch
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset

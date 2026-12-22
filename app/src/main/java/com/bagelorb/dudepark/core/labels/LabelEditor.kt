@@ -61,6 +61,12 @@ class LabelEditor(
     suspend fun resize(labelId: Long, newStartMillis: Long, newEndMillis: Long): LabelDiff? =
         editLabel(labelId, newStartMillis, newEndMillis) { label, labels, context -> LabelEdits.resize(labels, label, newStartMillis, newEndMillis, context) }
 
+    /** Moves the shared edge of two touching labels; refused when [rightId] is not there. */
+    suspend fun moveBoundary(leftId: Long, rightId: Long, atMillis: Long): LabelDiff? =
+        editLabel(leftId, atMillis, atMillis) { left, labels, context ->
+            labels.firstOrNull { it.id == rightId }?.let { LabelEdits.moveBoundary(labels, left, it, atMillis, context) }
+        }
+
     /** Reverts the newest edit; null when there is none. */
     suspend fun undo(): LabelDiff? = mutex.withLock {
         if (readOnly()) return null

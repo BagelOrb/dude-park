@@ -56,6 +56,7 @@ import com.bagelorb.dudepark.core.settings.SettingsSpec
 import com.bagelorb.dudepark.domain.detection.DetectionSettings
 import com.bagelorb.dudepark.feature.map.MapLibreAdapter
 import com.bagelorb.dudepark.feature.map.MapSources
+import com.bagelorb.dudepark.feature.timeline.TimelineSources
 import com.bagelorb.dudepark.feature.tracking.LocationRecorder
 import com.bagelorb.dudepark.feature.tracking.ServiceTrackingController
 import com.bagelorb.dudepark.feature.tracking.TrackingController
@@ -162,6 +163,14 @@ class AppContainer(context: Context) {
         readOnly = dataSource.view.map { it is DataView.Imported },
         isTracking = trackingState.isTracking,
         actions = labelActions,
+    )
+
+    /** What the Timeline reads and changes besides the log. */
+    val timelineSources = TimelineSources(
+        labels = dataSource.labels,
+        readOnly = dataSource.view.map { it is DataView.Imported },
+        actions = labelActions,
+        compute = Dispatchers.Default,
     )
 
     /** While an import is open, the labels on screen are the sender's: nothing may be edited. */
