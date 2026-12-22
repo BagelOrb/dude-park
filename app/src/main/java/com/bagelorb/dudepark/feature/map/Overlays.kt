@@ -2,7 +2,7 @@ package com.bagelorb.dudepark.feature.map
 
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LabelClass
-import com.bagelorb.dudepark.core.labels.detected
+import com.bagelorb.dudepark.core.labels.spansOfTrack
 import com.bagelorb.dudepark.domain.labels.DetectedSpan
 import com.bagelorb.dudepark.domain.labels.Stretch
 import java.time.Duration
@@ -15,14 +15,13 @@ import kotlin.math.cos
  */
 fun detectionSpans(features: MapFeatures): List<DetectedSpan> {
     val points = features.points
-    val stops = points.filter { it.period != null && it.endMillis > it.startMillis }
-        .map { DetectedSpan(it.startMillis, it.endMillis, it.activityClass.detected()) }
-    val pieces = features.line.mapIndexedNotNull { i, piece ->
-        val from = points[i].endMillis
-        val to = points[i + 1].startMillis
-        if (to > from) DetectedSpan(from, to, piece.activityClass.detected()) else null
-    }
-    return (stops + pieces).sortedBy { it.startMillis }
+    return spansOfTrack(
+        points.size,
+        startMillis = { points[it].startMillis },
+        endMillis = { points[it].endMillis },
+        stopClass = { i -> points[i].takeIf { it.period != null }?.activityClass },
+        pieceClass = { features.line[it].activityClass },
+    )
 }
 
 /** How many stops and Moves the window has. A Move is a run of line pieces between stops; a recording gap ends it (until T18 segments the track). */

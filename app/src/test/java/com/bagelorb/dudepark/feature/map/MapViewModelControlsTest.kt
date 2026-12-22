@@ -270,4 +270,16 @@ class MapViewModelControlsTest {
             assertTrue(awaitLoaded().readOnly)
         }
     }
+
+    @Test
+    fun aCameraRequestWaitsForTheFeaturesOfTheCurrentTimeRange() {
+        val settings = testSettingsRepository()
+        val vm = MapViewModel(FakeLocationFixRepository(), FakeActivityEstimateRepository(), settings)
+        val stale = vm.uiState.value.copy(features = buildMapFeatures(emptyList(), estimateMaxAge = java.time.Duration.ZERO, maxGap = java.time.Duration.ZERO))
+
+        assertTrue(vm.showsCurrentRange(stale))
+        vm.setTimeFilter(com.bagelorb.dudepark.core.settings.TimeFilter.All)
+
+        assertFalse(vm.showsCurrentRange(stale))
+    }
 }

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +68,8 @@ import kotlin.math.roundToInt
 
 /** What happens on the Canvas, apart from drawing. */
 class CanvasActions(
+    /** The first finger went down (true) or the last one lifted. */
+    val onGesture: (active: Boolean) -> Unit,
     val onScroll: (dyPx: Float, heightPx: Float) -> Unit,
     val onZoom: (factor: Float, focalY: Float, heightPx: Float) -> Unit,
     /** A tap right of the gutter; [label] is the label block tapped in the Labels lane, else [hit] is what was found. */
@@ -129,6 +132,9 @@ internal fun TimelineCanvas(
     val maxSpeedText = stringResource(R.string.timeline_speed_max, formatNumber((data.maxSpeed * KMH_PER_MPS).roundToInt().toDouble()))
     val strokes = remember(density) { with(density) { Strokes(Stroke(1.dp.toPx()), Stroke(2.dp.toPx()), Stroke(1.5.dp.toPx())) } }
 
+    // Leaving the screen with a finger down ends the gesture too.
+    DisposableEffect(Unit) { onDispose { currentActions.onGesture(false) } }
+
     Canvas(
         Modifier
             .fillMaxSize()
@@ -137,11 +143,16 @@ internal fun TimelineCanvas(
             .onSizeChanged { size = it }
             .semantics { contentDescription = summary }
             .pointerInput(Unit) {
-                // Remember where the fingers are, so a pinch can zoom around them without consuming anything.
+                // Remember where the fingers are, so a pinch can zoom around them, and whether any is down, without consuming anything.
                 awaitPointerEventScope {
+                    var down = false
                     while (true) {
                         val pressed = awaitPointerEvent(PointerEventPass.Initial).changes.filter { it.pressed }
                         if (pressed.isNotEmpty()) focalY = pressed.map { it.position.y }.average().toFloat()
+                        if (down != pressed.isNotEmpty()) {
+                            down = pressed.isNotEmpty()
+                            currentActions.onGesture(down)
+                        }
                     }
                 }
             }
@@ -214,8 +225,7 @@ private suspend fun PointerInputScope.editGestures(
 ) = awaitEachGesture {
     val down = awaitFirstDown(requireUnconsumed = false)
     val height = size.height.toFloat()
-    val viewport = state().viewport
-    val timeAt = { y: Float -> viewport.timeAt(y, height) }
+    val timeAt = { y: Float -> state().viewport.timeAt(y, height) }
     if (down.position.x < layout().gutterPx) {
         down.consume()
         actions().onCursor(timeAt(down.position.y))
@@ -225,9 +235,13 @@ private suspend fun PointerInputScope.editGestures(
     }
     val labels = state().labels
     val selection = state().selection
-    val target = dragTargetAt(down.position.x, down.position.y, layout(), viewport, height, selection, labels, SNAP_REACH.toPx())
+    val viewport = state().viewport
+    val target = dragTargetAt(
+        down.position.x, down.position.y, layout(), viewport, height, selection, labels, SNAP_REACH.toPx(), state().readOnly,
+    )
     val tolerance = reachMillis(SNAP_REACH.toPx(), viewport, height)
-    val candidates = snapCandidates(data().snapTimes, labels, target)
+    // Built only once a drag or long press is claimed: most touches are scrolls and taps.
+    val candidates by lazy(LazyThreadSafetyMode.NONE) { snapCandidates(data().snapTimes, labels, target) }
 
     fun dragAt(anchor: Long, y: Float): DragState {
         val snapped = snapTime(timeAt(y), candidates, tolerance)
@@ -471,22 +485,20 @@ private fun DrawScope.drawSpeed(data: TimelineData, viewport: TimelineViewport, 
     if (data.maxSpeed <= 0f) return
     val from = viewport.topMillis - viewport.spanMillis
     val maxGapMillis = data.maxGap.toMillis()
-    // One point before and after the screen, so the line runs off its edges.
-    var index = maxOf(data.speeds.firstIndexFrom(from) - 1, 0)
-    var previous: SpeedPoint? = null
-    while (index < data.speeds.size) {
-        val point = data.speeds[index++]
-        val x = lane.startPx + lane.widthPx * point.metersPerSecond / data.maxSpeed
-        val y = viewport.yOf(point.timeMillis, size.height)
-        val last = previous
-        if (last != null && point.timeMillis - last.timeMillis <= maxGapMillis) {
-            val lastX = lane.startPx + lane.widthPx * last.metersPerSecond / data.maxSpeed
-            drawLine(color, Offset(lastX, viewport.yOf(last.timeMillis, size.height)), Offset(x, y), strokeWidth = 1.5.dp.toPx())
+    var lastX = 0f
+    var lastY = 0f
+    val millisPerPixel = maxOf(1L, reachMillis(1f, viewport, size.height))
+    // One point before the screen, so the line runs off its edge.
+    data.speeds.forEachThinned(maxOf(data.speeds.firstIndexFrom(from) - 1, 0), viewport.topMillis, millisPerPixel, maxGapMillis) { time, speed, joined ->
+        val x = lane.startPx + lane.widthPx * speed / data.maxSpeed
+        val y = viewport.yOf(time, size.height)
+        if (joined) {
+            drawLine(color, Offset(lastX, lastY), Offset(x, y), strokeWidth = 1.5.dp.toPx())
         } else {
             drawCircle(color, 1.dp.toPx(), Offset(x, y))
         }
-        previous = point
-        if (point.timeMillis > viewport.topMillis) break
+        lastX = x
+        lastY = y
     }
     val text = texts.speed(maxText)
     drawText(text, topLeft = Offset(lane.endPx - text.size.width, 2.dp.toPx()))

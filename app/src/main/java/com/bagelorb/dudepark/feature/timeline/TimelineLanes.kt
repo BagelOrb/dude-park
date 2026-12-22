@@ -21,3 +21,8 @@ fun timelineLayout(widthPx: Float, gutterPx: Float, detectionPx: Float, speedPx:
 }
 
 private const val ACTIVITY_SHARE = 0.55f
+
+/** The most height the header may take of [totalPx]: what leaves the lanes [minCanvasPx], but on a very short screen still a share. */
+fun headerMaxHeight(totalPx: Float, minCanvasPx: Float): Float = maxOf(totalPx - minCanvasPx, totalPx * MIN_HEADER_SHARE)
+
+private const val MIN_HEADER_SHARE = 0.3f

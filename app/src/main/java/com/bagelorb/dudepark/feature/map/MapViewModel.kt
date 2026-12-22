@@ -256,6 +256,12 @@ class MapViewModel(
 
     fun mapShown() = selections.mapShown()
 
+    /**
+     * Whether [state]'s features are those of the time range chosen now. After the range changed on another tab they lag behind, and a
+     * camera move made then would be undone by the fit of the new range.
+     */
+    fun showsCurrentRange(state: MapUiState): Boolean = state.features != null && state.filters.time == timeFilterOf(settings.settings.value)
+
     private val outcomes = MutableSharedFlow<EditOutcome>(extraBufferCapacity = 8)
 
     /** How each edit of the action sheet ended, for the snackbar. */

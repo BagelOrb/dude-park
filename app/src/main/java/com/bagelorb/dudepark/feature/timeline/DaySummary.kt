@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.feature.timeline
 import com.bagelorb.dudepark.core.labels.endTime
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LabelClass
+import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.detection.distanceMeters
 import com.bagelorb.dudepark.domain.labels.Detected
@@ -32,6 +33,8 @@ fun daySummary(
     spans: List<DetectedSpan>,
     labels: List<Label>,
     maxGap: Duration,
+    /** The time range the data is of: labels reach past it, so they are cut to it. */
+    window: TimeWindow = TimeWindow(null, null),
 ): DaySummary {
     val start = startOfDay(date, zone)
     val end = startOfDay(date.plusDays(1), zone)
@@ -45,7 +48,7 @@ fun daySummary(
     }
     val labelled = mutableMapOf<LabelClass, Long>()
     labels.forEach { label ->
-        val millis = overlap(label.startMillis, label.endMillis)
+        val millis = overlap(maxOf(label.startMillis, window.fromMillis ?: Long.MIN_VALUE), minOf(label.endMillis, window.toMillis ?: Long.MAX_VALUE))
         if (millis > 0) labelled.merge(label.labelClass, millis, Long::plus)
     }
     var distance = 0.0

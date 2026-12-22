@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.ui.ActivityClass
@@ -48,28 +49,34 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
-/** The day at the top of the screen: its date, stops and distance, the detected time per class and, when it has labels, the labelled time. */
+/**
+ * The day at the top of the screen: its date, stops and distance, and the detected and labelled time per class. Always one line each and
+ * both bars, so that its height, and with it the lanes', doesn't change while scrolling across days. [day] is null until known.
+ */
 @Composable
-internal fun DayHeader(day: DaySummary, dark: Boolean, modifier: Modifier = Modifier) {
+internal fun DayHeader(day: DaySummary?, dark: Boolean, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth()) {
+        Text(day?.let { dayTitle(it) }.orEmpty(), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        ClassBar(R.string.timeline_detected, day?.detected?.mapKeys { ActivityClass.valueOf(it.key.name) }, dark)
+        ClassBar(R.string.timeline_labelled, day?.labelled?.mapKeys { ActivityClass.valueOf(it.key.name) }, dark)
+    }
+}
+
+@Composable
+private fun dayTitle(day: DaySummary): String {
     val date = remember(day.date) { DATE_FORMAT.format(day.date) }
     val distance = if (day.distanceMeters < 1000) {
         stringResource(R.string.timeline_distance_m, day.distanceMeters.toInt())
     } else {
         stringResource(R.string.timeline_distance_km, String.format(Locale.getDefault(), "%.1f", day.distanceMeters / 1000))
     }
-    Column(modifier.fillMaxWidth()) {
-        Text(
-            stringResource(R.string.timeline_day_title, date, pluralStringResource(R.plurals.timeline_stops, day.stops, day.stops), distance),
-            style = MaterialTheme.typography.titleSmall,
-        )
-        ClassBar(R.string.timeline_detected, day.detected.mapKeys { ActivityClass.valueOf(it.key.name) }, dark)
-        if (day.labelled.isNotEmpty()) ClassBar(R.string.timeline_labelled, day.labelled.mapKeys { ActivityClass.valueOf(it.key.name) }, dark)
-    }
+    return stringResource(R.string.timeline_day_title, date, pluralStringResource(R.plurals.timeline_stops, day.stops, day.stops), distance)
 }
 
 /** A thin stacked bar of the time per class, in the classes' order, and under it the hours of each. */
 @Composable
-private fun ClassBar(title: Int, millis: Map<ActivityClass, Long>, dark: Boolean) {
+private fun ClassBar(title: Int, known: Map<ActivityClass, Long>?, dark: Boolean) {
+    val millis = known.orEmpty()
     val shown = ActivityClass.entries.filter { (millis[it] ?: 0L) > 0L }
     Row(Modifier.fillMaxWidth().padding(top = 4.dp).height(8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         shown.forEach { activityClass ->
@@ -82,7 +89,12 @@ private fun ClassBar(title: Int, millis: Map<ActivityClass, Long>, dark: Boolean
         stringResource(R.string.timeline_class_hours, stringResource(it.label()), String.format(Locale.getDefault(), "%.1f", millis.getValue(it) / MILLIS_PER_HOUR))
     }
     val text = if (parts.isEmpty()) stringResource(R.string.timeline_nothing) else parts.joinToString(" · ")
-    Text(stringResource(title, text), style = MaterialTheme.typography.labelSmall)
+    Text(
+        if (known == null) "" else stringResource(title, text),
+        style = MaterialTheme.typography.labelSmall,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 /** What the chips under the day header do. */

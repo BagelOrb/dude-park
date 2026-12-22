@@ -20,22 +20,33 @@ data class TimelineViewport(val topMillis: Long, val spanMillis: Long) {
     fun yOf(timeMillis: Long, heightPx: Float): Float = (topMillis - timeMillis).toFloat() * heightPx / spanMillis
 
     /** The time at [yPx]: the inverse of [yOf]. */
-    fun timeAt(yPx: Float, heightPx: Float): Long = topMillis - (yPx * spanMillis / heightPx).toLong()
+    fun timeAt(yPx: Float, heightPx: Float): Long = topMillis - (yPx * spanMillis / heightPx.coerceAtLeast(1f)).toLong()
 
     /** Dragging by [dyPx] (positive is down, which shows newer time). */
-    fun scrolledBy(dyPx: Float, heightPx: Float, oldestMillis: Long?, nowMillis: Long): TimelineViewport =
-        copy(topMillis = topMillis + (dyPx * spanMillis / heightPx).toLong()).clamped(oldestMillis, nowMillis)
+    fun scrolledBy(dyPx: Float, heightPx: Float, oldestMillis: Long?, nowMillis: Long, firstDayEndMillis: Long = Long.MAX_VALUE): TimelineViewport =
+        copy(topMillis = topMillis + (dyPx * spanMillis / heightPx).toLong()).clamped(oldestMillis, nowMillis, firstDayEndMillis)
 
     /** Pinching by [factor] (above 1 zooms in) around [focalY], the time under which stays put as far as the clamping allows. */
-    fun zoomedBy(factor: Float, focalY: Float, heightPx: Float, oldestMillis: Long?, nowMillis: Long): TimelineViewport {
+    fun zoomedBy(
+        factor: Float,
+        focalY: Float,
+        heightPx: Float,
+        oldestMillis: Long?,
+        nowMillis: Long,
+        firstDayEndMillis: Long = Long.MAX_VALUE,
+    ): TimelineViewport {
         val newSpan = (spanMillis / factor).toLong().coerceIn(TimelineSpan.MIN_MILLIS, TimelineSpan.MAX_MILLIS)
         val focalTime = timeAt(focalY, heightPx)
         val newTop = focalTime + (focalY * newSpan / heightPx).toLong()
-        return TimelineViewport(newTop, newSpan).clamped(oldestMillis, nowMillis)
+        return TimelineViewport(newTop, newSpan).clamped(oldestMillis, nowMillis, firstDayEndMillis)
     }
 
-    fun clamped(oldestMillis: Long?, nowMillis: Long): TimelineViewport {
-        val lowest = if (oldestMillis == null) nowMillis else min(nowMillis, oldestMillis + spanMillis)
+    /**
+     * The top held to `[oldest data + span, now]`, but never further up than [firstDayEndMillis], the end of the data's first day, so
+     * that day can be shown however late in it the data starts.
+     */
+    fun clamped(oldestMillis: Long?, nowMillis: Long, firstDayEndMillis: Long = Long.MAX_VALUE): TimelineViewport {
+        val lowest = if (oldestMillis == null) nowMillis else minOf(nowMillis, oldestMillis + spanMillis, firstDayEndMillis)
         return copy(topMillis = topMillis.coerceIn(lowest, max(lowest, nowMillis)))
     }
 
@@ -45,14 +56,20 @@ data class TimelineViewport(val topMillis: Long, val spanMillis: Long) {
 }
 
 /** The same middle time (now stays at the top when it is there) with [newSpan] on screen; for the zoom chips. */
-fun TimelineViewport.withSpan(newSpan: Long, oldestMillis: Long?, nowMillis: Long): TimelineViewport {
+fun TimelineViewport.withSpan(newSpan: Long, oldestMillis: Long?, nowMillis: Long, firstDayEndMillis: Long = Long.MAX_VALUE): TimelineViewport {
     val top = if (topMillis >= nowMillis) nowMillis else topMillis - spanMillis / 2 + newSpan / 2
-    return TimelineViewport(top, newSpan.coerceIn(TimelineSpan.MIN_MILLIS, TimelineSpan.MAX_MILLIS)).clamped(oldestMillis, nowMillis)
+    return TimelineViewport(top, newSpan.coerceIn(TimelineSpan.MIN_MILLIS, TimelineSpan.MAX_MILLIS)).clamped(oldestMillis, nowMillis, firstDayEndMillis)
 }
 
 /** Shows `[fromMillis, toMillis]` in the middle, zooming out only when it doesn't fit with room around it. */
-fun TimelineViewport.showing(fromMillis: Long, toMillis: Long, oldestMillis: Long?, nowMillis: Long): TimelineViewport {
+fun TimelineViewport.showing(
+    fromMillis: Long,
+    toMillis: Long,
+    oldestMillis: Long?,
+    nowMillis: Long,
+    firstDayEndMillis: Long = Long.MAX_VALUE,
+): TimelineViewport {
     val length = toMillis - fromMillis
     val span = maxOf(spanMillis, length + length / 2).coerceAtMost(TimelineSpan.MAX_MILLIS)
-    return TimelineViewport((fromMillis + toMillis) / 2 + span / 2, span).clamped(oldestMillis, nowMillis)
+    return TimelineViewport((fromMillis + toMillis) / 2 + span / 2, span).clamped(oldestMillis, nowMillis, firstDayEndMillis)
 }

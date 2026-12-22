@@ -247,9 +247,9 @@ fun MapScreen(
     }
 
     // A place to show (from the Timeline) wins over the fit, which is then done for this time filter: it is applied after the effect above.
-    LaunchedEffect(map, style, focus) {
+    LaunchedEffect(map, style, focus, filters.time, features) {
         val readyMap = map
-        if (readyMap == null || style == null || focus == null) return@LaunchedEffect
+        if (readyMap == null || style == null || focus == null || !viewModel.showsCurrentRange(state)) return@LaunchedEffect
         viewModel.onUserPan() // or following a live track would take the camera away again at the next loc
         moveTo(readyMap, CameraTarget.Single(GeoPoint(focus.latitude, focus.longitude)))
         cameraPlacedFor = filters.time
@@ -258,9 +258,9 @@ fun MapScreen(
     }
 
     // *Show on map* from the Timeline: the camera goes to the shared selection, else the playhead.
-    LaunchedEffect(map, style, features, mapRequest) {
+    LaunchedEffect(map, style, features, filters.time, mapRequest) {
         val readyMap = map
-        if (!mapRequest || readyMap == null || style == null || features == null) return@LaunchedEffect
+        if (!mapRequest || readyMap == null || style == null || features == null || !viewModel.showsCurrentRange(state)) return@LaunchedEffect
         val target = controls.selection?.let { selectionCamera(features.points, it) }
             ?: controls.playheadMillis?.let { cursorAt(features.points, it) }?.let { CameraTarget.Single(it) }
         if (target != null) {

@@ -12,6 +12,7 @@ import com.bagelorb.dudepark.core.labels.EditOutcome
 import com.bagelorb.dudepark.core.labels.LabelActions
 import com.bagelorb.dudepark.core.labels.Selection
 import com.bagelorb.dudepark.core.labels.SelectionActions
+import com.bagelorb.dudepark.core.labels.SelectionKind
 import com.bagelorb.dudepark.core.labels.SelectionStore
 import com.bagelorb.dudepark.core.labels.Undo
 import com.bagelorb.dudepark.core.labels.detectedSpans
@@ -38,6 +39,7 @@ import com.bagelorb.dudepark.domain.labels.Stretch
 import com.bagelorb.dudepark.domain.labels.disagreements
 import java.time.Clock
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineDispatcher
@@ -58,6 +60,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -79,6 +82,8 @@ data class TimelineData(
     /** The fastest speed of the range: the Speed lane's axis. */
     val maxSpeed: Float = 0f,
     val maxGap: Duration = Duration.ZERO,
+    /** The time range the data is of. */
+    val window: TimeWindow = TimeWindow(null, null),
     /** The sorted times of the locs and of the edges of the detected spans, which a dragged handle snaps to. */
     val snapTimes: LongArray = LongArray(0),
 )
@@ -131,6 +136,23 @@ class TimelineViewModel(
     private val view = MutableStateFlow(View(TimelineViewport.initial(clock.millis()), followNow = true))
 
     /**
+     * The "now" a following view has at its top. It only moves on a [tick] or new data, never during a gesture, so that nothing
+     * shifts under a finger.
+     */
+    private val now = MutableStateFlow(clock.millis())
+    private var gesture = false
+
+    /** Moves "now" on; the screen calls this once a minute. Ignored while a finger is down. */
+    fun tick() {
+        if (!gesture) now.value = clock.millis()
+    }
+
+    /** A finger went down on the lanes ([active]) or the last one lifted. */
+    fun setGesture(active: Boolean) {
+        gesture = active
+    }
+
+    /**
      * The one place the Timeline reads the log: the locs and the estimates of [window]. The repositories and settings are those of the
      * `DataSource` (T14), so the tab shows the user's own data or an opened export, as the map does.
      */
@@ -148,7 +170,7 @@ class TimelineViewModel(
             val points = detectTrack(fixList, estimateList, detection, current.bool(SettingKeys.MAP_MERGE_STATIONARY), hide).sortedBy { it.time }
             timelineData(fixList, estimateList.sortedBy { it.time }, points, detection, hide, window)
         }.flowOn(sources.compute)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+    }.onEach { tick() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val labels: StateFlow<List<Label>> = range.flatMapLatest { (filter, _) ->
@@ -160,11 +182,15 @@ class TimelineViewModel(
 
     /** The day at the top, and its summary; computed again only when the day or the data changes, not on every scroll frame. */
     private val day: Flow<DaySummary> = combine(
-        combine(view, data) { current, loaded -> headerDay(effective(current, loaded).topMillis, clock.zone) }.distinctUntilChanged(),
+        combine(view, data, now) { current, loaded, shownNow -> headerDay(effective(current, loaded, shownNow).topMillis, clock.zone) }
+            .distinctUntilChanged(),
         data,
         labels,
     ) { date, loaded, current ->
-        daySummary(date, clock.zone, loaded?.points.orEmpty(), loaded?.spans.orEmpty(), current, loaded?.maxGap ?: Duration.ZERO)
+        daySummary(
+            date, clock.zone, loaded?.points.orEmpty(), loaded?.spans.orEmpty(), current, loaded?.maxGap ?: Duration.ZERO,
+            loaded?.window ?: TimeWindow(null, null),
+        )
     }.flowOn(sources.compute)
 
     private data class Truth(val labels: List<Label>, val disagreements: List<Stretch>, val day: DaySummary)
@@ -175,8 +201,10 @@ class TimelineViewModel(
 
     private val shared = combine(selections.selection, selections.playhead, sources.readOnly, ::Shared)
 
-    val uiState: StateFlow<TimelineUiState> = combine(data, view, settings.settings, truth, shared) { loaded, current, currentSettings, known, picked ->
-        val viewport = effective(current, loaded)
+    private val position = combine(view, now, ::Pair)
+
+    val uiState: StateFlow<TimelineUiState> = combine(data, position, settings.settings, truth, shared) { loaded, (current, shownNow), currentSettings, known, picked ->
+        val viewport = effective(current, loaded, shownNow)
         val today = LocalDate.now(clock)
         TimelineUiState(
             timeFilterOf(currentSettings), loaded, viewport, prerequisites.activityRecognitionGranted(),
@@ -209,45 +237,54 @@ class TimelineViewModel(
                 val selection = selections.selection.value
                 val from = selection?.startMillis ?: timeMillis
                 val to = selection?.endMillis ?: timeMillis
-                view.value = View(view.value.viewport.showing(from, to, loaded.oldestMillis, clock.millis()), followNow = false)
+                tick()
+                view.value = View(view.value.viewport.showing(from, to, loaded.oldestMillis, now.value, firstDayEnd(loaded)), followNow = false)
                 selections.timelineShown()
             }
         }
     }
 
-    /** The viewport to show: at now when it follows it, else the user's, clamped to the data (the range may have changed). */
-    private fun effective(current: View, loaded: TimelineData?): TimelineViewport {
-        val now = clock.millis()
-        return if (current.followNow) current.viewport.copy(topMillis = now) else current.viewport.clamped(loaded?.oldestMillis, now)
-    }
+    /** The viewport to show: at [shownNow] when it follows it, else the user's, clamped to the data (the range may have changed). */
+    private fun effective(current: View, loaded: TimelineData?, shownNow: Long): TimelineViewport =
+        if (current.followNow) {
+            current.viewport.copy(topMillis = shownNow)
+        } else {
+            current.viewport.clamped(loaded?.oldestMillis, shownNow, firstDayEnd(loaded))
+        }
+
+    /** The end of the day the data starts on. */
+    private fun firstDayEnd(loaded: TimelineData?): Long =
+        loaded?.oldestMillis?.let { topForDay(Instant.ofEpochMilli(it).atZone(clock.zone).toLocalDate(), clock.zone) } ?: Long.MAX_VALUE
 
     /** Drag by [dyPx] on a screen [heightPx] tall (positive is down, towards now). */
-    fun scrollBy(dyPx: Float, heightPx: Float) = change { it.scrolledBy(dyPx, heightPx, oldest(), clock.millis()) }
+    fun scrollBy(dyPx: Float, heightPx: Float) = change { it.scrolledBy(dyPx, heightPx, oldest(), now.value, firstDayEnd()) }
 
     /** Pinch or double-tap by [factor] (above 1 zooms in) around [focalY]. */
-    fun zoomBy(factor: Float, focalY: Float, heightPx: Float) = change { it.zoomedBy(factor, focalY, heightPx, oldest(), clock.millis()) }
+    fun zoomBy(factor: Float, focalY: Float, heightPx: Float) = change { it.zoomedBy(factor, focalY, heightPx, oldest(), now.value, firstDayEnd()) }
 
     /** A zoom chip: [spanMillis] on the screen's height, around its middle. */
-    fun setSpan(spanMillis: Long) = change { it.withSpan(spanMillis, oldest(), clock.millis()) }
+    fun setSpan(spanMillis: Long) = change { it.withSpan(spanMillis, oldest(), now.value, firstDayEnd()) }
 
     fun goToNow() {
-        view.value = View(view.value.viewport.copy(topMillis = clock.millis()), followNow = true)
+        now.value = clock.millis()
+        view.value = View(view.value.viewport.copy(topMillis = now.value), followNow = true)
     }
 
-    fun goToDay(date: LocalDate) = change { it.copy(topMillis = topForDay(date, clock.zone)).clamped(oldest(), clock.millis()) }
+    fun goToDay(date: LocalDate) = change { it.copy(topMillis = topForDay(date, clock.zone)).clamped(oldest(), now.value, firstDayEnd()) }
 
     fun previousDay() = goToDay(shownDay().minusDays(1))
 
     fun nextDay() = goToDay(shownDay().plusDays(1))
 
-    private fun shownDay() = headerDay(effective(view.value, data.value).topMillis, clock.zone)
+    private fun shownDay() = headerDay(effective(view.value, data.value, now.value).topMillis, clock.zone)
 
     private fun oldest() = data.value?.oldestMillis
 
+    private fun firstDayEnd() = firstDayEnd(data.value)
+
     private fun change(transform: (TimelineViewport) -> TimelineViewport) = view.update { current ->
-        val now = clock.millis()
-        val moved = transform(effective(current, data.value))
-        View(moved, followNow = moved.topMillis >= now)
+        val moved = transform(effective(current, data.value, now.value))
+        View(moved, followNow = moved.topMillis >= now.value)
     }
 
     /**
@@ -256,13 +293,13 @@ class TimelineViewModel(
      */
     fun jumpToDisagreement(older: Boolean) {
         val state = uiState.value
-        val viewport = effective(view.value, data.value)
+        val viewport = effective(view.value, data.value, now.value)
         val middle = viewport.topMillis - viewport.spanMillis / 2
         val from = selections.playhead.value?.takeIf { it in (viewport.topMillis - viewport.spanMillis)..viewport.topMillis } ?: middle
         val starts = state.disagreements.map { it.startMillis }
         val target = (if (older) starts.lastOrNull { it < from } else starts.firstOrNull { it > from }) ?: return
         selections.movePlayhead(target)
-        change { it.showing(target, target, oldest(), clock.millis()) }
+        change { it.showing(target, target, oldest(), now.value, firstDayEnd()) }
     }
 
     /** The same shared `map.timeRange` setting as the map's Filters sheet. */
@@ -285,7 +322,7 @@ class TimelineViewModel(
         val length = maxOf(selection.lengthMillis + selection.lengthMillis / 4, TimelineSpan.MIN_MILLIS)
         change {
             val middle = selection.startMillis + selection.lengthMillis / 2
-            TimelineViewport(middle + length / 2, length.coerceAtMost(TimelineSpan.MAX_MILLIS)).clamped(oldest(), clock.millis())
+            TimelineViewport(middle + length / 2, length.coerceAtMost(TimelineSpan.MAX_MILLIS)).clamped(oldest(), now.value, firstDayEnd())
         }
     }
 
@@ -305,9 +342,27 @@ class TimelineViewModel(
 
     fun merge(labelId: Long, direction: MergeDirection) = edit { merge(labelId, direction) }
 
-    fun resize(labelId: Long, startMillis: Long, endMillis: Long) = edit { resize(labelId, startMillis, endMillis) }
+    /** A label's edge was dragged; the label stays selected, so it can be dragged again. */
+    fun resize(label: Label, startMillis: Long, endMillis: Long) = edit {
+        resize(label.id, startMillis, endMillis).also {
+            if (it is EditOutcome.Edited) selections.select(Selection(it.startMillis, it.endMillis, SelectionKind.RANGE))
+        }
+    }
 
-    fun moveBoundary(leftId: Long, rightId: Long, atMillis: Long) = edit { moveBoundary(leftId, rightId, atMillis) }
+    /** The boundary of two labels was dragged; the one that was selected stays selected. */
+    fun moveBoundary(before: Label, after: Label, atMillis: Long) {
+        val start = selections.selection.value?.startMillis
+        edit {
+            moveBoundary(before.id, after.id, atMillis).also {
+                if (it !is EditOutcome.Edited || start == null) return@also
+                if (start >= before.startMillis && start < before.endMillis) {
+                    selections.select(Selection(before.startMillis, atMillis, SelectionKind.RANGE))
+                } else if (start >= after.startMillis && start < after.endMillis) {
+                    selections.select(Selection(atMillis, after.endMillis, SelectionKind.RANGE))
+                }
+            }
+        }
+    }
 
     fun markParking() = editSelection {
         val latitude = it.latitude
@@ -381,6 +436,7 @@ private fun timelineData(
         speeds = speeds,
         maxSpeed = speeds.maxOfOrNull { it.metersPerSecond } ?: 0f,
         maxGap = detection.maxGap,
+        window = window,
         snapTimes = snap,
     )
 }

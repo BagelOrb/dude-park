@@ -164,12 +164,16 @@ newest at the top. Above the lanes:
 - the time-range chips of the map's Filters sheet (`TimeRangeChips`, the shared `map.timeRange` setting, so
   the two tabs always show the same range; one scrolling row), the five-class legend and a note when activity
   recognition isn't allowed;
-- the **day header** of the day at the top edge: date, number of stops, distance, a thin stacked bar of the
-  detected time per class with the hours under it and, when the day has labels, the same for labelled time.
+- the **day header** of the day at the top edge, always the same height (one line each and both bars, so
+  scrolling across days doesn't resize the lanes): date, number of stops, distance, a thin stacked bar of the
+  detected time per class with the hours under it and the same for labelled time.
   It counts the data of the time range, so a day the range cuts is counted in part;
 - one scrolling row of chips: *Now*, previous and next day, *Date…* (only days with data), 1 h / 6 h / 24 h,
   and jumps to the newer and older disagreement;
 - the lane headings.
+
+On a short screen (landscape) everything above the lane headings scrolls, so the lanes keep 240 dp, or
+70 % of the screen when it is shorter than that allows.
 
 **Lanes** (one `Canvas`, after a 48 dp *time gutter* with ticks and a dated rule at each local midnight, so
 DST days are 23 or 25 hours):
@@ -181,21 +185,24 @@ DST days are 23 or 25 hours):
 - **Labels:** solid class-coloured blocks with the class name and note when tall enough; the selected label
   has a thick outline;
 - **Speed** (56 dp): GPS speed, else distance over time between locs, from 0 to the range's maximum, which
-  is printed; broken across recording gaps.
+  is printed; broken across recording gaps, and thinned to the fastest point per pixel row.
 
 Recording gaps (nothing recorded for more than `detection.maxGapMinutes`) are hatched across the lanes.
 A dark mark at the gutter's edge shows each disagreement.
 
 **Gestures:**
 - dragging scrolls; pinch zooms from 10 minutes to 24 hours per screen height around the fingers, and a
-  double tap zooms in ×2 around the tap. The top is clamped to `[oldest data + one screen, now]`; a view at
-  the top follows the clock. Zoom and scroll live in `TimelineViewModel`;
+  double tap zooms in ×2 around the tap. The top is clamped to `[oldest data + one screen, now]`, but never
+  above the end of the data's first day, so that day can always be shown. A view at the top follows "now",
+  which moves once a minute and on new data, never while a finger is on the lanes. Zoom and scroll live in
+  `TimelineViewModel`;
 - a drag in the gutter scrubs the **cursor** (the shared playhead): a line across the lanes and a card with
   the time, Google's estimate, the detected class, the label and the speed;
 - long-press and drag selects a time range; the ends snap within 12 dp to locs, label edges and the edges of
   detected stretches, and can be dragged afterwards;
-- in the Labels lane, dragging a label's edge resizes it. Dragging the edge two labels share moves the
-  boundary: both follow and stay two labels;
+- in the Labels lane, dragging an edge of the **selected** label resizes it. Dragging the edge it shares
+  with another label moves the boundary: both follow and stay two labels. No edge can be dragged while
+  viewing an export;
 - a tap on a label block selects that label. Any other tap clears the selection, sets the cursor and shows
   the card: every confidence of the estimate there, the loc or stop within 24 dp, *Show on map* (selects it
   and centres the map there) and *Select* (opens the sheet for it, so a parking mark can be added).

@@ -37,3 +37,42 @@ fun List<SpeedPoint>.firstIndexFrom(timeMillis: Long): Int {
     }
     return low
 }
+
+/**
+ * From [fromIndex] until the first point after [toMillis], the fastest point of each [bucketMillis] (a pixel of the screen), so a
+ * dense log draws no more points than the screen has rows. [draw] gets the point and whether a line joins it to the one before: not
+ * across more than [maxGapMillis], which also splits a bucket.
+ */
+inline fun List<SpeedPoint>.forEachThinned(
+    fromIndex: Int,
+    toMillis: Long,
+    bucketMillis: Long,
+    maxGapMillis: Long,
+    draw: (timeMillis: Long, metersPerSecond: Float, joined: Boolean) -> Unit,
+) {
+    var index = fromIndex
+    var best: SpeedPoint? = null
+    var bucket = 0L
+    var joined = false
+    while (index < size) {
+        val point = this[index]
+        val afterGap = index > fromIndex && point.timeMillis - this[index - 1].timeMillis > maxGapMillis
+        val pointBucket = Math.floorDiv(point.timeMillis, bucketMillis)
+        val held = best
+        if (held != null && (pointBucket != bucket || afterGap)) {
+            draw(held.timeMillis, held.metersPerSecond, joined)
+            best = null
+        }
+        val current = best
+        if (current == null) {
+            best = point
+            bucket = pointBucket
+            joined = index > fromIndex && !afterGap
+        } else if (point.metersPerSecond > current.metersPerSecond) {
+            best = point
+        }
+        index++
+        if (point.timeMillis > toMillis) break
+    }
+    best?.let { draw(it.timeMillis, it.metersPerSecond, joined) }
+}

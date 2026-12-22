@@ -26,8 +26,9 @@ sealed interface DragTarget {
 }
 
 /**
- * What a drag from ([x], [y]) takes hold of, within [reachPx] along the time axis: in the Labels lane the nearest label edge (a
- * boundary when another label touches it), else an edge of the selection; null to leave the drag to scrolling.
+ * What a drag from ([x], [y]) takes hold of, within [reachPx] along the time axis: in the Labels lane an edge of the selected label (a
+ * boundary when another label touches it), else an edge of the selection; null to leave the drag to scrolling. While [readOnly] no
+ * label edge can be taken.
  */
 fun dragTargetAt(
     x: Float,
@@ -38,27 +39,24 @@ fun dragTargetAt(
     selection: Selection?,
     labels: List<Label>,
     reachPx: Float,
+    readOnly: Boolean = false,
 ): DragTarget? {
-    if (x in layout.labels) {
-        var target: DragTarget? = null
-        var nearest = reachPx
-        labels.forEach { label ->
-            val endDistance = abs(viewport.yOf(label.endMillis, heightPx) - y)
-            if (endDistance <= nearest) {
-                nearest = endDistance
-                val after = labels.firstOrNull { it.startMillis == label.endMillis }
-                target = if (after == null) DragTarget.LabelEdge(label, atStart = false) else DragTarget.Boundary(label, after)
-            }
-            val startDistance = abs(viewport.yOf(label.startMillis, heightPx) - y)
-            if (startDistance <= nearest) {
-                nearest = startDistance
-                val before = labels.firstOrNull { it.endMillis == label.startMillis }
-                target = if (before == null) DragTarget.LabelEdge(label, atStart = true) else DragTarget.Boundary(before, label)
+    if (selection == null || x < layout.gutterPx) return null
+    if (!readOnly && x in layout.labels) {
+        LabelEdits.selectedLabel(labels, selection.startMillis)?.let { label ->
+            val toEnd = abs(viewport.yOf(label.endMillis, heightPx) - y)
+            val toStart = abs(viewport.yOf(label.startMillis, heightPx) - y)
+            if (minOf(toEnd, toStart) <= reachPx) {
+                return if (toEnd <= toStart) {
+                    labels.firstOrNull { it.startMillis == label.endMillis }?.let { DragTarget.Boundary(label, it) }
+                        ?: DragTarget.LabelEdge(label, atStart = false)
+                } else {
+                    labels.firstOrNull { it.endMillis == label.startMillis }?.let { DragTarget.Boundary(it, label) }
+                        ?: DragTarget.LabelEdge(label, atStart = true)
+                }
             }
         }
-        if (target != null) return target
     }
-    if (selection == null || x < layout.gutterPx) return null
     val toStart = abs(viewport.yOf(selection.startMillis, heightPx) - y)
     val toEnd = abs(viewport.yOf(selection.endMillis, heightPx) - y)
     return when {
@@ -116,17 +114,26 @@ data class DragState(val target: DragTarget?, val anchorMillis: Long, val timeMi
     }
 }
 
-/** The sorted times a drag snaps to: [base] (locs and detected edges) and the label edges, without the edge being dragged. */
+/**
+ * The sorted times a drag snaps to: [base] (locs and detected edges, sorted) merged with the edges of [labels] (in time order, not
+ * overlapping, so their edges are sorted too), without the edge being dragged.
+ */
 fun snapCandidates(base: LongArray, labels: List<Label>, dragged: DragTarget?): LongArray {
     val edges = LongArray(labels.size * 2)
-    var n = 0
+    var count = 0
     labels.forEach { label ->
         val startDragged = (dragged is DragTarget.LabelEdge && dragged.atStart && dragged.label.id == label.id) ||
             (dragged is DragTarget.Boundary && dragged.after.id == label.id)
         val endDragged = (dragged is DragTarget.LabelEdge && !dragged.atStart && dragged.label.id == label.id) ||
             (dragged is DragTarget.Boundary && dragged.before.id == label.id)
-        if (!startDragged) edges[n++] = label.startMillis
-        if (!endDragged) edges[n++] = label.endMillis
+        if (!startDragged) edges[count++] = label.startMillis
+        if (!endDragged) edges[count++] = label.endMillis
     }
-    return (base + edges.copyOf(n)).also { it.sort() }
+    val merged = LongArray(base.size + count)
+    var fromBase = 0
+    var fromEdges = 0
+    for (i in merged.indices) {
+        merged[i] = if (fromEdges >= count || (fromBase < base.size && base[fromBase] <= edges[fromEdges])) base[fromBase++] else edges[fromEdges++]
+    }
+    return merged
 }

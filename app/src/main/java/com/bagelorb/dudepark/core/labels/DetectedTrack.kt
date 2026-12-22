@@ -34,23 +34,35 @@ fun List<ActivityEstimate>.matchedAt(time: Instant, maxAge: Duration): ActivityE
     getOrNull(firstIndexAfter(time) - 1)?.takeIf { it.time >= time.minus(maxAge) }
 
 /**
- * What detection says over time: each stop with its class and each piece between two points with its class. [points] are in time
- * order; time before the first or after the last point is in no span.
+ * What detection says over time, for [size] points in time order: each stop with its class ([stopClass] is null for a loc) and each
+ * piece to the next point with its class; time before the first or after the last point is in no span. The Map and the Timeline
+ * both build their spans here.
  */
-fun detectedSpans(points: List<TrackPoint>, estimates: List<ActivityEstimate>, maxAge: Duration, maxGap: Duration): List<DetectedSpan> {
-    val spans = ArrayList<DetectedSpan>(points.size * 2)
-    points.forEachIndexed { index, point ->
-        val end = point.endTime
-        if (point is TrackPoint.Stationary && end > point.time) {
-            spans += DetectedSpan(point.time.toEpochMilli(), end.toEpochMilli(), stopClass(point.time, end, estimates, maxAge).detected())
-        }
-        val next = points.getOrNull(index + 1) ?: return@forEachIndexed
-        if (next.time > end) {
-            spans += DetectedSpan(end.toEpochMilli(), next.time.toEpochMilli(), pieceClass(end, next.time, estimates, maxAge, maxGap).detected())
-        }
+inline fun spansOfTrack(
+    size: Int,
+    startMillis: (Int) -> Long,
+    endMillis: (Int) -> Long,
+    stopClass: (Int) -> ActivityClass?,
+    pieceClass: (Int) -> ActivityClass,
+): List<DetectedSpan> {
+    val spans = ArrayList<DetectedSpan>(size * 2)
+    for (i in 0 until size) {
+        val end = endMillis(i)
+        if (end > startMillis(i)) stopClass(i)?.let { spans += DetectedSpan(startMillis(i), end, it.detected()) }
+        if (i + 1 < size && startMillis(i + 1) > end) spans += DetectedSpan(end, startMillis(i + 1), pieceClass(i).detected())
     }
     return spans
 }
+
+/** [spansOfTrack] of a detected track. */
+fun detectedSpans(points: List<TrackPoint>, estimates: List<ActivityEstimate>, maxAge: Duration, maxGap: Duration): List<DetectedSpan> =
+    spansOfTrack(
+        points.size,
+        startMillis = { points[it].time.toEpochMilli() },
+        endMillis = { points[it].endTime.toEpochMilli() },
+        stopClass = { i -> (points[i] as? TrackPoint.Stationary)?.let { stopClass(it.time, it.endTime, estimates, maxAge) } },
+        pieceClass = { pieceClass(points[it].endTime, points[it + 1].time, estimates, maxAge, maxGap) },
+    )
 
 /** When the point ends: a stop's end, a loc's own time. */
 val TrackPoint.endTime: Instant get() = if (this is TrackPoint.Stationary) endTime else time

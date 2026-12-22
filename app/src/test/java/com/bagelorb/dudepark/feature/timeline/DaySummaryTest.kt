@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.feature.timeline
 
+import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.testing.aFix
@@ -82,5 +83,14 @@ class DaySummaryTest {
     fun theViewForADayHasItsEndAtTheTop() {
         assertEquals(ms(30, 0), topForDay(day, zone))
         assertEquals(day, headerDay(topForDay(day, zone), zone))
+    }
+
+    @Test
+    fun labelledTimeIsCutToTheTimeRange() {
+        val labels = listOf(Label(1, ms(29, 8), ms(29, 12), LabelClass.STILL, null, 0, 0))
+
+        val summary = daySummary(day, zone, emptyList(), emptyList(), labels, maxGap, TimeWindow(ms(29, 11), null))
+
+        assertEquals(mapOf(LabelClass.STILL to hour), summary.labelled)
     }
 }

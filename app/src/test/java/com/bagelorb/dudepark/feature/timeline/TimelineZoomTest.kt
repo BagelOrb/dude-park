@@ -49,4 +49,23 @@ class TimelineZoomTest {
 
         assertEquals(TimelineViewport(12 * hour + hour, 2 * hour), view.showing(12 * hour, 12 * hour, oldestMillis = 0, nowMillis = now))
     }
+
+    @Test
+    fun theViewGoesDownToTheEndOfTheFirstDayOfTheData() {
+        val view = TimelineViewport(topMillis = 0, spanMillis = 24 * hour)
+
+        assertEquals(48 * hour, view.clamped(47 * hour, now, firstDayEndMillis = 48 * hour).topMillis)
+        assertEquals(34 * hour, view.clamped(10 * hour, now, firstDayEndMillis = 48 * hour).topMillis)
+    }
+
+    @Test
+    fun aCanvasWithoutHeightStillHasTimes() {
+        assertEquals(50 * hour, TimelineViewport(50 * hour, hour).timeAt(0f, 0f))
+    }
+
+    @Test
+    fun theHeaderLeavesTheCanvasItsHeightAndKeepsAShareForItself() {
+        assertEquals(560f, headerMaxHeight(totalPx = 800f, minCanvasPx = 240f), 0.001f)
+        assertEquals(90f, headerMaxHeight(totalPx = 300f, minCanvasPx = 240f), 0.001f)
+    }
 }

@@ -56,7 +56,7 @@ class TimelineEditingTest {
         val label = label(1, 20, 40)
 
         assertEquals(DragTarget.LabelEdge(label, atStart = false), target(inLabels, y(40) + 4, selection(20, 40), listOf(label)))
-        assertEquals(DragTarget.LabelEdge(label, atStart = true), target(inLabels, y(20) - 4, null, listOf(label)))
+        assertEquals(DragTarget.LabelEdge(label, atStart = true), target(inLabels, y(20) - 4, selection(20, 40), listOf(label)))
         assertNull(target(inActivity, y(20), null, listOf(label)))
     }
 
@@ -65,8 +65,8 @@ class TimelineEditingTest {
         val first = label(1, 20, 40)
         val second = label(2, 40, 60)
 
-        assertEquals(DragTarget.Boundary(first, second), target(inLabels, y(40) + 4, null, listOf(first, second)))
-        assertEquals(DragTarget.Boundary(first, second), target(inLabels, y(40) - 4, null, listOf(first, second)))
+        assertEquals(DragTarget.Boundary(first, second), target(inLabels, y(40) + 4, selection(20, 40), listOf(first, second)))
+        assertEquals(DragTarget.Boundary(first, second), target(inLabels, y(40) - 4, selection(40, 60), listOf(first, second)))
     }
 
     @Test
@@ -102,5 +102,23 @@ class TimelineEditingTest {
         assertNull(boundary.selectionSpan(selection(20, 40)))
         assertEquals(20 * minute to 50 * minute, DragState(DragTarget.SelectionEnd, 40 * minute, 50 * minute).selectionSpan(selection(20, 40)))
         assertEquals(10 * minute to 30 * minute, DragState(null, 30 * minute, 10 * minute).selectionSpan(null))
+    }
+
+    @Test
+    fun aLabelEdgeIsGrabbedOnlyWhenThatLabelIsSelected() {
+        val first = label(1, 20, 40)
+        val second = label(2, 50, 60)
+
+        assertNull(target(inLabels, y(40), null, listOf(first, second)))
+        assertNull(target(inLabels, y(50), selection(20, 40), listOf(first, second)))
+    }
+
+    @Test
+    fun noLabelEdgeIsGrabbedWhileReadOnly() {
+        val label = label(1, 20, 40)
+
+        val target = dragTargetAt(inLabels, y(40), layout, viewport, height, selection(20, 40), listOf(label), reachPx = 12f, readOnly = true)
+
+        assertEquals(DragTarget.SelectionEnd, target)
     }
 }

@@ -35,4 +35,24 @@ class SpeedSeriesTest {
 
         assertEquals(emptyList<SpeedPoint>(), series)
     }
+
+    private fun thinned(points: List<SpeedPoint>, bucketMillis: Long, maxGapMillis: Long = 1_000_000): List<Triple<Long, Float, Boolean>> {
+        val drawn = mutableListOf<Triple<Long, Float, Boolean>>()
+        points.forEachThinned(0, Long.MAX_VALUE, bucketMillis, maxGapMillis) { time, speed, joined -> drawn += Triple(time, speed, joined) }
+        return drawn
+    }
+
+    @Test
+    fun oneFastestPointIsDrawnPerPixel() {
+        val points = listOf(SpeedPoint(0, 1f), SpeedPoint(10, 5f), SpeedPoint(20, 2f), SpeedPoint(100, 3f), SpeedPoint(150, 1f))
+
+        assertEquals(listOf(Triple(10L, 5f, false), Triple(100L, 3f, true)), thinned(points, bucketMillis = 100))
+    }
+
+    @Test
+    fun theLineBreaksAcrossAGapEvenInsideOnePixel() {
+        val points = listOf(SpeedPoint(0, 1f), SpeedPoint(60, 2f))
+
+        assertEquals(listOf(Triple(0L, 1f, false), Triple(60L, 2f, false)), thinned(points, bucketMillis = 100, maxGapMillis = 50))
+    }
 }

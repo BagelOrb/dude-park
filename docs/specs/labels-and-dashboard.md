@@ -276,7 +276,8 @@ These additions go on top of T17.
 ### Built (T24)
 Choices made where the text above was open:
 - **Move boundary** (`LabelEdits.moveBoundary`): dragging an edge that two touching labels share moves both,
-  whatever their classes; it is refused when a part would be under 10 s. Another edge is `resize`.
+  whatever their classes; it is refused when a part would be under 10 s. Another edge is `resize`. Only the
+  selected label's edges can be dragged, and none while an export is open.
 - A drag in the time gutter scrubs the cursor, which is the shared playhead; a tap sets it too.
 - The day header counts the data of the map's time range. Detected time uses the classes of the Agreement
   definition; a line piece's distance counts on the day it starts.

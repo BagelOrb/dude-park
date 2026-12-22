@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.feature.timeline
 
+import com.bagelorb.dudepark.domain.labels.Stretch
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -8,6 +9,7 @@ import app.cash.turbine.test
 import com.bagelorb.dudepark.core.data.RoomLabelRepository
 import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
+import com.bagelorb.dudepark.core.database.toModel
 import com.bagelorb.dudepark.core.labels.EditKind
 import com.bagelorb.dudepark.core.labels.EditOutcome
 import com.bagelorb.dudepark.core.labels.LabelActions
@@ -120,11 +122,11 @@ class TimelineViewModelEditsTest {
             awaitItem()
             val (first, second) = labels()
 
-            vm.moveBoundary(first.id, second.id, ago(40))
+            vm.moveBoundary(first.toModel(), second.toModel(), ago(40))
             assertEquals(EditKind.MOVED, (awaitItem() as EditOutcome.Edited).kind)
             assertEquals(listOf(ago(40), ago(30)), labels().map { it.endMillis })
 
-            vm.resize(second.id, ago(40), ago(20))
+            vm.resize(labels().last().toModel(), ago(40), ago(20))
             assertEquals(EditKind.RESIZED, (awaitItem() as EditOutcome.Edited).kind)
             assertEquals(ago(20), labels().last().endMillis)
             cancelAndIgnoreRemainingEvents()
@@ -155,6 +157,10 @@ class TimelineViewModelEditsTest {
             vm.showOnMap()
             assertTrue(selections.mapRequest.value)
             assertEquals(range(ago(60), ago(30)), selections.selection.value)
+
+            // As the Map selects: straight into the shared store.
+            selections.select(range(ago(20), ago(10)))
+            assertEquals(range(ago(20), ago(10)), awaitState { it.selection?.startMillis == ago(20) }.selection)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -234,8 +240,85 @@ class TimelineViewModelEditsTest {
             val data = awaitState { it.data?.speeds?.isNotEmpty() == true }.data!!
 
             assertEquals(4f, data.maxSpeed)
-            assertEquals(1, data.gaps.size)
-            assertNull(data.speeds.firstOrNull { it.timeMillis == ago(60) - 1 })
+            assertEquals(listOf(Stretch(ago(60), ago(1))), data.gaps)
+            assertEquals(listOf(SpeedPoint(ago(1), 4f)), data.speeds)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aPlayheadMoveOrSelectionAfterTheClockAdvancedDoesNotMoveTheView() = runTest {
+        fixes.save(aFix(time = now.minus(Duration.ofDays(1))))
+        val vm = viewModel()
+
+        vm.uiState.test {
+            awaitState { it.data?.oldestMillis != null }
+            clock.advance(Duration.ofMinutes(20))
+
+            vm.movePlayhead(ago(30))
+            assertEquals(now.toEpochMilli(), awaitState { it.playheadMillis != null }.viewport.topMillis)
+            vm.select(range(ago(60), ago(30)))
+            assertEquals(now.toEpochMilli(), awaitState { it.selection != null }.viewport.topMillis)
+
+            vm.tick()
+            assertEquals(clock.millis(), awaitState { it.viewport.topMillis != now.toEpochMilli() }.viewport.topMillis)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun theViewStandsStillForTheDurationOfAGesture() = runTest {
+        fixes.save(aFix(time = now.minus(Duration.ofDays(1))))
+        val vm = viewModel()
+
+        vm.uiState.test {
+            awaitState { it.data?.oldestMillis != null }
+            vm.setGesture(true)
+            clock.advance(Duration.ofMinutes(20))
+
+            vm.tick()
+            fixes.save(aFix(time = clock.instant()))
+            assertEquals(now.toEpochMilli(), awaitState { it.data?.speeds != null && it.data.points.size == 2 }.viewport.topMillis)
+
+            vm.setGesture(false)
+            vm.tick()
+            assertEquals(clock.millis(), awaitState { it.viewport.topMillis != now.toEpochMilli() }.viewport.topMillis)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun previousDayReachesAFirstDayWhoseDataStartsLateAtEveryZoom() = runTest {
+        fixes.save(aFix(time = Instant.parse("2026-03-09T23:00:00Z")))
+        fixes.save(aFix(time = now))
+        val vm = viewModel()
+
+        vm.uiState.test {
+            awaitState { it.data?.oldestMillis != null }
+            listOf(2 * hour, 24 * hour).forEach { span ->
+                vm.goToNow()
+                vm.setSpan(span)
+                vm.previousDay()
+                val shown = awaitState { it.viewport.spanMillis == span && it.day?.date == LocalDate.of(2026, 3, 9) }
+                assertEquals(Instant.parse("2026-03-10T00:00:00Z").toEpochMilli(), shown.viewport.topMillis)
+            }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun resizingTheSelectedLabelKeepsItSelected() = runTest {
+        val vm = viewModel()
+        vm.select(range(ago(60), ago(30)))
+
+        vm.edits.test {
+            vm.assign(LabelClass.VEHICLE, null)
+            awaitItem()
+
+            vm.resize(labels().single().toModel(), ago(40), ago(30))
+            awaitItem()
+
+            assertEquals(range(ago(40), ago(30)), selections.selection.value)
             cancelAndIgnoreRemainingEvents()
         }
     }
