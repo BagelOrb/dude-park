@@ -2,13 +2,11 @@ package com.bagelorb.dudepark.feature.map
 
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
+import com.bagelorb.dudepark.core.track.AnalysedPoint
+import com.bagelorb.dudepark.core.track.AnalysedTrack
 import com.bagelorb.dudepark.domain.detection.TrackMove
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.detection.activityClass
-import com.bagelorb.dudepark.domain.detection.matchedAt
-import com.bagelorb.dudepark.domain.detection.stopClass
-import com.bagelorb.dudepark.domain.detection.trackPieces
-import java.time.Duration
 import java.time.Instant
 import kotlin.math.asin
 import kotlin.math.atan2
@@ -65,56 +63,34 @@ data class MapFeatures(
     val camera: CameraTarget,
 )
 
-/** Turns the track points (and the estimates that belong to their start times) into what the map draws and where to look. Sorts by time, so input order doesn't matter. */
-fun buildMapFeatures(
-    trackPoints: List<TrackPoint>,
-    estimates: List<ActivityEstimate> = emptyList(),
-    estimateMaxAge: Duration,
-    maxGap: Duration,
-    checkCancelled: () -> Unit = {},
-): MapFeatures {
-    val sortedEstimates = estimates.sortedBy { it.time }
-    // A Move's class is the one that occurs most over its span, Unknown never voting.
-    val moveClasses = trackPoints.mapNotNull { (it as? TrackPoint.Single)?.move }.distinct()
-        .associateWith { stopClass(it.startTime, it.endTime, sortedEstimates, estimateMaxAge) }
-    val points = trackPoints.sortedBy { it.time }.map {
+/** Turns the analysed track into what the map draws and where to look: only geometry, the classes are the analysis's. */
+fun buildMapFeatures(track: AnalysedTrack, checkCancelled: () -> Unit = {}): MapFeatures {
+    val points = track.points.map {
         checkCancelled()
-        it.toMapPoint(sortedEstimates, estimateMaxAge, moveClasses)
+        it.toMapPoint()
     }
-    val positions = points.map { it.position }
     return MapFeatures(
         points = points,
-        line = linePieces(points, sortedEstimates, estimateMaxAge, maxGap),
+        line = track.pieces.mapIndexed { i, piece ->
+            LinePiece(points[i].position, points[i + 1].position, piece.activityClass, piece.move)
+        },
         circles = points.mapNotNull { p ->
             p.accuracyMeters?.takeIf { it > 0f }?.let { accuracyCircle(p.position, it.toDouble()) }
         },
-        camera = cameraFor(positions),
+        camera = cameraFor(points.map { it.position }),
     )
 }
 
-private fun TrackPoint.toMapPoint(estimates: List<ActivityEstimate>, maxAge: Duration, moveClasses: Map<TrackMove, ActivityClass>): MapPoint = when (this) {
-    is TrackPoint.Single -> {
-        val activity = estimates.matchedAt(loc.time, maxAge)
-        MapPoint(
-            GeoPoint(loc.latitude, loc.longitude), loc.time, loc.accuracyMeters, activity,
-            activityClass = move?.let { moveClasses.getValue(it) } ?: activity?.activityClass() ?: ActivityClass.UNKNOWN,
-            move = move,
-        )
-    }
-    is TrackPoint.Stationary ->
-        MapPoint(
-            GeoPoint(latitude, longitude), time, accuracyMeters, estimates.matchedAt(time, maxAge), StationaryPeriod(endTime, locCount, outlierCount),
-            activityClass = stopClass(time, endTime, estimates, maxAge),
-        )
+private fun AnalysedPoint.toMapPoint(): MapPoint = when (point) {
+    is TrackPoint.Single -> MapPoint(
+        GeoPoint(point.loc.latitude, point.loc.longitude), point.loc.time, point.loc.accuracyMeters, estimate,
+        activityClass = activityClass, move = point.move,
+    )
+    is TrackPoint.Stationary -> MapPoint(
+        GeoPoint(point.latitude, point.longitude), point.time, point.accuracyMeters, estimate,
+        StationaryPeriod(point.endTime, point.locCount, point.outlierCount), activityClass = activityClass,
+    )
 }
-
-/** The end of the period a point stands for: a stationary point's end, a loc's own time. */
-private val MapPoint.endTime: Instant get() = period?.endTime ?: time
-
-/** One piece between each two successive [points], in the class [trackPieces] gives it. */
-private fun linePieces(points: List<MapPoint>, estimates: List<ActivityEstimate>, maxAge: Duration, maxGap: Duration): List<LinePiece> =
-    trackPieces(points.size, { points[it].time }, { points[it].endTime }, { points[it].move }, estimates, maxAge, maxGap)
-        .mapIndexed { i, piece -> LinePiece(points[i].position, points[i + 1].position, piece.activityClass, piece.move) }
 
 internal fun cameraFor(positions: List<GeoPoint>): CameraTarget {
     if (positions.isEmpty()) return CameraTarget.Default

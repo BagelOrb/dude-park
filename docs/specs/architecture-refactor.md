@@ -1,6 +1,6 @@
 # Spec: Architecture refactor
 
-**Status:** in progress (T26–T31 and T33 built) · **Tickets:** T26 [#75](https://github.com/BagelOrb/dude-park/issues/75), T27 [#76](https://github.com/BagelOrb/dude-park/issues/76), T28 [#77](https://github.com/BagelOrb/dude-park/issues/77), T29 [#78](https://github.com/BagelOrb/dude-park/issues/78), T30 [#79](https://github.com/BagelOrb/dude-park/issues/79), T31 [#80](https://github.com/BagelOrb/dude-park/issues/80), T32 [#81](https://github.com/BagelOrb/dude-park/issues/81), T33 [#82](https://github.com/BagelOrb/dude-park/issues/82), T34 [#83](https://github.com/BagelOrb/dude-park/issues/83), T35 [#84](https://github.com/BagelOrb/dude-park/issues/84), T35b [#85](https://github.com/BagelOrb/dude-park/issues/85), T36 [#86](https://github.com/BagelOrb/dude-park/issues/86), T37 [#87](https://github.com/BagelOrb/dude-park/issues/87)
+**Status:** in progress (T26–T33 built) · **Tickets:** T26 [#75](https://github.com/BagelOrb/dude-park/issues/75), T27 [#76](https://github.com/BagelOrb/dude-park/issues/76), T28 [#77](https://github.com/BagelOrb/dude-park/issues/77), T29 [#78](https://github.com/BagelOrb/dude-park/issues/78), T30 [#79](https://github.com/BagelOrb/dude-park/issues/79), T31 [#80](https://github.com/BagelOrb/dude-park/issues/80), T32 [#81](https://github.com/BagelOrb/dude-park/issues/81), T33 [#82](https://github.com/BagelOrb/dude-park/issues/82), T34 [#83](https://github.com/BagelOrb/dude-park/issues/83), T35 [#84](https://github.com/BagelOrb/dude-park/issues/84), T35b [#85](https://github.com/BagelOrb/dude-park/issues/85), T36 [#86](https://github.com/BagelOrb/dude-park/issues/86), T37 [#87](https://github.com/BagelOrb/dude-park/issues/87)
 
 ## Goal
 Make a new feature cheap to add: one place per rule, one route from the log to the screens, layer rules short enough to
@@ -268,8 +268,11 @@ and dispatchers (`Dispatchers.Default` for both tabs) as today; ViewModels stay 
 Done when: a new dependency is a constructor parameter plus one line in `ViewModels.kt`, and a forgotten one doesn't compile.
 
 ### T32: Shared track analysis
+*Built.*
+
 New `core.track`: `AnalysedTrack.kt` (pure) and `TrackAnalysis.kt` (flow). `ViewedData` gains
-`val logKey: StateFlow<Any?>` (null: own data; otherwise a value that is new per opened export).
+`val current: StateFlow<Current>`, `data class Current(val logKey: Any?, val settings: Settings)` (`logKey` null: own data;
+otherwise a value that is new per opened export), so no one sees one log with the other's settings.
 
 ```kotlin
 data class AnalysedPoint(val point: TrackPoint, val activityClass: ActivityClass, val estimate: ActivityEstimate?) // estimate at its start
@@ -289,12 +292,17 @@ class TrackAnalysis(data: ViewedData, clock: Clock, scope: CoroutineScope,
 fun <T> Flow<TrackView>.withTrackData(build: suspend (AnalysedTrack) -> T): Flow<Pair<TrackView, T>>
 ```
 The flow:
-1. `combine(logKey, settings → (timeFilterOf, estimateMaxAge)).distinctUntilChanged().flatMapLatest` → window from `clock`.
+1. `current → (logKey, timeFilterOf, estimateMaxAge)`, `distinctUntilChanged().flatMapLatest` → window from `clock`.
 2. Log = locs and estimates of the window, sorted, `distinctUntilChanged`; `track = combine(log, tuning).mapLatest`
-   calling `analyse` with `ensureActive` as `checkCancelled`.
+   calling `analyse` with `ensureActive` as `checkCancelled`. The transform calls `yield()` first: `mapLatest` starts it on
+   the thread that brings the next input, so a run that never suspends could not be cancelled (`withTrackData` the same).
+   `tuning` only passes a `current` with this chain's log key, time range and estimate max age, so no run starts for the others.
 3. Combine the track with labels, parking marks and "is the log empty" (outside `mapLatest`, so an edit cancels nothing),
-   then with `settings`.
-4. **Filter** out every view whose `track.tuning`, `log.time` or `log.source` is not what the current settings and log ask for. Else new settings show an old track.
+   then with `current`.
+4. **Filter** out every view whose `track.tuning`, `log.time` or `log.source` is not what that `current` asks for (else new
+   settings show an old track), or whose `current` has a log key that is no longer the viewed one. `DataSource` keeps the log
+   and its in-memory settings in one state, and its repositories' flows follow `current`'s key, so the key is published
+   before the rows change.
 5. `stateIn(scope, WhileSubscribed(stopTimeoutMillis = 0, replayExpirationMillis = 0), null)`: ViewModels already hold 5 s.
 
 `withTrackData` builds per new `track` instance (cancelling an overtaken build), and pairs a result only with a view of the
@@ -308,7 +316,8 @@ Adoption:
 - Both ViewModels take a required `compute: CoroutineDispatcher` (`ViewModels.kt` passes `Dispatchers.Default`, tests
   `Unconfined`). `withTrackData` and every derived flow (features, `timelineData`, agreement, day summary) run with
   `flowOn(compute)`, never on Main.
-- `analyseTrack` calls `detectTrack` or `undetectedTrack`, then classes each point once (stop: `stopClass`; loc of a Move:
+- `analyseTrack` calls `detectTrack` or `undetectedTrack`, then `classifyTrack` (also how tests analyse a hand-made
+  track) classes each point once (stop: `stopClass`; loc of a Move:
   the Move's; else `matchedAt`), with `trackPieces` and `spansOfTrack`.
 - `buildMapFeatures(track, checkCancelled)` only does geometry. `trackMarks` takes `List<AnalysedPoint>`.
 - Delete `MapSources`, `TimelineSources`, `Log`, `Ground`, `TrackKey`, the cache, `detectionSpans` and both ViewModels'

@@ -66,7 +66,7 @@ class MapViewModelTest {
 
     @Test
     fun anEmptyLogGivesLoadedStateWithNoPoints() = runTest {
-        MapViewModel(repository, activityRepository, testSettingsRepository(), clock, testMapSources()).uiState.test {
+        testMapViewModel(repository, activityRepository, testSettingsRepository(), clock).uiState.test {
             val features = awaitFeatures()
 
             assertEquals(emptyList<MapPoint>(), features.points)
@@ -76,7 +76,7 @@ class MapViewModelTest {
 
     @Test
     fun theStateIsNotLoadedBeforeTheRepositoryHasEmitted() = runTest {
-        val vm = MapViewModel(repository, activityRepository, testSettingsRepository(), clock, testMapSources())
+        val vm = testMapViewModel(repository, activityRepository, testSettingsRepository(), clock)
 
         assertNull(vm.uiState.value.features)
     }
@@ -84,7 +84,7 @@ class MapViewModelTest {
     @Test
     fun aLocSavedWhileTheMapIsOpenAppearsAsAnotherPoint() = runTest {
         repository.save(aLoc(latitude = 1.0, time = Instant.parse("2026-01-01T10:00:00Z")))
-        MapViewModel(repository, activityRepository, testSettingsRepository(), clock, testMapSources()).uiState.test {
+        testMapViewModel(repository, activityRepository, testSettingsRepository(), clock).uiState.test {
             assertEquals(1, awaitFeatures().points.size)
 
             repository.save(aLoc(latitude = 2.0, time = Instant.parse("2026-01-01T10:01:00Z")))
@@ -99,7 +99,7 @@ class MapViewModelTest {
     @Test
     fun anEstimateSavedWhileTheMapIsOpenAppearsOnTheMatchingPoint() = runTest {
         repository.save(aLoc(time = Instant.parse("2026-01-01T10:01:00Z")))
-        MapViewModel(repository, activityRepository, testSettingsRepository(), clock, testMapSources()).uiState.test {
+        testMapViewModel(repository, activityRepository, testSettingsRepository(), clock).uiState.test {
             assertNull(awaitFeatures().points.single().activity)
 
             val estimate = ActivityEstimate(Instant.parse("2026-01-01T10:00:30Z"), mapOf(ActivityType.IN_VEHICLE to 75))
@@ -114,7 +114,7 @@ class MapViewModelTest {
         repository.save(aLoc(latitude = 1.0, accuracyMeters = 5f, time = Instant.parse("2026-01-01T10:00:00Z")))
         repository.save(aLoc(latitude = 2.0, accuracyMeters = 500f, time = Instant.parse("2026-01-01T10:01:00Z")))
         repository.save(aLoc(latitude = 3.0, accuracyMeters = 5f, time = Instant.parse("2026-01-01T10:02:00Z")))
-        MapViewModel(repository, activityRepository, testSettingsRepository(), clock, testMapSources()).uiState.test {
+        testMapViewModel(repository, activityRepository, testSettingsRepository(), clock).uiState.test {
             val features = awaitFeatures { it.points.size == 2 }
 
             assertEquals(listOf(1.0 to 3.0), features.line.map { it.from.latitude to it.to.latitude })

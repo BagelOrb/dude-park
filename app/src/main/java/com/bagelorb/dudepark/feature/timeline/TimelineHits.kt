@@ -3,12 +3,9 @@ package com.bagelorb.dudepark.feature.timeline
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.selection.MapFocus
-import com.bagelorb.dudepark.domain.detection.TrackMove
+import com.bagelorb.dudepark.core.track.AnalysedPoint
 import com.bagelorb.dudepark.domain.detection.TrackPoint
-import com.bagelorb.dudepark.domain.detection.activityClass
 import com.bagelorb.dudepark.domain.detection.intervalClass
-import com.bagelorb.dudepark.domain.detection.matchedAt
-import com.bagelorb.dudepark.domain.detection.stopClass
 import java.time.Duration
 import java.time.Instant
 
@@ -32,29 +29,13 @@ fun moveSpans(marks: List<TrackMark>): List<MoveSpan> = marks.mapNotNull { mark 
     (mark.point as? TrackPoint.Single)?.move?.let { MoveSpan(it.startTime.toEpochMilli(), it.endTime.toEpochMilli(), mark.activityClass) }
 }.distinct()
 
-/**
- * The Detection lane's marks, in time order. A loc of a Move is in the Move's class (`intervalClass` over its span, Unknown never voting).
- * Any other loc is in the class of its matched estimate (the latest one at or before it, at most [maxAge] earlier, the rule of the map's tap
- * card), Unknown without one; a stationary period is in the [stopClass] of its span, as on the Map.
- */
-fun trackMarks(points: List<TrackPoint>, estimates: List<ActivityEstimate>, maxAge: Duration): List<TrackMark> {
-    val sorted = estimates.sortedBy { it.time }
-    val moveClasses = mutableMapOf<TrackMove, ActivityClass>()
+/** The Detection lane's marks of the analysed [points], which are in time order. */
+fun trackMarks(points: List<AnalysedPoint>): List<TrackMark> {
     var reach = Long.MIN_VALUE
-    return points.sortedBy { it.time }.map { point ->
-        val mark = when (point) {
-            is TrackPoint.Single -> {
-                val activityClass = point.move?.let { move -> moveClasses.getOrPut(move) { stopClass(move.startTime, move.endTime, sorted, maxAge) } }
-                    ?: sorted.matchedAt(point.time, maxAge)?.activityClass() ?: ActivityClass.UNKNOWN
-                TrackMark(point, point.time.toEpochMilli(), point.time.toEpochMilli(), activityClass)
-            }
-            is TrackPoint.Stationary ->
-                TrackMark(
-                    point, point.time.toEpochMilli(), point.endTime.toEpochMilli(), stopClass(point.time, point.endTime, sorted, maxAge),
-                )
-        }
-        reach = maxOf(reach, mark.endMillis)
-        mark.copy(reachMillis = reach)
+    return points.map { (point, activityClass) ->
+        val end = point.endTime.toEpochMilli()
+        reach = maxOf(reach, end)
+        TrackMark(point, point.time.toEpochMilli(), end, activityClass, reach)
     }
 }
 

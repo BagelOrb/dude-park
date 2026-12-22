@@ -4,7 +4,6 @@ import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.testing.aLoc
-import com.bagelorb.dudepark.domain.detection.DetectedSpan
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Duration
 import java.time.Instant
@@ -26,16 +25,6 @@ class LoneLocInStopTest {
     fun theScrubberRunsToTheEndOfTheStop() {
         assertEquals(0L to 1_200_000L, scrubberRange(track.take(2)))
         assertEquals(listOf(GeoPoint(52.0, 5.0)), trackSlice(track.take(2), 600_000, 900_000))
-    }
-
-    @Test
-    fun theDetectedSpansDoNotOverlap() {
-        val drawn = features(track, ActivityClass.VEHICLE, ActivityClass.ON_FOOT)
-
-        assertEquals(
-            listOf(DetectedSpan(0, 1_200_000, ActivityClass.STILL), DetectedSpan(1_200_000, 1_260_000, ActivityClass.ON_FOOT)),
-            detectionSpans(drawn),
-        )
     }
 
     @Test

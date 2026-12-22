@@ -8,6 +8,7 @@ import app.cash.turbine.test
 import com.bagelorb.dudepark.core.data.RoomLabelRepository
 import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
+import com.bagelorb.dudepark.core.labels.LabelActions
 import com.bagelorb.dudepark.core.labels.StoredLabelActions
 import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.TimeFilter
@@ -28,6 +29,7 @@ import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -54,15 +56,16 @@ class TimelineViewModelEditsTest {
     private val selections = SelectionStore()
     private val hour = 3_600_000L
     private lateinit var database: DudeParkDatabase
-    private lateinit var sources: TimelineSources
+    private lateinit var labelLog: RoomLabelRepository
+    private lateinit var actions: LabelActions
 
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         database = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), DudeParkDatabase::class.java).allowMainThreadQueries().build()
         val editor = testLabelEditor(database, clock)
-        val actions = StoredLabelActions(editor, RoomParkingMarkRepository(database.parkingMarkDao(), clock)) {}
-        sources = testTimelineSources(labels = RoomLabelRepository(database.labelDao()), actions = actions)
+        actions = StoredLabelActions(editor, RoomParkingMarkRepository(database.parkingMarkDao(), clock)) {}
+        labelLog = RoomLabelRepository(database.labelDao())
         settings.update(TimeFilter.All.toSettingValues())
     }
 
@@ -72,8 +75,8 @@ class TimelineViewModelEditsTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(with: TimelineSources = sources) =
-        TimelineViewModel(locs, estimates, settings, FakeLocationPrerequisites(), clock, selections, with)
+    private fun viewModel(readOnly: Flow<Boolean> = flowOf(false)) =
+        testTimelineViewModel(locs, estimates, settings, FakeLocationPrerequisites(), clock, selections, labelLog, readOnly, actions)
 
     private fun ago(minutes: Long) = now.minusSeconds(minutes * 60).toEpochMilli()
 
@@ -108,7 +111,7 @@ class TimelineViewModelEditsTest {
 
     @Test
     fun theSheetOffersNothingToEditWhileViewingAnExport() = runTest {
-        val vm = viewModel(testTimelineSources(labels = sources.labels, readOnly = flowOf(true), actions = sources.actions))
+        val vm = viewModel(readOnly = flowOf(true))
 
         vm.uiState.test {
             val state = awaitState { it.readOnly }

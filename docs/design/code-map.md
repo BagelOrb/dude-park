@@ -12,7 +12,8 @@ adds a new entry point, not for every file.
 | How a position is obtained | [`FusedLocationSource`](../../app/src/main/java/com/bagelorb/dudepark/core/location/FusedLocationSource.kt), [`GpsLocationSource`](../../app/src/main/java/com/bagelorb/dudepark/core/location/GpsLocationSource.kt) |
 | Activity estimates coming in | [`GoogleActivityUpdates`](../../app/src/main/java/com/bagelorb/dudepark/core/activity/GoogleActivityUpdates.kt) → [`ActivityEstimateReceiver`](../../app/src/main/java/com/bagelorb/dudepark/app/ActivityEstimateReceiver.kt) |
 | **Detection and labels** |  |
-| Stops, moves, merging, outliers | [`TrackDetection`](../../app/src/main/java/com/bagelorb/dudepark/domain/detection/TrackDetection.kt) (`detectTrack` with merging on, `undetectedTrack` with it off; Map and Timeline pick by `map.mergeStationary`) |
+| Stops, moves, merging, outliers | [`TrackDetection`](../../app/src/main/java/com/bagelorb/dudepark/domain/detection/TrackDetection.kt) (`detectTrack` with merging on, `undetectedTrack` with it off; [`AnalysedTrack`](../../app/src/main/java/com/bagelorb/dudepark/core/track/AnalysedTrack.kt) picks by `map.mergeStationary`) |
+| The route from the log to the tabs (when detection runs, what gets cancelled) | [`TrackAnalysis`](../../app/src/main/java/com/bagelorb/dudepark/core/track/TrackAnalysis.kt); one run: [`AnalysedTrack`](../../app/src/main/java/com/bagelorb/dudepark/core/track/AnalysedTrack.kt) |
 | What detection takes from the settings | [`DetectionSettingsOf`](../../app/src/main/java/com/bagelorb/dudepark/core/settings/DetectionSettingsOf.kt) |
 | The activity class of a stop or a line piece | [`ActivityClasses`](../../app/src/main/java/com/bagelorb/dudepark/domain/detection/ActivityClasses.kt) (the class rules), [`DetectedTrack`](../../app/src/main/java/com/bagelorb/dudepark/domain/detection/DetectedTrack.kt) (stops, pieces, spans) |
 | What a label edit does (assign, split, merge) | [`LabelEdits`](../../app/src/main/java/com/bagelorb/dudepark/domain/labels/LabelEdits.kt); transaction and undo: [`LabelEditor`](../../app/src/main/java/com/bagelorb/dudepark/core/labels/LabelEditor.kt) |
@@ -47,12 +48,14 @@ adds a new entry point, not for every file.
 
 ## Recipes
 - **A new dependency of a ViewModel:** a constructor parameter without a default, plus one line in `ViewModels.kt`; tests
-  pass it through their builder (`testMapSources`, `testTimelineSources`, the builders in `core/testing`).
+  pass it through their builder (`testMapViewModel`, `testTimelineViewModel`, the builders in `core/testing`).
 - **A setting:** the four steps in [settings](settings.md#adding-a-setting).
 - **A database column or table:** [data](data.md): raise the version, add the migration and its test.
 - **A new kind of edit on a label:** a pure function in `LabelEdits` with its test → `LabelEditor` (transaction, undo) →
   `LabelActions` (outcome for the snackbar) → `LabelEditing` (what both tabs call) → `SelectionActions` (when it is offered) → the sheet and its
   `sheetCallbacks`. Both screens pass `viewModel.editing` to it, so neither changes.
+- **Something both tabs show about the track:** a field of `AnalysedTrack` (from the log and the detection settings) or of
+  `TrackView` (also from labels and marks), with its test in `core/track`.
 - **A new map layer:** plain data in `MapFeatures` or `Overlays` with its test → `MapLibreAdapter` → a `LaunchedEffect` in `MapLayerEffects`;
   with a switch, also a `map.show*` setting, `MapLayer` and `MapLayers`.
 
@@ -60,4 +63,7 @@ adds a new entry point, not for every file.
 Things that aren't where their name suggests:
 - The export file lists the locs under the key `fixes`, and the table of the log is `location_fix`: stored names, which stay.
 - `DataSource` (`core.datasource`) is what the Map and the Timeline read from, also without an export open.
+- `TrackAnalysis` is one object for both tabs, so the start of *Today* and *Last 24 hours* is taken again only when the range
+  changes or after both tabs have been away. A ViewModel doesn't combine the settings into screen data itself: that pairs new
+  settings with an old track.
 - `ActivityEstimateReceiver` is in `app`, not `core.activity`, because it needs the `AppContainer`. Don't rename or move it: Play services holds `PendingIntent`s for it, also across updates (`ManifestTest`).

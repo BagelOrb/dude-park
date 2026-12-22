@@ -16,6 +16,7 @@ uses (see [data](../design/data.md)). Newest first.
 
 | Date | Version code | Commit | DB version | Change |
 |------|-------------:|--------|-----------:|--------|
+| 2026-12-22 | 1037652 | `42d38ea` | 4 | refactor: MapScreen by function, MapLibre in one package (T33) (#96) |
 | 2026-12-22 | 1037638 | `c8b69e7` | 4 | refactor: explicit wiring in app/ViewModels.kt (T31) (#95) |
 | 2026-12-22 | 1037622 | `7dc7471` | 4 | refactor: rename fix to loc (T30) (#94) |
 | 2026-12-22 | 1037603 | `b368322` | 4 | refactor: packages and layer rules (T29) (#93) |
