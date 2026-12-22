@@ -478,7 +478,7 @@ private fun TapCard(point: FixPoint, onInspect: () -> Unit, modifier: Modifier =
             val accuracy = point.accuracyMeters
                 ?.let { stringResource(R.string.gps_accuracy, it) }
                 ?: stringResource(R.string.gps_accuracy_unknown)
-            Text(stringResource(R.string.home_latest_accuracy, accuracy), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.map_inspect_accuracy, accuracy), style = MaterialTheme.typography.bodyMedium)
             Text(stringResource(R.string.map_activity_class, stringResource(point.activityClass.label())), style = MaterialTheme.typography.bodyMedium)
             point.activity?.mostLikelyText()?.let {
                 val label = if (period == null) R.string.map_fix_activity else R.string.map_period_activity

@@ -30,7 +30,6 @@ import com.bagelorb.dudepark.core.ui.mostLikelyText
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.util.Locale
 
 /** The Status tab: wires the ViewModel and the system permission dialog to [TrackingContent]. */
 @Composable
@@ -97,28 +96,21 @@ fun TrackingContent(
                 Button(onClick = onStart) { Text(stringResource(R.string.home_start)) }
             }
             Text(stringResource(R.string.home_stored_count, state.storedFixCount), style = MaterialTheme.typography.bodyLarge)
-            Text(stringResource(R.string.home_latest_title), style = MaterialTheme.typography.titleSmall)
             val fix = state.latestFix
             if (fix == null) {
                 Text(stringResource(R.string.home_latest_none))
             } else {
-                Text(stringResource(R.string.home_latest_time, TIME_FORMAT.format(fix.time)))
-                Text(stringResource(R.string.gps_latitude, coordinate(fix.latitude)), style = MaterialTheme.typography.headlineSmall)
-                Text(stringResource(R.string.gps_longitude, coordinate(fix.longitude)), style = MaterialTheme.typography.headlineSmall)
                 val accuracy = fix.accuracyMeters
                     ?.let { stringResource(R.string.gps_accuracy, it) }
                     ?: stringResource(R.string.gps_accuracy_unknown)
-                Text(stringResource(R.string.home_latest_accuracy, accuracy))
+                Text(stringResource(R.string.home_latest, TIME_FORMAT.format(fix.time), accuracy))
             }
-            Text(stringResource(R.string.home_activity_title), style = MaterialTheme.typography.titleSmall)
             val estimateText = state.latestActivity?.mostLikelyText()
-            Text(
-                when {
-                    estimateText != null -> estimateText
-                    !state.activityPermissionGranted -> stringResource(R.string.home_activity_no_permission)
-                    else -> stringResource(R.string.home_activity_none)
-                },
-            )
+            if (estimateText != null) {
+                Text(estimateText)
+            } else if (!state.activityPermissionGranted) {
+                Text(stringResource(R.string.home_activity_no_permission))
+            }
             OutlinedButton(onClick = onOpenGpsCheck) { Text(stringResource(R.string.home_open_gps_check)) }
         }
     }
@@ -126,8 +118,6 @@ fun TrackingContent(
 
 private val TIME_FORMAT: DateTimeFormatter =
     DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault())
-
-private fun coordinate(value: Double) = String.format(Locale.US, "%.6f", value)
 
 @StringRes
 private fun problemText(problem: TrackingProblem): Int = when (problem) {
