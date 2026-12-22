@@ -6,7 +6,8 @@ It is not app code: the app's port is in `domain.detection`. It needs Python 3 a
 - `python3 scripts/segmentation/rates.py`: the success rates the spec quotes
   (200 or 400 seeds; a few minutes). A number of seeds may be given for a quick
   run; `--reach MINUTES` prints the cases quoted for other values of
-  `detection.positionReachMinutes`, `--interval SECONDS` the walks with
+  `detection.positionReachMinutes`, `--walks SEEDS` only the walks at 60 s
+  with that many seeds (4 000 take about 2 minutes on 4 cores), `--interval SECONDS` the walks with
   another loc interval than 60 s.
 - `python3 scripts/segmentation/day.py [days]`: the full-day simulation, 1440
   locs in one block (default 100 days, about 7 minutes on 4 cores).
