@@ -5,26 +5,35 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.withTransaction
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
+import com.bagelorb.dudepark.core.data.LabelRepository
 import com.bagelorb.dudepark.core.data.LocationFixRepository
+import com.bagelorb.dudepark.core.data.ParkingMarkRepository
+import com.bagelorb.dudepark.core.data.RoomLabelRepository
 import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.RoomLocationFixRepository
+import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.toEntity
 import com.bagelorb.dudepark.core.model.ActivityEstimate
+import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.ParkingMark
 import java.io.Closeable
 import java.io.File
 import java.io.IOException
+import java.time.Clock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** The opened import as two logs to read. [close] releases what they read from (the database); the file stays. */
+/** The opened import as its logs to read (the labels and parking marks are the sender's, read-only). [close] releases what they read from (the database); the file stays. */
 class ImportedLog(
     val fixes: LocationFixRepository,
     val estimates: ActivityEstimateRepository,
+    val labels: LabelRepository,
+    val parkingMarks: ParkingMarkRepository,
     private val onClose: () -> Unit = {},
 ) : Closeable {
     override fun close() = onClose()
@@ -36,7 +45,7 @@ interface ImportStore {
      * Writes the rows as the new import and returns it opened. Atomic: on any failure (the exception is rethrown) the previous
      * import, if there is one, is untouched. The previous log is not closed: its owner closes it once nothing reads it.
      */
-    suspend fun import(fixes: List<LocationFix>, estimates: List<ActivityEstimate>): ImportedLog
+    suspend fun import(fixes: List<LocationFix>, estimates: List<ActivityEstimate>, labels: List<Label>, parkingMarks: List<ParkingMark>): ImportedLog
 
     /** Deletes the import files (and any half-written one). Close the [ImportedLog] first. */
     suspend fun deleteFiles()
@@ -57,7 +66,12 @@ class RoomImportStore(
     private val temp = File(directory, "$FILE_NAME.tmp")
     private val lock = Mutex()
 
-    override suspend fun import(fixes: List<LocationFix>, estimates: List<ActivityEstimate>): ImportedLog = lock.withLock {
+    override suspend fun import(
+        fixes: List<LocationFix>,
+        estimates: List<ActivityEstimate>,
+        labels: List<Label>,
+        parkingMarks: List<ParkingMark>,
+    ): ImportedLog = lock.withLock {
         withContext(dispatcher) {
             directory.mkdirs()
             deleteWithSidecars(temp)
@@ -66,6 +80,8 @@ class RoomImportStore(
                 writing.withTransaction {
                     writeInChunks(fixes) { writing.locationFixDao().insertAll(it.map(LocationFix::toEntity)) }
                     writeInChunks(estimates) { writing.activityEstimateDao().insertAll(it.map(ActivityEstimate::toEntity)) }
+                    writeInChunks(labels) { writing.labelDao().insertAll(it.map(Label::toEntity)) }
+                    writeInChunks(parkingMarks) { writing.parkingMarkDao().insertAll(it.map(ParkingMark::toEntity)) }
                 }
             } catch (e: Throwable) {
                 writing.close()
@@ -80,7 +96,10 @@ class RoomImportStore(
                 throw IOException("Could not replace $target")
             }
             val database = open(target)
-            ImportedLog(RoomLocationFixRepository(database.locationFixDao()), RoomActivityEstimateRepository(database.activityEstimateDao()), database::close)
+            ImportedLog(
+                RoomLocationFixRepository(database.locationFixDao()), RoomActivityEstimateRepository(database.activityEstimateDao()),
+                RoomLabelRepository(database.labelDao()), RoomParkingMarkRepository(database.parkingMarkDao(), Clock.systemUTC()), database::close,
+            )
         }
     }
 

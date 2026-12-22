@@ -6,6 +6,8 @@ import com.bagelorb.dudepark.core.model.LocationFix
 import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.settings.TimeFilter
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
+import com.bagelorb.dudepark.core.testing.FakeLabelRepository
+import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
 import com.bagelorb.dudepark.core.testing.aFix
 import com.bagelorb.dudepark.core.testing.exportTestSpec
@@ -43,7 +45,7 @@ class DataExporterTest {
     private val device = ExportDevice("SM-S731B", 35)
 
     private fun exporter(cacheDir: File = folder.newFolder(), estimateLookback: java.time.Duration = java.time.Duration.ofMinutes(2)) = DataExporter(
-        fixes, estimates, settings, app, device, clock, cacheDir, { estimateLookback },
+        fixes, estimates, FakeLabelRepository(), FakeParkingMarkRepository(), settings, app, device, clock, cacheDir, { estimateLookback },
         openOutput = { uri ->
             if (openFails) throw IOException("no permission")
             streams.getOrPut(uri) { ByteArrayOutputStream() }
@@ -137,7 +139,7 @@ class DataExporterTest {
             override fun write(b: Int) = throw IOException("disk full")
         }
         val exporter = DataExporter(
-            fixes, estimates, settings, app, device, clock, cache, { java.time.Duration.ZERO },
+            fixes, estimates, FakeLabelRepository(), FakeParkingMarkRepository(), settings, app, device, clock, cache, { java.time.Duration.ZERO },
             openOutput = { failing }, log = { }, dispatcher = Dispatchers.Unconfined,
         )
 

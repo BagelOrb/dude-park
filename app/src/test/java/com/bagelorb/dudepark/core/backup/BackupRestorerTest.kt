@@ -9,8 +9,18 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.RoomLocationFixRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
+import com.bagelorb.dudepark.core.data.RoomLabelRepository
+import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.SettingsSnapshotEntity
+import com.bagelorb.dudepark.core.database.toEntity
+import com.bagelorb.dudepark.core.labels.LabelEditor
+import com.bagelorb.dudepark.core.model.Label
+import com.bagelorb.dudepark.core.model.LabelClass
+import com.bagelorb.dudepark.core.model.ParkingMark
+import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.settings.SettingsSnapshot
+import com.bagelorb.dudepark.core.testing.TestClock
+import java.time.Duration
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.testing.aFix
@@ -175,6 +185,93 @@ class BackupRestorerTest {
     @Test
     fun aUriThatCannotBeOpenedGivesAnError() = runBlocking {
         assertEquals(RestoreResult.Unreadable, BackupRestorer(context, live, { error("gone") }, File(context.cacheDir, "r"), Dispatchers.Unconfined).restore("x"))
+    }
+
+    private fun label(from: Int, to: Int, cls: LabelClass = LabelClass.VEHICLE) =
+        Label(0, time(from).toEpochMilli(), time(to).toEpochMilli(), cls, "n", 11, 22)
+
+    private fun mark(minute: Int, lat: Double) = ParkingMark(0, time(minute).toEpochMilli(), lat, 4.0, null, 33)
+
+    /** A backup file with labels and parking marks, written the way the editor would (so ids start at 1). */
+    private fun backupWith(name: String, labels: List<Label>, marks: List<ParkingMark>): String = runBlocking {
+        val file = context.getDatabasePath(name)
+        val db = Room.databaseBuilder(context, DudeParkDatabase::class.java, file.absolutePath).build()
+        db.labelDao().insertAll(labels.mapIndexed { index, label -> label.copy(id = index + 1L).toEntity() })
+        db.parkingMarkDao().insertAll(marks.map { it.toEntity() })
+        db.close()
+        files[name] = file
+        name
+    }
+
+    private val liveLabels get() = runBlocking { RoomLabelRepository(live.labelDao()).observeBetween(TimeWindow(null, null)).first() }
+
+    @Test
+    fun backupLabelsAreAddedWithFreshIdsAndParkingMarksToo() = runBlocking {
+        val result = restorer.restore(backupWith("b", listOf(label(0, 10), label(20, 30, LabelClass.STILL)), listOf(mark(5, 50.0))))
+
+        assertEquals(RestoreResult.Restored(0, 0, 0, 0, labelsAdded = 2, labelsSkipped = 0, marksAdded = 1, marksSkipped = 0), result)
+        assertEquals(listOf(LabelClass.VEHICLE, LabelClass.STILL), liveLabels.map { it.labelClass })
+        assertEquals(listOf(50.0), RoomParkingMarkRepository(live.parkingMarkDao(), TestClock()).observeBetween(TimeWindow(null, null)).first().map { it.latitude })
+    }
+
+    @Test
+    fun aBackupLabelOverlappingALiveOneIsClippedAndLiveWins() = runBlocking {
+        LabelEditor(live, TestClock()) { Duration.ofMinutes(5) }.assign(time(10).toEpochMilli(), time(20).toEpochMilli(), LabelClass.STILL)
+
+        val result = restorer.restore(backupWith("b", listOf(label(0, 15), label(30, 40)), emptyList())) as RestoreResult.Restored
+
+        assertEquals(2, result.labelsAdded)
+        assertEquals(
+            listOf(time(0) to time(10), time(10) to time(20), time(30) to time(40)),
+            liveLabels.map { Instant.ofEpochMilli(it.startMillis) to Instant.ofEpochMilli(it.endMillis) },
+        )
+        assertEquals(LabelClass.STILL, liveLabels[1].labelClass)
+    }
+
+    @Test
+    fun aBackupLabelCoveredByLiveOnesIsSkipped() = runBlocking {
+        LabelEditor(live, TestClock()) { Duration.ofMinutes(5) }.assign(time(0).toEpochMilli(), time(30).toEpochMilli(), LabelClass.STILL)
+
+        val result = restorer.restore(backupWith("b", listOf(label(5, 10)), emptyList()))
+
+        assertEquals(RestoreResult.Restored(0, 0, 0, 0, labelsAdded = 0, labelsSkipped = 1), result)
+    }
+
+    @Test
+    fun restoringTheSameBackupTwiceAddsNoLabelsOrMarksTheSecondTime() = runBlocking {
+        val uri = backupWith("b", listOf(label(0, 10)), listOf(mark(5, 50.0)))
+        restorer.restore(uri)
+
+        val second = restorer.restore(uri)
+
+        assertEquals(RestoreResult.Restored(0, 0, 0, 0, labelsAdded = 0, labelsSkipped = 1, marksAdded = 0, marksSkipped = 1), second)
+        assertEquals(1, liveLabels.size)
+    }
+
+    @Test
+    fun restoringClearsTheUndoAndRedoStacks() = runBlocking {
+        val editor = LabelEditor(live, TestClock()) { Duration.ofMinutes(5) }
+        editor.assign(time(0).toEpochMilli(), time(5).toEpochMilli(), LabelClass.STILL)
+        editor.assign(time(10).toEpochMilli(), time(15).toEpochMilli(), LabelClass.STILL)
+        editor.undo()
+        val withHistory = BackupRestorer(context, live, { uri -> files.getValue(uri).inputStream() }, cacheDir, Dispatchers.Unconfined, replacing = editor::replaceData)
+
+        withHistory.restore(backupFile("b", fixTimes = listOf(1)))
+
+        assertEquals(0, editor.undoDepth)
+        assertEquals(0, editor.redoDepth)
+    }
+
+    @Test
+    fun aRefusedRestoreKeepsTheUndoStack() = runBlocking {
+        val editor = LabelEditor(live, TestClock()) { Duration.ofMinutes(5) }
+        editor.assign(time(0).toEpochMilli(), time(5).toEpochMilli(), LabelClass.STILL)
+        files["text"] = File(context.cacheDir, "not-a-db.txt").apply { writeText("not a database ".repeat(50)) }
+        val withHistory = BackupRestorer(context, live, { uri -> files.getValue(uri).inputStream() }, cacheDir, Dispatchers.Unconfined, replacing = editor::replaceData)
+
+        withHistory.restore("text")
+
+        assertEquals(1, editor.undoDepth)
     }
 
     @Test

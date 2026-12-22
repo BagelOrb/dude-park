@@ -187,7 +187,7 @@ only when what they open is built; today there are three (Settings, Data, About)
   tiles host. **Permissions**: location (precise / approximate / denied),
   background location, notifications, physical activity. **Data**: locs,
   activity estimates, oldest loc date, database size, last backup (or
-  "never"), imported file (the name of the export being viewed, or "none"). A value that can't be read shows "—". The pure `AboutRows`
+  "never"), imported file (the name of the export being viewed, or "none"), Labels (count and labelled hours) and Parking marks (count). A value that can't be read shows "—". The pure `AboutRows`
   builder turns `AboutData` into the rows; values are selectable and *Copy
   all* in the top bar copies every row as plain text. Values that aren't
   observed (permissions, Play services, database size, last backup) are

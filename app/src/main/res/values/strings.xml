@@ -60,6 +60,8 @@
     <string name="about_permission_activity">Physical activity</string>
     <string name="about_fixes">Locs</string>
     <string name="about_activity_estimates">Activity estimates</string>
+    <string name="about_labels">Labels</string>
+    <string name="about_parking_marks">Parking marks</string>
     <string name="about_oldest_fix">Oldest loc</string>
     <string name="about_database_size">Database size</string>
     <string name="about_last_backup">Last backup</string>
@@ -77,7 +79,7 @@
     <string name="about_copy_all">Copy all</string>
     <string name="data_restore">Restore from backup</string>
     <string name="data_restore_in_progress">Restoring…</string>
-    <string name="data_restore_done">Restored %1$d locs and %2$d activity estimates (%3$d already present)</string>
+    <string name="data_restore_done">Restored %1$d locs, %2$d activity estimates, %3$d labels and %4$d parking marks (%5$d already present)</string>
     <string name="data_restore_too_new">This backup is from a newer version of the app (database version %1$d; this app knows up to %2$d). Update the app and try again.</string>
     <string name="data_restore_unreadable">This file couldn\'t be read as a Dude Park backup.</string>
     <string name="data_restore_failed">Restoring failed while adding the backup to the app\'s data; nothing was changed. Try again.</string>

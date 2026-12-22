@@ -1,10 +1,14 @@
 package com.bagelorb.dudepark.core.export
 
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
+import com.bagelorb.dudepark.core.data.LabelRepository
 import com.bagelorb.dudepark.core.data.LocationFixRepository
+import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.settings.Settings
 import java.time.Duration
@@ -22,6 +26,8 @@ import java.util.Locale
 class ExportWriter(
     private val fixes: LocationFixRepository,
     private val estimates: ActivityEstimateRepository,
+    private val labels: LabelRepository,
+    private val parkingMarks: ParkingMarkRepository,
     private val chunkSize: Int = CHUNK_SIZE,
 ) {
     /**
@@ -57,6 +63,24 @@ class ExportWriter(
         estimates.readInChunks(estimateWindow(range, estimateLookback), chunkSize) { chunk ->
             for (estimate in chunk) {
                 out.append(record(first, estimateJson(estimate, header.zone)))
+                first = false
+            }
+        }
+        out.append(if (first) "],\n" else "\n  ],\n")
+        out.append("  \"labels\": [")
+        first = true
+        labels.readInChunks(range.window(), chunkSize) { chunk ->
+            for (label in chunk) {
+                out.append(record(first, labelJson(clipped(label, range), header.zone)))
+                first = false
+            }
+        }
+        out.append(if (first) "],\n" else "\n  ],\n")
+        out.append("  \"parkingMarks\": [")
+        first = true
+        parkingMarks.readInChunks(range.window(), chunkSize) { chunk ->
+            for (mark in chunk) {
+                out.append(record(first, markJson(mark, header.zone)))
                 first = false
             }
         }
@@ -96,6 +120,30 @@ class ExportWriter(
         ActivityType.entries.forEach { type -> estimate.confidences[type]?.let { append(", \"${type.exportKey}\": $it") } }
         append('}')
     }
+
+    /** A label overlapping the range is written clipped to it. */
+    private fun clipped(label: Label, range: ExportRange) = label.copy(
+        startMillis = maxOf(label.startMillis, range.from?.toEpochMilli() ?: Long.MIN_VALUE),
+        endMillis = minOf(label.endMillis, range.to?.toEpochMilli() ?: Long.MAX_VALUE),
+    )
+
+    private fun labelJson(label: Label, zone: ZoneId): String = buildString {
+        append("{\"start\": ").appendJsonString(millis(label.startMillis, zone))
+        append(", \"end\": ").appendJsonString(millis(label.endMillis, zone))
+        append(", \"class\": ").appendJsonString(label.labelClass.name)
+        label.note?.let { append(", \"note\": ").appendJsonString(it) }
+        append(", \"created\": ").appendJsonString(millis(label.createdMillis, zone))
+        append(", \"updated\": ").appendJsonString(millis(label.updatedMillis, zone)).append('}')
+    }
+
+    private fun markJson(mark: ParkingMark, zone: ZoneId): String = buildString {
+        append("{\"t\": ").appendJsonString(millis(mark.timeMillis, zone))
+        append(", \"lat\": ${mark.latitude}, \"lon\": ${mark.longitude}")
+        mark.note?.let { append(", \"note\": ").appendJsonString(it) }
+        append(", \"created\": ").appendJsonString(millis(mark.createdMillis, zone)).append('}')
+    }
+
+    private fun millis(epochMillis: Long, zone: ZoneId) = MILLIS.format(Instant.ofEpochMilli(epochMillis).atZone(zone))
 
     private fun Appendable.appendInstantOrNull(instant: Instant?, zone: ZoneId): Appendable =
         if (instant == null) append("null") else appendJsonString(MILLIS.format(instant.atZone(zone)))

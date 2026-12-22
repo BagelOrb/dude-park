@@ -2,7 +2,10 @@ package com.bagelorb.dudepark.core.export
 
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.model.Label
+import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.settings.Settings
 import com.bagelorb.dudepark.core.settings.SettingsFormat
 import com.bagelorb.dudepark.core.settings.SettingsSpec
@@ -56,6 +59,8 @@ class ExportReader(private val spec: SettingsSpec, private val log: (String) -> 
                     settings = (root["settings"] as? JsonObject)?.let { SettingsFormat.readExportSettings(spec, it, log) },
                     fixes = records(root, "fixes", required = true, ::fixOf),
                     estimates = records(root, "activityEstimates", required = false, ::estimateOf),
+                    labels = records(root, "labels", required = false, ::labelOf),
+                    parkingMarks = records(root, "parkingMarks", required = false, ::markOf),
                 ),
             )
         } catch (e: InvalidExport) {
@@ -115,6 +120,24 @@ class ExportReader(private val spec: SettingsSpec, private val log: (String) -> 
         time = record.time("t", where) ?: fail("$where has no \"t\""),
         confidences = ActivityType.entries.mapNotNull { type -> record.int(type.exportKey)?.let { type to it } }.toMap(),
     )
+
+    private fun labelOf(where: String, record: JsonObject): Label {
+        val start = record.time("start", where) ?: fail("$where has no \"start\"")
+        val end = record.time("end", where) ?: fail("$where has no \"end\"")
+        if (end <= start) fail("$where ends before it starts")
+        val className = record.text("class") ?: fail("$where has no \"class\"")
+        val labelClass = LabelClass.entries.firstOrNull { it.name == className } ?: fail("$where has an unknown class $className")
+        val created = record.time("created", where) ?: start
+        return Label(0, start.toEpochMilli(), end.toEpochMilli(), labelClass, record.text("note"), created.toEpochMilli(), (record.time("updated", where) ?: created).toEpochMilli())
+    }
+
+    private fun markOf(where: String, record: JsonObject): ParkingMark {
+        val time = record.time("t", where) ?: fail("$where has no \"t\"")
+        return ParkingMark(
+            0, time.toEpochMilli(), record.double("lat") ?: fail("$where has no valid \"lat\""), record.double("lon") ?: fail("$where has no valid \"lon\""),
+            record.text("note"), (record.time("created", where) ?: time).toEpochMilli(),
+        )
+    }
 
     private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 

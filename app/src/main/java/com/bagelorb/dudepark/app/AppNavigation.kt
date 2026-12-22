@@ -179,6 +179,8 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
                                 factory = AboutViewModel.factory(
                                     container.locationFixRepository,
                                     container.activityEstimateRepository,
+                                    container.labelRepository,
+                                    container.parkingMarkRepository,
                                     container.locationPrerequisites,
                                     container.appVersion,
                                     container.settingsRepository,

@@ -38,6 +38,10 @@ data class AboutData(
     val permissions: PermissionStates,
     val fixCount: Int,
     val estimateCount: Int,
+    val labelCount: Int,
+    /** The total length of all labels. */
+    val labelledMillis: Long,
+    val parkingMarkCount: Int,
     val oldestFix: Instant?,
     val databaseSizeBytes: Long?,
     val lastBackupAt: Instant?,
@@ -123,6 +127,8 @@ object AboutRows {
                 listOf(
                     AboutRow(R.string.about_fixes, data.fixCount.toString()),
                     AboutRow(R.string.about_activity_estimates, data.estimateCount.toString()),
+                    AboutRow(R.string.about_labels, "${data.labelCount} (${formatHours(data.labelledMillis)})"),
+                    AboutRow(R.string.about_parking_marks, data.parkingMarkCount.toString()),
                     AboutRow(R.string.about_oldest_fix, data.oldestFix?.let { DATE.format(it.atZone(zone)) } ?: texts.missing),
                     AboutRow(R.string.about_database_size, data.databaseSizeBytes?.let(::formatSize) ?: texts.missing),
                     AboutRow(R.string.about_last_backup, data.lastBackupAt?.let { DATE_TIME.format(it.atZone(zone)) } ?: texts.never),
@@ -136,6 +142,8 @@ object AboutRows {
     fun toPlainText(groups: List<AboutGroup>, text: (Int) -> String): String = groups.joinToString("\n\n") { group ->
         (listOf(text(group.title)) + group.rows.map { "${text(it.label)}: ${it.value}" }).joinToString("\n")
     }
+
+    private fun formatHours(millis: Long): String = String.format(Locale.ROOT, "%.1f h", millis / 3_600_000.0)
 
     private fun formatSize(bytes: Long): String = when {
         bytes < 1024 -> "$bytes B"

@@ -28,6 +28,9 @@ class AboutRowsTest {
         permissions = PermissionStates(LocationAccess.Precise, backgroundLocation = false, notifications = true, activityRecognition = true),
         fixCount = 1234,
         estimateCount = 56,
+        labelCount = 12,
+        labelledMillis = 12_600_000, // 3.5 h
+        parkingMarkCount = 3,
         oldestFix = Instant.parse("2026-03-05T23:30:00Z"),
         databaseSizeBytes = 1_572_864,
         lastBackupAt = Instant.parse("2026-03-06T14:02:59Z"),
@@ -56,7 +59,7 @@ class AboutRowsTest {
                     R.string.about_permission_notifications, R.string.about_permission_activity,
                 ),
                 R.string.about_group_data to listOf(
-                    R.string.about_fixes, R.string.about_activity_estimates, R.string.about_oldest_fix,
+                    R.string.about_fixes, R.string.about_activity_estimates, R.string.about_labels, R.string.about_parking_marks, R.string.about_oldest_fix,
                     R.string.about_database_size, R.string.about_last_backup, R.string.about_imported_file,
                 ),
             ),
@@ -119,8 +122,15 @@ class AboutRowsTest {
     fun dataRowsShowCountsDateAndSize() {
         assertEquals("1234", value(R.string.about_fixes))
         assertEquals("56", value(R.string.about_activity_estimates))
+        assertEquals("12 (3.5 h)", value(R.string.about_labels))
+        assertEquals("3", value(R.string.about_parking_marks))
         assertEquals("2026-03-05", value(R.string.about_oldest_fix))
         assertEquals("1.5 MB", value(R.string.about_database_size))
+    }
+
+    @Test
+    fun noLabelsShowZeroWithZeroHours() {
+        assertEquals("0 (0.0 h)", value(R.string.about_labels, data.copy(labelCount = 0, labelledMillis = 0)))
     }
 
     @Test

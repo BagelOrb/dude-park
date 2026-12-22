@@ -1,6 +1,6 @@
 # Spec: Ground-truth labels, map dashboard controls and Timeline ease of use
 
-**Status:** ready · **Tickets:** T22 [#55](https://github.com/BagelOrb/dude-park/issues/55),
+**Status:** T22 built (see the notes under it); T23 and T24 ready · **Tickets:** T22 [#55](https://github.com/BagelOrb/dude-park/issues/55),
 T23 [#56](https://github.com/BagelOrb/dude-park/issues/56),
 T24 [#57](https://github.com/BagelOrb/dude-park/issues/57)
 
@@ -76,7 +76,7 @@ failure case carries the truth too.
       takes the class and note of the longer one.
     - `setClass(label, class)`, `setNote(label, note)`, `delete(label)`.
     - `resize(label, newStart, newEnd)`: neighbours are trimmed as in
-      `assign`, then same-class touching labels are joined.
+      `assign`, then touching labels of the same class and note are joined.
   - Joining happens only inside `assign` and `resize`.
 - **Undo/redo:** `LabelEditor` (in `core.labels`) applies an edit in one
   transaction and keeps an in-memory undo and redo stack of up to 50 steps
@@ -112,6 +112,27 @@ failure case carries the truth too.
   `docs/design/export-format.md` (added by T14) documents the arrays.
 - **About:** Data group rows "Labels" (count, labelled hours) and "Parking
   marks".
+
+### Built (T22)
+Choices made where the text above was open:
+- **Selected label** (merge, split): the label containing the selection's
+  *start* (`LabelEdits.selectedLabel`). A selection over several labels acts
+  on the first; one that starts in no label has none.
+- **Under 10 s:** `assign` and `resize` of a shorter range are refused (no
+  diff); `clear` accepts any range.
+- A merge keeps the id of the longer label (the earlier on a tie).
+- **Joining** reaches only the labels of the same class and note that the
+  edited range overlaps or touches, never further along a chain. Assigning
+  inside such a label changes nothing. `resize` joins at a touching edge only
+  if that edge moved, so it doesn't undo a split at the other edge.
+- While an import is open, the label editor and the parking mark writes
+  refuse.
+- `LabelEditor` returns the applied diff, an empty one (nothing changed, not
+  on the undo stack) or null (refused). The snackbar is T23.
+- Columns are snake_case like the other tables (`start_millis`, …).
+- Agreement takes `DetectedSpan`s; building them from what the map draws is
+  T23's job.
+- Export keeps the key `fixes`; renaming it to `locs` is a separate follow-up.
 
 ## T23: Map dashboard controls
 The Map gains a bottom **control bar** with four parts, all of it in
@@ -221,6 +242,10 @@ These additions go on top of T17.
     `core.labels.ui` composable.
   - A tap on a label block selects that label.
   - Drag a label's edge to resize it.
+  - Note: dragging the boundary between two split parts of the same class and
+    note currently merges them (`resize` shrinks one, extends the other and
+    joins at the moved edge). T24 should offer a separate "move boundary"
+    operation that keeps the split.
 - **Linked selection:** the selected range is shared through a
   `SelectionStore` in `AppContainer`. *Show on map* and the Map's *Show in
   Timeline* open the other tab with the same selection and playhead. The

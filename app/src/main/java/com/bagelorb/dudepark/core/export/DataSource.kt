@@ -1,9 +1,13 @@
 package com.bagelorb.dudepark.core.export
 
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
+import com.bagelorb.dudepark.core.data.LabelRepository
 import com.bagelorb.dudepark.core.data.LocationFixRepository
+import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.model.ActivityEstimate
+import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.Settings
@@ -78,6 +82,8 @@ sealed interface OpenResult {
 class DataSource(
     private val ownFixes: LocationFixRepository,
     private val ownEstimates: ActivityEstimateRepository,
+    private val ownLabels: LabelRepository,
+    private val ownParkingMarks: ParkingMarkRepository,
     private val ownSettings: SettingsRepository,
     private val store: ImportStore,
     private val reader: ExportReader,
@@ -86,6 +92,8 @@ class DataSource(
     private val log: (String) -> Unit,
     scope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    /** Called after an import was opened or closed: the label edit history (undo and redo) doesn't carry over to the other view. */
+    private val onViewChanged: suspend () -> Unit = {},
 ) {
     private val state = MutableStateFlow<DataView>(DataView.Own)
     val view: StateFlow<DataView> = state.asStateFlow()
@@ -98,6 +106,10 @@ class DataSource(
 
     val fixes: LocationFixRepository = ViewedFixes()
     val estimates: ActivityEstimateRepository = ViewedEstimates()
+
+    /** The labels of the view: mine, or the sender's (to read only: edits go through the label editor, which works on my own). */
+    val labels: LabelRepository = ViewedLabels()
+    val parkingMarks: ParkingMarkRepository = ViewedParkingMarks()
     val settings: SettingsAccess = ViewedSettings(scope)
 
     /** Deleting the import of the last run; an import started meanwhile (a shared file opens the app) waits for it, or it would delete that one. */
@@ -119,7 +131,7 @@ class DataSource(
             is ExportReadResult.Invalid -> return OpenResult.Invalid(result.detail)
         }
         val imported = try {
-            store.import(file.fixes, file.estimates)
+            store.import(file.fixes, file.estimates, file.labels, file.parkingMarks)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -133,6 +145,7 @@ class DataSource(
         memory.value = viewSettings(useMine)
         state.value = DataView.Imported(info, useMine, imported)
         previous?.log?.close() // after the switch: nothing reads it any more
+        onViewChanged()
         return OpenResult.Opened
     }
 
@@ -152,6 +165,7 @@ class DataSource(
         state.value = DataView.Own
         current.log.close()
         store.deleteFiles()
+        onViewChanged()
     }
 
     /** The settings the open import is viewed with: the sender's, or a snapshot of mine, with the whole import in the time range. */
@@ -209,6 +223,41 @@ class DataSource(
 
         override suspend fun readInChunks(window: TimeWindow, chunkSize: Int, consume: suspend (List<ActivityEstimate>) -> Unit) =
             (currentLog()?.estimates ?: ownEstimates).readInChunks(window, chunkSize, consume)
+    }
+
+    private inner class ViewedLabels : LabelRepository {
+        override fun observeBetween(window: TimeWindow) = follow(ownLabels.observeBetween(window)) { it.labels.observeBetween(window) }
+
+        override fun observeCount() = follow(ownLabels.observeCount()) { it.labels.observeCount() }
+
+        override fun observeLabelledMillis() = follow(ownLabels.observeLabelledMillis()) { it.labels.observeLabelledMillis() }
+
+        override suspend fun count(window: TimeWindow) = (currentLog()?.labels ?: ownLabels).count(window)
+
+        override suspend fun readInChunks(window: TimeWindow, chunkSize: Int, consume: suspend (List<Label>) -> Unit) =
+            (currentLog()?.labels ?: ownLabels).readInChunks(window, chunkSize, consume)
+    }
+
+    /** Reads follow the view. Writes change my own marks, and are refused while an import is open: the ids on screen are the sender's. */
+    private inner class ViewedParkingMarks : ParkingMarkRepository {
+        override suspend fun add(timeMillis: Long, latitude: Double, longitude: Double, note: String?) =
+            if (currentLog() != null) null else ownParkingMarks.add(timeMillis, latitude, longitude, note)
+
+        override suspend fun move(id: Long, timeMillis: Long, latitude: Double, longitude: Double) =
+            currentLog() == null && ownParkingMarks.move(id, timeMillis, latitude, longitude)
+
+        override suspend fun setNote(id: Long, note: String?) = currentLog() == null && ownParkingMarks.setNote(id, note)
+
+        override suspend fun delete(id: Long) = currentLog() == null && ownParkingMarks.delete(id)
+
+        override fun observeBetween(window: TimeWindow) = follow(ownParkingMarks.observeBetween(window)) { it.parkingMarks.observeBetween(window) }
+
+        override fun observeCount() = follow(ownParkingMarks.observeCount()) { it.parkingMarks.observeCount() }
+
+        override suspend fun count(window: TimeWindow) = (currentLog()?.parkingMarks ?: ownParkingMarks).count(window)
+
+        override suspend fun readInChunks(window: TimeWindow, chunkSize: Int, consume: suspend (List<ParkingMark>) -> Unit) =
+            (currentLog()?.parkingMarks ?: ownParkingMarks).readInChunks(window, chunkSize, consume)
     }
 
     private inner class ViewedSettings(scope: CoroutineScope) : SettingsAccess {
