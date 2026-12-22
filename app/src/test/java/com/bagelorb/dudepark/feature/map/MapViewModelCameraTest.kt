@@ -115,8 +115,11 @@ class MapViewModelCameraTest {
         vm.uiState.test {
             while (awaitItem().features == null) Unit
             vm.movePlayhead(t0Millis)
+            vm.follow()
 
             assertTrue(vm.navigate(NavTarget.STOP, forward = true))
+
+            assertFalse(vm.controls.value.following) // already before the camera has answered
 
             val request = vm.controls.value.request as MapRequest.ShowPlayhead
             assertEquals(t0Millis + 600_000, request.timeMillis)
@@ -189,6 +192,7 @@ class MapViewModelCameraTest {
             current.value = Current("export", settings.settings.value)
 
             assertFalse(vm.showsCurrentRange(state))
+            assertFalse(vm.cameraInput(state, vm.controls.value).windowIsCurrent)
             do state = awaitItem() while (state.window?.log != "export")
             assertTrue(vm.showsCurrentRange(state))
             cancelAndIgnoreRemainingEvents()

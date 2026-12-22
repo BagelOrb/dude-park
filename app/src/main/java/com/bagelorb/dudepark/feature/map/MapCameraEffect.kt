@@ -10,38 +10,53 @@ import androidx.compose.ui.platform.LocalDensity
 import com.bagelorb.dudepark.feature.map.maplibre.MapCameraDriver
 import com.bagelorb.dudepark.feature.map.maplibre.TAP_RADIUS
 
-/**
- * Makes the moves [camera] decides on for [input], once [driver]'s map is ready. A new map is first put back where the camera
- * was. [onHandled] gets each decision after its moves.
- */
+/** What the camera's decisions are carried out on: one map. */
+interface CameraDriver {
+    /** Centres the camera above [px] at the bottom of the map, without moving what is on the screen. */
+    fun setBottomPadding(px: Float)
+
+    fun restore(place: CameraPlace)
+
+    /** From now on [save] gets where the camera is, as it moves. */
+    fun savePlaces(save: (CameraPlace) -> Unit)
+
+    fun execute(move: CameraMove)
+}
+
+/** What one map is given of [camera]: make a new one for a new map, which is first put back where the camera was. */
+internal class MapCameraRun(private val driver: CameraDriver, private val camera: MapCamera) {
+    /** What the map's camera was last decided from; null for a new map. */
+    private var last: CameraInput? = null
+
+    /** Makes the moves decided on for [input], if it is new; [onHandled] gets the decision after its moves. */
+    fun update(input: CameraInput, bottomPadding: Float, onHandled: (CameraStep) -> Unit) {
+        // The padding first: the place that is restored is the one in the middle of the uncovered map.
+        driver.setBottomPadding(bottomPadding)
+        if (last == null) {
+            camera.place?.let(driver::restore)
+            driver.savePlaces { camera.place = it }
+        }
+        // A change of the padding alone moves nothing else.
+        if (last == input) return
+        last = input
+        val step = camera.next(input)
+        step.moves.forEach(driver::execute)
+        onHandled(step)
+    }
+}
+
+/** [MapCameraRun] for [driver]'s map, once it is ready. */
 @Composable
 internal fun CameraEffect(
-    driver: MapCameraDriver?,
+    driver: CameraDriver?,
     camera: MapCamera,
     input: CameraInput,
     bottomPadding: Float,
     onHandled: (CameraStep) -> Unit,
 ) {
-    val given = remember(driver) { Given() }
-    LaunchedEffect(driver, bottomPadding, input) {
-        val ready = driver ?: return@LaunchedEffect
-        // The padding first: the place that is restored is the one in the middle of the uncovered map.
-        ready.setBottomPadding(bottomPadding)
-        if (given.input == null) {
-            camera.place?.let(ready::restore)
-            ready.savePlaces { camera.place = it }
-        }
-        // A change of the padding alone moves nothing else.
-        if (given.input == input) return@LaunchedEffect
-        given.input = input
-        val step = camera.next(input)
-        step.moves.forEach(ready::execute)
-        onHandled(step)
-    }
+    val run = remember(driver, camera) { driver?.let { MapCameraRun(it, camera) } }
+    LaunchedEffect(run, bottomPadding, input) { run?.update(input, bottomPadding, onHandled) }
 }
-
-/** What a map's camera was last decided from; null for a new map. */
-private class Given(var input: CameraInput? = null)
 
 /** A tap that selected something; each one is new, also at the same place. */
 internal class Tap(val place: GeoPoint)

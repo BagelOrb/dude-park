@@ -154,7 +154,8 @@ the selection and playhead live in `core.selection.SelectionStore`, shared with 
   move's whole span; else the first point's end to the second's start). Long-press on the track and drag selects from the loc nearest the press to
   the one nearest the release; the map's gestures are off until the finger lifts. A tap on nothing
   clears. While the selection is a loc or a stop its tap card shows, also when it was made on the Timeline; another selection
-  (dragged, or with the handles) closes it. The selection has a wide translucent band under the track, and dots and line outside it are
+  (dragged, or with the handles) closes it, and so does its dot changing kind or disappearing (the newest loc absorbed into a
+  stop, merging or *Hide inaccurate locs* switched). The selection has a wide translucent band under the track, and dots and line outside it are
   dimmed by their `t`/`tEnd` properties (seconds from the first point).
 - **Action sheet** (`core.labels.ui.SelectionActionSheet`): assign Vehicle, Bicycle, On foot or Still
   with an optional note; *Split here* (the selected loc, else the playhead); *Merge with previous/next*;

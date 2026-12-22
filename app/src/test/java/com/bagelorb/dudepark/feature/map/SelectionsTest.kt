@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.feature.map
 
 import com.bagelorb.dudepark.core.model.ActivityClass
+import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.selection.SelectionKind
 import com.bagelorb.dudepark.domain.detection.TrackMove
@@ -46,6 +47,18 @@ class SelectionsTest {
         assertNull(selectedPoint(points, Selection(0, 100_000, SelectionKind.RANGE)))
         assertNull(selectedPoint(points, Selection(200_000, 200_000, SelectionKind.LINE)))
         assertNull(selectedPoint(points, Selection(999_000, 999_000, SelectionKind.LOC)))
+    }
+
+    @Test
+    fun aTappedParkingMarkIsNotShownForTheSameIdInAnotherLog() {
+        val mark = ParkingMark(3, 0, 52.0, 5.0, null, 0)
+        val export = Any()
+
+        assertEquals(mark, shownMark(listOf(mark), TappedMark(3, logTag(null)), null))
+        assertEquals(mark, shownMark(listOf(mark), TappedMark(3, logTag(export)), export))
+        assertNull(shownMark(listOf(mark), TappedMark(3, logTag(null)), export))
+        assertNull(shownMark(listOf(mark), TappedMark(3, logTag(export)), null))
+        assertNull(shownMark(listOf(mark), TappedMark(4, logTag(null)), null))
     }
 
     @Test

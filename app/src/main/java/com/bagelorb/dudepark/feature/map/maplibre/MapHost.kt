@@ -33,6 +33,9 @@ class MapHost internal constructor(internal val view: MapView) {
 
     /** Whether the view has a size: the camera can't be fitted before that. */
     internal var laidOut by mutableStateOf(false)
+
+    /** Called while the map is still there, before it is paused and, when it is left, destroyed. */
+    internal var beforePause: () -> Unit = {}
 }
 
 /** The [MapHost] of this composition; its view follows the lifecycle and is released when it leaves the composition. */
@@ -45,7 +48,7 @@ fun rememberMapHost(): MapHost {
             created.view.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ -> created.laidOut = view.width > 0 && view.height > 0 }
         }
     }
-    MapViewLifecycle(host.view)
+    MapViewLifecycle(host)
     return host
 }
 
@@ -100,11 +103,12 @@ fun MapHostView(host: MapHost, modifier: Modifier = Modifier) {
 
 /** Forwards the lifecycle of the host to [mapView], as MapLibre requires, and releases it when it leaves the composition. */
 @Composable
-private fun MapViewLifecycle(mapView: MapView) {
+private fun MapViewLifecycle(host: MapHost) {
+    val mapView = host.view
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val context = LocalContext.current
     DisposableEffect(lifecycle, mapView) {
-        val forwarder = MapViewForwarder(mapView)
+        val forwarder = MapViewForwarder(mapView) { host.beforePause() }
         val observer = LifecycleEventObserver { _, event -> forwarder.onEvent(event) }
         val callbacks = object : ComponentCallbacks2 {
             override fun onConfigurationChanged(newConfig: Configuration) = Unit
@@ -128,7 +132,7 @@ private fun MapViewLifecycle(mapView: MapView) {
  * Calls the [MapView] lifecycle methods in order, each at most once per cycle, so [release] can finish a
  * lifecycle that the composition left before the owner did (e.g. a screen popped from the back stack).
  */
-private class MapViewForwarder(private val mapView: MapView) {
+private class MapViewForwarder(private val mapView: MapView, private val beforePause: () -> Unit) {
     private var created = false
     private var started = false
     private var resumed = false
@@ -165,6 +169,7 @@ private class MapViewForwarder(private val mapView: MapView) {
 
     private fun pause() {
         if (resumed) {
+            beforePause()
             mapView.onPause()
             resumed = false
         }

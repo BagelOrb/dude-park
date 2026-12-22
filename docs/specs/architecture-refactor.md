@@ -65,6 +65,8 @@ Nothing else may change. Each PR names the ones it brings.
 11. (T34) A loc or stop selected on the Timeline shows its card on the Map.
 12. (T34) *Zoom to selection* on a selection without track goes to the playhead; a request without any target is dropped.
 13. (T34) Dragging the scrubber handles closes an open tap card, which now follows the selection.
+14. (T34) An open tap card also closes when its dot changes kind or disappears: the newest loc absorbed into a stop while
+    tracking, or merging or *Hide inaccurate locs* switched. Before, it stayed with its old numbers.
 
 ## Tickets
 Rules for all of them:
@@ -391,12 +393,13 @@ class MapCameraDriver { setBottomPadding(px); restore(place); savePlaces(save); 
 - `MapViewModel` owns `camera` and gets `requestHandled(step)`: **first** stop follow and playback (if `taken`), **then** clear
   the request, or a state in between recentres on the newest loc.
 - `MapCameraEffects.kt` goes. One effect (`feature/map/MapCameraEffect.kt`): `setBottomPadding`, once per new map restore `place` (padding
-  first: the saved target is the middle of the uncovered map) and start saving it (`savePlaces`: after own moves and on idle), then
+  first: the saved target is the middle of the uncovered map) and start saving it (`savePlaces`: after own moves and on idle; also before the map is paused, ending a fling), then
   `next`, execute, `requestHandled`. A change of the padding alone moves nothing else. It waits for a loaded style and a view with a size.
   The tap shift stays its own effect.
 - `MapUiState` carries the `MapWindowKey` of its features (from `track.log`), so key and features never mismatch.
 - The tap card is derived: the point with the selection's kind (`LOC` or `STOP`) and `startMillis`; the `tapped` state goes.
-  Tapped parking mark and Filters sheet: `rememberSaveable`.
+  Tapped parking mark (with the log it was tapped in) and Filters sheet:
+  `rememberSaveable`.
 - `AppNavigation.mapFocus` goes: the Timeline card sends `Place` through `TimelineViewModel`; the screen callbacks only switch
   tabs. `handledCameraRequest` and `MapControls.cameraRequest` go.
 
