@@ -65,8 +65,11 @@ class SnapshotBackup(
     private val snapshot: DatabaseSnapshot,
     private val target: BackupTarget,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    /** Runs just before the snapshot is taken (the settings mirror is synced here). */
+    private val beforeSnapshot: suspend () -> Unit = {},
 ) : DatabaseBackup {
     override suspend fun backUp() = withContext(dispatcher) {
+        beforeSnapshot()
         val file = snapshot.take()
         try {
             target.write(file)

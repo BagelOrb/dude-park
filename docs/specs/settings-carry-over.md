@@ -1,6 +1,6 @@
 # Spec: Settings carry over
 
-**Status:** ready · **Ticket:** T21 [#53](https://github.com/BagelOrb/dude-park/issues/53)
+**Status:** built · **Ticket:** T21 [#53](https://github.com/BagelOrb/dude-park/issues/53)
 
 ## Goal
 The user's settings survive the same events as the recorded data:
@@ -49,7 +49,7 @@ The user's settings survive the same events as the recorded data:
      count, it changes by just using the map), apply the backup's settings.
      Otherwise ask: "Replace your settings with the ones from the backup
      (saved <date, local, medium format>)?" with *Replace* and *Keep mine*.
-  4. Apply with a new `SettingsRepository.importText(text)`, through
+  4. Parse once with `SettingsRepository.readText(text)` and apply with `replaceAll`, through
      `SettingsFormat`: unknown keys are ignored, invalid values fall back,
      and an older `version` goes through `SettingsMigrations`. Applying
      writes `settings.json` and the mirror row. Unreadable snapshot JSON (`SettingsFormat.readFile` returns null)
