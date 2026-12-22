@@ -12,12 +12,13 @@ import com.bagelorb.dudepark.core.export.DataSource
 import com.bagelorb.dudepark.core.export.DataView
 import com.bagelorb.dudepark.core.export.ExportCounts
 import com.bagelorb.dudepark.core.export.OpenResult
-import com.bagelorb.dudepark.core.settings.ImportResult
+import com.bagelorb.dudepark.core.settings.Settings
 import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.settings.SettingsSnapshot
 import com.bagelorb.dudepark.core.settings.TimeFilter
 import com.bagelorb.dudepark.core.settings.timeFilterOf
 import java.io.File
+import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,6 +50,9 @@ enum class SettingsRestoreOutcome {
     Unreadable,
 }
 
+/** The readable settings of a restored backup, waiting for the user's choice, and when the backup saved them. */
+data class SettingsPrompt(val settings: Settings, val savedAt: Instant)
+
 data class DataUiState(
     /** Whether this Android version keeps a backup copy in `Documents/DudePark/` (Android 11+). */
     val backupAvailable: Boolean = true,
@@ -59,7 +63,7 @@ data class DataUiState(
     /** What became of the settings of the last restored backup; null while the user still has to choose, or if none was restored. */
     val settingsOutcome: SettingsRestoreOutcome? = null,
     /** The backup's settings, waiting for the user's choice between *Replace* and *Keep mine*. */
-    val settingsPrompt: SettingsSnapshot? = null,
+    val settingsPrompt: SettingsPrompt? = null,
     val exportDialog: ExportDialog? = null,
     /** An export is being written. */
     val exportBusy: Boolean = false,
@@ -193,31 +197,33 @@ class DataViewModel(
         }
     }
 
-    /** A fresh install takes the backup's settings; changed settings ask first; a missing snapshot leaves them alone, and an unreadable one is reported when it is applied. */
+    /** A fresh install takes the backup's settings; changed settings ask first; a missing or unreadable snapshot leaves them alone. */
     private fun carrySettingsOver(snapshot: SettingsSnapshot?) {
+        if (snapshot == null) {
+            local.update { it.copy(settingsOutcome = SettingsRestoreOutcome.NoneInBackup) }
+            return
+        }
+        val loaded = settings.readText(snapshot.text)
         when {
-            snapshot == null -> local.update { it.copy(settingsOutcome = SettingsRestoreOutcome.NoneInBackup) }
-            settings.hasOverridesOutsideMap() -> local.update { it.copy(settingsPrompt = snapshot) }
-            else -> applySettings(snapshot)
+            loaded == null -> local.update { it.copy(settingsOutcome = SettingsRestoreOutcome.Unreadable) }
+            settings.hasOverridesOutsideMap() -> local.update { it.copy(settingsPrompt = SettingsPrompt(loaded, snapshot.savedAt)) }
+            else -> applySettings(loaded)
         }
     }
 
     /** *Replace* in the dialog: the backup's settings replace the user's. */
     fun onReplaceSettings() {
-        val snapshot = local.value.settingsPrompt ?: return
+        val prompt = local.value.settingsPrompt ?: return
         local.update { it.copy(settingsPrompt = null) }
-        applySettings(snapshot)
+        applySettings(prompt.settings)
     }
 
     /** *Keep mine* in the dialog: nothing changes. */
     fun onKeepMySettings() = local.update { it.copy(settingsPrompt = null, settingsOutcome = SettingsRestoreOutcome.Kept) }
 
-    private fun applySettings(snapshot: SettingsSnapshot) {
-        val outcome = when (settings.importText(snapshot.text)) {
-            ImportResult.Imported -> SettingsRestoreOutcome.Applied
-            ImportResult.Failed -> SettingsRestoreOutcome.Unreadable
-        }
-        local.update { it.copy(settingsOutcome = outcome) }
+    private fun applySettings(loaded: Settings) {
+        settings.replaceAll(loaded)
+        local.update { it.copy(settingsOutcome = SettingsRestoreOutcome.Applied) }
     }
 
     companion object {

@@ -368,7 +368,7 @@ class DataViewModelTest {
 
         restoreAndSettle(vm)
 
-        assertEquals(backupSettings, vm.uiState.value.settingsPrompt)
+        assertEquals(saved, vm.uiState.value.settingsPrompt?.savedAt)
         assertNull(vm.uiState.value.settingsOutcome)
         assertEquals(120, settings.settings.value.int("tracking.fixIntervalSeconds"))
     }
@@ -420,7 +420,8 @@ class DataViewModelTest {
     }
 
     @Test
-    fun corruptSnapshotJsonLeavesSettingsAloneAndSaysSo() = runTest {
+    fun corruptSnapshotJsonLeavesSettingsAloneAndSaysSoWithoutAsking() = runTest {
+        settings.set("tracking.fixIntervalSeconds", 120)
         restoredWith(SettingsSnapshot("{not json", saved))
         val vm = viewModel()
 
@@ -428,22 +429,8 @@ class DataViewModelTest {
 
         assertEquals(SettingsRestoreOutcome.Unreadable, vm.uiState.value.settingsOutcome)
         assertNull(vm.uiState.value.settingsPrompt)
-        assertTrue(settings.settings.value.changed().isEmpty())
-        assertTrue(vm.uiState.value.restoreResult is RestoreResult.Restored)
-    }
-
-    @Test
-    fun replacingWithCorruptSnapshotJsonKeepsMySettingsAndSaysSo() = runTest {
-        settings.set("tracking.fixIntervalSeconds", 120)
-        restoredWith(SettingsSnapshot("{not json", saved))
-        val vm = viewModel()
-        restoreAndSettle(vm)
-
-        vm.onReplaceSettings()
-        runCurrent()
-
-        assertEquals(SettingsRestoreOutcome.Unreadable, vm.uiState.value.settingsOutcome)
         assertEquals(120, settings.settings.value.int("tracking.fixIntervalSeconds"))
+        assertTrue(vm.uiState.value.restoreResult is RestoreResult.Restored)
     }
 
     @Test

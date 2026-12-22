@@ -82,16 +82,14 @@ class SettingsRepository(
     fun hasOverridesOutsideMap(): Boolean = state.value.changed().keys.any { !it.startsWith(SettingKeys.MAP_PREFIX) }
 
     /**
-     * Replaces the settings with those of the settings file [text], as a file load does: unknown keys are ignored, invalid values
-     * fall back to the default and an older `version` goes through the migrations. [ImportResult.Failed] (nothing changes) if
-     * [text] is no settings file.
+     * The settings that the settings file [text] holds, without applying them: unknown keys are ignored, invalid values fall back
+     * to the default and an older `version` goes through the migrations. Null if [text] is no settings file.
      */
+    fun readText(text: String): Settings? = SettingsFormat.readFile(spec, text, log, migrations)
+
+    /** Replaces the settings with [next] (read by [readText]), as a file load does. */
     @Synchronized
-    fun importText(text: String): ImportResult {
-        val loaded = SettingsFormat.readFile(spec, text, log, migrations) ?: return ImportResult.Failed
-        apply(loaded)
-        return ImportResult.Imported
-    }
+    fun replaceAll(next: Settings) = apply(next)
 
     /** Hands the current file text to the mirror (app start). */
     @Synchronized

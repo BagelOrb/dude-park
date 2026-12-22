@@ -7,6 +7,7 @@ import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -93,16 +94,15 @@ class SettingsMirrorTest {
         assertEquals(1, mirror.flushes)
     }
 
-    // --- importText and the fresh-install rule ---
+    // --- readText, replaceAll and the fresh-install rule ---
 
     @Test
-    fun importTextReplacesTheSettingsAndWritesFileAndMirror() {
+    fun replaceAllWithAReadTextReplacesTheSettingsAndWritesFileAndMirror() {
         val repository = repository()
         repository.set("tracking.fixIntervalSeconds", 120)
 
-        val result = repository.importText("""{"version":1,"values":{"detection.maxGapMinutes":9}}""")
+        repository.replaceAll(checkNotNull(repository.readText("""{"version":1,"values":{"detection.maxGapMinutes":9}}""")))
 
-        assertEquals(ImportResult.Imported, result)
         assertEquals(60, repository.settings.value.int("tracking.fixIntervalSeconds"))
         assertEquals(9, repository.settings.value.int("detection.maxGapMinutes"))
         assertEquals("""{"version":1,"values":{"detection.maxGapMinutes":9}}""", store.text)
@@ -110,23 +110,22 @@ class SettingsMirrorTest {
     }
 
     @Test
-    fun importTextIgnoresUnknownKeysAndFallsBackOnInvalidValues() {
+    fun readTextIgnoresUnknownKeysAndFallsBackOnInvalidValues() {
         val repository = repository()
 
-        val result = repository.importText("""{"version":1,"values":{"no.such.key":1,"tracking.fixIntervalSeconds":9,"detection.maxGapMinutes":9}}""")
+        repository.replaceAll(checkNotNull(repository.readText("""{"version":1,"values":{"no.such.key":1,"tracking.fixIntervalSeconds":9,"detection.maxGapMinutes":9}}""")))
 
-        assertEquals(ImportResult.Imported, result)
         assertEquals(60, repository.settings.value.int("tracking.fixIntervalSeconds"))
         assertEquals(9, repository.settings.value.int("detection.maxGapMinutes"))
     }
 
     @Test
-    fun importTextOfUnreadableTextChangesNothing() {
+    fun readTextOfUnreadableTextIsNullAndChangesNothing() {
         val repository = repository()
         repository.set("tracking.fixIntervalSeconds", 120)
         val writes = mirror.written.size
 
-        assertEquals(ImportResult.Failed, repository.importText("not json {"))
+        assertNull(repository.readText("not json {"))
 
         assertEquals(120, repository.settings.value.int("tracking.fixIntervalSeconds"))
         assertEquals(writes, mirror.written.size)
@@ -154,14 +153,13 @@ class SettingsMirrorTest {
     }
 
     @Test
-    fun importTextOfAnOlderVersionRunsTheMigrationChain() {
+    fun readTextOfAnOlderVersionRunsTheMigrationChain() {
         val specV2 = SettingsSpec(testSettingsSpec.version + 1, testSettingsSpec.defs)
         val rename = SettingsMigration(from = 1) { old -> old.mapKeys { (key, _) -> if (key == "old.gap") "detection.maxGapMinutes" else key } }
         val repository = SettingsRepository(specV2, store, documents, mirror, listOf(rename)) { logged += it }
 
-        val result = repository.importText("""{"version":1,"values":{"old.gap":9}}""")
+        repository.replaceAll(checkNotNull(repository.readText("""{"version":1,"values":{"old.gap":9}}""")))
 
-        assertEquals(ImportResult.Imported, result)
         assertEquals(9, repository.settings.value.int("detection.maxGapMinutes"))
         assertEquals("""{"version":2,"values":{"detection.maxGapMinutes":9}}""", mirror.written.last())
     }

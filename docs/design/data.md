@@ -48,7 +48,7 @@ app's private storage. The location log never goes to cloud backup
   `savedAt` when the text is unchanged. `imported.db` never gets or reads a row; `settings.json` stays the source of truth.
   On restore, `BackupRestorer` reads the backup's row into `RestoreResult.Restored.settings` and never copies it into the live
   database; `DataViewModel` then applies it (fresh install: no override outside `map.*`) or asks *Replace* / *Keep mine*, through
-  `SettingsRepository.importText`. A backup without a row (from before T21, migrated by Room to an empty table) or with unreadable
+  `SettingsRepository.readText` (parsed once, before any dialog) and `replaceAll`. A backup without a row (from before T21, migrated by Room to an empty table) or with unreadable
   JSON restores the data, leaves the settings alone and says so. See the [spec](../specs/settings-carry-over.md).
 - Not backed up: anything outside the database (there is none yet). A change
   to the backup format is a database change: it follows the migration rules.

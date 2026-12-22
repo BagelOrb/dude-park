@@ -152,9 +152,9 @@ fun DataContent(
         }
     }
 
-    state.settingsPrompt?.let { snapshot ->
-        val saved = remember(snapshot) {
-            DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault()).format(snapshot.savedAt)
+    state.settingsPrompt?.let { prompt ->
+        val saved = remember(prompt) {
+            DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault()).format(prompt.savedAt)
         }
         AlertDialog(
             onDismissRequest = onKeepMySettings,
