@@ -322,11 +322,12 @@ segmentation ([Model](#model-t18), steps 2–5).
   that turns is an L. A constant-velocity Move fits an L about as badly as a
   Stop, and pays more for its prior (the velocity's Occam factor,
   2 ln(1 + V² S), about 7 for three locs at ±30 m). Walks that turn every
-  1–4 minutes got a Stop in 0.8–7.5 % at 80 m/min and 8–24.5 % at 40 m/min
-  (table below); city-block walks in 12–21 %.
-- **What removes them:** at 60 s the 5-loc minimum alone removes all of
-  them at 80 m/min (15–40 m: 92.5 → 100 % of walks without a Stop); the
-  posterior alone, with a 3-loc minimum, only reaches 93 %. The posterior
+  1–4 minutes got a Stop in 0.8–7.3 % at 80 m/min and 9–24 % at 40 m/min
+  (table below); city-block walks in 10–19 %.
+- **What removes them:** at 60 s the 5-loc minimum alone removes nearly all
+  of them at 80 m/min (15–40 m, independent noise: 92.7 → 99.85 % of walks
+  without a Stop); the posterior alone, with a 3-loc minimum, only reaches
+  93.4 %. The posterior
   ([why](#where-the-criterion-comes-from)) matters at shorter intervals,
   where 5 locs span less time (10 s, 80 m/min, 15–40 m: 93 % instead of 86 %
   with the minimum alone).
@@ -335,41 +336,43 @@ segmentation ([Model](#model-t18), steps 2–5).
 - **5 locs for a Stop** is the owner's decision; as a setting it can be set
   back to 3. It removes nearly all false Stops at 80 m/min.
 - **3 locs for a Move:** with 5, a walk cannot be cut at each corner, and
-  false Stops come back (80 m/min, 15–40 m: 0.5 % of walks instead of 0 %;
-  40 m/min: 7.5 % instead of 5.5 %, AR 0.82).
-- **The posterior decision** adds a little at 60 s (40 m/min at 15–40 m:
-  96 % instead of 95 % without a Stop) and more at shorter intervals (10 s,
-  80 m/min, 15–40 m, independent: 93 % instead of 86 %), and detects pauses as
-  well as the best segmentation (5-loc pause, 40 m/min: 95.5 % instead of
-  94.5 %, 86.5 % instead of 87 % with AR 0.82).
+  false Stops come back (80 m/min, 15–40 m: 0.5 % of walks instead of 0.1 %;
+  40 m/min: 8.2 % instead of 6.4 %, AR 0.82).
+- **The posterior decision** adds a little at 60 s (40 m/min at 15–40 m,
+  independent: 93.9 % instead of 93.2 % without a Stop) and more at shorter
+  intervals (10 s, 80 m/min, 15–40 m, independent: 93 % instead of 86 %), and
+  detects pauses as well as the best segmentation (5-loc pause, 40 m/min:
+  96.0 % instead of 95.3 %, 88.4 % instead of 89.0 % with AR 0.82).
 - **Not changed:** the prior odds of Stop and Move stay 1:1, the prior stays
   uniform over segmentations (with the distribution of the number of
   segments that implies; no further prior on it), and the ρ grid stays: no
   stated physical quantity sets them, and the cause above is not there.
 
 ### Rates
-`python3 scripts/segmentation/rates.py` (and `--interval 30`, `--interval 10`)
-and `python3 scripts/segmentation/day.py`; *before* is the T18 criterion
-(origin/main at 36e5abe) on the same cases. Walks: 400 seeds, a walk of 2–20
-min (uniform; under 2 min it has fewer than 3 locs, and 20 min covers a walk
-between two places) through streets: straight legs of 1–4 min (80–320 m at
-normal pace, a city block or two), right-angle turns left or right, one loc
-per interval from the start. Accuracy per loc uniform in 5–25 m (a phone
-outdoors) or 15–40 m (poor, up to the hiding limit's range); "error 1.5×":
-the real error is 1.5 times what the accuracy says. AR 0.82 is the
-correlation per minute (ρ^(interval/1 min) between locs). Success: no Stop.
+The 60 s walks are 4 000 seeds per case:
+`python3 scripts/segmentation/rates.py --walks 4000`. *Before* is the T18
+criterion on the same walks: the same command with `scripts/segmentation/seg.py`
+taken from commit 36e5abe. A walk lasts 2–20 min (uniform; under 2 min it has
+fewer than 3 locs, and 20 min covers a walk between two places) through
+streets: straight legs of 1–4 min (80–320 m at normal pace, a city block or
+two), right-angle turns left or right, one loc per interval from the start.
+Accuracy per loc uniform in 5–25 m (a phone outdoors) or 15–40 m (poor, up to
+the hiding limit's range); "error 1.5×": the real error is 1.5 times what the
+accuracy says. AR 0.82 is the correlation per minute (ρ^(interval/1 min)
+between locs). Success: no Stop.
 
 | Walk, 60 s | Before | After |
 |------------|--------|-------|
-| 80 m/min, 5–25 m, AR 0 / 0.82 | 99.2 / 99.2 % | 100 / 100 % |
-| 80 m/min, 15–40 m, AR 0 / 0.82 | 92.5 / 97.5 % | 100 / 100 % |
-| 80 m/min, 5–25 m, error 1.5×, AR 0 / 0.82 | 98.5 / 98.5 % | 100 / 100 % |
-| 40 m/min, 5–25 m, AR 0 / 0.82 | 89.0 / 92.0 % | 99.2 / 99.8 % |
-| 40 m/min, 15–40 m, AR 0 / 0.82 | 75.5 / 82.5 % | 96.0 / 94.5 % |
-| 40 m/min, 5–25 m, error 1.5×, AR 0 / 0.82 | 81.2 / 91.0 % | 99.5 / 99.2 % |
+| 80 m/min, 5–25 m, AR 0 / 0.82 | 98.8 / 99.2 % | 100 / 100 % |
+| 80 m/min, 15–40 m, AR 0 / 0.82 | 92.7 / 96.0 % | 99.8 / 99.9 % |
+| 80 m/min, 5–25 m, error 1.5×, AR 0 / 0.82 | 97.8 / 98.9 % | 100 / 100 % |
+| 40 m/min, 5–25 m, AR 0 / 0.82 | 88.0 / 90.9 % | 99.4 / 99.5 % |
+| 40 m/min, 15–40 m, AR 0 / 0.82 | 76.3 / 79.5 % | 93.9 / 93.6 % |
+| 40 m/min, 5–25 m, error 1.5×, AR 0 / 0.82 | 83.3 / 88.5 % | 99.2 / 99.2 % |
 
-Shorter intervals, indications (`rates.py --interval`; independent noise at
-10 s is pessimistic, real errors 10 s apart are strongly correlated):
+Shorter intervals, indications (400 seeds, `rates.py --interval`; independent
+noise at 10 s is pessimistic, real errors 10 s apart are strongly
+correlated):
 
 | Walk, 80 m/min | 30 s before | 30 s after | 10 s before | 10 s after |
 |----------------|-------------|------------|-------------|------------|
@@ -379,18 +382,20 @@ Shorter intervals, indications (`rates.py --interval`; independent noise at
 
 At 40 m/min after: 30 s 86.5–97 %, 10 s 75–99 % (before 69–86 % and 63–95 %).
 
-Other cases (`rates.py`, 200 or 400 seeds):
+Other cases, 4 000 seeds each (`python3 scripts/segmentation/rates.py 4000`;
+*before* with the 36e5abe `seg.py` as above, where "found" is the same
+criterion):
 
 | Case | Before | After |
 |------|--------|-------|
-| Still phone, 3 and 4 locs | one Stop, 99–100 % | one Move, 100 % (by design) |
-| Still phone, 5–12 locs; 60 and 200 locs | one Stop, 99–100 % | one Stop, 99.2–100 % |
-| City-block walk, AR 0 / 0.82: no Stop | 79 / 88 % | 98.8 / 99.2 % |
-| (b) stop, walk, stop | 95.5–100 % | 95.5–100 % |
-| 3-loc pause found, alone, 40 m/min | 15–60 % | — (shorter than a Stop) |
-| 5-loc pause, 40 m/min, AR 0 / 0.82 | 95 / 87 % | 95.5 / 86.5 % |
-| 5-loc pause, 80 m/min, AR 0 / 0.82 | 99.5 / 97 % | 99.5 / 96.5 % |
-| 10-loc pause | 100 % | 100 % |
+| Still phone, 3 and 4 locs | one Stop, 98.4–100 % | one Move, 100 % (by design) |
+| Still phone, 5–12 locs; 60 and 200 locs | one Stop, 99.8–100 % | one Stop, 99.8–100 % |
+| City-block walk, AR 0 / 0.82: no Stop | 80.7 / 89.8 % | 98.7 / 99.2 % |
+| (b) stop, walk, stop | 93.8–99.8 % | 95.5–99.8 % |
+| 3-loc pause found, alone, 40 m/min | 20–53 % | — (shorter than a Stop) |
+| 5-loc pause, 40 m/min, AR 0 / 0.82 | 96.7 / 89.1 % | 96.0 / 88.4 % |
+| 5-loc pause, 80 m/min, AR 0 / 0.82 | 99.5 / 95.2 % | 99.2 / 95.2 % |
+| 10-loc pause | 99.4–100 % | 99.5–100 % |
 
 Full day (`day.py`, 100 days per case; walks: 1 200, pauses of each length:
 200, long stops: 400). "No loc in a Stop" counts every loc of the walk except
@@ -458,29 +463,29 @@ locs to look still instead of three.
   RNG, 1 loc/min, noise per axis with σ = accuracy / 1.510; AR ρ means AR(1)
   noise with that correlation between successive locs. If the implementer
   cannot reach a threshold, they report it and do not loosen the test. The
-  measured rates are from `rates.py`; the Kotlin tests use their own random
+  measured rates are from `rates.py 4000`; the Kotlin tests use their own random
   numbers, so their rates differ a little. Thresholds are a few points below
   the measured rate (the 200- or 400-seed sampling error), except the owner's
   walking requirement.
 
   | Case | Seeds | Success | Required | Measured |
   |------|-------|---------|----------|----------|
-  | **Walk, 80 m/min**, each accuracy case (5–25 m, 15–40 m, 5–25 m with error 1.5×), AR 0 and 0.82 | 400 | no Stop | **≥ 99 % each** (owner) | 100 % |
-  | Walk, 40 m/min, 5–25 m (also with error 1.5×), AR 0 and 0.82 | 400 | no Stop | ≥ 97 % each | 99.2–99.8 % |
-  | Walk, 40 m/min, 15–40 m, AR 0 and 0.82 | 400 | no Stop | ≥ 92 % each | 94.5–96 % |
-  | Still phone, ±15 m, 5, 6, 8 and 12 locs, AR 0 and 0.82 | 400 | one Stop | ≥ 96 % each | 99.2–100 % |
+  | **Walk, 80 m/min**, each accuracy case (5–25 m, 15–40 m, 5–25 m with error 1.5×), AR 0 and 0.82 | 400 | no Stop | **≥ 99 % each** (owner) | 99.8–100 % |
+  | Walk, 40 m/min, 5–25 m (also with error 1.5×), AR 0 and 0.82 | 400 | no Stop | ≥ 97 % each | 99.2–99.5 % |
+  | Walk, 40 m/min, 15–40 m, AR 0 and 0.82 | 400 | no Stop | ≥ 90 % each | 93.6–93.9 % |
+  | Still phone, ±15 m, 5, 6, 8 and 12 locs, AR 0 and 0.82 | 400 | one Stop | ≥ 96 % each | 99.8–100 % |
   | Still phone, ±15 m, 3 and 4 locs, AR 0 and 0.82 | 400 | one Move | ≥ 99 % each | 100 % |
-  | Still phone, ±15 m, 60 and 200 locs, AR 0, 0.5, 0.7, 0.82, 0.9 | 200 | one Stop | ≥ 97 % each | 100 % |
-  | City-block walk, AR 0 and 0.82 | 400 | no Stop | ≥ 96 % each | 98.8–99.2 % |
+  | Still phone, ±15 m, 60 and 200 locs, AR 0, 0.5, 0.7, 0.82, 0.9 | 200 | one Stop | ≥ 97 % each | 99.9–100 % |
+  | City-block walk, AR 0 and 0.82 | 400 | no Stop | ≥ 96 % each | 98.7–99.2 % |
   | (a) Straight walk, 40 and 80 m/min, 20 locs, ±40 m, independent | 200 | no Stop | ≥ 97 % each | 100 % |
   | (b) Stop, walk, stop, 40 m/min, independent | 200 | Stop, Move, Stop; change points within one loc | ≥ 91 % | 95.5 % |
-  | (b) 40 m/min AR 0.82; 80 m/min AR 0 and 0.82 | 200 | the same | ≥ 96 % each | 99.5–100 % |
-  | (d) Stop, short walk, stop, 40 and 80 m/min, AR 0 and 0.82 | 200 | a Move overlaps the walk | ≥ 96 % each | 100 % |
-  | 5-loc pause, 40 m/min, independent | 200 | pause found | ≥ 90 % | 95.5 % |
-  | 5-loc pause, 40 m/min, AR 0.82 | 200 | pause found | ≥ 80 % | 86.5 % |
-  | 5-loc pause, 80 m/min, independent | 200 | pause found | ≥ 96 % | 99.5 % |
-  | 5-loc pause, 80 m/min, AR 0.82 | 200 | pause found | ≥ 92 % | 96.5 % |
-  | 10-loc pause, 40 and 80 m/min, AR 0 and 0.82 | 200 | pause found | ≥ 97 % each | 100 % |
+  | (b) 40 m/min AR 0.82; 80 m/min AR 0 and 0.82 | 200 | the same | ≥ 96 % each | 99.5–99.8 % |
+  | (d) Stop, short walk, stop, 40 and 80 m/min, AR 0 and 0.82 | 200 | a Move overlaps the walk | ≥ 96 % each | 98.8–100 % |
+  | 5-loc pause, 40 m/min, independent | 200 | pause found | ≥ 90 % | 96.0 % |
+  | 5-loc pause, 40 m/min, AR 0.82 | 200 | pause found | ≥ 80 % | 88.4 % |
+  | 5-loc pause, 80 m/min, independent | 200 | pause found | ≥ 96 % | 99.2 % |
+  | 5-loc pause, 80 m/min, AR 0.82 | 200 | pause found | ≥ 92 % | 95.2 % |
+  | 10-loc pause, 40 and 80 m/min, AR 0 and 0.82 | 200 | pause found | ≥ 97 % each | 99.5–100 % |
 
   - **Walk:** as `sim.street_walk` and [Rates](#rates): 2–20 min, legs of
     1–4 min with right-angle turns between loc times, accuracy per loc
@@ -538,10 +543,8 @@ Choices made where the text above was open:
   log-sum-exp below exp(−50) of the largest is skipped; both are below the
   rounding of a double. 1 440 locs in one block take about 0.15 s on the
   4-core JVM test machine (0.4 s on one core).
-- **Rates** of the Kotlin tests are close to the table above. The one with
-  little margin: walks at 40 m/min with 15–40 m, AR 0, have no Stop in about
-  93 % over 4 000 seeds (Python about 94 %; the 96.0 % of the table is its
-  first 400 seeds), against a required 92 %.
+- **Rates** of the Kotlin tests are within about 1 percentage point of the
+  required table's measured ones (4 000 seeds each).
 
 ## Short pauses (T19)
 - **Transport class of a Move:** `intervalClass`

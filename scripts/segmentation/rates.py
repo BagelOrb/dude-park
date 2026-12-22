@@ -2,6 +2,8 @@
 
 200 seeds per case, 400 for the short still blocks, the walks and the city block.
 Usage: python3 scripts/segmentation/rates.py [seeds]   (a number overrides both, for a quick run)
+       python3 scripts/segmentation/rates.py --walks SEEDS
+           the walks with one loc every 60 s only
        python3 scripts/segmentation/rates.py --reach MINUTES
            the cases the spec quotes for other values of detection.positionReachMinutes (200 seeds)
        python3 scripts/segmentation/rates.py --interval SECONDS
@@ -78,9 +80,12 @@ if __name__ == '__main__':
                 results = pool.map(_run, [(case, params, seed) for seed in range(200)], chunksize=5)
                 print(f'| {name} | {100 * sum(results) / 200:.1f} % |', flush=True)
         sys.exit()
-    if sys.argv[1:2] == ['--interval']:
+    if sys.argv[1:2] in (['--walks'], ['--interval']):
+        walks = sys.argv[1] == '--walks'
+        interval = 1.0 if walks else float(sys.argv[2]) / 60
         with Pool() as pool:
-            for name, case, params, seeds in walk_cases(float(sys.argv[2]) / 60):
+            for name, case, params, seeds in walk_cases(interval):
+                seeds = int(sys.argv[2]) if walks else seeds
                 results = pool.map(_run, [(case, params, seed) for seed in range(seeds)], chunksize=5)
                 print(f'| {name} | {100 * sum(results) / seeds:.1f} % |', flush=True)
         sys.exit()

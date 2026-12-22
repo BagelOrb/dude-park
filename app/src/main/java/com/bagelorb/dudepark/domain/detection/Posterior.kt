@@ -12,7 +12,10 @@ import kotlin.math.ln
 /** The fewest locs of a Move: 2 fit a velocity exactly, so 3 is the shortest run that can speak against it. */
 internal const val MIN_MOVE_LOCS = 3
 
-/** exp(−50) is so far below the rounding of a sum that is at least 1, even over millions of terms, that such terms are not summed. */
+/**
+ * Terms below exp(−50) of the largest are not summed: even 100 000 of them together (2e−17) are below the rounding of a double
+ * (1.1e−16) in a sum that is at least 1.
+ */
 private const val NEGLIGIBLE_LOG = -50.0
 
 /** ln Σ exp of the first [size] [terms], in two passes: the maximum, then the exponentials relative to it. −∞ for no finite term. */
