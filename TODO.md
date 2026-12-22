@@ -4,7 +4,7 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
 [decision log](docs/decisions.md) keep the history.
 
 ## 1. Build queue (specs done, build in this order)
-- [ ] Next: implement the [less-merging spec](docs/specs/track-segmentation.md#ticket-less-merging): a Stop needs `detection.minStopLocs` (5) locs; labels from the posterior over segmentations; new reference fixture `posterior-reference.txt`
+- [ ] Next: T25 [less merging](docs/specs/track-segmentation.md#ticket-t25-less-merging--73) ([#73](https://github.com/BagelOrb/dude-park/issues/73)): a Stop needs `detection.minStopLocs` (5) locs; labels from the posterior over segmentations; new reference fixture `posterior-reference.txt`
 
 ## 2. Follow-ups
 - [ ] Later (owner's call): T19 [short pauses](docs/specs/track-segmentation.md) (#42), filtering traffic-light stops between stretches of the same transport; specced, not scheduled

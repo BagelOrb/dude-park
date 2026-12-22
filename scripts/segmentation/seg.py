@@ -6,7 +6,7 @@ Steps (all exact, O(m^2) per value of rho):
 1. the cost c of every segment as a Stop and as a Move (-2 ln of its marginal likelihood, position and velocity integrated out);
 2. rho: the grid value with the largest marginal likelihood of the block, summed over all segmentations (forward pass);
 3. P(Stop) of every loc: the posterior probability that it lies in a Stop, over all segmentations (forward-backward);
-4. the labels: the runs of Stop (at least MIN_STOP locs) and Move (at least MIN_MOVE locs) that agree with P(Stop) best;
+4. the labels: the runs of Stop (at least MIN_STOP locs) and Move (at least MIN_MOVE locs) that agree with P(Stop) best (O(m));
 5. the segments: the most probable segmentation whose Stops lie in Stop runs and whose Moves lie in Move runs.
 """
 import json
@@ -120,20 +120,29 @@ def stop_probability(stop_cost, move_cost, f):
 
 def labels(p_stop):
     """'S' or 'M' per loc, in runs of at least MIN_STOP Stop locs and MIN_MOVE Move locs, that maximise the expected number of
-    locs labelled right: the sum of P(Stop) over Stop locs and of 1 - P(Stop) over Move locs. A Move wins a tie."""
+    locs labelled right: the sum of P(Stop) over Stop locs and of 1 - P(Stop) over Move locs.
+
+    O(m) with running maxima. For each end, a run ending there starts where its prefix is best (the earliest such start on a
+    tie); a Stop run is taken only when it beats the Move run strictly.
+    """
     m = len(p_stop)
     gain = _cumsum(2 * p_stop - 1)  # what labelling locs Stop instead of Move adds
     best = np.full(m + 1, -np.inf)
     best[0] = 0.0
     back = [None] * (m + 1)
+    move_from, stop_from = None, None  # the best start so far of a Move run and of a Stop run
     for end in range(MIN_MOVE, m + 1):
-        i = int(np.argmax(best[:end - MIN_MOVE + 1]))  # the earlier start wins a tie
-        best[end], back[end] = best[i], (i, 'M')
+        i = end - MIN_MOVE
+        if move_from is None or best[i] > best[move_from]:
+            move_from = i
+        best[end], back[end] = best[move_from], (move_from, 'M')
         if end >= MIN_STOP:
-            run = best[:end - MIN_STOP + 1] + gain[end] - gain[:end - MIN_STOP + 1]
-            i = int(np.argmax(run))
-            if run[i] > best[end]:
-                best[end], back[end] = run[i], (i, 'S')
+            i = end - MIN_STOP
+            if stop_from is None or best[i] - gain[i] > best[stop_from] - gain[stop_from]:
+                stop_from = i
+            run = best[stop_from] + gain[end] - gain[stop_from]
+            if run > best[end]:
+                best[end], back[end] = run, (stop_from, 'S')
     out = [''] * m
     end = m
     while end > 0:

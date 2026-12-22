@@ -1,6 +1,6 @@
 # Spec: Statistical track segmentation
 
-**Status:** T18 built (see [Built (T18)](#built-t18)); [Less merging](#less-merging) specced, not built (the model below already describes it); T19 postponed by the owner · **Tickets:** T18 [#41](https://github.com/BagelOrb/dude-park/issues/41), Less merging (issue to be opened), T19 [#42](https://github.com/BagelOrb/dude-park/issues/42)
+**Status:** T18 built (see [Built (T18)](#built-t18)); [Less merging (T25)](#less-merging-t25) specced, not built (the model below already describes it); T19 postponed by the owner · **Tickets:** T18 [#41](https://github.com/BagelOrb/dude-park/issues/41), T25 [#73](https://github.com/BagelOrb/dude-park/issues/73), T19 [#42](https://github.com/BagelOrb/dude-park/issues/42)
 
 ## Goal
 Find the most likely explanation of the GPS track as a sequence of **stops**
@@ -101,11 +101,11 @@ in `seg.py`, the whole pipeline with bridging in `bridge.py`.
 - **Minimum segment length:**
   - A **Stop** has at least `detection.minStopLocs` locs (default 5, range
     3–30): the owner's choice. Shorter Stops were the false stops in walks
-    (see [Less merging](#less-merging)).
+    (see [Less merging](#less-merging-t25)).
   - A **Move** has at least 3 locs: 2 locs fit a velocity exactly, so 3 is
     the shortest run that can speak against a Move. Moves of 3 let a walk be
     cut at every street corner; with 5 a walk that turns every 1–4 min has
-    more false Stops (see [Less merging](#less-merging)).
+    more false Stops (see [Less merging](#less-merging-t25)).
   - A block with fewer than 3 fitted locs has no segment; its locs are
     `Lone`. A block of 3 up to `detection.minStopLocs` − 1 fitted locs is
     one Move.
@@ -128,8 +128,10 @@ in `seg.py`, the whole pipeline with bridging in `bridge.py`.
   4. **Labels:** each loc is labelled Stop or Move, in runs of at least
      `detection.minStopLocs` Stop locs and 3 Move locs, so that the expected
      number of rightly labelled locs, Σ P(Stop) over Stop locs plus
-     Σ (1 − P(Stop)) over Move locs, is largest (a dynamic program over runs).
-     On a tie Move wins, then the earlier start of a run.
+     Σ (1 − P(Stop)) over Move locs, is largest: a dynamic program over runs,
+     O(m) with running maxima, as `labels` in `seg.py`. For each end position,
+     a run ending there starts at its best start (the earliest on a tie), and
+     a Stop run is taken only when it beats the Move run strictly.
   5. **Segments:** the segmentation with the lowest Σ c whose Stops contain
      only Stop locs and whose Moves only Move locs (the dynamic program of
      T18 restricted to the runs: a Stop run may hold several Stops, a Move run
@@ -155,8 +157,11 @@ maximum likelihood); it is not integrated out.
 - **Velocity** of a Move: v has the prior N(0, V² I). Integrating it out too
   gives the two further terms of c_Move, where S is what is left of the time
   regressor after the position is fitted.
-- **Priors on the segmentation:** all segmentations are equally likely, and a
-  segment is as likely a Stop as a Move (the 2 ln 2).
+- **Priors on the segmentation:** all segmentations (with the minimum
+  lengths) are equally likely, and a segment is as likely a Stop as a Move
+  (the 2 ln 2). This uniform prior implies a distribution of the number of
+  segments K (proportional to the number of segmentations with K segments
+  times 2^(−K)); there is no further prior on K.
 
 The integrals are exact; the two approximations are the broad-prior form and
 the previous loc's residual at segment boundaries (above).
@@ -166,9 +171,10 @@ each loc is whether you were stopped there. Under a loss that counts wrongly
 labelled locs, the Bayes decision is the posterior probability summed over
 all segmentations (step 3), not the single most probable segmentation. A
 turning walk has many Move segmentations that share its probability (cuts
-at different locs around each corner), while a Stop at a corner is one
-sharp configuration; the best single segmentation then picks the Stop
-although most of the probability is on Moves. Step 4 is maximum expected
+at different locs around each corner; that combinatorial mass comes from the
+uniform prior over segmentations), while a Stop at a corner is one sharp
+configuration; the best single segmentation can then pick the Stop although
+most of the probability is on Moves. Step 4 is maximum expected
 accuracy decoding with the minimum run lengths; step 5 only splits the runs
 into segments, so the result is a consistent list of Stops and Moves.
 
@@ -212,7 +218,7 @@ Full-day figures are from `day.py` (100 days); the others from `rates.py`.
   holds.
 - **Shorter loc intervals** (`rates.py --interval`, `tracking.fixIntervalSeconds`
   below the default 60 s): 5 locs then span less time, so a Stop needs less
-  evidence. See the rates table in [Less merging](#less-merging).
+  evidence. See the rates table in [Less merging](#less-merging-t25).
 - **Limitation:** a constant-velocity Move fits a car's turns poorly and
   yields chains of short Moves. That is fine, because only Stops matter.
 - **Cost:** per block, 14 forward passes (one per ρ) and one backward pass,
@@ -278,7 +284,7 @@ Choices made where the text above was open:
   blocks), `Segmentation.kt` (`fitBlock`: the criterion and the dynamic
   program, a port of T18's `seg.py`). The Kotlin tests reproduce the 300
   blocks of `segmentation/reference.txt` (T18's segments, ρ and cost); until
-  [Less merging](#ticket-less-merging) is built, `fixtures.py` already writes
+  [Less merging](#ticket-t25-less-merging--73) is built, `fixtures.py` already writes
   the new `posterior-reference.txt` next to it.
 - **A Move's velocity** is the posterior mean of the slope, in metres per
   minute.
@@ -298,7 +304,7 @@ Choices made where the text above was open:
   It grows with the square of a block's length, so a week recorded without a
   gap over `detection.maxGapMinutes` is about 50 times that (see TODO).
 
-## Less merging
+## Less merging (T25)
 The owner found, on the phone, that walking locs were absorbed into stops:
 "Walking at a normal pace should have none of the locs merged into one." GPS
 jitter goes back and forth; a walk keeps its direction. The change: a Stop
@@ -310,10 +316,8 @@ segmentation ([Model](#model-t18), steps 2–5).
 - **Sampling:** the app records one loc per `tracking.fixIntervalSeconds`
   (default 60 s; `FusedLocationSource` sets the same minimum interval), as
   the simulations do. They were not sparser than the phone.
-- **Correlated noise** was not the cause at 60 s: in the false Stops of
-  80 m/min walks the chosen ρ was mostly 0.2–0.6, not the top of the grid,
-  and walks with AR 0.82 noise had fewer false Stops than with independent
-  noise.
+- **Correlated noise** was not the cause at 60 s: walks with AR 0.82 noise
+  have fewer false Stops than with independent noise (table below, *before*).
 - **Accuracy:** σ = accuracy / 1.510 is right for Android's accuracy (the
   radius that holds 68 % of a 2-D normal). A phone whose accuracy is
   optimistic is simulated with errors 1.5× larger than reported.
@@ -323,10 +327,12 @@ segmentation ([Model](#model-t18), steps 2–5).
   2 ln(1 + V² S), about 7 for three locs at ±30 m). Walks that turn every
   1–4 minutes got a Stop in 0.8–7.5 % at 80 m/min and 8–24.5 % at 40 m/min
   (table below); city-block walks in 12–21 %.
-- **The best single segmentation overfits:** the cuts of a turning walk into
-  Moves are many and share the probability, a Stop at the corner is one
-  configuration. The posterior per loc ([why](#where-the-criterion-comes-from))
-  counts all of them.
+- **What removes them:** at 60 s the 5-loc minimum alone removes all of
+  them at 80 m/min (15–40 m: 92.5 → 100 % of walks without a Stop); the
+  posterior alone, with a 3-loc minimum, only reaches 93 %. The posterior
+  ([why](#where-the-criterion-comes-from)) matters at shorter intervals,
+  where 5 locs span less time (10 s, 80 m/min, 15–40 m: 93 % instead of 86 %
+  with the minimum alone).
 
 ### Why these choices
 - **5 locs for a Stop** is the owner's decision; as a setting it can be set
@@ -339,9 +345,10 @@ segmentation ([Model](#model-t18), steps 2–5).
   80 m/min, 15–40 m, independent: 93 % instead of 86 %), and detects pauses as
   well as the best segmentation (5-loc pause, 40 m/min: 95.5 % instead of
   94.5 %, 86.5 % instead of 87 % with AR 0.82).
-- **Not changed:** no prior odds of Stop and Move other than 1:1, no prior on
-  the number of segments and no change to the ρ grid: no stated physical
-  quantity sets them, and the cause above is not there.
+- **Not changed:** the prior odds of Stop and Move stay 1:1, the prior stays
+  uniform over segmentations (with the distribution of the number of
+  segments that implies; no further prior on it), and the ρ grid stays: no
+  stated physical quantity sets them, and the cause above is not there.
 
 ### Rates
 `python3 scripts/segmentation/rates.py` (and `--interval 30`, `--interval 10`)
@@ -411,11 +418,16 @@ The price is short pauses: a 5-loc pause in a day with correlated noise is
 found less often (93 → 70.5 % at 80 m/min), because it now needs all five
 locs to look still instead of three.
 
-### Ticket: Less merging
+### Ticket T25: Less merging · [#73](https://github.com/BagelOrb/dude-park/issues/73)
 **Blocked by:** nothing (T18 is built).
 - Settings: `detection.minStopLocs` (int, default 5, range 3–30, locs) in
   `defaults.json`, both settings docs ([spec](settings.md),
   [design](../design/settings.md)) and the Settings screen's detection group.
+  Wire it as the other detection keys: a constant in `SettingKeys`, a field of
+  `DetectionSettings`, and from there into `fitBlock` (with V and the reach,
+  in `SegmentationPriors` or next to it). No settings migration: it is a new
+  key, and a missing key reads as its default, so older settings, backups and
+  imported files get 5.
 - `Segmentation.kt`: the five steps of [Model](#model-t18), ported from
   `seg.py` (`costs`, `forward`, `stop_probability`, `labels`, `segment`,
   `fit`): separate minima (Stop from the setting, Move 3), ρ by the marginal
@@ -436,6 +448,15 @@ locs to look still instead of three.
     1.75, 4.5, 10.75 m/min at ±5, 15, 40 m; 20 locs: 1.25, 3.0, 7.0);
   - a still phone of 3 and 4 locs is one Move, of 5 one Stop;
   - `detection.minStopLocs` = 3 lets a 3-loc still block be a Stop.
+- **Existing tests with Stops of 3 or 4 locs** (for example
+  `StationaryPeriodsTest.threeFixesMergeIntoOneStationaryPointAtTheWeightedMeanWithTheFirstTime`
+  and `aStrayFixAmongFourIsPartOfTheStop`, and bridging or track-detection
+  cases): where the test is about something else (weighting, outliers,
+  bridging), keep its premise by setting `detection.minStopLocs` = 3 in it.
+  Where the short Stop is the point, take the new expectation from
+  `python3 scripts/segmentation/bridge.py` on the same input, never from what
+  the implementation outputs. `SegmentationSimulationTest` and
+  `SegmentationDayTest` take the tables below.
 - **Required** simulation tests, on the result of the segmentation: seeded
   RNG, 1 loc/min, noise per axis with σ = accuracy / 1.510; AR ρ means AR(1)
   noise with that correlation between successive locs. If the implementer
@@ -498,7 +519,13 @@ locs to look still instead of three.
     so 99 % would fail by chance). Not required at 40 m/min (68.4–99.8 % and
     67.9–77.8 %).
 - Performance: 1 440 locs in one block segment in under 1 s on the JVM test
-  machine (as T18); report the time.
+  machine (as T18); report the time. The forward sums need an exponential
+  per term (about 14 × m² for a day, plus one backward pass), where T18's
+  minimum needed none. Keep the 14 values of ρ in parallel; compute each
+  log-sum-exp per end (or start) in two passes (one for the maximum, one for
+  the exponentials) without an (m+1)² matrix (`seg.py` builds one for
+  clarity; the port should not); make the labelling step O(m) as in
+  `seg.py`. The TODO on week-long blocks becomes more pressing.
 - Docs: glossary (Stop, stationary period, stationary point: at least
   `detection.minStopLocs` locs), this spec's status, decisions, TODO.
 
@@ -513,7 +540,10 @@ locs to look still instead of three.
 - **Pause:** a Stop between two Moves of the same class (not Unknown) is a
   pause when either:
   - it is shorter than `detection.minStopMinutes` (default 3), for any
-    class; or
+    class (since [T25](#less-merging-t25) a Stop has at least
+    `detection.minStopLocs` (5) locs, so at the default 60 s interval every
+    Stop lasts at least 4 min and this case never applies; re-think it before
+    T19 is scheduled); or
   - both Moves are **Vehicle** and no On foot or Bicycle estimate's validity
     interval overlaps the stop, at any length. Parking means getting out, so
     a long stop in a car where Google never saw you walk is a jam or a wait.
@@ -550,7 +580,7 @@ T12's n_eff, and T13 (#36) for the settings.
   - bridging: Stop–Move–Stop at one spot merges, and a Stop followed after a
     block gap by 1 or 2 locs at the same spot does not.
 - **Required** simulation and full-day tests: replaced by those of the
-  [Less merging](#ticket-less-merging) ticket.
+  [Less merging](#ticket-t25-less-merging--73) ticket.
 - Move colouring ([T20](timeline-and-activity-colors.md)): a Move's class is
   `intervalClass` over its span with `exclude = {Unknown}`, and its locs are
   drawn in that class; test a Move whose majority is Still and one with
