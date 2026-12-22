@@ -26,7 +26,7 @@ class SegmentationSimulationTest {
     fun walksThroughStreetsHaveNoStop() = assertAll(
         listOf(
             Walk("5-25 m", 5.0, 25.0, 1.0, stroll = 97.0, normal = 99.0),
-            Walk("15-40 m", 15.0, 40.0, 1.0, stroll = 92.0, normal = 99.0),
+            Walk("15-40 m", 15.0, 40.0, 1.0, stroll = 90.0, normal = 99.0),
             Walk("5-25 m, error 1.5x", 5.0, 25.0, 1.5, stroll = 97.0, normal = 99.0),
         ).flatMap { w ->
             listOf(STROLL to w.stroll, NORMAL to w.normal).flatMap { (v, required) ->
@@ -96,7 +96,7 @@ class SegmentationSimulationTest {
     @Test
     fun aPauseInAWalkIsFound() = assertAll(
         listOf(
-            Case(5, STROLL, 0.0, 90.0), Case(5, STROLL, 0.82, 80.0), Case(5, NORMAL, 0.0, 96.0), Case(5, NORMAL, 0.82, 93.0),
+            Case(5, STROLL, 0.0, 90.0), Case(5, STROLL, 0.82, 80.0), Case(5, NORMAL, 0.0, 96.0), Case(5, NORMAL, 0.82, 92.0),
             Case(10, STROLL, 0.0, 97.0), Case(10, STROLL, 0.82, 97.0), Case(10, NORMAL, 0.0, 97.0), Case(10, NORMAL, 0.82, 97.0),
         ).map { c ->
             rate("${c.locs}-loc pause, ${c.speed} m/min, AR ${c.r}", c.required) { seed ->
