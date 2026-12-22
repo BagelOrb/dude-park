@@ -133,15 +133,6 @@ class SettingsMirrorTest {
     }
 
     @Test
-    fun isReadableTellsAFileFromGarbage() {
-        val repository = repository()
-
-        assertTrue(repository.isReadable("""{"version":1,"values":{}}"""))
-        assertFalse(repository.isReadable("""{"values":{}}"""))
-        assertFalse(repository.isReadable("garbage"))
-    }
-
-    @Test
     fun noOverridesIsAFreshInstall() {
         assertFalse(repository().hasOverridesOutsideMap())
     }

@@ -81,9 +81,6 @@ class SettingsRepository(
     /** Whether the user changed a setting outside `map.*` (the map's view state changes by using the map, so it doesn't count). */
     fun hasOverridesOutsideMap(): Boolean = state.value.changed().keys.any { !it.startsWith(SettingKeys.MAP_PREFIX) }
 
-    /** Whether [text] is a settings file that [importText] can apply. */
-    fun isReadable(text: String): Boolean = SettingsFormat.readFile(spec, text, log, migrations) != null
-
     /**
      * Replaces the settings with those of the settings file [text], as a file load does: unknown keys are ignored, invalid values
      * fall back to the default and an older `version` goes through the migrations. [ImportResult.Failed] (nothing changes) if

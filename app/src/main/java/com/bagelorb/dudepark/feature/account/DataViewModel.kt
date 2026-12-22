@@ -193,11 +193,10 @@ class DataViewModel(
         }
     }
 
-    /** A fresh install takes the backup's settings; changed settings ask first; a missing or unreadable snapshot leaves them alone. */
+    /** A fresh install takes the backup's settings; changed settings ask first; a missing snapshot leaves them alone, and an unreadable one is reported when it is applied. */
     private fun carrySettingsOver(snapshot: SettingsSnapshot?) {
         when {
             snapshot == null -> local.update { it.copy(settingsOutcome = SettingsRestoreOutcome.NoneInBackup) }
-            !settings.isReadable(snapshot.text) -> local.update { it.copy(settingsOutcome = SettingsRestoreOutcome.Unreadable) }
             settings.hasOverridesOutsideMap() -> local.update { it.copy(settingsPrompt = snapshot) }
             else -> applySettings(snapshot)
         }
