@@ -28,7 +28,7 @@ each time the screen resumes), tracking stopped by itself, or the activity
 recognition permission missing. Start asks for fine + coarse location and, on
 Android 13+, notifications, and on Android 10+ activity recognition (optional:
 tracking starts without it). The tracking notification has a title and a Stop
-action only.
+action; tapping it brings the app forward, as its launcher icon does.
 
 ## Map (`MapScreen` + `MapViewModel`)
 The map is in **explore mode** (the only mode, so no mode switcher; see the

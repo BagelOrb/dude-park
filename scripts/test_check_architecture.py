@@ -63,10 +63,8 @@ class PackageRules(unittest.TestCase):
         self.assert_refused("domain.labels", arch.BASE + "R")
         self.assertEqual([], problems("feature.map", arch.BASE + "R"))
 
-    def test_known_violation_is_exempt_only_in_its_own_package(self):
-        text = f"import {arch.BASE}app.X"
-        self.assertEqual([], arch.check([("TrackingService.kt", "feature.tracking", text)]))
-        self.assertEqual(1, len(arch.check([("TrackingService.kt", "feature.map", text)])))
+    def test_only_app_may_use_app(self):
+        self.assert_refused("feature.tracking", arch.BASE + "app.X")
 
     def test_cycle_is_reported(self):
         files = [("A.kt", "core.data", f"import {arch.BASE}core.ui.X"), ("B.kt", "core.ui", f"import {arch.BASE}core.data.X")]

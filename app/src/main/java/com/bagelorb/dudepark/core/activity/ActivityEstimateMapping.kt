@@ -1,9 +1,15 @@
 package com.bagelorb.dudepark.core.activity
 
+import android.content.Intent
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.google.android.gms.location.ActivityRecognitionResult
 import com.google.android.gms.location.DetectedActivity
 import java.time.Instant
+
+/** The estimate in [intent], or null when it carries no Activity Recognition result. */
+fun activityEstimateOf(intent: Intent): ActivityEstimate? =
+    ActivityRecognitionResult.extractResult(intent)?.let { toActivityEstimate(it.time, it.probableActivities) }
 
 /** Converts one Activity Recognition result (detection time in epoch millis plus its probable activities) to an [ActivityEstimate]. */
 fun toActivityEstimate(timeMillis: Long, detected: List<DetectedActivity>): ActivityEstimate {

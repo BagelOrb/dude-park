@@ -8,7 +8,7 @@ adds a new entry point, not for every file.
 | To change… | Open |
 |------------|------|
 | **Tracking and data coming in** |  |
-| What is recorded, how often | [`LocationRecorder`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/LocationRecorder.kt); the service around it: [`TrackingService`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/TrackingService.kt) |
+| What is recorded, how often | [`LocationRecorder`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/LocationRecorder.kt); the service around it: [`TrackingService`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/TrackingService.kt), which gets its objects from the application through [`TrackingHost`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/TrackingHost.kt) |
 | How a position is obtained | [`FusedLocationSource`](../../app/src/main/java/com/bagelorb/dudepark/core/location/FusedLocationSource.kt), [`GpsLocationSource`](../../app/src/main/java/com/bagelorb/dudepark/core/location/GpsLocationSource.kt) |
 | Activity estimates coming in | [`GoogleActivityUpdates`](../../app/src/main/java/com/bagelorb/dudepark/core/activity/GoogleActivityUpdates.kt) → [`ActivityEstimateReceiver`](../../app/src/main/java/com/bagelorb/dudepark/app/ActivityEstimateReceiver.kt) |
 | **Detection and labels** |  |
@@ -54,4 +54,4 @@ Things that aren't where their name suggests:
 - A **loc** is still called `LocationFix`, `fix` or `FixPoint` in code (renamed in the [refactor](../specs/architecture-refactor.md#t30-rename-fix-to-loc)).
 - `core.labels` also holds the selection the tabs share.
 - `DataSource` lives in `core.export`, but it is what the Map and the Timeline read from, also without an export open.
-- `ActivityEstimateReceiver` is in `app`, not `core.activity`, because it needs the `AppContainer`.
+- `ActivityEstimateReceiver` is in `app`, not `core.activity`, because it needs the `AppContainer`. Don't rename or move it: Play services holds `PendingIntent`s for it, also across updates (`ManifestTest`).

@@ -16,6 +16,7 @@ uses (see [data](../design/data.md)). Newest first.
 
 | Date | Version code | Commit | DB version | Change |
 |------|-------------:|--------|-----------:|--------|
+| 2026-12-22 | 1037576 | `85f5dbd` | 4 | refactor: the tracking service no longer depends on app (T27) (#90) |
 | 2026-12-22 | 1037562 | `c884c7b` | 4 | refactor: one activity class, its rules in domain.detection (T26) (#91) |
 | 2026-12-22 | 1037550 | `d125396` | 4 | docs: spec for the architecture refactor (#88) |
 | 2026-12-22 | 1037468 | `ddaa980` | 4 | T25: Less merging (minimum Stop locs, posterior labelling) (#74) |
