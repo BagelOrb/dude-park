@@ -7,7 +7,7 @@ of type `location`, started while the app is visible, so no
 background-location permission is needed. Every loc is stored unfiltered.
 **This drains the battery: see [battery](battery.md), a must-fix.**
 
-### As built (T2)
+### As built
 - `FusedLocationSource.locs(intervalMillis)`: `callbackFlow` around
   `FusedLocationProviderClient.requestLocationUpdates` with
   `PRIORITY_HIGH_ACCURACY`, interval and minimum interval 60 s; `awaitClose`
@@ -36,8 +36,7 @@ background-location permission is needed. Every loc is stored unfiltered.
 - Fused locs carry the provider name `fused` (or whatever the fused provider
   reports); the GPS check keeps using the raw `gps` provider.
 
-The sections below describe the original one-screen GPS check, which T1 of
-the spec keeps working on the new architecture (now a second screen).
+The next three sections are about the GPS check screen, opened from Status.
 
 ## Provider
 We use the framework `LocationManager` with the `gps` provider, not Google
@@ -51,9 +50,7 @@ Play Services' `FusedLocationProviderClient`.
 Trade-off: a first loc can take tens of seconds, and it usually doesn't come
 indoors.
 
-**Planned for the full app:** continuous tracking uses the fused location
-provider together with Activity Recognition (below). Direct GPS reads stay
-available as a debug mode. See [technology](technology.md).
+Tracking uses the fused provider instead (above), with [activity estimates](#activity-estimates) beside it.
 
 ## Getting a loc
 - Android 11+ (API 30): `LocationManager.getCurrentLocation(GPS_PROVIDER, …)`.
@@ -69,7 +66,7 @@ available as a debug mode. See [technology](technology.md).
   precise location.
 - No background location: we only read location while the screen is open.
 
-## Activity estimates (built in T5)
+## Activity estimates
 While tracking, `LocationRecorder` switches `ActivityUpdates` on (and off in
 its `finally`). `GoogleActivityUpdates` calls
 `ActivityRecognitionClient.requestActivityUpdates(60_000, pendingIntent)`; the

@@ -326,7 +326,7 @@ class DataViewModelTest {
         assertNull(vm.uiState.value.restoreResult)
     }
 
-    // --- Settings carry over (T21) ---
+    // --- Settings carry over ---
 
     private val saved = Instant.parse("2026-12-20T08:00:00Z")
     private val backupSettings = SettingsSnapshot("""{"version":1,"values":{"detection.maxGapMinutes":9}}""", saved)

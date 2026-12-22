@@ -10,7 +10,7 @@ import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** A Lone loc within a stop's time span follows the stop in the track (T18), so points can lie inside the one before them. */
+/** A Lone loc within a stop's time span follows the stop in the track, so points can lie inside the one before them. */
 class LoneLocInStopTest {
     private val maxGap = Duration.ofMinutes(5)
     private val track = listOf(stop(0, 1200, 52.0), loc(60, 52.001), loc(1260, 52.01))

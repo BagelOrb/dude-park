@@ -97,11 +97,8 @@
     <ID>MaxLineLength:LabelRepository.kt$RoomParkingMarkRepository$override suspend fun count(window: TimeWindow): Int</ID>
     <ID>MaxLineLength:LabelRestore.kt$LabelRestore$if (coveredEnd &lt;= start || coveredStart &gt;= end) listOf(start to end) else listOfNotNull((start to coveredStart).takeIf { start &lt; coveredStart }, (coveredEnd to end).takeIf { coveredEnd &lt; end })</ID>
     <ID>MaxLineLength:LocDao.kt$LocDao$@Query("SELECT * FROM location_fix WHERE id &gt; :afterId AND time_millis &gt;= :fromMillis AND time_millis &lt; :toMillis ORDER BY id ASC LIMIT :limit")</ID>
-    <ID>MaxLineLength:MapFeatures.kt$/** Turns the track points (and the estimates that belong to their start times) into what the map draws and where to look. Sorts by time, so input order doesn't matter. */</ID>
-    <ID>MaxLineLength:MapFeatures.kt$GeoPoint(latitude, longitude)</ID>
     <ID>MaxLineLength:MapFeatures.kt$LinePiece$/** The piece of track between two successive map points, drawn in the colour of [activityClass]; [move] is set when it lies within a Move. */</ID>
     <ID>MaxLineLength:MapFeatures.kt$MapFeatures$/** The track through all points in time order, one piece between each two successive points (points − 1 pieces); empty with fewer than two points. */</ID>
-    <ID>MaxLineLength:MapFeatures.kt$private</ID>
     <ID>MaxLineLength:MapLegend.kt$Text(stringResource(R.string.map_legend_chip), Modifier.padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.labelLarge)</ID>
     <ID>MaxLineLength:MapLegend.kt$drawLine(color, Offset(5.dp.toPx(), size.height / 2), Offset(size.width - 5.dp.toPx(), size.height / 2), 10.dp.toPx(), StrokeCap.Round)</ID>
     <ID>MaxLineLength:MapLegend.kt$val color = Color(android.graphics.Color.parseColor(ActivityColors.lineColor(LegendLine.SOLID.sampleClass, dark = false))).copy(alpha = 0.35f)</ID>
@@ -114,8 +111,6 @@
     <ID>MaxLineLength:MapLibreAdapter.kt$MapLibreAdapter$iconImage(TICK_IMAGE)</ID>
     <ID>MaxLineLength:MapViewModel.kt$MapViewModel$MapUiState(filters = mapFiltersOf(settings.settings.value), settings = settings.settings.value, layers = mapLayersOf(settings.settings.value))</ID>
     <ID>MaxLineLength:MapViewModel.kt$MapViewModel$Playback</ID>
-    <ID>MaxLineLength:MapViewModel.kt$MapViewModel$buildMapFeatures(trackPoints, data.estimates, detection.estimateMaxAge, detection.maxGap, check).also { cache = key to it }</ID>
-    <ID>MaxLineLength:MapViewModel.kt$MapViewModel$fun</ID>
     <ID>MaxLineLength:Segmentation.kt$/** The values of ρ (correlation between successive locs at the median interval) that are tried. Numerical resolution, not a tuned penalty. */</ID>
     <ID>MaxLineLength:Segmentation.kt$WhitenedBlock$*</ID>
     <ID>MaxLineLength:Selection.kt$SelectionKind$/** What a selection was made from. [LOC] is one loc's moment, [STOP] a stationary period, [LINE] a piece of track, [MOVE] a Move segment, [RANGE] a dragged range. */</ID>
@@ -152,16 +147,13 @@
     <ID>MaxLineLength:TimelineHeader.kt$val color = if (activityClass == ActivityClass.UNKNOWN) ActivityColors.unknownRing() else ActivityColors.fill(activityClass, dark)</ID>
     <ID>MaxLineLength:TimelineHits.kt$*</ID>
     <ID>MaxLineLength:TimelineHits.kt$TimelineHit$/** What a tap found: the tapped time, the estimate covering it (or the hit mark's start) and the loc or stop within reach, each possibly null. */</ID>
-    <ID>MaxLineLength:TimelineHits.kt$val</ID>
     <ID>MaxLineLength:TimelineLanes.kt$/** Detection and Speed have a fixed width; Activity and Labels share what is left (Activity the larger part), with [gapPx] between lanes. */</ID>
     <ID>MaxLineLength:TimelineLanes.kt$TimelineLayout$data</ID>
     <ID>MaxLineLength:TimelineViewModel.kt$/** The earliest of the first loc and the first estimate; an estimate kept from before [windowStartMillis] counts from the window's start. */</ID>
     <ID>MaxLineLength:TimelineViewModel.kt$TimelineData$/** The start of the oldest loc or estimate inside the range (an estimate kept from before the range counts from the range's start), or null without data. */</ID>
     <ID>MaxLineLength:TimelineViewModel.kt$TimelineViewModel$TimelineUiState(timeFilterOf(settings.settings.value), null, view.value.viewport, prerequisites.activityRecognitionGranted(), zone = clock.zone)</ID>
-    <ID>MaxLineLength:TimelineViewModel.kt$TimelineViewModel$canGoToPreviousDay = loaded?.oldestMillis?.let { it &lt; startOfDay(headerDay(viewport.topMillis, clock.zone), clock.zone) } == true</ID>
     <ID>MaxLineLength:TimelineViewModel.kt$TimelineViewModel$fun</ID>
     <ID>MaxLineLength:TimelineViewModel.kt$TimelineViewModel$val</ID>
-    <ID>MaxLineLength:TimelineViewModel.kt$TimelineViewModel$view.value = View(view.value.viewport.showing(from, to, loaded.oldestMillis, now.value, firstDayEnd(loaded)), followNow = false)</ID>
     <ID>MaxLineLength:TimelineViewport.kt$TimelineViewport$fun</ID>
     <ID>MaxLineLength:TimelineViewport.kt$fun</ID>
     <ID>MaxLineLength:TimelineViewport.kt$return TimelineViewport(top, newSpan.coerceIn(TimelineSpan.MIN_MILLIS, TimelineSpan.MAX_MILLIS)).clamped(oldestMillis, nowMillis, firstDayEndMillis)</ID>

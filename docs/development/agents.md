@@ -25,8 +25,8 @@ merging stay with the orchestrator.
   before committing.
 - **The guard hook only loads when the agent's session runs inside this repo**
   (`.claude/settings.json` is project-scoped). An orchestrator started
-  outside the repo isn't protected by it, which is one more reason the owner
-  should switch on branch protection (see [TODO](../../TODO.md)).
+  outside the repo isn't protected by it, which is why `main` is also
+  protected on GitHub ([workflow](workflow.md)).
 
 ## Practices we apply
 From Anthropic's [Claude Code best practices](https://code.claude.com/docs/en/best-practices)
@@ -44,8 +44,7 @@ and Matt Pocock's [skills](https://github.com/mattpocock/skills):
 - **Enforce hard rules deterministically**, not with more emphasis in prose.
   A `PreToolUse` hook
   (`.claude/hooks/guard-git.sh`) blocks direct pushes to `main`, force pushes
-  and destructive resets. Branch protection on `main` is the backstop once
-  the owner switches it on.
+  and destructive resets. Branch protection on `main` is the backstop.
 - **Procedures as project skills** in `.claude/skills/` (`tdd`,
   `review-pr`, `ship-ticket`), which point to these docs instead of
   repeating them.

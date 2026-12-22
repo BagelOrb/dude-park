@@ -8,7 +8,7 @@ sealed interface TrackSegment {
     val locs: List<Loc>
 
     /**
-     * Standing still around one position: at least [DetectionSettings.minStopLocs] locs. Bridging (T12) turns it into a stationary
+     * Standing still around one position: at least [DetectionSettings.minStopLocs] locs. Bridging turns it into a stationary
      * point.
      */
     data class Stop(override val locs: List<Loc>) : TrackSegment

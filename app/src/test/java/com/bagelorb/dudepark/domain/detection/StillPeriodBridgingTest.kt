@@ -176,7 +176,7 @@ class StillPeriodBridgingTest {
         assertEquals(30, merge(walk).size)
     }
 
-    // The reusable part, as T18 will call it: periods and lone locs in time order, plus the hidden locs and the estimates.
+    // The reusable part, as the segmentation calls it: periods and lone locs in time order, plus the hidden locs and the estimates.
 
     private fun periodOf(locs: List<Loc>) = StillPeriod.of(locs, testDetection.errorCorrelation)
 

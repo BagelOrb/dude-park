@@ -7,6 +7,7 @@ import org.junit.Test
 /** What one map is given: the padding, the saved place and the camera's moves. */
 class MapCameraRunTest {
     private val calls = mutableListOf<Any>()
+    private var save: (CameraPlace) -> Unit = {}
     private val driver = object : CameraDriver {
         override fun setBottomPadding(px: Float) {
             calls += px
@@ -18,6 +19,7 @@ class MapCameraRunTest {
 
         override fun savePlaces(save: (CameraPlace) -> Unit) {
             calls += "save"
+            this@MapCameraRunTest.save = save
         }
 
         override fun execute(move: CameraMove) {
@@ -51,5 +53,15 @@ class MapCameraRunTest {
 
         assertEquals(listOf<Any>(100f), calls)
         assertEquals(1, handled)
+    }
+
+    @Test
+    fun theCameraKeepsThePlaceTheMapReports() {
+        MapCameraRun(driver, camera).update(input, 0f) {}
+        val moved = CameraPlace(51.0, 4.0, 15.0, 90.0, 10.0)
+
+        save(moved)
+
+        assertEquals(moved, camera.place)
     }
 }

@@ -28,7 +28,7 @@ sealed interface RestoreResult {
         val locsSkipped: Int,
         val estimatesAdded: Int,
         val estimatesSkipped: Int,
-        /** The settings the backup carried, or null for a backup from before T21 (or with an empty row). */
+        /** The settings the backup carried, or null for a backup older than settings in backups (or with an empty row). */
         val settings: SettingsSnapshot? = null,
         /** Label pieces added (a backup label clipped around live ones can give several, or none). */
         val labelsAdded: Int = 0,

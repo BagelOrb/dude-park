@@ -31,11 +31,11 @@ says how it is built and how to add a setting.
   `SettingsMigrations.STEPS` is empty; the framework is tested with an identity
   step and a rename step.
 
-A data export (T14, [format](export-format.md)) carries its settings as `{"settings": {"version", "values"}}`.
+A data export ([format](export-format.md)) carries its settings as `{"settings": {"version", "values"}}`.
 `SettingsFormat.readExport` applies only the values that differ from the
 default and skips `map.*` (the sender's view state).
 
-## Carry over in the backup (T21)
+## Carry over in the backup
 `settings.json` is mirrored into the database table `settings_snapshot` after every change, reset and file load, at app start and
 just before each backup snapshot, so the one backup file carries the settings ([data](data.md), [spec](../specs/settings-carry-over.md)).
 Restore reads that row, `SettingsRepository.readText` parses it and `replaceAll` applies it exactly like loading a file: unknown keys ignored, invalid values
@@ -90,10 +90,13 @@ the map keeps its preset chips; a value that is no preset shows as a selected
    a new group). `SettingsStringsTest` fails until they exist.
 3. Add a `SettingKey` of the matching type to `SettingKeys` (`int` → `Int`,
    `double` → `Double`, `bool` → `Boolean`, `enum` → `String`, `date` →
-   `LocalDate?`) and read the value through `Settings` (`DetectionSettings` for
-   detection). Never write the default in code. `SettingKeysTest` fails while the
-   file and `SettingKeys` differ.
-4. If the meaning of an existing key changes, bump `"version"` in
+   `LocalDate?`) and pin its stored name in `SettingKeysTest`, which also
+   fails while the file and `SettingKeys` differ. Read the value through
+   `Settings`; never write the default in code. A detection setting also gets a
+   field in `DetectionSettings` and `detectionSettingsOf`; its slider in the
+   map's Filters sheet then appears by itself (give it `min` and `max`).
+4. Add its row to *Keys* below.
+5. If the meaning of an existing key changes, bump `"version"` in
    `defaults.json` and add a `SettingsMigration` with a test.
 
 ## Not settings
@@ -126,5 +129,3 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `detection.walkingSpeedMetersPerMinute` | int | 80 | 20–200 | m/min |
 | `detection.positionReachMinutes` | int | 30 | 10–120 | min |
 | `detection.minStopLocs` | int | 5 | 3–30 | locs |
-
-Later tickets add their keys: T19 `detection.minStopMinutes`, `map.hidePauses`.
