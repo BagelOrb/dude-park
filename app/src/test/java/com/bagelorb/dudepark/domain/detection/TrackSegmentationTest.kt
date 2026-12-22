@@ -1,7 +1,7 @@
 package com.bagelorb.dudepark.domain.detection
 
-import com.bagelorb.dudepark.core.model.LocationFix
-import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.model.Loc
+import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testDetection
 import java.time.Instant
 import java.util.Random
@@ -16,7 +16,7 @@ import org.junit.Test
 class TrackSegmentationTest {
     private val t0 = Instant.parse("2026-01-01T10:00:00Z")
 
-    private fun loc(metersNorth: Double, minutes: Double, accuracy: Float? = 5f, metersEast: Double = 0.0) = aFix(
+    private fun loc(metersNorth: Double, minutes: Double, accuracy: Float? = 5f, metersEast: Double = 0.0) = aLoc(
         latitude = 52.0 + metersNorth / METERS_PER_DEGREE,
         longitude = 5.0 + metersEast / (METERS_PER_DEGREE * cos(Math.toRadians(52.0))),
         accuracyMeters = accuracy,
@@ -25,7 +25,7 @@ class TrackSegmentationTest {
 
     private fun still(startMinute: Int, count: Int, metersNorth: Double = 0.0) = (0 until count).map { loc(metersNorth, (startMinute + it).toDouble()) }
 
-    private fun segment(locs: List<LocationFix>) = segmentTrack(locs, testDetection)
+    private fun segment(locs: List<Loc>) = segmentTrack(locs, testDetection)
 
     /** For the tests with a stop of 3 or 4 locs whose subject is something else. */
     private val shortStops = testDetection.copy(minStopLocs = 3)
@@ -33,8 +33,8 @@ class TrackSegmentationTest {
     /** "S5 M10 L" and so on: each segment's kind and loc count. */
     private fun List<TrackSegment>.shape() = joinToString(" ") {
         when (it) {
-            is TrackSegment.Stop -> "S${it.fixes.size}"
-            is TrackSegment.Move -> "M${it.fixes.size}"
+            is TrackSegment.Stop -> "S${it.locs.size}"
+            is TrackSegment.Move -> "M${it.locs.size}"
             is TrackSegment.Lone -> "L"
         }
     }
@@ -87,7 +87,7 @@ class TrackSegmentationTest {
         val segments = segment(locs.reversed())
 
         assertEquals("S5 S5", segments.shape())
-        assertEquals(listOf(t0, t0.plusSeconds(30 * 60)), segments.map { it.fixes.first().time })
+        assertEquals(listOf(t0, t0.plusSeconds(30 * 60)), segments.map { it.locs.first().time })
     }
 
     @Test
@@ -123,7 +123,7 @@ class TrackSegmentationTest {
         val segments = segmentTrack(listOf(loc(0.0, 0.0), loc(0.0, 1.0), first, second, loc(0.0, 3.0)), shortStops)
 
         assertEquals("S4 L", segments.shape())
-        assertEquals(second, (segments[1] as TrackSegment.Lone).fix)
+        assertEquals(second, (segments[1] as TrackSegment.Lone).loc)
     }
 
     @Test

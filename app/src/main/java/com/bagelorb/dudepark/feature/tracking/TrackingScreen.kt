@@ -95,15 +95,15 @@ fun TrackingContent(
             } else {
                 Button(onClick = onStart) { Text(stringResource(R.string.home_start)) }
             }
-            Text(stringResource(R.string.home_stored_count, state.storedFixCount), style = MaterialTheme.typography.bodyLarge)
-            val fix = state.latestFix
-            if (fix == null) {
+            Text(stringResource(R.string.home_stored_count, state.storedLocCount), style = MaterialTheme.typography.bodyLarge)
+            val loc = state.latestLoc
+            if (loc == null) {
                 Text(stringResource(R.string.home_latest_none))
             } else {
-                val accuracy = fix.accuracyMeters
+                val accuracy = loc.accuracyMeters
                     ?.let { stringResource(R.string.gps_accuracy, it) }
                     ?: stringResource(R.string.gps_accuracy_unknown)
-                Text(stringResource(R.string.home_latest, TIME_FORMAT.format(fix.time), accuracy))
+                Text(stringResource(R.string.home_latest, TIME_FORMAT.format(loc.time), accuracy))
             }
             val estimateText = state.latestActivity?.mostLikelyText()
             if (estimateText != null) {

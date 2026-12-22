@@ -209,7 +209,7 @@ private fun selectionOf(label: Label) = Selection(label.startMillis, label.endMi
 
 /** The selection of a tapped loc or stop, with its place. */
 private fun selectionOf(mark: TrackMark): Selection = when (val point = mark.point) {
-    is TrackPoint.Single -> Selection(mark.startMillis, mark.endMillis, SelectionKind.LOC, point.fix.latitude, point.fix.longitude)
+    is TrackPoint.Single -> Selection(mark.startMillis, mark.endMillis, SelectionKind.LOC, point.loc.latitude, point.loc.longitude)
     is TrackPoint.Stationary -> Selection(mark.startMillis, mark.endMillis, SelectionKind.STOP, point.latitude, point.longitude)
 }
 
@@ -261,13 +261,17 @@ private fun HitCard(hit: TimelineHit, onShowOnMap: (MapFocus, Selection?) -> Uni
             }
             mark?.let {
                 when (val point = it.point) {
-                    is TrackPoint.Single -> Text(stringResource(R.string.map_fix_time, dateTime.format(point.time)), style = MaterialTheme.typography.bodyMedium)
+                    is TrackPoint.Single ->
+                        Text(
+                            stringResource(R.string.map_loc_time, dateTime.format(point.time)),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
                     is TrackPoint.Stationary -> {
                         Text(
                             stringResource(R.string.map_period_time, dateTime.format(point.time), dateTime.format(point.endTime)),
                             style = MaterialTheme.typography.bodyMedium,
                         )
-                        Text(stringResource(R.string.map_period_fixes, point.fixCount), style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.map_period_locs, point.locCount), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
                 Text(stringResource(R.string.map_activity_class, stringResource(it.activityClass.label())), style = MaterialTheme.typography.bodyMedium)

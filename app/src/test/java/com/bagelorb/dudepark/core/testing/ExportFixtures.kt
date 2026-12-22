@@ -21,7 +21,7 @@ val exportTestSpec: SettingsSpec = SettingsSpec.parse(
     """.trimIndent(),
 )
 
-/** The settings of the golden file: the defaults of [exportTestSpec] with the fix interval changed to 30 s. */
+/** The settings of the golden file: the defaults of [exportTestSpec] with the loc interval changed to 30 s. */
 fun exportTestSettings(): Settings = checkNotNull(Settings.defaults(exportTestSpec).withValues(mapOf("tracking.fixIntervalSeconds" to 30)))
 
 /** The header of the golden file. */

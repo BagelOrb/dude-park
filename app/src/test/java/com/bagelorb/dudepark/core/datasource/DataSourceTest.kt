@@ -5,7 +5,7 @@ import com.bagelorb.dudepark.core.export.ExportReader
 import com.bagelorb.dudepark.core.export.ExportWriter
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LabelClass
-import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.settings.SettingKeys
@@ -13,11 +13,11 @@ import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeImportStore
 import com.bagelorb.dudepark.core.testing.FakeLabelRepository
-import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
+import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.FakeSettingsDocuments
 import com.bagelorb.dudepark.core.testing.InMemorySettingsStore
-import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.anExportHeader
 import com.bagelorb.dudepark.core.testing.exportTestSettings
 import com.bagelorb.dudepark.core.testing.exportTestSpec
@@ -42,7 +42,7 @@ import org.junit.Test
 /** Own or imported: what the map reads, with the settings that go with it. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DataSourceTest {
-    private val ownFixes = FakeLocationFixRepository()
+    private val ownLocs = FakeLocRepository()
     private val ownEstimates = FakeActivityEstimateRepository()
     private val ownLabels = FakeLabelRepository()
     private val ownMarks = FakeParkingMarkRepository()
@@ -58,29 +58,29 @@ class DataSourceTest {
     private val logged = mutableListOf<String>()
 
     private fun TestScope.dataSource() = DataSource(
-        ownFixes, ownEstimates, ownLabels, ownMarks, ownSettings, store, ExportReader(exportTestSpec) { logged += it }, documents,
+        ownLocs, ownEstimates, ownLabels, ownMarks, ownSettings, store, ExportReader(exportTestSpec) { logged += it }, documents,
         displayName = { uri -> uri.substringAfterLast('/') }, log = { logged += it },
         scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)), dispatcher = UnconfinedTestDispatcher(testScheduler),
         onViewChanged = { viewChanges++ },
     )
 
-    private suspend fun exportText(vararg fixes: LocationFix): String {
-        val log = FakeLocationFixRepository().also { repo -> fixes.forEach { repo.save(it) } }
+    private suspend fun exportText(vararg locs: Loc): String {
+        val log = FakeLocRepository().also { repo -> locs.forEach { repo.save(it) } }
         return StringBuilder().also {
             ExportWriter(log, FakeActivityEstimateRepository(), FakeLabelRepository(), FakeParkingMarkRepository()).write(it, anExportHeader(), exportTestSettings(), Duration.ZERO)
         }.toString()
     }
 
-    private val theirFix = aFix(latitude = 10.0, time = Instant.parse("2026-03-29T01:00:00Z"))
-    private val myFix = aFix(latitude = 50.0, time = Instant.parse("2026-03-29T02:00:00Z"))
+    private val theirLoc = aLoc(latitude = 10.0, time = Instant.parse("2026-03-29T01:00:00Z"))
+    private val myLoc = aLoc(latitude = 50.0, time = Instant.parse("2026-03-29T02:00:00Z"))
 
     @Test
     fun itStartsOnMyOwnData() = runTest {
-        ownFixes.save(myFix)
+        ownLocs.save(myLoc)
         val source = dataSource()
 
         assertEquals(DataView.Own, source.view.value)
-        assertEquals(listOf(myFix), source.fixes.observeAll().first())
+        assertEquals(listOf(myLoc), source.locs.observeAll().first())
         assertEquals(90, source.settings.settings.value.int("tracking.fixIntervalSeconds"))
     }
 
@@ -93,7 +93,7 @@ class DataSourceTest {
 
     @Test
     fun anImportStartedBeforeTheStartupDeleteHasFinishedWaitsForItAndSurvives() = runTest {
-        documents.files["content://x/a.json"] = exportText(theirFix)
+        documents.files["content://x/a.json"] = exportText(theirLoc)
         store.deleteGate = kotlinx.coroutines.CompletableDeferred()
         val source = dataSource()
 
@@ -110,7 +110,7 @@ class DataSourceTest {
         val labels = FakeLabelRepository().also { it.add(label) }
         val marks = FakeParkingMarkRepository().also { it.addMark(mark) }
         return StringBuilder().also {
-            ExportWriter(FakeLocationFixRepository(), FakeActivityEstimateRepository(), labels, marks).write(it, anExportHeader(range = ExportRange(null, null, "all")), exportTestSettings(), Duration.ZERO)
+            ExportWriter(FakeLocRepository(), FakeActivityEstimateRepository(), labels, marks).write(it, anExportHeader(range = ExportRange(null, null, "all")), exportTestSettings(), Duration.ZERO)
         }.toString()
     }
 
@@ -177,22 +177,22 @@ class DataSourceTest {
     }
 
     @Test
-    fun openingAnExportShowsItsFixesInsteadOfMine() = runTest {
-        ownFixes.save(myFix)
-        documents.files["content://x/failure.json"] = exportText(theirFix)
+    fun openingAnExportShowsItsLocsInsteadOfMine() = runTest {
+        ownLocs.save(myLoc)
+        documents.files["content://x/failure.json"] = exportText(theirLoc)
         val source = dataSource()
 
         val result = source.open("content://x/failure.json")
 
         assertEquals(OpenResult.Opened, result)
-        assertEquals(listOf(theirFix), source.fixes.observeAll().first())
-        assertEquals(1, source.fixes.observeCount().first())
-        assertEquals(listOf(myFix), ownFixes.observeAll().first())
+        assertEquals(listOf(theirLoc), source.locs.observeAll().first())
+        assertEquals(1, source.locs.observeCount().first())
+        assertEquals(listOf(myLoc), ownLocs.observeAll().first())
     }
 
     @Test
     fun theViewNamesTheFileTheDeviceAndTheRange() = runTest {
-        documents.files["content://x/failure.json"] = exportText(theirFix)
+        documents.files["content://x/failure.json"] = exportText(theirLoc)
         val source = dataSource()
 
         source.open("content://x/failure.json")
@@ -206,8 +206,8 @@ class DataSourceTest {
 
     @Test
     fun closingGoesBackToMyDataAndDeletesTheImport() = runTest {
-        ownFixes.save(myFix)
-        documents.files["content://x/a.json"] = exportText(theirFix)
+        ownLocs.save(myLoc)
+        documents.files["content://x/a.json"] = exportText(theirLoc)
         val source = dataSource()
         source.open("content://x/a.json")
         val filesDeletedBefore = store.filesDeleted
@@ -215,21 +215,21 @@ class DataSourceTest {
         source.close()
 
         assertEquals(DataView.Own, source.view.value)
-        assertEquals(listOf(myFix), source.fixes.observeAll().first())
+        assertEquals(listOf(myLoc), source.locs.observeAll().first())
         assertEquals(filesDeletedBefore + 1, store.filesDeleted)
         assertEquals(1, store.closedLogs.size)
     }
 
     @Test
     fun openingASecondExportReplacesTheFirstAndReleasesIt() = runTest {
-        documents.files["content://x/a.json"] = exportText(theirFix)
-        documents.files["content://x/b.json"] = exportText(myFix, theirFix)
+        documents.files["content://x/a.json"] = exportText(theirLoc)
+        documents.files["content://x/b.json"] = exportText(myLoc, theirLoc)
         val source = dataSource()
         source.open("content://x/a.json")
 
         source.open("content://x/b.json")
 
-        assertEquals(2, source.fixes.observeCount().first())
+        assertEquals(2, source.locs.observeCount().first())
         assertEquals("b.json", (source.view.value as DataView.Imported).info.fileName)
         assertEquals(1, store.closedLogs.size)
     }
@@ -255,14 +255,14 @@ class DataSourceTest {
 
     @Test
     fun aNewerFormatVersionIsRefusedAndTheOpenImportStays() = runTest {
-        documents.files["content://x/a.json"] = exportText(theirFix)
+        documents.files["content://x/a.json"] = exportText(theirLoc)
         documents.files["content://x/new.json"] = """{"format": "dudepark-export", "formatVersion": 9}"""
         val source = dataSource()
         source.open("content://x/a.json")
 
         assertEquals(OpenResult.TooNew(fileVersion = 9, supportedVersion = 2), source.open("content://x/new.json"))
         assertEquals("a.json", (source.view.value as DataView.Imported).info.fileName)
-        assertEquals(listOf(theirFix), source.fixes.observeAll().first())
+        assertEquals(listOf(theirLoc), source.locs.observeAll().first())
     }
 
     @Test
@@ -276,21 +276,21 @@ class DataSourceTest {
 
     @Test
     fun aFailureWhileWritingTheImportKeepsThePreviousOne() = runTest {
-        documents.files["content://x/a.json"] = exportText(theirFix)
-        documents.files["content://x/b.json"] = exportText(myFix)
+        documents.files["content://x/a.json"] = exportText(theirLoc)
+        documents.files["content://x/b.json"] = exportText(myLoc)
         val source = dataSource()
         source.open("content://x/a.json")
         store.failure = IOException("disk full")
 
         assertEquals(OpenResult.Failed, source.open("content://x/b.json"))
         assertEquals("a.json", (source.view.value as DataView.Imported).info.fileName)
-        assertEquals(listOf(theirFix), source.fixes.observeAll().first())
+        assertEquals(listOf(theirLoc), source.locs.observeAll().first())
         assertTrue(store.closedLogs.isEmpty())
     }
 
     @Test
     fun whileViewingTheFilesSettingsApplyInMemoryAndTheMapShowsTheWholeImport() = runTest {
-        documents.files["content://x/a.json"] = exportText(theirFix)
+        documents.files["content://x/a.json"] = exportText(theirLoc)
         val source = dataSource()
 
         source.open("content://x/a.json")
@@ -302,7 +302,7 @@ class DataSourceTest {
 
     @Test
     fun viewingNeverWritesMySettings() = runTest {
-        documents.files["content://x/a.json"] = exportText(theirFix)
+        documents.files["content://x/a.json"] = exportText(theirLoc)
         val source = dataSource()
         val writesBefore = settingsStore.writes
         val textBefore = settingsStore.text
@@ -319,7 +319,7 @@ class DataSourceTest {
 
     @Test
     fun aChangeWhileViewingAppliesToTheViewOnly() = runTest {
-        documents.files["content://x/a.json"] = exportText(theirFix)
+        documents.files["content://x/a.json"] = exportText(theirLoc)
         val source = dataSource()
         source.open("content://x/a.json")
 
@@ -341,7 +341,7 @@ class DataSourceTest {
 
     @Test
     fun useMySettingsSwitchesTheViewToMyValuesAndBack() = runTest {
-        documents.files["content://x/a.json"] = exportText(theirFix)
+        documents.files["content://x/a.json"] = exportText(theirLoc)
         val source = dataSource()
         source.open("content://x/a.json")
 
@@ -357,7 +357,7 @@ class DataSourceTest {
 
     @Test
     fun switchingTheSettingsDoesNotReloadTheData() = runTest {
-        documents.files["content://x/a.json"] = exportText(theirFix)
+        documents.files["content://x/a.json"] = exportText(theirLoc)
         val source = dataSource()
         source.open("content://x/a.json")
         val before = (source.view.value as DataView.Imported).log
@@ -369,7 +369,7 @@ class DataSourceTest {
 
     @Test
     fun anExportWithUnusableSettingsViewsWithMySettings() = runTest {
-        documents.files["content://x/a.json"] = exportText(theirFix).replace("\"settings\": {\"version\": 1,", "\"settings\": {\"version\": 0,")
+        documents.files["content://x/a.json"] = exportText(theirLoc).replace("\"settings\": {\"version\": 1,", "\"settings\": {\"version\": 0,")
         val source = dataSource()
 
         source.open("content://x/a.json")
@@ -382,7 +382,7 @@ class DataSourceTest {
 
     @Test
     fun afterClosingTheSettingsAreMineAgainIncludingTheirTimeRange() = runTest {
-        documents.files["content://x/a.json"] = exportText(theirFix)
+        documents.files["content://x/a.json"] = exportText(theirLoc)
         val source = dataSource()
         source.open("content://x/a.json")
 

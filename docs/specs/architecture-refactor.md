@@ -1,6 +1,6 @@
 # Spec: Architecture refactor
 
-**Status:** in progress (T26–T29 built) · **Tickets:** T26 [#75](https://github.com/BagelOrb/dude-park/issues/75), T27 [#76](https://github.com/BagelOrb/dude-park/issues/76), T28 [#77](https://github.com/BagelOrb/dude-park/issues/77), T29 [#78](https://github.com/BagelOrb/dude-park/issues/78), T30 [#79](https://github.com/BagelOrb/dude-park/issues/79), T31 [#80](https://github.com/BagelOrb/dude-park/issues/80), T32 [#81](https://github.com/BagelOrb/dude-park/issues/81), T33 [#82](https://github.com/BagelOrb/dude-park/issues/82), T34 [#83](https://github.com/BagelOrb/dude-park/issues/83), T35 [#84](https://github.com/BagelOrb/dude-park/issues/84), T35b [#85](https://github.com/BagelOrb/dude-park/issues/85), T36 [#86](https://github.com/BagelOrb/dude-park/issues/86), T37 [#87](https://github.com/BagelOrb/dude-park/issues/87)
+**Status:** in progress (T26–T30 built) · **Tickets:** T26 [#75](https://github.com/BagelOrb/dude-park/issues/75), T27 [#76](https://github.com/BagelOrb/dude-park/issues/76), T28 [#77](https://github.com/BagelOrb/dude-park/issues/77), T29 [#78](https://github.com/BagelOrb/dude-park/issues/78), T30 [#79](https://github.com/BagelOrb/dude-park/issues/79), T31 [#80](https://github.com/BagelOrb/dude-park/issues/80), T32 [#81](https://github.com/BagelOrb/dude-park/issues/81), T33 [#82](https://github.com/BagelOrb/dude-park/issues/82), T34 [#83](https://github.com/BagelOrb/dude-park/issues/83), T35 [#84](https://github.com/BagelOrb/dude-park/issues/84), T35b [#85](https://github.com/BagelOrb/dude-park/issues/85), T36 [#86](https://github.com/BagelOrb/dude-park/issues/86), T37 [#87](https://github.com/BagelOrb/dude-park/issues/87)
 
 ## Goal
 Make a new feature cheap to add: one place per rule, one route from the log to the screens, layer rules short enough to
@@ -224,6 +224,8 @@ Glossary: update the code names (`Selection`).
 Done when: the script enforces the layers and has no list of exceptions.
 
 ### T30: Rename fix to loc
+*Built.*
+
 | Now | New |
 |---|---|
 | `LocationFix`, `LocationFixRepository`, `LocationFixEntity`, `LocationFixDao` (and `Room…`, `Fake…`) | `Loc`, `LocRepository`, `LocEntity`, `LocDao` |
@@ -239,7 +241,8 @@ the JSON key `"fixes"` in writer and reader, and error details such as `fixes[0]
 
 Traps: replace whole identifiers from a reviewed list, never `fix` → `loc` blindly (`fixed`, `prefix`, `suffix`); review every
 changed line with a string literal; baseline entries with renamed signatures: fix those findings, so the baseline only
-shrinks. About 127 files change.
+shrinks. Where the finding is a parameter list (removed with `factory()` in T31, or a class's dependencies) or the SQL text,
+the entry takes the new names instead. About 127 files change.
 Tests first: a literal version-2 export reads, and the writer emits `"fixes"`. `MigrationTest` passes unchanged;
 `git diff --exit-code app/schemas` after a build.
 Also: add a decision log row that exports keep the key `fixes` (writing `locs` needs a format version older apps refuse, for

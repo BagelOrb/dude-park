@@ -3,7 +3,7 @@ package com.bagelorb.dudepark.core.location
 import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Looper
-import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.Loc
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 
 /**
- * The app's [LocationSource]: continuous [fixes] from Google Play Services' fused provider;
+ * The app's [LocationSource]: continuous [locs] from Google Play Services' fused provider;
  * the one-shot GPS check is answered by [gps].
  */
 class FusedLocationSource(
@@ -23,19 +23,19 @@ class FusedLocationSource(
 ) : LocationSource {
     private val client = LocationServices.getFusedLocationProviderClient(context.applicationContext)
 
-    override suspend fun lastKnownFix(): LocationFix? = gps.lastKnownFix()
+    override suspend fun lastKnownLoc(): Loc? = gps.lastKnownLoc()
 
-    override suspend fun currentFix(): FixResult = gps.currentFix()
+    override suspend fun currentLoc(): LocResult = gps.currentLoc()
 
     // The caller must hold fine location; a SecurityException (also on revocation) fails the flow.
     @SuppressLint("MissingPermission")
-    override fun fixes(intervalMillis: Long): Flow<LocationFix> = callbackFlow {
+    override fun locs(intervalMillis: Long): Flow<Loc> = callbackFlow {
         val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, intervalMillis)
             .setMinUpdateIntervalMillis(intervalMillis)
             .build()
         val callback = object : LocationCallback() {
             override fun onLocationResult(result: LocationResult) {
-                result.locations.forEach { trySend(it.toLocationFix()) }
+                result.locations.forEach { trySend(it.toLoc()) }
             }
         }
         // The request is asynchronous: without Play Services, or when it is refused, only this task fails.

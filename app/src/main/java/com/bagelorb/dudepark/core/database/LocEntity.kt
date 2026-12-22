@@ -4,12 +4,12 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.Loc
 import java.time.Instant
 
-/** Row of the location log. Mirrors [LocationFix]; the time is stored as epoch milliseconds (UTC). */
+/** Row of the location log. Mirrors [Loc]; the time is stored as epoch milliseconds (UTC). */
 @Entity(tableName = "location_fix", indices = [Index("time_millis")])
-data class LocationFixEntity(
+data class LocEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val latitude: Double,
     val longitude: Double,
@@ -21,7 +21,7 @@ data class LocationFixEntity(
     val provider: String,
 )
 
-internal fun LocationFix.toEntity() = LocationFixEntity(
+internal fun Loc.toEntity() = LocEntity(
     latitude = latitude,
     longitude = longitude,
     accuracyMeters = accuracyMeters,
@@ -32,7 +32,7 @@ internal fun LocationFix.toEntity() = LocationFixEntity(
     provider = provider,
 )
 
-internal fun LocationFixEntity.toModel() = LocationFix(
+internal fun LocEntity.toModel() = Loc(
     latitude = latitude,
     longitude = longitude,
     accuracyMeters = accuracyMeters,

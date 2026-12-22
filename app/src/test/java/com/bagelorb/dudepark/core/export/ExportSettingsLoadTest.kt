@@ -4,7 +4,7 @@ import com.bagelorb.dudepark.core.settings.ImportResult
 import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLabelRepository
-import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
+import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.FakeSettingsDocuments
 import com.bagelorb.dudepark.core.testing.InMemorySettingsStore
@@ -23,11 +23,11 @@ import org.junit.Test
 class ExportSettingsLoadTest {
     private val documents = FakeSettingsDocuments()
 
-    // The sender: fix interval 30 s (not the default), the map's time range "last7d" (a map.* value), the significance at its default.
+    // The sender: loc interval 30 s (not the default), the map's time range "last7d" (a map.* value), the significance at its default.
     private suspend fun senderExport(): String {
         val sender = checkNotNull(exportTestSettings().withValues(mapOf("map.timeRange" to "last7d")))
         return StringBuilder().also {
-            ExportWriter(FakeLocationFixRepository(), FakeActivityEstimateRepository(), FakeLabelRepository(), FakeParkingMarkRepository()).write(it, anExportHeader(), sender, Duration.ZERO)
+            ExportWriter(FakeLocRepository(), FakeActivityEstimateRepository(), FakeLabelRepository(), FakeParkingMarkRepository()).write(it, anExportHeader(), sender, Duration.ZERO)
         }.toString()
     }
 

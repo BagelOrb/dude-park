@@ -27,33 +27,33 @@ class BackupRefresherTest {
     private val refresher = BackupRefresher(backup, clock, settings, state) { _, error -> errors += error }
 
     @Test
-    fun theFirstSavedFixTriggersABackup() = runTest {
-        refresher.onFixSaved()
+    fun theFirstSavedLocTriggersABackup() = runTest {
+        refresher.onLocSaved()
 
         assertEquals(1, backup.count)
     }
 
     @Test
-    fun fixesWithinThirtyMinutesOfTheLastBackupDoNotTriggerAnother() = runTest {
-        refresher.onFixSaved()
+    fun locsWithinThirtyMinutesOfTheLastBackupDoNotTriggerAnother() = runTest {
+        refresher.onLocSaved()
         clock.advance(Duration.ofMinutes(29))
-        refresher.onFixSaved()
+        refresher.onLocSaved()
 
         assertEquals(1, backup.count)
     }
 
     @Test
-    fun aFixThirtyMinutesAfterTheLastBackupTriggersAnother() = runTest {
-        refresher.onFixSaved()
+    fun aLocThirtyMinutesAfterTheLastBackupTriggersAnother() = runTest {
+        refresher.onLocSaved()
         clock.advance(Duration.ofMinutes(30))
-        refresher.onFixSaved()
+        refresher.onLocSaved()
 
         assertEquals(2, backup.count)
     }
 
     @Test
     fun stoppingTrackingAlwaysBacksUp() = runTest {
-        refresher.onFixSaved()
+        refresher.onLocSaved()
         refresher.onTrackingStopped()
 
         assertEquals(2, backup.count)
@@ -63,18 +63,18 @@ class BackupRefresherTest {
     fun aBackupFailureIsLoggedAndNotThrown() = runTest {
         val error = IOException("disk full")
         backup.failure = error
-        refresher.onFixSaved()
+        refresher.onLocSaved()
         refresher.onTrackingStopped()
 
         assertEquals(listOf<Throwable>(error, error), errors)
     }
 
     @Test
-    fun aFailedBackupIsNotRetriedWithEveryFix() = runTest {
+    fun aFailedBackupIsNotRetriedWithEveryLoc() = runTest {
         backup.failure = IOException("disk full")
-        refresher.onFixSaved()
+        refresher.onLocSaved()
         clock.advance(Duration.ofMinutes(1))
-        refresher.onFixSaved()
+        refresher.onLocSaved()
 
         assertEquals(1, backup.count)
     }
@@ -84,7 +84,7 @@ class BackupRefresherTest {
         backup.failure = CancellationException("cancelled")
         var thrown = false
         try {
-            refresher.onFixSaved()
+            refresher.onLocSaved()
         } catch (e: CancellationException) {
             thrown = true
         }
@@ -95,28 +95,28 @@ class BackupRefresherTest {
 
     @Test
     fun theIntervalComesFromTheSettingsAndIsReadLive() = runTest {
-        refresher.onFixSaved()
+        refresher.onLocSaved()
         settings.set("tracking.backupIntervalMinutes", 5)
         clock.advance(Duration.ofMinutes(5))
 
-        refresher.onFixSaved()
+        refresher.onLocSaved()
 
         assertEquals(2, backup.count)
     }
 
     @Test
     fun aSuccessfulBackupRecordsItsTime() = runTest {
-        refresher.onFixSaved()
+        refresher.onLocSaved()
 
         assertEquals(Instant.parse("2026-01-01T10:00:00Z"), state.lastBackupAt)
     }
 
     @Test
     fun aFailedBackupDoesNotChangeTheRecordedTime() = runTest {
-        refresher.onFixSaved()
+        refresher.onLocSaved()
         backup.failure = IOException("disk full")
         clock.advance(Duration.ofMinutes(30))
-        refresher.onFixSaved()
+        refresher.onLocSaved()
 
         assertEquals(Instant.parse("2026-01-01T10:00:00Z"), state.lastBackupAt)
     }

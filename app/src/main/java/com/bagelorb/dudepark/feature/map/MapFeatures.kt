@@ -17,20 +17,23 @@ import kotlin.math.sin
 
 data class GeoPoint(val latitude: Double, val longitude: Double)
 
-/** What a stationary point adds to the tap card: when the period ended, how many fixes it merges and how many of those are outliers. */
-data class StationaryPeriod(val endTime: Instant, val fixCount: Int, val outlierCount: Int = 0)
+/** What a stationary point adds to the tap card: when the period ended, how many locs it merges and how many of those are outliers. */
+data class StationaryPeriod(val endTime: Instant, val locCount: Int, val outlierCount: Int = 0)
 
-/** One dot on the map: a fix's or a stationary period's position with what the tap card shows. */
-data class FixPoint(
+/** One dot on the map: a loc's or a stationary period's position with what the tap card shows. */
+data class MapPoint(
     val position: GeoPoint,
-    /** The fix's time, or the start of the stationary period. */
+    /** The loc's time, or the start of the stationary period. */
     val time: Instant,
     val accuracyMeters: Float?,
     /** The activity estimate that belongs to [time], if any. */
     val activity: ActivityEstimate? = null,
-    /** Set for a stationary point, null for a single fix. */
+    /** Set for a stationary point, null for a single loc. */
     val period: StationaryPeriod? = null,
-    /** The colouring class: [intervalClass] over the period for a stationary point and over the [move] for a loc of one, else the class of [activity]; Unknown without one. */
+    /**
+     * The colouring class: [intervalClass] over the period for a stationary point and over the [move] for a loc of one,
+     * else the class of [activity]; Unknown without one.
+     */
     val activityClass: ActivityClass = activity?.activityClass() ?: ActivityClass.UNKNOWN,
     /** The Move segment the loc belongs to; null for a stationary point and for a loc of no Move. */
     val move: TrackMove? = null,
@@ -44,20 +47,20 @@ sealed interface CameraTarget {
     /** Nothing to show: use the map's default view. */
     data object Default : CameraTarget
 
-    /** All fixes are at one place: centre on it at a street-level zoom. */
+    /** All locs are at one place: centre on it at a street-level zoom. */
     data class Single(val point: GeoPoint) : CameraTarget
 
-    /** Fit the bounding box of all fixes. */
+    /** Fit the bounding box of all locs. */
     data class Fit(val south: Double, val west: Double, val north: Double, val east: Double) : CameraTarget
 }
 
 /** Everything the map draws, in plain Kotlin types (converted to MapLibre types in `MapLibreAdapter`). */
 data class MapFeatures(
     /** One per track point, oldest first. */
-    val points: List<FixPoint>,
+    val points: List<MapPoint>,
     /** The track through all points in time order, one piece between each two successive points (points − 1 pieces); empty with fewer than two points. */
     val line: List<LinePiece>,
-    /** One closed accuracy ring per fix with a known, positive accuracy, oldest first. */
+    /** One closed accuracy ring per loc with a known, positive accuracy, oldest first. */
     val circles: List<List<GeoPoint>> = emptyList(),
     val camera: CameraTarget,
 )
@@ -76,7 +79,7 @@ fun buildMapFeatures(
         .associateWith { stopClass(it.startTime, it.endTime, sortedEstimates, estimateMaxAge) }
     val points = trackPoints.sortedBy { it.time }.map {
         checkCancelled()
-        it.toFixPoint(sortedEstimates, estimateMaxAge, moveClasses)
+        it.toMapPoint(sortedEstimates, estimateMaxAge, moveClasses)
     }
     val positions = points.map { it.position }
     return MapFeatures(
@@ -89,27 +92,27 @@ fun buildMapFeatures(
     )
 }
 
-private fun TrackPoint.toFixPoint(estimates: List<ActivityEstimate>, maxAge: Duration, moveClasses: Map<TrackMove, ActivityClass>): FixPoint = when (this) {
+private fun TrackPoint.toMapPoint(estimates: List<ActivityEstimate>, maxAge: Duration, moveClasses: Map<TrackMove, ActivityClass>): MapPoint = when (this) {
     is TrackPoint.Single -> {
-        val activity = estimates.matchedAt(fix.time, maxAge)
-        FixPoint(
-            GeoPoint(fix.latitude, fix.longitude), fix.time, fix.accuracyMeters, activity,
+        val activity = estimates.matchedAt(loc.time, maxAge)
+        MapPoint(
+            GeoPoint(loc.latitude, loc.longitude), loc.time, loc.accuracyMeters, activity,
             activityClass = move?.let { moveClasses.getValue(it) } ?: activity?.activityClass() ?: ActivityClass.UNKNOWN,
             move = move,
         )
     }
     is TrackPoint.Stationary ->
-        FixPoint(
-            GeoPoint(latitude, longitude), time, accuracyMeters, estimates.matchedAt(time, maxAge), StationaryPeriod(endTime, fixCount, outlierCount),
+        MapPoint(
+            GeoPoint(latitude, longitude), time, accuracyMeters, estimates.matchedAt(time, maxAge), StationaryPeriod(endTime, locCount, outlierCount),
             activityClass = stopClass(time, endTime, estimates, maxAge),
         )
 }
 
-/** The end of the period a point stands for: a stationary point's end, a fix's own time. */
-private val FixPoint.endTime: Instant get() = period?.endTime ?: time
+/** The end of the period a point stands for: a stationary point's end, a loc's own time. */
+private val MapPoint.endTime: Instant get() = period?.endTime ?: time
 
 /** One piece between each two successive [points], in the class [trackPieces] gives it. */
-private fun linePieces(points: List<FixPoint>, estimates: List<ActivityEstimate>, maxAge: Duration, maxGap: Duration): List<LinePiece> =
+private fun linePieces(points: List<MapPoint>, estimates: List<ActivityEstimate>, maxAge: Duration, maxGap: Duration): List<LinePiece> =
     trackPieces(points.size, { points[it].time }, { points[it].endTime }, { points[it].move }, estimates, maxAge, maxGap)
         .mapIndexed { i, piece -> LinePiece(points[i].position, points[i + 1].position, piece.activityClass, piece.move) }
 
@@ -119,7 +122,7 @@ internal fun cameraFor(positions: List<GeoPoint>): CameraTarget {
     val north = positions.maxOf { it.latitude }
     val west = positions.minOf { it.longitude }
     val east = positions.maxOf { it.longitude }
-    // Fixes closer than this (about 100 m) would make a fit zoom to the maximum: look at their middle instead.
+    // Locs closer than this (about 100 m) would make a fit zoom to the maximum: look at their middle instead.
     return if (north - south < MIN_FIT_SPAN_DEGREES && east - west < MIN_FIT_SPAN_DEGREES) {
         CameraTarget.Single(GeoPoint((south + north) / 2, (west + east) / 2))
     } else {

@@ -20,8 +20,8 @@
     <string name="gps_status_permission_denied">Location permission denied. Tap Refresh to ask again, or allow it in Settings.</string>
     <string name="gps_status_gps_off">GPS is switched off. Turn on Location in quick settings, then tap Refresh.</string>
     <string name="gps_status_searching">Searching for GPS location…</string>
-    <string name="gps_status_fix_received">GPS location received ✔</string>
-    <string name="gps_status_no_fix">GPS returned no location. Go outdoors and tap Refresh.</string>
+    <string name="gps_status_loc_received">GPS location received ✔</string>
+    <string name="gps_status_no_loc">GPS returned no location. Go outdoors and tap Refresh.</string>
     <string name="gps_status_timed_out">No GPS location in time. Go outdoors and tap Refresh.</string>
 
     <string name="home_start">Start tracking</string>
@@ -56,11 +56,11 @@
     <string name="about_permission_background_location">Background location</string>
     <string name="about_permission_notifications">Notifications</string>
     <string name="about_permission_activity">Physical activity</string>
-    <string name="about_fixes">Locs</string>
+    <string name="about_locs">Locs</string>
     <string name="about_activity_estimates">Activity estimates</string>
     <string name="about_labels">Labels</string>
     <string name="about_parking_marks">Parking marks</string>
-    <string name="about_oldest_fix">Oldest loc</string>
+    <string name="about_oldest_loc">Oldest loc</string>
     <string name="about_database_size">Database size</string>
     <string name="about_last_backup">Last backup</string>
     <string name="about_imported_file">Imported file</string>
@@ -84,11 +84,11 @@
     <string name="home_open_gps_check">GPS check</string>
 
     <string name="map_empty">No locs recorded yet.</string>
-    <string name="map_fix_time">Time: %1$s</string>
+    <string name="map_loc_time">Time: %1$s</string>
 
-    <string name="map_fix_activity">Activity: %1$s</string>
+    <string name="map_loc_activity">Activity: %1$s</string>
     <string name="map_period_time">Still from %1$s to %2$s</string>
-    <string name="map_period_fixes">%1$d locs merged</string>
+    <string name="map_period_locs">%1$d locs merged</string>
     <string name="map_period_activity">Activity at start: %1$s</string>
     <string name="map_empty_range">No locs in this time range</string>
     <string name="map_filters">Filters · %1$s</string>
@@ -108,7 +108,7 @@
     <string name="map_filter_hide_inaccurate">Hide inaccurate locs</string>
     <string name="map_filter_merge_stationary">Merge stationary periods</string>
     <string name="map_filter_advanced">Advanced</string>
-    <string name="map_period_fixes_with_outliers">%1$s · %2$s</string>
+    <string name="map_period_locs_with_outliers">%1$s · %2$s</string>
     <plurals name="map_period_outliers">
         <item quantity="one">%d outlier</item>
         <item quantity="other">%d outliers</item>

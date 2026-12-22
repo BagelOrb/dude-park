@@ -62,7 +62,7 @@ class SelectionsTest {
         assertEquals(Selection(0, 100_000, SelectionKind.RANGE), dragSelection(points[0], points[0]))
     }
 
-    private fun piece(track: List<FixPoint>, i: Int, move: TrackMove? = null) =
+    private fun piece(track: List<MapPoint>, i: Int, move: TrackMove? = null) =
         LinePiece(track[i].position, track[i + 1].position, ActivityClass.UNKNOWN, move)
 
     @Test

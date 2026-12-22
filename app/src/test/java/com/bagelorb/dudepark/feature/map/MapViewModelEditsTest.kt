@@ -5,7 +5,7 @@ import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.selection.SelectionKind
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLabelActions
-import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
+import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import java.time.Clock
 import java.time.Instant
@@ -35,7 +35,7 @@ class MapViewModelEditsTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel() = MapViewModel(
-        FakeLocationFixRepository(),
+        FakeLocRepository(),
         FakeActivityEstimateRepository(),
         testSettingsRepository(),
         clock,

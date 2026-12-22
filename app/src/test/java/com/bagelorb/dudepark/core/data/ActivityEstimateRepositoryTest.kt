@@ -110,7 +110,7 @@ class ActivityEstimateRepositoryTest {
     private fun minuteMillis(minute: Long) = estimateAtMinute(minute).time.toEpochMilli()
 
     @Test
-    fun observeBetweenReturnsAnEstimateOneMinuteBeforeFromBecauseTheFirstFixStillNeedsIt() = runTest {
+    fun observeBetweenReturnsAnEstimateOneMinuteBeforeFromBecauseTheFirstLocStillNeedsIt() = runTest {
         repository.save(estimateAtMinute(9))
 
         assertEquals(listOf(estimateAtMinute(9)), repository.observeBetween(TimeWindow(minuteMillis(10), null), maxAge).first())

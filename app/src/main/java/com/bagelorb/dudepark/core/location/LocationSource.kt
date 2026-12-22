@@ -1,32 +1,32 @@
 package com.bagelorb.dudepark.core.location
 
-import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.Loc
 import kotlinx.coroutines.flow.Flow
 
-/** Where positions come from. Adapters turn platform failures into [FixResult]s. */
+/** Where positions come from. Adapters turn platform failures into [LocResult]s. */
 interface LocationSource {
     /** The most recent position the platform already has, without starting a new search. */
-    suspend fun lastKnownFix(): LocationFix?
+    suspend fun lastKnownLoc(): Loc?
 
-    /** Searches for a new fix; suspends until one arrives and is cancellable. */
-    suspend fun currentFix(): FixResult
+    /** Searches for a new loc; suspends until one arrives and is cancellable. */
+    suspend fun currentLoc(): LocResult
 
     /**
-     * A continuous stream of fixes, about one per [intervalMillis], for as long as it is collected;
+     * A continuous stream of locs, about one per [intervalMillis], for as long as it is collected;
      * cancelling the collector stops the updates. Fails with [SecurityException] when fine location
      * isn't granted (also if revoked while collecting).
      */
-    fun fixes(intervalMillis: Long): Flow<LocationFix>
+    fun locs(intervalMillis: Long): Flow<Loc>
 }
 
-sealed interface FixResult {
-    data class Fix(val fix: LocationFix) : FixResult
+sealed interface LocResult {
+    data class Received(val loc: Loc) : LocResult
 
     /** Fine location isn't granted; [approximateOnly] is true when only coarse location is. */
-    data class PermissionMissing(val approximateOnly: Boolean) : FixResult
+    data class PermissionMissing(val approximateOnly: Boolean) : LocResult
 
-    data object GpsOff : FixResult
+    data object GpsOff : LocResult
 
     /** The provider answered without a position. */
-    data object NoFix : FixResult
+    data object NoLoc : LocResult
 }

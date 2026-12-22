@@ -7,7 +7,7 @@ import androidx.room.withTransaction
 import com.bagelorb.dudepark.core.database.ActivityEstimateEntity
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.LabelEntity
-import com.bagelorb.dudepark.core.database.LocationFixEntity
+import com.bagelorb.dudepark.core.database.LocEntity
 import com.bagelorb.dudepark.core.database.ParkingMarkEntity
 import com.bagelorb.dudepark.core.database.toEntity
 import com.bagelorb.dudepark.core.database.toModel
@@ -24,8 +24,8 @@ import kotlinx.coroutines.withContext
 sealed interface RestoreResult {
     /** The rows of the backup whose time wasn't stored yet were added; the others were skipped. */
     data class Restored(
-        val fixesAdded: Int,
-        val fixesSkipped: Int,
+        val locsAdded: Int,
+        val locsSkipped: Int,
         val estimatesAdded: Int,
         val estimatesSkipped: Int,
         /** The settings the backup carried, or null for a backup from before T21 (or with an empty row). */
@@ -60,7 +60,7 @@ fun interface BackupFileOpener {
 
 /**
  * Restore by merge: copies the picked file to [cacheDir], opens it as a separate [DudeParkDatabase] (so Room migrates an
- * older version), and adds its fixes and activity estimates to [live], skipping rows whose time already exists.
+ * older version), and adds its locs and activity estimates to [live], skipping rows whose time already exists.
  */
 class BackupRestorer(
     private val context: Context,
@@ -97,14 +97,14 @@ class BackupRestorer(
 
     private suspend fun mergeFrom(file: File): RestoreResult {
         val backup = Room.databaseBuilder(context, DudeParkDatabase::class.java, file.absolutePath).build()
-        val fixes: List<LocationFixEntity>
+        val locs: List<LocEntity>
         val estimates: List<ActivityEstimateEntity>
         val labels: List<LabelEntity>
         val marks: List<ParkingMarkEntity>
         val settings: SettingsSnapshot?
         try {
             // Opening the file migrates it; a file that isn't a Dude Park database fails here.
-            fixes = backup.locationFixDao().getAll()
+            locs = backup.locDao().getAll()
             estimates = backup.activityEstimateDao().getAll()
             labels = backup.labelDao().getAll()
             marks = backup.parkingMarkDao().getAll()
@@ -114,7 +114,7 @@ class BackupRestorer(
         }
         return try {
             lateinit var result: RestoreResult.Restored
-            replacing { result = merge(fixes, estimates, labels, marks, settings) }
+            replacing { result = merge(locs, estimates, labels, marks, settings) }
             result
         } catch (e: CancellationException) {
             throw e
@@ -124,17 +124,17 @@ class BackupRestorer(
     }
 
     private suspend fun merge(
-        fixes: List<LocationFixEntity>,
+        locs: List<LocEntity>,
         estimates: List<ActivityEstimateEntity>,
         labels: List<LabelEntity>,
         marks: List<ParkingMarkEntity>,
         settings: SettingsSnapshot?,
     ): RestoreResult.Restored =
         live.withTransaction {
-            val knownFixTimes = live.locationFixDao().times().toMutableSet()
+            val knownLocTimes = live.locDao().times().toMutableSet()
             // add() is false for a time already present, also one repeated inside the backup itself
-            val newFixes = fixes.filter { knownFixTimes.add(it.timeMillis) }.map { it.copy(id = 0) }
-            live.locationFixDao().insertAll(newFixes)
+            val newLocs = locs.filter { knownLocTimes.add(it.timeMillis) }.map { it.copy(id = 0) }
+            live.locDao().insertAll(newLocs)
             val knownEstimateTimes = live.activityEstimateDao().times().toMutableSet()
             val newEstimates = estimates.filter { knownEstimateTimes.add(it.timeMillis) }.map { it.copy(id = 0) }
             live.activityEstimateDao().insertAll(newEstimates)
@@ -147,7 +147,7 @@ class BackupRestorer(
             val newMarks = marks.filter { knownMarks.add(Triple(it.timeMillis, it.lat, it.lon)) }.map { it.copy(id = 0) }
             live.parkingMarkDao().insertAll(newMarks)
             RestoreResult.Restored(
-                newFixes.size, fixes.size - newFixes.size, newEstimates.size, estimates.size - newEstimates.size, settings,
+                newLocs.size, locs.size - newLocs.size, newEstimates.size, estimates.size - newEstimates.size, settings,
                 pieces.size, labels.size - labelsWithPieces, newMarks.size, marks.size - newMarks.size,
             )
         }

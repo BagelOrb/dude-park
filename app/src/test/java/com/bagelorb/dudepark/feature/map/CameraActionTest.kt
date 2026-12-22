@@ -8,12 +8,12 @@ class CameraActionTest {
     private val fit = CameraTarget.Fit(1.0, 2.0, 3.0, 4.0)
 
     @Test
-    fun theFirstFeaturesWithFixesFitTheCamera() {
+    fun theFirstFeaturesWithLocsFitTheCamera() {
         assertEquals(CameraAction.Fit, cameraAction(null, TimeFilter.All, fit, cameraSet = false))
     }
 
     @Test
-    fun newFixesInTheSameWindowLeaveTheCameraAlone() {
+    fun newLocsInTheSameWindowLeaveTheCameraAlone() {
         assertEquals(CameraAction.Keep, cameraAction(TimeFilter.All, TimeFilter.All, fit, cameraSet = true))
     }
 
@@ -23,7 +23,7 @@ class CameraActionTest {
     }
 
     @Test
-    fun aChangedTimeFilterWithoutFixesKeepsTheCamera() {
+    fun aChangedTimeFilterWithoutLocsKeepsTheCamera() {
         assertEquals(CameraAction.Keep, cameraAction(TimeFilter.All, TimeFilter.Today, CameraTarget.Default, cameraSet = true))
     }
 
@@ -33,7 +33,7 @@ class CameraActionTest {
     }
 
     @Test
-    fun aFixAfterAnEmptyWindowFitsTheCamera() {
+    fun aLocAfterAnEmptyWindowFitsTheCamera() {
         assertEquals(CameraAction.Fit, cameraAction(null, TimeFilter.Last24Hours, fit, cameraSet = true))
     }
 }

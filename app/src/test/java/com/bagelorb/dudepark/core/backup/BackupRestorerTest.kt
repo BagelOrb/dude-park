@@ -8,7 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.RoomLabelRepository
-import com.bagelorb.dudepark.core.data.RoomLocationFixRepository
+import com.bagelorb.dudepark.core.data.RoomLocRepository
 import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.SettingsSnapshotEntity
@@ -22,7 +22,7 @@ import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.settings.SettingsSnapshot
 import com.bagelorb.dudepark.core.testing.TestClock
-import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.aLoc
 import java.io.File
 import java.time.Duration
 import java.time.Instant
@@ -47,7 +47,7 @@ class BackupRestorerTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private lateinit var live: DudeParkDatabase
-    private lateinit var fixes: RoomLocationFixRepository
+    private lateinit var locs: RoomLocRepository
     private lateinit var estimates: RoomActivityEstimateRepository
     private lateinit var restorer: BackupRestorer
     private val files = mutableMapOf<String, File>()
@@ -56,7 +56,7 @@ class BackupRestorerTest {
     @Before
     fun setUp() {
         live = Room.inMemoryDatabaseBuilder(context, DudeParkDatabase::class.java).allowMainThreadQueries().build()
-        fixes = RoomLocationFixRepository(live.locationFixDao())
+        locs = RoomLocRepository(live.locDao())
         estimates = RoomActivityEstimateRepository(live.activityEstimateDao())
         restorer = BackupRestorer(context, live, { uri -> files.getValue(uri).inputStream() }, cacheDir, Dispatchers.Unconfined)
     }
@@ -67,10 +67,10 @@ class BackupRestorerTest {
     private fun time(minute: Int) = Instant.parse("2026-01-01T10:00:00Z").plusSeconds(60L * minute)
 
     /** A backup file written by a real current-version database. */
-    private fun backupFile(name: String, fixTimes: List<Int>, estimateTimes: List<Int> = emptyList(), settings: SettingsSnapshotEntity? = null): String = runBlocking {
+    private fun backupFile(name: String, locTimes: List<Int>, estimateTimes: List<Int> = emptyList(), settings: SettingsSnapshotEntity? = null): String = runBlocking {
         val file = context.getDatabasePath(name)
         val db = Room.databaseBuilder(context, DudeParkDatabase::class.java, file.absolutePath).build()
-        fixTimes.forEach { RoomLocationFixRepository(db.locationFixDao()).save(aFix(latitude = 50.0 + it, time = time(it))) }
+        locTimes.forEach { RoomLocRepository(db.locDao()).save(aLoc(latitude = 50.0 + it, time = time(it))) }
         estimateTimes.forEach { RoomActivityEstimateRepository(db.activityEstimateDao()).save(ActivityEstimate(time(it), mapOf(ActivityType.STILL to 90))) }
         settings?.let { db.settingsSnapshotDao().upsert(it) }
         db.close()
@@ -79,38 +79,38 @@ class BackupRestorerTest {
     }
 
     @Test
-    fun fixesAndEstimatesOfTheBackupAreAddedToTheLiveDatabase() = runBlocking {
-        val result = restorer.restore(backupFile("b", fixTimes = listOf(1, 2, 3), estimateTimes = listOf(1, 2)))
+    fun locsAndEstimatesOfTheBackupAreAddedToTheLiveDatabase() = runBlocking {
+        val result = restorer.restore(backupFile("b", locTimes = listOf(1, 2, 3), estimateTimes = listOf(1, 2)))
 
-        assertEquals(RestoreResult.Restored(fixesAdded = 3, fixesSkipped = 0, estimatesAdded = 2, estimatesSkipped = 0), result)
-        assertEquals(listOf(51.0, 52.0, 53.0), fixes.observeAll().first().map { it.latitude })
+        assertEquals(RestoreResult.Restored(locsAdded = 3, locsSkipped = 0, estimatesAdded = 2, estimatesSkipped = 0), result)
+        assertEquals(listOf(51.0, 52.0, 53.0), locs.observeAll().first().map { it.latitude })
         assertEquals(listOf(time(1), time(2)), estimates.observeAll().first().map { it.time })
     }
 
     @Test
     fun rowsWhoseTimeAlreadyExistsAreSkipped() = runBlocking {
-        fixes.save(aFix(latitude = 1.0, time = time(2)))
+        locs.save(aLoc(latitude = 1.0, time = time(2)))
         estimates.save(ActivityEstimate(time(1), mapOf(ActivityType.WALKING to 50)))
 
-        val result = restorer.restore(backupFile("b", fixTimes = listOf(1, 2, 3), estimateTimes = listOf(1, 2)))
+        val result = restorer.restore(backupFile("b", locTimes = listOf(1, 2, 3), estimateTimes = listOf(1, 2)))
 
-        assertEquals(RestoreResult.Restored(fixesAdded = 2, fixesSkipped = 1, estimatesAdded = 1, estimatesSkipped = 1), result)
-        assertEquals(listOf(51.0, 1.0, 53.0), fixes.observeAll().first().map { it.latitude })
+        assertEquals(RestoreResult.Restored(locsAdded = 2, locsSkipped = 1, estimatesAdded = 1, estimatesSkipped = 1), result)
+        assertEquals(listOf(51.0, 1.0, 53.0), locs.observeAll().first().map { it.latitude })
     }
 
     @Test
     fun restoringTheSameBackupTwiceAddsNothingTheSecondTime() = runBlocking {
-        val uri = backupFile("b", fixTimes = listOf(1, 2), estimateTimes = listOf(1))
+        val uri = backupFile("b", locTimes = listOf(1, 2), estimateTimes = listOf(1))
         restorer.restore(uri)
 
         val second = restorer.restore(uri)
 
-        assertEquals(RestoreResult.Restored(fixesAdded = 0, fixesSkipped = 2, estimatesAdded = 0, estimatesSkipped = 1), second)
-        assertEquals(2, fixes.observeAll().first().size)
+        assertEquals(RestoreResult.Restored(locsAdded = 0, locsSkipped = 2, estimatesAdded = 0, estimatesSkipped = 1), second)
+        assertEquals(2, locs.observeAll().first().size)
     }
 
     @Test
-    fun aVersion1BackupIsMigratedAndItsFixesAreAdded() = runBlocking {
+    fun aVersion1BackupIsMigratedAndItsLocsAreAdded() = runBlocking {
         val name = "v1-backup"
         helper.createDatabase(name, 1).use { db ->
             db.execSQL(
@@ -122,8 +122,8 @@ class BackupRestorerTest {
 
         val result = restorer.restore(name)
 
-        assertEquals(RestoreResult.Restored(fixesAdded = 1, fixesSkipped = 0, estimatesAdded = 0, estimatesSkipped = 0), result)
-        assertEquals(52.5, fixes.observeAll().first().single().latitude, 0.0)
+        assertEquals(RestoreResult.Restored(locsAdded = 1, locsSkipped = 0, estimatesAdded = 0, estimatesSkipped = 0), result)
+        assertEquals(52.5, locs.observeAll().first().single().latitude, 0.0)
     }
 
     @Test
@@ -136,7 +136,7 @@ class BackupRestorerTest {
         val result = restorer.restore("future")
 
         assertEquals(RestoreResult.TooNew(fileVersion = DudeParkDatabase.VERSION + 1, appVersion = DudeParkDatabase.VERSION), result)
-        assertTrue(fixes.observeAll().first().isEmpty())
+        assertTrue(locs.observeAll().first().isEmpty())
     }
 
     @Test
@@ -161,7 +161,7 @@ class BackupRestorerTest {
 
     @Test
     fun theCacheCopyIsGoneAfterASuccessfulRestore() = runBlocking {
-        restorer.restore(backupFile("b", fixTimes = listOf(1)))
+        restorer.restore(backupFile("b", locTimes = listOf(1)))
 
         assertEquals(emptyList<String>(), cacheDir.list()?.toList().orEmpty())
     }
@@ -176,7 +176,7 @@ class BackupRestorerTest {
 
     @Test
     fun aFailureInTheLiveDatabaseIsNotReportedAsAnUnreadableFile() = runBlocking {
-        val uri = backupFile("b", fixTimes = listOf(1))
+        val uri = backupFile("b", locTimes = listOf(1))
         live.close()
 
         assertEquals(RestoreResult.Failed, restorer.restore(uri))
@@ -256,7 +256,7 @@ class BackupRestorerTest {
         editor.undo()
         val withHistory = BackupRestorer(context, live, { uri -> files.getValue(uri).inputStream() }, cacheDir, Dispatchers.Unconfined, replacing = editor::replaceData)
 
-        withHistory.restore(backupFile("b", fixTimes = listOf(1)))
+        withHistory.restore(backupFile("b", locTimes = listOf(1)))
 
         assertEquals(0, editor.undoDepth)
         assertEquals(0, editor.redoDepth)
@@ -279,14 +279,14 @@ class BackupRestorerTest {
         val saved = Instant.parse("2026-12-20T08:00:00Z")
         val json = """{"version":1,"values":{"detection.maxGapMinutes":9}}"""
 
-        val result = restorer.restore(backupFile("b", fixTimes = listOf(1), settings = SettingsSnapshotEntity(json = json, savedAt = saved.toEpochMilli())))
+        val result = restorer.restore(backupFile("b", locTimes = listOf(1), settings = SettingsSnapshotEntity(json = json, savedAt = saved.toEpochMilli())))
 
         assertEquals(SettingsSnapshot(json, saved), (result as RestoreResult.Restored).settings)
     }
 
     @Test
     fun theBackupsSettingsRowIsNeverCopiedIntoTheLiveDatabase() = runBlocking {
-        restorer.restore(backupFile("b", fixTimes = listOf(1), settings = SettingsSnapshotEntity(json = "{}", savedAt = 5)))
+        restorer.restore(backupFile("b", locTimes = listOf(1), settings = SettingsSnapshotEntity(json = "{}", savedAt = 5)))
 
         assertNull(live.settingsSnapshotDao().get())
     }
@@ -304,12 +304,12 @@ class BackupRestorerTest {
 
         val result = restorer.restore(name)
 
-        assertEquals(RestoreResult.Restored(fixesAdded = 1, fixesSkipped = 0, estimatesAdded = 0, estimatesSkipped = 0, settings = null), result)
+        assertEquals(RestoreResult.Restored(locsAdded = 1, locsSkipped = 0, estimatesAdded = 0, estimatesSkipped = 0, settings = null), result)
     }
 
     @Test
     fun aBackupWithoutASettingsRowCarriesNoSettings() = runBlocking {
-        val result = restorer.restore(backupFile("b", fixTimes = listOf(1)))
+        val result = restorer.restore(backupFile("b", locTimes = listOf(1)))
 
         assertNull((result as RestoreResult.Restored).settings)
     }

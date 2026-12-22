@@ -4,11 +4,11 @@ import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LabelClass
-import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLabelRepository
-import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
+import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.anExportHeader
 import com.bagelorb.dudepark.core.testing.exportTestSettings
@@ -26,39 +26,39 @@ class ExportReaderTest {
     private val logged = mutableListOf<String>()
     private val reader = ExportReader(exportTestSpec) { logged += it }
 
-    private fun fix(time: String, accuracy: Float? = 5f, altitude: Double? = null, speed: Float? = null, bearing: Float? = null) = LocationFix(
+    private fun loc(time: String, accuracy: Float? = 5f, altitude: Double? = null, speed: Float? = null, bearing: Float? = null) = Loc(
         latitude = 52.2297001, longitude = 21.0122002, accuracyMeters = accuracy, altitudeMeters = altitude,
         speedMetersPerSecond = speed, bearingDegrees = bearing, time = Instant.parse(time), provider = "fused",
     )
 
     private suspend fun export(
-        fixes: List<LocationFix>,
+        locs: List<Loc>,
         estimates: List<ActivityEstimate> = emptyList(),
         labels: List<Label> = emptyList(),
         marks: List<ParkingMark> = emptyList(),
         header: ExportHeader = anExportHeader(range = ExportRange(null, null, "all")),
     ): String {
-        val fixLog = FakeLocationFixRepository().also { log -> fixes.forEach { log.save(it) } }
+        val locLog = FakeLocRepository().also { log -> locs.forEach { log.save(it) } }
         val estimateLog = FakeActivityEstimateRepository().also { log -> estimates.forEach { log.save(it) } }
         val labelLog = FakeLabelRepository().also { log -> labels.forEach { log.add(it) } }
         val markLog = FakeParkingMarkRepository().also { log -> marks.forEach { log.addMark(it) } }
-        return StringBuilder().also { ExportWriter(fixLog, estimateLog, labelLog, markLog).write(it, header, exportTestSettings(), Duration.ZERO) }.toString()
+        return StringBuilder().also { ExportWriter(locLog, estimateLog, labelLog, markLog).write(it, header, exportTestSettings(), Duration.ZERO) }.toString()
     }
 
     private fun ok(text: String): ExportFile = (reader.read(text) as ExportReadResult.Ok).file
 
     @Test
-    fun fixesWithAllFieldsSurviveTheRoundTripExactly() = runTest {
-        val fixes = listOf(fix("2026-12-21T17:28:32.120Z", accuracy = 12.3f, altitude = 110.5, speed = 1.1f, bearing = 359.9f))
+    fun locsWithAllFieldsSurviveTheRoundTripExactly() = runTest {
+        val locs = listOf(loc("2026-12-21T17:28:32.120Z", accuracy = 12.3f, altitude = 110.5, speed = 1.1f, bearing = 359.9f))
 
-        assertEquals(fixes, ok(export(fixes)).fixes)
+        assertEquals(locs, ok(export(locs)).locs)
     }
 
     @Test
-    fun fixesWithoutAccuracyOrOtherOptionalFieldsComeBackWithNulls() = runTest {
-        val fixes = listOf(fix("2026-12-21T17:28:32Z", accuracy = null))
+    fun locsWithoutAccuracyOrOtherOptionalFieldsComeBackWithNulls() = runTest {
+        val locs = listOf(loc("2026-12-21T17:28:32Z", accuracy = null))
 
-        assertEquals(fixes, ok(export(fixes)).fixes)
+        assertEquals(locs, ok(export(locs)).locs)
     }
 
     @Test
@@ -76,15 +76,15 @@ class ExportReaderTest {
     fun anEmptyRangeComesBackAsEmptyLists() = runTest {
         val file = ok(export(emptyList()))
 
-        assertEquals(emptyList<LocationFix>(), file.fixes)
+        assertEquals(emptyList<Loc>(), file.locs)
         assertEquals(emptyList<ActivityEstimate>(), file.estimates)
     }
 
     @Test
     fun instantsAroundTheDstChangeComeBackExactly() = runTest {
-        val fixes = listOf(fix("2026-03-29T00:59:59.999Z"), fix("2026-03-29T01:00:00.000Z"), fix("2026-10-25T00:59:59.999Z"), fix("2026-10-25T01:00:00.000Z"))
+        val locs = listOf(loc("2026-03-29T00:59:59.999Z"), loc("2026-03-29T01:00:00.000Z"), loc("2026-10-25T00:59:59.999Z"), loc("2026-10-25T01:00:00.000Z"))
 
-        assertEquals(fixes.map { it.time }, ok(export(fixes)).fixes.map { it.time })
+        assertEquals(locs.map { it.time }, ok(export(locs)).locs.map { it.time })
     }
 
     @Test
@@ -105,8 +105,8 @@ class ExportReaderTest {
 
         val file = ok(text)
 
-        assertEquals(3, file.fixes.size)
-        assertEquals(Instant.parse("2026-03-29T00:59:59.999Z"), file.fixes[0].time)
+        assertEquals(3, file.locs.size)
+        assertEquals(Instant.parse("2026-03-29T00:59:59.999Z"), file.locs[0].time)
         assertEquals(listOf(10, 5, 20, 15, 5, 40, 3, 2), file.estimates[1].confidences.values.toList())
         assertEquals("SM-S731B", file.header.device.model)
     }
@@ -117,8 +117,8 @@ class ExportReaderTest {
             "fixes": [{"t": "2026-03-29T01:00:00.007Z", "lat": 52.5, "lon": 5.25, "acc": 3.5, "alt": 110.5, "spd": 1.25, "brg": 270.0, "prov": "fused"}]}"""
 
         assertEquals(
-            listOf(LocationFix(52.5, 5.25, 3.5f, 110.5, 1.25f, 270.0f, Instant.parse("2026-03-29T01:00:00.007Z"), "fused")),
-            ok(text).fixes,
+            listOf(Loc(52.5, 5.25, 3.5f, 110.5, 1.25f, 270.0f, Instant.parse("2026-03-29T01:00:00.007Z"), "fused")),
+            ok(text).locs,
         )
     }
 
@@ -138,7 +138,7 @@ class ExportReaderTest {
 
         val file = ok(text)
 
-        assertEquals(3, file.fixes.size)
+        assertEquals(3, file.locs.size)
         assertEquals(
             listOf(
                 Label(
@@ -222,14 +222,14 @@ class ExportReaderTest {
 
     @Test
     fun aFileCutOffInTheMiddleIsInvalid() = runTest {
-        val text = export(listOf(fix("2026-12-21T17:28:32Z")))
+        val text = export(listOf(loc("2026-12-21T17:28:32Z")))
 
         assertTrue(reader.read(text.take(text.length / 2)) is ExportReadResult.Invalid)
     }
 
     @Test
-    fun aFixWithoutALatitudeIsInvalidAndNamesTheRecord() = runTest {
-        val text = export(listOf(fix("2026-12-21T17:28:32Z"), fix("2026-12-21T17:29:32Z"))).replace("\"lat\": 52.2297001, ", "")
+    fun aLocWithoutALatitudeIsInvalidAndNamesTheRecord() = runTest {
+        val text = export(listOf(loc("2026-12-21T17:28:32Z"), loc("2026-12-21T17:29:32Z"))).replace("\"lat\": 52.2297001, ", "")
 
         val result = reader.read(text) as ExportReadResult.Invalid
 
@@ -237,8 +237,8 @@ class ExportReaderTest {
     }
 
     @Test
-    fun aFixWithAnUnreadableTimeIsInvalid() = runTest {
-        val text = export(listOf(fix("2026-12-21T17:28:32Z"))).replace("2026-12-21T18:28:32.000+01:00", "yesterday")
+    fun aLocWithAnUnreadableTimeIsInvalid() = runTest {
+        val text = export(listOf(loc("2026-12-21T17:28:32Z"))).replace("2026-12-21T18:28:32.000+01:00", "yesterday")
 
         assertTrue(reader.read(text) is ExportReadResult.Invalid)
     }
@@ -250,12 +250,12 @@ class ExportReaderTest {
 
     @Test
     fun settingsThatCannotBeUsedAreNullAndTheFileIsStillRead() = runTest {
-        val text = export(listOf(fix("2026-12-21T17:28:32Z"))).replace("\"settings\": {\"version\": 1,", "\"settings\": {\"version\": 0,")
+        val text = export(listOf(loc("2026-12-21T17:28:32Z"))).replace("\"settings\": {\"version\": 1,", "\"settings\": {\"version\": 0,")
 
         val file = ok(text)
 
         assertNull(file.settings)
-        assertEquals(1, file.fixes.size)
+        assertEquals(1, file.locs.size)
     }
 
     @Test

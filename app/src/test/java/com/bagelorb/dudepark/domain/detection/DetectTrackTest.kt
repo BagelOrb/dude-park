@@ -1,6 +1,6 @@
 package com.bagelorb.dudepark.domain.detection
 
-import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testDetection
 import java.time.Instant
 import java.util.concurrent.CancellationException
@@ -13,26 +13,26 @@ import org.junit.Test
 /** [detectTrack] and [undetectedTrack], the track the map and the Timeline show with merging on and off. */
 class DetectTrackTest {
     private val start = Instant.parse("2026-03-10T12:00:00Z")
-    private val stillFixes = (0L until 5L).map { aFix(time = start.plusSeconds(it * 60)) }
-    private val oneInaccurate = listOf(aFix(accuracyMeters = 400f, time = start), aFix(accuracyMeters = 5f, time = start.plusSeconds(60)))
+    private val stillLocs = (0L until 5L).map { aLoc(time = start.plusSeconds(it * 60)) }
+    private val oneInaccurate = listOf(aLoc(accuracyMeters = 400f, time = start), aLoc(accuracyMeters = 5f, time = start.plusSeconds(60)))
     private val showingAll = testDetection.copy(accuracyLimitMeters = null)
 
     @Test
     fun aStillStretchIsOneStationaryPoint() {
-        val points = detectTrack(stillFixes, emptyList(), testDetection)
+        val points = detectTrack(stillLocs, emptyList(), testDetection)
 
         assertTrue(points.single() is TrackPoint.Stationary)
     }
 
     @Test
-    fun undetectedEveryFixIsASinglePoint() {
-        val points = undetectedTrack(stillFixes, testDetection)
+    fun undetectedEveryLocIsASinglePoint() {
+        val points = undetectedTrack(stillLocs, testDetection)
 
         assertEquals(5, points.count { it is TrackPoint.Single })
     }
 
     @Test
-    fun theInaccurateFixesAreNotShownWithOrWithoutDetection() {
+    fun theInaccurateLocsAreNotShownWithOrWithoutDetection() {
         val expected = listOf(start.plusSeconds(60))
 
         assertEquals(expected, detectTrack(oneInaccurate, emptyList(), testDetection).map { it.time })
@@ -40,7 +40,7 @@ class DetectTrackTest {
     }
 
     @Test
-    fun withoutALimitTheInaccurateFixesStay() {
+    fun withoutALimitTheInaccurateLocsStay() {
         assertEquals(2, detectTrack(oneInaccurate, emptyList(), showingAll).size)
         assertEquals(2, undetectedTrack(oneInaccurate, showingAll).size)
     }
@@ -48,14 +48,14 @@ class DetectTrackTest {
 
 /** A recompute that a newer setting overtakes is cancelled between locs, not run to the end. */
 class DetectTrackCancellationTest {
-    private fun minuteFixes(count: Int) = (0 until count).map { aFix(time = Instant.ofEpochSecond(60L * it)) }
+    private fun minuteLocs(count: Int) = (0 until count).map { aLoc(time = Instant.ofEpochSecond(60L * it)) }
 
     @Test
     fun theCancellationCheckStopsTheSegmentationAtOnce() {
         val checks = AtomicInteger()
 
         assertThrows(CancellationException::class.java) {
-            detectTrack(minuteFixes(100), emptyList(), testDetection) {
+            detectTrack(minuteLocs(100), emptyList(), testDetection) {
                 checks.incrementAndGet()
                 throw CancellationException()
             }
@@ -72,7 +72,7 @@ class DetectTrackCancellationTest {
         val segmentation = RHO_GRID.size * 8
 
         assertThrows(CancellationException::class.java) {
-            detectTrack(minuteFixes(10), emptyList(), testDetection) {
+            detectTrack(minuteLocs(10), emptyList(), testDetection) {
                 if (checks.incrementAndGet() > segmentation) throw CancellationException()
             }
         }
@@ -83,7 +83,7 @@ class DetectTrackCancellationTest {
     @Test
     fun theCancellationCheckStopsTheTrackWithoutDetection() {
         assertThrows(CancellationException::class.java) {
-            undetectedTrack(minuteFixes(3), testDetection) { throw CancellationException() }
+            undetectedTrack(minuteLocs(3), testDetection) { throw CancellationException() }
         }
     }
 }

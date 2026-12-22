@@ -1,6 +1,6 @@
 package com.bagelorb.dudepark.feature.map
 
-import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testDetection
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Instant
@@ -54,8 +54,8 @@ class AccuracyCircleTest {
     fun missingOrZeroAccuracyGivesNoCircle() {
         val features = buildMapFeatures(
             listOf(
-                aFix(accuracyMeters = null, time = Instant.parse("2026-01-01T10:00:00Z")),
-                aFix(accuracyMeters = 0f, time = Instant.parse("2026-01-01T10:01:00Z")),
+                aLoc(accuracyMeters = null, time = Instant.parse("2026-01-01T10:00:00Z")),
+                aLoc(accuracyMeters = 0f, time = Instant.parse("2026-01-01T10:01:00Z")),
             ).map { TrackPoint.Single(it) },
             estimateMaxAge = testDetection.estimateMaxAge,
             maxGap = testDetection.maxGap,
@@ -65,12 +65,12 @@ class AccuracyCircleTest {
     }
 
     @Test
-    fun featuresHaveOneCirclePerFixWithAccuracyAndTheCameraIgnoresThem() {
+    fun featuresHaveOneCirclePerLocWithAccuracyAndTheCameraIgnoresThem() {
         val features = buildMapFeatures(
             listOf(
-                aFix(latitude = 52.0, longitude = 5.0, accuracyMeters = 10f, time = Instant.parse("2026-01-01T10:00:00Z")),
-                aFix(latitude = 52.0, longitude = 5.0, accuracyMeters = null, time = Instant.parse("2026-01-01T10:01:00Z")),
-                aFix(latitude = 52.0, longitude = 5.0, accuracyMeters = 20f, time = Instant.parse("2026-01-01T10:02:00Z")),
+                aLoc(latitude = 52.0, longitude = 5.0, accuracyMeters = 10f, time = Instant.parse("2026-01-01T10:00:00Z")),
+                aLoc(latitude = 52.0, longitude = 5.0, accuracyMeters = null, time = Instant.parse("2026-01-01T10:01:00Z")),
+                aLoc(latitude = 52.0, longitude = 5.0, accuracyMeters = 20f, time = Instant.parse("2026-01-01T10:02:00Z")),
             ).map { TrackPoint.Single(it) },
             estimateMaxAge = testDetection.estimateMaxAge,
             maxGap = testDetection.maxGap,

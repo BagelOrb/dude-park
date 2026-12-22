@@ -36,13 +36,13 @@ data class AboutData(
     val maplibreVersion: String,
     val tilesHost: String,
     val permissions: PermissionStates,
-    val fixCount: Int,
+    val locCount: Int,
     val estimateCount: Int,
     val labelCount: Int,
     /** The total length of all labels. */
     val labelledMillis: Long,
     val parkingMarkCount: Int,
-    val oldestFix: Instant?,
+    val oldestLoc: Instant?,
     val databaseSizeBytes: Long?,
     val lastBackupAt: Instant?,
     /** The file name of the export being viewed, or null while my own data is shown. */
@@ -125,11 +125,11 @@ object AboutRows {
             AboutGroup(
                 R.string.about_group_data,
                 listOf(
-                    AboutRow(R.string.about_fixes, data.fixCount.toString()),
+                    AboutRow(R.string.about_locs, data.locCount.toString()),
                     AboutRow(R.string.about_activity_estimates, data.estimateCount.toString()),
                     AboutRow(R.string.about_labels, "${data.labelCount} (${formatHours(data.labelledMillis)})"),
                     AboutRow(R.string.about_parking_marks, data.parkingMarkCount.toString()),
-                    AboutRow(R.string.about_oldest_fix, data.oldestFix?.let { DATE.format(it.atZone(zone)) } ?: texts.missing),
+                    AboutRow(R.string.about_oldest_loc, data.oldestLoc?.let { DATE.format(it.atZone(zone)) } ?: texts.missing),
                     AboutRow(R.string.about_database_size, data.databaseSizeBytes?.let(::formatSize) ?: texts.missing),
                     AboutRow(R.string.about_last_backup, data.lastBackupAt?.let { DATE_TIME.format(it.atZone(zone)) } ?: texts.never),
                     AboutRow(R.string.about_imported_file, data.importedFile ?: texts.none),

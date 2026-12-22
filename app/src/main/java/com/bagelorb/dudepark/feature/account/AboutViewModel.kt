@@ -8,7 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.bagelorb.dudepark.core.backup.BackupState
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LabelRepository
-import com.bagelorb.dudepark.core.data.LocationFixRepository
+import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.environment.DeviceEnvironment
 import com.bagelorb.dudepark.core.location.LocationPrerequisites
@@ -29,7 +29,7 @@ data class AboutUiState(
 
 /** State of the About screen: the overview values from their sources. */
 class AboutViewModel(
-    fixes: LocationFixRepository,
+    locs: LocRepository,
     estimates: ActivityEstimateRepository,
     labels: LabelRepository,
     parkingMarks: ParkingMarkRepository,
@@ -50,17 +50,18 @@ class AboutViewModel(
         val lastBackupAt: Instant?,
     )
 
-    private data class Counts(val fixes: Int, val estimates: Int, val labels: Int, val labelledMillis: Long, val parkingMarks: Int)
+    private data class Counts(val locs: Int, val estimates: Int, val labels: Int, val labelledMillis: Long, val parkingMarks: Int)
 
-    private data class Observed(val counts: Counts, val oldestFix: Instant?, val importedFile: String?)
+    private data class Observed(val counts: Counts, val oldestLoc: Instant?, val importedFile: String?)
 
     private val snapshot = MutableStateFlow(readSnapshot())
 
     private val counts = combine(
-        fixes.observeCount(), estimates.observeCount(), labels.observeCount(), labels.observeLabelledMillis(), parkingMarks.observeCount(), ::Counts,
+        locs.observeCount(), estimates.observeCount(), labels.observeCount(), labels.observeLabelledMillis(),
+        parkingMarks.observeCount(), ::Counts,
     )
 
-    private val observed = combine(counts, fixes.observeOldest(), importedFile) { counts, oldest, imported ->
+    private val observed = combine(counts, locs.observeOldest(), importedFile) { counts, oldest, imported ->
         Observed(counts, oldest?.time, imported)
     }
 
@@ -98,12 +99,12 @@ class AboutViewModel(
         maplibreVersion = environment.maplibreVersion,
         tilesHost = environment.tilesHost,
         permissions = snapshot.permissions,
-        fixCount = observed.counts.fixes,
+        locCount = observed.counts.locs,
         estimateCount = observed.counts.estimates,
         labelCount = observed.counts.labels,
         labelledMillis = observed.counts.labelledMillis,
         parkingMarkCount = observed.counts.parkingMarks,
-        oldestFix = observed.oldestFix,
+        oldestLoc = observed.oldestLoc,
         databaseSizeBytes = snapshot.databaseSizeBytes,
         lastBackupAt = snapshot.lastBackupAt,
         importedFile = observed.importedFile,
@@ -111,7 +112,7 @@ class AboutViewModel(
 
     companion object {
         fun factory(
-            fixes: LocationFixRepository,
+            locs: LocRepository,
             estimates: ActivityEstimateRepository,
             labels: LabelRepository,
             parkingMarks: ParkingMarkRepository,
@@ -122,7 +123,11 @@ class AboutViewModel(
             environment: DeviceEnvironment,
             importedFile: Flow<String?>,
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { AboutViewModel(fixes, estimates, labels, parkingMarks, prerequisites, version, settings, backupState, environment, importedFile) }
+            initializer {
+                AboutViewModel(
+                    locs, estimates, labels, parkingMarks, prerequisites, version, settings, backupState, environment, importedFile,
+                )
+            }
         }
     }
 }

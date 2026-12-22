@@ -54,21 +54,21 @@ fun GpsCheckContent(state: GpsCheckUiState, onRefresh: () -> Unit, modifier: Mod
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(stringResource(statusText(state.status)), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-            val fix = state.fix
+            val loc = state.loc
             Text(
-                stringResource(R.string.gps_latitude, fix?.let { coordinate(it.latitude) } ?: stringResource(R.string.gps_no_value)),
+                stringResource(R.string.gps_latitude, loc?.let { coordinate(it.latitude) } ?: stringResource(R.string.gps_no_value)),
                 style = MaterialTheme.typography.headlineMedium,
             )
             Text(
-                stringResource(R.string.gps_longitude, fix?.let { coordinate(it.longitude) } ?: stringResource(R.string.gps_no_value)),
+                stringResource(R.string.gps_longitude, loc?.let { coordinate(it.longitude) } ?: stringResource(R.string.gps_no_value)),
                 style = MaterialTheme.typography.headlineMedium,
             )
-            if (fix != null) {
-                val accuracy = fix.accuracyMeters
+            if (loc != null) {
+                val accuracy = loc.accuracyMeters
                     ?.let { stringResource(R.string.gps_accuracy, it) }
                     ?: stringResource(R.string.gps_accuracy_unknown)
                 Text(
-                    stringResource(R.string.gps_details, accuracy, state.fixAgeSeconds ?: 0L, fix.provider),
+                    stringResource(R.string.gps_details, accuracy, state.locAgeSeconds ?: 0L, loc.provider),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -89,7 +89,7 @@ private fun statusText(status: GpsStatus): Int = when (status) {
     GpsStatus.PermissionDenied -> R.string.gps_status_permission_denied
     GpsStatus.GpsOff -> R.string.gps_status_gps_off
     GpsStatus.Searching -> R.string.gps_status_searching
-    GpsStatus.FixReceived -> R.string.gps_status_fix_received
-    GpsStatus.NoFix -> R.string.gps_status_no_fix
+    GpsStatus.LocReceived -> R.string.gps_status_loc_received
+    GpsStatus.NoLoc -> R.string.gps_status_no_loc
     GpsStatus.TimedOut -> R.string.gps_status_timed_out
 }

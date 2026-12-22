@@ -4,10 +4,10 @@ import com.bagelorb.dudepark.core.location.LocationAccess
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
-import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
+import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationPrerequisites
 import com.bagelorb.dudepark.core.testing.FakeTrackingController
-import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.aLoc
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -26,7 +26,7 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TrackingViewModelTest {
-    private val repository = FakeLocationFixRepository()
+    private val repository = FakeLocRepository()
     private val activityRepository = FakeActivityEstimateRepository()
     private val trackingState = TrackingState()
     private val controller = FakeTrackingController()
@@ -47,21 +47,21 @@ class TrackingViewModelTest {
 
         val state = vm.uiState.value
         assertFalse(state.isTracking)
-        assertEquals(0, state.storedFixCount)
-        assertNull(state.latestFix)
+        assertEquals(0, state.storedLocCount)
+        assertNull(state.latestLoc)
         assertNull(state.problem)
     }
 
     @Test
-    fun countAndLatestFixFollowTheLog() = runTest {
+    fun countAndLatestLocFollowTheLog() = runTest {
         val vm = viewModel()
         runCurrent()
-        repository.save(aFix(latitude = 1.0, time = Instant.parse("2026-01-01T10:00:00Z")))
-        repository.save(aFix(latitude = 2.0, time = Instant.parse("2026-01-01T10:01:00Z")))
+        repository.save(aLoc(latitude = 1.0, time = Instant.parse("2026-01-01T10:00:00Z")))
+        repository.save(aLoc(latitude = 2.0, time = Instant.parse("2026-01-01T10:01:00Z")))
         runCurrent()
 
-        assertEquals(2, vm.uiState.value.storedFixCount)
-        assertEquals(2.0, vm.uiState.value.latestFix?.latitude)
+        assertEquals(2, vm.uiState.value.storedLocCount)
+        assertEquals(2.0, vm.uiState.value.latestLoc?.latitude)
     }
 
     @Test

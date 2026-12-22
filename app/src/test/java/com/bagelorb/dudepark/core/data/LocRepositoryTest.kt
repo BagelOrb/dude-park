@@ -5,9 +5,9 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
-import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.TimeWindow
-import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.aLoc
 import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -21,9 +21,9 @@ import org.robolectric.RobolectricTestRunner
 
 /** The real repository on a real in-memory Room database. */
 @RunWith(RobolectricTestRunner::class)
-class LocationFixRepositoryTest {
+class LocRepositoryTest {
     private lateinit var database: DudeParkDatabase
-    private lateinit var repository: LocationFixRepository
+    private lateinit var repository: LocRepository
 
     @Before
     fun setUp() {
@@ -31,15 +31,15 @@ class LocationFixRepositoryTest {
         database = Room.inMemoryDatabaseBuilder(context, DudeParkDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        repository = RoomLocationFixRepository(database.locationFixDao())
+        repository = RoomLocRepository(database.locDao())
     }
 
     @After
     fun tearDown() = database.close()
 
     @Test
-    fun savedFixIsReturnedWithAllFieldsIntact() = runTest {
-        val fix = LocationFix(
+    fun savedLocIsReturnedWithAllFieldsIntact() = runTest {
+        val loc = Loc(
             latitude = 52.370216,
             longitude = 4.895168,
             accuracyMeters = 3.5f,
@@ -49,15 +49,15 @@ class LocationFixRepositoryTest {
             time = Instant.parse("2026-03-04T05:06:07.089Z"),
             provider = "fused",
         )
-        repository.save(fix)
+        repository.save(loc)
 
-        assertEquals(listOf(fix), repository.observeAll().first())
+        assertEquals(listOf(loc), repository.observeAll().first())
     }
 
     @Test
     fun missingOptionalValuesStayNull() = runTest {
-        val fix = aFix(accuracyMeters = null)
-        repository.save(fix)
+        val loc = aLoc(accuracyMeters = null)
+        repository.save(loc)
 
         val stored = repository.observeAll().first().single()
         assertNull(stored.accuracyMeters)
@@ -68,9 +68,9 @@ class LocationFixRepositoryTest {
 
     @Test
     fun observeAllIsOldestFirstWhateverTheSaveOrder() = runTest {
-        val early = aFix(latitude = 1.0, time = Instant.parse("2026-01-01T10:00:00Z"))
-        val middle = aFix(latitude = 2.0, time = Instant.parse("2026-01-01T10:01:00Z"))
-        val late = aFix(latitude = 3.0, time = Instant.parse("2026-01-01T10:02:00Z"))
+        val early = aLoc(latitude = 1.0, time = Instant.parse("2026-01-01T10:00:00Z"))
+        val middle = aLoc(latitude = 2.0, time = Instant.parse("2026-01-01T10:01:00Z"))
+        val late = aLoc(latitude = 3.0, time = Instant.parse("2026-01-01T10:02:00Z"))
         repository.save(late)
         repository.save(early)
         repository.save(middle)
@@ -82,9 +82,9 @@ class LocationFixRepositoryTest {
     fun countIsZeroWhenEmptyAndGrowsWithEverySave() = runTest {
         repository.observeCount().test {
             assertEquals(0, awaitItem())
-            repository.save(aFix(time = Instant.parse("2026-01-01T10:00:00Z")))
+            repository.save(aLoc(time = Instant.parse("2026-01-01T10:00:00Z")))
             assertEquals(1, awaitItem())
-            repository.save(aFix(time = Instant.parse("2026-01-01T10:01:00Z")))
+            repository.save(aLoc(time = Instant.parse("2026-01-01T10:01:00Z")))
             assertEquals(2, awaitItem())
         }
     }
@@ -96,9 +96,9 @@ class LocationFixRepositoryTest {
 
     @Test
     fun latestIsTheNewestByTimeNotTheLastSaved() = runTest {
-        val newest = aFix(latitude = 9.0, time = Instant.parse("2026-01-01T10:05:00Z"))
+        val newest = aLoc(latitude = 9.0, time = Instant.parse("2026-01-01T10:05:00Z"))
         repository.save(newest)
-        repository.save(aFix(latitude = 1.0, time = Instant.parse("2026-01-01T10:00:00Z")))
+        repository.save(aLoc(latitude = 1.0, time = Instant.parse("2026-01-01T10:00:00Z")))
 
         assertEquals(newest, repository.observeLatest().first())
     }
@@ -110,64 +110,64 @@ class LocationFixRepositoryTest {
 
     @Test
     fun oldestIsTheEarliestByTimeNotTheFirstSaved() = runTest {
-        val oldest = aFix(latitude = 1.0, time = Instant.parse("2026-01-01T10:00:00Z"))
-        repository.save(aFix(latitude = 9.0, time = Instant.parse("2026-01-01T10:05:00Z")))
+        val oldest = aLoc(latitude = 1.0, time = Instant.parse("2026-01-01T10:00:00Z"))
+        repository.save(aLoc(latitude = 9.0, time = Instant.parse("2026-01-01T10:05:00Z")))
         repository.save(oldest)
 
         assertEquals(oldest, repository.observeOldest().first())
     }
 
     @Test
-    fun observeAllEmitsAgainWhenAFixIsSaved() = runTest {
+    fun observeAllEmitsAgainWhenALocIsSaved() = runTest {
         repository.observeAll().test {
-            assertEquals(emptyList<LocationFix>(), awaitItem())
-            val fix = aFix()
-            repository.save(fix)
-            assertEquals(listOf(fix), awaitItem())
+            assertEquals(emptyList<Loc>(), awaitItem())
+            val loc = aLoc()
+            repository.save(loc)
+            assertEquals(listOf(loc), awaitItem())
         }
     }
 
-    private fun fixAtMinute(minute: Long) = aFix(time = Instant.parse("2026-01-01T10:00:00Z").plusSeconds(60 * minute))
+    private fun locAtMinute(minute: Long) = aLoc(time = Instant.parse("2026-01-01T10:00:00Z").plusSeconds(60 * minute))
 
-    private fun minuteMillis(minute: Long) = fixAtMinute(minute).time.toEpochMilli()
+    private fun minuteMillis(minute: Long) = locAtMinute(minute).time.toEpochMilli()
 
     @Test
     fun observeBetweenIncludesTheFromBoundAndExcludesTheToBound() = runTest {
-        (0L..5L).forEach { repository.save(fixAtMinute(it)) }
+        (0L..5L).forEach { repository.save(locAtMinute(it)) }
 
         val times = repository.observeBetween(TimeWindow(minuteMillis(1), minuteMillis(4))).first().map { it.time }
 
-        assertEquals(listOf(fixAtMinute(1).time, fixAtMinute(2).time, fixAtMinute(3).time), times)
+        assertEquals(listOf(locAtMinute(1).time, locAtMinute(2).time, locAtMinute(3).time), times)
     }
 
     @Test
     fun observeBetweenWithNoBoundsReturnsEverything() = runTest {
-        (0L..2L).forEach { repository.save(fixAtMinute(it)) }
+        (0L..2L).forEach { repository.save(locAtMinute(it)) }
 
         assertEquals(3, repository.observeBetween(TimeWindow(null, null)).first().size)
     }
 
     @Test
     fun observeBetweenWithOnlyAFromBoundHasAnOpenEnd() = runTest {
-        (0L..3L).forEach { repository.save(fixAtMinute(it)) }
+        (0L..3L).forEach { repository.save(locAtMinute(it)) }
 
         assertEquals(2, repository.observeBetween(TimeWindow(minuteMillis(2), null)).first().size)
     }
 
     @Test
     fun observeBetweenIsOldestFirstWhateverTheSaveOrder() = runTest {
-        listOf(3L, 1L, 2L).forEach { repository.save(fixAtMinute(it)) }
+        listOf(3L, 1L, 2L).forEach { repository.save(locAtMinute(it)) }
 
         val times = repository.observeBetween(TimeWindow(null, null)).first().map { it.time }
 
-        assertEquals(listOf(fixAtMinute(1).time, fixAtMinute(2).time, fixAtMinute(3).time), times)
+        assertEquals(listOf(locAtMinute(1).time, locAtMinute(2).time, locAtMinute(3).time), times)
     }
 
     @Test
-    fun observeBetweenEmitsAgainWhenAFixInTheWindowIsSaved() = runTest {
+    fun observeBetweenEmitsAgainWhenALocInTheWindowIsSaved() = runTest {
         repository.observeBetween(TimeWindow(minuteMillis(0), null)).test {
             assertEquals(0, awaitItem().size)
-            repository.save(fixAtMinute(1))
+            repository.save(locAtMinute(1))
             assertEquals(1, awaitItem().size)
         }
     }

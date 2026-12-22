@@ -5,11 +5,11 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
-import com.bagelorb.dudepark.core.data.RoomLocationFixRepository
+import com.bagelorb.dudepark.core.data.RoomLocRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
-import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.aLoc
 import java.io.File
 import java.time.Instant
 import kotlinx.coroutines.runBlocking
@@ -49,9 +49,9 @@ class DatabaseSnapshotTest {
         }
 
     @Test
-    fun theSnapshotHoldsTheFixesAndEstimatesOfTheLiveDatabase() = runBlocking {
-        RoomLocationFixRepository(live.locationFixDao()).save(aFix(time = Instant.parse("2026-01-01T10:00:00Z")))
-        RoomLocationFixRepository(live.locationFixDao()).save(aFix(time = Instant.parse("2026-01-01T10:01:00Z")))
+    fun theSnapshotHoldsTheLocsAndEstimatesOfTheLiveDatabase() = runBlocking {
+        RoomLocRepository(live.locDao()).save(aLoc(time = Instant.parse("2026-01-01T10:00:00Z")))
+        RoomLocRepository(live.locDao()).save(aLoc(time = Instant.parse("2026-01-01T10:01:00Z")))
         RoomActivityEstimateRepository(live.activityEstimateDao()).save(ActivityEstimate(Instant.parse("2026-01-01T10:00:00Z"), mapOf(ActivityType.STILL to 80)))
 
         val file = snapshot.take()
@@ -72,7 +72,7 @@ class DatabaseSnapshotTest {
     @Test
     fun takingASnapshotAgainReplacesTheOldOne() = runBlocking {
         snapshot.take()
-        RoomLocationFixRepository(live.locationFixDao()).save(aFix())
+        RoomLocRepository(live.locDao()).save(aLoc())
 
         assertEquals(1, count(snapshot.take(), "location_fix"))
     }

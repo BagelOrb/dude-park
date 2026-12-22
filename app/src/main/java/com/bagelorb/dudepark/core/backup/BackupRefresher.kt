@@ -18,8 +18,8 @@ interface DatabaseBackup {
 
 /**
  * Decides when the backup copy is refreshed: when tracking stops, and while tracking at most every interval,
- * checked after a fix is saved; the interval is the `tracking.backupIntervalMinutes` setting, read each time. A successful backup is recorded in [state]. A failing backup is passed to [log] and never thrown, so it can't stop tracking.
- * A failed attempt counts for the interval too, so a broken backup isn't retried with every fix.
+ * checked after a loc is saved; the interval is the `tracking.backupIntervalMinutes` setting, read each time. A successful backup is recorded in [state]. A failing backup is passed to [log] and never thrown, so it can't stop tracking.
+ * A failed attempt counts for the interval too, so a broken backup isn't retried with every loc.
  */
 class BackupRefresher(
     private val backup: DatabaseBackup,
@@ -34,7 +34,7 @@ class BackupRefresher(
     /** One backup at a time: they share the snapshot file. */
     private val running = Mutex()
 
-    suspend fun onFixSaved() {
+    suspend fun onLocSaved() {
         val last = lastAttempt
         val interval = Duration.ofMinutes(settings.settings.value.int(SettingKeys.BACKUP_INTERVAL_MINUTES).toLong())
         if (last == null || !clock.instant().isBefore(last + interval)) attempt()

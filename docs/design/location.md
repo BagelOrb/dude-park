@@ -8,7 +8,7 @@ background-location permission is needed. Every loc is stored unfiltered.
 **This drains the battery: see [battery](battery.md), a must-fix.**
 
 ### As built (T2)
-- `FusedLocationSource.fixes(intervalMillis)`: `callbackFlow` around
+- `FusedLocationSource.locs(intervalMillis)`: `callbackFlow` around
   `FusedLocationProviderClient.requestLocationUpdates` with
   `PRIORITY_HIGH_ACCURACY`, interval and minimum interval 60 s; `awaitClose`
   removes the updates. Missing or revoked fine location fails the flow with a

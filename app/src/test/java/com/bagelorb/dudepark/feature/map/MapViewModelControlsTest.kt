@@ -13,10 +13,10 @@ import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLabelActions
 import com.bagelorb.dudepark.core.testing.FakeLabelRepository
-import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
+import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.InMemorySettingsStore
-import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.domain.labels.Stretch
 import java.time.Clock
@@ -40,7 +40,7 @@ import org.junit.Test
 /** The dashboard controls of [MapViewModel]: layers, agreement, tuning, playhead, selection, follow and navigation. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MapViewModelControlsTest {
-    private val fixes = FakeLocationFixRepository()
+    private val locs = FakeLocRepository()
     private val estimates = FakeActivityEstimateRepository()
     private val labels = FakeLabelRepository()
     private val marks = FakeParkingMarkRepository()
@@ -60,7 +60,7 @@ class MapViewModelControlsTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel(repository: com.bagelorb.dudepark.core.settings.SettingsAccess = settings) = MapViewModel(
-        fixes, estimates, repository, clock,
+        locs, estimates, repository, clock,
         MapSources(labels = labels, parkingMarks = marks, selections = selections, readOnly = readOnly, isTracking = tracking, actions = FakeLabelActions(), compute = Dispatchers.Unconfined),
     )
 
@@ -76,9 +76,9 @@ class MapViewModelControlsTest {
 
     /** Locs at t0, +60 s and +9 min, far apart, so they don't merge; the last piece is a gap at the default 5 minutes. */
     private suspend fun saveAWalkAndAGap() {
-        fixes.save(aFix(latitude = 52.00, time = t0))
-        fixes.save(aFix(latitude = 52.01, time = t0.plusSeconds(60)))
-        fixes.save(aFix(latitude = 52.02, time = t0.plusSeconds(540)))
+        locs.save(aLoc(latitude = 52.00, time = t0))
+        locs.save(aLoc(latitude = 52.01, time = t0.plusSeconds(60)))
+        locs.save(aLoc(latitude = 52.02, time = t0.plusSeconds(540)))
         estimates.save(ActivityEstimate(t0, mapOf(ActivityType.STILL to 90)))
         estimates.save(ActivityEstimate(t0.plusSeconds(60), mapOf(ActivityType.IN_VEHICLE to 90)))
     }
@@ -94,7 +94,7 @@ class MapViewModelControlsTest {
 
         assertFalse(settings.settings.value.bool("map.showLabels"))
         assertFalse(settings.settings.value.bool("map.showSegments"))
-        val restarted = MapViewModel(fixes, estimates, testSettingsRepository(store), clock, onTestThread())
+        val restarted = MapViewModel(locs, estimates, testSettingsRepository(store), clock, onTestThread())
         restarted.uiState.test {
             val layers = awaitLoaded().layers
             assertEquals(false to true, layers.labels to layers.detection)
@@ -240,8 +240,8 @@ class MapViewModelControlsTest {
 
     @Test
     fun navigationMovesThePlayheadToTheNextAndPreviousStopLabelAndDisagreement() = runTest {
-        repeat(3) { fixes.save(aFix(time = t0.plusSeconds(60L * it))) } // a stop at t0
-        repeat(3) { fixes.save(aFix(latitude = 52.5, time = t0.plusSeconds(600 + 60L * it))) } // and one at +10 min
+        repeat(3) { locs.save(aLoc(time = t0.plusSeconds(60L * it))) } // a stop at t0
+        repeat(3) { locs.save(aLoc(latitude = 52.5, time = t0.plusSeconds(600 + 60L * it))) } // and one at +10 min
         estimates.save(ActivityEstimate(t0.plusSeconds(600), mapOf(ActivityType.STILL to 90)))
         settings.set(SettingKeys.MIN_STOP_LOCS, 3) // the stops have 3 locs: the navigation is under test
         labels.add(label(630, 700, LabelClass.VEHICLE))
@@ -293,7 +293,7 @@ class MapViewModelControlsTest {
     @Test
     fun aCameraRequestWaitsForTheFeaturesOfTheCurrentTimeRange() {
         val settings = testSettingsRepository()
-        val vm = MapViewModel(FakeLocationFixRepository(), FakeActivityEstimateRepository(), settings, sources = MapSources(actions = FakeLabelActions()))
+        val vm = MapViewModel(FakeLocRepository(), FakeActivityEstimateRepository(), settings, sources = MapSources(actions = FakeLabelActions()))
         val stale = vm.uiState.value.copy(features = buildMapFeatures(emptyList(), estimateMaxAge = java.time.Duration.ZERO, maxGap = java.time.Duration.ZERO))
 
         assertTrue(vm.showsCurrentRange(stale))

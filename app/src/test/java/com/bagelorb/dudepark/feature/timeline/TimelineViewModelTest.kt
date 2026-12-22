@@ -12,10 +12,10 @@ import com.bagelorb.dudepark.core.selection.SelectionStore
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLabelActions
-import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
+import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationPrerequisites
 import com.bagelorb.dudepark.core.testing.TestClock
-import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Duration
@@ -38,7 +38,7 @@ import org.junit.Test
 /** [TimelineViewModel] on fake repositories and a clock that stands at 2026-03-10 15:00 UTC. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TimelineViewModelTest {
-    private val fixes = FakeLocationFixRepository()
+    private val locs = FakeLocRepository()
     private val estimates = FakeActivityEstimateRepository()
     private val prerequisites = FakeLocationPrerequisites()
     private val clock = TestClock(Instant.parse("2026-03-10T15:00:00Z"))
@@ -59,7 +59,7 @@ class TimelineViewModelTest {
 
     private val sources = TimelineSources(actions = FakeLabelActions())
 
-    private fun viewModel() = TimelineViewModel(fixes, estimates, settings, prerequisites, clock, sources = sources)
+    private fun viewModel() = TimelineViewModel(locs, estimates, settings, prerequisites, clock, sources = sources)
 
     private fun ago(minutes: Long) = now.minusSeconds(minutes * 60)
 
@@ -77,7 +77,7 @@ class TimelineViewModelTest {
     fun showInTimelineCentresTheViewOnTheSelectionAndAnswersTheRequest() = runTest {
         saveEstimateAgo(20 * 60)
         val selections = SelectionStore()
-        val vm = TimelineViewModel(fixes, estimates, settings, prerequisites, clock, selections, sources)
+        val vm = TimelineViewModel(locs, estimates, settings, prerequisites, clock, selections, sources)
 
         vm.uiState.test {
             awaitLoaded { it.bars.isNotEmpty() }
@@ -156,7 +156,7 @@ class TimelineViewModelTest {
 
     @Test
     fun theTrackColumnUsesTheDetectionPipelineSoAStillStretchIsOneStationaryMark() = runTest {
-        (0L until 5L).forEach { fixes.save(aFix(time = ago(30 - it))) }
+        (0L until 5L).forEach { locs.save(aLoc(time = ago(30 - it))) }
 
         viewModel().uiState.test {
             val marks = awaitLoaded { it.marks.isNotEmpty() }.data?.marks
@@ -166,9 +166,9 @@ class TimelineViewModelTest {
     }
 
     @Test
-    fun withMergingSwitchedOffEveryFixIsItsOwnMark() = runTest {
+    fun withMergingSwitchedOffEveryLocIsItsOwnMark() = runTest {
         settings.set(SettingKeys.MAP_MERGE_STATIONARY, false)
-        (0L until 5L).forEach { fixes.save(aFix(time = ago(30 - it))) }
+        (0L until 5L).forEach { locs.save(aLoc(time = ago(30 - it))) }
 
         viewModel().uiState.test {
             assertEquals(5, awaitLoaded { it.marks.isNotEmpty() }.data?.marks?.size)
@@ -176,9 +176,9 @@ class TimelineViewModelTest {
     }
 
     @Test
-    fun hiddenInaccurateFixesAreNotMarks() = runTest {
-        fixes.save(aFix(accuracyMeters = 400f, time = ago(10)))
-        fixes.save(aFix(accuracyMeters = 5f, time = ago(5)))
+    fun hiddenInaccurateLocsAreNotMarks() = runTest {
+        locs.save(aLoc(accuracyMeters = 400f, time = ago(10)))
+        locs.save(aLoc(accuracyMeters = 5f, time = ago(5)))
 
         viewModel().uiState.test {
             val marks = awaitLoaded { it.marks.isNotEmpty() }.data?.marks
@@ -188,10 +188,10 @@ class TimelineViewModelTest {
     }
 
     @Test
-    fun aFixMarkTakesTheClassOfItsEstimate() = runTest {
+    fun aLocMarkTakesTheClassOfItsEstimate() = runTest {
         settings.set(SettingKeys.MAP_MERGE_STATIONARY, false)
         saveEstimateAgo(10, ActivityType.IN_VEHICLE)
-        fixes.save(aFix(time = ago(10).plusSeconds(30)))
+        locs.save(aLoc(time = ago(10).plusSeconds(30)))
 
         viewModel().uiState.test {
             assertEquals(ActivityClass.VEHICLE, awaitLoaded { it.marks.isNotEmpty() }.data?.marks?.single()?.activityClass)
@@ -199,9 +199,9 @@ class TimelineViewModelTest {
     }
 
     @Test
-    fun theOldestDataIsTheEarlierOfTheFirstFixAndTheFirstEstimateInsideTheRange() = runTest {
+    fun theOldestDataIsTheEarlierOfTheFirstLocAndTheFirstEstimateInsideTheRange() = runTest {
         saveEstimateAgo(300)
-        fixes.save(aFix(time = ago(200)))
+        locs.save(aLoc(time = ago(200)))
 
         viewModel().uiState.test {
             assertEquals(ago(300).toEpochMilli(), awaitLoaded { it.oldestMillis != null }.data?.oldestMillis)

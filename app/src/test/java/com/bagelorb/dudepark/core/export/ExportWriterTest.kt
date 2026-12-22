@@ -4,11 +4,11 @@ import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LabelClass
-import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLabelRepository
-import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
+import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.anExportHeader
 import com.bagelorb.dudepark.core.testing.exportTestSettings
@@ -20,7 +20,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ExportWriterTest {
-    private val fixes = FakeLocationFixRepository()
+    private val locs = FakeLocRepository()
     private val estimates = FakeActivityEstimateRepository()
     private val labels = FakeLabelRepository()
     private val marks = FakeParkingMarkRepository()
@@ -28,23 +28,23 @@ class ExportWriterTest {
     private suspend fun write(
         header: ExportHeader = anExportHeader(),
         lookback: Duration = Duration.ZERO,
-    ): String = StringBuilder().also { ExportWriter(fixes, estimates, labels, marks).write(it, header, exportTestSettings(), lookback) }.toString()
+    ): String = StringBuilder().also { ExportWriter(locs, estimates, labels, marks).write(it, header, exportTestSettings(), lookback) }.toString()
 
-    private fun fix(time: String, lat: Double = 52.0, lon: Double = 5.0, accuracy: Float? = null, provider: String = "gps") = LocationFix(
+    private fun loc(time: String, lat: Double = 52.0, lon: Double = 5.0, accuracy: Float? = null, provider: String = "gps") = Loc(
         latitude = lat, longitude = lon, accuracyMeters = accuracy, altitudeMeters = null, speedMetersPerSecond = null,
         bearingDegrees = null, time = Instant.parse(time), provider = provider,
     )
 
     @Test
     fun theOutputMatchesTheCommittedFormatVersion2GoldenFileByteForByte() = runTest {
-        fixes.save(
-            LocationFix(
+        locs.save(
+            Loc(
                 latitude = 52.2297001, longitude = 21.0122002, accuracyMeters = 12.0f, altitudeMeters = 110.5,
                 speedMetersPerSecond = 1.25f, bearingDegrees = 270.0f, time = Instant.parse("2026-03-29T00:59:59.999Z"), provider = "fused",
             ),
         )
-        fixes.save(fix("2026-03-29T01:00:00Z"))
-        fixes.save(fix("2026-03-29T10:15:00.007Z", lat = -33.8688, lon = 151.2093, accuracy = 3.5f))
+        locs.save(loc("2026-03-29T01:00:00Z"))
+        locs.save(loc("2026-03-29T10:15:00.007Z", lat = -33.8688, lon = 151.2093, accuracy = 3.5f))
         estimates.save(ActivityEstimate(Instant.parse("2026-03-29T00:59:01Z"), mapOf(ActivityType.IN_VEHICLE to 0, ActivityType.STILL to 100)))
         estimates.save(
             ActivityEstimate(
@@ -70,7 +70,7 @@ class ExportWriterTest {
 
     @Test
     fun thePositionReadingsAreWrittenUnderTheKeyFixes() = runTest {
-        fixes.save(fix("2026-03-29T01:00:00Z"))
+        locs.save(loc("2026-03-29T01:00:00Z"))
 
         assertEquals(true, write().contains("\n  \"fixes\": [\n    {\"t\": \"2026-03-29T03:00:00.000+02:00\", \"lat\": 52.0, \"lon\": 5.0, \"prov\": \"gps\"}\n  ],"))
     }
@@ -90,16 +90,16 @@ class ExportWriterTest {
     }
 
     @Test
-    fun onlyFixesInsideTheRangeAreWritten() = runTest {
-        fixes.save(fix("2026-03-28T22:59:59.999Z")) // just before from
-        fixes.save(fix("2026-03-28T23:00:00Z")) // from is included
-        fixes.save(fix("2026-03-29T23:00:00Z")) // to is excluded
+    fun onlyLocsInsideTheRangeAreWritten() = runTest {
+        locs.save(loc("2026-03-28T22:59:59.999Z")) // just before from
+        locs.save(loc("2026-03-28T23:00:00Z")) // from is included
+        locs.save(loc("2026-03-29T23:00:00Z")) // to is excluded
 
         assertEquals(1, write().lines().count { it.startsWith("    {\"t\": ") })
     }
 
     @Test
-    fun estimatesStartOneLookbackBeforeTheRangeSoTheFirstFixStillFindsItsEstimate() = runTest {
+    fun estimatesStartOneLookbackBeforeTheRangeSoTheFirstLocStillFindsItsEstimate() = runTest {
         estimates.save(ActivityEstimate(Instant.parse("2026-03-28T22:58:00Z"), mapOf(ActivityType.STILL to 90))) // 2 min before from
         estimates.save(ActivityEstimate(Instant.parse("2026-03-28T22:50:00Z"), mapOf(ActivityType.STILL to 80))) // 10 min before from
 
@@ -111,7 +111,7 @@ class ExportWriterTest {
 
     @Test
     fun theProviderIsEscaped() = runTest {
-        fixes.save(fix("2026-03-29T01:00:00Z", provider = "a\"b\\c"))
+        locs.save(loc("2026-03-29T01:00:00Z", provider = "a\"b\\c"))
 
         assertEquals(true, write().contains("\"prov\": \"a\\\"b\\\\c\"}"))
     }
@@ -125,8 +125,8 @@ class ExportWriterTest {
 
     @Test
     fun theOffsetFollowsTheZoneAtEachInstantAcrossTheDstChange() = runTest {
-        fixes.save(fix("2026-03-29T00:59:59.999Z")) // one millisecond before the clocks jump
-        fixes.save(fix("2026-03-29T01:00:00Z")) // after
+        locs.save(loc("2026-03-29T00:59:59.999Z")) // one millisecond before the clocks jump
+        locs.save(loc("2026-03-29T01:00:00Z")) // after
 
         val times = write().lines().filter { it.startsWith("    {\"t\": ") }.map { it.substringAfter("\"t\": \"").substringBefore("\"") }
 

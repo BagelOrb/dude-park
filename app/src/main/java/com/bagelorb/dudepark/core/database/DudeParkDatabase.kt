@@ -5,13 +5,19 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [LocationFixEntity::class, ActivityEstimateEntity::class, SettingsSnapshotEntity::class, LabelEntity::class, ParkingMarkEntity::class],
+    entities = [
+        LocEntity::class,
+        ActivityEstimateEntity::class,
+        SettingsSnapshotEntity::class,
+        LabelEntity::class,
+        ParkingMarkEntity::class,
+    ],
     version = DudeParkDatabase.VERSION,
     exportSchema = true,
     autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 abstract class DudeParkDatabase : RoomDatabase() {
-    abstract fun locationFixDao(): LocationFixDao
+    abstract fun locDao(): LocDao
 
     abstract fun activityEstimateDao(): ActivityEstimateDao
 

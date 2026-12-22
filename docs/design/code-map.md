@@ -33,7 +33,7 @@ adds a new entry point, not for every file.
 | Own data or an opened export | [`DataSource`](../../app/src/main/java/com/bagelorb/dudepark/core/datasource/DataSource.kt): the Map and the Timeline read through it; Status and About always show own data |
 | Colours and names of activities | [`ActivityColors`](../../app/src/main/java/com/bagelorb/dudepark/core/ui/ActivityColors.kt), [`ActivityLabels`](../../app/src/main/java/com/bagelorb/dudepark/core/ui/ActivityLabels.kt) |
 | **Storage and files** |  |
-| Queries on the log and labels | [`LocationFixRepository`](../../app/src/main/java/com/bagelorb/dudepark/core/data/LocationFixRepository.kt), [`LabelRepository`](../../app/src/main/java/com/bagelorb/dudepark/core/data/LabelRepository.kt) |
+| Queries on the log and labels | [`LocRepository`](../../app/src/main/java/com/bagelorb/dudepark/core/data/LocRepository.kt), [`LabelRepository`](../../app/src/main/java/com/bagelorb/dudepark/core/data/LabelRepository.kt) |
 | Tables, database version, migrations | [`DudeParkDatabase`](../../app/src/main/java/com/bagelorb/dudepark/core/database/DudeParkDatabase.kt); rules: [data](data.md) |
 | Export and import format | [`ExportWriter`](../../app/src/main/java/com/bagelorb/dudepark/core/export/ExportWriter.kt), [`ExportReader`](../../app/src/main/java/com/bagelorb/dudepark/core/export/ExportReader.kt); format: [export-format](export-format.md) |
 | Backup and restore | [`BackupRefresher`](../../app/src/main/java/com/bagelorb/dudepark/core/backup/BackupRefresher.kt), [`BackupRestorer`](../../app/src/main/java/com/bagelorb/dudepark/core/backup/BackupRestorer.kt) |
@@ -52,6 +52,6 @@ adds a new entry point, not for every file.
 
 ## Surprises
 Things that aren't where their name suggests:
-- A **loc** is still called `LocationFix`, `fix` or `FixPoint` in code (renamed in the [refactor](../specs/architecture-refactor.md#t30-rename-fix-to-loc)).
+- The export file lists the locs under the key `fixes`, and the table of the log is `location_fix`: stored names, which stay.
 - `DataSource` (`core.datasource`) is what the Map and the Timeline read from, also without an export open.
 - `ActivityEstimateReceiver` is in `app`, not `core.activity`, because it needs the `AppContainer`. Don't rename or move it: Play services holds `PendingIntent`s for it, also across updates (`ManifestTest`).

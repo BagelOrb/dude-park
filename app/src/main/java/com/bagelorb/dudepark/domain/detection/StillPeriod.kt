@@ -2,7 +2,7 @@ package com.bagelorb.dudepark.domain.detection
 
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
-import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.Loc
 import java.time.Duration
 import java.time.Instant
 import kotlin.math.exp
@@ -12,13 +12,13 @@ import kotlin.math.sqrt
 import kotlin.math.tanh
 
 /**
- * A period of standing still: [members] (fixes with an accuracy, in time order) give the position and accuracy; [outliers] are fixes
- * bridged inside the period, which count as fixes but not toward position or accuracy. The statistics are in docs/specs/still-period-gaps.md:
+ * A period of standing still: [members] (locs with an accuracy, in time order) give the position and accuracy; [outliers] are locs
+ * bridged inside the period, which count as locs but not toward position or accuracy. The statistics are in docs/specs/still-period-gaps.md:
  * the position is the inverse-variance weighted mean, and the period's σ² is σ_iv² · n / n_eff (see [effectiveSamples]).
  */
 internal class StillPeriod private constructor(
-    val members: List<LocationFix>,
-    val outliers: List<LocationFix>,
+    val members: List<Loc>,
+    val outliers: List<Loc>,
     private val correlation: Duration,
     private val weightSum: Double,
     private val latitudeSum: Double,
@@ -26,20 +26,23 @@ internal class StillPeriod private constructor(
     /** n_eff: 1 + Σ tanh(Δt / 2τ) over the intervals between successive members, its value for AR(1) errors with time constant τ. */
     val effectiveSamples: Double,
 ) {
-    val fixCount get() = members.size + outliers.size
+    val locCount get() = members.size + outliers.size
     val startTime: Instant get() = members.first().time
     val endTime: Instant get() = members.last().time
     val latitude get() = latitudeSum / weightSum
     val longitude get() = longitudeSum / weightSum
 
-    /** σ_period per axis in metres. One fix, or fixes at one moment, give no gain over their own σ. */
+    /** σ_period per axis in metres. One loc, or locs at one moment, give no gain over their own σ. */
     val sigma: Double get() = sqrt(members.size / (weightSum * effectiveSamples))
 
     /** The 68 % radius of [sigma]: the accuracy of the stationary point. */
     val accuracyMeters: Float get() = accuracyFromSigma(sigma).toFloat()
 
-    /** This period and [after] as one, with the visible [between] fixes as outliers; the intervals of n_eff run over the combined members. */
-    fun bridged(after: StillPeriod, between: List<LocationFix>): StillPeriod {
+    /**
+     * This period and [after] as one, with the visible [between] locs as outliers; the intervals of n_eff run over the combined
+     * members.
+     */
+    fun bridged(after: StillPeriod, between: List<Loc>): StillPeriod {
         val gap = Duration.between(endTime, after.startTime).coerceAtLeast(Duration.ZERO)
         return StillPeriod(
             members + after.members,
@@ -56,24 +59,24 @@ internal class StillPeriod private constructor(
         if (members.size == 1 && outliers.isEmpty()) {
             TrackPoint.Single(members.single())
         } else {
-            TrackPoint.Stationary(latitude, longitude, startTime, endTime, fixCount, accuracyMeters, outliers.size)
+            TrackPoint.Stationary(latitude, longitude, startTime, endTime, locCount, accuracyMeters, outliers.size)
         }
 
     companion object {
-        /** A period of the [fixes] (all with an accuracy above 0), in any order. */
-        fun of(fixes: List<LocationFix>, correlation: Duration): StillPeriod {
-            val sorted = fixes.sortedBy { it.time }
+        /** A period of the [locs] (all with an accuracy above 0), in any order. */
+        fun of(locs: List<Loc>, correlation: Duration): StillPeriod {
+            val sorted = locs.sortedBy { it.time }
             var weightSum = 0.0
             var latitudeSum = 0.0
             var longitudeSum = 0.0
             var samples = 1.0
-            sorted.forEachIndexed { index, fix ->
-                val sigma = sigmaFromAccuracy(requireNotNull(fix.accuracyMeters).toDouble())
+            sorted.forEachIndexed { index, loc ->
+                val sigma = sigmaFromAccuracy(requireNotNull(loc.accuracyMeters).toDouble())
                 val weight = 1 / (sigma * sigma)
                 weightSum += weight
-                latitudeSum += fix.latitude * weight
-                longitudeSum += fix.longitude * weight
-                if (index > 0) samples += intervalSamples(Duration.between(sorted[index - 1].time, fix.time), correlation)
+                latitudeSum += loc.latitude * weight
+                longitudeSum += loc.longitude * weight
+                if (index > 0) samples += intervalSamples(Duration.between(sorted[index - 1].time, loc.time), correlation)
             }
             return StillPeriod(sorted, emptyList(), correlation, weightSum, latitudeSum, longitudeSum, samples)
         }
@@ -84,21 +87,24 @@ internal class StillPeriod private constructor(
     }
 }
 
-/** What bridging works on, in time order: a [Period] of still fixes (a Stop), or a [Lone] fix that belongs to no period (perhaps one of a Move). */
+/**
+ * What bridging works on, in time order: a [Period] of still locs (a Stop), or a [Lone] loc that belongs to no period (perhaps
+ * one of a Move).
+ */
 internal sealed interface BridgeItem {
     val startTime: Instant
 
-    /** Every fix of the item, for the evidence between two periods. */
-    val fixes: List<LocationFix>
+    /** Every loc of the item, for the evidence between two periods. */
+    val locs: List<Loc>
 
     class Period(val period: StillPeriod) : BridgeItem {
         override val startTime: Instant get() = period.startTime
-        override val fixes: List<LocationFix> get() = period.members + period.outliers
+        override val locs: List<Loc> get() = period.members + period.outliers
     }
 
-    class Lone(val fix: LocationFix, val move: TrackMove? = null) : BridgeItem {
-        override val startTime: Instant get() = fix.time
-        override val fixes: List<LocationFix> get() = listOf(fix)
+    class Lone(val loc: Loc, val move: TrackMove? = null) : BridgeItem {
+        override val startTime: Instant get() = loc.time
+        override val locs: List<Loc> get() = listOf(loc)
     }
 }
 
@@ -107,12 +113,12 @@ private val MOVING_TYPES = setOf(ActivityType.IN_VEHICLE, ActivityType.ON_BICYCL
 /**
  * Bridges gaps between periods at one spot (docs/specs/still-period-gaps.md): one greedy walk over [items] (in time order). For each period A of
  * two or more members, the first later period B that starts at most [DetectionSettings.maxBridgeGap] after A ends, is at A's spot, has no sign of
- * movement in the visible fixes between (the items between, plus the [hidden] fixes), and none in the [estimates], is merged with A and everything
+ * movement in the visible locs between (the items between, plus the [hidden] locs), and none in the [estimates], is merged with A and everything
  * between them; the walk continues from the merged period. Pure and independent of how the periods were found, so segmentation can reuse it.
  */
 internal fun bridgePeriods(
     items: List<BridgeItem>,
-    hidden: List<LocationFix>,
+    hidden: List<Loc>,
     estimates: List<ActivityEstimate>,
     settings: DetectionSettings,
     checkCancelled: () -> Unit = {},
@@ -134,7 +140,7 @@ private fun bridgeFrom(
     items: MutableList<BridgeItem>,
     index: Int,
     a: StillPeriod,
-    hidden: List<LocationFix>,
+    hidden: List<Loc>,
     estimates: List<ActivityEstimate>,
     settings: DetectionSettings,
 ): Boolean {
@@ -142,7 +148,7 @@ private fun bridgeFrom(
         val candidate = items[j]
         if (Duration.between(a.endTime, candidate.startTime) > settings.maxBridgeGap) return false
         val b = (candidate as? BridgeItem.Period)?.period ?: continue
-        val visibleBetween = items.subList(index + 1, j).flatMap { it.fixes }
+        val visibleBetween = items.subList(index + 1, j).flatMap { it.locs }
         val hiddenBetween = hidden.filter { it.time > a.endTime && it.time < b.startTime }
         if (canBridge(a, b, visibleBetween, hiddenBetween, estimates, settings)) {
             val merged = a.bridged(b, visibleBetween)
@@ -157,8 +163,8 @@ private fun bridgeFrom(
 private fun canBridge(
     a: StillPeriod,
     b: StillPeriod,
-    visibleBetween: List<LocationFix>,
-    hiddenBetween: List<LocationFix>,
+    visibleBetween: List<Loc>,
+    hiddenBetween: List<Loc>,
     estimates: List<ActivityEstimate>,
     settings: DetectionSettings,
 ): Boolean {
@@ -170,14 +176,14 @@ private fun canBridge(
     val tested = (visibleBetween + hiddenBetween).filter { (it.accuracyMeters ?: 0f) > 0f }
     if (tested.isEmpty()) return true
     val combined = a.bridged(b, emptyList())
-    val zSquaredMax = tested.maxOf { fix ->
-        val sigma = sigmaFromAccuracy(requireNotNull(fix.accuracyMeters).toDouble())
-        val distance = distanceMeters(combined.latitude, combined.longitude, fix.latitude, fix.longitude)
+    val zSquaredMax = tested.maxOf { loc ->
+        val sigma = sigmaFromAccuracy(requireNotNull(loc.accuracyMeters).toDouble())
+        val distance = distanceMeters(combined.latitude, combined.longitude, loc.latitude, loc.longitude)
         distance * distance / (sigma * sigma + combined.sigma * combined.sigma)
     }
-    // Sidak: the chance that at least one of N fixes strays this far by noise alone. N uses fixCount, so earlier outliers count too:
-    // deliberately a little lenient, as the spec words it (a long stop makes one stray fix likely).
-    val n = a.fixCount + b.fixCount + tested.size
+    // Sidak: the chance that at least one of N locs strays this far by noise alone. N uses locCount, so earlier outliers count too:
+    // deliberately a little lenient, as the spec words it (a long stop makes one stray loc likely).
+    val n = a.locCount + b.locCount + tested.size
     val anyStray = -expm1(n * ln1p(-exp(-zSquaredMax / 2)))
     return anyStray >= settings.significance
 }

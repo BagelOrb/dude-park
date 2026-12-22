@@ -3,7 +3,7 @@ package com.bagelorb.dudepark.domain.detection
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
-import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.aLoc
 import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals
@@ -16,7 +16,7 @@ class DetectedTrackTest {
     private val maxAge = Duration.ofMinutes(2)
     private val maxGap = Duration.ofMinutes(5)
 
-    private fun single(minute: Long) = TrackPoint.Single(aFix(time = at(minute)))
+    private fun single(minute: Long) = TrackPoint.Single(aLoc(time = at(minute)))
 
     private fun estimate(minute: Long, type: ActivityType) = ActivityEstimate(at(minute), mapOf(type to 90))
 
@@ -49,7 +49,7 @@ class DetectedTrackTest {
     @Test
     fun piecesWithinAMoveHaveTheClassThatOccursMostOverIt() {
         val move = TrackMove(at(0), at(3), 0.0, 80.0)
-        val points = (0..3L).map { TrackPoint.Single(aFix(time = at(it)), move) }
+        val points = (0..3L).map { TrackPoint.Single(aLoc(time = at(it)), move) }
         val estimates = listOf(estimate(0, ActivityType.WALKING), estimate(1, ActivityType.WALKING), estimate(2, ActivityType.IN_VEHICLE))
 
         val spans = detectedSpans(points, estimates, maxAge, maxGap)

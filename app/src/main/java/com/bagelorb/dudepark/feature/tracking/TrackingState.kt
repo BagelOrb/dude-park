@@ -14,7 +14,7 @@ enum class TrackingFailure {
 }
 
 /**
- * Whether the app is recording fixes right now, and why it stopped if it stopped by itself.
+ * Whether the app is recording locs right now, and why it stopped if it stopped by itself.
  * Written by [LocationRecorder] and [TrackingService], observed by the UI.
  */
 class TrackingState {

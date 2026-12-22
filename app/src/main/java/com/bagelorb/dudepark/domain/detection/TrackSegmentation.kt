@@ -1,6 +1,6 @@
 package com.bagelorb.dudepark.domain.detection
 
-import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.Loc
 import java.time.Duration
 import kotlin.math.cos
 
@@ -15,16 +15,16 @@ import kotlin.math.cos
  * of fewer than 3 locs gives Lone locs.
  * [checkCancelled] is called throughout the program, from several threads, and may throw to abandon it.
  */
-fun segmentTrack(locs: List<LocationFix>, settings: DetectionSettings, checkCancelled: () -> Unit = {}): List<TrackSegment> {
-    val blocks = mutableListOf<MutableList<LocationFix>>()
+fun segmentTrack(locs: List<Loc>, settings: DetectionSettings, checkCancelled: () -> Unit = {}): List<TrackSegment> {
+    val blocks = mutableListOf<MutableList<Loc>>()
     val lone = mutableListOf<TrackSegment>()
-    var previous: LocationFix? = null
+    var previous: Loc? = null
     for (loc in locs.sortedBy { it.time }) {
         val before = previous
         if (!loc.hasUsableAccuracy(settings) || before?.time == loc.time) {
             lone += TrackSegment.Lone(loc)
         } else {
-            if (before == null || Duration.between(before.time, loc.time) > settings.maxGap) blocks += mutableListOf<LocationFix>()
+            if (before == null || Duration.between(before.time, loc.time) > settings.maxGap) blocks += mutableListOf<Loc>()
             blocks.last() += loc
             previous = loc
         }
@@ -37,15 +37,15 @@ fun segmentTrack(locs: List<LocationFix>, settings: DetectionSettings, checkCanc
     )
     val fitted = blocks.flatMap { segmentBlock(it, priors, checkCancelled) }
     // Stable: at equal times a segment of a block stays before a Lone loc set apart from it.
-    return (fitted + lone).sortedBy { it.fixes.first().time }
+    return (fitted + lone).sortedBy { it.locs.first().time }
 }
 
 /** Whether the loc has an accuracy above 0 and at most [DetectionSettings.maxJoinAccuracyMeters]: only such locs are fitted. */
-private fun LocationFix.hasUsableAccuracy(settings: DetectionSettings): Boolean =
+private fun Loc.hasUsableAccuracy(settings: DetectionSettings): Boolean =
     accuracyMeters?.let { it > 0f && it <= settings.maxJoinAccuracyMeters } == true
 
 /** The segments of one block: its positions in metres east and north of its first loc (equirectangular) and its times in minutes from it. */
-private fun segmentBlock(locs: List<LocationFix>, priors: SegmentationPriors, checkCancelled: () -> Unit): List<TrackSegment> {
+private fun segmentBlock(locs: List<Loc>, priors: SegmentationPriors, checkCancelled: () -> Unit): List<TrackSegment> {
     val origin = locs.first()
     val eastPerDegree = METERS_PER_DEGREE * cos(Math.toRadians(origin.latitude))
     val fit = fitBlock(

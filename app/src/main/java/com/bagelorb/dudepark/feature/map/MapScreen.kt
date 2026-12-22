@@ -105,7 +105,7 @@ fun MapScreen(
 
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
-    var tapped by remember { mutableStateOf<FixPoint?>(null) }
+    var tapped by remember { mutableStateOf<MapPoint?>(null) }
     var tappedMark by remember { mutableStateOf<Long?>(null) }
     var inspection by remember { mutableStateOf<LocInspection?>(null) }
     var showFilters by remember { mutableStateOf(false) }
@@ -211,7 +211,8 @@ fun MapScreen(
     }
 
     // New data goes into the existing sources; the camera is fitted once per time filter (to the first features of its window,
-    // which is why the state carries them together), so panning isn't undone by every new fix. A window without fixes leaves the camera alone.
+    // which is why the state carries them together), so panning isn't undone by every new loc. A window without locs leaves
+    // the camera alone.
     LaunchedEffect(map, style, features) {
         val readyMap = map
         val readyStyle = style
@@ -418,11 +419,11 @@ private fun installDragSelection(
     mapView: MapView,
     map: MapLibreMap,
     radiusPx: Float,
-    points: () -> List<FixPoint>,
+    points: () -> List<MapPoint>,
     onSelect: (Selection) -> Unit,
     onStart: () -> Unit,
 ) {
-    var anchor: FixPoint? = null
+    var anchor: MapPoint? = null
     map.addOnMapLongClickListener { latLng ->
         val all = points()
         val maxMeters = radiusPx * map.projection.getMetersPerPixelAtLatitude(latLng.latitude)
@@ -450,24 +451,31 @@ private fun installDragSelection(
     }
 }
 
-/** The card for a tapped point: a fix's time, or a stationary period's span and fix count; accuracy and the activity estimate at its (start) time. */
+/**
+ * The card for a tapped point: a loc's time, or a stationary period's span and loc count; accuracy and the activity estimate
+ * at its (start) time.
+ */
 @Composable
-private fun TapCard(point: FixPoint, onInspect: () -> Unit, modifier: Modifier = Modifier) {
+private fun TapCard(point: MapPoint, onInspect: () -> Unit, modifier: Modifier = Modifier) {
     Card(modifier) {
         Column(Modifier.padding(16.dp)) {
             val period = point.period
             if (period == null) {
-                Text(stringResource(R.string.map_fix_time, TIME_FORMAT.format(point.time)), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.map_loc_time, TIME_FORMAT.format(point.time)), style = MaterialTheme.typography.bodyLarge)
             } else {
                 Text(
                     stringResource(R.string.map_period_time, TIME_FORMAT.format(point.time), TIME_FORMAT.format(period.endTime)),
                     style = MaterialTheme.typography.bodyLarge,
                 )
-                val fixes = stringResource(R.string.map_period_fixes, period.fixCount)
+                val locs = stringResource(R.string.map_period_locs, period.locCount)
                 val text = if (period.outlierCount > 0) {
-                    stringResource(R.string.map_period_fixes_with_outliers, fixes, pluralStringResource(R.plurals.map_period_outliers, period.outlierCount, period.outlierCount))
+                    stringResource(
+                        R.string.map_period_locs_with_outliers,
+                        locs,
+                        pluralStringResource(R.plurals.map_period_outliers, period.outlierCount, period.outlierCount),
+                    )
                 } else {
-                    fixes
+                    locs
                 }
                 Text(text, style = MaterialTheme.typography.bodyMedium)
             }
@@ -477,7 +485,7 @@ private fun TapCard(point: FixPoint, onInspect: () -> Unit, modifier: Modifier =
             Text(stringResource(R.string.map_inspect_accuracy, accuracy), style = MaterialTheme.typography.bodyMedium)
             Text(stringResource(R.string.map_activity_class, stringResource(point.activityClass.label())), style = MaterialTheme.typography.bodyMedium)
             point.activity?.mostLikelyText()?.let {
-                val label = if (period == null) R.string.map_fix_activity else R.string.map_period_activity
+                val label = if (period == null) R.string.map_loc_activity else R.string.map_period_activity
                 Text(stringResource(label, it), style = MaterialTheme.typography.bodyMedium)
             }
             if (period == null) TextButton(onClick = onInspect) { Text(stringResource(R.string.map_inspect)) }

@@ -154,9 +154,9 @@ class OverlaysTest {
         fun at(minute: Long) = start.plusSeconds(minute * 60)
         val points = listOf(
             com.bagelorb.dudepark.domain.detection.TrackPoint.Stationary(52.0, 5.0, at(0), at(10), 5, 10f),
-            com.bagelorb.dudepark.domain.detection.TrackPoint.Single(com.bagelorb.dudepark.core.testing.aFix(time = at(12))),
+            com.bagelorb.dudepark.domain.detection.TrackPoint.Single(com.bagelorb.dudepark.core.testing.aLoc(time = at(12))),
             com.bagelorb.dudepark.domain.detection.TrackPoint.Stationary(52.1, 5.0, at(14), at(20), 5, 10f),
-            com.bagelorb.dudepark.domain.detection.TrackPoint.Single(com.bagelorb.dudepark.core.testing.aFix(time = at(40))),
+            com.bagelorb.dudepark.domain.detection.TrackPoint.Single(com.bagelorb.dudepark.core.testing.aLoc(time = at(40))),
         )
         val estimates = (0..21L).map {
             com.bagelorb.dudepark.core.model.ActivityEstimate(

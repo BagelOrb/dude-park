@@ -13,7 +13,7 @@ Test-driven development, adapted from Matt Pocock's
 ## What a good test is
 - Tests **behaviour through public interfaces** (seams), not implementation
   details. It survives a refactor that doesn't change behaviour.
-- Named like a spec: `savedFixIsReturnedByObserveAll`, not `testInsert`.
+- Named like a spec: `savedLocIsReturnedByObserveAll`, not `testInsert`.
 - **Expected values come from an independent source** (a literal, a worked
   example, the spec), never recomputed the way the code computes them.
 - One logical assertion per test.
@@ -45,7 +45,7 @@ are printed into the test report. The full-day test has the JUnit category
 
 ## Robolectric
 Used for tests that need real Android classes: the repository on in-memory
-Room (`LocationFixRepositoryTest`) and `Location.toLocationFix()`
+Room (`LocRepositoryTest`) and `Location.toLoc()`
 (`LocationMappingTest`). `app/src/test/resources/robolectric.properties` pins
 the emulated SDK to 35. Robolectric downloads its Android jars from Maven
 Central the first time, so the machine running the tests needs access to

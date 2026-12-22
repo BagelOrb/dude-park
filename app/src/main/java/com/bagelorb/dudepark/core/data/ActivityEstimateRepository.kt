@@ -21,7 +21,7 @@ interface ActivityEstimateRepository {
     fun observeAll(): Flow<List<ActivityEstimate>>
 
     /**
-     * The estimates that can belong to the fixes inside [window]: from [maxAge] before its start (so the first fix still
+     * The estimates that can belong to the locs inside [window]: from [maxAge] before its start (so the first loc still
      * gets its estimate) up to its end (excluded), oldest first; emits again on each change.
      */
     fun observeBetween(window: TimeWindow, maxAge: Duration): Flow<List<ActivityEstimate>>

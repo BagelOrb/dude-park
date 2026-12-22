@@ -57,14 +57,14 @@ import org.maplibre.geojson.Polygon
 /** Converts [MapFeatures] to MapLibre types and manages the sources and layers they live in. Not unit-tested: needs the native map. */
 internal object MapLibreAdapter {
     const val STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
-    const val DOTS_LAYER = "fix-dots"
-    private const val HALO_LAYER = "fix-dots-halo"
-    private const val DOTS_SOURCE = "fix-dots-source"
-    private const val LINE_SOURCE = "fix-line-source"
-    private const val LINE_CASING_LAYER = "fix-line-casing"
-    private const val LINE_DASHED_CASING_LAYER = "fix-line-dashed-casing"
-    private const val LINE_LAYER = "fix-line"
-    private const val LINE_DASHED_LAYER = "fix-line-dashed"
+    const val DOTS_LAYER = "loc-dots"
+    private const val HALO_LAYER = "loc-dots-halo"
+    private const val DOTS_SOURCE = "loc-dots-source"
+    private const val LINE_SOURCE = "loc-line-source"
+    private const val LINE_CASING_LAYER = "loc-line-casing"
+    private const val LINE_DASHED_CASING_LAYER = "loc-line-dashed-casing"
+    private const val LINE_LAYER = "loc-line"
+    private const val LINE_DASHED_LAYER = "loc-line-dashed"
     const val PARKING_LAYER = "dudepark-parking-marks"
     /** The layers a tap on the track is looked up in. */
     val TAPPABLE_LINE_LAYERS = arrayOf(LINE_LAYER, LINE_DASHED_LAYER)
@@ -107,8 +107,8 @@ internal object MapLibreAdapter {
     /** MapLibre measures a dash pattern in line widths: 2 × 3 = 6 on, 6 off for the line, and the same lengths for the 5-wide casing. */
     private val LINE_DASH = arrayOf(2f, 2f)
     private val CASING_DASH = arrayOf(1.2f, 1.2f)
-    private const val CIRCLES_SOURCE = "fix-circles-source"
-    private const val CIRCLES_LAYER = "fix-circles"
+    private const val CIRCLES_SOURCE = "loc-circles-source"
+    private const val CIRCLES_LAYER = "loc-circles"
     /** The accuracy circles stay neutral: colour means only activity. */
     private const val NEUTRAL_COLOR = "#757575"
 
@@ -118,7 +118,7 @@ internal object MapLibreAdapter {
     val SOLID_FILTER: Expression = Expression.neq(Expression.get(CLASS_PROPERTY), Expression.literal(ActivityClass.UNKNOWN.name))
     val DASHED_FILTER: Expression = Expression.eq(Expression.get(CLASS_PROPERTY), Expression.literal(ActivityClass.UNKNOWN.name))
 
-    /** Feature property holding the position of the fix in [MapFeatures.points]. */
+    /** Feature property holding the position of the loc in [MapFeatures.points]. */
     const val INDEX_PROPERTY = "index"
     private const val TIME_PROPERTY = "t"
     private const val ACCURACY_PROPERTY = "accuracy"
@@ -128,7 +128,7 @@ internal object MapLibreAdapter {
     private const val RING_WIDTH_PROPERTY = "ringWidth"
     private const val HALO_RADIUS_PROPERTY = "haloRadius"
     private const val SURFACE_PROPERTY = "surface"
-    private const val FIX_RADIUS = 6f
+    private const val LOC_RADIUS = 6f
     private const val STATIONARY_RADIUS = 10f
 
     /** Zoom for a camera on one place, and for the empty map (the Netherlands). */
@@ -399,7 +399,7 @@ internal object MapLibreAdapter {
                 feature.addNumberProperty(INDEX_PROPERTY, index)
                 feature.addNumberProperty(TIME_PROPERTY, seconds(point.startMillis, timeBase(features)))
                 feature.addNumberProperty(END_PROPERTY, seconds(point.endMillis, timeBase(features)))
-                val radius = if (point.period != null) STATIONARY_RADIUS else FIX_RADIUS
+                val radius = if (point.period != null) STATIONARY_RADIUS else LOC_RADIUS
                 val style = ActivityColors.dotStyle(point.activityClass, dark = false) // the basemap is always light
                 feature.addNumberProperty(RADIUS_PROPERTY, radius)
                 feature.addStringProperty(FILL_PROPERTY, style.fill)

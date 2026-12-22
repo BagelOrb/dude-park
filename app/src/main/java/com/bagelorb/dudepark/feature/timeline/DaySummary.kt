@@ -73,12 +73,12 @@ fun daySummary(
 }
 
 private val TrackPoint.latitude: Double get() = when (this) {
-    is TrackPoint.Single -> fix.latitude
+    is TrackPoint.Single -> loc.latitude
     is TrackPoint.Stationary -> latitude
 }
 
 private val TrackPoint.longitude: Double get() = when (this) {
-    is TrackPoint.Single -> fix.longitude
+    is TrackPoint.Single -> loc.longitude
     is TrackPoint.Stationary -> longitude
 }
 

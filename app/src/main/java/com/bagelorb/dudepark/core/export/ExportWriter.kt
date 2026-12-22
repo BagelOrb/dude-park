@@ -2,12 +2,12 @@ package com.bagelorb.dudepark.core.export
 
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LabelRepository
-import com.bagelorb.dudepark.core.data.LocationFixRepository
+import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.Label
-import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.settings.Settings
@@ -24,7 +24,7 @@ import java.util.Locale
  * Every record is appended to the output in one call. The layout is fixed byte for byte (golden file test).
  */
 class ExportWriter(
-    private val fixes: LocationFixRepository,
+    private val locs: LocRepository,
     private val estimates: ActivityEstimateRepository,
     private val labels: LabelRepository,
     private val parkingMarks: ParkingMarkRepository,
@@ -32,7 +32,7 @@ class ExportWriter(
 ) {
     /**
      * Writes the file for the log inside `header.range`, with the effective [settings]. The estimates reach [estimateLookback]
-     * further back than the range, so the first fix of the range still finds the estimate it belongs to.
+     * further back than the range, so the first loc of the range still finds the estimate it belongs to.
      */
     suspend fun write(out: Appendable, header: ExportHeader, settings: Settings, estimateLookback: Duration) {
         val range = header.range
@@ -51,9 +51,9 @@ class ExportWriter(
         appendSettings(out, settings)
         out.append("  \"fixes\": [")
         var first = true
-        fixes.readInChunks(range.window(), chunkSize) { chunk ->
-            for (fix in chunk) {
-                out.append(record(first, fixJson(fix, header.zone)))
+        locs.readInChunks(range.window(), chunkSize) { chunk ->
+            for (loc in chunk) {
+                out.append(record(first, locJson(loc, header.zone)))
                 first = false
             }
         }
@@ -105,14 +105,14 @@ class ExportWriter(
     /** One line of an array: a comma after the previous record (none before the first) and the indentation. */
     private fun record(first: Boolean, json: String) = (if (first) "\n    " else ",\n    ") + json
 
-    private fun fixJson(fix: LocationFix, zone: ZoneId): String = buildString {
-        append("{\"t\": ").appendJsonString(MILLIS.format(fix.time.atZone(zone)))
-        append(", \"lat\": ${fix.latitude}, \"lon\": ${fix.longitude}")
-        fix.accuracyMeters?.let { append(", \"acc\": $it") }
-        fix.altitudeMeters?.let { append(", \"alt\": $it") }
-        fix.speedMetersPerSecond?.let { append(", \"spd\": $it") }
-        fix.bearingDegrees?.let { append(", \"brg\": $it") }
-        append(", \"prov\": ").appendJsonString(fix.provider).append('}')
+    private fun locJson(loc: Loc, zone: ZoneId): String = buildString {
+        append("{\"t\": ").appendJsonString(MILLIS.format(loc.time.atZone(zone)))
+        append(", \"lat\": ${loc.latitude}, \"lon\": ${loc.longitude}")
+        loc.accuracyMeters?.let { append(", \"acc\": $it") }
+        loc.altitudeMeters?.let { append(", \"alt\": $it") }
+        loc.speedMetersPerSecond?.let { append(", \"spd\": $it") }
+        loc.bearingDegrees?.let { append(", \"brg\": $it") }
+        append(", \"prov\": ").appendJsonString(loc.provider).append('}')
     }
 
     private fun estimateJson(estimate: ActivityEstimate, zone: ZoneId): String = buildString {

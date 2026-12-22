@@ -22,11 +22,11 @@ import com.bagelorb.dudepark.core.backup.SharedPreferencesBackupState
 import com.bagelorb.dudepark.core.backup.SnapshotBackup
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LabelRepository
-import com.bagelorb.dudepark.core.data.LocationFixRepository
+import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.RoomLabelRepository
-import com.bagelorb.dudepark.core.data.RoomLocationFixRepository
+import com.bagelorb.dudepark.core.data.RoomLocRepository
 import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.RoomSettingsMirror
@@ -86,7 +86,7 @@ class AppContainer(context: Context) {
     val locationSource: LocationSource = FusedLocationSource(appContext)
 
     private val database = Room.databaseBuilder(appContext, DudeParkDatabase::class.java, DudeParkDatabase.FILE_NAME).build()
-    val locationFixRepository: LocationFixRepository = RoomLocationFixRepository(database.locationFixDao())
+    val locRepository: LocRepository = RoomLocRepository(database.locDao())
 
     /**
      * The one settings repository: defaults from `assets/settings/defaults.json`, the user's changes in `filesDir/settings.json`, and a
@@ -124,7 +124,8 @@ class AppContainer(context: Context) {
     )
 
     val trackingState = TrackingState()
-    val locationRecorder = LocationRecorder(locationSource, locationFixRepository, trackingState, activityUpdates, backupRefresher, settingsRepository)
+    val locationRecorder =
+        LocationRecorder(locationSource, locRepository, trackingState, activityUpdates, backupRefresher, settingsRepository)
     /** The selection and playhead the Map and the Timeline share. */
     val selectionStore = SelectionStore()
 
@@ -142,11 +143,11 @@ class AppContainer(context: Context) {
     )
 
     /**
-     * Own data or an opened export (the Map reads [DataSource.fixes], [DataSource.estimates] and [DataSource.settings]). The import
+     * Own data or an opened export (the Map reads [DataSource.locs], [DataSource.estimates] and [DataSource.settings]). The import
      * lives in `imported.db` next to the database and is deleted when this is created, so it never survives a cold start.
      */
     val dataSource = DataSource(
-        locationFixRepository, activityEstimateRepository, labelRepository, parkingMarkRepository, settingsRepository,
+        locRepository, activityEstimateRepository, labelRepository, parkingMarkRepository, settingsRepository,
         RoomImportStore(appContext, appContext.getDatabasePath(RoomImportStore.FILE_NAME).parentFile ?: appContext.filesDir),
         ExportReader(settingsSpec) { message -> Log.w("Export", message) }, documents,
         displayName = appContext.contentResolver::displayNameOf, log = { message -> Log.w("Export", message) },
@@ -181,7 +182,7 @@ class AppContainer(context: Context) {
     val importedFileName: Flow<String?> = dataSource.view.map { (it as? DataView.Imported)?.info?.fileName }
 
     val dataExporter = DataExporter(
-        locationFixRepository, activityEstimateRepository, labelRepository, parkingMarkRepository, settingsRepository,
+        locRepository, activityEstimateRepository, labelRepository, parkingMarkRepository, settingsRepository,
         ExportApp(appVersion.name, appVersion.code, appVersion.commit, appVersion.databaseVersion),
         ExportDevice(deviceEnvironment.deviceModel, deviceEnvironment.apiLevel),
         Clock.systemDefaultZone(), appContext.cacheDir,

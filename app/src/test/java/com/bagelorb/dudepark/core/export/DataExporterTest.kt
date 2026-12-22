@@ -2,16 +2,16 @@ package com.bagelorb.dudepark.core.export
 
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
-import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLabelRepository
-import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
+import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.FakeSettingsDocuments
 import com.bagelorb.dudepark.core.testing.InMemorySettingsStore
-import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.exportTestSpec
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -36,7 +36,7 @@ class DataExporterTest {
 
     // 2026-12-21 18:30 in Amsterdam (17:30 UTC)
     private val clock = Clock.fixed(Instant.parse("2026-12-21T17:30:00Z"), ZoneId.of("Europe/Amsterdam"))
-    private val fixes = FakeLocationFixRepository()
+    private val locs = FakeLocRepository()
     private val estimates = FakeActivityEstimateRepository()
     private val settings = SettingsRepository(exportTestSpec, InMemorySettingsStore(), FakeSettingsDocuments()) { }
     private val streams = mutableMapOf<String, ByteArrayOutputStream>()
@@ -45,7 +45,7 @@ class DataExporterTest {
     private val device = ExportDevice("SM-S731B", 35)
 
     private fun exporter(cacheDir: File = folder.newFolder(), estimateLookback: java.time.Duration = java.time.Duration.ofMinutes(2)) = DataExporter(
-        fixes, estimates, FakeLabelRepository(), FakeParkingMarkRepository(), settings, app, device, clock, cacheDir, { estimateLookback },
+        locs, estimates, FakeLabelRepository(), FakeParkingMarkRepository(), settings, app, device, clock, cacheDir, { estimateLookback },
         openOutput = { uri ->
             if (openFails) throw IOException("no permission")
             streams.getOrPut(uri) { ByteArrayOutputStream() }
@@ -56,7 +56,7 @@ class DataExporterTest {
 
     private fun minutesAgo(minutes: Long) = clock.instant().minusSeconds(minutes * 60)
 
-    private suspend fun saveFixAgo(minutes: Long): LocationFix = aFix(time = minutesAgo(minutes)).also { fixes.save(it) }
+    private suspend fun saveLocAgo(minutes: Long): Loc = aLoc(time = minutesAgo(minutes)).also { locs.save(it) }
 
     @Test
     fun theFileNameHasTheFirstAndLastLocalDayOfTheRange() = runTest {
@@ -67,34 +67,34 @@ class DataExporterTest {
     }
 
     @Test
-    fun theFileNameOfAllStartsAtMyOldestFixAndWithoutFixesAtToday() = runTest {
+    fun theFileNameOfAllStartsAtMyOldestLocAndWithoutLocsAtToday() = runTest {
         assertEquals("dudepark-export-2026-12-21_2026-12-21.json", exporter().fileName(TimeFilter.All))
-        saveFixAgo(60 * 24 * 5)
+        saveLocAgo(60 * 24 * 5)
         assertEquals("dudepark-export-2026-12-16_2026-12-21.json", exporter().fileName(TimeFilter.All))
     }
 
     @Test
     fun theCountsAreTheRowsTheFileWillHold() = runTest {
-        saveFixAgo(60)
-        saveFixAgo(30)
-        saveFixAgo(60 * 48) // older than a day
+        saveLocAgo(60)
+        saveLocAgo(30)
+        saveLocAgo(60 * 48) // older than a day
         estimates.save(ActivityEstimate(minutesAgo(60), mapOf(ActivityType.STILL to 90)))
         estimates.save(ActivityEstimate(minutesAgo(60 * 24 + 1), mapOf(ActivityType.STILL to 90))) // just before the range: the lookback keeps it
         estimates.save(ActivityEstimate(minutesAgo(60 * 24 + 10), mapOf(ActivityType.STILL to 90))) // too far before
 
-        assertEquals(ExportCounts(fixes = 2, estimates = 2), exporter().counts(TimeFilter.Last24Hours))
+        assertEquals(ExportCounts(locs = 2, estimates = 2), exporter().counts(TimeFilter.Last24Hours))
     }
 
     @Test
     fun sharingWritesAFileInTheCacheExportsFolderThatReadsBack() = runTest {
-        val fix = saveFixAgo(60)
+        val loc = saveLocAgo(60)
 
         val file = exporter(folder.newFolder("share")).writeToCache(TimeFilter.Last24Hours)
 
         assertEquals("dudepark-export-2026-12-20_2026-12-21.json", file.name)
         assertEquals("exports", file.parentFile?.name)
         val read = (ExportReader(exportTestSpec) { }.read(file.readText()) as ExportReadResult.Ok).file
-        assertEquals(listOf(fix), read.fixes)
+        assertEquals(listOf(loc), read.locs)
         assertEquals(device, read.header.device)
         assertEquals(app, read.header.app)
         assertEquals(ZoneId.of("Europe/Amsterdam"), read.header.zone)
@@ -118,7 +118,7 @@ class DataExporterTest {
 
     @Test
     fun savingWritesTheSameTextToTheChosenDocument() = runTest {
-        saveFixAgo(60)
+        saveLocAgo(60)
         val exporter = exporter()
 
         assertTrue(exporter.writeToDocument(TimeFilter.Last24Hours, "content://docs/1"))
@@ -136,13 +136,13 @@ class DataExporterTest {
 
     @Test
     fun aFailureWhileWritingTheDocumentIsReportedNotThrown() = runTest {
-        saveFixAgo(60)
+        saveLocAgo(60)
         val cache = folder.newFolder("fail")
         val failing = object : OutputStream() {
             override fun write(b: Int) = throw IOException("disk full")
         }
         val exporter = DataExporter(
-            fixes, estimates, FakeLabelRepository(), FakeParkingMarkRepository(), settings, app, device, clock, cache, { java.time.Duration.ZERO },
+            locs, estimates, FakeLabelRepository(), FakeParkingMarkRepository(), settings, app, device, clock, cache, { java.time.Duration.ZERO },
             openOutput = { failing }, log = { }, dispatcher = Dispatchers.Unconfined,
         )
 
