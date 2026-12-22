@@ -7,7 +7,6 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
 In this order; what blocks what and what can run side by side: [spec](docs/specs/architecture-refactor.md#tickets).
 - [ ] T34 map camera (#83)
 - [ ] T35 navigation files (#84)
-- [ ] T35b Timeline files (#85)
 - [ ] T36 typed settings (#86)
 - [ ] T37 documentation (#87)
 
