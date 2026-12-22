@@ -15,26 +15,37 @@ import com.bagelorb.dudepark.core.track.TrackLog
 import com.bagelorb.dudepark.core.track.analyseTrack
 import com.bagelorb.dudepark.core.track.tuningOf
 import com.bagelorb.dudepark.domain.detection.activityClass
+import com.bagelorb.dudepark.domain.pins.OpenPeriod
 import com.bagelorb.dudepark.domain.pins.ParkPinRules
-import com.bagelorb.dudepark.domain.pins.ongoingSince
 import com.bagelorb.dudepark.domain.pins.pinChanges
 import com.bagelorb.dudepark.domain.pins.tripsOf
+import com.bagelorb.dudepark.domain.pins.unsettledSince
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.consumeEach
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
  * Keeps the park pins up with my own log: a trip that ended leaves a pin, one that starts near a pin takes it away. Each look
- * runs the detection over the log since the trip that is still going, or at the first look over the last `pins.catchUpHours`. Looking
- * twice changes nothing, so a restart needs no memory. A failure goes to [log] and is never thrown, so it can't stop tracking.
+ * runs the detection over the recent log, or at the first look over the last `pins.catchUpHours`. What trips did in the last
+ * [lookback], or since the start of one that went on in it, is decided anew each time, as the class of a ride can still turn. So a
+ * restart needs no memory. A failure goes to [log] and is never thrown, so it can't stop tracking.
  */
 class ParkPinKeeper(
     private val locs: LocRepository,
@@ -42,21 +53,47 @@ class ParkPinKeeper(
     private val pins: ParkPinRepository,
     private val settings: SettingsAccess,
     private val clock: Clock,
+    /** Where the looks run that nobody waits for. */
+    scope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val log: (message: String, error: Throwable) -> Unit,
 ) {
     private val running = Mutex()
 
-    /** The trips that ended before this have their pins; null before the first look. */
+    /** Asks for a look; what comes in during one asks for one more. */
+    private val requests = Channel<Unit>(Channel.CONFLATED)
+
+    @Volatile
+    private var requested: Job? = null
+
+    /** What trips did before this is final; null until a first look has succeeded. */
     private var settledUntil: Instant? = null
 
-    suspend fun onLocSaved() = look(closed = false)
+    /** Whether the next look has to be like a first one. */
+    private val isStartingOver = AtomicBoolean(false)
+
+    init {
+        scope.launch {
+            requests.consumeEach { launch { look(closed = false) }.also { requested = it }.join() }
+        }
+    }
+
+    /** The log has grown, or the app has just started. Returns at once: a look can take seconds, and recording mustn't wait for it. */
+    fun lookSoon() {
+        requests.trySend(Unit)
+    }
+
+    /** The log or the pins have changed in the past, by a restore. */
+    fun startOver() {
+        isStartingOver.set(true)
+        lookSoon()
+    }
 
     /** What the trip did so far is all there is: it ends here. Runs to the end even while the recording is being cancelled. */
-    suspend fun onTrackingStopped() = withContext(NonCancellable) { look(closed = true) }
-
-    /** At app start: what ended while the app was gone. */
-    suspend fun catchUp() = look(closed = false)
+    suspend fun onTrackingStopped() = withContext(NonCancellable) {
+        requested?.cancelAndJoin() // this look sees all that one would
+        look(closed = true)
+    }
 
     private suspend fun look(closed: Boolean) = running.withLock {
         val current = settings.settings.value
@@ -70,23 +107,28 @@ class ParkPinKeeper(
     private suspend fun update(current: Settings, closed: Boolean) {
         val rules = parkPinRulesOf(current)
         val now = clock.instant()
+        val lookback = lookback(rules)
+        val catchUp = maxOf(Duration.ofHours(current[SettingKeys.PINS_CATCH_UP_HOURS].toLong()), lookback.multipliedBy(2))
+        if (isStartingOver.getAndSet(false)) settledUntil = null
         val settled = settledUntil
-        val furthest = now - Duration.ofHours(current[SettingKeys.PINS_CATCH_UP_HOURS].toLong())
-        val from = if (settled == null) furthest else maxOf(settled - lookback(rules), furthest)
+        val from = maxOf(settled?.minus(lookback) ?: Instant.MIN, now - catchUp)
+        val recent = now - lookback
         val (track, isCut) = trackSince(from, current, rules) ?: run {
-            settledUntil = now
+            settledUntil = recent
             return
         }
         val points = track.points.map { it.point }
-        // What had ended before the last look is done; the log read now may hold only a part of it.
+        val unsettled = unsettledSince(points, track.pieces, rules, recent)
+        // The first part of the log read may miss the beginning of what it shows.
+        val decisionsSince = maxOf(if (settled == null) unsettled else minOf(settled, unsettled), from + lookback)
+        val open = OpenPeriod((settled ?: from).toEpochMilli(), decisionsSince.toEpochMilli())
         val trips = tripsOf(points, track.pieces, rules, now, closed, isCut)
-            .filter { settled == null || it.endMillis > settled.toEpochMilli() }
-        val changes = pinChanges(pins.parkedOrSince((from - rules.minStop).toEpochMilli()), trips, rules)
+        val changes = pinChanges(pins.parkedOrSince(from.toEpochMilli()), trips, rules, open)
         if (!changes.isEmpty) pins.apply(changes)
-        settledUntil = ongoingSince(points, track.pieces, rules, now) ?: now
+        settledUntil = maxOf(settled ?: unsettled, unsettled) // final stays final
     }
 
-    /** How much of the log before a trip its start needs: the stop it left, and the ride before a gap it may be going on from. */
+    /** How long something can still turn out otherwise, and how much of the log before a trip its start needs. */
     private fun lookback(rules: ParkPinRules): Duration = rules.maxBridgeGap + rules.minStop.multipliedBy(2)
 
     /** The track since [from] and whether the log goes on before it; null when no estimate says that anything was ridden. */
@@ -97,6 +139,7 @@ class ParkPinKeeper(
         if (since.none { estimate -> Transport.entries.any { it.activityClass == estimate.activityClass() } }) return null
         val before = TimeWindow((from - rules.maxGap).toEpochMilli(), from.toEpochMilli())
         val log = TrackLog(null, TimeFilter.All, window, locs.observeBetween(window).first().sortedBy { it.time }, since)
-        return analyseTrack(log, tuning) to (locs.count(before) > 0)
+        val context = currentCoroutineContext()
+        return analyseTrack(log, tuning) { context.ensureActive() } to (locs.count(before) > 0)
     }
 }

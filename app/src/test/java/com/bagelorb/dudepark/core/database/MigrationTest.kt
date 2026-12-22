@@ -48,8 +48,8 @@ class MigrationTest {
     }
 
     private fun seedPins(db: SupportSQLiteDatabase) {
-        db.execSQL("INSERT INTO park_pins (time_millis, lat, lon, transport, created_millis, removed_millis) VALUES (1000, 52.5, 4.5, 'BICYCLE', 5, NULL)")
-        db.execSQL("INSERT INTO park_pins (time_millis, lat, lon, transport, created_millis, removed_millis) VALUES (2000, 52.6, 4.5, 'VEHICLE', 5, 9)")
+        db.execSQL("INSERT INTO park_pins (time_millis, lat, lon, transport, created_millis, removed_millis, removed_by) VALUES (1000, 52.5, 4.5, 'BICYCLE', 5, NULL, NULL)")
+        db.execSQL("INSERT INTO park_pins (time_millis, lat, lon, transport, created_millis, removed_millis, removed_by) VALUES (2000, 52.6, 4.5, 'VEHICLE', 5, 9, 'USER')")
     }
 
     private fun seedLabelsAndMarks(db: SupportSQLiteDatabase) {
@@ -147,12 +147,12 @@ class MigrationTest {
     }
 
     private fun assertSeededPins(db: SupportSQLiteDatabase) {
-        db.query("SELECT time_millis, lat, lon, transport, created_millis, removed_millis FROM park_pins ORDER BY time_millis").use {
+        db.query("SELECT time_millis, lat, lon, transport, created_millis, removed_millis, removed_by FROM park_pins ORDER BY time_millis").use {
             assertEquals(2, it.count)
             assertTrue(it.moveToFirst())
-            assertEquals(listOf("1000", "52.5", "4.5", "BICYCLE", "5", null), List(6, it::getString))
+            assertEquals(listOf("1000", "52.5", "4.5", "BICYCLE", "5", null, null), List(7, it::getString))
             assertTrue(it.moveToNext())
-            assertEquals(listOf("2000", "52.6", "4.5", "VEHICLE", "5", "9"), List(6, it::getString))
+            assertEquals(listOf("2000", "52.6", "4.5", "VEHICLE", "5", "9", "USER"), List(7, it::getString))
         }
     }
 

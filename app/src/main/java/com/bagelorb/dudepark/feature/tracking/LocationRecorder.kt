@@ -35,7 +35,7 @@ class LocationRecorder(
         try {
             source.locs(current[SettingKeys.LOC_INTERVAL_SECONDS] * 1000L).collect {
                 repository.save(it)
-                parkPins.onLocSaved()
+                parkPins.lookSoon()
                 backupRefresher.onLocSaved()
             }
         } catch (e: CancellationException) {

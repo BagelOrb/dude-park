@@ -4,11 +4,14 @@ import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.data.ParkPinRepository
 import com.bagelorb.dudepark.core.model.ParkPin
+import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.pins.ParkPinKeeper
 import com.bagelorb.dudepark.core.settings.SettingsAccess
 import com.bagelorb.dudepark.domain.pins.PinChanges
 import java.time.Clock
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -20,34 +23,35 @@ class FakeParkPinRepository : ParkPinRepository {
 
     /** Every pin, the removed ones too. */
     val stored: List<ParkPin> get() = pins.value
-    val parked: List<ParkPin> get() = stored.filter { it.removedMillis == null }
+    val parked: List<ParkPin> get() = stored.filter { it.removal == null }.sortedBy { it.timeMillis }
 
     /** Stores a pin exactly as given, id included. */
     fun addPin(pin: ParkPin) = pins.update { it + pin }
 
-    override fun observeParked(): Flow<List<ParkPin>> = pins.map { all -> all.filter { it.removedMillis == null } }
+    override fun observeParked(): Flow<List<ParkPin>> = pins.map { all -> all.filter { it.removal == null } }
 
-    override suspend fun parkedOrSince(fromMillis: Long) = stored.filter { it.removedMillis == null || it.timeMillis >= fromMillis }
+    override suspend fun parkedOrSince(fromMillis: Long) = stored.filter { pin -> pin.timeMillis >= fromMillis || pin.removal.let { it == null || it.atMillis >= fromMillis } }
 
     override suspend fun apply(changes: PinChanges) {
-        changes.removed.forEach { remove(it) }
+        changes.removed.forEach { (id, at) -> change(id, from = null, to = PinRemoval(at, PinRemoval.By.TRIP)) }
+        changes.restored.forEach { change(it, from = PinRemoval.By.TRIP, to = null) }
         changes.added.forEach { new ->
             addPin(ParkPin(stored.size + 1L, new.timeMillis, new.place.latitude, new.place.longitude, new.transport, createdMillis = 0))
         }
     }
 
-    override suspend fun remove(id: Long) = change(id, wasRemoved = false, removedMillis = 1)
+    override suspend fun remove(id: Long) = change(id, from = null, to = PinRemoval(1, PinRemoval.By.USER))
 
-    override suspend fun putBack(id: Long) = change(id, wasRemoved = true, removedMillis = null)
+    override suspend fun putBack(id: Long) = change(id, from = PinRemoval.By.USER, to = null)
 
-    private fun change(id: Long, wasRemoved: Boolean, removedMillis: Long?): Boolean {
-        val pin = stored.firstOrNull { it.id == id && (it.removedMillis != null) == wasRemoved } ?: return false
-        pins.update { all -> all.map { if (it === pin) pin.copy(removedMillis = removedMillis) else it } }
+    private fun change(id: Long, from: PinRemoval.By?, to: PinRemoval?): Boolean {
+        val pin = stored.firstOrNull { it.id == id && it.removal?.by == from } ?: return false
+        pins.update { all -> all.map { if (it === pin) pin.copy(removal = to) else it } }
         return true
     }
 }
 
-/** A [ParkPinKeeper] that works on the calling thread and fails a test that makes it log an error. */
+/** A [ParkPinKeeper] whose looks run at once on the calling thread and fails a test that makes it log an error. */
 fun testParkPinKeeper(
     locs: LocRepository = FakeLocRepository(),
     estimates: ActivityEstimateRepository = FakeActivityEstimateRepository(),
@@ -55,4 +59,4 @@ fun testParkPinKeeper(
     settings: SettingsAccess = testSettingsRepository(),
     clock: Clock = TestClock(),
     log: (String, Throwable) -> Unit = { message, error -> throw AssertionError(message, error) },
-) = ParkPinKeeper(locs, estimates, pins, settings, clock, Dispatchers.Unconfined, log)
+) = ParkPinKeeper(locs, estimates, pins, settings, clock, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), Dispatchers.Unconfined, log)

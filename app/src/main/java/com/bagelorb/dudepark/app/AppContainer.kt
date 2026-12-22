@@ -123,17 +123,17 @@ class AppContainer(context: Context) {
     private val backupRefresher = BackupRefresher(backup, clock, settingsRepository, backupState.takeIf { backupAvailable }) { message, error -> Log.w("Backup", message, error) }
     val databaseRestore: DatabaseRestore = BackupRestorer(
         appContext, database, ContentResolverBackupFileOpener(appContext.contentResolver), File(appContext.cacheDir, "restore"),
-        replacing = labelEditor::replaceData,
+        replacing = { block ->
+            labelEditor.replaceData(block)
+            parkPinKeeper.startOver() // a restored pin may be one that a trip in my log has left from
+        },
     )
 
     val parkPinRepository: ParkPinRepository = RoomParkPinRepository(database.parkPinDao(), clock)
-    private val parkPinKeeper =
-        ParkPinKeeper(locRepository, activityEstimateRepository, parkPinRepository, settingsRepository, clock) { message, error ->
-            Log.w("ParkPins", message, error)
-        }.also { keeper ->
-            // A trip may have ended while the app was gone.
-            CoroutineScope(SupervisorJob() + Dispatchers.Default).launch { keeper.catchUp() }
-        }
+    private val parkPinKeeper = ParkPinKeeper(
+        locRepository, activityEstimateRepository, parkPinRepository, settingsRepository, clock,
+        CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    ) { message, error -> Log.w("ParkPins", message, error) }.also { it.lookSoon() } // a trip may have ended while the app was gone
 
     val trackingState = TrackingState()
     val locationRecorder =

@@ -20,6 +20,7 @@ import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
+import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.settings.SettingsSnapshot
@@ -195,7 +196,7 @@ class BackupRestorerTest {
     private fun mark(minute: Int, lat: Double) = ParkingMark(0, time(minute).toEpochMilli(), lat, 4.0, null, 33)
 
     private fun pin(minute: Int, transport: Transport = Transport.VEHICLE, removedMillis: Long? = null) =
-        ParkPin(0, time(minute).toEpochMilli(), 50.0, 4.0, transport, 44, removedMillis)
+        ParkPin(0, time(minute).toEpochMilli(), 50.0, 4.0, transport, 44, removedMillis?.let { PinRemoval(it, PinRemoval.By.TRIP) })
 
     /** A backup file with labels, parking marks and park pins, written the way the app would (so ids start at 1). */
     private fun backupWith(name: String, labels: List<Label>, marks: List<ParkingMark>, pins: List<ParkPin> = emptyList()): String = runBlocking {
@@ -272,7 +273,7 @@ class BackupRestorerTest {
         val result = restorer.restore(backupWith("b", emptyList(), emptyList(), listOf(pin(5))))
 
         assertEquals(RestoreResult.Restored(0, 0, 0, 0, pinsAdded = 0, pinsSkipped = 1), result)
-        assertEquals(listOf(99L), livePins.map { it.removedMillis })
+        assertEquals(listOf(99L), livePins.map { it.removal?.atMillis })
     }
 
     @Test

@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 5,
-    "identityHash": "a527ffca460d425cb895d9639900f951",
+    "identityHash": "109886c3c2f76f6bd41fe75496f360cd",
     "entities": [
       {
         "tableName": "location_fix",
@@ -306,7 +306,7 @@
       },
       {
         "tableName": "park_pins",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `time_millis` INTEGER NOT NULL, `lat` REAL NOT NULL, `lon` REAL NOT NULL, `transport` TEXT NOT NULL, `created_millis` INTEGER NOT NULL, `removed_millis` INTEGER)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `time_millis` INTEGER NOT NULL, `lat` REAL NOT NULL, `lon` REAL NOT NULL, `transport` TEXT NOT NULL, `created_millis` INTEGER NOT NULL, `removed_millis` INTEGER, `removed_by` TEXT)",
         "fields": [
           {
             "fieldPath": "id",
@@ -348,6 +348,11 @@
             "fieldPath": "removedMillis",
             "columnName": "removed_millis",
             "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "removedBy",
+            "columnName": "removed_by",
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -371,7 +376,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'a527ffca460d425cb895d9639900f951')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '109886c3c2f76f6bd41fe75496f360cd')"
     ]
   }
 }

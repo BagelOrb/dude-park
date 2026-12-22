@@ -20,6 +20,8 @@ data class ParkPinRules(
     val maxGap: Duration,
     /** The longest recording gap a trip can go on through. */
     val maxBridgeGap: Duration,
+    /** An ordinary walking pace. */
+    val walkingMetersPerMinute: Double,
 )
 
 data class Place(val latitude: Double, val longitude: Double)
@@ -66,14 +68,13 @@ fun tripsOf(
 }
 
 /**
- * The start of the earliest run of transport that may still go on at [now], or null: the log from there on is needed again. It
- * counts runs that are too short to be a trip so far.
+ * [since], or the start of the earliest run of transport that went on after it: what happened from there on may still turn out
+ * otherwise. It counts runs that are too short to be a trip so far.
  */
-fun ongoingSince(points: List<TrackPoint>, pieces: List<TrackPiece>, rules: ParkPinRules, now: Instant): Instant? {
+fun unsettledSince(points: List<TrackPoint>, pieces: List<TrackPiece>, rules: ParkPinRules, since: Instant): Instant {
     val track = TripTrack(points, pieces, rules)
-    return Transport.entries.mapNotNull { track.runsOf(it).lastOrNull() }
-        .filter { Duration.between(points[it.last].time, now) < rules.minStop }
-        .minOfOrNull { points[track.startOf(it)].time }
+    val starts = Transport.entries.flatMap(track::runsOf).filter { points[it.last].time > since }.map { points[track.startOf(it)].endTime }
+    return (starts + since).min()
 }
 
 /** A run is the points from the start of its first leg to the end of its last one. */
@@ -111,25 +112,34 @@ private class TripTrack(private val points: List<TrackPoint>, private val pieces
 
     fun contains(outer: IntRange, inner: IntRange): Boolean = outer.first < inner.first && inner.last < outer.last
 
-    /** The point the [run] left from: back over the pieces before its first leg that its class was too late for. */
+    /** The point the [run] left from: back over the pieces before its first leg that its class was too late for, or on over a walk. */
     fun startOf(run: IntRange): Int {
         var at = run.first
         while (at > 0 && points[at] is TrackPoint.Single && lags(at - 1, isNext = at == run.first)) {
             if (Duration.between(points[at - 1].endTime, points[run.first].endTime) > rules.minStop) break
             at--
         }
+        val limit = at
+        while (at + 1 < run.last && isWalk(at) && Duration.between(points[limit].endTime, points[at + 1].time) <= rules.minStop) at++
         return at
     }
 
-    /** The point the [run] arrived at: on over the pieces after its last leg that have no class of their own yet. */
+    /** The point the [run] arrived at: on over the pieces after its last leg that have no class of their own yet, or back over a walk. */
     fun endOf(run: IntRange): Int {
         var at = run.last
         while (at < pieces.size && points[at] is TrackPoint.Single && lags(at, isNext = at == run.last)) {
             if (Duration.between(points[run.last].time, points[at + 1].time) > rules.minStop) break
             at++
         }
+        val limit = at
+        while (at - 1 > run.first && isWalk(at - 1) && Duration.between(points[at - 1].endTime, points[limit].time) <= rules.minStop) at--
         return at
     }
+
+    /** Whether [piece] is at walking pace: a walk to or from the transport can be in one Move with the ride, and so in its class. */
+    private fun isWalk(piece: Int): Boolean =
+        length(piece) <= rules.maxGap &&
+            meters(piece, piece + 1) <= BRISK * rules.walkingMetersPerMinute * length(piece).toMillis() / 60_000
 
     /** Whether [piece] can belong to the trip beside it: moving, but classed Still or Unknown, or the step between the trip and a Move. */
     private fun lags(piece: Int, isNext: Boolean): Boolean {
@@ -143,6 +153,11 @@ private class TripTrack(private val points: List<TrackPoint>, private val pieces
     }
 
     private fun meters(a: Int, b: Int): Double = metersBetween(place(a), place(b))
+
+    private companion object {
+        /** Up to this times the ordinary pace is still a walk: a brisk one, or the error of two locs. */
+        const val BRISK = 1.5
+    }
 }
 
 internal fun metersBetween(a: Place, b: Place): Double = distanceMeters(a.latitude, a.longitude, b.latitude, b.longitude)

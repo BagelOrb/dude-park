@@ -7,8 +7,8 @@ enum class Transport(val activityClass: ActivityClass) {
 }
 
 /**
- * Where the app thinks a [transport] was left at [timeMillis]: the end of a trip. [removedMillis] is when a next trip or the user
- * took the pin away, null while it is parked there. [id] is the database id, 0 before it is stored.
+ * Where the app thinks a [transport] was left at [timeMillis]: the end of a trip. [removal] is null while it is parked there. [id] is
+ * the database id, 0 before it is stored.
  */
 data class ParkPin(
     val id: Long,
@@ -17,5 +17,14 @@ data class ParkPin(
     val longitude: Double,
     val transport: Transport,
     val createdMillis: Long,
-    val removedMillis: Long? = null,
+    val removal: PinRemoval? = null,
 )
+
+/**
+ * What took a pin away. One by the user is final. One by a trip is of the trip's own time and is taken back when the track, as it
+ * grows, turns out to hold no such trip.
+ */
+data class PinRemoval(val atMillis: Long, val by: By) {
+    /** The database stores the names. */
+    enum class By { TRIP, USER }
+}

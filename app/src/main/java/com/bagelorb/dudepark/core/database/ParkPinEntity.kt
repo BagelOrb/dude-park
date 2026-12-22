@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.bagelorb.dudepark.core.model.ParkPin
+import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
 
 /** Row of the `park_pins` table: a [ParkPin], kept after its removal. The transport is stored by its name. */
@@ -17,8 +18,14 @@ data class ParkPinEntity(
     val transport: String,
     @ColumnInfo(name = "created_millis") val createdMillis: Long,
     @ColumnInfo(name = "removed_millis") val removedMillis: Long?,
+    /** Who removed it, by its name; null together with [removedMillis]. */
+    @ColumnInfo(name = "removed_by") val removedBy: String?,
 )
 
-internal fun ParkPin.toEntity() = ParkPinEntity(id, timeMillis, latitude, longitude, transport.name, createdMillis, removedMillis)
+internal fun ParkPin.toEntity() =
+    ParkPinEntity(id, timeMillis, latitude, longitude, transport.name, createdMillis, removal?.atMillis, removal?.by?.name)
 
-internal fun ParkPinEntity.toModel() = ParkPin(id, timeMillis, lat, lon, Transport.valueOf(transport), createdMillis, removedMillis)
+internal fun ParkPinEntity.toModel(): ParkPin {
+    val removal = removedMillis?.let { PinRemoval(it, removedBy?.let(PinRemoval.By::valueOf) ?: PinRemoval.By.USER) }
+    return ParkPin(id, timeMillis, lat, lon, Transport.valueOf(transport), createdMillis, removal)
+}

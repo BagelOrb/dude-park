@@ -5,6 +5,7 @@ import com.bagelorb.dudepark.core.database.ParkPinEntity
 import com.bagelorb.dudepark.core.database.toEntity
 import com.bagelorb.dudepark.core.database.toModel
 import com.bagelorb.dudepark.core.model.ParkPin
+import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.domain.pins.PinChanges
 import java.time.Clock
 import kotlinx.coroutines.flow.Flow
@@ -15,13 +16,13 @@ interface ParkPinRepository {
     /** The pins that are there now, oldest first, whatever their age; emits again on each change. */
     fun observeParked(): Flow<List<ParkPin>>
 
-    /** The pins that are there now and the removed ones of [fromMillis] or later, oldest first. */
+    /** The pins that are there now and the removed ones set or removed at [fromMillis] or later, oldest first. */
     suspend fun parkedOrSince(fromMillis: Long): List<ParkPin>
 
     /** Stores [changes], all or none. */
     suspend fun apply(changes: PinChanges)
 
-    /** False if the pin wasn't there. */
+    /** The user takes the pin away; false if it wasn't there. */
     suspend fun remove(id: Long): Boolean
 
     /** Takes [remove] back; false if there is nothing to take back. */
@@ -36,10 +37,10 @@ class RoomParkPinRepository(private val dao: ParkPinDao, private val clock: Cloc
     override suspend fun apply(changes: PinChanges) {
         val now = clock.millis()
         val added = changes.added.map { ParkPin(0, it.timeMillis, it.place.latitude, it.place.longitude, it.transport, now) }
-        dao.change(changes.removed.toList(), now, added.map(ParkPin::toEntity))
+        dao.change(changes.removed, changes.restored, added.map(ParkPin::toEntity), PinRemoval.By.TRIP.name)
     }
 
-    override suspend fun remove(id: Long): Boolean = dao.remove(listOf(id), clock.millis()) > 0
+    override suspend fun remove(id: Long): Boolean = dao.remove(id, clock.millis(), PinRemoval.By.USER.name) > 0
 
-    override suspend fun putBack(id: Long): Boolean = dao.putBack(id) > 0
+    override suspend fun putBack(id: Long): Boolean = dao.putBack(id, PinRemoval.By.USER.name) > 0
 }

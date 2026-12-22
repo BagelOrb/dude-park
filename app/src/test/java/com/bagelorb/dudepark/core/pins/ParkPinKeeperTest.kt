@@ -16,6 +16,8 @@ import com.bagelorb.dudepark.core.testing.testParkPinKeeper
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.domain.detection.distanceMeters
 import java.time.Duration
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -48,7 +50,7 @@ class ParkPinKeeperTest {
             clock.advance(Duration.between(clock.instant(), loc.time))
             news[loc.time]?.let { estimates.save(it) }
             locs.save(loc)
-            keeper.onLocSaved()
+            keeper.lookSoon()
         }
         clock.advance(Duration.between(clock.instant(), log.now))
     }
@@ -113,12 +115,110 @@ class ParkPinKeeperTest {
         assertParked(Transport.VEHICLE to 13_200.0)
     }
 
+    /** Rides away from the parked car whose first estimates say something else. */
+    private val muddledRides: Map<String, SimulatedLog.() -> Unit> = mapOf(
+        "vehicle 1" to { rideAs(1, ActivityType.IN_VEHICLE).cycle(12) },
+        "vehicle 2" to { rideAs(2, ActivityType.IN_VEHICLE).cycle(12) },
+        "bicycle 3, vehicle 3" to { cycle(3).rideAs(3, ActivityType.IN_VEHICLE).cycle(12) },
+        "still 1, vehicle 2" to { rideAs(1, ActivityType.STILL).rideAs(2, ActivityType.IN_VEHICLE).cycle(20) },
+    )
+
+    private fun SimulatedLog.rideAs(minutes: Int, type: ActivityType) = go(minutes, 250.0, type = type)
+
+    @Test
+    fun aRideTakenForADriveAtFirstLeavesTheCarsPin() = runTest {
+        muddledRides.forEach { (name, ride) ->
+            val day = ParkPinKeeperTest()
+            day.record { stay(20).drive(10).stay(60) }
+            day.record { ride() }
+            day.record { stay(60) }
+
+            assertEquals(name, listOf(Transport.VEHICLE, Transport.BICYCLE), day.pins.parked.map { it.transport })
+        }
+    }
+
+    @Test
+    fun lookingEveryMinuteEndsWithThePinsOfOneLookAtTheWholeDay() = runTest {
+        muddledRides.forEach { (name, ride) ->
+            val day = ParkPinKeeperTest()
+            day.record { stay(20).drive(10).stay(60).apply(ride).stay(30).walk(4).stay(90).drive(7, -600.0).stay(60) }
+            val whole = FakeParkPinRepository()
+            testParkPinKeeper(day.locs, day.estimates, whole, settings, day.clock).lookSoon()
+
+            assertEquals(name, whole.parked.map { it.transport }, day.pins.parked.map { it.transport })
+            // The end of a trip can move a little while the stop after it grows.
+            whole.parked.zip(day.pins.parked).forEach { (one, other) ->
+                assertTrue(name, distanceMeters(one.latitude, one.longitude, other.latitude, other.longitude) < 100)
+            }
+        }
+    }
+
+    @Test
+    fun trackingRestartedShortlyBeforeArrivingEndsWithThePinAtTheCar() = runTest {
+        for (minutes in 1..7) {
+            for (gap in 0..2) {
+                val day = ParkPinKeeperTest()
+                day.record { stay(20).drive(10) }
+                day.stopTracking()
+                day.record { unrecorded(gap, gap * 600.0).drive(minutes).walk(3).stay(60) }
+
+                assertEquals("$minutes after $gap", 1, day.pins.parked.size)
+                assertTrue("$minutes after $gap", day.pins.parked.single().metersFrom((10 + gap + minutes) * 600.0) < 100)
+            }
+        }
+    }
+
+    @Test
+    fun aPinSetWhenTrackingStoppedStaysWhenTrackingOrTheAppStartsAgain() = runTest {
+        record { stay(20).drive(10) }
+        stopTracking()
+        record { stay(1) }
+        assertParked(Transport.VEHICLE to 6000.0)
+        restart()
+        keeper.lookSoon()
+
+        assertParked(Transport.VEHICLE to 6000.0)
+    }
+
+    @Test
+    fun aDriveWhoseEstimatesComeInLateGetsItsPin() = runTest {
+        log.stay(20).drive(10).stay(7)
+        log.locs.forEach { loc ->
+            clock.advance(Duration.between(clock.instant(), loc.time))
+            locs.save(loc)
+            keeper.lookSoon()
+        }
+        log.estimates.forEach { estimates.save(it) }
+        record { stay(1) }
+
+        assertParked(Transport.VEHICLE to 6000.0)
+    }
+
+    @Test
+    fun aShortWalkBeforeOrAfterTheDriveDoesNotMoveThePinOffTheCar() = runTest {
+        for (lag in 0..2) {
+            for (minutes in 1..8) {
+                val day = ParkPinKeeperTest()
+                val late = minOf(lag, minutes)
+                fun SimulatedLog.walkTakenForADriveAtFirst(north: Double) =
+                    go(late, 0.0, north, ActivityType.IN_VEHICLE).walk(minutes - late, north)
+                day.record { stay(20).drive(10).walkTakenForADriveAtFirst(80.0).stay(60) }
+
+                assertTrue("$minutes, $lag late: ${day.pins.parked}", day.pins.parked.single().metersFrom(6000.0) < 100)
+
+                day.record { walk(minutes, -80.0).drive(10).stay(60) }
+
+                assertEquals("$minutes, $lag late", 1, day.pins.parked.size)
+            }
+        }
+    }
+
     @Test
     fun aRestartNeitherRepeatsNorForgetsPins() = runTest {
         record { stay(20).drive(10).stay(20) }
         val before = pins.stored
         restart()
-        keeper.catchUp()
+        keeper.lookSoon()
         record { stay(5) }
         assertEquals(before, pins.stored)
 
@@ -131,7 +231,7 @@ class ParkPinKeeperTest {
         record { stay(20).drive(10) }
         restart()
         clock.advance(Duration.ofHours(3))
-        keeper.catchUp()
+        keeper.lookSoon()
 
         assertParked(Transport.VEHICLE to 6000.0)
     }
@@ -142,7 +242,7 @@ class ParkPinKeeperTest {
         pins.remove(pins.parked.single().id)
         record { stay(60) }
         restart()
-        keeper.catchUp()
+        keeper.lookSoon()
 
         assertParked()
     }
@@ -200,5 +300,36 @@ class ParkPinKeeperTest {
         keeper(broken, errors).onTrackingStopped()
 
         assertEquals(listOf("disk full"), errors.map { it.message })
+    }
+
+    @Test
+    fun aRestoredPinThatWasLeftSinceGoesAgain() = runTest {
+        record { stay(20).drive(10).stay(120) }
+        pins.addPin(ParkPin(99, 0, SimulatedLog.latitudeOf(0.0), SimulatedLog.longitudeOf(0.0), Transport.VEHICLE, 0))
+        keeper.startOver()
+
+        assertParked(Transport.VEHICLE to 6000.0)
+    }
+
+    @Test
+    fun stoppingDoesNotWaitForALookThatIsStillGoing() = runTest {
+        record { stay(20).drive(10) }
+        var isFirst = true
+        val stuck = object : LocRepository by locs {
+            override fun observeBetween(window: TimeWindow) =
+                if (isFirst) {
+                    flow {
+                        isFirst = false
+                        awaitCancellation()
+                    }
+                } else {
+                    locs.observeBetween(window)
+                }
+        }
+        val slow = keeper(stuck)
+        slow.lookSoon()
+        slow.onTrackingStopped()
+
+        assertParked(Transport.VEHICLE to 6000.0)
     }
 }
