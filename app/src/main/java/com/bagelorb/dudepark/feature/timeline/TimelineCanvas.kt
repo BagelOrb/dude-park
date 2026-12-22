@@ -116,8 +116,8 @@ internal fun TimelineCanvas(
     val currentLayout by rememberUpdatedState(layout)
 
     val scrollState = rememberScrollableState { delta ->
-        // Dragging up gives a positive delta, which shows older time.
-        currentActions.onScroll(-delta, size.height.toFloat())
+        // The delta follows the finger (positive is down), so the content does too.
+        currentActions.onScroll(delta, size.height.toFloat())
         delta
     }
     val transformState = rememberTransformableState { zoomChange, _, _ -> currentActions.onZoom(zoomChange, focalY, size.height.toFloat()) }
