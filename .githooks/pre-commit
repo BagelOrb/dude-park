@@ -1,17 +1,16 @@
 #!/usr/bin/env bash
-# Formats and checks before each commit. Switch on once per clone: git config core.hooksPath .githooks
+# Checks exactly what is being committed, in a temporary copy, and never changes files or what is staged.
+# Switch on once per clone: git config core.hooksPath .githooks
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-staged="$(git diff --cached --name-only --diff-filter=ACMR)"
-grep -qE '\.(kt|kts|py|md|yml)$|^\.editorconfig$|^scripts/|^config/' <<<"$staged" || exit 0
+changed="$(git diff --cached --name-only --no-renames)"
+grep -qE '\.(kt|kts|py|md|yml|toml)$|^\.editorconfig$|^scripts/|^config/' <<<"$changed" || exit 0
 
-# Format only when everything is staged: otherwise formatting would mix unstaged work into the commit.
-if git diff --quiet; then
-  status=0
-  scripts/lint.sh --fix || status=$?
-  git diff --name-only -z | xargs -0 git add -- 2>/dev/null || true
-  exit "$status"
+copy="$(mktemp -d)"
+trap 'rm -rf "$copy"' EXIT
+git checkout-index --all --prefix="$copy/"
+if ! "$copy/scripts/lint.sh"; then
+  echo "pre-commit: not committed. Run scripts/lint.sh --fix, stage the result and commit again." >&2
+  exit 1
 fi
-echo "pre-commit: there are unstaged changes, so this only checks (the working tree) and doesn't format."
-exec scripts/lint.sh

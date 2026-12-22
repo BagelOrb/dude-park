@@ -52,6 +52,19 @@ class PackageRules(unittest.TestCase):
         self.assertEqual([], problems("core.labels", arch.BASE + "domain.labels.X"))
         self.assert_refused("core.data", arch.BASE + "domain.labels.X")
 
+    def test_restore_uses_only_the_label_rules(self):
+        self.assertEqual([], problems("core.backup", arch.BASE + "domain.labels.X"))
+        self.assert_refused("core.backup", arch.BASE + "domain.detection.X")
+
+    def test_domain_may_not_use_app_resources(self):
+        self.assert_refused("domain.labels", arch.BASE + "R")
+        self.assertEqual([], problems("feature.map", arch.BASE + "R"))
+
+    def test_known_violation_is_exempt_only_in_its_own_package(self):
+        text = f"import {arch.BASE}app.X"
+        self.assertEqual([], arch.check([("TrackingService.kt", "feature.tracking", text)]))
+        self.assertEqual(1, len(arch.check([("TrackingService.kt", "feature.map", text)])))
+
     def test_cycle_is_reported(self):
         files = [("A.kt", "core.data", f"import {arch.BASE}core.ui.X"), ("B.kt", "core.ui", f"import {arch.BASE}core.data.X")]
         self.assertEqual(["package cycle: core.data -> core.ui -> core.data"], arch.check(files))

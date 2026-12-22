@@ -3,9 +3,9 @@
 
 The rules, for main code under `com.bagelorb.dudepark`:
 - `feature.x` imports no other `feature.y`, nor `core.database` (go through `core.data`), nor `app`.
+- `domain` and `core.model` don't use Android, nor the app's own `R` and `BuildConfig`.
 - `core` and `domain` import neither `feature` nor `app`; `core.model` imports no other package of the app.
-- `domain` imports only `core.model`, `core.settings` and `domain`; of `core`, only the packages in CORE_USING_DOMAIN import `domain`.
-- `domain` and `core.model` are pure Kotlin: no Android imports.
+- `domain` imports only `core.model`, `core.settings` and `domain`; `core` imports `domain` only as CORE_USING_DOMAIN says.
 - Packages don't depend on each other in a cycle.
 """
 
@@ -18,9 +18,9 @@ SOURCES = os.path.join(ROOT, "app", "src", "main", "java")
 BASE = "com.bagelorb.dudepark."
 IMPORT = re.compile(r"^import\s+([\w.]+)", re.MULTILINE)
 DOMAIN_MAY_USE = {"core.model", "core.settings"}
-CORE_USING_DOMAIN = {"core.labels", "core.backup"}
-# Old violations by file name and imported area. Remove them here when fixed; don't add new ones.
-KNOWN = {("TrackingService.kt", "app")}
+CORE_USING_DOMAIN = {"core.labels": {"domain.labels", "domain.detection"}, "core.backup": {"domain.labels"}}
+# Old violations by package, file name and imported area. Remove them here when fixed; don't add new ones.
+KNOWN = {("feature.tracking", "TrackingService.kt", "app")}
 PLATFORM = ("android.", "androidx.", "com.google.android.", "org.maplibre.")
 
 
@@ -45,15 +45,16 @@ def violation(source, target):
         return "features read data through core.data"
     if layer == "domain" and target_layer == "core" and target not in DOMAIN_MAY_USE:
         return "domain may use only core.model and core.settings"
-    if layer == "core" and target_layer == "domain" and source not in CORE_USING_DOMAIN:
-        return "this core package may not use domain"
+    if layer == "core" and target_layer == "domain" and target not in CORE_USING_DOMAIN.get(source, ()):
+        return "this core package may not use this part of domain"
     return None
 
 
 def platform_violation(source, name):
-    """Return why area `source` may not import the platform class `name`, or None when it may."""
+    """Return why area `source` may not import `name`, a platform or generated class, or None when it may."""
     pure = source == "core.model" or source.startswith("domain.")
-    return "domain and core.model are pure Kotlin" if pure and name.startswith(PLATFORM) else None
+    platform = name.startswith((*PLATFORM, BASE + "R.")) or name in (BASE + "R", BASE + "BuildConfig")
+    return "domain and core.model are pure Kotlin" if pure and platform else None
 
 
 def find_cycle(edges):
@@ -85,14 +86,12 @@ def check(files):
     for path, package, text in files:
         source = module(package)
         for name in IMPORT.findall(text):
-            if not name.startswith(BASE):
+            rest = name[len(BASE) :]
+            if not name.startswith(BASE) or rest.split(".")[0] in ("R", "BuildConfig"):
                 reason = platform_violation(source, name)
             else:
-                rest = name[len(BASE) :]
-                if "." not in rest:  # R and BuildConfig
-                    continue
                 target = module(rest)
-                if (os.path.basename(path), target) in KNOWN:
+                if (package, os.path.basename(path), target) in KNOWN:
                     continue
                 reason = violation(source, target)
                 if target != source:

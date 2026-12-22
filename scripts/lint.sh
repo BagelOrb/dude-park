@@ -47,10 +47,9 @@ python_lint() {
   else echo "ruff is not installed; skipped (CI runs it)"; fi
 }
 
-KTLINT_MODE=--relative # only checks; with -F it formats and reports what it can't fix
 case "${1:-}" in
   --fix)
-    KTLINT_MODE=-F
+    ktlint -F >/dev/null 2>&1 || true # finishes before the checks read the files; what it can't fix is reported below
     if command -v ruff >/dev/null; then
       ruff check --fix --quiet scripts || true
       ruff format --quiet scripts
@@ -71,7 +70,7 @@ start() { # <name> <command…>: runs it in the background, with its output kept
   names+=("$name")
   pids+=("$!")
 }
-start ktlint ktlint "$KTLINT_MODE"
+start ktlint ktlint --relative
 start detekt detekt
 start architecture python3 scripts/check-architecture.py
 start docs python3 scripts/check-doc-links.py

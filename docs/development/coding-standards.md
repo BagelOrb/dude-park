@@ -29,8 +29,9 @@ SDK; `scripts/lint.sh --fix` formats first.
 | `check-doc-links.py` | Broken links and unreachable docs | the script |
 | ruff | Python scripts: lint, format, Google-style docstrings | `ruff.toml` |
 
-They run in the pre-commit hook (`.githooks/pre-commit`, which formats too) and
-in the `lint` job on every PR. The hook is switched on by
+They run in the pre-commit hook (`.githooks/pre-commit`) and in the `lint` job on
+every PR. The hook checks exactly what is being committed and never changes files;
+when it refuses, run `scripts/lint.sh --fix`, stage and commit again. The hook is switched on by
 `git config core.hooksPath .githooks`; Claude Code sessions do that at the start.
 
 **The baseline only shrinks.** `config/detekt/baseline.xml` lists the findings from
