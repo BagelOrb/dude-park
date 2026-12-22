@@ -85,6 +85,22 @@ class TimeGridTest {
     }
 
     @Test
+    fun theFirstTickIsTheFirstGridTimeAtOrAfterAnOffGridStart() {
+        assertEquals(
+            listOf("2026-03-10T10:15:00Z" to false, "2026-03-10T10:30:00Z" to false),
+            ticks("2026-03-10T10:07:00Z", "2026-03-10T10:31:00Z", 15),
+        )
+    }
+
+    @Test
+    fun anOffGridStartBefore1970RoundsUpNotDown() {
+        assertEquals(
+            listOf("1970-01-01T00:00:00Z" to true, "1970-01-01T00:15:00Z" to false),
+            ticks("1969-12-31T23:52:00Z", "1970-01-01T00:20:00Z", 15),
+        )
+    }
+
+    @Test
     fun ticksFollowTheLocalClockInAHalfHourZone() {
         assertEquals(
             listOf("2026-03-10T10:30:00Z" to true, "2026-03-10T11:30:00Z" to true),
