@@ -4,7 +4,7 @@ Jetpack Compose with Material 3 (`DudeParkTheme`, dynamic colour on Android 12+)
 See the [spec](../specs/tabs-and-accuracy.md).
 
 ## Layout: bottom tabs
-A Material 3 `NavigationBar` in a `Scaffold` (in `app`, `AppNavigation`) is
+A Material 3 `NavigationBar` in a `Scaffold` (in `app`: `AppNavigation`, with its `BottomBar`) is
 always at the bottom, with four tabs: **Status**, **Map**, **Timeline**,
 **Account** (Material Symbols outlined icons `ic_tab_status`, `ic_tab_map`,
 `ic_tab_timeline`, `ic_tab_account`, Apache 2.0, copied in as vector drawables). Each tab is a

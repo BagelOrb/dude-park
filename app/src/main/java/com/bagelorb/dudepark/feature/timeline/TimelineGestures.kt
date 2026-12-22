@@ -24,7 +24,6 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.core.selection.Selection
-import com.bagelorb.dudepark.core.ui.label
 import kotlin.math.abs
 
 /** The latest of what the gestures read. Each is read when a gesture needs it, never while composing. */

@@ -7,11 +7,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,39 +15,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavController
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import com.bagelorb.dudepark.core.datasource.DataView
-import com.bagelorb.dudepark.feature.account.AboutScreen
-import com.bagelorb.dudepark.feature.account.AboutViewModel
-import com.bagelorb.dudepark.feature.account.AccountMenuScreen
-import com.bagelorb.dudepark.feature.account.DataScreen
-import com.bagelorb.dudepark.feature.account.DataViewModel
 import com.bagelorb.dudepark.feature.account.ImportBanner
 import com.bagelorb.dudepark.feature.account.ImportBannerViewModel
-import com.bagelorb.dudepark.feature.account.SettingsScreen
-import com.bagelorb.dudepark.feature.account.SettingsViewModel
-import com.bagelorb.dudepark.feature.map.MapScreen
-import com.bagelorb.dudepark.feature.map.MapViewModel
-import com.bagelorb.dudepark.feature.timeline.TimelineScreen
-import com.bagelorb.dudepark.feature.timeline.TimelineViewModel
-import com.bagelorb.dudepark.feature.tracking.GpsCheckScreen
-import com.bagelorb.dudepark.feature.tracking.GpsCheckViewModel
-import com.bagelorb.dudepark.feature.tracking.TrackingScreen
-import com.bagelorb.dudepark.feature.tracking.TrackingViewModel
 
 /**
  * The app's screens and how they link: a bottom bar with one tab per [AppTab], each tab a nested graph with its own
- * back stack. Feature packages don't know each other: they expose callbacks and this is where they are wired together.
+ * back stack (`statusGraph`, `mapGraph`, `timelineGraph`, `accountGraph`). Feature packages don't know each other: they
+ * expose callbacks, which the graphs wire together. This also switches to the Map when an export is opened.
  * Each ViewModel lives as long as its back stack entry (kept while the tab is away, thanks to `saveState`).
  */
 @Composable
@@ -74,18 +50,7 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
 
     Scaffold(
         modifier = modifier,
-        bottomBar = {
-            NavigationBar {
-                AppTab.entries.forEach { tab ->
-                    NavigationBarItem(
-                        selected = tab == selected,
-                        onClick = { onTabClicked(navController, tab, tab == selected) },
-                        icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                        label = { Text(stringResource(tab.label)) },
-                    )
-                }
-            }
-        },
+        bottomBar = { BottomBar(navController, selected) },
     ) { innerPadding ->
         // The scaffold's padding is the bar's height (system navigation bar included): the content ends above the bar,
         // so the map's attribution stays visible. The status bar inset is left to each screen.
@@ -102,73 +67,12 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
                     startDestination = AppTab.START.graphRoute,
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    navigation(startDestination = Routes.STATUS, route = AppTab.Status.graphRoute) {
-                        composable(Routes.STATUS) {
-                            val viewModel: TrackingViewModel = viewModel { container.trackingViewModel() }
-                            TrackingScreen(viewModel, onOpenGpsCheck = { navController.navigate(Routes.GPS_CHECK) })
-                        }
-                        composable(Routes.GPS_CHECK) {
-                            val viewModel: GpsCheckViewModel = viewModel { container.gpsCheckViewModel() }
-                            GpsCheckScreen(viewModel)
-                        }
-                    }
-                    navigation(startDestination = Routes.MAP, route = AppTab.Map.graphRoute) {
-                        composable(Routes.MAP) {
-                            val viewModel: MapViewModel = viewModel { container.mapViewModel() }
-                            MapScreen(
-                                viewModel,
-                                onShowInTimeline = {
-                                    container.selectionStore.requestTimeline()
-                                    onTabClicked(navController, AppTab.Timeline, alreadySelected = false)
-                                },
-                            )
-                        }
-                    }
-                    navigation(startDestination = Routes.TIMELINE, route = AppTab.Timeline.graphRoute) {
-                        composable(Routes.TIMELINE) {
-                            val viewModel: TimelineViewModel = viewModel { container.timelineViewModel() }
-                            TimelineScreen(
-                                viewModel,
-                                onShowOnMap = { onTabClicked(navController, AppTab.Map, alreadySelected = false) },
-                            )
-                        }
-                    }
-                    navigation(startDestination = Routes.ACCOUNT_MENU, route = AppTab.Account.graphRoute) {
-                        composable(Routes.ACCOUNT_MENU) {
-                            AccountMenuScreen(
-                                onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                                onOpenData = { navController.navigate(Routes.DATA) },
-                                onOpenAbout = { navController.navigate(Routes.ABOUT) },
-                            )
-                        }
-                        composable(Routes.SETTINGS) {
-                            val viewModel: SettingsViewModel = viewModel { container.settingsViewModel() }
-                            SettingsScreen(viewModel)
-                        }
-                        composable(Routes.DATA) {
-                            val viewModel: DataViewModel = viewModel { container.dataViewModel() }
-                            DataScreen(viewModel)
-                        }
-                        composable(Routes.ABOUT) {
-                            val viewModel: AboutViewModel = viewModel { container.aboutViewModel() }
-                            AboutScreen(viewModel)
-                        }
-                    }
+                    statusGraph(container, navController)
+                    mapGraph(container, navController)
+                    timelineGraph(container, navController)
+                    accountGraph(container, navController)
                 }
             }
         }
-    }
-}
-
-/** Switches to [tab], keeping the state of the tab we leave; tapping the selected tab pops it to its root. */
-internal fun onTabClicked(navController: NavController, tab: AppTab, alreadySelected: Boolean) {
-    if (alreadySelected) {
-        navController.popBackStack(tab.startRoute, inclusive = false)
-        return
-    }
-    navController.navigate(tab.graphRoute) {
-        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-        launchSingleTop = true
-        restoreState = true
     }
 }

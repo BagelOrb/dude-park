@@ -38,7 +38,7 @@ when it refuses, run `scripts/lint.sh --fix`, stage and commit again. The hook i
 before detekt. A new finding fails: fix it, or `@Suppress` it with a comment that says
 why. After fixing old ones, run `scripts/lint.sh --baseline` and check that the
 diff only removes lines. A function in the baseline can still grow unnoticed, so
-reviewers look at the large ones (`MapScreen`, `AppNavigation`).
+reviewers look at the large ones (`SettingsContent`, `AboutRows.build`).
 
 ## KDoc
 The style the code already uses, which is also the one in the Kotlin conventions:
