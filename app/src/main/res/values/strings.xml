@@ -22,22 +22,20 @@
     <string name="gps_status_searching">Searching for GPS location…</string>
     <string name="gps_status_fix_received">GPS location received ✔</string>
     <string name="gps_status_no_fix">GPS returned no location. Go outdoors and tap Refresh.</string>
-    <string name="gps_status_timed_out">No GPS location after 60 s. Go outdoors and tap Refresh.</string>
+    <string name="gps_status_timed_out">No GPS location in time. Go outdoors and tap Refresh.</string>
 
     <string name="home_start">Start tracking</string>
     <string name="home_stop">Stop tracking</string>
-    <string name="home_status_on">Tracking is on: a location is recorded about every minute.</string>
-    <string name="home_status_off">Tracking is off.</string>
+    <string name="home_status_on">Tracking is on</string>
+    <string name="home_status_off">Tracking is off</string>
     <string name="home_stored_count">Stored locs: %1$d</string>
-    <string name="home_latest_title">Latest loc</string>
-    <string name="home_latest_none">No locs recorded yet.</string>
-    <string name="home_latest_time">Time: %1$s</string>
-    <string name="home_latest_accuracy">Accuracy: %1$s</string>
-    <string name="home_problem_permission_denied">Precise location is needed to track. Tap Start tracking to ask again, or allow it in Settings › Apps › Dude Park › Permissions.</string>
-    <string name="home_problem_approximate_only">Only approximate location was allowed. Tracking needs precise location: allow it in Settings › Apps › Dude Park › Permissions.</string>
-    <string name="home_problem_location_off">Location is switched off. Turn on Location in quick settings; no locations arrive until then.</string>
-    <string name="home_failure_permission_revoked">Tracking stopped: precise location is no longer allowed. Allow it in Settings › Apps › Dude Park › Permissions, then start again.</string>
-    <string name="home_failure_location_unavailable">Tracking stopped: the location provider failed (is Google Play Services available?). Try starting again.</string>
+    <string name="home_latest_none">No locs yet</string>
+    <string name="home_latest">Latest loc: %1$s · %2$s</string>
+    <string name="home_problem_permission_denied">Allow precise location in Settings › Apps › Dude Park › Permissions.</string>
+    <string name="home_problem_approximate_only">Only approximate location is allowed. Allow precise location in Settings › Apps › Dude Park › Permissions.</string>
+    <string name="home_problem_location_off">Location is off. Turn it on in quick settings.</string>
+    <string name="home_failure_permission_revoked">Tracking stopped: allow precise location in Settings › Apps › Dude Park › Permissions.</string>
+    <string name="home_failure_location_unavailable">Tracking stopped: location provider failed. Check Google Play services, then start again.</string>
     <string name="about_group_app">App</string>
     <string name="about_group_environment">Environment</string>
     <string name="about_group_permissions">Permissions</string>
@@ -169,13 +167,10 @@
     <string name="map_legend_hide_description">Hide the legend</string>
     <string name="map_legend_line_solid">Track, coloured by activity</string>
     <string name="map_legend_line_dashed">Track, Unknown or gap</string>
-    <string name="home_activity_title">Latest activity estimate</string>
-    <string name="home_activity_none">No activity estimate yet.</string>
-    <string name="home_activity_no_permission">Activity isn\'t recorded: the activity recognition permission is missing. Allow it in Settings › Apps › Dude Park › Permissions.</string>
+    <string name="home_activity_no_permission">Activity not recorded: allow Physical activity in Settings › Apps › Dude Park › Permissions.</string>
 
     <string name="tracking_channel_name">Tracking</string>
     <string name="tracking_notification_title">Dude Park is tracking your location</string>
-    <string name="tracking_notification_text">Recording a position about every minute.</string>
     <string name="tracking_notification_stop">Stop</string>
     <!-- Settings screen (Account › Settings): a title and a one-line summary per setting, named after its key (checked by SettingsStringsTest) -->
     <string name="account_menu_settings">Settings</string>

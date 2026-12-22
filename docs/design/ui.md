@@ -17,16 +17,18 @@ Status; back from Status leaves the app. The screen content ends above the bar (
 stays visible); each screen handles the status bar inset itself.
 
 ## Status (`TrackingScreen` + `TrackingViewModel`)
-Tracking status line, Start/Stop button, number of stored locs, the latest
-loc (time, latitude, longitude, accuracy) and a **GPS check** button that
-opens the screen below. Shows a red message when precise location was denied
-or only approximate location was allowed, or when location is switched off in
-the system (re-checked each time the screen resumes). Start asks for fine +
-coarse location and, on Android 13+, notifications, and on Android 10+
-activity recognition (optional: tracking starts without it). Below the latest
-loc it shows the latest **activity estimate** (most likely type and
-confidence, e.g. "Walking (80%)"), or that activity isn't recorded because the
-permission is missing, or that there is no estimate yet.
+Kept compact, with no explanatory text and no restated setting values: whether
+tracking is on, a Start/Stop button, the number of stored locs, the latest loc
+(time and accuracy; coordinates are on the GPS check screen), the latest
+**activity estimate** (most likely type and confidence, e.g. "Walking (80%)";
+no line when there is none) and a **GPS check** button that opens the screen
+below. Messages appear only when something needs action: precise location
+denied or only approximate, location switched off in the system (re-checked
+each time the screen resumes), tracking stopped by itself, or the activity
+recognition permission missing. Start asks for fine + coarse location and, on
+Android 13+, notifications, and on Android 10+ activity recognition (optional:
+tracking starts without it). The tracking notification has a title and a Stop
+action only.
 
 ## Map (`MapScreen` + `MapViewModel`)
 The map is in **explore mode** (the only mode, so no mode switcher; see the
@@ -281,7 +283,8 @@ an open export does not survive a cold start. The Timeline tab ([T17](../specs/t
 One Compose screen (`GpsCheckScreen`, state from `GpsCheckViewModel`) with:
 
 - a status line: waiting for permission, approximate-only or denied
-  permission, GPS off, searching, loc received, no loc, or 60 s timeout
+  permission, GPS off, searching, loc received, no loc, or search timeout
+  (`tracking.gpsSearchTimeoutSeconds`)
 - latitude and longitude, 6 decimals (about 0.1 m resolution)
 - the loc's accuracy, age and provider, so a stale or rough loc is obvious
 - a **Refresh** button (disabled while searching)

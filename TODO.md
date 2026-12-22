@@ -39,7 +39,6 @@ Nothing queued.
 - [ ] Tracking: `ACTION_STOP` on a fresh service briefly posts and removes the notification (flicker).
 - [ ] Activity updates: if the process dies while tracking, the Play services registration outlives it until the next Start/Stop.
 - [ ] Activity updates: granting the permission while tracking doesn't start updates until the next Start.
-- [ ] Map: the tap card reuses the Status screen's accuracy string; give it its own.
 
 ## 6. Next features (see [brainstorm](docs/product/brainstorm.md))
 - [ ] Mode-of-transport change detection (activity estimates + transitions + GPS track)
