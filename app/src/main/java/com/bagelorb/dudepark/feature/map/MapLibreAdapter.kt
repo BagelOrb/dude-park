@@ -25,10 +25,10 @@ import org.maplibre.android.style.layers.PropertyFactory.visibility
 import org.maplibre.android.style.layers.SymbolLayer
 import com.bagelorb.dudepark.core.ui.ActivityClass
 import com.bagelorb.dudepark.core.ui.ActivityColors
-import org.maplibre.android.camera.CameraUpdate
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
+import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.CircleLayer
@@ -431,14 +431,21 @@ internal object MapLibreAdapter {
         },
     )
 
-    /** The camera move for [target]; a fit keeps [coveredPx] free at the bottom. */
-    fun cameraUpdate(target: CameraTarget, coveredPx: Int = 0): CameraUpdate = when (target) {
-        CameraTarget.Default -> CameraUpdateFactory.newLatLngZoom(DEFAULT_CENTER, DEFAULT_ZOOM)
-        is CameraTarget.Single ->
-            CameraUpdateFactory.newLatLngZoom(LatLng(target.point.latitude, target.point.longitude), SINGLE_POINT_ZOOM)
-        is CameraTarget.Fit -> CameraUpdateFactory.newLatLngBounds(
-            LatLngBounds.from(target.north, target.east, target.south, target.west),
-            FIT_PADDING_PX, FIT_PADDING_PX, FIT_PADDING_PX, FIT_PADDING_PX + coveredPx,
-        )
+    /**
+     * Moves the camera to [target], keeping it centred above [bottomPadding] pixels of the [width] by [height] map. A move to a
+     * point keeps the padding the map already has; a fit would leave its margins behind, so the padding is set again after it.
+     */
+    fun moveCamera(map: MapLibreMap, target: CameraTarget, width: Int, height: Int, bottomPadding: Float) {
+        when (target) {
+            CameraTarget.Default -> map.moveCamera(CameraUpdateFactory.newLatLngZoom(DEFAULT_CENTER, DEFAULT_ZOOM))
+            is CameraTarget.Single ->
+                map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(target.point.latitude, target.point.longitude), SINGLE_POINT_ZOOM))
+            is CameraTarget.Fit -> {
+                val margin = fitMargin(width.toFloat(), height.toFloat(), bottomPadding, FIT_PADDING_PX)
+                val bounds = LatLngBounds.from(target.north, target.east, target.south, target.west)
+                map.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, margin, margin, margin, margin + bottomPadding.toInt()))
+                map.moveCamera(CameraUpdateFactory.paddingTo(0.0, 0.0, 0.0, bottomPadding.toDouble()))
+            }
+        }
     }
 }

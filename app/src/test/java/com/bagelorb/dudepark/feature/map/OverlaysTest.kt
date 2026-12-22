@@ -89,12 +89,6 @@ class OverlaysTest {
     }
 
     @Test
-    fun aTapUnderWhereTheSheetOpensIsLiftedAboveIt() {
-        assertEquals(0f, liftAboveSheet(tapY = 100f, mapHeight = 1000f, covered = 300f))
-        assertEquals(250f, liftAboveSheet(tapY = 950f, mapHeight = 1000f, covered = 300f))
-    }
-
-    @Test
     fun aLabelBandFollowsTheTrackUnderTheLabel() {
         val bands = labelBands(points, listOf(label(150, 200, LabelClass.BICYCLE), label(10, 90, LabelClass.STILL), label(5000, 6000, LabelClass.VEHICLE)))
 

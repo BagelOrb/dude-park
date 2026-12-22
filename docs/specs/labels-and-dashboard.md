@@ -217,7 +217,7 @@ Choices made where the text above was open:
 - A disagreement that lies inside one stop is drawn as a dashed ring, a label as
   a disc wider than the stop's dot.
 - The action sheet lies over the map (a map that resizes under a finger would
-  shift the drag).
+  shift the drag). The camera padding follows the sheet and is zero without it.
 - *Show in Timeline* centres the Timeline on the selection; showing the
   selection there is T24.
 - The *Advanced* chips (significance, accuracy limit) became sliders.

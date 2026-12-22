@@ -35,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,8 +43,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -115,8 +120,18 @@ fun MapScreen(
     var handledCameraRequest by rememberSaveable { mutableIntStateOf(0) }
     val currentFeatures by rememberUpdatedState(features)
     val tapRadiusPx = with(LocalDensity.current) { TAP_RADIUS.toPx() }
-    // How much of the bottom of the map the action sheet can cover.
-    val coveredPx = with(LocalDensity.current) { (SHEET_MAX_HEIGHT + SHEET_BOTTOM_GAP).toPx() }
+    // The action sheet's share of the map as measured, and with a selection the camera centres above it.
+    var mapHeight by remember { mutableIntStateOf(0) }
+    val cover = with(LocalDensity.current) {
+        sheetCover(mapHeight.toFloat(), SHEET_MAX_HEIGHT.toPx(), SHEET_BOTTOM_GAP.toPx(), SHEET_MIN_HEIGHT.toPx())
+    }
+    val bottomPadding = cameraBottomPadding(sheetOpen = selection != null, cover)
+    val currentBottomPadding by rememberUpdatedState(bottomPadding)
+    var lastTap by remember { mutableStateOf<Tap?>(null) }
+    var topCardsBottom by remember { mutableFloatStateOf(0f) }
+    val tapMarginPx = with(LocalDensity.current) { TAP_RADIUS.toPx() }
+    fun moveTo(readyMap: MapLibreMap, target: CameraTarget) =
+        MapLibreAdapter.moveCamera(readyMap, target, mapView.width, mapView.height, currentBottomPadding)
 
     // Edge-to-edge: the MapView sits under the status bar, so keep its compass clear of it (the control bar covers the navigation bar).
     val density = LocalDensity.current
@@ -159,16 +174,14 @@ fun MapScreen(
                 tapped = dot?.let(points::getOrNull)
                 val selected = tapped?.let(::selectionOf) ?: piece?.let { selectionOfPiece(points, it) }
                 if (selected != null) viewModel.select(selected) else viewModel.clearSelection()
-                // The sheet opens over the bottom of the map: a place tapped down there is moved above it.
-                val lift = if (selected != null) liftAboveSheet(screen.y, mapView.height.toFloat(), coveredPx) else 0f
-                if (lift > 0f) {
-                    viewModel.onUserPan()
-                    val centre = loaded.cameraPosition.target?.let(loaded.projection::toScreenLocation)
-                    centre?.let { loaded.moveCamera(CameraUpdateFactory.newLatLng(loaded.projection.fromScreenLocation(PointF(it.x, it.y + lift)))) }
-                }
+                // Cards and the sheet are about to open: once they are laid out, the tapped place is moved clear of them.
+                if (selected != null) lastTap = Tap(tapped?.let { LatLng(it.position.latitude, it.position.longitude) } ?: latLng)
                 mark != null || selected != null
             }
-            installDragSelection(mapView, loaded, tapRadiusPx, { currentFeatures?.points.orEmpty() }, viewModel::select) { tapped = null }
+            installDragSelection(mapView, loaded, tapRadiusPx, { currentFeatures?.points.orEmpty() }, viewModel::select) {
+                tapped = null
+                viewModel.onUserPan() // following would move the track under the finger
+            }
             loaded.addOnCameraMoveStartedListener { reason ->
                 if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) viewModel.onUserPan()
             }
@@ -177,6 +190,28 @@ fun MapScreen(
                 style = loadedStyle
             }
             map = loaded
+        }
+    }
+
+    // MapLibre keeps the padding for every later move. Changing it must not move what is on the screen (a drag may be going on),
+    // so the camera's target becomes what is already at the new centre.
+    LaunchedEffect(map, bottomPadding) {
+        val readyMap = map ?: return@LaunchedEffect
+        if ((readyMap.cameraPosition.padding?.getOrNull(3) ?: 0.0) == bottomPadding.toDouble() || mapView.height == 0) return@LaunchedEffect
+        val centre = PointF(mapView.width / 2f, centreY(mapView.height.toFloat(), bottomPadding))
+        val target = readyMap.projection.fromScreenLocation(centre)
+        readyMap.moveCamera(CameraUpdateFactory.newLatLngPadding(target, 0.0, 0.0, 0.0, bottomPadding.toDouble()))
+    }
+    LaunchedEffect(lastTap) {
+        val place = lastTap?.place ?: return@LaunchedEffect
+        val readyMap = map ?: return@LaunchedEffect
+        repeat(2) { withFrameNanos {} } // the frame that composes the cards, and the one that has laid them out
+        val height = mapView.height.toFloat()
+        val shift = tapShift(readyMap.projection.toScreenLocation(place).y, height, cover.covered, topCardsBottom, tapMarginPx)
+        if (shift != 0f) {
+            viewModel.onUserPan()
+            val centre = PointF(mapView.width / 2f, centreY(height, currentBottomPadding) + shift)
+            readyMap.moveCamera(CameraUpdateFactory.newLatLng(readyMap.projection.fromScreenLocation(centre)))
         }
     }
 
@@ -189,12 +224,12 @@ fun MapScreen(
         MapLibreAdapter.update(readyStyle, features)
         when (cameraAction(cameraPlacedFor, filters.time, features.camera, cameraSet)) {
             CameraAction.Fit -> {
-                readyMap.moveCamera(MapLibreAdapter.cameraUpdate(features.camera))
+                moveTo(readyMap, features.camera)
                 cameraPlacedFor = filters.time
                 cameraSet = true
             }
             CameraAction.ShowDefault -> {
-                readyMap.moveCamera(MapLibreAdapter.cameraUpdate(features.camera))
+                moveTo(readyMap, features.camera)
                 cameraSet = true
             }
             CameraAction.Keep -> Unit
@@ -220,7 +255,7 @@ fun MapScreen(
         val readyMap = map
         if (readyMap == null || style == null || focus == null) return@LaunchedEffect
         viewModel.onUserPan() // or following a live track would take the camera away again at the next loc
-        readyMap.moveCamera(MapLibreAdapter.cameraUpdate(CameraTarget.Single(GeoPoint(focus.latitude, focus.longitude))))
+        moveTo(readyMap, CameraTarget.Single(GeoPoint(focus.latitude, focus.longitude)))
         cameraPlacedFor = filters.time
         cameraSet = true
         onFocusShown()
@@ -260,7 +295,7 @@ fun MapScreen(
     EditSnackbar(viewModel, snackbar)
 
     Column(modifier.fillMaxSize()) {
-        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).onSizeChanged { mapHeight = it.height }) {
             AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
             if (features != null && features.points.isEmpty()) {
                 Card(Modifier.align(Alignment.Center).padding(16.dp)) {
@@ -268,7 +303,10 @@ fun MapScreen(
                 }
             }
             // Filters button, agreement card and tap card share one column at the top, so they never overlap; the end padding keeps the compass free.
-            Column(Modifier.align(Alignment.TopStart).safeDrawingPadding().padding(start = 16.dp, top = 16.dp, end = 72.dp).fillMaxWidth()) {
+            Column(
+                Modifier.align(Alignment.TopStart).safeDrawingPadding().padding(start = 16.dp, top = 16.dp, end = 72.dp).fillMaxWidth()
+                    .onGloballyPositioned { topCardsBottom = it.positionInParent().y + it.size.height },
+            ) {
                 Row(Modifier.fillMaxWidth()) {
                     FilledTonalButton(onClick = { showFilters = true }) { Text(stringResource(R.string.map_filters, timeFilterShortLabel(filters.time))) }
                     Spacer(Modifier.weight(1f))
@@ -321,12 +359,14 @@ fun MapScreen(
                             onZoom = {
                                 features?.let { shown -> selectionCamera(shown.points, selection) }?.let {
                                     viewModel.onUserPan()
-                                    map?.moveCamera(MapLibreAdapter.cameraUpdate(it, coveredPx.toInt()))
+                                    map?.let { readyMap -> moveTo(readyMap, it) }
                                 }
                             },
                             onShowInTimeline = onShowInTimeline,
                         ),
-                        modifier = Modifier.padding(bottom = SHEET_BOTTOM_GAP).heightIn(max = SHEET_MAX_HEIGHT),
+                        modifier = with(LocalDensity.current) {
+                            Modifier.padding(bottom = cover.gap.toDp()).heightIn(max = cover.sheetHeight.toDp())
+                        },
                         selectionKey = selection,
                     )
                 }
@@ -554,11 +594,17 @@ private class MapViewForwarder(private val mapView: MapView) {
     }
 }
 
+/** A tap that selected something; each one is new, also at the same place. */
+private class Tap(val place: LatLng)
+
 private val TAP_RADIUS = 24.dp
 private val MAP_CONTROL_MARGIN = 8.dp
 private val SHEET_MAX_HEIGHT = 240.dp
 
-/** The sheet stops above the logo and attribution button, which must stay visible. */
+/** On a short map the gap under the sheet shrinks before the sheet gets lower than this. */
+private val SHEET_MIN_HEIGHT = 120.dp
+
+/** Where there is room, the sheet stops above the logo and attribution button, which must stay visible. */
 private val SHEET_BOTTOM_GAP = 48.dp
 
 /** The legend sits above the logo and attribution button (about 48 dp high, 8 dp from the bottom). */

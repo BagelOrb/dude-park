@@ -121,8 +121,9 @@ Unknown pieces are grey `#8a8a8a` and dashed, Still pieces solid grey.
 
 ### Dashboard controls (T23, [spec](../specs/labels-and-dashboard.md))
 The screen is the map with the **control bar** under it. While something is selected the **action sheet**
-lies over the bottom of the map (above the attribution; the legend hides), so the map never changes size;
-a tap low on the map moves the tapped place above the sheet.
+lies over the bottom of the map (the legend hides), so the map never changes size. The sheet covers at most
+half the map and scrolls inside; where there is room it stops above the attribution. While it is open the
+camera centres in the part above it, and a tapped place under the sheet or the tap card moves clear of both.
 The geometry and state rules are pure functions in `feature.map`; `MapViewModel` holds the state, and
 the selection and playhead live in `core.labels.SelectionStore`, so the Timeline can use them.
 
@@ -144,10 +145,9 @@ the selection and playhead live in `core.labels.SelectionStore`, so the Timeline
 - **Layers:** Labels (10 dp band at 35 % in the class colour), Detection (dots, line, accuracy
   circles), Disagreements (dashed `#1f1f1f` outline around the stretch; a dashed ring when it lies in
   one stop), Parking marks ("P" pin; tap it for its time and *Delete mark*). A label or selection inside one stop is
-  a disc wider than the stop's dot (18 and 24 px radius), so it shows around it;, Segment boundaries (a tick
-  across the line at each end of a stop, moved 17 px off the dot, hidden with the Detection layer; until T18
-  segments the track). The legend explains the label
-  band and the disagreement outline.
+  a disc wider than the stop's dot (18 and 24 px radius), so it shows around it. Segment boundaries (a tick
+  across the line at each end of a stop, moved 17 px off the dot; hidden with the Detection layer) stand in
+  until T18 segments the track. The legend explains the label band and the disagreement outline.
 - **Agreement card** (top right, left of the compass): "Agreement 82 %" or "No labelled time", after a
   detection change "82 % → 88 %"; expanded, labelled and Unknown hours and stop and Move counts. A tap
   opens the confusion matrix in minutes.

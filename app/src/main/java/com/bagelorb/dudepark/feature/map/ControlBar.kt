@@ -20,6 +20,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -65,9 +67,13 @@ fun ControlBar(
                 TextButton(onClick = { actions.onSpeed(PlaybackSpeed.entries[(controls.speed.ordinal + 1) % PlaybackSpeed.entries.size]) }) {
                     Text(stringResource(R.string.map_speed, controls.speed.factor))
                 }
-                if (tracking && !controls.following) {
-                    TextButton(onClick = actions.onFollow) { Text(stringResource(R.string.map_follow)) }
-                }
+                // Its place is kept when there is nothing to follow: a row added here would resize the map, maybe in mid-pan.
+                val canFollow = tracking && !controls.following
+                TextButton(
+                    onClick = actions.onFollow,
+                    enabled = canFollow,
+                    modifier = if (canFollow) Modifier else Modifier.alpha(0f).clearAndSetSemantics {},
+                ) { Text(stringResource(R.string.map_follow)) }
                 NavButtons(NavTarget.STOP, R.string.map_nav_stop, actions.onNavigate)
                 NavButtons(NavTarget.DISAGREEMENT, R.string.map_nav_disagreement, actions.onNavigate)
                 NavButtons(NavTarget.LABEL, R.string.map_nav_label, actions.onNavigate)
