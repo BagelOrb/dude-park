@@ -95,7 +95,8 @@ the map keeps its preset chips; a value that is no preset shows as a selected
    `Settings`; never write the default in code. A detection setting also gets a
    field in `DetectionSettings` and `detectionSettingsOf`; its slider in the
    map's Filters sheet then appears by itself (give it `min` and `max`).
-4. If the meaning of an existing key changes, bump `"version"` in
+4. Add its row to *Keys* below.
+5. If the meaning of an existing key changes, bump `"version"` in
    `defaults.json` and add a `SettingsMigration` with a test.
 
 ## Not settings

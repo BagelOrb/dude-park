@@ -77,17 +77,18 @@ The Status tab and About read the own repositories directly, also while an expor
   *Merge stationary periods* and *Hide inaccurate locs*) runs `analyseTrack` again, off the main thread, and cancels a
   run still going. A label edit or any other setting runs nothing.
 - A `TrackView` is consistent: its settings, its log and its track belong together. `ViewedData.current` holds whose log is
-  viewed and its settings in one value, and a mismatched pair is held back. So a ViewModel never combines
-  `settings.settings` into screen data itself.
-- It runs only while a tab collects it. The start of *Today* and *Last 24 hours* is therefore taken again only when the
-  range changes or after both tabs have been left.
+  viewed and its settings in one value, and a mismatched pair is held back. So a ViewModel doesn't combine
+  `settings.settings` into screen data itself; only the Timeline's range chip uses it, before the first track.
+- It runs only while a tab collects it. The start of *Today* and *Last 24 hours* is taken again only when the
+  range, the viewed log or `detection.estimateMaxAgeMinutes` changes, or after both tabs have been left.
 - `withTrackData` builds a tab's own data (map features, Timeline lanes) once per track, not on label or layer changes.
 
 ## Wiring and state
 - `ViewModels.kt` names what each ViewModel gets. A constructor defaults only what production really
   uses, so a forgotten dependency doesn't compile.
 - Each ViewModel lives with its back stack entry; a tab keeps its stack while away.
-- What tabs share goes through `SelectionStore`: the selection, the playhead and the `MapRequest` that asks the Map to move.
+- What tabs share goes through `SelectionStore`: the selection, the playhead, the `MapRequest` that asks the Map to move and the
+  Timeline request behind *Show in Timeline*.
 - The Map's and the Timeline's ViewModels each have their own `LabelEditing`, so only the screen that edited shows the outcome. While an export is
   open the editor and the parking mark writes refuse.
 - Lasting choices are [settings](settings.md) (the Map's filters too); `ViewedData.settings` is a copy in memory while an
@@ -95,9 +96,10 @@ The Status tab and About read the own repositories directly, also while an expor
 
 ## The map and its camera
 `MapScreen` uses no MapLibre types: it gets the `MapHost` and camera driver handles and plain values. Everything drawn is
-plain data first (`MapFeatures`, `Overlays`), which `MapLibreAdapter` turns into layers. Every camera move the app makes
-by itself is decided by the pure `MapCamera` from one snapshot (`CameraInput`) and carried out by `MapCameraDriver`;
-`MapViewModel` owns it, so it survives rotation and tab switches. Its rules: [ui](ui.md).
+plain data first (`MapFeatures`, `Overlays`), which `MapLibreAdapter` turns into layers. Only `MapCameraDriver` moves the camera. The moves for a
+window, a request, playback and follow live are decided by the pure `MapCamera` from one snapshot (`CameraInput`);
+`MapViewModel` owns it, so it survives rotation and tab switches. The shift of a tapped place clear of the cards is
+separate: `TapShiftEffect`, with the pure `tapShift`. The rules: [ui](ui.md).
 
 ## When to split into Gradle modules
 When the build gets noticeably slow, a package rule is broken in review more than once, or a second app needs `core` or

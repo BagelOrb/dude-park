@@ -5,7 +5,7 @@ An Android app that will learn where you switch mode of transport, such as where
 - records your position every minute (and Google's guess of how you move) into a database on the phone;
 - shows it on a map and on a timeline, split into stops and moves and coloured by activity;
 - lets you label what you really did and mark where you parked, and compares that with what it detected;
-- exports a time range as a file that someone else can view, and keeps a backup copy you can restore.
+- exports a time range as a file that someone else can view, and on Android 11+ keeps a backup copy you can restore.
 
 > ⚠️ Recording drains the battery: see [battery](docs/design/battery.md).
 

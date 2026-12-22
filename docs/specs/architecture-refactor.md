@@ -67,6 +67,13 @@ Nothing else may change. Each PR names the ones it brings.
 13. (T34) Dragging the scrubber handles closes an open tap card, which now follows the selection.
 14. (T34) An open tap card also closes when its dot changes kind or disappears: the newest loc absorbed into a stop while
     tracking, or merging or *Hide inaccurate locs* switched. Before, it stayed with its old numbers.
+15. (T29) Changing the accuracy limit while *Hide inaccurate locs* is off no longer recomputes anything.
+16. (T32) On the Timeline, labels, disagreements and the day summary arrive together with the data; *Today* follows a
+    change of the device's time zone.
+17. (T34) Follow live also recentres when something else the camera decides from changes; *Zoom to selection* marks the
+    time range as fitted.
+18. (T34 follow-up) Leaving the Map during a fling keeps the view on screen; a tapped parking mark belongs to the log it
+    was tapped in.
 
 ## Tickets
 Rules for all of them:

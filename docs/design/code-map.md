@@ -29,7 +29,7 @@ Where to look first. Open only the row you need; each file starts with KDoc that
 | What lies over the map | [`MapOverlays`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapOverlays.kt); Filters sheet: [`FiltersSheet`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/FiltersSheet.kt); tap and parking cards: [`DashboardCards`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/DashboardCards.kt); [`MapLegend`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapLegend.kt) |
 | Control bar and scrubber | [`ControlBar`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/ControlBar.kt), [`Scrubber`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/Scrubber.kt) |
 | Taps and drags on the map | [`MapGestures`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/maplibre/MapGestures.kt); what they select: [`Selections`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/Selections.kt) |
-| Who moves the camera (fit, *Show on map*, playback, follow) | [`MapCamera`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapCamera.kt) decides, [`MapCameraEffect`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapCameraEffect.kt) runs it on [`MapCameraDriver`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/maplibre/MapCameraDriver.kt); asking from another tab: [`MapRequest`](../../app/src/main/java/com/bagelorb/dudepark/core/selection/MapRequest.kt) |
+| Who moves the camera (fit, *Show on map*, playback, follow, tap shift) | [`MapCamera`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapCamera.kt) decides, [`MapCameraEffect`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapCameraEffect.kt) (`CameraEffect`) runs it on [`MapCameraDriver`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/maplibre/MapCameraDriver.kt); the tap shift: `TapShiftEffect` (in `MapCameraEffect`) and `tapShift` in [`CameraPadding`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/CameraPadding.kt); asking from another tab: [`MapRequest`](../../app/src/main/java/com/bagelorb/dudepark/core/selection/MapRequest.kt) |
 | The `MapView`, its lifecycle, style, margins | [`MapHost`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/maplibre/MapHost.kt) |
 | **Timeline** (`feature/timeline`) |  |
 | State, scroll, zoom, day jumps | [`TimelineViewModel`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineViewModel.kt) |
@@ -41,7 +41,7 @@ Where to look first. Open only the row you need; each file starts with KDoc that
 | Export, open export, restore | [`DataScreen`](../../app/src/main/java/com/bagelorb/dudepark/feature/account/DataScreen.kt), [`DataViewModel`](../../app/src/main/java/com/bagelorb/dudepark/feature/account/DataViewModel.kt); banner: [`ImportBanner`](../../app/src/main/java/com/bagelorb/dudepark/feature/account/ImportBanner.kt); a file opened from another app: [`MainActivity`](../../app/src/main/java/com/bagelorb/dudepark/app/MainActivity.kt) |
 | About | [`AboutRows`](../../app/src/main/java/com/bagelorb/dudepark/feature/account/AboutRows.kt), [`AboutViewModel`](../../app/src/main/java/com/bagelorb/dudepark/feature/account/AboutViewModel.kt) |
 | **Shared between tabs** |  |
-| Selection, playhead, camera request | [`SelectionStore`](../../app/src/main/java/com/bagelorb/dudepark/core/selection/SelectionStore.kt) |
+| Selection, playhead, camera and *Show in Timeline* requests | [`SelectionStore`](../../app/src/main/java/com/bagelorb/dudepark/core/selection/SelectionStore.kt) |
 | Own data or an opened export | [`DataSource`](../../app/src/main/java/com/bagelorb/dudepark/core/datasource/DataSource.kt) |
 | Activity colours, names, legend; time-range chips | [`ActivityColors`](../../app/src/main/java/com/bagelorb/dudepark/core/ui/ActivityColors.kt), [`ActivityLabels`](../../app/src/main/java/com/bagelorb/dudepark/core/ui/ActivityLabels.kt), [`ActivityLegend`](../../app/src/main/java/com/bagelorb/dudepark/core/ui/ActivityLegend.kt), [`TimeRangeChips`](../../app/src/main/java/com/bagelorb/dudepark/core/ui/TimeRangeChips.kt) |
 | **Storage and files** |  |
@@ -69,8 +69,9 @@ Where to look first. Open only the row you need; each file starts with KDoc that
   (`ExportWriter`, `ExportReader`, `ImportStore`).
 - **A new kind of edit on a label:** a pure function in `LabelEdits` with its test → `LabelEditor` (transaction, undo) →
   `LabelActions` (interface, `StoredLabelActions`, an `EditKind`; `FakeLabelActions` in tests) → `LabelEditing` →
-  `SelectionActions` (when offered) → `SelectionActionSheet` and `sheetCallbacks` → the message in `EditSnackbar`. Both
-  screens already pass `viewModel.editing`, so neither changes.
+  `SelectionActions` (when offered) → `SelectionActionSheet` and `sheetCallbacks` → the message in `EditSnackbar`. For a sheet
+  button both screens already pass `viewModel.editing`, so neither changes. A drag edit also needs `TimelineEditing`,
+  `TimelineGestures` (`CanvasActions`) and its wiring in `TimelineScreen`.
 - **Something both tabs show about the track:** a field of `AnalysedTrack` (from the log and detection settings) or of
   `TrackView` (also from labels and marks), tested in `core/track`; then each tab's ViewModel puts it in its state.
 - **A new map layer:** plain data in `MapFeatures` or `Overlays` with its test → source and layer in `MapLibreAdapter`
