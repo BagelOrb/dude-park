@@ -117,10 +117,8 @@ in `seg.py`, the whole pipeline with bridging in `bridge.py`.
   tests (T12) only.
 - **Limits of the accuracy:** short tracks are decided less reliably: a still
   phone at 60 locs is one Stop in 90–94 % of simulations, and a city-block
-  walk has no Stop in 82 % with independent noise, both below 95 %. A variant
-  with tuned constants reached 96.5–99 % on the 60-loc still phone but only
-  90.5 % on the independent-noise walk; it was rejected by the owner's rule of
-  no ad hoc constants.
+  walk has no Stop in 82 % with independent noise, both below 95 %. Variants with
+  tuned constants were tried and rejected (no ad hoc constants).
 - **Limitation:** a constant-velocity Move fits a car's turns poorly and
   yields chains of short Moves. That is fine, because only Stops matter.
 - **Cost:** 14 × O(m²) per block, run on `Dispatchers.Default`.

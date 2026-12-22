@@ -2,8 +2,9 @@
 
 Use it to derive test expectations. Times are minutes, positions metres. Settings come from the app's defaults.json.
 
-Usage: python3 scripts/segmentation/bridge.py [track.csv]
-The CSV has one loc per line, minutes,north,east,accuracy (empty accuracy: none). Without a file it prints two T12 cases.
+Usage: python3 scripts/segmentation/bridge.py [track.csv [hide_limit_metres]]
+The CSV has one loc per line, minutes,north,east,accuracy (accuracy empty or left out: none). Without a file it prints two T12
+cases. Without a hide limit nothing is hidden. For activity estimates, import pipeline().
 """
 import json
 import sys
@@ -91,7 +92,10 @@ def can_bridge(a, b, between, estimates):
     combined = a.bridged(b, [])
     z2 = max(_distance2(combined, p) / ((p.acc * ACC2SIG) ** 2 + combined.variance) for p in tested)
     n = a.count + b.count + len(tested)
-    return -expm1(n * log1p(-exp(-z2 / 2))) >= alpha  # Sidak
+    near = exp(-z2 / 2)
+    if near >= 1:  # every loc at the mean: p = 1, and log1p(-1) would raise
+        return True
+    return -expm1(n * log1p(-near)) >= alpha  # Sidak
 
 
 def bridge(items, hidden=(), estimates=()):
@@ -137,7 +141,7 @@ def _still(start, end, count):
 
 if __name__ == '__main__':
     if len(sys.argv) > 1:
-        rows = [line.split(',') for line in Path(sys.argv[1]).read_text().splitlines() if line.strip()]
+        rows = [(line.split(',') + [''])[:4] for line in Path(sys.argv[1]).read_text().splitlines() if line.strip()]
         cases = {sys.argv[1]: [Loc(float(r[0]), float(r[1]), float(r[2]), float(r[3]) if r[3].strip() else None) for r in rows]}
     else:
         cases = {
@@ -145,5 +149,6 @@ if __name__ == '__main__':
             'twoVisibleOutliersNearTheSpotBetweenTheStopsMergeAsOutliers':
                 _still(0, 4, 5) + [Loc(6, 12.0), Loc(8, -12.0)] + _still(10, 14, 5),
         }
+    hide_limit = float(sys.argv[2]) if len(sys.argv) > 2 else None
     for name, locs in cases.items():
-        print(name, *describe(pipeline(locs)), sep='\n  ')
+        print(name, *describe(pipeline(locs, hide_limit)), sep='\n  ')
