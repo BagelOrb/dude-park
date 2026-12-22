@@ -73,7 +73,8 @@ The `map.*` keys hold the map filter choices, so the filters now survive
 an app restart. T10/T11's `SavedStateHandle` keys go away, because the
 settings are the source.
 
-Later tickets add their keys: T12 `detection.errorCorrelationMinutes` (5),
+Later tickets add their keys: T18
+`detection.walkingSpeedMetersPerMinute` (80, range 20–200, m/min); T12 `detection.errorCorrelationMinutes` (5),
 `detection.maxBridgeGapMinutes` (30), `detection.movingConfidencePercent` (50);
 T19 `detection.minStopMinutes` (3), `map.hidePauses` (true).
 

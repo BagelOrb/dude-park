@@ -1,10 +1,11 @@
 # Spec: Statistical track segmentation
 
-**Status:** T18 revised (ML-BIC), to be built; T19 postponed by the owner · **Tickets:** T18 [#41](https://github.com/BagelOrb/dude-park/issues/41), T19 [#42](https://github.com/BagelOrb/dude-park/issues/42)
+**Status:** T18 revised (marginal likelihood), to be built; T19 postponed by the owner · **Tickets:** T18 [#41](https://github.com/BagelOrb/dude-park/issues/41), T19 [#42](https://github.com/BagelOrb/dude-park/issues/42)
 
 ## Goal
 Find the most likely explanation of the GPS track as a sequence of **stops**
-and **movement**, with no hand-tuned penalty.
+and **movement**, with no tuned penalty: the only free constants are physical
+(walking speed and the bridge gap).
 
 The current merge grows a stop greedily, one loc at a time. A slow walk whose
 locs are close together compared with their accuracy (for example 50 m/min
@@ -71,54 +72,105 @@ in `seg.py`, the whole pipeline with bridging in `bridge.py`.
   the regressors of its own segment at both times. That uses the segment's own
   μ for the previous loc, an approximation at segment boundaries (chosen so
   that segment costs stay independent), so the likelihood is not exact there.
-- **Segment misfit** (residual sum of squares over both axes), from the
-  prefix sums Q00 = Σ r0², Q01 = Σ r0 r1, Q11 = Σ r1², U0 = Σ r0 y,
-  U1 = Σ r1 y (U0 and U1 are east–north vectors) and YY = Σ |y|²:
-  - Stop: RSS = YY − |U0|² / Q00;
-  - Move: RSS = YY − (|U0|² Q11 − 2 Q01 U0·U1 + |U1|² Q00) / det, with
-    det = Q00 Q11 − Q01². With distinct times det is above 0 except by
-    coincidence; a run with det ≤ 0 is not a Move.
+  Time is in minutes, centred on the mean time of the block's fitted locs, as
+  doubles (squared epoch times would lose precision).
+- **Criterion:** ρ and the segmentation are chosen jointly, as the pair with
+  the lowest
 
-  Time is centred on the mean time of the block's fitted locs, as doubles (squared epoch times
-  would lose precision).
-- **Criterion (ML-BIC):** ρ and the segmentation are chosen jointly, as the
-  pair with the lowest
+  **C = 2 Σ_{i≥1} ln(1 − ρ_i²) + Σ_segments c**
 
-  **RSS(ρ) + 2 Σ_i ln(1 − ρ_i²) + Σ_segments (k + 1) · ln m**
+  where c comes from the prefix sums Q00 = Σ r0², Q01 = Σ r0 r1,
+  Q11 = Σ r1², U0 = Σ r0 y, U1 = Σ r1 y (U0 and U1 are east–north vectors)
+  and YY = Σ |y|² over the segment's locs:
+  - **Stop:** c = YY − |U0|²/Q00 + 2 ln(1 + σ_p² Q00) + 2 ln 2
+  - **Move:** c = c_Stop − |U1 − (Q01/Q00) U0|² / (S + 1/V²)
+    + 2 ln(1 + V² S), with S = max(Q11 − Q01²/Q00, 0) and c_Stop of the same
+    locs.
 
-  - The second term is the log-determinant of the whitening, over both axes,
-    with the sum over all locs but loc 0.
-  - m is the number of the block's fitted locs. Each segment costs its k parameters plus one for
-    its change point: 3 ln m for a Stop, 5 ln m for a Move.
-- **Minimum segment length:** 3 locs, for Stop and Move alike. This is a
-  design choice:
-  - a 1-loc Stop has zero residual and acts as a free outlier dummy, and
-    BIC's asymptotics under-penalise segments that do not grow with the data;
-  - 2 locs is the smallest length that identifies a velocity, but as the
-    Stop minimum it fails the block walk (48 % with independent noise, 60 %
-    with AR 0.82);
-  - 3 is the same minimum as for a Move, so the two segment types are treated
-    symmetrically.
+  The first term of C is the log-determinant of the whitening, over both axes.
+- **Physical constants:**
+  - **V** = `detection.walkingSpeedMetersPerMinute`, default 80 (normal
+    walking, about 5 km/h).
+  - **σ_p** = V × `detection.maxBridgeGapMinutes` (30 min): a segment can be
+    anywhere reachable at walking speed within the longest bridgeable gap. So
+    changing that setting also changes the segmentation.
 
-  A block with fewer than 3 fitted locs has no segment; its locs are `Lone`.
+  The slowest pace that still counts as walking (a stroll, Dutch *slenteren*)
+  is about 2.5 km/h = 40 m/min. It is used in the tests, not in the model.
+- **Minimum segment length:** 3 locs, for Stop and Move alike. It is a design
+  choice: 2 locs fit a velocity exactly, so 3 is the shortest run that can
+  speak against a Move, and both segment types are treated the same. Other
+  minima were not simulated with this criterion. A block with fewer than 3
+  fitted locs has no segment; its locs are `Lone`.
 - **Segmentation:** an exact O(m²) dynamic program per ρ.
-  - F(j) = min over i of F(i−1) + min(cost_S(i..j), cost_M(i..j)), with
-    j − i + 1 ≥ 3. A segment's cost (RSS + (k + 1) ln m) is O(1) and depends
-    on no other segment.
+  - F(j) = min over i of F(i−1) + min(c_Stop(i..j), c_Move(i..j)), with
+    j − i + 1 ≥ 3. A segment's cost is O(1) and depends on no other segment.
   - On a tie, Stop beats Move, the earlier start beats the later one, and the
     smaller ρ beats the larger.
 - **ρ grid:** 14 values: 0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.65, 0.7, 0.75,
   0.8, 0.85, 0.9, 0.93. The grid is numerical resolution, not a tuned penalty
   (it is not a setting).
-- **No α.** BIC has no significance level. Its implied nominal size for Move
-  against Stop on the same locs is α = 1/m (the penalty differs by 2 ln m, a
-  χ² with 2 degrees of freedom): 1.7 % at m = 60, 0.5 % at m = 200.
+- **No α.** The segmentation has no significance level.
   `detection.significancePercent` keeps its role in bridging and outlier
   tests (T12) only.
-- **Limits of the accuracy:** short tracks are decided less reliably: a still
-  phone at 60 locs is one Stop in 90–94 % of simulations, and a city-block
-  walk has no Stop in 82 % with independent noise, both below 95 %. Variants with
-  tuned constants were tried and rejected (no ad hoc constants).
+
+### Where the criterion comes from
+C is −2 ln of the marginal likelihood of the whitened block, up to terms that
+are the same for every segmentation and ρ. ρ is not integrated out; the best
+grid value is taken.
+- A segment's whitened rows are y = r0 a + r1 v + noise, per axis, with unit
+  normal noise, a the position and v the velocity (v = 0 for a Stop).
+- **Position:** a has a broad Gaussian prior with sd σ_p. Integrating it out,
+  in the broad-prior form (σ_p² Q00 ≫ 1, the prior's mean drops out), gives
+  YY − |U0|²/Q00 + 2 ln(1 + σ_p² Q00) over the two axes.
+- **Velocity** of a Move: v has the prior N(0, V² I). Integrating it out too
+  gives the two further terms of c_Move, where S is what is left of the time
+  regressor after the position is fitted.
+- **Priors on the segmentation:** all segmentations are equally likely, and a
+  segment is as likely a Stop as a Move (the 2 ln 2).
+
+The integrals are exact; the two approximations are the broad-prior form and
+the previous loc's residual at segment boundaries (above).
+
+It replaces BIC ((k + 1) ln m per segment), whose penalty is only right for
+many locs and failed on short blocks. A still phone (±15 m) was one Stop in
+(independent noise / AR 0.82):
+
+| Locs | 3 | 4 | 6 | 12 |
+|------|---|---|---|----|
+| BIC | 59 / 54 % | 72 / 70 % | 80 / 69 % | 84 / 75 % |
+| this criterion | 99.5 / 100 % | 99.5 / 100 % | 100 / 100 % | 100 / 100 % |
+
+### Why σ_p = V × the bridge gap
+It was chosen after comparing the options below in the design study (the
+rejected ones are not in the scripts). Pauses are 5 locs at 40 m/min with
+AR 0.82, between two walks: alone, or inside a full day.
+
+| Position prior | City-block walk, no Stop (independent / AR 0.82) | Still, 200 locs, AR 0.9, one Stop | Pause found, alone / in a day |
+|----------------|---------------|------|------------|
+| V × the segment's own duration | 42 / 65 % | 98 % | 79 / 85 % |
+| Markov: from the previous loc | 67 / 88 % | 70 % | 100 / 100 % |
+| V × the block's duration | 78 / 87 % | 100 % | 90 / 35 % |
+| V × 5 min | 65 / 81 % | 99 % | 93 / 80 % |
+| **V × 30 min (chosen)** | **79 / 88 %** | **100 %** | **87 / 55 %** |
+
+- The block's duration makes the result depend on unrelated history.
+- The segment's own duration and 5 min fail the block walk.
+- The Markov option fails long still phones.
+
+### Known limits
+- **A stroll with correlated noise in a day-long block:** at 40 m/min with
+  AR 0.82, 58 % of the walks in the full-day simulation contain a false Stop
+  (3 % at 80 m/min).
+- **A 3-loc pause at 40 m/min** is found in 15 % (independent noise) and 60 %
+  (AR 0.82) alone, 35 % and 50 % in a full day. It is not required.
+- **Pauses inside a full day** are found less often than alone: 5-loc pauses
+  in 55–95 %, 3-loc pauses in 35–95 %; 10-loc pauses always.
+- **City-block walks** have a Stop in about 1 in 5 (independent noise) or 1 in
+  8 (AR 0.82).
+- **Very slow drift is a Stop:** without noise, a Move starts at 1.25–10.75
+  m/min, depending on accuracy (±5–40 m) and length (10 or 20 locs), far below
+  a stroll.
 - **Limitation:** a constant-velocity Move fits a car's turns poorly and
   yields chains of short Moves. That is fine, because only Stops matter.
 - **Cost:** 14 × O(m²) per block, run on `Dispatchers.Default`.
@@ -212,9 +264,8 @@ T12's n_eff, and T13 (#36) for the settings.
     tracks);
   - the DP result equals a brute-force optimum on small tracks (n ≤ 8);
   - a stop with noise gives one Stop;
-  - a slow drift stays a Stop: 20 locs at 1 loc/min, ±40 m, moving exactly
-    1 m/min in a straight line without noise, give one Stop; at 5 m/min they
-    give one Move;
+  - noise-free, 10 and 20 locs at ±5, ±15 and ±40 m: a stroll (40 m/min in a
+    straight line) gives one Move, a still phone one Stop;
   - gaps between fitted locs cut blocks, also when hidden or Lone locs lie in
     the gap;
   - shown locs without usable accuracy, the second of two same-time locs, and
@@ -225,35 +276,55 @@ T12's n_eff, and T13 (#36) for the settings.
     block gap by 1 or 2 locs at the same spot does not.
 - **Required** simulation tests, on the result of the segmentation: 200 seeds
   each, seeded RNG, 1 loc/min, noise per axis with σ = accuracy / 1.510. AR ρ
-  means AR(1) noise with that correlation between successive locs. If the implementer cannot reach a
-  threshold, they report it and do not loosen the test. The measured rates
-  come from `python3 scripts/segmentation/rates.py` (cases in `sim.py`); the
-  Kotlin tests use their own random numbers, so their rates differ a little.
+  means AR(1) noise with that correlation between successive locs. If the
+  implementer cannot reach a threshold, they report it and do not loosen the
+  test. The measured rates come from `python3 scripts/segmentation/rates.py`
+  (cases in `sim.py`; 400 seeds for the short still blocks and the block
+  walk); the Kotlin tests use their own random numbers, so their rates differ
+  a little. Speeds are a stroll (40 m/min) and normal walking (80 m/min).
 
   | Case | Success | Required | Measured |
   |------|---------|----------|----------|
-  | Still phone, ±15 m, 200 locs, AR ρ ∈ {0, 0.5, 0.7, 0.82, 0.9} | one Stop | ≥ 95 % each | 98–99 % |
-  | Still phone, the same with 60 locs | one Stop | ≥ 85 % each | 90–94 % |
-  | City-block walk, independent noise | no Stop | ≥ 77 % | 82 % |
-  | City-block walk, AR 0.82 | no Stop | ≥ 90 % | 94 % |
-  | (a) Straight walk, 20 locs, 50 m/min, ±40 m, independent | no Stop | ≥ 95 % | 98.5 % |
-  | (b) Stop, walk, stop, independent | Stop, Move, Stop; change points within one loc (below) | ≥ 89 % | 93.5 % |
-  | (b) the same, AR 0.82 | the same | ≥ 87 % | 92 % |
-  | (d) Stop, short walk, stop, independent | a Move overlaps the walk | ≥ 97 % | 100 % |
-  | (d) the same, AR 0.82 | the same | ≥ 96 % | 99 % |
+  | Still phone, ±15 m, 3, 4, 5, 6, 8 and 12 locs, AR 0 and 0.82 | one Stop | ≥ 96 % each | 99–100 % |
+  | Still phone, ±15 m, 60 and 200 locs, AR 0, 0.5, 0.7, 0.82, 0.9 | one Stop | ≥ 97 % each | 100 % |
+  | City-block walk, 40–80 m/min, independent noise | no Stop | ≥ 72 % | 79 % |
+  | City-block walk, AR 0.82 | no Stop | ≥ 82 % | 88 % |
+  | (a) Straight walk, 40 and 80 m/min, 20 locs, ±40 m, independent | no Stop | ≥ 97 % each | 100 % |
+  | (b) Stop, walk, stop, 40 m/min, independent | Stop, Move, Stop; change points within one loc | ≥ 91 % | 95.5 % |
+  | (b) 40 m/min, AR 0.82 | the same | ≥ 96 % | 99.5 % |
+  | (b) 80 m/min, independent | the same | ≥ 97 % | 100 % |
+  | (b) 80 m/min, AR 0.82 | the same | ≥ 96 % | 99.5 % |
+  | (d) Stop, short walk, stop, 40 and 80 m/min, AR 0 and 0.82 | a Move overlaps the walk | ≥ 96 % each | 99.5–100 % |
+  | 5-loc pause, 40 m/min, independent | pause found | ≥ 90 % | 95 % |
+  | 5-loc pause, 40 m/min, AR 0.82 | pause found | ≥ 80 % | 87 % |
+  | 5-loc pause, 80 m/min, independent | pause found | ≥ 96 % | 99.5 % |
+  | 5-loc pause, 80 m/min, AR 0.82 | pause found | ≥ 93 % | 97 % |
+  | 10-loc pause, 40 and 80 m/min, AR 0 and 0.82 | pause found | ≥ 97 % each | 100 % |
 
-  - **City-block walk:** 20–30 locs at one speed from 50–80 m/min, 4–6
-    right-angle turns (left or right); random start heading; accuracy uniform
-    in 15–40 m per loc. The heading turns in the step into loc i, for indices i
-    from 3 to n − 3 (counting from 0), at least 2 apart. In the AR case the
-    AR(1) noise is on the standardised error (unit variance), which is then
-    multiplied by each loc's σ_i.
+  - **City-block walk:** 20–30 locs at one speed drawn uniformly from
+    40–80 m/min, 4–6 right-angle turns (left or right); random start heading;
+    accuracy uniform in 15–40 m per loc. The heading turns in the step into
+    loc i, for indices i from 3 to n − 3 (counting from 0), at least 2 apart.
+    In the AR case the AR(1) noise is on the standardised error (unit
+    variance), which is then multiplied by each loc's σ_i.
   - **(b) and (d):** ±15 m; 30 locs still, then the walk in a straight line,
-    then 30 locs still. The walk is 10 locs at 60 m/min in (b) and 6 locs at
-    50 m/min in (d); the second stop is one step past the last walking loc.
+    then 30 locs still. The walk is 10 locs in (b) and 6 in (d); the second
+    stop is one step past the last walking loc.
   - **Truth**, counting from 0: the walk is locs 30 to 29 + w for a walk of w
     locs. In (b) the Move's first loc is within 1 of 30 and the second Stop's
     first loc within 1 of 30 + w. In (d) some Move contains a walk loc.
+  - **Pause:** ±15 m, a straight line: 10 locs walking, k locs still, 10 locs
+    walking. The pause is found when some Stop shares at least 2 locs with it,
+    and at least half of the shorter of the two.
+- **Required full-day test** (`python3 scripts/segmentation/day.py`): one
+  block of 1 440 locs, ±15 m, AR 0 and 0.82, 10 days per case. Long stops (2
+  hours or more) alternate with six pauses of 3, 5 and 10 locs, each between
+  two walks of 8–19 locs that turn every 5 locs.
+  - Every long stop is one Stop covering at least 95 % of it (measured 100 %,
+    at 40 and 80 m/min).
+  - At 80 m/min at least 90 % of the walks have no Stop mostly inside them
+    (measured 100 % independent, 97 % AR 0.82; at 40 m/min 99 % and 42 %,
+    not required).
 - Move colouring ([T20](timeline-and-activity-colors.md)): a Move's class is
   `intervalClass` over its span with `exclude = {Unknown}`, and its locs are
   drawn in that class; test a Move whose majority is Still and one with
@@ -262,13 +333,18 @@ T12's n_eff, and T13 (#36) for the settings.
   on the JVM test machine.
 - The map and timeline use segments.
 - T12's bridging and n_eff tests are kept where their premise holds. Cases
-  that depend on the old greedy join are re-derived under ML-BIC, among them
+  that depend on the old greedy join are re-derived under the new criterion, among them
   `twoVisibleOutliersNearTheSpotBetweenTheStopsMergeAsOutliers` and the
   greedy-join cases of `StationaryPeriodsTest`. The new expectations come from
   `python3 scripts/segmentation/bridge.py` on the same input, not from what the
   implementation happens to output. Tests of
-  the join step itself are removed.
+  the join step itself are removed. The two-outliers case now gives one
+  stationary point from minute 0 to 14 with 12 locs and 0 outliers: the two
+  12 m jumps are part of the Stop.
 - Docs:
+  - the key `detection.walkingSpeedMetersPerMinute` (int, default 80, range
+    20–200, m/min) in `defaults.json` and both settings docs
+    ([spec](settings.md), [design](../design/settings.md));
   - [ui](../design/ui.md) and the glossary (segment, stop, move, block; fold
     its "from T18" notes into the entries, checked against what was built);
   - decisions;

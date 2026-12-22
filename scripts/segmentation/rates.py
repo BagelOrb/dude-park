@@ -1,17 +1,25 @@
-"""Prints the success rates that docs/specs/track-segmentation.md quotes (200 seeds per case; takes some minutes).
+"""Prints the success rates that docs/specs/track-segmentation.md quotes (takes some minutes).
 
-Usage: python3 scripts/segmentation/rates.py [seeds]
+200 seeds per case, 400 for the short still blocks and the city block.
+Usage: python3 scripts/segmentation/rates.py [seeds]   (a number overrides both, for a quick run)
 """
 import sys
 from multiprocessing import Pool
 
-from sim import succeeds
+import numpy as np
+
+from seg import ACC2SIG, run_ml
+from sim import NORMAL, STROLL, succeeds
 
 CASES = (
-    [(f'still, {n} locs, AR {r}', 'still', dict(n=n, r=r)) for n in (200, 60) for r in (0, .5, .7, .82, .9)]
-    + [(f'city block, AR {r}', 'block', dict(r=r)) for r in (0, .82)]
-    + [('(a) straight walk', 'a', {})]
-    + [(f'({c}) AR {r}', c, dict(r=r)) for c in ('b', 'd') for r in (0, .82)]
+    [(f'still, {n} locs, AR {r}', 'still', dict(n=n, r=r), 400) for n in (3, 4, 5, 6, 8, 12) for r in (0, .82)]
+    + [(f'still, {n} locs, AR {r}', 'still', dict(n=n, r=r), 200) for n in (60, 200) for r in (0, .5, .7, .82, .9)]
+    + [(f'city block, AR {r}', 'block', dict(r=r), 400) for r in (0, .82)]
+    + [(f'(a) straight walk, {v} m/min', 'a', dict(speed=v), 200) for v in (STROLL, NORMAL)]
+    + [(f'({c}) {v} m/min, AR {r}', c, dict(speed=v, r=r), 200)
+       for c in ('b', 'd') for v in (STROLL, NORMAL) for r in (0, .82)]
+    + [(f'{k}-loc pause, {v} m/min, AR {r}', 'pause', dict(pause_locs=k, speed=v, r=r), 200)
+       for k in (3, 5, 10) for v in (STROLL, NORMAL) for r in (0, .82)]
 )
 
 
@@ -19,17 +27,27 @@ def _run(job):
     return succeeds(*job)
 
 
-def rate(pool, case, params, seeds, min_stop):
-    jobs = [(case, params, seed, min_stop) for seed in range(seeds)]
-    return 100 * sum(pool.map(_run, jobs, chunksize=10)) / seeds
+def fixtures():
+    """Noise-free stroll and still phone, and the slowest noise-free speed (steps of 0.25 m/min) that gives a Move."""
+    print('\n| Noise-free | Stroll | Still | First Move at |\n|---|---|---|---|')
+    for acc in (5, 15, 40):
+        for n in (10, 20):
+            t = np.arange(n) * 1.0
+            sig = np.full(n, acc * ACC2SIG)
+
+            def kinds(speed):
+                return ''.join(k for *_, k in run_ml(np.c_[speed * t, 0 * t], t, sig))
+
+            first = next(v / 4 for v in range(1, 1000) if 'M' in kinds(v / 4))
+            print(f'| {n} locs, +-{acc} m | {kinds(STROLL)} | {kinds(0)} | {first} m/min |')
 
 
 if __name__ == '__main__':
-    seeds = int(sys.argv[1]) if len(sys.argv) > 1 else 200
+    override = int(sys.argv[1]) if len(sys.argv) > 1 else None
     with Pool() as pool:
-        print('| Case | Success, min 3 locs |\n|---|---|')
-        for name, case, params in CASES:
-            print(f'| {name} | {rate(pool, case, params, seeds, 3):.1f} % |', flush=True)
-        print('\n| Case | Success, Stop min 2 locs |\n|---|---|')
-        for r in (0, .82):
-            print(f'| city block, AR {r} | {rate(pool, "block", dict(r=r), seeds, 2):.1f} % |', flush=True)
+        print('| Case | Success |\n|---|---|')
+        for name, case, params, seeds in CASES:
+            seeds = override or seeds
+            results = pool.map(_run, [(case, params, seed) for seed in range(seeds)], chunksize=5)
+            print(f'| {name} | {100 * sum(results) / seeds:.1f} % |', flush=True)
+    fixtures()
