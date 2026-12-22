@@ -247,7 +247,7 @@
     <string name="setting_detection_significancePercent_title">Significance level</string>
     <string name="setting_detection_significancePercent_summary">Used only to decide whether two stops at one spot merge into one: the chance of calling noise a real movement. Lower merges more.</string>
     <string name="setting_detection_maxGapMinutes_title">Gap that splits the track</string>
-    <string name="setting_detection_maxGapMinutes_summary">A longer gap between locs splits the track before stops and moves are found; stops at one spot can still merge across it. It also counts as a recording gap.</string>
+    <string name="setting_detection_maxGapMinutes_summary">A longer gap between locs splits the track before stops and moves are found; stops at one spot can still merge across it. A longer time with no loc and no activity estimate shows as a recording gap.</string>
     <string name="setting_detection_maxJoinAccuracyMeters_title">Worst accuracy used to find stops</string>
     <string name="setting_detection_maxJoinAccuracyMeters_summary">Locs with a worse accuracy are not used to find stops and moves. Merging two stops can still count them as GPS noise.</string>
     <string name="setting_detection_estimateMaxAgeMinutes_title">Oldest activity estimate for a loc</string>
