@@ -209,6 +209,8 @@ class ParkPinKeeperTest {
     fun aShortWalkBeforeOrAfterTheDriveDoesNotMoveThePinOffTheCar() = runTest {
         for (lag in 0..2) {
             for (minutes in 1..8) {
+                // A walk that no estimate tells of looks like slow parking: docs/specs/park-pins.md, known limits.
+                if (minutes == lag && lag > 1) continue
                 val day = ParkPinKeeperTest()
                 val late = minOf(lag, minutes)
                 fun SimulatedLog.walkTakenForADriveAtFirst(north: Double) =
@@ -220,6 +222,25 @@ class ParkPinKeeperTest {
                 day.record { walk(minutes, -80.0).drive(10).stay(60) }
 
                 assertEquals("$minutes, $lag late", 1, day.pins.parked.size)
+            }
+        }
+    }
+
+    @Test
+    fun aSlowFirstOrLastPartOfARideIsNoWalk() = runTest {
+        val slowParts = listOf(1 to 20.0, 1 to 60.0, 1 to 110.0, 2 to 60.0, 4 to 110.0)
+        for (back in listOf(1, -1)) {
+            for ((minutes, pace) in slowParts) {
+                val day = ParkPinKeeperTest()
+                fun SimulatedLog.slowly(direction: Int) = drive(minutes, direction * pace)
+                day.record { stay(20).drive(10).slowly(1).stay(90) }
+                val name = "$minutes min at $pace, then $back"
+
+                assertTrue(name, day.pins.parked.single().metersFrom(6000 + minutes * pace) < 50)
+
+                day.record { slowly(back).drive(10, back * 600.0).slowly(back).stay(60) }
+
+                assertEquals(name, 1, day.pins.parked.size)
             }
         }
     }

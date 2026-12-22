@@ -78,7 +78,7 @@ private class TransportPins(
         take(trip.endMillis) { it != own && isLeftBy(it, trip) } // the end of a trip can shift a little between looks
         // Set where tracking was stopped, on the way.
         take(trip.endMillis) { it != own && it.timeMillis > trip.startMillis && it.timeMillis < trip.endMillis }
-        trip.start?.let { start -> take(trip.startMillis) { it.timeMillis <= trip.startMillis && isNear(it, start) } }
+        take(trip.startMillis) { it.timeMillis <= trip.startMillis && trip.starts.any { start -> isNear(it, start) } }
         arrive(trip, own)
     }
 

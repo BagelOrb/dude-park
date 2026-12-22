@@ -27,12 +27,12 @@ data class ParkPinRules(
 data class Place(val latitude: Double, val longitude: Double)
 
 /**
- * One drive or ride. [start] is null when the log was cut on the way, so where it began is unknown; [ended] is false while it may go
- * on.
+ * One drive or ride. [starts] is where it can have begun, the likeliest first: more than one place when it began slowly, and none when
+ * the log was cut on the way. [ended] is false while it may go on.
  */
 data class Trip(
     val transport: Transport,
-    val start: Place?,
+    val starts: List<Place>,
     val startMillis: Long,
     val end: Place,
     val endMillis: Long,
@@ -40,19 +40,25 @@ data class Trip(
 )
 
 /**
- * The trips in a track of [points] in time order with the [pieces] between them, oldest first. [now] ends a trip that has gone on for no
+ * What trips are read from: the [points] of a track in time order, the [pieces] between them, and at each point the class of the
+ * [estimates] there by itself, which can differ from that of the piece.
+ */
+class RiddenTrack(val points: List<TrackPoint>, val pieces: List<TrackPiece>, val estimates: List<ActivityClass>)
+
+/**
+ * The trips in [ridden], oldest first. [now] ends a trip that has gone on for no
  * [ParkPinRules.minStop], and so does [closed] (tracking stopped). [cutAtStart]: the log goes on before the first point;
  * a stop there still tells where the trip began.
  */
 fun tripsOf(
-    points: List<TrackPoint>,
-    pieces: List<TrackPiece>,
+    ridden: RiddenTrack,
     rules: ParkPinRules,
     now: Instant,
     closed: Boolean = false,
     cutAtStart: Boolean = false,
 ): List<Trip> {
-    val track = TripTrack(points, pieces, rules)
+    val points = ridden.points
+    val track = TripTrack(ridden, rules)
     val runs = Transport.entries.associateWith(track::runsOf)
     return runs.flatMap { (transport, own) ->
         val others = runs.filterKeys { it != transport }.values.flatten()
@@ -61,7 +67,7 @@ fun tripsOf(
             val to = track.endOf(run)
             Trip(
                 transport,
-                start = track.place(from).takeUnless { cutAtStart && from == 0 && points[from] is TrackPoint.Single },
+                starts = if (cutAtStart && from == 0 && points[from] is TrackPoint.Single) emptyList() else track.startsOf(run),
                 startMillis = points[from].endTime.toEpochMilli(),
                 end = track.place(to),
                 endMillis = points[to].time.toEpochMilli(),
@@ -75,14 +81,19 @@ fun tripsOf(
  * [since], or the start of the earliest run of transport that went on after it: what happened from there on may still turn out
  * otherwise. It counts runs that are too short to be a trip so far.
  */
-fun unsettledSince(points: List<TrackPoint>, pieces: List<TrackPiece>, rules: ParkPinRules, since: Instant): Instant {
-    val track = TripTrack(points, pieces, rules)
-    val starts = Transport.entries.flatMap(track::runsOf).filter { points[it.last].time > since }.map { points[track.startOf(it)].endTime }
+fun unsettledSince(ridden: RiddenTrack, rules: ParkPinRules, since: Instant): Instant {
+    val track = TripTrack(ridden, rules)
+    val starts = Transport.entries.flatMap(track::runsOf)
+        .filter { ridden.points[it.last].time > since }
+        .map { ridden.points[track.startOf(it)].endTime }
     return (starts + since).min()
 }
 
 /** A run is the points from the start of its first leg to the end of its last one. */
-private class TripTrack(private val points: List<TrackPoint>, private val pieces: List<TrackPiece>, private val rules: ParkPinRules) {
+private class TripTrack(private val ridden: RiddenTrack, private val rules: ParkPinRules) {
+    private val points = ridden.points
+    private val pieces = ridden.pieces
+
     fun runsOf(transport: Transport): List<IntRange> {
         val runs = mutableListOf<IntRange>()
         pieces.forEachIndexed { leg, piece ->
@@ -116,32 +127,49 @@ private class TripTrack(private val points: List<TrackPoint>, private val pieces
 
     fun contains(outer: IntRange, inner: IntRange): Boolean = outer.first < inner.first && inner.last < outer.last
 
-    /** The point the [run] left from: back over the pieces before its first leg that its class was too late for, or on over a walk. */
+    /** The point the [run] left from: where its class came in too late, before its first leg, and where a walk led to it, after that. */
     fun startOf(run: IntRange): Int {
-        var at = run.first
-        while (at > 0 && points[at] is TrackPoint.Single && lags(at - 1, isNext = at == run.first)) {
-            if (Duration.between(points[at - 1].endTime, points[run.first].endTime) > rules.minStop) break
-            at--
+        val slow = slowStart(run)
+        return if (slow.any { isOnFoot(it) && it != slow.last }) slow.last else slow.first
+    }
+
+    /** The places the [run] can have left from: a slow beginning can be a walk that no estimate tells of. */
+    fun startsOf(run: IntRange): List<Place> {
+        val start = startOf(run)
+        return (listOf(start) + (slowStart(run) - start)).map(::place)
+    }
+
+    /** From the earliest point the [run] can have left from, on over what can be a walk to the transport. */
+    private fun slowStart(run: IntRange): IntRange {
+        var first = run.first
+        while (first > 0 && points[first] is TrackPoint.Single && lags(first - 1, isNext = first == run.first)) {
+            if (Duration.between(points[first - 1].endTime, points[run.first].endTime) > rules.minStop) break
+            first--
         }
-        val limit = at
-        while (at + 1 < run.last && isWalk(at) && Duration.between(points[limit].endTime, points[at + 1].time) <= rules.minStop) at++
-        return at
+        var last = first
+        while (last + 1 < run.last && isSlow(last) && isShort(first, last + 1)) last++
+        return first..last
     }
 
     /** The point the [run] arrived at: on over the pieces after its last leg that have no class of their own yet, or back over a walk. */
     fun endOf(run: IntRange): Int {
-        var at = run.last
-        while (at < pieces.size && points[at] is TrackPoint.Single && lags(at, isNext = at == run.last)) {
-            if (Duration.between(points[run.last].time, points[at + 1].time) > rules.minStop) break
-            at++
+        var last = run.last
+        while (last < pieces.size && points[last] is TrackPoint.Single && lags(last, isNext = last == run.last)) {
+            if (Duration.between(points[run.last].time, points[last + 1].time) > rules.minStop) break
+            last++
         }
-        val limit = at
-        while (at - 1 > run.first && isWalk(at - 1) && Duration.between(points[at - 1].endTime, points[limit].time) <= rules.minStop) at--
-        return at
+        var first = last
+        while (first - 1 > run.first && isSlow(first - 1) && isShort(first - 1, last)) first--
+        return if ((first + 1..last).any(::isOnFoot)) first else last
     }
 
-    /** Whether [piece] is at walking pace: a walk to or from the transport can be in one Move with the ride, and so in its class. */
-    private fun isWalk(piece: Int): Boolean =
+    private fun isShort(from: Int, to: Int): Boolean = Duration.between(points[from].endTime, points[to].time) <= rules.minStop
+
+    /** Whether the estimate at [point] says so. That of a stop is from when it began, so it tells nothing of the way on. */
+    private fun isOnFoot(point: Int): Boolean = points[point] is TrackPoint.Single && ridden.estimates[point] == ActivityClass.ON_FOOT
+
+    /** Whether [piece] can be a walk: one to or from the transport can be in one Move with the ride, and so in its class. */
+    private fun isSlow(piece: Int): Boolean =
         length(piece) <= rules.maxGap &&
             meters(piece, piece + 1) <= rules.walkMetersPerMinute * length(piece).toMillis() / 60_000
 

@@ -244,7 +244,7 @@
     <string name="setting_pins_minStopMinutes_title">Trip ends after</string>
     <string name="setting_pins_minStopMinutes_summary">Standing still or walking this long ends a trip; a shorter stop, like a traffic light, doesn\'t.</string>
     <string name="setting_pins_walkMetersPerMinute_title">Walking pace up to</string>
-    <string name="setting_pins_walkMetersPerMinute_summary">A slow first or last part of a trip, up to this pace, is a walk to or from the pin and not part of the trip.</string>
+    <string name="setting_pins_walkMetersPerMinute_summary">A first or last part of a trip up to this pace, where Google also saw walking, is a walk to or from the pin and not part of the trip.</string>
     <string name="setting_pins_catchUpHours_title">Catch up over</string>
     <string name="setting_pins_catchUpHours_summary">When the app starts, how far back it looks for trips that still need a pin.</string>
     <string name="setting_map_showLegend_title">Show map legend</string>

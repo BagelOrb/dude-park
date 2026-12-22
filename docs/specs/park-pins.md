@@ -33,7 +33,10 @@ and Bicycle apart:
   and the end on, over pieces classed Still or Unknown, up to the stop they lead to, by at most `pins.minStopMinutes`. A
   single piece between a ride and a walk belongs to the ride.
 - A walk to or from the transport can end up in one Move with the ride. So up to `pins.minStopMinutes` at a pace of at most
-  `pins.walkMetersPerMinute` (120) at either end of a trip isn't part of it.
+  `pins.walkMetersPerMinute` (120) at either end of a trip isn't part of it, when an estimate in it says On foot: without one it is slow
+  driving or parking. A trip that begins slowly takes the pins near every place along that part, as it can have begun at each.
+- **Known limit:** when Google still says *in a vehicle* all through a walk of about two minutes from the car, the pin is at the end of
+  that walk (some 160 m off), and driving off may leave it there. It looks the same as slow parking.
 - A trip has **ended** once `pins.minStopMinutes` have passed since its last leg, or when tracking stops.
 
 ## Pins

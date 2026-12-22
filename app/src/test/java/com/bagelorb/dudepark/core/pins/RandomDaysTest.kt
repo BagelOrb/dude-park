@@ -47,8 +47,11 @@ class RandomDaysTest {
                 Transport.VEHICLE -> Triple(ActivityType.IN_VEHICLE, ActivityType.ON_BICYCLE, 600.0)
                 Transport.BICYCLE -> Triple(ActivityType.ON_BICYCLE, ActivityType.IN_VEHICLE, 250.0)
             }
+            // One rarely leaves or arrives just when a loc comes in.
+            log.go(1, direction * speed * random.nextDouble(), type = type)
             log.go(random.nextInt(3), direction * speed, type = listOf(other, ActivityType.STILL).random(random))
             log.go(random.nextInt(6, 40), direction * speed, type = type)
+            log.go(1, direction * speed * random.nextDouble(), type = type)
             parked.removeAll { it.isAt(from) }
             val to = here(transport)
             parked.removeAll { it.isAt(to) }

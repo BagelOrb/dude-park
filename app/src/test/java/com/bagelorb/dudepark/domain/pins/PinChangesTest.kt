@@ -17,7 +17,7 @@ class PinChangesTest {
     private fun place(north: Int) = Place(52.0 + north / 111_195.0, 5.0)
 
     private fun trip(from: Int, to: Int, start: Int?, end: Int, transport: Transport = Transport.VEHICLE, ended: Boolean = true) =
-        Trip(transport, start?.let(::place), from * 60_000L, place(end), to * 60_000L, ended)
+        Trip(transport, listOfNotNull(start).map(::place), from * 60_000L, place(end), to * 60_000L, ended)
 
     private fun pin(id: Long, minute: Int, north: Int, transport: Transport = Transport.VEHICLE, removed: Int? = null, by: PinRemoval.By = PinRemoval.By.USER) =
         ParkPin(id, minute * 60_000L, place(north).latitude, place(north).longitude, transport, 0, removed?.let { PinRemoval(it * 60_000L, by) })

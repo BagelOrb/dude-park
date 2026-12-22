@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.core.pins
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.data.ParkPinRepository
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.model.Transport
@@ -17,6 +18,7 @@ import com.bagelorb.dudepark.core.track.tuningOf
 import com.bagelorb.dudepark.domain.detection.activityClass
 import com.bagelorb.dudepark.domain.pins.OpenPeriod
 import com.bagelorb.dudepark.domain.pins.ParkPinRules
+import com.bagelorb.dudepark.domain.pins.RiddenTrack
 import com.bagelorb.dudepark.domain.pins.pinChanges
 import com.bagelorb.dudepark.domain.pins.tripsOf
 import com.bagelorb.dudepark.domain.pins.unsettledSince
@@ -117,13 +119,17 @@ class ParkPinKeeper(
             settledUntil = recent
             return
         }
-        val points = track.points.map { it.point }
-        val unsettled = unsettledSince(points, track.pieces, rules, recent)
+        val ridden = RiddenTrack(
+            points = track.points.map { it.point },
+            pieces = track.pieces,
+            estimates = track.points.map { it.estimate?.activityClass() ?: ActivityClass.UNKNOWN },
+        )
+        val unsettled = unsettledSince(ridden, rules, recent)
         // The first part of the log read may miss the beginning of what it shows.
         val decisionsSince = maxOf(if (settled == null) unsettled else minOf(settled, unsettled), from + lookback)
         val tripsAfter = settled ?: if (isCut) from + lookback else from
         val open = OpenPeriod(tripsAfter.toEpochMilli(), decisionsSince.toEpochMilli())
-        val trips = tripsOf(points, track.pieces, rules, now, closed, isCut)
+        val trips = tripsOf(ridden, rules, now, closed, isCut)
         val changes = pinChanges(pins.parkedOrSince(from.toEpochMilli()), trips, rules, open)
         if (!changes.isEmpty) pins.apply(changes)
         settledUntil = maxOf(settled ?: unsettled, unsettled) // final stays final

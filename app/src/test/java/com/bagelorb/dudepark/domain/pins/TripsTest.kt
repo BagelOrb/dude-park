@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.domain.pins
 
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.model.TimeWindow
@@ -9,10 +10,10 @@ import com.bagelorb.dudepark.core.testing.testDetection
 import com.bagelorb.dudepark.core.track.TrackLog
 import com.bagelorb.dudepark.core.track.Tuning
 import com.bagelorb.dudepark.core.track.analyseTrack
+import com.bagelorb.dudepark.domain.detection.activityClass
 import com.bagelorb.dudepark.domain.detection.distanceMeters
 import java.time.Duration
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -28,11 +29,12 @@ class TripsTest {
             TrackLog(null, TimeFilter.All, TimeWindow(null, null), log.locs, log.estimates),
             Tuning(testDetection, mergeStationary = true),
         )
-        return tripsOf(track.points.map { it.point }, track.pieces, rules, log.now, closed, cutAtStart)
+        val estimates = track.points.map { it.estimate?.activityClass() ?: ActivityClass.UNKNOWN }
+        return tripsOf(RiddenTrack(track.points.map { it.point }, track.pieces, estimates), rules, log.now, closed, cutAtStart)
     }
 
-    private fun assertAt(east: Double, north: Double, place: Place?, within: Double = 50.0) {
-        val meters = distanceMeters(SimulatedLog.latitudeOf(north), SimulatedLog.longitudeOf(east), place!!.latitude, place.longitude)
+    private fun assertAt(east: Double, north: Double, place: Place, within: Double = 50.0) {
+        val meters = distanceMeters(SimulatedLog.latitudeOf(north), SimulatedLog.longitudeOf(east), place.latitude, place.longitude)
         assertTrue("$meters m off", meters <= within)
     }
 
@@ -42,7 +44,7 @@ class TripsTest {
 
         assertEquals(Transport.VEHICLE, trip.transport)
         assertTrue(trip.ended)
-        assertAt(0.0, 0.0, trip.start)
+        assertAt(0.0, 0.0, trip.starts.first())
         assertAt(6000.0, 0.0, trip.end)
     }
 
@@ -74,7 +76,7 @@ class TripsTest {
     fun aShortStopOnTheWayDoesNotEndTheTrip() {
         val trip = trips(SimulatedLog().stay(20).drive(10).stay(3, ActivityType.IN_VEHICLE).drive(10).stay(20)).single()
 
-        assertAt(0.0, 0.0, trip.start)
+        assertAt(0.0, 0.0, trip.starts.first())
         assertAt(12_000.0, 0.0, trip.end)
     }
 
@@ -84,7 +86,7 @@ class TripsTest {
 
         assertEquals(2, trips.size)
         assertAt(6000.0, 0.0, trips[0].end)
-        assertAt(6000.0, 0.0, trips[1].start)
+        assertAt(6000.0, 0.0, trips[1].starts.first())
     }
 
     @Test
@@ -102,7 +104,7 @@ class TripsTest {
 
         val trip = trips(log).single()
 
-        assertAt(0.0, 0.0, trip.start)
+        assertAt(0.0, 0.0, trip.starts.first())
         assertAt(7200.0, 0.0, trip.end)
     }
 
@@ -115,7 +117,7 @@ class TripsTest {
     fun aRideGoesOnThroughATunnel() {
         val trip = trips(SimulatedLog().stay(20).drive(10).unrecorded(12, eastMeters = 7000.0).drive(10).stay(20)).single()
 
-        assertAt(0.0, 0.0, trip.start)
+        assertAt(0.0, 0.0, trip.starts.first())
         assertAt(19_000.0, 0.0, trip.end)
     }
 
@@ -125,7 +127,7 @@ class TripsTest {
 
         assertEquals(2, trips.size)
         assertAt(6000.0, 0.0, trips[0].end)
-        assertAt(6000.0, 0.0, trips[1].start)
+        assertAt(6000.0, 0.0, trips[1].starts.first())
     }
 
     @Test
@@ -138,8 +140,8 @@ class TripsTest {
 
     @Test
     fun theStartIsUnknownWhereTheLogWasCut() {
-        assertNull(trips(SimulatedLog().drive(10).stay(20), cutAtStart = true).single().start)
-        assertAt(600.0, 0.0, trips(SimulatedLog().drive(10).stay(20)).single().start)
+        assertEquals(emptyList<Place>(), trips(SimulatedLog().drive(10).stay(20), cutAtStart = true).single().starts)
+        assertAt(600.0, 0.0, trips(SimulatedLog().drive(10).stay(20)).single().starts.first())
     }
 
     @Test
