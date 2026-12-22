@@ -57,7 +57,7 @@ internal fun BoxWithConstraintsScope.MapOverlays(
     TopCards(
         state,
         tapped,
-        screen.tappedMark,
+        shownMark(state.parkingMarks, screen.tappedMark, state.window?.log),
         TopCardActions(
             onFilters = { screen.showFilters = true },
             onInspect = { screen.inspection = viewModel.inspect(it) },
@@ -115,7 +115,7 @@ private class TopCardActions(
 private fun TopCards(
     state: MapUiState,
     tapped: MapPoint?,
-    tappedMark: Long?,
+    tappedMark: ParkingMark?,
     actions: TopCardActions,
     modifier: Modifier = Modifier,
     onBottomChanged: (Float) -> Unit,
@@ -132,7 +132,7 @@ private fun TopCards(
             state.agreement?.let { AgreementCard(it) }
         }
         tapped?.let { point -> TapCard(point, { actions.onInspect(point) }, Modifier.padding(top = 8.dp).fillMaxWidth()) }
-        state.parkingMarks.firstOrNull { it.id == tappedMark }?.let { mark ->
+        tappedMark?.let { mark ->
             ParkingCard(
                 mark, TIME_FORMAT.format(Instant.ofEpochMilli(mark.timeMillis)), state.readOnly,
                 onDelete = { actions.onDeleteMark(mark) },

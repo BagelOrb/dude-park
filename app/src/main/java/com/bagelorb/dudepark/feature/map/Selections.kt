@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.feature.map
 
+import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.selection.SelectionKind
 import com.bagelorb.dudepark.domain.detection.distanceMeters
@@ -16,6 +17,16 @@ fun selectedPoint(points: List<MapPoint>, selection: Selection?): MapPoint? {
     val stop = selection.kind == SelectionKind.STOP
     return points.firstOrNull { it.startMillis == selection.startMillis && (it.period != null) == stop }
 }
+
+/** The parking mark that was tapped: its [id], which only means something in the log it was tapped in ([log], see [logTag]). */
+data class TappedMark(val id: Long, val log: Int)
+
+/** A saveable stand-in for a log's key: each opened export has its own, and the user's own log is 0. */
+fun logTag(log: Any?): Int = log?.hashCode() ?: 0
+
+/** The mark of the parking card: the [tapped] one, as long as the log it was tapped in is viewed. */
+fun shownMark(marks: List<ParkingMark>, tapped: TappedMark?, log: Any?): ParkingMark? =
+    tapped?.takeIf { it.log == logTag(log) }?.let { mark -> marks.firstOrNull { it.id == mark.id } }
 
 /** What a tap on the map hit: the id of a parking [mark], or the [point] of a dot, and what the tap selects. */
 data class TapResult(val mark: Long? = null, val point: MapPoint? = null, val selection: Selection? = null) {

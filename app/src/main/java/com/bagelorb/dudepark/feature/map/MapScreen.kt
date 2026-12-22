@@ -77,7 +77,7 @@ fun MapScreen(viewModel: MapViewModel, modifier: Modifier = Modifier, onShowInTi
 }
 
 /** What the screen itself remembers, besides the view model's state. */
-internal class MapScreenState(tappedMark: Long? = null, showFilters: Boolean = false) {
+internal class MapScreenState(tappedMark: TappedMark? = null, showFilters: Boolean = false) {
     var tappedMark by mutableStateOf(tappedMark)
     var inspection by mutableStateOf<LocInspection?>(null)
     var showFilters by mutableStateOf(showFilters)
@@ -94,7 +94,7 @@ internal class MapScreenState(tappedMark: Long? = null, showFilters: Boolean = f
     fun gestures(viewModel: MapViewModel, features: () -> MapFeatures?) = MapGestures(
         features = features,
         onTap = { hit, place ->
-            tappedMark = hit.mark
+            tappedMark = hit.mark?.let { TappedMark(it, logTag(viewModel.uiState.value.window?.log)) }
             if (hit.selection == null) {
                 viewModel.clearSelection()
             } else {
@@ -112,8 +112,8 @@ internal class MapScreenState(tappedMark: Long? = null, showFilters: Boolean = f
     companion object {
         /** What of it survives a rotation and a tab switch. */
         val Saver: Saver<MapScreenState, Any> = listSaver<MapScreenState, Any?>(
-            save = { listOf(it.tappedMark, it.showFilters) },
-            restore = { MapScreenState(it[0] as Long?, it[1] as Boolean) },
+            save = { listOf(it.tappedMark?.id, it.tappedMark?.log, it.showFilters) },
+            restore = { saved -> MapScreenState((saved[0] as Long?)?.let { TappedMark(it, saved[1] as Int) }, saved[2] as Boolean) },
         )
     }
 }
