@@ -2,15 +2,22 @@ package com.bagelorb.dudepark.core.track
 
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
+import com.bagelorb.dudepark.core.data.LocRepository
+import com.bagelorb.dudepark.core.datasource.Current
 import com.bagelorb.dudepark.core.datasource.DataSource
 import com.bagelorb.dudepark.core.datasource.ViewedData
 import com.bagelorb.dudepark.core.export.ExportRange
 import com.bagelorb.dudepark.core.export.ExportReader
 import com.bagelorb.dudepark.core.export.ExportWriter
+import com.bagelorb.dudepark.core.model.ActivityClass
+import com.bagelorb.dudepark.core.model.ActivityEstimate
+import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeFilter
+import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.Settings
 import com.bagelorb.dudepark.core.settings.timeFilterOf
@@ -40,6 +47,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -48,10 +56,12 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
@@ -118,16 +128,26 @@ class TrackAnalysisTest {
     @Test
     fun theLogReachesTheDetectionSortedByTime() = runTest {
         val unsorted = object : ViewedData by data {
-            override val locs = object : com.bagelorb.dudepark.core.data.LocRepository by this@TrackAnalysisTest.locs {
-                override fun observeBetween(window: com.bagelorb.dudepark.core.model.TimeWindow) =
-                    this@TrackAnalysisTest.locs.observeBetween(window).map { it.reversed() }
+            override val locs = object : LocRepository by this@TrackAnalysisTest.locs {
+                override fun observeBetween(window: TimeWindow) = this@TrackAnalysisTest.locs.observeBetween(window).map { it.reversed() }
+            }
+            override val estimates = object : ActivityEstimateRepository by this@TrackAnalysisTest.estimates {
+                override fun observeBetween(window: TimeWindow, maxAge: Duration) =
+                    this@TrackAnalysisTest.estimates.observeBetween(window, maxAge).map { it.reversed() }
             }
         }
-        saveLocs(today, today.plusSeconds(60))
+        val times = (0..19L).map { today.plusSeconds(60 * it) }
+        times.forEach {
+            saveLocs(it)
+            estimates.save(ActivityEstimate(it, mapOf(ActivityType.STILL to 90)))
+        }
 
         val view = analysis(unsorted).view.first { it != null }!!
 
-        assertEquals(listOf(today, today.plusSeconds(60)), view.times)
+        assertEquals(times, view.times)
+        val stop = view.track.points.single()
+        assertEquals(ActivityClass.STILL, stop.activityClass)
+        assertEquals(times.first(), stop.estimate?.time)
     }
 
     @Test
@@ -374,10 +394,19 @@ class TrackAnalysisTest {
         assertEquals(emptyList<Instant>(), analysis.view.first { it != null }!!.times)
     }
 
+    /** Every view pairs a log with its own settings: mine shows *Today*, an export its whole range with the sender's settings. */
+    private fun assertPaired(views: List<TrackView>) {
+        val wrong = views.filterNot { view ->
+            val mine = view.track.log.source == null
+            view.track.log.time == (if (mine) TimeFilter.Today else TimeFilter.All) && view.times.all { it == if (mine) today else lastWeek }
+        }
+        assertEquals("of ${views.size} views", emptyList<String>(), wrong.map { "${it.track.log.source} ${it.track.log.time} ${it.times}" })
+    }
+
     @Test
     fun itFollowsOpeningAndClosingAnExport() = runTest {
         val documents = FakeSettingsDocuments()
-        val mine = testSettingsRepository(documents = documents)
+        val mine = testSettingsRepository(documents = documents, overrides = TimeFilter.Today.toSettingValues())
         saveLocs(today)
         val source = dataSource(documents, mine)
         documents.files["content://x/a.json"] = exportText(aLoc(latitude = 10.0, time = lastWeek))
@@ -388,7 +417,6 @@ class TrackAnalysisTest {
         source.open("content://x/a.json")
 
         assertEquals(listOf(lastWeek), seen.last().times)
-        assertSame(source.logKey.value, seen.last().track.log.source)
         val firstImport = seen.last().track.log.source
 
         source.open("content://x/a.json") // the same file again is another log
@@ -399,30 +427,57 @@ class TrackAnalysisTest {
 
         assertEquals(listOf(today), seen.last().times)
         assertNull(seen.last().track.log.source)
-        // Never my locs under the export's key, or the other way round. (While closing, my settings arrive before my log, so the
-        // export can be seen once with my time range.)
-        seen.forEach { view -> assertTrue(view.times.all { it == if (view.track.log.source == null) today else lastWeek }) }
+        assertPaired(seen)
     }
 
     @Test
-    fun dataThatChangesBeforeItsKeyIsSeenIsNotShownUnderTheOldKey() = runTest {
+    fun openingAndClosingExportsOnRealThreadsNeverMispairsLogAndSettings() = runBlocking {
+        val documents = FakeSettingsDocuments()
+        val mine = testSettingsRepository(documents = documents, overrides = TimeFilter.Today.toSettingValues())
+        saveLocs(today)
+        documents.files["content://x/a.json"] = exportText(aLoc(latitude = 10.0, time = lastWeek))
+        val source = DataSource(
+            locs, estimates, labels, marks, mine, FakeImportStore(), ExportReader(testSettingsSpec) {}, documents,
+            displayName = { it }, log = {}, scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+            onViewChanged = {},
+        )
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val analysis = testTrackAnalysis(source, clock, scope)
+        val seen = CopyOnWriteArrayList<TrackView>()
+        analysis.view.onEach { view -> view?.let(seen::add) }.launchIn(scope)
+
+        withTimeout(60_000) {
+            repeat(ROUNDS) {
+                source.open("content://x/a.json")
+                analysis.view.first { it?.track?.log?.source != null }
+                source.close()
+                analysis.view.first { it != null && it.track.log.source == null }
+            }
+        }
+        scope.cancel()
+
+        assertPaired(seen)
+    }
+
+    @Test
+    fun rowsOfTheNextLogAreNotShownUnderThePreviousKey() = runTest {
         // As DataSource does: the key changes first, then the repositories' flows follow it.
-        val key = kotlinx.coroutines.flow.MutableStateFlow<Any?>(null)
+        val current = MutableStateFlow(Current(null, settings.settings.value))
         val other = FakeLocRepository().also { it.save(aLoc(time = lastWeek)) }
         val switching = object : ViewedData by data {
-            override val logKey: StateFlow<Any?> = key
-            override val locs = object : com.bagelorb.dudepark.core.data.LocRepository by this@TrackAnalysisTest.locs {
-                @Suppress("OPT_IN_USAGE")
-                override fun observeBetween(window: com.bagelorb.dudepark.core.model.TimeWindow) =
-                    key.flatMapLatest { if (it == null) this@TrackAnalysisTest.locs.observeBetween(window) else other.observeBetween(window) }
+            override val current: StateFlow<Current> = current
+            override val locs = object : LocRepository by this@TrackAnalysisTest.locs {
+                @OptIn(ExperimentalCoroutinesApi::class)
+                override fun observeBetween(window: TimeWindow) = current
+                    .flatMapLatest { if (it.logKey == null) this@TrackAnalysisTest.locs.observeBetween(window) else other.observeBetween(window) }
             }
         }
         saveLocs(today)
         val seen = mutableListOf<TrackView>()
         val job = analysis(switching).view.onEach { view -> view?.let(seen::add) }.launchIn(CoroutineScope(Dispatchers.Unconfined))
 
-        key.value = "export"
-        key.value = null
+        current.value = current.value.copy(logKey = "export")
+        current.value = current.value.copy(logKey = null)
         job.cancel()
 
         seen.forEach { assertEquals(if (it.track.log.source == null) listOf(today) else listOf(lastWeek), it.times) }
@@ -500,5 +555,6 @@ class TrackAnalysisTest {
     private companion object {
         /** Long enough for a change to reach the running flow on the other threads. */
         const val SETTLE_MILLIS = 200L
+        const val ROUNDS = 300
     }
 }

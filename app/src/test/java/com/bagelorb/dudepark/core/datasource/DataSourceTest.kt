@@ -181,17 +181,17 @@ class DataSourceTest {
     fun theLogKeyIsNullForMyDataAndNewForEachOpenedExport() = runTest {
         documents.files["content://x/a.json"] = exportText(theirLoc)
         val source = dataSource()
-        assertNull(source.logKey.value)
+        assertNull(source.current.value.logKey)
 
         source.open("content://x/a.json")
-        val first = source.logKey.value
+        val first = source.current.value.logKey
         source.setUseMySettings(true)
-        assertSame(first, source.logKey.value)
+        assertSame(first, source.current.value.logKey)
         source.open("content://x/a.json")
-        assertNotEquals(first, source.logKey.value)
+        assertNotEquals(first, source.current.value.logKey)
         source.close()
 
-        assertNull(source.logKey.value)
+        assertNull(source.current.value.logKey)
     }
 
     @Test

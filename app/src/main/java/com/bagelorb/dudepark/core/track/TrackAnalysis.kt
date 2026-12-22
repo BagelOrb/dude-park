@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.core.track
 
+import com.bagelorb.dudepark.core.datasource.Current
 import com.bagelorb.dudepark.core.datasource.ViewedData
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.ParkingMark
@@ -63,14 +64,14 @@ class TrackAnalysis(
 
     /** Null until the first run is done. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val view: StateFlow<TrackView?> = combine(data.logKey, data.settings.settings.map(::rangeOf).distinctUntilChanged()) { key, range ->
-        Query(key, range.first, range.second)
-    }
+    val view: StateFlow<TrackView?> = data.current
+        .map(::queryOf)
         .distinctUntilChanged()
         .flatMapLatest(::views)
         .stateIn(scope, SharingStarted.WhileSubscribed(stopTimeoutMillis = 0, replayExpirationMillis = 0), null)
 
-    private fun rangeOf(settings: Settings) = timeFilterOf(settings) to detectionSettingsOf(settings).estimateMaxAge
+    private fun queryOf(current: Current) =
+        Query(current.logKey, timeFilterOf(current.settings), detectionSettingsOf(current.settings).estimateMaxAge)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun views(query: Query): Flow<TrackView> {
@@ -80,9 +81,9 @@ class TrackAnalysis(
             TrackLog(query.source, query.time, window, locs.sortedBy { it.time }, estimates.sortedBy { it.time })
         }.distinctUntilChanged()
         // Settings that ask for another query are for the chain that replaces this one: they start no run here.
-        val tuning = data.settings.settings
-            .filter { rangeOf(it) == query.time to query.estimateMaxAge }
-            .map(::tuningOf)
+        val tuning = data.current
+            .filter { queryOf(it) == query }
+            .map { tuningOf(it.settings) }
             .distinctUntilChanged()
         val track = combine(log, tuning, ::Pair).mapLatest { (log, tuning) ->
             // mapLatest starts this on the thread that brings the next input: let go of it, or nothing could overtake the run.
@@ -98,16 +99,23 @@ class TrackAnalysis(
         ).distinctUntilChanged()
         // Outside mapLatest, so an edit cancels no run.
         val judged = combine(track, truth) { analysed, known -> Judged(analysed, known, disagreements(known.labels, analysed.spans)) }
-        return combine(judged, data.settings.settings) { (analysed, known, disagreeing), settings ->
-            TrackView(analysed, settings, known.labels, known.parkingMarks, disagreeing, known.logIsEmpty)
-        }.filter(::isConsistent)
+        return combine(judged, data.current, ::Pair)
+            .filter { (made, current) -> isConsistent(made.track, current) }
+            .map { (made, current) ->
+                val (analysed, known, disagreeing) = made
+                TrackView(analysed, current.settings, known.labels, known.parkingMarks, disagreeing, known.logIsEmpty)
+            }
     }
 
-    /** New settings, or another log, arrive before the track they ask for: such a pair is held back. */
-    private fun isConsistent(view: TrackView): Boolean =
-        view.track.tuning == tuningOf(view.settings) &&
-            view.track.log.time == timeFilterOf(view.settings) &&
-            view.track.log.source == data.logKey.value
+    /**
+     * New settings, or another log, arrive before the track they ask for: such a pair is held back. So is a pair of a log that is no
+     * longer the viewed one: rows of the next log can reach a chain of this one before [current] does.
+     */
+    private fun isConsistent(track: AnalysedTrack, current: Current): Boolean =
+        track.tuning == tuningOf(current.settings) &&
+            track.log.time == timeFilterOf(current.settings) &&
+            track.log.source == current.logKey &&
+            current.logKey == data.current.value.logKey
 }
 
 /**

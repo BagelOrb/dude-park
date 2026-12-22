@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -102,15 +103,18 @@ class DataSource(
     private val state = MutableStateFlow<DataView>(DataView.Own)
     val view: StateFlow<DataView> = state.asStateFlow()
 
-    /** The log the viewed repositories read: null is my own. */
-    private val viewedLog = MutableStateFlow<ImportedLog?>(null)
-    override val logKey: StateFlow<Any?> = viewedLog.asStateFlow()
-
     /** The sender's settings of the open import, if they could be read. */
     private var fileSettings: Settings? = null
 
-    /** The settings in memory while an import is open; null while viewing my own data. */
-    private val memory = MutableStateFlow<Settings?>(null)
+    /** The log the viewed repositories read (null is my own) and the settings in memory while an import is open, changed together. */
+    private data class Viewed(val log: ImportedLog?, val memory: Settings?)
+
+    private val viewed = MutableStateFlow(Viewed(log = null, memory = null))
+
+    override val current: StateFlow<Current> = combine(ownSettings.settings, viewed) { mine, shown ->
+        Current(shown.log, shown.memory ?: mine)
+    }
+        .stateIn(scope, SharingStarted.Eagerly, Current(null, ownSettings.settings.value))
 
     override val locs: LocRepository = ViewedLocs()
     override val estimates: ActivityEstimateRepository = ViewedEstimates()
@@ -149,9 +153,8 @@ class DataSource(
         fileSettings = file.settings
         val info = ImportInfo(name ?: uri.substringAfterLast('/'), file.header.device.model, file.header.range, file.header.zone, file.settings != null)
         val useMine = file.settings == null
-        memory.value = viewSettings(useMine)
         state.value = DataView.Imported(info, useMine, imported)
-        viewedLog.value = imported
+        viewed.value = Viewed(imported, viewSettings(useMine))
         previous?.log?.close() // after the switch: nothing reads it any more
         onViewChanged()
         return OpenResult.Opened
@@ -161,17 +164,16 @@ class DataSource(
     fun setUseMySettings(use: Boolean) {
         val current = state.value as? DataView.Imported ?: return
         if (use == current.useMySettings || (!use && fileSettings == null)) return
-        memory.value = viewSettings(use)
         state.value = current.copy(useMySettings = use)
+        viewed.value = Viewed(current.log, viewSettings(use))
     }
 
     /** Back to my own data; the import and its file are removed. */
     suspend fun close() {
         val current = state.value as? DataView.Imported ?: return
-        memory.value = null
         fileSettings = null
         state.value = DataView.Own
-        viewedLog.value = null
+        viewed.value = Viewed(log = null, memory = null)
         current.log.close()
         store.deleteFiles()
         onViewChanged()
@@ -186,7 +188,7 @@ class DataSource(
     /** The log the readers use right now: the open import's, or mine. Flows follow the view; an import being replaced ends quietly. */
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun <T> follow(own: Flow<T>, imported: (ImportedLog) -> Flow<T>): Flow<T> =
-        viewedLog.flatMapLatest { log ->
+        current.map { it.logKey as ImportedLog? }.distinctUntilChanged().flatMapLatest { log ->
             if (log == null) {
                 own
             } else {
@@ -271,15 +273,15 @@ class DataSource(
 
     private inner class ViewedSettings(scope: CoroutineScope) : SettingsAccess {
         override val settings: StateFlow<Settings> =
-            combine(ownSettings.settings, memory) { mine, inMemory -> inMemory ?: mine }
+            current.map { it.settings }
                 .stateIn(scope, SharingStarted.Eagerly, ownSettings.settings.value)
 
         override fun set(key: String, value: Any?) = update(mapOf(key to value))
 
         override fun update(changes: Map<String, Any?>): Boolean {
-            val inMemory = memory.value ?: return ownSettings.update(changes)
+            val inMemory = viewed.value.memory ?: return ownSettings.update(changes)
             val next = inMemory.withValues(changes) ?: return false
-            memory.value = next
+            viewed.value = viewed.value.copy(memory = next)
             return true
         }
     }

@@ -176,7 +176,8 @@ app/src/test/java/com/bagelorb/dudepark/
   `Dispatchers.Default`. Its `view` pairs an `AnalysedTrack` with the settings, labels, parking marks and disagreements that go
   with it: a change of the time range, the log, the export or a detection setting runs `analyseTrack` again (cancelling a run
   that is still going); an edit or another setting doesn't. A pair of settings and a track they don't ask for is held back, and
-  `ViewedData.logKey` keeps one log's data from being shown as another's. It runs only while a tab collects it and forgets
+  `ViewedData.current` (log key and settings in one value)
+  keeps one log's data or settings from being shown with another's. It runs only while a tab collects it and forgets
   everything afterwards. `withTrackData` builds each tab's own data once per track.
 - `feature.account` (T14): `DataScreen` + `DataViewModel` (Export dialog, Open export, Restore), `ImportBanner` + `ImportBannerViewModel`
   (rendered by `AppNavigation` above the tabs with `AppTab.showsImportedData`), `exportShareIntent` (FileProvider + grant).

@@ -271,7 +271,8 @@ Done when: a new dependency is a constructor parameter plus one line in `ViewMod
 *Built.*
 
 New `core.track`: `AnalysedTrack.kt` (pure) and `TrackAnalysis.kt` (flow). `ViewedData` gains
-`val logKey: StateFlow<Any?>` (null: own data; otherwise a value that is new per opened export).
+`val current: StateFlow<Current>`, `data class Current(val logKey: Any?, val settings: Settings)` (`logKey` null: own data;
+otherwise a value that is new per opened export), so no one sees one log with the other's settings.
 
 ```kotlin
 data class AnalysedPoint(val point: TrackPoint, val activityClass: ActivityClass, val estimate: ActivityEstimate?) // estimate at its start
@@ -291,15 +292,17 @@ class TrackAnalysis(data: ViewedData, clock: Clock, scope: CoroutineScope,
 fun <T> Flow<TrackView>.withTrackData(build: suspend (AnalysedTrack) -> T): Flow<Pair<TrackView, T>>
 ```
 The flow:
-1. `combine(logKey, settings → (timeFilterOf, estimateMaxAge)).distinctUntilChanged().flatMapLatest` → window from `clock`.
+1. `current → (logKey, timeFilterOf, estimateMaxAge)`, `distinctUntilChanged().flatMapLatest` → window from `clock`.
 2. Log = locs and estimates of the window, sorted, `distinctUntilChanged`; `track = combine(log, tuning).mapLatest`
    calling `analyse` with `ensureActive` as `checkCancelled`. The transform calls `yield()` first: `mapLatest` starts it on
    the thread that brings the next input, so a run that never suspends could not be cancelled (`withTrackData` the same).
-   `tuning` only passes settings that ask for this chain's time range and estimate max age, so no run starts for the others.
+   `tuning` only passes a `current` with this chain's log key, time range and estimate max age, so no run starts for the others.
 3. Combine the track with labels, parking marks and "is the log empty" (outside `mapLatest`, so an edit cancels nothing),
-   then with `settings`.
-4. **Filter** out every view whose `track.tuning`, `log.time` or `log.source` is not what the current settings and log ask for. Else new settings show an old track.
-   For the log key to be reliable, `DataSource` switches it before its repositories' flows, which follow the key itself.
+   then with `current`.
+4. **Filter** out every view whose `track.tuning`, `log.time` or `log.source` is not what that `current` asks for (else new
+   settings show an old track), or whose `current` has a log key that is no longer the viewed one. `DataSource` keeps the log
+   and its in-memory settings in one state, and its repositories' flows follow `current`'s key, so the key is published
+   before the rows change.
 5. `stateIn(scope, WhileSubscribed(stopTimeoutMillis = 0, replayExpirationMillis = 0), null)`: ViewModels already hold 5 s.
 
 `withTrackData` builds per new `track` instance (cancelling an overtaken build), and pairs a result only with a view of the
