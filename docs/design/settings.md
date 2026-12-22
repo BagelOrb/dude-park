@@ -121,4 +121,6 @@ it) and plumbing (`MapViewModel.STOP_TIMEOUT_MILLIS`).
 | `detection.maxBridgeGapMinutes` | int | 30 | 1–240 | min |
 | `detection.movingConfidencePercent` | int | 50 | 1–100 | % |
 
-Later tickets add their keys: T19 `detection.minStopMinutes`, `map.hidePauses`.
+Later tickets add their keys: T18 `detection.walkingSpeedMetersPerMinute`
+(int, 80, 20–200, m/min) and `detection.positionReachMinutes` (int, 30,
+10–120, min; [spec](../specs/track-segmentation.md)); T19 `detection.minStopMinutes`, `map.hidePauses`.
