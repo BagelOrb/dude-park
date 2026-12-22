@@ -25,6 +25,7 @@ class MigrationTest {
         2 to ::seedLocs,
         3 to ::seedLocs,
         4 to ::seedLocsLabelsAndMarks,
+        5 to ::seedLocsLabelsMarksAndPins,
     )
 
     private fun seedLocs(db: SupportSQLiteDatabase) {
@@ -39,6 +40,16 @@ class MigrationTest {
     private fun seedLocsLabelsAndMarks(db: SupportSQLiteDatabase) {
         seedLocs(db)
         seedLabelsAndMarks(db)
+    }
+
+    private fun seedLocsLabelsMarksAndPins(db: SupportSQLiteDatabase) {
+        seedLocsLabelsAndMarks(db)
+        seedPins(db)
+    }
+
+    private fun seedPins(db: SupportSQLiteDatabase) {
+        db.execSQL("INSERT INTO park_pins (time_millis, lat, lon, transport, created_millis, removed_millis, removed_by) VALUES (1000, 52.5, 4.5, 'BICYCLE', 5, NULL, NULL)")
+        db.execSQL("INSERT INTO park_pins (time_millis, lat, lon, transport, created_millis, removed_millis, removed_by) VALUES (2000, 52.6, 4.5, 'VEHICLE', 5, 9, 'USER')")
     }
 
     private fun seedLabelsAndMarks(db: SupportSQLiteDatabase) {
@@ -69,6 +80,7 @@ class MigrationTest {
                     assertEquals("fused", cursor.getString(4))
                 }
                 if (from >= LABELS_VERSION) assertSeededLabelsAndMarks(db)
+                if (from >= PINS_VERSION) assertSeededPins(db)
             }
         }
     }
@@ -91,6 +103,17 @@ class MigrationTest {
         helper.runMigrationsAndValidate("to-labels", DudeParkDatabase.VERSION, true).use { db ->
             seedLabelsAndMarks(db)
             assertSeededLabelsAndMarks(db)
+        }
+    }
+
+    @Test
+    fun aVersion4DatabaseKeepsEverythingAndGetsAnEmptyPinsTable() {
+        helper.createDatabase("to-pins", 4).use { seedLocsLabelsAndMarks(it) }
+
+        helper.runMigrationsAndValidate("to-pins", DudeParkDatabase.VERSION, true).use { db ->
+            assertSeededLabelsAndMarks(db)
+            seedPins(db)
+            assertSeededPins(db)
         }
     }
 
@@ -123,9 +146,22 @@ class MigrationTest {
         }
     }
 
+    private fun assertSeededPins(db: SupportSQLiteDatabase) {
+        db.query("SELECT time_millis, lat, lon, transport, created_millis, removed_millis, removed_by FROM park_pins ORDER BY time_millis").use {
+            assertEquals(2, it.count)
+            assertTrue(it.moveToFirst())
+            assertEquals(listOf("1000", "52.5", "4.5", "BICYCLE", "5", null, null), List(7, it::getString))
+            assertTrue(it.moveToNext())
+            assertEquals(listOf("2000", "52.6", "4.5", "VEHICLE", "5", "9", "USER"), List(7, it::getString))
+        }
+    }
+
     private companion object {
         /** The version that added the labels and parking marks. */
         const val LABELS_VERSION = 4
+
+        /** The version that added the park pins. */
+        const val PINS_VERSION = 5
 
         val SAMPLE_LOCS = listOf(1_767_225_600_000L to 52.1, 1_767_225_660_000L to 52.2, 1_767_225_720_000L to 52.3)
     }

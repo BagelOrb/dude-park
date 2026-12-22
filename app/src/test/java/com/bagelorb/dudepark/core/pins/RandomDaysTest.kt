@@ -1,0 +1,111 @@
+package com.bagelorb.dudepark.core.pins
+
+import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.model.ParkPin
+import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
+import com.bagelorb.dudepark.core.testing.FakeLocRepository
+import com.bagelorb.dudepark.core.testing.FakeParkPinRepository
+import com.bagelorb.dudepark.core.testing.SimulatedLog
+import com.bagelorb.dudepark.core.testing.TestClock
+import com.bagelorb.dudepark.core.testing.testParkPinKeeper
+import com.bagelorb.dudepark.domain.detection.distanceMeters
+import java.time.Duration
+import kotlin.random.Random
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** Random days (the same in every run) against a plain model of where the car and the bicycle were left. */
+class RandomDaysTest {
+    private data class Parked(val transport: Transport, val east: Double, val north: Double) {
+        fun isAt(other: Parked) = transport == other.transport && Math.hypot(east - other.east, north - other.north) < NEAR
+
+        fun isAt(pin: ParkPin) = transport == pin.transport &&
+            distanceMeters(pin.latitude, pin.longitude, SimulatedLog.latitudeOf(north), SimulatedLog.longitudeOf(east)) < NEAR
+    }
+
+    private class Day(seed: Int) {
+        private val random = Random(seed)
+        val log = SimulatedLog()
+        val parked = mutableListOf<Parked>()
+
+        init {
+            log.stay(random.nextInt(10, 120))
+            repeat(random.nextInt(2, 6)) {
+                val transport = if (random.nextInt(3) > 0) Transport.VEHICLE else Transport.BICYCLE
+                ride(transport)
+                if (random.nextBoolean()) thereAndBack() else log.stay(random.nextInt(8, 200))
+            }
+            log.stay(60)
+        }
+
+        private fun ride(transport: Transport) {
+            val from = here(transport)
+            val direction = if (random.nextBoolean()) 1 else -1
+            val (type, other, speed) = when (transport) {
+                Transport.VEHICLE -> Triple(ActivityType.IN_VEHICLE, ActivityType.ON_BICYCLE, 600.0)
+                Transport.BICYCLE -> Triple(ActivityType.ON_BICYCLE, ActivityType.IN_VEHICLE, 250.0)
+            }
+            // One rarely leaves or arrives just when a loc comes in.
+            log.go(1, direction * speed * random.nextDouble(), type = type)
+            log.go(random.nextInt(3), direction * speed, type = listOf(other, ActivityType.STILL).random(random))
+            log.go(random.nextInt(6, 40), direction * speed, type = type)
+            log.go(1, direction * speed * random.nextDouble(), type = type)
+            parked.removeAll { it.isAt(from) }
+            val to = here(transport)
+            parked.removeAll { it.isAt(to) }
+            parked += to
+        }
+
+        /** A walk away from what was just parked, a while there, and back to it. */
+        private fun thereAndBack() {
+            val minutes = random.nextInt(3, 10)
+            log.walk(minutes).stay(random.nextInt(8, 200)).walk(minutes, -80.0)
+        }
+
+        private fun here(transport: Transport) = Parked(transport, log.east, log.north)
+    }
+
+    /** The pins of [day] with a look per loc, the app starting anew every [restartMinutes]. */
+    private fun pinsOf(day: Day, restartMinutes: Int): List<ParkPin> {
+        val locs = FakeLocRepository()
+        val estimates = FakeActivityEstimateRepository()
+        val pins = FakeParkPinRepository()
+        val clock = TestClock(SimulatedLog().now)
+        var keeper = testParkPinKeeper(locs, estimates, pins, clock = clock)
+        runTest {
+            day.log.locs.forEachIndexed { i, loc ->
+                clock.advance(Duration.between(clock.instant(), loc.time))
+                estimates.save(day.log.estimates[i])
+                locs.save(loc)
+                if (i % restartMinutes == restartMinutes - 1) keeper = testParkPinKeeper(locs, estimates, pins, clock = clock)
+                keeper.lookSoon()
+            }
+        }
+        return pins.parked
+    }
+
+    private fun assertPins(restartMinutes: Int) {
+        val wrong = (1..DAYS).mapNotNull { seed ->
+            val day = Day(seed)
+            val pins = pinsOf(day, restartMinutes)
+            val isRight = pins.size == day.parked.size && day.parked.all { place -> pins.any(place::isAt) }
+            if (isRight) null else "$seed: ${day.parked.map { it.transport to it.east }}, but ${pins.map { it.transport to eastOf(it) }}"
+        }
+        assertEquals("${wrong.size} of $DAYS days", "", wrong.joinToString("\n"))
+    }
+
+    private fun eastOf(pin: ParkPin) = Math.round((pin.longitude - SimulatedLog.longitudeOf(0.0)) / (SimulatedLog.longitudeOf(1.0) - SimulatedLog.longitudeOf(0.0)))
+
+    @Test
+    fun thePinsAreWhereTheCarAndTheBicycleWereLeft() = assertPins(restartMinutes = Int.MAX_VALUE)
+
+    @Test
+    fun soTheyAreWhenTheAppStartsAnewEveryHalfHour() = assertPins(restartMinutes = 30)
+
+    private companion object {
+        const val DAYS = 10
+        const val NEAR = 100.0
+    }
+}

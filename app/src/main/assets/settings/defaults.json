@@ -19,6 +19,13 @@
     {"key": "map.showParking", "type": "bool", "default": true, "group": "map"},
     {"key": "map.showSegments", "type": "bool", "default": true, "group": "map"},
 
+    {"key": "pins.automatic", "type": "bool", "default": true, "group": "pins"},
+    {"key": "pins.nearMeters", "type": "int", "unit": "m", "default": 100, "min": 10, "max": 1000, "group": "pins"},
+    {"key": "pins.minTripMeters", "type": "int", "unit": "m", "default": 300, "min": 50, "max": 5000, "group": "pins"},
+    {"key": "pins.minStopMinutes", "type": "int", "unit": "min", "default": 5, "min": 1, "max": 60, "group": "pins"},
+    {"key": "pins.walkMetersPerMinute", "type": "int", "unit": "m/min", "default": 120, "min": 20, "max": 300, "group": "pins"},
+    {"key": "pins.catchUpHours", "type": "int", "unit": "h", "default": 24, "min": 1, "max": 168, "group": "pins"},
+
     {"key": "detection.accuracyLimitMeters", "type": "int", "unit": "m", "default": 50, "min": 5, "max": 500, "group": "detection"},
     {"key": "detection.significancePercent", "type": "double", "unit": "%", "default": 5.0, "min": 0.1, "max": 20, "group": "detection"},
     {"key": "detection.maxGapMinutes", "type": "int", "unit": "min", "default": 5, "min": 1, "max": 60, "group": "detection"},

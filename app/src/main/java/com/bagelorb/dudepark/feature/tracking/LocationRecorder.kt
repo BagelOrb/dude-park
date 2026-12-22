@@ -4,13 +4,14 @@ import com.bagelorb.dudepark.core.activity.ActivityUpdates
 import com.bagelorb.dudepark.core.backup.BackupRefresher
 import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.location.LocationSource
+import com.bagelorb.dudepark.core.pins.ParkPinKeeper
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.SettingsRepository
 import kotlinx.coroutines.CancellationException
 
 /**
- * Records the location log: stores every loc the [source] delivers and runs the [activityUpdates] meanwhile and
- * lets the [backupRefresher] refresh the backup copy. The foreground
+ * Records the location log: stores every loc the [source] delivers, runs the [activityUpdates] meanwhile, and lets [parkPins] keep
+ * the pins and the [backupRefresher] refresh the backup copy. The foreground
  * [TrackingService] only hosts [run]; cancelling it stops the recording. The loc and activity intervals are the
  * `tracking.*` settings, read when [run] starts.
  */
@@ -19,6 +20,7 @@ class LocationRecorder(
     private val repository: LocRepository,
     private val trackingState: TrackingState,
     private val activityUpdates: ActivityUpdates,
+    private val parkPins: ParkPinKeeper,
     private val backupRefresher: BackupRefresher,
     private val settings: SettingsRepository,
 ) {
@@ -33,6 +35,7 @@ class LocationRecorder(
         try {
             source.locs(current[SettingKeys.LOC_INTERVAL_SECONDS] * 1000L).collect {
                 repository.save(it)
+                parkPins.lookSoon()
                 backupRefresher.onLocSaved()
             }
         } catch (e: CancellationException) {
@@ -44,6 +47,7 @@ class LocationRecorder(
         } finally {
             activityUpdates.stop()
             if (trackingState.failure.value == null) trackingState.set(false)
+            parkPins.onTrackingStopped() // before the backup, so that it holds the last pin
             backupRefresher.onTrackingStopped()
         }
     }

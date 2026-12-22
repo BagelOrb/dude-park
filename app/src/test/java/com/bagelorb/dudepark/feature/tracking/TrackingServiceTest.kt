@@ -10,6 +10,7 @@ import com.bagelorb.dudepark.core.testing.FakeDatabaseBackup
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationSource
 import com.bagelorb.dudepark.core.testing.TestClock
+import com.bagelorb.dudepark.core.testing.testParkPinKeeper
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -31,7 +32,7 @@ class FakeHostApplication :
         val settings = testSettingsRepository()
         val refresher = BackupRefresher(FakeDatabaseBackup(), TestClock(), settings, null) { _, _ -> }
         LocationRecorder(
-            FakeLocationSource(), FakeLocRepository(), trackingState, FakeActivityUpdates(), refresher, settings,
+            FakeLocationSource(), FakeLocRepository(), trackingState, FakeActivityUpdates(), testParkPinKeeper(settings = settings), refresher, settings,
         )
     }
 }

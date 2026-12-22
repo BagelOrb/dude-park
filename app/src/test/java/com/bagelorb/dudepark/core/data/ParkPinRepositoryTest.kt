@@ -1,0 +1,113 @@
+package com.bagelorb.dudepark.core.data
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.bagelorb.dudepark.core.database.DudeParkDatabase
+import com.bagelorb.dudepark.core.model.ParkPin
+import com.bagelorb.dudepark.core.model.PinRemoval
+import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.testing.TestClock
+import com.bagelorb.dudepark.domain.pins.NewPin
+import com.bagelorb.dudepark.domain.pins.PinChanges
+import com.bagelorb.dudepark.domain.pins.Place
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** The park pins on a real in-memory Room database. */
+@RunWith(RobolectricTestRunner::class)
+class ParkPinRepositoryTest {
+    private lateinit var database: DudeParkDatabase
+    private lateinit var pins: RoomParkPinRepository
+    private val clock = TestClock()
+
+    @Before
+    fun setUp() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        database = Room.inMemoryDatabaseBuilder(context, DudeParkDatabase::class.java).allowMainThreadQueries().build()
+        pins = RoomParkPinRepository(database.parkPinDao(), clock)
+    }
+
+    @After
+    fun tearDown() = database.close()
+
+    private fun new(time: Long, transport: Transport = Transport.VEHICLE) = NewPin(transport, time, Place(52.5, 4.5))
+
+    private suspend fun add(vararg new: NewPin) = pins.apply(PinChanges(emptyMap(), emptySet(), new.toList()))
+
+    private suspend fun parked() = pins.observeParked().first()
+
+    @Test
+    fun addedPinsComeBackWholeAndOldestFirst() = runBlocking {
+        add(new(2000), new(1000, Transport.BICYCLE))
+
+        assertEquals(
+            listOf(
+                ParkPin(2, 1000, 52.5, 4.5, Transport.BICYCLE, clock.millis()),
+                ParkPin(1, 2000, 52.5, 4.5, Transport.VEHICLE, clock.millis()),
+            ),
+            parked(),
+        )
+    }
+
+    @Test
+    fun oneChangeRemovesAndAdds() = runBlocking {
+        add(new(1000))
+        pins.apply(PinChanges(mapOf(1L to 1900L), emptySet(), listOf(new(2000))))
+
+        assertEquals(listOf(2000L), parked().map { it.timeMillis })
+        assertEquals(PinRemoval(1900, PinRemoval.By.TRIP), pins.parkedOrSince(0).first().removal)
+    }
+
+    @Test
+    fun aRemovalIsTakenBackOnlyByWhoDidIt() = runBlocking {
+        add(new(1000), new(2000))
+        pins.remove(1)
+        pins.apply(PinChanges(mapOf(2L to 1900L), setOf(1), emptyList()))
+        assertEquals(emptyList<ParkPin>(), parked())
+
+        assertFalse(pins.putBack(2))
+        pins.apply(PinChanges(emptyMap(), setOf(2), emptyList()))
+        assertEquals(listOf(2L), parked().map { it.id })
+    }
+
+    @Test
+    fun aRemovedPinIsStillKnownAndCanBePutBack() = runBlocking {
+        add(new(1000))
+
+        assertTrue(pins.remove(1))
+        assertEquals(emptyList<ParkPin>(), parked())
+        assertEquals(listOf(PinRemoval(clock.millis(), PinRemoval.By.USER)), pins.parkedOrSince(1000).map { it.removal })
+
+        assertTrue(pins.putBack(1))
+        assertEquals(listOf(1000L), parked().map { it.timeMillis })
+    }
+
+    @Test
+    fun removingOrPuttingBackWhatIsNotThereDoesNothing() = runBlocking {
+        add(new(1000))
+
+        assertFalse(pins.remove(7))
+        assertFalse(pins.putBack(1))
+        pins.remove(1)
+        assertFalse(pins.remove(1))
+    }
+
+    @Test
+    fun parkedOrSinceHasOldPinsOnlyWhileTheyAreThere() = runBlocking {
+        add(new(1000), new(2000), new(3000))
+        pins.remove(1)
+        pins.apply(PinChanges(mapOf(3L to 1L), emptySet(), emptyList()))
+
+        assertEquals(listOf(1000L, 2000L, 3000L), pins.parkedOrSince(2500).map { it.timeMillis }) // the first was removed since
+        assertEquals(listOf(2000L), pins.parkedOrSince(clock.millis() + 1).map { it.timeMillis })
+    }
+}

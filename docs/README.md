@@ -20,6 +20,7 @@ current: docs change in the same PR as the code they describe.
 - [Spec: Bottom tabs and accuracy circles](specs/tabs-and-accuracy.md): Status/Map/Account tabs; accuracy circle per loc
 - [Spec: Durable data and activity estimates](specs/durable-data.md): data survives updates and uninstalls; versions; activity estimates
 - [Spec: Architecture refactor](specs/architecture-refactor.md): layers, one track analysis, one camera owner; tickets T26–T37
+- [Spec: Park pins](specs/park-pins.md): a pin where the car or bicycle was left, set and removed by itself; map overlays
 - [Glossary](glossary.md): the words we use
 
 ## Design

@@ -8,9 +8,9 @@ says how it is built and how to add a setting.
 - **Defaults:** `app/src/main/assets/settings/defaults.json`. The only place a
   default value is written down; code never repeats one. It has a top-level
   `"version"` and a `"settings"` list. Each entry has `key`, `type` (`int`,
-  `double`, `bool`, `date`, `enum`), `unit` (`s`, `min`, `m`, `%` or none),
+  `double`, `bool`, `date`, `enum`), `unit` (`s`, `min`, `h`, `m`, `%` or none),
   `default`, `min` and `max` (numbers) or `options` (enum), and `group`
-  (`tracking`, `map`, `detection`: the section of the screen).
+  (`tracking`, `map`, `pins`, `detection`: the section of the screen).
 - **User file:** `filesDir/settings.json`:
   `{"version": 1, "values": {"<key>": <value>}}`, with only the values that
   differ from the default, keys sorted. It is written to `settings.json.tmp`
@@ -72,9 +72,11 @@ the current ones; anything else changes nothing.
   `detection.*` settings, so they survive a restart, and a change in the
   Settings screen reaches the map at once through the flow.
 
+- `ParkPinKeeper` reads the `pins.*` rules (`core.settings.parkPinRulesOf`) at every look (live).
+
 ## Settings screen
 Account › Settings (`SettingsScreen`, `SettingsViewModel`): sections Tracking,
-Map and Detection (advanced, collapsed). A row shows title, summary, the
+Map, Park pins and Detection (advanced, collapsed). A row shows title, summary, the
 value with its unit and a dot when it differs from the default. A number or
 date opens a dialog (range, *Reset to default*); a boolean is a switch; an enum
 opens a single-choice dialog. The overflow menu has *Reset all*, *Save to
@@ -118,6 +120,12 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `map.mergeStationary` | bool | true | | |
 | `map.showLegend` | bool | true | | |
 | `map.showLabels`, `map.showDetection`, `map.showDisagreement`, `map.showParking`, `map.showSegments` | bool | true | | |
+| `pins.automatic` | bool | true | | |
+| `pins.nearMeters` | int | 100 | 10–1000 | m |
+| `pins.minTripMeters` | int | 300 | 50–5000 | m |
+| `pins.minStopMinutes` | int | 5 | 1–60 | min |
+| `pins.walkMetersPerMinute` | int | 120 | 20–300 | m/min |
+| `pins.catchUpHours` | int | 24 | 1–168 | h |
 | `detection.accuracyLimitMeters` | int | 50 | 5–500 | m |
 | `detection.significancePercent` | double | 5.0 | 0.1–20 | % |
 | `detection.maxGapMinutes` | int | 5 | 1–60 | min |

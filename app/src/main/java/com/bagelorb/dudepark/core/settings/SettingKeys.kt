@@ -29,6 +29,13 @@ object SettingKeys {
     val MAP_SHOW_PARKING = SettingKey<Boolean>("map.showParking")
     val MAP_SHOW_SEGMENTS = SettingKey<Boolean>("map.showSegments")
 
+    val PINS_AUTOMATIC = SettingKey<Boolean>("pins.automatic")
+    val PINS_NEAR_METERS = SettingKey<Int>("pins.nearMeters")
+    val PINS_MIN_TRIP_METERS = SettingKey<Int>("pins.minTripMeters")
+    val PINS_MIN_STOP_MINUTES = SettingKey<Int>("pins.minStopMinutes")
+    val PINS_WALK_METERS_PER_MINUTE = SettingKey<Int>("pins.walkMetersPerMinute")
+    val PINS_CATCH_UP_HOURS = SettingKey<Int>("pins.catchUpHours")
+
     val ACCURACY_LIMIT_METERS = SettingKey<Int>("detection.accuracyLimitMeters")
     val SIGNIFICANCE_PERCENT = SettingKey<Double>("detection.significancePercent")
     val MAX_GAP_MINUTES = SettingKey<Int>("detection.maxGapMinutes")

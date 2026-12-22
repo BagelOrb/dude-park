@@ -1,0 +1,90 @@
+# Spec: Park pins
+
+**Status:** in progress · **Tickets:** T38 (recorded and kept, [#104](https://github.com/BagelOrb/dude-park/issues/104)), T39 (map overlays, logos, [#105](https://github.com/BagelOrb/dude-park/issues/105))
+
+## Goal
+The app remembers by itself where the car and the bicycle are: a pin appears where a drive or a ride ended and goes when the next
+one starts there.
+
+## Out of scope
+- Telling a car from a bus or train: Google's estimate has one class for them, so a bus ride leaves a pin too (delete it by hand).
+- Several cars or bicycles by name.
+- Pins in the export file: they follow from the log it already holds. While an export is open no pins are shown.
+
+## User stories
+1. I park, walk off, and find a car pin at the car, also days later.
+2. I drive off from the pin and it disappears.
+3. Cycling away from home leaves the car's pin alone.
+4. I switch the map between the pins, the raw data, both or neither.
+5. I choose the logo and colour of each pin.
+6. An update of the app changes none of my pins, logos or other data.
+
+## Trips
+The keeper runs the detection of the Map (always with merging) over the recent log and reads **trips** from the track, for Vehicle
+and Bicycle apart:
+
+- A **leg** is a line piece of that class. Standing still is never part of a trip, whatever Google says.
+- Legs with less than `pins.minStopMinutes` (5) between them are one trip, so a traffic light or a jam doesn't end it.
+- Two legs around a recording gap of at most `detection.maxBridgeGapMinutes` (30) are one trip too when the place changed by
+  more than `pins.nearMeters` over the gap: the ride went on unrecorded (a tunnel).
+- A trip counts when it got at least `pins.minTripMeters` (300) away from its start: one wrong estimate at a desk makes no pin.
+- A trip that lies within a trip of the other class doesn't count (a bicycle taken for a car for a minute).
+- **Start and end place.** Google's class lags a minute or two behind, in which a car covers a kilometre. So the start moves back,
+  and the end on, over pieces classed Still or Unknown, up to the stop they lead to, by at most `pins.minStopMinutes`. A
+  single piece between a ride and a walk belongs to the ride.
+- A walk to or from the transport can end up in one Move with the ride. So up to `pins.minStopMinutes` at a pace of at most
+  `pins.walkMetersPerMinute` (120) at either end of a trip isn't part of it, when an estimate in it says On foot: without one it is slow
+  driving or parking. A trip that begins slowly takes the pins near every place along that part, as it can have begun at each.
+  At the end only the part from the first such estimate on is a walk; what comes before it is slow parking.
+- **Known limit:** Google's class can lag behind on a short walk from the car. The pin is then off by the part of the walk that was still
+  classed Vehicle, some 80 m per minute. When the class turns to *On foot* only in the last minute, or not at all, the pin is at the end of
+  that walk, up to about 300 m from the car, and driving off leaves it there until it is deleted. The log
+  looks the same as that of slow parking.
+- A trip has **ended** once `pins.minStopMinutes` have passed since its last leg, or when tracking stops.
+
+## Pins
+| Event | Effect |
+|-------|--------|
+| A trip ended | A pin of its class at the end place. It replaces pins of that class within `pins.nearMeters` (100). |
+| A trip started within `pins.nearMeters` of a pin of its class | That pin is removed. |
+| A trip went on after a pin was set (tracking was stopped and started) | The pin inside the trip is removed. |
+| *Delete* on a pin | It is removed and doesn't come back; *Undo* brings it back. |
+
+- Only the class of the trip counts: cycling away leaves the car's pin.
+- [Parking marks](labels-and-dashboard.md) are the user's own ground truth: never added, moved or removed by this.
+- **Decisions stay open for a while.** The class of a ride can turn as it goes on (a bicycle ride whose first minutes look like a drive). So what
+  trips did in the last 40 minutes (`detection.maxBridgeGapMinutes` + 2 × `pins.minStopMinutes`), or since the start of a trip that went on in
+  that time, is decided anew at each look: a pin comes back when the trip that took it is no longer in the track, and a pin goes when its own
+  trip isn't. Older decisions are final, and so is every removal by the user. What one trip did becomes final as a whole.
+- A removed pin stays in the table with who removed it (a trip or the user) and when, so looking at the same log again doesn't add it again.
+- Pins are shown whatever the time range is: a car parked last week is still there.
+- **When:** after each saved loc, when tracking stops, and at app start. A look covers the open decisions and the 40 minutes
+  before them; the first one after a start covers `pins.catchUpHours` (24), and so does the one after a restore. A
+  trip in the first 40 minutes of a log that is cut there does nothing: its beginning may be missing. A look reads no locs when no estimate in it says Vehicle or Bicycle. Looks run beside the recording, one at a time, so a slow one
+  holds up no loc; when tracking stops, a running one is abandoned for the last. A failure is logged and never stops tracking.
+- `pins.automatic` (on) switches it off; the pins that exist stay until deleted.
+
+## Map overlays
+Two chips on the map, each a setting:
+- **Park pins** (`map.showParkPins`): the pins.
+- **Raw data** (`map.showRawData`): everything recorded or derived from it: locs, track, stops, labels, disagreements, parking marks,
+  ticks. The layer switches in *Filters* choose within it. Off also hides the legend, the agreement card and the control bar.
+
+Tapping a pin opens a card with its class, time and *Delete*.
+
+## Logos
+`pins.vehicleIcon`, `pins.bicycleIcon` and `pins.vehicleColor`, `pins.bicycleColor` are settings with a list of options, in
+Account › Settings › Park pins. Defaults: a blue car and a green bicycle, the colours of their classes.
+
+## Keeping it
+- Pins: table `park_pins`, database version 5, an additive migration; in the backup copy and merged on restore (a pin that is
+  already stored, removed or not, is skipped).
+- Logos, colours and switches: settings, so in `settings.json` and in the backup.
+
+## Tickets
+- **T38: Pins are recorded and kept** (built). Trips, the pin rules, the table with its migration, the keeper wired into tracking, the `pins.*`
+  rule settings, restore. Done when a simulated drive leaves one pin and driving off removes it, also after a restart.
+- **T39: Pins on the map.** The two overlays, the pins with their logos and colours, the card with *Delete* and *Undo*. Blocked by T38.
+
+## Done when
+Both tickets are merged, and a database of version 4 with data opens in version 5 with every row intact.

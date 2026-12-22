@@ -268,8 +268,8 @@ private fun RestoreMessage(result: RestoreResult) {
 /** What a finished restore says: what was added, and how much the phone already had. */
 internal fun restoreSummary(resources: Resources, result: RestoreResult.Restored): String =
     resources.getString(
-        R.string.data_restore_done, result.locsAdded, result.estimatesAdded, result.labelsAdded, result.marksAdded,
-        result.locsSkipped + result.estimatesSkipped + result.labelsSkipped + result.marksSkipped,
+        R.string.data_restore_done, result.locsAdded, result.estimatesAdded, result.labelsAdded, result.marksAdded, result.pinsAdded,
+        result.locsSkipped + result.estimatesSkipped + result.labelsSkipped + result.marksSkipped + result.pinsSkipped,
     )
 
 /** What a data export may be delivered as: `.json` files often arrive as one of the last two (see the intent filters). */

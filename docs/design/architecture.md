@@ -20,12 +20,14 @@ One Gradle module (`:app`), sources under `app/src/main/java/com/bagelorb/dudepa
 | `app` | Application, `AppContainer`, `ViewModels.kt`, the activity, the activity-estimate receiver, one navigation graph per tab, the bottom bar |
 | `domain.detection` | the track from locs and estimates: segmentation, bridging, activity classes, spans |
 | `domain.labels` | label edits as row diffs, the backup merge rule, agreement and disagreements |
-| `core.model` | the data types everything speaks: `Loc`, `ActivityEstimate`, `ActivityClass`, `Label`, `ParkingMark`, `TimeFilter` |
+| `domain.pins` | trips read from the track, and which park pins they add and remove |
+| `core.model` | the data types everything speaks: `Loc`, `ActivityEstimate`, `ActivityClass`, `Label`, `ParkingMark`, `ParkPin`, `TimeFilter` |
 | `core.data`, `core.database` | repositories; Room entities and DAOs behind them |
 | `core.datasource` | own data or an opened export |
 | `core.track` | the analysed track the Map and the Timeline share |
 | `core.selection` | selection, playhead and camera request the tabs share |
 | `core.labels` | running label edits, undo; the action sheet (`core.labels.ui`) |
+| `core.pins` | keeping the park pins up with the own log |
 | `core.settings` | the [settings](settings.md) |
 | `core.export`, `core.backup` | the export file and `imported.db`; the backup copy and restore |
 | `core.location`, `core.activity` | positions and activity estimates from the platform |
@@ -56,6 +58,7 @@ Recording (`TrackingService` hosts the recorder):
 ```text
 LocationSource ──▶ LocationRecorder ──▶ LocRepository ──▶ Room
                         ├──▶ switches ActivityUpdates ──▶ ActivityEstimateReceiver ──▶ ActivityEstimateRepository ──▶ Room
+                        ├──▶ ParkPinKeeper ──▶ ParkPinRepository ──▶ Room
                         └──▶ BackupRefresher ──▶ backup copy
 ```
 

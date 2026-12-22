@@ -1,14 +1,21 @@
 package com.bagelorb.dudepark.feature.tracking
 
 import com.bagelorb.dudepark.core.backup.BackupRefresher
+import com.bagelorb.dudepark.core.backup.DatabaseBackup
 import com.bagelorb.dudepark.core.location.LocationSource
 import com.bagelorb.dudepark.core.model.Loc
+import com.bagelorb.dudepark.core.model.ParkPin
+import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeActivityUpdates
 import com.bagelorb.dudepark.core.testing.FakeDatabaseBackup
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationSource
+import com.bagelorb.dudepark.core.testing.FakeParkPinRepository
+import com.bagelorb.dudepark.core.testing.SimulatedLog
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.aLoc
+import com.bagelorb.dudepark.core.testing.testParkPinKeeper
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,7 +39,7 @@ class LocationRecorderTest {
     private val backupErrors = mutableListOf<Throwable>()
     private val settings = testSettingsRepository()
     private val refresher = BackupRefresher(backup, TestClock(), settings, null) { _, error -> backupErrors += error }
-    private val recorder = LocationRecorder(source, repository, trackingState, activityUpdates, refresher, settings)
+    private val recorder = LocationRecorder(source, repository, trackingState, activityUpdates, testParkPinKeeper(repository, settings = settings), refresher, settings)
 
     @Test
     fun everyEmittedLocIsSavedInOrder() = runTest {
@@ -92,6 +99,35 @@ class LocationRecorderTest {
     }
 
     @Test
+    fun parkPinsAreKeptWhileTrackingAndWhenItStopsBeforeTheBackup() = runTest {
+        val drive = SimulatedLog().stay(20).drive(10)
+        val clock = TestClock(drive.now)
+        val estimates = FakeActivityEstimateRepository()
+        drive.estimates.forEach { estimates.save(it) }
+        val pins = FakeParkPinRepository()
+        val pinsAtBackup = mutableListOf<Int>()
+        val lateBackup = object : DatabaseBackup {
+            override suspend fun backUp() {
+                pinsAtBackup += pins.parked.size
+            }
+        }
+        val refresher = BackupRefresher(lateBackup, clock, settings, null) { _, error -> throw AssertionError(error) }
+        val keeper = testParkPinKeeper(repository, estimates, pins, settings, clock)
+        val job = launch { LocationRecorder(source, repository, trackingState, activityUpdates, keeper, refresher, settings).run() }
+        runCurrent()
+        drive.locs.forEach {
+            source.emitLoc(it)
+            runCurrent()
+        }
+        assertEquals(emptyList<ParkPin>(), pins.parked)
+        job.cancel()
+        runCurrent()
+
+        assertEquals(listOf(Transport.VEHICLE), pins.parked.map { it.transport })
+        assertEquals(1, pinsAtBackup.last())
+    }
+
+    @Test
     fun cancellingStopsListeningAndSavingLocs() = runTest {
         val job = launch { recorder.run() }
         runCurrent()
@@ -123,28 +159,28 @@ class LocationRecorderTest {
 
     @Test
     fun aSourceFailureEndsTheRunWithTrackingOffAndNoException() = runTest {
-        LocationRecorder(failingWith(IllegalStateException("no Play Services")), repository, trackingState, activityUpdates, refresher, settings).run()
+        LocationRecorder(failingWith(IllegalStateException("no Play Services")), repository, trackingState, activityUpdates, testParkPinKeeper(repository, settings = settings), refresher, settings).run()
 
         assertFalse(trackingState.isTracking.value)
     }
 
     @Test
     fun revokedPermissionIsReportedAsTheReasonTrackingStopped() = runTest {
-        LocationRecorder(failingWith(SecurityException("revoked")), repository, trackingState, activityUpdates, refresher, settings).run()
+        LocationRecorder(failingWith(SecurityException("revoked")), repository, trackingState, activityUpdates, testParkPinKeeper(repository, settings = settings), refresher, settings).run()
 
         assertEquals(TrackingFailure.PermissionRevoked, trackingState.failure.value)
     }
 
     @Test
     fun anyOtherSourceFailureIsReportedAsLocationUnavailable() = runTest {
-        LocationRecorder(failingWith(IllegalStateException("no Play Services")), repository, trackingState, activityUpdates, refresher, settings).run()
+        LocationRecorder(failingWith(IllegalStateException("no Play Services")), repository, trackingState, activityUpdates, testParkPinKeeper(repository, settings = settings), refresher, settings).run()
 
         assertEquals(TrackingFailure.LocationUnavailable, trackingState.failure.value)
     }
 
     @Test
     fun startingAgainClearsThePreviousFailure() = runTest {
-        LocationRecorder(failingWith(SecurityException("revoked")), repository, trackingState, activityUpdates, refresher, settings).run()
+        LocationRecorder(failingWith(SecurityException("revoked")), repository, trackingState, activityUpdates, testParkPinKeeper(repository, settings = settings), refresher, settings).run()
         val job = launch { recorder.run() }
         runCurrent()
 
@@ -185,7 +221,7 @@ class LocationRecorderTest {
 
     @Test
     fun activityUpdatesStopWhenTheSourceFails() = runTest {
-        LocationRecorder(failingWith(IllegalStateException("provider failed")), repository, trackingState, activityUpdates, refresher, settings).run()
+        LocationRecorder(failingWith(IllegalStateException("provider failed")), repository, trackingState, activityUpdates, testParkPinKeeper(repository, settings = settings), refresher, settings).run()
 
         assertFalse(activityUpdates.running)
         assertEquals(1, activityUpdates.stopCount)

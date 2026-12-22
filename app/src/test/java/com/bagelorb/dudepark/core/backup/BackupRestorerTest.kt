@@ -13,12 +13,16 @@ import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.SettingsSnapshotEntity
 import com.bagelorb.dudepark.core.database.toEntity
+import com.bagelorb.dudepark.core.database.toModel
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LabelClass
+import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
+import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.TimeWindow
+import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.settings.SettingsSnapshot
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.aLoc
@@ -191,12 +195,16 @@ class BackupRestorerTest {
 
     private fun mark(minute: Int, lat: Double) = ParkingMark(0, time(minute).toEpochMilli(), lat, 4.0, null, 33)
 
-    /** A backup file with labels and parking marks, written the way the editor would (so ids start at 1). */
-    private fun backupWith(name: String, labels: List<Label>, marks: List<ParkingMark>): String = runBlocking {
+    private fun pin(minute: Int, transport: Transport = Transport.VEHICLE, removedMillis: Long? = null) =
+        ParkPin(0, time(minute).toEpochMilli(), 50.0, 4.0, transport, 44, removedMillis?.let { PinRemoval(it, PinRemoval.By.TRIP) })
+
+    /** A backup file with labels, parking marks and park pins, written the way the app would (so ids start at 1). */
+    private fun backupWith(name: String, labels: List<Label>, marks: List<ParkingMark>, pins: List<ParkPin> = emptyList()): String = runBlocking {
         val file = context.getDatabasePath(name)
         val db = Room.databaseBuilder(context, DudeParkDatabase::class.java, file.absolutePath).build()
         db.labelDao().insertAll(labels.mapIndexed { index, label -> label.copy(id = index + 1L).toEntity() })
         db.parkingMarkDao().insertAll(marks.map { it.toEntity() })
+        db.parkPinDao().insertAll(pins.map { it.toEntity() })
         db.close()
         files[name] = file
         name
@@ -245,6 +253,27 @@ class BackupRestorerTest {
 
         assertEquals(RestoreResult.Restored(0, 0, 0, 0, labelsAdded = 0, labelsSkipped = 1, marksAdded = 0, marksSkipped = 1), second)
         assertEquals(1, liveLabels.size)
+    }
+
+    private val livePins get() = runBlocking { live.parkPinDao().getAll().map { it.toModel() } }
+
+    @Test
+    fun parkPinsOfTheBackupAreAddedTheRemovedOnesToo() = runBlocking {
+        val pins = listOf(pin(0, removedMillis = 77), pin(5), pin(5, Transport.BICYCLE))
+        val result = restorer.restore(backupWith("b", emptyList(), emptyList(), pins))
+
+        assertEquals(RestoreResult.Restored(0, 0, 0, 0, pinsAdded = 3, pinsSkipped = 0), result)
+        assertEquals(pins, livePins.map { it.copy(id = 0) })
+    }
+
+    @Test
+    fun aPinRemovedSinceTheBackupStaysRemoved() = runBlocking {
+        live.parkPinDao().insertAll(listOf(pin(5, removedMillis = 99).toEntity()))
+
+        val result = restorer.restore(backupWith("b", emptyList(), emptyList(), listOf(pin(5))))
+
+        assertEquals(RestoreResult.Restored(0, 0, 0, 0, pinsAdded = 0, pinsSkipped = 1), result)
+        assertEquals(listOf(99L), livePins.map { it.removal?.atMillis })
     }
 
     @Test
