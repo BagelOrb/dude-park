@@ -24,6 +24,7 @@ jobs:
         with:
           path: ~/.cache/dude-park-lint
           key: lint-${{ hashFiles('scripts/lint.sh') }}
+          restore-keys: lint- # the jars of an older lint.sh are usually the same ones
 
       - name: Install ruff
         run: pipx install ruff==0.16.9

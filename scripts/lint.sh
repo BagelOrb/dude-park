@@ -11,7 +11,9 @@ KTLINT_VERSION=1.8.0
 KTLINT_SHA256=369ad2b789f95a011f807e1fcb690ccef80bd7cd014fd139e73ae82dcc0baeab
 DETEKT_VERSION=1.23.8
 DETEKT_SHA256=3afe89a11120303c73c9bdda3d8fe558dd9070a6937d27819ddc04b275381245
+# Two official hosts of Maven Central: either may refuse a busy CI runner for a while.
 MAVEN=https://repo1.maven.org/maven2
+MAVEN_FALLBACK=https://repo.maven.apache.org/maven2
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/dude-park-lint"
 
 sha256() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
@@ -23,7 +25,11 @@ jar() { # <path on Maven Central> <sha256>
   if [ ! -f "$file" ]; then
     mkdir -p "$CACHE"
     tmp="$(mktemp "$CACHE/download.XXXXXX")"
-    curl -fsSL --retry 3 -o "$tmp" "$MAVEN/$1"
+    if ! curl -fsSL --retry 3 -o "$tmp" "$MAVEN/$1" && ! curl -fsSL --retry 5 -o "$tmp" "$MAVEN_FALLBACK/$1"; then
+      rm -f "$tmp"
+      echo "lint: could not download $1" >&2
+      return 1
+    fi
     if [ "$(sha256 "$tmp")" != "$2" ]; then
       rm -f "$tmp"
       echo "lint: wrong hash for $1" >&2
