@@ -4,7 +4,7 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
 [decision log](docs/decisions.md) keep the history.
 
 ## 1. Build queue (specs done, build in this order)
-- [ ] Next: T18 [track segmentation](docs/specs/track-segmentation.md) (#41): spec revised (ML-BIC), rebuild PR #48
+- [ ] Next: T18 [track segmentation](docs/specs/track-segmentation.md) (#41): spec revised (ML-BIC), build the T18 implementation
 - [ ] Then in parallel: T23 [map dashboard controls](docs/specs/labels-and-dashboard.md) (#56) · T24 [Timeline ease of use](docs/specs/labels-and-dashboard.md) (#57)
 
 ## 2. Follow-ups
