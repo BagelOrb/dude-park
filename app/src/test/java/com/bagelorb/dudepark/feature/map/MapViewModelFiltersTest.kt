@@ -60,10 +60,10 @@ class MapViewModelFiltersTest {
     private val store = InMemorySettingsStore()
     private val settings = testSettingsRepository(store)
 
-    private fun viewModel() = MapViewModel(fixes, estimates, settings, clock)
+    private fun viewModel() = MapViewModel(fixes, estimates, settings, clock, onTestThread())
 
     /** A view model on a new settings repository over the same file: the app after a restart. */
-    private fun viewModelAfterRestart() = MapViewModel(fixes, estimates, testSettingsRepository(store), clock)
+    private fun viewModelAfterRestart() = MapViewModel(fixes, estimates, testSettingsRepository(store), clock, onTestThread())
 
     @Test
     fun mergingStationaryPeriodsIsOnByDefault() = runTest {
@@ -113,7 +113,6 @@ class MapViewModelFiltersTest {
             assertTrue(filters.hideInaccurate)
             assertEquals(50, filters.accuracyLimitMeters)
             assertEquals(5.0, filters.significancePercent, 0.0)
-            cancelAndIgnoreRemainingEvents() // the loaded state follows: the detection runs off this thread
         }
     }
 

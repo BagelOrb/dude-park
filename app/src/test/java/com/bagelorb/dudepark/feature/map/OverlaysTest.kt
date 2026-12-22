@@ -8,6 +8,8 @@ import com.bagelorb.dudepark.domain.labels.Detected
 import com.bagelorb.dudepark.core.model.TimeWindow
 import java.time.Duration
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -68,13 +70,28 @@ class OverlaysTest {
 
         assertEquals(listOf(60_000L, 100_000L), ticks.map { it.timeMillis })
         assertEquals(GeoPoint(52.0, 5.0), ticks[0].position)
-        assertEquals(0f, ticks[0].bearingDegrees, 0.5f) // northwards
+        // Each points away from the stop along its piece, so the tick can be moved off the stop's dot.
+        assertEquals(180f, ticks[0].bearingDegrees, 0.5f) // back south, where the track came from
+        assertEquals(0f, ticks[1].bearingDegrees, 0.5f) // on northwards
     }
 
     @Test
     fun noTickAcrossARecordingGapOrWithoutAStop() {
         assertEquals(emptyList<SegmentTick>(), segmentTicks(listOf(stop(0, 100), loc(2000, 52.01)), maxGap))
         assertEquals(emptyList<SegmentTick>(), segmentTicks(listOf(loc(0), loc(60, 52.01)), maxGap))
+    }
+
+    @Test
+    fun ticksAreHiddenWithTheSegmentsOrTheDetectionLayer() {
+        assertTrue(MapLayers().ticks)
+        assertFalse(MapLayers(segments = false).ticks)
+        assertFalse(MapLayers(detection = false).ticks)
+    }
+
+    @Test
+    fun aTapUnderWhereTheSheetOpensIsLiftedAboveIt() {
+        assertEquals(0f, liftAboveSheet(tapY = 100f, mapHeight = 1000f, covered = 300f))
+        assertEquals(250f, liftAboveSheet(tapY = 950f, mapHeight = 1000f, covered = 300f))
     }
 
     @Test

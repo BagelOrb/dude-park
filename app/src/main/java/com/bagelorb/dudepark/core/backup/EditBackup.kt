@@ -7,7 +7,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Refreshes the backup copy a short while after the last label or parking mark edit, so edits made while not tracking aren't lost
- * with an uninstall. While tracking, the recorder's own backups cover them.
+ * with an uninstall. While tracking, the recorder's own backups cover them. A later edit restarts the wait, but never cancels a
+ * backup that has started; [backUp] must not run two at once ([BackupRefresher] sees to that).
  */
 class EditBackup(
     private val scope: CoroutineScope,
@@ -22,7 +23,8 @@ class EditBackup(
         pending?.cancel()
         pending = scope.launch {
             kotlinx.coroutines.delay(delay().toMillis())
-            if (!isTracking()) backUp()
+            // In a job of its own, so that cancelling [pending] only ever cancels the wait.
+            scope.launch { if (!isTracking()) backUp() }
         }
     }
 }

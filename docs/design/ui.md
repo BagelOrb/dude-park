@@ -117,9 +117,12 @@ matched estimate's class. The source has one feature per piece with `class` and 
 layers split on `class`: a 5 dp casing (`#1f1f1f` at 70 %) under a 3 dp line, for solid pieces with round
 caps and joins, and the same pair for Unknown pieces with a dash pattern (dash lengths are in line
 widths: 6 dp on, 6 dp off) and butt caps. The dashed casing is dashed too, so the gaps show the basemap.
-Unknown pieces are grey `#8a8a8a` and dashed, Still pieces solid grey. 
+Unknown pieces are grey `#8a8a8a` and dashed, Still pieces solid grey.
+
 ### Dashboard controls (T23, [spec](../specs/labels-and-dashboard.md))
-The screen is the map, under it the **action sheet** while something is selected, and the **control bar**.
+The screen is the map with the **control bar** under it. While something is selected the **action sheet**
+lies over the bottom of the map (above the attribution; the legend hides), so the map never changes size;
+a tap low on the map moves the tapped place above the sheet.
 The geometry and state rules are pure functions in `feature.map`; `MapViewModel` holds the state, and
 the selection and playhead live in `core.labels.SelectionStore`, so the Timeline can use them.
 
@@ -140,8 +143,10 @@ the selection and playhead live in `core.labels.SelectionStore`, so the Timeline
   snackbar with *Undo*. While an export is open the sheet says editing is off.
 - **Layers:** Labels (10 dp band at 35 % in the class colour), Detection (dots, line, accuracy
   circles), Disagreements (dashed `#1f1f1f` outline around the stretch; a dashed ring when it lies in
-  one stop), Parking marks ("P" pin; tap it for its time and *Delete mark*), Segment boundaries (a tick
-  across the line at each end of a stop, until T18 segments the track). The legend explains the label
+  one stop), Parking marks ("P" pin; tap it for its time and *Delete mark*). A label or selection inside one stop is
+  a disc wider than the stop's dot (18 and 24 px radius), so it shows around it;, Segment boundaries (a tick
+  across the line at each end of a stop, moved 17 px off the dot, hidden with the Detection layer; until T18
+  segments the track). The legend explains the label
   band and the disagreement outline.
 - **Agreement card** (top right, left of the compass): "Agreement 82 %" or "No labelled time", after a
   detection change "82 % → 88 %"; expanded, labelled and Unknown hours and stop and Move counts. A tap

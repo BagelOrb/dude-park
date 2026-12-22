@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.core.backup
 
 import java.time.Duration
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -25,6 +26,24 @@ class EditBackupTest {
         advanceTimeBy(1_001)
 
         assertEquals(1, backups)
+    }
+
+    @Test
+    fun anEditWhileABackupIsRunningLetsItFinishAndBacksUpAgain() = runTest {
+        var started = 0
+        val editBackup = EditBackup(backgroundScope, { Duration.ofSeconds(10) }, { tracking }) {
+            started++
+            delay(5_000)
+            backups++
+        }
+        editBackup.onDataEdited()
+        advanceTimeBy(11_000)
+        assertEquals(1, started)
+
+        editBackup.onDataEdited()
+        advanceTimeBy(30_000)
+
+        assertEquals(2, backups)
     }
 
     @Test

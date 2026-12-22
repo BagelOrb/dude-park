@@ -374,4 +374,15 @@ class MapFeaturesTest {
         assertEquals(listOf(GeoPoint(52.0, 5.0), GeoPoint(53.0, 6.0)), features.line.map { it.from } + features.line.last().to)
         assertEquals(CameraTarget.Fit(south = 52.0, west = 5.0, north = 53.0, east = 6.0), features.camera)
     }
+
+    @Test
+    fun buildingTheFeaturesCanBeCancelled() {
+        val points = listOf(com.bagelorb.dudepark.domain.detection.TrackPoint.Single(aFix()))
+
+        org.junit.Assert.assertThrows(java.util.concurrent.CancellationException::class.java) {
+            buildMapFeatures(points, estimateMaxAge = java.time.Duration.ofMinutes(2), maxGap = java.time.Duration.ofMinutes(5)) {
+                throw java.util.concurrent.CancellationException()
+            }
+        }
+    }
 }

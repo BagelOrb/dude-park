@@ -28,6 +28,8 @@ class MapSources(
     val isTracking: StateFlow<Boolean> = MutableStateFlow(false),
     val actions: LabelActions? = null,
     val compute: CoroutineDispatcher = Dispatchers.Default,
+    /** Called at each place a running recompute can be cancelled; tests hold it up there. */
+    val onCheckpoint: () -> Unit = {},
 )
 
 private object NoLabels : LabelRepository {

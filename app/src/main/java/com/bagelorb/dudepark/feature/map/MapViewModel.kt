@@ -85,7 +85,10 @@ data class MapLayers(
     val disagreement: Boolean = true,
     val parking: Boolean = true,
     val segments: Boolean = true,
-)
+) {
+    /** The segment ticks mark the detected track, so they go when the detection layer does. */
+    val ticks: Boolean get() = segments && detection
+}
 
 enum class MapLayer(val key: String) {
     LABELS(SettingKeys.MAP_SHOW_LABELS),
@@ -195,7 +198,10 @@ class MapViewModel(
                     val filters = mapFiltersOf(current).copy(time = time)
                     val key = TrackKey(data.fixes, data.estimates, detection, filters.mergeStationary, filters.hideInaccurate)
                     val features = cache?.takeIf { it.first == key }?.second ?: run {
-                        val check = { coroutineContext.ensureActive() }
+                        val check = {
+                            sources.onCheckpoint()
+                            coroutineContext.ensureActive()
+                        }
                         // The order: time window (in the query), then the detection pipeline (merging, then hiding for the display).
                         val trackPoints = detectTrack(data.fixes, data.estimates, detection, filters.mergeStationary, filters.hideInaccurate, check)
                         buildMapFeatures(trackPoints, data.estimates, detection.estimateMaxAge, detection.maxGap, check).also { cache = key to it }

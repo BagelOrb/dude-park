@@ -7,6 +7,8 @@ import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Makes the backup copy: snapshots the database and writes the snapshot outside the app. Throws if that fails. */
@@ -29,19 +31,22 @@ class BackupRefresher(
 ) {
     private var lastAttempt: Instant? = null
 
+    /** One backup at a time: they share the snapshot file. */
+    private val running = Mutex()
+
     suspend fun onFixSaved() {
         val last = lastAttempt
         val interval = Duration.ofMinutes(settings.settings.value.int(SettingKeys.BACKUP_INTERVAL_MINUTES).toLong())
         if (last == null || !clock.instant().isBefore(last + interval)) attempt()
     }
 
-    /** After an edit of the labels or parking marks ([EditBackup]); not part of the tracking interval's throttle. */
+    /** After an edit of the labels or parking marks ([EditBackup]): not held back by the interval, but it starts a new one. */
     suspend fun backUpNow() = attempt()
 
     /** Runs to the end even while the recording is being cancelled. */
     suspend fun onTrackingStopped() = withContext(NonCancellable) { attempt() }
 
-    private suspend fun attempt() {
+    private suspend fun attempt() = running.withLock {
         lastAttempt = clock.instant()
         try {
             backup.backUp()

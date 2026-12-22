@@ -39,3 +39,6 @@ fun trackSlice(points: List<FixPoint>, start: Long, end: Long): List<GeoPoint> {
 /** Where *Zoom to selection* puts the camera; null when the selection has no track. */
 fun selectionCamera(points: List<FixPoint>, selection: Selection): CameraTarget? =
     trackSlice(points, selection.startMillis, selection.endMillis).takeIf { it.isNotEmpty() }?.let(::cameraFor)
+
+/** How far up a tapped place must move to stay above what will cover the bottom [covered] pixels of the map; 0 when it is above. */
+fun liftAboveSheet(tapY: Float, mapHeight: Float, covered: Float): Float = (tapY - (mapHeight - covered)).coerceAtLeast(0f)

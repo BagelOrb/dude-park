@@ -81,7 +81,7 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 
-/** The map screen: the map with its overlays, the control bar under it and, with a selection, the action sheet. */
+/** The map screen: the map with its overlays (with a selection, the action sheet among them) and the control bar under it. */
 @Composable
 fun MapScreen(
     viewModel: MapViewModel,
@@ -115,6 +115,8 @@ fun MapScreen(
     var handledCameraRequest by rememberSaveable { mutableIntStateOf(0) }
     val currentFeatures by rememberUpdatedState(features)
     val tapRadiusPx = with(LocalDensity.current) { TAP_RADIUS.toPx() }
+    // How much of the bottom of the map the action sheet can cover.
+    val coveredPx = with(LocalDensity.current) { (SHEET_MAX_HEIGHT + SHEET_BOTTOM_GAP).toPx() }
 
     // Edge-to-edge: the MapView sits under the status bar, so keep its compass clear of it (the control bar covers the navigation bar).
     val density = LocalDensity.current
@@ -157,6 +159,13 @@ fun MapScreen(
                 tapped = dot?.let(points::getOrNull)
                 val selected = tapped?.let(::selectionOf) ?: piece?.let { selectionOfPiece(points, it) }
                 if (selected != null) viewModel.select(selected) else viewModel.clearSelection()
+                // The sheet opens over the bottom of the map: a place tapped down there is moved above it.
+                val lift = if (selected != null) liftAboveSheet(screen.y, mapView.height.toFloat(), coveredPx) else 0f
+                if (lift > 0f) {
+                    viewModel.onUserPan()
+                    val centre = loaded.cameraPosition.target?.let(loaded.projection::toScreenLocation)
+                    centre?.let { loaded.moveCamera(CameraUpdateFactory.newLatLng(loaded.projection.fromScreenLocation(PointF(it.x, it.y + lift)))) }
+                }
                 mark != null || selected != null
             }
             installDragSelection(mapView, loaded, tapRadiusPx, { currentFeatures?.points.orEmpty() }, viewModel::select) { tapped = null }
@@ -210,6 +219,7 @@ fun MapScreen(
     LaunchedEffect(map, style, focus) {
         val readyMap = map
         if (readyMap == null || style == null || focus == null) return@LaunchedEffect
+        viewModel.onUserPan() // or following a live track would take the camera away again at the next loc
         readyMap.moveCamera(MapLibreAdapter.cameraUpdate(CameraTarget.Single(GeoPoint(focus.latitude, focus.longitude))))
         cameraPlacedFor = filters.time
         cameraSet = true
@@ -277,8 +287,8 @@ fun MapScreen(
                     )
                 }
             }
-            // Bottom left, above the attribution (which sits 8 dp from the bottom of the map).
-            MapLegend(
+            // Bottom left, above the attribution (which sits 8 dp from the bottom of the map); the action sheet takes its place.
+            if (selection == null) MapLegend(
                 expanded = filters.showLegend,
                 onToggle = { viewModel.setShowLegend(!filters.showLegend) },
                 // The height is capped so that, on a short screen, it stops below the room the top column may take, and scrolls instead.
@@ -289,34 +299,38 @@ fun MapScreen(
                     .heightIn(max = (maxHeight - LEGEND_BOTTOM_MARGIN - TOP_COLUMN_RESERVE).coerceAtLeast(LEGEND_MIN_HEIGHT)),
                 layers = state.layers,
             )
-            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
-        }
-        if (selection != null) {
-            val playhead = controls.playheadMillis
-            SelectionActionSheet(
-                title = selectionTitle(selection),
-                actions = viewModel.actionsFor(selection, state, playhead),
-                callbacks = SelectionSheetCallbacks(
-                    onAssign = viewModel::assign,
-                    onSplit = viewModel::split,
-                    onMergePrevious = { viewModel.merge(it, MergeDirection.PREVIOUS) },
-                    onMergeNext = { viewModel.merge(it, MergeDirection.NEXT) },
-                    onClearLabel = viewModel::clearLabel,
-                    onParkingMark = viewModel::markParking,
-                    onClose = {
-                        viewModel.clearSelection()
-                        tapped = null
-                    },
-                    onZoom = {
-                        features?.let { shown -> selectionCamera(shown.points, selection) }?.let {
-                            viewModel.onUserPan()
-                            map?.moveCamera(MapLibreAdapter.cameraUpdate(it))
-                        }
-                    },
-                    onShowInTimeline = onShowInTimeline,
-                ),
-                modifier = Modifier.heightIn(max = SHEET_MAX_HEIGHT),
-            )
+            // Over the map, not under it: the map must keep its size, or a drag that opens the sheet would select the wrong places.
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                SnackbarHost(snackbar)
+                if (selection != null) {
+                    val playhead = controls.playheadMillis
+                    SelectionActionSheet(
+                        title = selectionTitle(selection),
+                        actions = viewModel.actionsFor(selection, state, playhead),
+                        callbacks = SelectionSheetCallbacks(
+                            onAssign = viewModel::assign,
+                            onSplit = viewModel::split,
+                            onMergePrevious = { viewModel.merge(it, MergeDirection.PREVIOUS) },
+                            onMergeNext = { viewModel.merge(it, MergeDirection.NEXT) },
+                            onClearLabel = viewModel::clearLabel,
+                            onParkingMark = viewModel::markParking,
+                            onClose = {
+                                viewModel.clearSelection()
+                                tapped = null
+                            },
+                            onZoom = {
+                                features?.let { shown -> selectionCamera(shown.points, selection) }?.let {
+                                    viewModel.onUserPan()
+                                    map?.moveCamera(MapLibreAdapter.cameraUpdate(it, coveredPx.toInt()))
+                                }
+                            },
+                            onShowInTimeline = onShowInTimeline,
+                        ),
+                        modifier = Modifier.padding(bottom = SHEET_BOTTOM_GAP).heightIn(max = SHEET_MAX_HEIGHT),
+                        selectionKey = selection,
+                    )
+                }
+            }
         }
         if (range != null) {
             ControlBar(
@@ -543,6 +557,9 @@ private class MapViewForwarder(private val mapView: MapView) {
 private val TAP_RADIUS = 24.dp
 private val MAP_CONTROL_MARGIN = 8.dp
 private val SHEET_MAX_HEIGHT = 240.dp
+
+/** The sheet stops above the logo and attribution button, which must stay visible. */
+private val SHEET_BOTTOM_GAP = 48.dp
 
 /** The legend sits above the logo and attribution button (about 48 dp high, 8 dp from the bottom). */
 private val LEGEND_BOTTOM_MARGIN = 64.dp

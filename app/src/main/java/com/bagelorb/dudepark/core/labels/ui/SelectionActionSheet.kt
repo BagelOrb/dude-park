@@ -52,9 +52,16 @@ class SelectionSheetCallbacks(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SelectionActionSheet(title: String, actions: SelectionActions, callbacks: SelectionSheetCallbacks, modifier: Modifier = Modifier) {
-    // A new selected label starts with its own note.
-    var note by remember(actions.selectedLabel?.id) { mutableStateOf(actions.selectedLabel?.note.orEmpty()) }
+fun SelectionActionSheet(
+    title: String,
+    actions: SelectionActions,
+    callbacks: SelectionSheetCallbacks,
+    modifier: Modifier = Modifier,
+    /** What is selected; the note starts afresh when it changes. */
+    selectionKey: Any? = null,
+) {
+    // Another selection starts with the note of its own label, or none.
+    var note by remember(selectionKey, actions.selectedLabel?.id) { mutableStateOf(actions.selectedLabel?.note.orEmpty()) }
     Surface(modifier.fillMaxWidth(), tonalElevation = 3.dp) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

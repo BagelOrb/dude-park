@@ -29,16 +29,3 @@ fun dragSelection(press: FixPoint, release: FixPoint): Selection =
 
 /** The range between two moments set with the scrubber handles, in either order. */
 fun rangeSelection(a: Long, b: Long): Selection = Selection(minOf(a, b), maxOf(a, b), SelectionKind.RANGE)
-
-/** Whether a dot (a loc or a stop, `[start, end]`) is inside the selection; everything is while nothing is selected. */
-fun dotInSelection(start: Long, end: Long, selection: Selection?): Boolean =
-    selection == null || (start <= selection.endMillis && end >= selection.startMillis)
-
-/** Whether a line piece is inside the selection: it must share time with it, not only an end. */
-fun pieceInSelection(start: Long, end: Long, selection: Selection?): Boolean =
-    selection == null || (start < selection.endMillis && end > selection.startMillis)
-
-/** The opacity of a dot or piece: full inside the selection, [DIMMED_OPACITY] outside it. */
-fun selectionOpacity(inside: Boolean): Float = if (inside) 1f else DIMMED_OPACITY
-
-const val DIMMED_OPACITY = 0.25f

@@ -3,9 +3,7 @@ package com.bagelorb.dudepark.feature.map
 import com.bagelorb.dudepark.core.labels.Selection
 import com.bagelorb.dudepark.core.labels.SelectionKind
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SelectionsTest {
@@ -48,36 +46,5 @@ class SelectionsTest {
     @Test
     fun theHandlesSelectInEitherOrder() {
         assertEquals(Selection(5, 9, SelectionKind.RANGE), rangeSelection(9, 5))
-    }
-
-    @Test
-    fun withoutASelectionNothingIsDimmed() {
-        assertTrue(dotInSelection(0, 0, null))
-        assertTrue(pieceInSelection(0, 5, null))
-    }
-
-    @Test
-    fun aDotIsInsideWhenItsTimeTouchesTheSelection() {
-        val selection = rangeSelection(100, 200)
-
-        assertTrue(dotInSelection(100, 100, selection))
-        assertTrue(dotInSelection(0, 150, selection)) // a stop that began before it
-        assertFalse(dotInSelection(201, 201, selection))
-    }
-
-    @Test
-    fun aLinePieceIsInsideOnlyWhenItSharesTimeWithTheSelection() {
-        val selection = rangeSelection(100, 200)
-
-        assertTrue(pieceInSelection(100, 200, selection))
-        assertTrue(pieceInSelection(150, 250, selection))
-        assertFalse(pieceInSelection(0, 100, selection)) // only touches
-        assertFalse(pieceInSelection(200, 300, selection))
-    }
-
-    @Test
-    fun outsideTheSelectionIsDimmed() {
-        assertEquals(1f, selectionOpacity(true))
-        assertEquals(DIMMED_OPACITY, selectionOpacity(false))
     }
 }

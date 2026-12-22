@@ -16,6 +16,7 @@ import org.maplibre.android.style.layers.PropertyFactory.iconAllowOverlap
 import org.maplibre.android.style.layers.PropertyFactory.iconAnchor
 import org.maplibre.android.style.layers.PropertyFactory.iconIgnorePlacement
 import org.maplibre.android.style.layers.PropertyFactory.iconImage
+import org.maplibre.android.style.layers.PropertyFactory.iconOffset
 import org.maplibre.android.style.layers.PropertyFactory.iconRotate
 import org.maplibre.android.style.layers.PropertyFactory.iconRotationAlignment
 import org.maplibre.android.style.layers.PropertyFactory.lineGapWidth
@@ -92,6 +93,11 @@ internal object MapLibreAdapter {
     private const val HIGHLIGHT_WIDTH = 18f
     private const val HIGHLIGHT_OPACITY = 0.25f
     private const val BAND_WIDTH = 10f
+    /** The discs of a label or selection that lies inside one stop: wider than the stop's dot and halo, which cover its middle. */
+    const val LABEL_DISC_RADIUS = 18f
+    const val SELECTION_DISC_RADIUS = 24f
+    private const val TICK_OFFSET = 17f
+    private const val DIMMED_OPACITY = 0.25f
     private const val BAND_OPACITY = 0.35f
     private const val DISAGREEMENT_WIDTH = 2f
     private const val CLASS_PROPERTY = "class"
@@ -169,7 +175,7 @@ internal object MapLibreAdapter {
 
     /** What lies under the track: the selection's wide band, the label bands and the dashed disagreement border. */
     private fun addTrackUnderlays(style: Style) {
-        fun band(id: String, source: String, width: Float, color: Expression, opacity: Float) {
+        fun band(id: String, source: String, width: Float, discRadius: Float, color: Expression, opacity: Float) {
             style.addLayer(
                 LineLayer(id, source).withProperties(
                     lineColor(color), lineWidth(width), lineOpacity(opacity),
@@ -179,12 +185,12 @@ internal object MapLibreAdapter {
             // A selection or label inside a stop is one place: a disc instead of a line (a circle layer would mark every line vertex too).
             style.addLayer(
                 CircleLayer("$id-point", source).withFilter(POINT_FILTER)
-                    .withProperties(circleColor(color), circleRadius(width), circleOpacity(opacity)),
+                    .withProperties(circleColor(color), circleRadius(discRadius), circleOpacity(opacity)),
             )
         }
         val dark = Expression.toColor(Expression.literal(MARK_COLOR))
-        band(HIGHLIGHT_LAYER, HIGHLIGHT_SOURCE, HIGHLIGHT_WIDTH, dark, HIGHLIGHT_OPACITY)
-        band(BAND_LAYER, BAND_SOURCE, BAND_WIDTH, Expression.toColor(Expression.get(COLOR_PROPERTY)), BAND_OPACITY)
+        band(HIGHLIGHT_LAYER, HIGHLIGHT_SOURCE, HIGHLIGHT_WIDTH, SELECTION_DISC_RADIUS, dark, HIGHLIGHT_OPACITY)
+        band(BAND_LAYER, BAND_SOURCE, BAND_WIDTH, LABEL_DISC_RADIUS, Expression.toColor(Expression.get(COLOR_PROPERTY)), BAND_OPACITY)
         style.addLayer(
             LineLayer(DISAGREEMENT_LAYER, DISAGREEMENT_SOURCE).withProperties(
                 lineColor(dark), lineWidth(DISAGREEMENT_WIDTH), lineGapWidth(BAND_WIDTH), lineDasharray(CASING_DASH),
@@ -198,7 +204,8 @@ internal object MapLibreAdapter {
         style.addLayer(
             SymbolLayer(TICK_LAYER, TICK_SOURCE).withProperties(
                 iconImage(TICK_IMAGE), iconRotate(Expression.get(BEARING_PROPERTY)), iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
-                iconAllowOverlap(true), iconIgnorePlacement(true),
+                // "Up" of the turned icon is away from the stop: off its dot and halo.
+                iconOffset(arrayOf(0f, -TICK_OFFSET)), iconAllowOverlap(true), iconIgnorePlacement(true),
             ),
         )
         style.addLayer(
@@ -321,28 +328,34 @@ internal object MapLibreAdapter {
         )
     }
 
-    /** Highlights [path] and dims what is outside [selection] (the rule of [dotInSelection] and [pieceInSelection], as a style expression). */
+    /** Highlights [path] and dims what is outside [selection] ([selectionOpacity]). */
     fun updateSelection(style: Style, features: MapFeatures, selection: Selection?, path: List<GeoPoint>) {
         style.getSourceAs<GeoJsonSource>(HIGHLIGHT_SOURCE)?.setGeoJson(
             FeatureCollection.fromFeatures(if (path.isEmpty()) emptyList() else listOf(pathFeature(path))),
         )
-        val base = timeBase(features)
-        fun opacity(dot: Boolean): Expression {
-            if (selection == null) return Expression.literal(1f)
-            val start = Expression.literal(seconds(selection.startMillis, base))
-            val end = Expression.literal(seconds(selection.endMillis, base))
-            val from = Expression.get(TIME_PROPERTY)
-            val to = Expression.get(END_PROPERTY)
-            val inside = if (dot) {
-                Expression.all(Expression.lte(from, end), Expression.gte(to, start))
-            } else {
-                Expression.all(Expression.lt(from, end), Expression.gt(to, start))
-            }
-            return Expression.switchCase(inside, Expression.literal(1f), Expression.literal(DIMMED_OPACITY))
-        }
+        fun opacity(dot: Boolean) = selectionOpacity(features, selection, dot)
         style.getLayer(DOTS_LAYER)?.setProperties(circleOpacity(opacity(dot = true)), circleStrokeOpacity(opacity(dot = true)))
         style.getLayer(HALO_LAYER)?.setProperties(circleOpacity(opacity(dot = true)))
         TRACK_LAYERS.forEach { style.getLayer(it)?.setProperties(lineOpacity(opacity(dot = false))) }
+    }
+
+    /**
+     * The opacity of a dot or a line piece by its `t` and `tEnd`: full inside [selection] (and without one), [DIMMED_OPACITY]
+     * outside. A dot is inside when its time touches the selection; a piece must share time with it, not only an end.
+     */
+    fun selectionOpacity(features: MapFeatures, selection: Selection?, dot: Boolean): Expression {
+        if (selection == null) return Expression.literal(1f)
+        val base = timeBase(features)
+        val start = Expression.literal(seconds(selection.startMillis, base))
+        val end = Expression.literal(seconds(selection.endMillis, base))
+        val from = Expression.get(TIME_PROPERTY)
+        val to = Expression.get(END_PROPERTY)
+        val inside = if (dot) {
+            Expression.all(Expression.lte(from, end), Expression.gte(to, start))
+        } else {
+            Expression.all(Expression.lt(from, end), Expression.gt(to, start))
+        }
+        return Expression.switchCase(inside, Expression.literal(1f), Expression.literal(DIMMED_OPACITY))
     }
 
     fun setCursor(style: Style, position: GeoPoint?) {
@@ -359,7 +372,7 @@ internal object MapLibreAdapter {
         show(TRACK_LAYERS + listOf(CIRCLES_LAYER, HALO_LAYER, DOTS_LAYER), layers.detection)
         show(listOf(DISAGREEMENT_LAYER, DISAGREEMENT_POINT_LAYER), layers.disagreement)
         show(listOf(PARKING_LAYER), layers.parking)
-        show(listOf(TICK_LAYER), layers.segments)
+        show(listOf(TICK_LAYER), layers.ticks)
     }
 
     /** A line along [path], or a point when it is one place (GeoJSON lines need two positions). */
@@ -418,14 +431,14 @@ internal object MapLibreAdapter {
         },
     )
 
-    /** The camera move for [target]. */
-    fun cameraUpdate(target: CameraTarget): CameraUpdate = when (target) {
+    /** The camera move for [target]; a fit keeps [coveredPx] free at the bottom. */
+    fun cameraUpdate(target: CameraTarget, coveredPx: Int = 0): CameraUpdate = when (target) {
         CameraTarget.Default -> CameraUpdateFactory.newLatLngZoom(DEFAULT_CENTER, DEFAULT_ZOOM)
         is CameraTarget.Single ->
             CameraUpdateFactory.newLatLngZoom(LatLng(target.point.latitude, target.point.longitude), SINGLE_POINT_ZOOM)
         is CameraTarget.Fit -> CameraUpdateFactory.newLatLngBounds(
             LatLngBounds.from(target.north, target.east, target.south, target.west),
-            FIT_PADDING_PX,
+            FIT_PADDING_PX, FIT_PADDING_PX, FIT_PADDING_PX, FIT_PADDING_PX + coveredPx,
         )
     }
 }

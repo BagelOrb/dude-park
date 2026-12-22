@@ -58,7 +58,7 @@ class MapViewModelControlsTest {
 
     private fun viewModel(repository: com.bagelorb.dudepark.core.settings.SettingsAccess = settings) = MapViewModel(
         fixes, estimates, repository, clock,
-        MapSources(labels = labels, parkingMarks = marks, selections = selections, readOnly = readOnly, isTracking = tracking),
+        MapSources(labels = labels, parkingMarks = marks, selections = selections, readOnly = readOnly, isTracking = tracking, compute = Dispatchers.Unconfined),
     )
 
     private suspend fun ReceiveTurbine<MapUiState>.awaitLoaded(accept: (MapUiState) -> Boolean = { true }): MapUiState {
@@ -91,7 +91,7 @@ class MapViewModelControlsTest {
 
         assertFalse(settings.settings.value.bool("map.showLabels"))
         assertFalse(settings.settings.value.bool("map.showSegments"))
-        val restarted = MapViewModel(fixes, estimates, testSettingsRepository(store), clock)
+        val restarted = MapViewModel(fixes, estimates, testSettingsRepository(store), clock, onTestThread())
         restarted.uiState.test {
             val layers = awaitLoaded().layers
             assertEquals(false to true, layers.labels to layers.detection)

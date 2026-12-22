@@ -214,7 +214,10 @@ Choices made where the text above was open:
   runs of line pieces between stops. Selecting a Move waits for T18.
 - **Split here** is offered only when both parts would be at least 10 s.
 - Parking pins can be tapped: the card shows the time and offers *Delete mark*.
-- A disagreement or label that lies inside one stop is drawn as a ring or disc.
+- A disagreement that lies inside one stop is drawn as a dashed ring, a label as
+  a disc wider than the stop's dot.
+- The action sheet lies over the map (a map that resizes under a finger would
+  shift the drag).
 - *Show in Timeline* centres the Timeline on the selection; showing the
   selection there is T24.
 - The *Advanced* chips (significance, accuracy limit) became sliders.

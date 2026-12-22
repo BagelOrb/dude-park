@@ -72,7 +72,10 @@ fun trackCounts(points: List<FixPoint>, maxGap: Duration): TrackCounts {
 
 private fun isGap(a: FixPoint, b: FixPoint, maxGap: Duration) = b.startMillis - a.endMillis > maxGap.toMillis()
 
-/** A mark across the line where a stop and a Move meet: at the stop, turned along the piece that leaves it (degrees clockwise from north). */
+/**
+ * A mark across the line where a stop and a Move meet. [position] is the stop's; [bearingDegrees] (clockwise from north) points away
+ * from the stop along the Move's piece, the way the map moves the tick so that the stop's dot doesn't cover it.
+ */
 data class SegmentTick(val position: GeoPoint, val bearingDegrees: Float, val timeMillis: Long)
 
 fun segmentTicks(points: List<FixPoint>, maxGap: Duration): List<SegmentTick> = points.indices.flatMap { i ->
@@ -81,7 +84,7 @@ fun segmentTicks(points: List<FixPoint>, maxGap: Duration): List<SegmentTick> = 
     val arriving = points.getOrNull(i - 1)?.takeIf { !isGap(it, stop, maxGap) }
     val leaving = points.getOrNull(i + 1)?.takeIf { !isGap(stop, it, maxGap) }
     listOfNotNull(
-        arriving?.let { SegmentTick(stop.position, bearing(it.position, stop.position), stop.startMillis) },
+        arriving?.let { SegmentTick(stop.position, bearing(stop.position, it.position), stop.startMillis) },
         leaving?.let { SegmentTick(stop.position, bearing(stop.position, it.position), stop.endMillis) },
     )
 }

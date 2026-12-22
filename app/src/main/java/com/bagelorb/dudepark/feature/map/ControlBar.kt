@@ -99,20 +99,23 @@ private fun Scrubber(startMillis: Long, endMillis: Long, controls: MapControls, 
     val touchPx = with(density) { TOUCH.toPx() }
     val currentSelection by rememberUpdatedState(controls.selection)
     val currentActions by rememberUpdatedState(actions)
+    // Read at the time of the touch: a new loc extends the range, and must not restart (and drop) a drag.
+    val currentStart by rememberUpdatedState(startMillis)
+    val currentEnd by rememberUpdatedState(endMillis)
     val colors = MaterialTheme.colorScheme
     val description = stringResource(R.string.map_scrubber_description)
     Canvas(
         modifier
             .semantics { contentDescription = description }
-            .pointerInput(startMillis, endMillis) {
+            .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
-                    val geometry = ScrubberGeometry(startMillis, endMillis, size.width.toFloat(), insetPx)
+                    val geometry = ScrubberGeometry(currentStart, currentEnd, size.width.toFloat(), insetPx)
                     val drag = scrubberDrag(down.position.x, down.position.y, barY, geometry, currentSelection, touchPx)
                     // The handle that isn't dragged stays where it was when the finger went down.
                     val fixedEnd = when (drag) {
-                        ScrubberDrag.START_HANDLE -> currentSelection?.endMillis ?: endMillis
-                        ScrubberDrag.END_HANDLE -> currentSelection?.startMillis ?: startMillis
+                        ScrubberDrag.START_HANDLE -> currentSelection?.endMillis ?: currentEnd
+                        ScrubberDrag.END_HANDLE -> currentSelection?.startMillis ?: currentStart
                         ScrubberDrag.PLAYHEAD -> 0L
                     }
                     fun apply(x: Float) {
