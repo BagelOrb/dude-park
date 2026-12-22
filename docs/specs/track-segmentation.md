@@ -31,6 +31,10 @@ stops.
   these segments later.
 
 ## Model (T18)
+A Python reference of this model is in
+[`scripts/segmentation/`](../../scripts/segmentation/README.md): the criterion
+in `seg.py`, the whole pipeline with bridging in `bridge.py`.
+
 - **Which locs are fitted:** in this order:
   - *Hidden* locs are those *Hide inaccurate locs* hides (accuracy none, ≤ 0
     or above `detection.accuracyLimitMeters`; none when it is off). They are
@@ -224,7 +228,9 @@ T12's n_eff, and T13 (#36) for the settings.
 - **Required** simulation tests, on the result of the segmentation: 200 seeds
   each, seeded RNG, 1 loc/min, noise per axis with σ = accuracy / 1.510. AR ρ
   means AR(1) noise with that correlation between successive locs. If the implementer cannot reach a
-  threshold, they report it and do not loosen the test.
+  threshold, they report it and do not loosen the test. The measured rates
+  come from `python3 scripts/segmentation/rates.py` (cases in `sim.py`); the
+  Kotlin tests use their own random numbers, so their rates differ a little.
 
   | Case | Success | Required | Measured |
   |------|---------|----------|----------|
@@ -261,8 +267,8 @@ T12's n_eff, and T13 (#36) for the settings.
   that depend on the old greedy join are re-derived under ML-BIC, among them
   `twoVisibleOutliersNearTheSpotBetweenTheStopsMergeAsOutliers` and the
   greedy-join cases of `StationaryPeriodsTest`. The new expectations come from
-  a reference computation of the criterion above on the same input, followed
-  by bridging, not from what the implementation happens to output. Tests of
+  `python3 scripts/segmentation/bridge.py` on the same input, not from what the
+  implementation happens to output. Tests of
   the join step itself are removed.
 - Docs:
   - [ui](../design/ui.md) and the glossary (segment, stop, move, block; fold

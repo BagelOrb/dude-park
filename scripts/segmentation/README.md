@@ -1,0 +1,11 @@
+# Segmentation reference
+
+A Python reference for the [T18 spec](../../docs/specs/track-segmentation.md).
+It is not app code. It needs Python 3 and numpy, and no network.
+
+- `python3 scripts/segmentation/rates.py`: the success rates the spec quotes
+  (200 seeds; some minutes). A number of seeds may be given for a quick run.
+- `python3 scripts/segmentation/bridge.py [track.csv]`: segmentation and T12
+  bridging of one track, for test expectations.
+- `seg.py` (the criterion and its dynamic program) and `sim.py` (the simulated
+  cases) are imported by the two scripts above.
