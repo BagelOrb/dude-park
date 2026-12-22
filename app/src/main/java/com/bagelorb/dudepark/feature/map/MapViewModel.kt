@@ -9,21 +9,23 @@ import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LocationFixRepository
 import com.bagelorb.dudepark.core.labels.LabelActions
 import com.bagelorb.dudepark.core.labels.LabelEditing
-import com.bagelorb.dudepark.core.labels.Selection
 import com.bagelorb.dudepark.core.labels.SelectionActions
 import com.bagelorb.dudepark.core.labels.selectionActions
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LocationFix
 import com.bagelorb.dudepark.core.model.ParkingMark
+import com.bagelorb.dudepark.core.model.TimeFilter
+import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.Settings
 import com.bagelorb.dudepark.core.settings.SettingsAccess
-import com.bagelorb.dudepark.core.settings.TimeFilter
+import com.bagelorb.dudepark.core.settings.detectionSettingsOf
 import com.bagelorb.dudepark.core.settings.timeFilterOf
 import com.bagelorb.dudepark.core.settings.toSettingValues
 import com.bagelorb.dudepark.domain.detection.DetectionSettings
 import com.bagelorb.dudepark.domain.detection.detectTrack
+import com.bagelorb.dudepark.domain.detection.undetectedTrack
 import com.bagelorb.dudepark.domain.labels.Agreement
 import com.bagelorb.dudepark.domain.labels.Stretch
 import com.bagelorb.dudepark.domain.labels.disagreements
@@ -54,7 +56,7 @@ data class MapFilters(
     val time: TimeFilter,
     /** Merge periods of standing still into one point (`mergeStationaryPeriods`). */
     val mergeStationary: Boolean,
-    /** Hide fixes with no accuracy or an accuracy worse than [accuracyLimitMeters] (`filterInaccurate`), before merging. */
+    /** Don't show fixes with no accuracy or one worse than [accuracyLimitMeters]; merging still sees them as evidence. */
     val hideInaccurate: Boolean,
     /** The worst accuracy in metres that is still shown while [hideInaccurate] is on. */
     val accuracyLimitMeters: Int,
@@ -169,13 +171,12 @@ class MapViewModel(
         val estimates: List<ActivityEstimate>,
         val detection: DetectionSettings,
         val mergeStationary: Boolean,
-        val hideInaccurate: Boolean,
     )
 
     // The window is computed each time the time filter changes or the collection starts, not every minute.
     @OptIn(ExperimentalCoroutinesApi::class)
     private val computed: Flow<MapUiState> = settings.settings
-        .map { timeFilterOf(it) to DetectionSettings.from(it).estimateMaxAge }
+        .map { timeFilterOf(it) to detectionSettingsOf(it).estimateMaxAge }
         .distinctUntilChanged()
         .flatMapLatest { (time, estimateMaxAge) ->
             val window = time.window(clock)
@@ -190,16 +191,20 @@ class MapViewModel(
             // A newer input cancels a recompute that is still running.
             combine(log, ground, settings.settings, ::Triple).mapLatest { (data, truth, current) ->
                 withContext(sources.compute) {
-                    val detection = DetectionSettings.from(current)
+                    val detection = detectionSettingsOf(current)
                     val filters = mapFiltersOf(current).copy(time = time)
-                    val key = TrackKey(data.fixes, data.estimates, detection, filters.mergeStationary, filters.hideInaccurate)
+                    val key = TrackKey(data.fixes, data.estimates, detection, filters.mergeStationary)
                     val features = cache?.takeIf { it.first == key }?.second ?: run {
                         val check = {
                             sources.onCheckpoint()
                             coroutineContext.ensureActive()
                         }
                         // The order: time window (in the query), then the detection pipeline (merging, then hiding for the display).
-                        val trackPoints = detectTrack(data.fixes, data.estimates, detection, filters.mergeStationary, filters.hideInaccurate, check)
+                        val trackPoints = if (filters.mergeStationary) {
+                            detectTrack(data.fixes, data.estimates, detection, check)
+                        } else {
+                            undetectedTrack(data.fixes, detection, check)
+                        }
                         buildMapFeatures(trackPoints, data.estimates, detection.estimateMaxAge, detection.maxGap, check).also { cache = key to it }
                     }
                     val spans = detectionSpans(features)

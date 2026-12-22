@@ -1,6 +1,6 @@
 package com.bagelorb.dudepark.feature.map
 
-import com.bagelorb.dudepark.core.settings.TimeFilter
+import com.bagelorb.dudepark.core.model.TimeFilter
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

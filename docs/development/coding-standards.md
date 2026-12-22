@@ -58,7 +58,7 @@ The style the code already uses, which is also the one in the Kotlin conventions
 
 ## Structure
 - Packages and dependency rules from [architecture](../design/architecture.md):
-  `feature` → `core`, no `feature` → `feature`, `core.model` depends on nothing.
+  `core.model` ← `domain` ← `core` ← `feature` ← `app`, no `feature` → `feature`.
 - **Deep modules**: small interfaces, much behaviour behind them. Only add an
   interface (seam) when there are two implementations (counting a test fake).
 - Domain words from the [glossary](../glossary.md) in names.

@@ -3,8 +3,8 @@ package com.bagelorb.dudepark.core.export
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.settings.SettingsRepository
-import com.bagelorb.dudepark.core.settings.TimeFilter
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLabelRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository

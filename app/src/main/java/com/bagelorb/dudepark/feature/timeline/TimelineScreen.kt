@@ -39,14 +39,14 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.bagelorb.dudepark.R
-import com.bagelorb.dudepark.core.labels.Selection
-import com.bagelorb.dudepark.core.labels.SelectionKind
 import com.bagelorb.dudepark.core.labels.ui.EditSnackbar
 import com.bagelorb.dudepark.core.labels.ui.SelectionActionSheet
 import com.bagelorb.dudepark.core.labels.ui.selectionTitle
 import com.bagelorb.dudepark.core.labels.ui.sheetCallbacks
 import com.bagelorb.dudepark.core.model.Label
-import com.bagelorb.dudepark.core.model.MapFocus
+import com.bagelorb.dudepark.core.selection.MapFocus
+import com.bagelorb.dudepark.core.selection.Selection
+import com.bagelorb.dudepark.core.selection.SelectionKind
 import com.bagelorb.dudepark.core.ui.ActivityLegend
 import com.bagelorb.dudepark.core.ui.TimeRangeChips
 import com.bagelorb.dudepark.core.ui.confidenceTexts

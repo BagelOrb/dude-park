@@ -36,7 +36,7 @@ class ScrubberTest {
         assertNull(scrubberRange(emptyList()))
     }
 
-    private fun drag(x: Float, y: Float, selection: com.bagelorb.dudepark.core.labels.Selection?) =
+    private fun drag(x: Float, y: Float, selection: com.bagelorb.dudepark.core.selection.Selection?) =
         scrubberDrag(x, y, barY = 20f, geometry, selection, touchPx = 24f)
 
     @Test

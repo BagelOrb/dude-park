@@ -1,4 +1,4 @@
-package com.bagelorb.dudepark.core.labels
+package com.bagelorb.dudepark.core.selection
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

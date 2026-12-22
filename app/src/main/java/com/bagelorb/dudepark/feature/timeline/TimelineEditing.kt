@@ -1,7 +1,7 @@
 package com.bagelorb.dudepark.feature.timeline
 
-import com.bagelorb.dudepark.core.labels.Selection
 import com.bagelorb.dudepark.core.model.Label
+import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.domain.labels.LabelEdits
 import kotlin.math.abs
 

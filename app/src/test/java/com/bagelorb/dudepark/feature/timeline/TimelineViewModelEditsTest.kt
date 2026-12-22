@@ -9,12 +9,12 @@ import com.bagelorb.dudepark.core.data.RoomLabelRepository
 import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.labels.LabelEditor
-import com.bagelorb.dudepark.core.labels.Selection
-import com.bagelorb.dudepark.core.labels.SelectionKind
-import com.bagelorb.dudepark.core.labels.SelectionStore
 import com.bagelorb.dudepark.core.labels.StoredLabelActions
 import com.bagelorb.dudepark.core.model.LabelClass
-import com.bagelorb.dudepark.core.settings.TimeFilter
+import com.bagelorb.dudepark.core.model.TimeFilter
+import com.bagelorb.dudepark.core.selection.Selection
+import com.bagelorb.dudepark.core.selection.SelectionKind
+import com.bagelorb.dudepark.core.selection.SelectionStore
 import com.bagelorb.dudepark.core.settings.toSettingValues
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository

@@ -1,6 +1,8 @@
 package com.bagelorb.dudepark.core.labels
 
 import com.bagelorb.dudepark.core.model.Label
+import com.bagelorb.dudepark.core.selection.Selection
+import com.bagelorb.dudepark.core.selection.SelectionKind
 import com.bagelorb.dudepark.domain.labels.EditContext
 import com.bagelorb.dudepark.domain.labels.LabelEdits
 import com.bagelorb.dudepark.domain.labels.MergeDirection

@@ -1,9 +1,14 @@
-package com.bagelorb.dudepark.core.export
+package com.bagelorb.dudepark.core.datasource
 
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LabelRepository
 import com.bagelorb.dudepark.core.data.LocationFixRepository
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
+import com.bagelorb.dudepark.core.export.ExportRange
+import com.bagelorb.dudepark.core.export.ExportReadResult
+import com.bagelorb.dudepark.core.export.ExportReader
+import com.bagelorb.dudepark.core.export.ImportStore
+import com.bagelorb.dudepark.core.export.ImportedLog
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LocationFix
@@ -72,8 +77,8 @@ sealed interface OpenResult {
 }
 
 /**
- * The switch between my own data and an opened export, observed by the Map. [fixes], [estimates] and [settings] are what the
- * screens read: the own ones while [view] is [DataView.Own], the import's otherwise. Writes to the logs always go to my own
+ * The switch between my own data and an opened export: the [ViewedData] the screens read, the own one while [view] is
+ * [DataView.Own], the import's otherwise. Writes to the logs always go to my own
  * (nothing but the recorder writes, and it uses the own repositories). While an import is open, [settings] are a copy in memory:
  * the sender's (or mine, with *Use my settings*) with the time range set to *all*, because the import already is the sender's
  * range. A change to them stays in memory and nothing is ever written to the settings file. Nothing survives a cold start: the
@@ -94,7 +99,7 @@ class DataSource(
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     /** Called after an import was opened or closed: the label edit history (undo and redo) doesn't carry over to the other view. */
     private val onViewChanged: suspend () -> Unit = {},
-) {
+) : ViewedData {
     private val state = MutableStateFlow<DataView>(DataView.Own)
     val view: StateFlow<DataView> = state.asStateFlow()
 
@@ -104,13 +109,12 @@ class DataSource(
     /** The settings in memory while an import is open; null while viewing my own data. */
     private val memory = MutableStateFlow<Settings?>(null)
 
-    val fixes: LocationFixRepository = ViewedFixes()
-    val estimates: ActivityEstimateRepository = ViewedEstimates()
-
-    /** The labels of the view: mine, or the sender's (to read only: edits go through the label editor, which works on my own). */
-    val labels: LabelRepository = ViewedLabels()
-    val parkingMarks: ParkingMarkRepository = ViewedParkingMarks()
-    val settings: SettingsAccess = ViewedSettings(scope)
+    override val fixes: LocationFixRepository = ViewedFixes()
+    override val estimates: ActivityEstimateRepository = ViewedEstimates()
+    override val labels: LabelRepository = ViewedLabels()
+    override val parkingMarks: ParkingMarkRepository = ViewedParkingMarks()
+    override val settings: SettingsAccess = ViewedSettings(scope)
+    override val readOnly: Flow<Boolean> = view.map { it is DataView.Imported }
 
     /** Deleting the import of the last run; an import started meanwhile (a shared file opens the app) waits for it, or it would delete that one. */
     private val startupCleanup = scope.launch { store.deleteFiles() } // an import never survives a cold start

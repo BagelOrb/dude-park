@@ -30,29 +30,30 @@ import com.bagelorb.dudepark.core.data.RoomLocationFixRepository
 import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.RoomSettingsMirror
+import com.bagelorb.dudepark.core.datasource.DataSource
+import com.bagelorb.dudepark.core.datasource.DataView
 import com.bagelorb.dudepark.core.environment.AndroidDeviceEnvironment
 import com.bagelorb.dudepark.core.environment.DeviceEnvironment
 import com.bagelorb.dudepark.core.export.DataExporter
-import com.bagelorb.dudepark.core.export.DataSource
-import com.bagelorb.dudepark.core.export.DataView
 import com.bagelorb.dudepark.core.export.ExportApp
 import com.bagelorb.dudepark.core.export.ExportDevice
 import com.bagelorb.dudepark.core.export.ExportReader
 import com.bagelorb.dudepark.core.export.RoomImportStore
 import com.bagelorb.dudepark.core.export.displayNameOf
 import com.bagelorb.dudepark.core.labels.LabelEditor
-import com.bagelorb.dudepark.core.labels.SelectionStore
 import com.bagelorb.dudepark.core.labels.StoredLabelActions
 import com.bagelorb.dudepark.core.location.AndroidLocationPrerequisites
 import com.bagelorb.dudepark.core.location.FusedLocationSource
 import com.bagelorb.dudepark.core.location.LocationPrerequisites
 import com.bagelorb.dudepark.core.location.LocationSource
 import com.bagelorb.dudepark.core.model.AppVersion
+import com.bagelorb.dudepark.core.selection.SelectionStore
 import com.bagelorb.dudepark.core.settings.ContentResolverSettingsDocuments
 import com.bagelorb.dudepark.core.settings.FileSettingsStore
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.settings.SettingsSpec
+import com.bagelorb.dudepark.core.settings.detectionSettingsOf
 import com.bagelorb.dudepark.domain.detection.DetectionSettings
 import com.bagelorb.dudepark.feature.map.MapLibreAdapter
 import com.bagelorb.dudepark.feature.map.MapSources
@@ -103,7 +104,7 @@ class AppContainer(context: Context) {
     val parkingMarkRepository: ParkingMarkRepository = RoomParkingMarkRepository(database.parkingMarkDao(), clock)
 
     /** Label edits with undo and redo. Restore and opening or closing an import clear its history. */
-    val labelEditor = LabelEditor(database, clock, readOnly = ::viewingImport) { DetectionSettings.from(settingsRepository.settings.value).maxGap }
+    val labelEditor = LabelEditor(database, clock, readOnly = ::viewingImport) { detectionSettingsOf(settingsRepository.settings.value).maxGap }
     private val activityUpdates: ActivityUpdates = GoogleActivityUpdates(appContext, ActivityEstimateReceiver::class.java)
 
     // Backup copy in Documents/DudePark/, and restoring from it by merging. Android 11+ only: the snapshot uses
@@ -160,7 +161,7 @@ class AppContainer(context: Context) {
         labels = dataSource.labels,
         parkingMarks = dataSource.parkingMarks,
         selections = selectionStore,
-        readOnly = dataSource.view.map { it is DataView.Imported },
+        readOnly = dataSource.readOnly,
         isTracking = trackingState.isTracking,
         actions = labelActions,
     )
@@ -168,7 +169,7 @@ class AppContainer(context: Context) {
     /** What the Timeline reads and changes besides the log. */
     val timelineSources = TimelineSources(
         labels = dataSource.labels,
-        readOnly = dataSource.view.map { it is DataView.Imported },
+        readOnly = dataSource.readOnly,
         actions = labelActions,
         compute = Dispatchers.Default,
     )
@@ -184,7 +185,7 @@ class AppContainer(context: Context) {
         ExportApp(appVersion.name, appVersion.code, appVersion.commit, appVersion.databaseVersion),
         ExportDevice(deviceEnvironment.deviceModel, deviceEnvironment.apiLevel),
         Clock.systemDefaultZone(), appContext.cacheDir,
-        estimateLookback = { DetectionSettings.from(settingsRepository.settings.value).estimateMaxAge },
+        estimateLookback = { detectionSettingsOf(settingsRepository.settings.value).estimateMaxAge },
         openOutput = { uri -> appContext.contentResolver.openOutputStream(Uri.parse(uri), "wt") ?: throw IOException("Cannot open $uri for writing") },
         log = { message -> Log.w("Export", message) },
     )

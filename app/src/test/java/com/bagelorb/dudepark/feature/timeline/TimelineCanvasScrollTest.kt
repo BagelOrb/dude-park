@@ -4,7 +4,7 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import com.bagelorb.dudepark.core.settings.TimeFilter
+import com.bagelorb.dudepark.core.model.TimeFilter
 import java.time.Duration
 import org.junit.Assert.assertTrue
 import org.junit.Test

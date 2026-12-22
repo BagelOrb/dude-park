@@ -84,7 +84,6 @@
     <ID>MaxLineLength:DataViewModel.kt$DataViewModel$it.copy(exportBusy = false, exportDialog = null, exportMessage = if (saved) ExportMessage.Saved else ExportMessage.SaveFailed)</ID>
     <ID>MaxLineLength:DataViewModel.kt$DataViewModel$local.update { state -&gt; if (state.exportDialog?.filter == filter) state.copy(exportDialog = ExportDialog(filter, counts)) else state }</ID>
     <ID>MaxLineLength:DaySummary.kt$val millis = overlap(maxOf(label.startMillis, window.fromMillis ?: Long.MIN_VALUE), minOf(label.endMillis, window.toMillis ?: Long.MAX_VALUE))</ID>
-    <ID>MaxLineLength:DetectionSettings.kt$DetectionSettings.Companion$errorCorrelation = Duration.ofMillis((settings.double(SettingKeys.ERROR_CORRELATION_MINUTES) * MILLIS_PER_MINUTE).roundToLong())</ID>
     <ID>MaxLineLength:DocumentName.kt$/** The file name the provider behind the document [uri] shows to the user, or null if it doesn't say. Blocking: call it off the main thread. */</ID>
     <ID>MaxLineLength:DudeParkDatabase.kt$DudeParkDatabase$entities = [LocationFixEntity::class, ActivityEstimateEntity::class, SettingsSnapshotEntity::class, LabelEntity::class, ParkingMarkEntity::class]</ID>
     <ID>MaxLineLength:EditSnackbar.kt$val result = host.showSnackbar(message, undo?.let { context.getString(R.string.map_edit_undo) }, duration = SnackbarDuration.Long)</ID>

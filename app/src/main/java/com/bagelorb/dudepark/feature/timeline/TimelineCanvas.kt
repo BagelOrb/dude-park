@@ -51,9 +51,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bagelorb.dudepark.R
-import com.bagelorb.dudepark.core.labels.Selection
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.Label
+import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.ui.ActivityColors
 import com.bagelorb.dudepark.core.ui.formatNumber
 import com.bagelorb.dudepark.core.ui.label

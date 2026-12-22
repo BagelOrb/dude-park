@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.core.settings
 
+import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import java.time.LocalDate
 import org.junit.Assert.assertEquals

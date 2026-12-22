@@ -4,29 +4,21 @@ import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.LocationFix
 
 /**
- * The detection pipeline as the screens use it: the locs of a time window become track points. This is the one entry point of the map and
- * the Timeline.
- *
- * The order: merging (which sees the inaccurate locs as evidence but doesn't show them), then hiding for the display. Without merging,
- * hiding just filters the locs. [estimates] are the window's activity estimates.
+ * The detection pipeline as the screens use it with merging on: the locs of a time window become track points. The merging sees the
+ * inaccurate locs as evidence but doesn't show them ([DetectionSettings.accuracyLimitMeters]). With merging off the screens call
+ * [undetectedTrack] instead. [estimates] are the window's activity estimates.
  */
 fun detectTrack(
     fixes: List<LocationFix>,
     estimates: List<ActivityEstimate>,
     settings: DetectionSettings,
-    mergeStationary: Boolean,
-    hideInaccurate: Boolean,
     /** Throws to abandon a recompute that a newer one has overtaken; called between locs. */
     checkCancelled: () -> Unit = {},
-): List<TrackPoint> {
-    val accuracyLimit = if (hideInaccurate) settings.accuracyLimitMeters else null
-    return if (mergeStationary) {
-        mergeStationaryPeriods(fixes, settings, accuracyLimit, estimates, checkCancelled)
-    } else {
-        val shown = if (accuracyLimit != null) filterInaccurate(fixes, accuracyLimit) else fixes
-        shown.map {
-            checkCancelled()
-            TrackPoint.Single(it)
-        }
+): List<TrackPoint> = mergeStationaryPeriods(fixes, settings, settings.accuracyLimitMeters, estimates, checkCancelled)
+
+/** Every counted loc as its own point: the track with merging off. */
+fun undetectedTrack(fixes: List<LocationFix>, settings: DetectionSettings, checkCancelled: () -> Unit = {}): List<TrackPoint> =
+    filterInaccurate(fixes, settings.accuracyLimitMeters).map {
+        checkCancelled()
+        TrackPoint.Single(it)
     }
-}

@@ -38,4 +38,11 @@ class StatisticsTest {
     fun filterDropsFixesWithoutAccuracyOrWithAccuracyZeroOrBelow() {
         assertEquals(listOf<Float?>(1f), accuracies(50f, null, 0f, -3f, 1f))
     }
+
+    @Test
+    fun filterWithoutALimitKeepsEveryFix() {
+        val fixes = listOf(aFix(accuracyMeters = null), aFix(accuracyMeters = 0f), aFix(accuracyMeters = 400f))
+
+        assertEquals(fixes, filterInaccurate(fixes, null))
+    }
 }

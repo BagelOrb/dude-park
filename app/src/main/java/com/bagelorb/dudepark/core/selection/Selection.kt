@@ -1,4 +1,4 @@
-package com.bagelorb.dudepark.core.labels
+package com.bagelorb.dudepark.core.selection
 
 /** What a selection was made from. [LOC] is one loc's moment, [STOP] a stationary period, [LINE] a piece of track, [MOVE] a Move segment, [RANGE] a dragged range. */
 enum class SelectionKind { LOC, STOP, LINE, MOVE, RANGE }

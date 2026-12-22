@@ -30,8 +30,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
-import com.bagelorb.dudepark.core.export.DataView
-import com.bagelorb.dudepark.core.model.MapFocus
+import com.bagelorb.dudepark.core.datasource.DataView
+import com.bagelorb.dudepark.core.selection.MapFocus
 import com.bagelorb.dudepark.feature.account.AboutScreen
 import com.bagelorb.dudepark.feature.account.AboutViewModel
 import com.bagelorb.dudepark.feature.account.AccountMenuScreen

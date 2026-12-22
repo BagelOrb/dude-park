@@ -1,10 +1,9 @@
-package com.bagelorb.dudepark.domain.detection
+package com.bagelorb.dudepark.core.settings
 
-import com.bagelorb.dudepark.core.settings.SettingKeys
-import com.bagelorb.dudepark.core.settings.Settings
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import java.time.Duration
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class DetectionSettingsTest {
@@ -17,7 +16,7 @@ class DetectionSettingsTest {
 
     @Test
     fun theDefaultsFileGivesTheDetectionConstantsOfBefore() {
-        val detection = DetectionSettings.from(Settings.defaults(testSettingsSpec))
+        val detection = detectionSettingsOf(Settings.defaults(testSettingsSpec))
 
         assertEquals(50f, detection.accuracyLimitMeters)
         assertEquals(0.05, detection.significance, 0.0)
@@ -28,7 +27,7 @@ class DetectionSettingsTest {
 
     @Test
     fun theDefaultsFileGivesTheBridgingConstants() {
-        val detection = DetectionSettings.from(Settings.defaults(testSettingsSpec))
+        val detection = detectionSettingsOf(Settings.defaults(testSettingsSpec))
 
         assertEquals(Duration.ofMinutes(5), detection.errorCorrelation)
         assertEquals(Duration.ofMinutes(30), detection.maxBridgeGap)
@@ -37,7 +36,7 @@ class DetectionSettingsTest {
 
     @Test
     fun theDefaultsFileGivesTheSegmentationConstants() {
-        val detection = DetectionSettings.from(Settings.defaults(testSettingsSpec))
+        val detection = detectionSettingsOf(Settings.defaults(testSettingsSpec))
 
         assertEquals(80, detection.walkingSpeedMetersPerMinute)
         assertEquals(30, detection.positionReachMinutes)
@@ -51,10 +50,17 @@ class DetectionSettingsTest {
     }
 
     @Test
+    fun withHidingOffThereIsNoAccuracyLimit() {
+        val settings = Settings.defaults(testSettingsSpec).withValues(mapOf(SettingKeys.MAP_HIDE_INACCURATE to false))!!
+
+        assertNull(detectionSettingsOf(settings).accuracyLimitMeters)
+    }
+
+    @Test
     fun aFractionalCorrelationTimeKeepsItsSeconds() {
         val settings = Settings.defaults(testSettingsSpec).withValues(mapOf(SettingKeys.ERROR_CORRELATION_MINUTES to 2.5))!!
 
-        assertEquals(Duration.ofSeconds(150), DetectionSettings.from(settings).errorCorrelation)
+        assertEquals(Duration.ofSeconds(150), detectionSettingsOf(settings).errorCorrelation)
     }
 
     @Test
@@ -75,7 +81,7 @@ class DetectionSettingsTest {
             ),
         )!!
 
-        val detection = DetectionSettings.from(settings)
+        val detection = detectionSettingsOf(settings)
 
         assertEquals(80f, detection.accuracyLimitMeters)
         assertEquals(0.01, detection.significance, 0.0)

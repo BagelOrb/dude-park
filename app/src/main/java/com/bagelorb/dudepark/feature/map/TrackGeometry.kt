@@ -1,6 +1,6 @@
 package com.bagelorb.dudepark.feature.map
 
-import com.bagelorb.dudepark.core.labels.Selection
+import com.bagelorb.dudepark.core.selection.Selection
 
 /** The first and last moment a point stands for: a stationary period's span, or the loc's time twice. */
 val FixPoint.startMillis: Long get() = time.toEpochMilli()

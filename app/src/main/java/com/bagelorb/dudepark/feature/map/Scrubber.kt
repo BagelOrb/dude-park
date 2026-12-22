@@ -1,6 +1,6 @@
 package com.bagelorb.dudepark.feature.map
 
-import com.bagelorb.dudepark.core.labels.Selection
+import com.bagelorb.dudepark.core.selection.Selection
 import kotlin.math.abs
 
 /** The time ↔ x mapping of the scrubber bar, [insetPx] free at both sides so a handle at an end is whole. */
