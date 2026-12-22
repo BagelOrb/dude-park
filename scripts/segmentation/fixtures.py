@@ -1,15 +1,16 @@
-"""Writes app/src/test/resources/segmentation/reference.txt: inputs and seg.py's decisions, which the Kotlin tests must reproduce.
+"""Writes app/src/test/resources/segmentation/posterior-reference.txt: inputs and seg.py's decisions, which the Kotlin tests must reproduce.
 
-One block per line: `east,north,minutes,sigma;...` `|` rho `|` cost `|` segments as `first-end-S` or `first-end-M`.
+One block per line: `east,north,minutes,sigma;...` `|` rho `|` z (-2 ln of the block's marginal likelihood at rho) `|` P(Stop)
+of each loc, comma-separated `|` segments as `first-end-S` or `first-end-M`.
 Usage: python3 scripts/segmentation/fixtures.py
 """
 from pathlib import Path
 
 import numpy as np
 
-from seg import ACC2SIG, GRID, run_ml, segment
+from seg import ACC2SIG, fit
 
-OUT = Path(__file__).resolve().parents[2] / 'app/src/test/resources/segmentation/reference.txt'
+OUT = Path(__file__).resolve().parents[2] / 'app/src/test/resources/segmentation/posterior-reference.txt'
 
 
 def block(seed):
@@ -28,28 +29,14 @@ def block(seed):
     return p + noise * rng.normal(size=(m, 2)) * sig[:, None], t, sig
 
 
-def decide(x, t, sig):
-    """run_ml, and which rho it took with what cost."""
-    steps = np.diff(t) / np.median(np.diff(t))
-    best = None
-    for r in GRID:
-        rho = np.zeros(len(t))
-        rho[1:] = r ** steps
-        segments, cost = segment(x, t, sig, rho)
-        cost += 2 * np.log(1 - rho[1:] ** 2).sum()
-        if best is None or cost < best[0]:
-            best = (cost, r, segments)
-    assert best[2] == run_ml(x, t, sig)
-    return best
-
-
 if __name__ == '__main__':
     lines = []
     for seed in range(300):
         x, t, sig = block(seed)
-        cost, r, segments = decide(x, t, sig)
+        segments, r, z, p_stop = fit(x, t, sig)
         locs = ';'.join(f'{float(a)!r},{float(b)!r},{float(c)!r},{float(d)!r}' for (a, b), c, d in zip(x, t, sig))
-        lines.append(f'{locs}|{r}|{float(cost)!r}|' + ' '.join(f'{a}-{b}-{k}' for a, b, k in segments))
+        probabilities = ','.join(f'{float(p)!r}' for p in p_stop)
+        lines.append(f'{locs}|{r}|{float(z)!r}|{probabilities}|' + ' '.join(f'{a}-{b}-{k}' for a, b, k in segments))
     OUT.write_text('\n'.join(lines) + '\n')
     kinds = [k for line in lines for k in line.rsplit('|', 1)[1].split()]
     print(len(lines), 'blocks,', sum(k.endswith('S') for k in kinds), 'stops,', sum(k.endswith('M') for k in kinds), 'moves')

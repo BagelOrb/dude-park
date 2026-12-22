@@ -3,7 +3,7 @@
 A day: a long stop of 240 locs; then for each pause a walk of 8-19 locs, the pause and another walk of 8-19 locs, with a long stop of
 150 locs after the second pause and of 120 after the fourth; the rest of the 1440 locs is a last long stop. A walk turns every 5 locs.
 
-Usage: python3 scripts/segmentation/day.py [days]   (default 100, as the spec quotes; about 5 minutes on 4 cores)
+Usage: python3 scripts/segmentation/day.py [days]   (default 100, as the spec quotes; about 7 minutes on 4 cores)
 """
 import sys
 from multiprocessing import Pool
@@ -63,9 +63,12 @@ def score(job):
             inside = [(s0, s1) for s0, s1, c in segments if c == 'S' and min(s1, b) - max(s0, a) > (s1 - s0) / 2]
             result.setdefault('long stop: one Stop', []).append(
                 len(inside) == 1 and min(inside[0][1], b) - max(inside[0][0], a) >= .95 * (b - a))
-        else:  # a walk has no Stop mostly inside it
+        else:  # a walk has no Stop mostly inside it; stricter: none of its locs is in a Stop, but for the last, which is
+            # where the next stay is
             result.setdefault('walk: no Stop inside', []).append(
                 not any(c == 'S' and min(s1, b) - max(s0, a) > (s1 - s0) / 2 for s0, s1, c in segments))
+            result.setdefault('walk: no loc in a Stop', []).append(
+                not any(c == 'S' and min(s1, b - 1) > max(s0, a) for s0, s1, c in segments))
     return result
 
 
