@@ -47,7 +47,7 @@ class MapViewModelTimeFilterTest {
     private val store = InMemorySettingsStore()
 
     /** A view model on a settings repository that reads and writes [store]: a new one is the app after a restart. */
-    private fun viewModel() = MapViewModel(fixes, estimates, testSettingsRepository(store), clock)
+    private fun viewModel() = MapViewModel(fixes, estimates, testSettingsRepository(store), clock, onTestThread())
 
     private suspend fun saveFixAgo(ago: Duration, latitude: Double = 52.0) = fixes.save(aFix(latitude = latitude, time = now - ago))
 

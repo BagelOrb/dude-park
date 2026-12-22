@@ -52,6 +52,7 @@ Allowed dependencies:
 feature:*  ──▶ core:data, core:model, core:ui, domain:*
 domain:*   ──▶ core:model, core:settings (pure values, for `DetectionSettings`)
 core.labels, core.backup ──▶ domain.labels (the pure edit and merge rules)
+core.labels.ui ──▶ core.ui
 core:data  ──▶ core:database, core:datastore, core:location, core:model
 core:*     ──▶ core:model
 :app       ──▶ everything (wiring only)
@@ -74,7 +75,7 @@ app/src/main/java/com/bagelorb/dudepark/
 ├── core/
 │   ├── model/          LocationFix, ActivityEstimate, ActivityType, estimateFor, Label, ParkingMark
 │   ├── database/       DudeParkDatabase, LocationFixEntity/Dao, ActivityEstimateEntity/Dao, LabelEntity/Dao, ParkingMarkDao
-│   ├── labels/         LabelEditor (edits in one transaction, undo and redo)
+│   ├── labels/         LabelEditor (edits in one transaction, undo and redo), LabelActions, SelectionStore, ui/SelectionActionSheet
 │   ├── activity/       ActivityUpdates (interface) + GoogleActivityUpdates, toActivityEstimate
 │   ├── location/       LocationSource (interface) + FusedLocationSource
 │   ├── backup/         BackupRefresher (throttle), DatabaseSnapshot, BackupTarget/MediaStoreBackupTarget (+ Android storage adapters), BackupRestorer
@@ -133,6 +134,14 @@ app/src/test/java/com/bagelorb/dudepark/
   (forwards the `MapView` lifecycle; Filters button and bottom sheet; a `MapFocus` from the Timeline centres the camera once), `MapLibreAdapter` (GeoJSON, layers,
   camera: the only code that touches MapLibre types).
 
+- Dashboard controls (T23): `feature.map` gains pure geometry and rules (`TrackGeometry`, `Selections`,
+  `Scrubber`, `Overlays`, `AgreementCardValues`, `DetectionSliders`, `LocInspection`) and the Compose parts
+  (`ControlBar`, `FiltersSheet`, `AgreementCard`, `DashboardCards`). `MapViewModel` takes a `MapSources`
+  (the `DataSource`'s labels and parking marks, `SelectionStore`, read-only and tracking flows,
+  `LabelActions`, the compute dispatcher); it recomputes detection with `mapLatest`, and `detectTrack` and
+  `buildMapFeatures` take a `checkCancelled` hook. `core.labels` has `SelectionStore`, `LabelActions`
+  (labels through `LabelEditor`, parking marks through `DataSource.parkingMarks`) and `selectionActions`
+  (which buttons to show); `core.backup.EditBackup` backs up after edits.
 - `core.settings` (T13): see [settings](settings.md). `AppContainer` creates the one `SettingsRepository`
   (defaults from the `assets/settings/defaults.json` asset, user file `filesDir/settings.json`) and passes it to the map and GPS-check
   ViewModels, the `LocationRecorder` (intervals, read when tracking starts), the `BackupRefresher` (interval, read live) and the Settings screen.

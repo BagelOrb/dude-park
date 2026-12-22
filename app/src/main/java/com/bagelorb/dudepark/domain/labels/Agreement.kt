@@ -14,8 +14,8 @@ data class DetectedSpan(val startMillis: Long, val endMillis: Long, val detected
     }
 }
 
-/** The 4×6 confusion matrix (label class by detected class, in millis) and what follows from it. */
-class AgreementResult(private val matrix: Map<LabelClass, Map<Detected, Long>>) {
+/** The 4×6 confusion matrix (label class by detected class, in millis) and what follows from it; equal matrices are equal results, so an unchanged state is not emitted again. */
+data class AgreementResult(private val matrix: Map<LabelClass, Map<Detected, Long>>) {
     fun millis(label: LabelClass, detected: Detected): Long = matrix[label]?.get(detected) ?: 0L
 
     val labelledMillis: Long = LabelClass.entries.sumOf { label -> Detected.entries.sumOf { millis(label, it) } }

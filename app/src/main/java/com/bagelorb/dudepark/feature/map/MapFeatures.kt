@@ -64,8 +64,12 @@ fun buildMapFeatures(
     estimates: List<ActivityEstimate> = emptyList(),
     estimateMaxAge: Duration,
     maxGap: Duration,
+    checkCancelled: () -> Unit = {},
 ): MapFeatures {
-    val points = trackPoints.sortedBy { it.time }.map { it.toFixPoint(estimates, estimateMaxAge) }
+    val points = trackPoints.sortedBy { it.time }.map {
+        checkCancelled()
+        it.toFixPoint(estimates, estimateMaxAge)
+    }
     val positions = points.map { it.position }
     return MapFeatures(
         points = points,
@@ -108,7 +112,7 @@ private fun linePieces(points: List<FixPoint>, estimates: List<ActivityEstimate>
 /** Unknown is never a vote in a region of the map: a region is the label that occurs most among the others. */
 private val REGION_EXCLUDE = setOf(ActivityClass.UNKNOWN)
 
-private fun cameraFor(positions: List<GeoPoint>): CameraTarget {
+internal fun cameraFor(positions: List<GeoPoint>): CameraTarget {
     if (positions.isEmpty()) return CameraTarget.Default
     val south = positions.minOf { it.latitude }
     val north = positions.maxOf { it.latitude }

@@ -59,6 +59,7 @@ import com.bagelorb.dudepark.core.settings.SettingDef
 import com.bagelorb.dudepark.core.settings.SettingType
 import com.bagelorb.dudepark.core.settings.settingOptionStringName
 import com.bagelorb.dudepark.core.settings.settingStringName
+import com.bagelorb.dudepark.core.ui.stringByName
 import com.bagelorb.dudepark.core.ui.formatNumber
 import java.time.LocalDate
 
@@ -297,15 +298,4 @@ private fun EnumDialog(row: SettingRow, onSelect: (String) -> Unit, onDismiss: (
         confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) } },
     )
-}
-
-/**
- * The string resource called [name]. The names of the setting strings are derived from the keys of the defaults file,
- * so they are looked up by name (a test checks that every setting has them); a missing one shows its name instead of crashing.
- */
-@Composable
-private fun stringByName(name: String): String {
-    val context = LocalContext.current
-    val id = context.resources.getIdentifier(name, "string", context.packageName)
-    return if (id == 0) name else stringResource(id)
 }

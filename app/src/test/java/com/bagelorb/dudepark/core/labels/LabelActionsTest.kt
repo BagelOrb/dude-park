@@ -1,0 +1,100 @@
+package com.bagelorb.dudepark.core.labels
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
+import com.bagelorb.dudepark.core.database.DudeParkDatabase
+import com.bagelorb.dudepark.core.model.LabelClass
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneOffset
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class LabelActionsTest {
+    private lateinit var database: DudeParkDatabase
+    private lateinit var actions: LabelActions
+    private var readOnly = false
+    private var edits = 0
+    private val clock = Clock.fixed(Instant.parse("2026-01-01T12:00:00Z"), ZoneOffset.UTC)
+
+    @Before
+    fun setUp() {
+        database = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), DudeParkDatabase::class.java).allowMainThreadQueries().build()
+        val editor = LabelEditor(database, clock, readOnly = { readOnly }) { Duration.ofMinutes(5) }
+        actions = LabelActions(editor, RoomParkingMarkRepository(database.parkingMarkDao(), clock)) { edits++ }
+    }
+
+    @After
+    fun tearDown() = database.close()
+
+    private suspend fun labels() = database.labelDao().getAll()
+
+    private suspend fun marks() = database.parkingMarkDao().getAll()
+
+    @Test
+    fun assigningReportsWhatWasLabelledAndUndoTakesItBack() = runTest {
+        val outcome = actions.assign(0, 60_000, LabelClass.VEHICLE, "bus")
+
+        assertEquals(EditOutcome.Edited(EditKind.ASSIGNED, 0, 60_000, LabelClass.VEHICLE, Undo.Labels), outcome)
+        assertEquals("bus", labels().single().note)
+
+        actions.undo(Undo.Labels)
+
+        assertEquals(emptyList<Any>(), labels())
+        assertEquals(2, edits)
+    }
+
+    @Test
+    fun clearSplitAndMergeGoThroughTheEditor() = runTest {
+        actions.assign(0, 100_000, LabelClass.VEHICLE, null)
+
+        assertEquals(EditOutcome.Unchanged, actions.clear(200_000, 300_000))
+        val id = labels().single().id
+        assertEquals(EditKind.SPLIT, (actions.split(id, 50_000) as EditOutcome.Edited).kind)
+        assertEquals(2, labels().size)
+        assertEquals(EditKind.MERGED, (actions.merge(id, com.bagelorb.dudepark.domain.labels.MergeDirection.NEXT) as EditOutcome.Edited).kind)
+        assertEquals(1, labels().size)
+        assertEquals(EditKind.CLEARED, (actions.clear(0, 100_000) as EditOutcome.Edited).kind)
+        assertEquals(0, labels().size)
+    }
+
+    @Test
+    fun aParkingMarkIsAddedAndUndoDeletesIt() = runTest {
+        val outcome = actions.addParkingMark(5_000, 52.0, 5.0) as EditOutcome.Edited
+
+        assertEquals(EditKind.PARKING_ADDED, outcome.kind)
+        assertEquals(1, marks().size)
+
+        actions.undo(outcome.undo)
+
+        assertEquals(0, marks().size)
+    }
+
+    @Test
+    fun aParkingMarkCanBeDeleted() = runTest {
+        actions.addParkingMark(5_000, 52.0, 5.0)
+
+        val outcome = actions.deleteParkingMark(marks().single().id, 5_000) as EditOutcome.Edited
+
+        assertEquals(EditKind.PARKING_DELETED, outcome.kind)
+        assertEquals(0, marks().size)
+    }
+
+    @Test
+    fun aRefusedEditReportsItAndTriggersNothing() = runTest {
+        readOnly = true
+
+        assertEquals(EditOutcome.Refused, actions.assign(0, 60_000, LabelClass.STILL, null))
+        assertEquals(EditOutcome.Refused, actions.clear(0, 60_000))
+        assertEquals(0, edits)
+    }
+}

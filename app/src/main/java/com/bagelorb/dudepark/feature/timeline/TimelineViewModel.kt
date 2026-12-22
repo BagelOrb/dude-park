@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LocationFixRepository
+import com.bagelorb.dudepark.core.labels.SelectionStore
 import com.bagelorb.dudepark.core.location.LocationPrerequisites
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.LocationFix
@@ -27,10 +28,13 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /** What the Timeline draws, in the time range: the Activity column's bars, the Track column's marks, and where the oldest data starts. */
 data class TimelineData(
@@ -61,6 +65,8 @@ class TimelineViewModel(
     private val settings: SettingsAccess,
     private val prerequisites: LocationPrerequisites,
     private val clock: Clock = Clock.systemDefaultZone(),
+    /** Where the Map asks for a moment to be shown; null without one. */
+    private val selections: SelectionStore? = null,
 ) : ViewModel() {
     /** The scroll and zoom as the user left them; [followNow] means the top is "now", whatever the clock says at the next emission. */
     private data class View(val viewport: TimelineViewport, val followNow: Boolean)
@@ -102,6 +108,19 @@ class TimelineViewModel(
         TimelineUiState(timeFilterOf(settings.settings.value), null, view.value.viewport, prerequisites.activityRecognitionGranted()),
     )
 
+    init {
+        // *Show in Timeline*: the request is answered once the log has been read, so the clamping knows where the data starts.
+        viewModelScope.launch {
+            selections?.timelineRequest?.filterNotNull()?.collect { timeMillis ->
+                val loaded = data.filterNotNull().first()
+                val now = clock.millis()
+                val span = view.value.viewport.spanMillis
+                view.value = View(TimelineViewport(timeMillis + span / 2, span).clamped(loaded.oldestMillis, now), followNow = false)
+                selections.timelineShown()
+            }
+        }
+    }
+
     /** The viewport to show: at now when it follows it, else the user's, clamped to the data (the range may have changed). */
     private fun effective(current: View, loaded: TimelineData?): TimelineViewport {
         val now = clock.millis()
@@ -137,8 +156,9 @@ class TimelineViewModel(
             settings: SettingsAccess,
             prerequisites: LocationPrerequisites,
             clock: Clock = Clock.systemDefaultZone(),
+            selections: SelectionStore? = null,
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { TimelineViewModel(fixes, estimates, settings, prerequisites, clock) }
+            initializer { TimelineViewModel(fixes, estimates, settings, prerequisites, clock, selections) }
         }
     }
 }

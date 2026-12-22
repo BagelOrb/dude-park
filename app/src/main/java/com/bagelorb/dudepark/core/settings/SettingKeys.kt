@@ -7,12 +7,19 @@ object SettingKeys {
     const val BACKUP_INTERVAL_MINUTES = "tracking.backupIntervalMinutes"
     const val GPS_SEARCH_TIMEOUT_SECONDS = "tracking.gpsSearchTimeoutSeconds"
 
+    const val BACKUP_AFTER_EDIT_SECONDS = "tracking.backupAfterEditSeconds"
+
     const val MAP_TIME_RANGE = "map.timeRange"
     const val MAP_CUSTOM_FIRST_DAY = "map.customFirstDay"
     const val MAP_CUSTOM_LAST_DAY = "map.customLastDay"
     const val MAP_HIDE_INACCURATE = "map.hideInaccurate"
     const val MAP_MERGE_STATIONARY = "map.mergeStationary"
     const val MAP_SHOW_LEGEND = "map.showLegend"
+    const val MAP_SHOW_LABELS = "map.showLabels"
+    const val MAP_SHOW_DETECTION = "map.showDetection"
+    const val MAP_SHOW_DISAGREEMENT = "map.showDisagreement"
+    const val MAP_SHOW_PARKING = "map.showParking"
+    const val MAP_SHOW_SEGMENTS = "map.showSegments"
 
     const val ACCURACY_LIMIT_METERS = "detection.accuracyLimitMeters"
     const val SIGNIFICANCE_PERCENT = "detection.significancePercent"

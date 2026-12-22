@@ -331,7 +331,9 @@ T12's n_eff, and T13 (#36) for the settings.
   only Unknown estimates.
 - Performance test: 1 440 locs (one day, one block) segment in under 1 s
   on the JVM test machine.
-- The map and timeline use segments.
+- The map and timeline use segments, including the map's segment ticks and
+  Move count ([T23](labels-and-dashboard.md)). The segmentation calls
+  `checkCancelled` as the merge does now.
 - T12's bridging and n_eff tests are kept where their premise holds. Cases
   that depend on the old greedy join are re-derived under the new criterion, among them
   `twoVisibleOutliersNearTheSpotBetweenTheStopsMergeAsOutliers` and the
