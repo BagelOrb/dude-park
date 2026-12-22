@@ -54,15 +54,22 @@ internal fun installGestures(mapView: MapView, map: MapLibreMap, radiusPx: Float
 private fun queryTap(map: MapLibreMap, latLng: LatLng, radiusPx: Float, features: MapFeatures?): TapResult {
     val screen = map.projection.toScreenLocation(latLng)
     val area = RectF(screen.x - radiusPx, screen.y - radiusPx, screen.x + radiusPx, screen.y + radiusPx)
-    fun hit(vararg layers: String, property: String) =
-        map.queryRenderedFeatures(area, *layers).firstOrNull()?.getNumberProperty(property)?.toLong()
+    fun hit(vararg layers: String, property: String, within: RectF = area) =
+        map.queryRenderedFeatures(within, *layers).firstOrNull()?.getNumberProperty(property)?.toLong()
     return tapResult(
         features,
+        pin = hit(ParkPinLayer.LAYER, property = ParkPinLayer.ID_PROPERTY, within = pinTouchArea(screen, radiusPx)),
         mark = hit(MapLibreAdapter.PARKING_LAYER, property = MapLibreAdapter.ID_PROPERTY),
         dot = { hit(MapLibreAdapter.DOTS_LAYER, property = MapLibreAdapter.INDEX_PROPERTY)?.toInt() },
         line = { hit(*MapLibreAdapter.TAPPABLE_LINE_LAYERS, property = MapLibreAdapter.INDEX_PROPERTY)?.toInt() },
     )
 }
+
+/**
+ * Where a park pin is hit by a tap at [at]. The pin is wide and high enough with a third of [radiusPx] around it, and nothing under its
+ * tip counts: there the stop where the trip ended can be tapped.
+ */
+internal fun pinTouchArea(at: PointF, radiusPx: Float): RectF = RectF(at.x - radiusPx / 3, at.y, at.x + radiusPx / 3, at.y + radiusPx / 3)
 
 /**
  * Long-press on the track and drag selects from the loc nearest the press to the one nearest the release; the map's gestures are

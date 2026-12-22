@@ -11,22 +11,25 @@ import java.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-/** The park pins. A removed one stays stored, so that the trip it came from isn't given another. */
-interface ParkPinRepository {
+/** The park pins as the screens see and edit them. */
+interface ParkedPins {
     /** The pins that are there now, oldest first, whatever their age; emits again on each change. */
     fun observeParked(): Flow<List<ParkPin>>
-
-    /** The pins that are there now and the removed ones set or removed at [fromMillis] or later, oldest first. */
-    suspend fun parkedOrSince(fromMillis: Long): List<ParkPin>
-
-    /** Stores [changes], all or none. */
-    suspend fun apply(changes: PinChanges)
 
     /** The user takes the pin away; false if it wasn't there. */
     suspend fun remove(id: Long): Boolean
 
     /** Takes [remove] back; false if there is nothing to take back. */
     suspend fun putBack(id: Long): Boolean
+}
+
+/** The stored park pins. A removed one stays stored, so that the trip it came from isn't given another. */
+interface ParkPinRepository : ParkedPins {
+    /** The pins that are there now and the removed ones set or removed at [fromMillis] or later, oldest first. */
+    suspend fun parkedOrSince(fromMillis: Long): List<ParkPin>
+
+    /** Stores [changes], all or none. */
+    suspend fun apply(changes: PinChanges)
 }
 
 class RoomParkPinRepository(private val dao: ParkPinDao, private val clock: Clock) : ParkPinRepository {

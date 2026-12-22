@@ -34,6 +34,7 @@ import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.RoomSettingsMirror
 import com.bagelorb.dudepark.core.datasource.DataSource
 import com.bagelorb.dudepark.core.datasource.DataView
+import com.bagelorb.dudepark.core.datasource.ViewedParkPins
 import com.bagelorb.dudepark.core.environment.AndroidDeviceEnvironment
 import com.bagelorb.dudepark.core.environment.DeviceEnvironment
 import com.bagelorb.dudepark.core.export.DataExporter
@@ -166,11 +167,13 @@ class AppContainer(context: Context) {
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), onViewChanged = labelEditor::clearHistory,
     )
 
-    /** The edits of the action sheet: labels through [labelEditor], parking marks through the view (both refuse while an export is open). */
-    val labelActions = StoredLabelActions(labelEditor, dataSource.parkingMarks, editBackup::onDataEdited)
+    private val viewedParkPins = ViewedParkPins(parkPinRepository, dataSource.current)
+
+    /** The edits of labels (through [labelEditor]), parking marks and park pins; all refuse while an export is open. */
+    val labelActions = StoredLabelActions(labelEditor, dataSource.parkingMarks, viewedParkPins, editBackup::onDataEdited)
 
     /** The analysed track of the viewed data, one for both tabs, computed off the main thread while either is watched. */
-    val trackAnalysis = TrackAnalysis(dataSource, SystemZoneClock, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+    val trackAnalysis = TrackAnalysis(dataSource, SystemZoneClock, CoroutineScope(SupervisorJob() + Dispatchers.Default), viewedParkPins)
 
     /** While an import is open, the labels on screen are the sender's: nothing may be edited. */
     private fun viewingImport(): Boolean = dataSource.view.value is DataView.Imported

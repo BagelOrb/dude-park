@@ -1,0 +1,86 @@
+package com.bagelorb.dudepark.feature.map.maplibre
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.PointF
+import android.graphics.RectF
+import androidx.test.core.app.ApplicationProvider
+import com.bagelorb.dudepark.core.model.ParkPin
+import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.ui.PinColor
+import com.bagelorb.dudepark.core.ui.PinIcon
+import com.bagelorb.dudepark.core.ui.PinLook
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.maplibre.geojson.Point
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** What the map gets for the park pins: a feature that names its image, and the images, drawn for real. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "xxhdpi")
+class ParkPinLayerTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val van = PinLook(PinIcon.VAN, PinColor.RED)
+    private val bicycle = PinLook(PinIcon.BICYCLE, PinColor.GREEN)
+
+    private fun Bitmap.count(color: Int): Int {
+        val pixels = IntArray(width * height)
+        getPixels(pixels, 0, width, 0, 0, width, height)
+        return pixels.count { it == color }
+    }
+
+    @Test
+    fun eachPinIsAtItsPlaceWithItsIdAndTheImageOfItsTransport() {
+        val pins = listOf(ParkPin(3, 0, 52.5, 4.5, Transport.VEHICLE, 0), ParkPin(4, 0, 52.6, 4.6, Transport.BICYCLE, 0))
+        val features = ParkPinLayer.features(pins, mapOf(Transport.VEHICLE to van, Transport.BICYCLE to bicycle)).features().orEmpty()
+
+        assertEquals(listOf(Point.fromLngLat(4.5, 52.5), Point.fromLngLat(4.6, 52.6)), features.map { it.geometry() })
+        assertEquals(listOf(3, 4), features.map { it.getNumberProperty(ParkPinLayer.ID_PROPERTY).toInt() })
+        assertEquals(listOf(ParkPinLayer.imageName(van), ParkPinLayer.imageName(bicycle)), features.map { it.getStringProperty(ParkPinLayer.IMAGE_PROPERTY) })
+    }
+
+    @Test
+    fun everyLookHasItsOwnImageName() {
+        val names = PinIcon.entries.flatMap { icon -> PinColor.entries.map { ParkPinLayer.imageName(PinLook(icon, it)) } }
+
+        assertEquals(names.size, names.distinct().size)
+    }
+
+    @Test
+    fun everyLogoIsDrawnInWhiteOnTheChosenColour() {
+        val images = PinIcon.entries.map { ParkPinLayer.image(context, PinLook(it, PinColor.RED)) }
+
+        images.zip(PinIcon.entries).forEach { (image, icon) ->
+            assertTrue("$icon", image.count(PinColor.RED.argb) > image.width * image.height / 5)
+            // Inside the coloured drop, so apart from the white edge around it.
+            val inner = Bitmap.createBitmap(image, image.width / 5, image.width / 5, image.width * 3 / 5, image.width * 3 / 5)
+            assertTrue("$icon", inner.count(Color.WHITE) > inner.width * inner.height / 12)
+        }
+        assertEquals("no two logos are the same", images.size, images.map { image -> image.count(Color.WHITE) to image.count(PinColor.RED.argb) }.distinct().size)
+    }
+
+    /** Of the pin that stands on (100, 100), at one pixel per dp. */
+    private fun isHitAt(x: Float, y: Float) =
+        RectF.intersects(pinTouchArea(PointF(x, y), radiusPx = 24f), RectF(83f, 56f, 117f, 100f))
+
+    @Test
+    fun aPinIsHitOnAndBesideItButNotUnderItsTip() {
+        assertTrue(isHitAt(100f, 80f) && isHitAt(77f, 80f) && isHitAt(123f, 80f) && isHitAt(100f, 50f))
+        assertTrue(!isHitAt(100f, 101f) && !isHitAt(70f, 80f) && !isHitAt(100f, 45f))
+    }
+
+    @Test
+    fun theTipOfThePinIsTheMiddleOfItsBottomEdge() {
+        val image = ParkPinLayer.image(context, van)
+        val bottom = image.height - 3
+
+        assertTrue(Color.alpha(image.getPixel(image.width / 2, bottom)) > 0)
+        assertEquals(0, Color.alpha(image.getPixel(image.width / 4, bottom)))
+    }
+}

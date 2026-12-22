@@ -25,6 +25,8 @@ class FakeLabelActions(var outcome: EditOutcome = EditOutcome.Unchanged) : Label
 
         data class DeleteParkingMark(val id: Long, val timeMillis: Long) : Call
 
+        data class DeleteParkPin(val id: Long, val timeMillis: Long) : Call
+
         data class Undid(val undo: Undo) : Call
     }
 
@@ -50,6 +52,8 @@ class FakeLabelActions(var outcome: EditOutcome = EditOutcome.Unchanged) : Label
     override suspend fun addParkingMark(timeMillis: Long, latitude: Double, longitude: Double) = note(Call.AddParkingMark(timeMillis, latitude, longitude))
 
     override suspend fun deleteParkingMark(id: Long, timeMillis: Long) = note(Call.DeleteParkingMark(id, timeMillis))
+
+    override suspend fun deleteParkPin(id: Long, timeMillis: Long) = note(Call.DeleteParkPin(id, timeMillis))
 
     override suspend fun undo(undo: Undo) {
         calls += Call.Undid(undo)

@@ -28,17 +28,24 @@ fun logTag(log: Any?): Int = log?.hashCode() ?: 0
 fun shownMark(marks: List<ParkingMark>, tapped: TappedMark?, log: Any?): ParkingMark? =
     tapped?.takeIf { it.log == logTag(log) }?.let { mark -> marks.firstOrNull { it.id == mark.id } }
 
-/** What a tap on the map hit: the id of a parking [mark], or the [point] of a dot, and what the tap selects. */
-data class TapResult(val mark: Long? = null, val point: MapPoint? = null, val selection: Selection? = null) {
+/** What a tap on the map hit: the id of a park [pin] or a parking [mark], or the [point] of a dot, and what the tap selects. */
+data class TapResult(
+    val pin: Long? = null,
+    val mark: Long? = null,
+    val point: MapPoint? = null,
+    val selection: Selection? = null,
+) {
     /** Whether the tap was for something on the map. */
-    val consumed: Boolean get() = mark != null || selection != null
+    val consumed: Boolean get() = pin != null || mark != null || selection != null
 }
 
 /**
- * A parking [mark] wins over a [dot] (an index in the points of [features]), and a dot over a [line] (an index in its pieces).
+ * A park [pin] wins over a parking [mark], that over a [dot] (an index in the points of [features]), and a dot over a [line] (an
+ * index in its pieces).
  * [dot] and [line] are only asked for when nothing before them was hit.
  */
-fun tapResult(features: MapFeatures?, mark: Long?, dot: () -> Int?, line: () -> Int?): TapResult {
+fun tapResult(features: MapFeatures?, pin: Long?, mark: Long?, dot: () -> Int?, line: () -> Int?): TapResult {
+    if (pin != null) return TapResult(pin = pin)
     if (mark != null) return TapResult(mark = mark)
     val dotIndex = dot()
     if (dotIndex != null) {

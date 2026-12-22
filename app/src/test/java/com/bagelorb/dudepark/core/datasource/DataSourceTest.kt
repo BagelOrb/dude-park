@@ -9,6 +9,8 @@ import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.settings.SettingKeys
+import com.bagelorb.dudepark.core.settings.SettingsRepository
+import com.bagelorb.dudepark.core.settings.SettingsSpec
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeImportStore
 import com.bagelorb.dudepark.core.testing.FakeLabelRepository
@@ -21,6 +23,7 @@ import com.bagelorb.dudepark.core.testing.anExportHeader
 import com.bagelorb.dudepark.core.testing.exportTestSettings
 import com.bagelorb.dudepark.core.testing.exportTestSpec
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
+import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import java.io.IOException
 import java.time.Duration
 import java.time.Instant
@@ -58,8 +61,8 @@ class DataSourceTest {
     private val store = FakeImportStore()
     private val logged = mutableListOf<String>()
 
-    private fun TestScope.dataSource() = DataSource(
-        ownLocs, ownEstimates, ownLabels, ownMarks, ownSettings, store, ExportReader(exportTestSpec) { logged += it }, documents,
+    private fun TestScope.dataSource(mine: SettingsRepository = ownSettings, spec: SettingsSpec = exportTestSpec) = DataSource(
+        ownLocs, ownEstimates, ownLabels, ownMarks, mine, store, ExportReader(spec) { logged += it }, documents,
         displayName = { uri -> uri.substringAfterLast('/') }, log = { logged += it },
         scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)), dispatcher = UnconfinedTestDispatcher(testScheduler),
         onViewChanged = { viewChanges++ },
@@ -425,5 +428,23 @@ class DataSourceTest {
 
         source.close()
         assertTrue(source.parkingMarks.delete(mine.id))
+    }
+
+    @Test
+    fun anOpenedExportShowsItsDataEvenWhenTheSenderOrIHadItOff() = runTest {
+        val mine = testSettingsRepository(overrides = mapOf(SettingKeys.MAP_SHOW_RAW_DATA.name to false))
+        documents.files["content://x/a.json"] = StringBuilder().also {
+            ExportWriter(FakeLocRepository(), FakeActivityEstimateRepository(), FakeLabelRepository(), FakeParkingMarkRepository())
+                .write(it, anExportHeader(), mine.settings.value, Duration.ZERO)
+        }.toString()
+        val source = dataSource(mine, testSettingsSpec)
+
+        source.open("content://x/a.json")
+        assertTrue(source.settings.settings.value[SettingKeys.MAP_SHOW_RAW_DATA])
+        source.setUseMySettings(true)
+        assertTrue(source.settings.settings.value[SettingKeys.MAP_SHOW_RAW_DATA])
+
+        source.close()
+        assertFalse(source.settings.settings.value[SettingKeys.MAP_SHOW_RAW_DATA])
     }
 }

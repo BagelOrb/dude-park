@@ -29,6 +29,7 @@ import com.bagelorb.dudepark.feature.map.maplibre.MapGestures
 import com.bagelorb.dudepark.feature.map.maplibre.MapHostEffects
 import com.bagelorb.dudepark.feature.map.maplibre.MapHostView
 import com.bagelorb.dudepark.feature.map.maplibre.MapLayerEffects
+import com.bagelorb.dudepark.feature.map.maplibre.ParkPinEffect
 import com.bagelorb.dudepark.feature.map.maplibre.rememberMapCameraDriver
 import com.bagelorb.dudepark.feature.map.maplibre.rememberMapHost
 import java.time.Instant
@@ -41,7 +42,8 @@ fun MapScreen(viewModel: MapViewModel, modifier: Modifier = Modifier, onShowInTi
     val controls by viewModel.controls.collectAsStateWithLifecycle()
     val features = state.features
     val selection = controls.selection
-    val currentFeatures by rememberUpdatedState(features)
+    val overlays by viewModel.overlays.collectAsStateWithLifecycle()
+    val currentFeatures by rememberUpdatedState(features.takeIf { overlays.rawData })
     val host = rememberMapHost()
     val screen = rememberSaveable(saver = MapScreenState.Saver) { MapScreenState() }
     val cover = screen.sheetCover()
@@ -53,7 +55,8 @@ fun MapScreen(viewModel: MapViewModel, modifier: Modifier = Modifier, onShowInTi
     val driver = rememberMapCameraDriver(host)
     CameraEffect(driver, viewModel.camera, input, bottomPadding, viewModel::requestHandled)
     TapShiftEffect(driver, screen.lastTap, cover) { screen.topCardsBottom }
-    MapLayerEffects(host, ui, selection, input.cursor)
+    MapLayerEffects(host, ui, overlays.rawData, selection, input.cursor)
+    ParkPinEffect(host, overlays)
     PlaybackTicker(controls.playing, range?.second, viewModel::advance)
 
     val snackbar = remember { SnackbarHostState() }
@@ -69,7 +72,7 @@ fun MapScreen(viewModel: MapViewModel, modifier: Modifier = Modifier, onShowInTi
             MapHostView(host, Modifier.fillMaxSize())
             MapOverlays(viewModel, state, controls, screen, snackbar, cover, sheetActions)
         }
-        if (range != null) MapControlBar(viewModel, range, controls, state.tracking)
+        if (range != null && overlays.rawData) MapControlBar(viewModel, range, controls, state.tracking)
     }
 
     screen.inspection?.let { InspectDialog(it, onClose = { screen.inspection = null }) }
@@ -77,8 +80,11 @@ fun MapScreen(viewModel: MapViewModel, modifier: Modifier = Modifier, onShowInTi
 }
 
 /** What the screen itself remembers, besides the view model's state. */
-internal class MapScreenState(tappedMark: TappedMark? = null, showFilters: Boolean = false) {
+internal class MapScreenState(tappedMark: TappedMark? = null, showFilters: Boolean = false, tappedPin: Long? = null) {
     var tappedMark by mutableStateOf(tappedMark)
+
+    /** The id of the park pin that was tapped; only the own log has pins. */
+    var tappedPin by mutableStateOf(tappedPin)
     var inspection by mutableStateOf<LocInspection?>(null)
     var showFilters by mutableStateOf(showFilters)
     var lastTap by mutableStateOf<Tap?>(null)
@@ -95,8 +101,9 @@ internal class MapScreenState(tappedMark: TappedMark? = null, showFilters: Boole
         features = features,
         onTap = { hit, place ->
             tappedMark = hit.mark?.let { TappedMark(it, logTag(viewModel.uiState.value.window?.log)) }
+            tappedPin = hit.pin
             if (hit.selection == null) {
-                viewModel.clearSelection()
+                viewModel.onNothingTapped()
             } else {
                 viewModel.onUserPan() // following would take the tapped place away
                 viewModel.select(hit.selection)
@@ -112,8 +119,11 @@ internal class MapScreenState(tappedMark: TappedMark? = null, showFilters: Boole
     companion object {
         /** What of it survives a rotation and a tab switch. */
         val Saver: Saver<MapScreenState, Any> = listSaver<MapScreenState, Any?>(
-            save = { listOf(it.tappedMark?.id, it.tappedMark?.log, it.showFilters) },
-            restore = { saved -> MapScreenState((saved[0] as Long?)?.let { TappedMark(it, saved[1] as Int) }, saved[2] as Boolean) },
+            save = { listOf(it.tappedMark?.id, it.tappedMark?.log, it.showFilters, it.tappedPin) },
+            restore = { saved ->
+                val mark = (saved[0] as Long?)?.let { TappedMark(it, saved[1] as Int) }
+                MapScreenState(mark, showFilters = saved[2] as Boolean, tappedPin = saved[3] as Long?)
+            },
         )
     }
 }

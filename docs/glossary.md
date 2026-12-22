@@ -14,6 +14,7 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Parking mark** | A user-assigned moment and place where a vehicle was parked (time, lat, lon, optional note). Code: `ParkingMark`. Not a park pin, which the app sets. |
 | **Park pin** | Where the car or the bicycle was left: set by the app where a trip ended, removed when a trip of the same class starts near it. Code: `ParkPin`, `ParkPinKeeper`. Not a parking mark, which the user sets. |
 | **Trip** | One drive or ride, read from the track: line pieces of class Vehicle or Bicycle with less than `pins.minStopMinutes` between them. Code: `domain.pins.Trip`. |
+| **Overlay** | One of the two things the Map can show over the basemap, each with its own switch: *Park pins* and *Raw data* (all that is recorded or follows from it, chosen further by the layers). Code: `ShownOverlays`. |
 | **Agreement** | The share of labelled time, among the time detection gives a class, where detection's class equals the label's. Unknown and not covered time are reported apart; with nothing to compare it is "no labelled time", not 0 %. Code: `domain.labels.Agreement`. |
 | **Selection** | The period picked on the Map or the Timeline that the action sheet acts on: a loc's moment, a stop, a Move, a line piece or a dragged range. Code: `core.selection.Selection`, `SelectionStore`. |
 | **Disagreement** | A labelled stretch where detection gives another class (Unknown and not covered don't count). Code: `disagreements`. |

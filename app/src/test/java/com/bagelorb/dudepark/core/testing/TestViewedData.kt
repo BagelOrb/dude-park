@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.core.testing
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LabelRepository
 import com.bagelorb.dudepark.core.data.LocRepository
+import com.bagelorb.dudepark.core.data.ParkedPins
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.datasource.Current
 import com.bagelorb.dudepark.core.datasource.ViewedData
@@ -60,5 +61,6 @@ fun testTrackAnalysis(
     data: ViewedData,
     clock: Clock,
     scope: CoroutineScope = CoroutineScope(Dispatchers.Unconfined),
+    parkPins: ParkedPins = FakeParkPinRepository(),
     analyse: (TrackLog, Tuning, () -> Unit) -> AnalysedTrack = ::analyseTrack,
-) = TrackAnalysis(data, clock, scope, analyse)
+) = TrackAnalysis(data, clock, scope, parkPins, analyse)

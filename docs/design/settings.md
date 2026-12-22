@@ -79,7 +79,7 @@ Account › Settings (`SettingsScreen`, `SettingsViewModel`): sections Tracking,
 Map, Park pins and Detection (advanced, collapsed). A row shows title, summary, the
 value with its unit and a dot when it differs from the default. A number or
 date opens a dialog (range, *Reset to default*); a boolean is a switch; an enum
-opens a single-choice dialog. The overflow menu has *Reset all*, *Save to
+opens a single-choice dialog, for a pin's logo or colour with a picture of each option. The overflow menu has *Reset all*, *Save to
 file…* (`dudepark-settings.json`) and *Load from file…*. The Filters sheet on
 the map keeps its preset chips; a value that is no preset shows as a selected
 "Custom: …" chip.
@@ -120,12 +120,15 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `map.mergeStationary` | bool | true | | |
 | `map.showLegend` | bool | true | | |
 | `map.showLabels`, `map.showDetection`, `map.showDisagreement`, `map.showParking`, `map.showSegments` | bool | true | | |
+| `map.showParkPins`, `map.showRawData` | bool | true | | |
 | `pins.automatic` | bool | true | | |
 | `pins.nearMeters` | int | 100 | 10–1000 | m |
 | `pins.minTripMeters` | int | 300 | 50–5000 | m |
 | `pins.minStopMinutes` | int | 5 | 1–60 | min |
 | `pins.walkMetersPerMinute` | int | 120 | 20–300 | m/min |
 | `pins.catchUpHours` | int | 24 | 1–168 | h |
+| `pins.vehicleIcon`, `pins.bicycleIcon` | enum | `car`, `bicycle` | the logos of `PinIcon` | |
+| `pins.vehicleColor`, `pins.bicycleColor` | enum | `blue`, `green` | the colours of `PinColor` | |
 | `detection.accuracyLimitMeters` | int | 50 | 5–500 | m |
 | `detection.significancePercent` | double | 5.0 | 0.1–20 | % |
 | `detection.maxGapMinutes` | int | 5 | 1–60 | min |

@@ -26,6 +26,7 @@ Where to look first. Open only the row you need; each file starts with KDoc that
 | State, filters, playback, previous/next | [`MapViewModel`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapViewModel.kt) |
 | What is drawn, as plain data | [`MapFeatures`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapFeatures.kt), [`Overlays`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/Overlays.kt) |
 | How it is drawn (layers, colours) | [`MapLibreAdapter`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/maplibre/MapLibreAdapter.kt), fed by [`MapLayerEffects`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/maplibre/MapLayerEffects.kt) |
+| The overlays (park pins, raw data) and the look of a pin | [`ParkPinOverlay`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/ParkPinOverlay.kt), [`PinLooks`](../../app/src/main/java/com/bagelorb/dudepark/core/ui/PinLooks.kt) (logos, colours); drawn by [`ParkPinLayer`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/maplibre/ParkPinLayer.kt) |
 | Screen layout, what survives rotation | [`MapScreen`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapScreen.kt) |
 | What lies over the map | [`MapOverlays`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapOverlays.kt); Filters sheet: [`FiltersSheet`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/FiltersSheet.kt); tap and parking cards: [`DashboardCards`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/DashboardCards.kt); [`MapLegend`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapLegend.kt) |
 | Control bar and scrubber | [`ControlBar`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/ControlBar.kt), [`Scrubber`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/Scrubber.kt) |
@@ -64,6 +65,8 @@ Where to look first. Open only the row you need; each file starts with KDoc that
   app-wide object is built in `AppContainer`). Tests pass it in `testMapViewModel` or `testTimelineViewModel` (each in its
   package's `TestSources.kt`; a few tests call the constructor) or, for the other ViewModels, in their test class. detekt
   allows 8 constructor parameters, which the Map and Timeline ViewModels already have.
+- **A pin logo or colour:** a drawable and an entry in `PinIcon` (or `PinColor`), the option in `defaults.json` for both transports,
+  and its two strings. Never remove or rename an option: a stored choice would fall back to the default.
 - **A setting:** the steps in [settings](settings.md#adding-a-setting).
 - **A database column or table:** [data](data.md#migration-rules): raise the version, add the migration and its test. A new
   table also needs a decision on restore (`BackupRestorer` merges table by table) and on the export

@@ -4,17 +4,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.feature.map.GeoPoint
 import com.bagelorb.dudepark.feature.map.MapUiState
+import com.bagelorb.dudepark.feature.map.ShownOverlays
 import com.bagelorb.dudepark.feature.map.labelBands
 import com.bagelorb.dudepark.feature.map.segmentTicks
+import com.bagelorb.dudepark.feature.map.shownLayers
 import com.bagelorb.dudepark.feature.map.stretchPaths
 import com.bagelorb.dudepark.feature.map.trackSlice
 
-/** What is drawn: the track, the labels, disagreements, parking marks and ticks, the layer switches, [selection] and [cursor]. */
+/**
+ * The raw data as drawn: the track, the labels, disagreements, parking marks and ticks, the layer switches, [selection] and
+ * [cursor]. Nothing without [rawData].
+ */
 @Composable
-fun MapLayerEffects(host: MapHost, ui: State<MapUiState>, selection: Selection?, cursor: GeoPoint?) {
+fun MapLayerEffects(host: MapHost, ui: State<MapUiState>, rawData: Boolean, selection: Selection?, cursor: GeoPoint?) {
     val state by ui
     val features = state.features
     val style = host.style
@@ -30,7 +36,8 @@ fun MapLayerEffects(host: MapHost, ui: State<MapUiState>, selection: Selection?,
         MapLibreAdapter.updateTruth(readyStyle, bands, stretchPaths(points, state.disagreements), state.parkingMarks)
         MapLibreAdapter.updateTicks(readyStyle, state.detection?.let { segmentTicks(points, it.maxGap) }.orEmpty())
     }
-    LaunchedEffect(style, state.layers) { host.style?.let { MapLibreAdapter.setLayers(it, state.layers) } }
+    val layers = shownLayers(state.layers, rawData)
+    LaunchedEffect(style, layers) { host.style?.let { MapLibreAdapter.setLayers(it, layers) } }
     LaunchedEffect(style, features, selection) {
         val readyStyle = host.style ?: return@LaunchedEffect
         val shown = features ?: return@LaunchedEffect
@@ -38,4 +45,13 @@ fun MapLayerEffects(host: MapHost, ui: State<MapUiState>, selection: Selection?,
         MapLibreAdapter.updateSelection(readyStyle, shown, selection, path)
     }
     LaunchedEffect(style, cursor) { host.style?.let { MapLibreAdapter.setCursor(it, cursor) } }
+}
+
+/** The park pins that are on, in their looks. */
+@Composable
+fun ParkPinEffect(host: MapHost, overlays: ShownOverlays) {
+    val context = LocalContext.current
+    LaunchedEffect(host.style, overlays.pins, overlays.looks) {
+        host.style?.let { ParkPinLayer.update(it, context, overlays.pins, overlays.looks) }
+    }
 }

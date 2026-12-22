@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.core.labels
 
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LabelClass
+import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.selection.SelectionKind
@@ -60,6 +61,8 @@ class LabelEditing(private val actions: LabelActions, private val selections: Se
     }
 
     fun deleteParkingMark(mark: ParkingMark) = edit { actions.deleteParkingMark(mark.id, mark.timeMillis) }
+
+    fun deleteParkPin(pin: ParkPin) = edit { actions.deleteParkPin(pin.id, pin.timeMillis) }
 
     /** Takes an edit back; this has no outcome of its own. */
     fun undo(undo: Undo) {

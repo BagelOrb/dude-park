@@ -1,8 +1,10 @@
 package com.bagelorb.dudepark.core.track
 
+import com.bagelorb.dudepark.core.data.ParkedPins
 import com.bagelorb.dudepark.core.datasource.Current
 import com.bagelorb.dudepark.core.datasource.ViewedData
 import com.bagelorb.dudepark.core.model.Label
+import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.settings.Settings
@@ -53,6 +55,7 @@ class TrackAnalysis(
     private val data: ViewedData,
     private val clock: Clock,
     scope: CoroutineScope,
+    private val pins: ParkedPins,
     private val analyse: (TrackLog, Tuning, () -> Unit) -> AnalysedTrack = ::analyseTrack,
 ) {
     /** What decides which part of which log is read. */
@@ -64,6 +67,9 @@ class TrackAnalysis(
 
     /** Whose log is viewed now (null: my own); [view] can still be of the one before. */
     val currentLog: Any? get() = data.current.value.logKey
+
+    /** The park pins, of whatever time. They wait for no run: a long one must not hold them back. */
+    val parkPins: Flow<List<ParkPin>> get() = pins.observeParked()
 
     /** Null until the first run is done. */
     @OptIn(ExperimentalCoroutinesApi::class)

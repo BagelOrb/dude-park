@@ -88,6 +88,7 @@ fun MapHostEffects(host: MapHost, gestures: MapGestures) {
             installGestures(host.view, loaded, tapRadiusPx, gestures)
             loaded.setStyle(Style.Builder().fromUri(MapLibreAdapter.STYLE_URL)) { loadedStyle ->
                 MapLibreAdapter.addLayers(loadedStyle, context)
+                ParkPinLayer.add(loadedStyle)
                 host.style = loadedStyle
             }
             host.map = loaded

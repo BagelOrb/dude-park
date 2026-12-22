@@ -275,7 +275,7 @@ class TrackAnalysisTest {
     }
 
     private fun heldUpAnalysis(heldUp: HeldUp) =
-        testTrackAnalysis(data, clock, CoroutineScope(SupervisorJob() + Dispatchers.Default), heldUp.analyse)
+        testTrackAnalysis(data, clock, CoroutineScope(SupervisorJob() + Dispatchers.Default), analyse = heldUp.analyse)
 
     @Test
     fun anOvertakenRunIsCancelledAndItsTrackNeverShown() = runTest {
