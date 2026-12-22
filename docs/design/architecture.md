@@ -51,6 +51,7 @@ Allowed dependencies:
 ```text
 feature:*  ──▶ core:data, core:model, core:ui, domain:*
 domain:*   ──▶ core:model, core:settings (pure values, for `DetectionSettings`)
+core.labels, core.backup ──▶ domain.labels (the pure edit and merge rules)
 core:data  ──▶ core:database, core:datastore, core:location, core:model
 core:*     ──▶ core:model
 :app       ──▶ everything (wiring only)
@@ -68,15 +69,17 @@ mechanical.
 app/src/main/java/com/bagelorb/dudepark/
 ├── app/                DudeParkApplication, AppContainer, MainActivity, navigation (bottom bar, tab graphs, AppTab)
 ├── domain/
-│   └── detection/      TrackPoint, DetectionSettings (+ `significanceFraction`), mergeStationaryPeriods, Statistics (sigmaFromAccuracy, chiSquare2Critical, filterInaccurate)
+│   ├── detection/      TrackPoint, DetectionSettings (+ `significanceFraction`), mergeStationaryPeriods, Statistics (sigmaFromAccuracy, chiSquare2Critical, filterInaccurate)
+│   └── labels/         LabelEdits (pure row diffs), LabelDiff, LabelRestore (backup merge rule), Agreement
 ├── core/
-│   ├── model/          LocationFix, ActivityEstimate, ActivityType, estimateFor
-│   ├── database/       DudeParkDatabase, LocationFixEntity/Dao, ActivityEstimateEntity/Dao
+│   ├── model/          LocationFix, ActivityEstimate, ActivityType, estimateFor, Label, ParkingMark
+│   ├── database/       DudeParkDatabase, LocationFixEntity/Dao, ActivityEstimateEntity/Dao, LabelEntity/Dao, ParkingMarkDao
+│   ├── labels/         LabelEditor (edits in one transaction, undo and redo)
 │   ├── activity/       ActivityUpdates (interface) + GoogleActivityUpdates, toActivityEstimate
 │   ├── location/       LocationSource (interface) + FusedLocationSource
 │   ├── backup/         BackupRefresher (throttle), DatabaseSnapshot, BackupTarget/MediaStoreBackupTarget (+ Android storage adapters), BackupRestorer
 │   ├── settings/       SettingsSpec, Settings, SettingsFormat, SettingsMigrations, SettingsRepository + SettingsStore/FileSettingsStore, SettingsDocuments/ContentResolverSettingsDocuments
-│   ├── data/           LocationFixRepository, ActivityEstimateRepository (interfaces) + Room-backed implementations
+│   ├── data/           LocationFixRepository, ActivityEstimateRepository, LabelRepository, ParkingMarkRepository (interfaces) + Room-backed implementations
 │   └── ui/             Theme, shared composables
 └── feature/
     ├── tracking/       TrackingService, LocationRecorder, TrackingScreen + ViewModel

@@ -12,6 +12,16 @@ app's private storage. The location log never goes to cloud backup
 | Uninstall | `hasFragileUserData`: Android 10+ may offer "keep app data". Independently, a backup copy in `Documents/DudePark/` (one file per install, Android 11+ only) survives the uninstall. |
 | Reinstall after uninstall | *Restore from backup* (Account › Data) merges a picked backup file into the database. |
 
+## Labels and parking marks (T22)
+Ground truth the user assigns, in their own tables; the location log is never edited and detection never reads them.
+- `labels(id, start_millis, end_millis, label_class, note, created_millis, updated_millis)`: a period `[start, end)` with a class
+  (`VEHICLE`, `BICYCLE`, `ON_FOOT`, `STILL`, stored by name). Labels never overlap and none is shorter than 10 s.
+- `parking_marks(id, time_millis, lat, lon, note, created_millis)`: where a vehicle was parked.
+- **Editing:** `domain.labels.LabelEdits` are pure functions that return a row diff (inserted, deleted, updated with old values,
+  ids kept). `core.labels.LabelEditor` loads the labels around the edit by time (the span widened by `detection.maxGapMinutes`),
+  applies the diff in one transaction and keeps an in-memory undo and redo stack of 50 steps. Restore and opening or closing an
+  import clear the stacks.
+
 ## Backup copy and restore
 - **Backup copy** (Android 11+; Android 7–10 get none, because `VACUUM INTO` needs SQLite 3.27 and Android 10 ships 3.22): `DatabaseSnapshot`
   runs `VACUUM INTO` a cache file on the live database (a consistent copy,
@@ -35,7 +45,10 @@ app's private storage. The location log never goes to cloud backup
   `PRAGMA user_version` (newer than `DudeParkDatabase.VERSION` → refused,
   nothing changed), opens it as a separate `DudeParkDatabase` (Room migrates
   older versions) and inserts, in one transaction, every loc and activity
-  estimate whose time doesn't exist in the live database (new ids). A file that
+  estimate whose time doesn't exist in the live database (new ids). Parking marks are added unless an exact duplicate (time and
+  place) exists. Labels follow **live labels win**: a backup label is clipped to the time no live label covers (one label can
+  give two pieces) and pieces under 10 s are dropped (`LabelRestore`). A restore that changed the database clears the label
+  undo history. A file that
   isn't a Dude Park database gives an error message, and a failure while
   writing into the live database (rolled back) gets its own message. Restoring several backups
   in turn is fine.
@@ -88,6 +101,7 @@ KB, are also packaged in the debug APK).
 |------------|---------|-----------|
 | 1 | `location_fix` table | — |
 | 2 | `activity_estimate` table (time, one nullable confidence column per activity type) | `AutoMigration(1, 2)` |
+| 3 | `labels` and `parking_marks` tables (T22) | `AutoMigration(2, 3)` |
 
 Which app versions and commits use which database version:
 [versions](../development/versions.md).

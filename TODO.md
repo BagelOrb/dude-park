@@ -5,7 +5,7 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
 
 ## 1. Build queue (specs done, build in this order)
 - [ ] Next: T18 [track segmentation](docs/specs/track-segmentation.md) (#41), statistics being revised
-- [ ] In parallel: T17 [Timeline tab](docs/specs/timeline-and-activity-colors.md) (#40) · T21 [settings carry over](docs/specs/settings-carry-over.md) (#53) · T22 [ground-truth labels](docs/specs/labels-and-dashboard.md) (#55)
+- [ ] In parallel: T17 [Timeline tab](docs/specs/timeline-and-activity-colors.md) (#40) · T21 [settings carry over](docs/specs/settings-carry-over.md) (#53)
 - [ ] Then in parallel: T23 [map dashboard controls](docs/specs/labels-and-dashboard.md) (#56) · T24 [Timeline ease of use](docs/specs/labels-and-dashboard.md) (#57)
 
 ## 2. Follow-ups
@@ -13,7 +13,7 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
 - [ ] Follow-up: estimate τ (`detection.errorCorrelationMinutes`) from the user's still periods; check that long stops' shrunk σ doesn't keep separate visits to one spot apart too often
 - [ ] Timeline accessibility: per-item semantics for the Canvas (it only has a summary contentDescription now)
 - [ ] Segmentation: if the required AR(1) still-phone test fails or the phone shows splits, try a ln(m) change-point penalty (c·ln(m)/2 per segment for the free change point) and a minimum displacement for a Move
-- [ ] Rename code identifiers from fix to loc (`LocationFix` → `Loc`, `FixPoint`, map layer ids, etc.) after the in-flight branches (T17, T21, T22, legend, T18) merge, to avoid conflicts. Rename the export JSON key `fixes` → `locs` together with T22's formatVersion 2, with the reader accepting both.
+- [ ] Rename code identifiers from fix to loc (`LocationFix` → `Loc`, `FixPoint`, map layer ids, etc.) after the in-flight branches (T17, T21, T18) merge, to avoid conflicts. Rename the export JSON key `fixes` → `locs` as a follow-up to T22's formatVersion 2 (which kept `fixes`), with the reader accepting both.
 
 ## 3. Owner setup (can't be done by agents)
 - [ ] Protect `main` in GitHub settings: require a PR, require the `checks`

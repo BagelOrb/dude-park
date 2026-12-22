@@ -1,17 +1,20 @@
-# Export file format (`dudepark-export`, version 1)
+# Export file format (`dudepark-export`, version 2)
 
-One plain UTF-8 JSON file holds a time range of the recorded data, the settings that were in force and the app version, so
+One plain UTF-8 JSON file holds a time range of the recorded data (with the labels and parking marks), the settings that were in force and the app version, so
 another phone can open it ([spec](../specs/data-export.md)) and a person or Claude can read it in a chat. Code: `ExportWriter`
 (writes), `ExportReader` (reads), both in `core.export`; the byte-exact example is
-`app/src/test/resources/export/golden-v1.json`.
+`app/src/test/resources/export/golden-v2.json`.
+
+Version 2 added the optional `labels` and `parkingMarks` arrays. The reader accepts 1 and 2; `golden-v1.json` stays as the
+version 1 example.
 
 ## Example
 ```json
 {
   "format": "dudepark-export",
-  "formatVersion": 1,
+  "formatVersion": 2,
   "exportedAt": "2026-12-21T18:30:00+01:00",
-  "app": {"versionName": "0.2-66822f2", "versionCode": 1036427, "commit": "66822f2", "databaseVersion": 2},
+  "app": {"versionName": "0.2-66822f2", "versionCode": 1036427, "commit": "66822f2", "databaseVersion": 3},
   "device": {"model": "SM-S731B", "androidApi": 35},
   "timeZone": "Europe/Amsterdam",
   "range": {"from": "2026-12-20T18:30:00.000+01:00", "to": null, "choice": "last24h"},
@@ -27,6 +30,12 @@ another phone can open it ([spec](../specs/data-export.md)) and a person or Clau
   ],
   "activityEstimates": [
     {"t": "2026-12-21T17:28:01.000+01:00", "in_vehicle": 0, "still": 100}
+  ],
+  "labels": [
+    {"start": "2026-12-21T08:02:00.000+01:00", "end": "2026-12-21T08:31:00.000+01:00", "class": "VEHICLE", "note": "to work", "created": "2026-12-21T12:00:00.000+01:00", "updated": "2026-12-21T12:00:00.000+01:00"}
+  ],
+  "parkingMarks": [
+    {"t": "2026-12-21T08:31:00.000+01:00", "lat": 52.2297001, "lon": 21.0122002, "created": "2026-12-21T12:00:00.000+01:00"}
   ]
 }
 ```
@@ -61,6 +70,18 @@ A key whose value is unknown is **omitted**, never `null`. The database `id` is 
 ### Activity estimate record
 `t` plus one confidence (0–100) per reported type, named like the stored columns: `in_vehicle`, `on_bicycle`, `on_foot`,
 `walking`, `running`, `still`, `tilting`, `unknown`. A type that was not reported is omitted.
+
+### Label record (version 2)
+| Key | Meaning | Always there |
+|-----|---------|--------------|
+| `start`, `end` | The period `[start, end)`; a label overlapping the range is written clipped to it (a clipped piece can be shorter than 10 s) | yes |
+| `class` | `VEHICLE`, `BICYCLE`, `ON_FOOT` or `STILL` | yes |
+| `note` | The user's text | no |
+| `created`, `updated` | When the label was made and last changed | written; a reader falls back to `start` |
+
+### Parking mark record (version 2)
+`t` (the moment), `lat`, `lon`, `note` (optional) and `created` (falls back to `t`). Marks with `t` inside the range are written.
+Database ids are not exported. A label with an unknown class refuses the whole file.
 
 ## Times
 Every time is ISO-8601 to the millisecond (`range` and the records) or the second (`exportedAt`) with a UTC offset. The database

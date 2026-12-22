@@ -1,6 +1,6 @@
 # Spec: Ground-truth labels, map dashboard controls and Timeline ease of use
 
-**Status:** ready · **Tickets:** T22 [#55](https://github.com/BagelOrb/dude-park/issues/55),
+**Status:** T22 built (see the notes under it); T23 and T24 ready · **Tickets:** T22 [#55](https://github.com/BagelOrb/dude-park/issues/55),
 T23 [#56](https://github.com/BagelOrb/dude-park/issues/56),
 T24 [#57](https://github.com/BagelOrb/dude-park/issues/57)
 
@@ -112,6 +112,21 @@ failure case carries the truth too.
   `docs/design/export-format.md` (added by T14) documents the arrays.
 - **About:** Data group rows "Labels" (count, labelled hours) and "Parking
   marks".
+
+### Built (T22)
+Choices made where the text above was open:
+- **Selected label** (merge, split): the label containing the selection's
+  *start* (`LabelEdits.selectedLabel`). A selection over several labels acts
+  on the first; one that starts in no label has none.
+- **Under 10 s:** `assign` and `resize` of a shorter range are refused (no
+  diff); `clear` accepts any range.
+- A merge keeps the id of the longer label (the earlier on a tie).
+- `LabelEditor` returns the applied diff, an empty one (nothing changed, not
+  on the undo stack) or null (refused). The snackbar is T23.
+- Columns are snake_case like the other tables (`start_millis`, …).
+- Agreement takes `DetectedSpan`s; building them from what the map draws is
+  T23's job.
+- Export keeps the key `fixes`; renaming it to `locs` is a separate follow-up.
 
 ## T23: Map dashboard controls
 The Map gains a bottom **control bar** with four parts, all of it in

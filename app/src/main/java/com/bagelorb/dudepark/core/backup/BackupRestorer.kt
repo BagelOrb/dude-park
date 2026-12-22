@@ -134,7 +134,7 @@ class BackupRestorer(
             val pieces = LabelRestore.piecesToAdd(live.labelDao().getAll().map { it.toModel() }, labels.map { it.toModel() })
             live.labelDao().insertAll(pieces.map { it.toEntity() })
             val labelsWithPieces = labels.count { backupLabel -> pieces.any { it.startMillis >= backupLabel.startMillis && it.endMillis <= backupLabel.endMillis } }
-            // Parking marks merge like fixes: an exact duplicate (time and place) is skipped.
+            // Parking marks merge like locs: an exact duplicate (time and place) is skipped.
             val knownMarks = live.parkingMarkDao().getAll().mapTo(mutableSetOf()) { Triple(it.timeMillis, it.lat, it.lon) }
             val newMarks = marks.filter { knownMarks.add(Triple(it.timeMillis, it.lat, it.lon)) }.map { it.copy(id = 0) }
             live.parkingMarkDao().insertAll(newMarks)
