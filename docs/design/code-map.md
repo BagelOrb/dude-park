@@ -30,7 +30,9 @@ adds a new entry point, not for every file.
 | The `MapView`, its lifecycle, style, margins | [`MapHost`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/maplibre/MapHost.kt) |
 | **Timeline** |  |
 | Timeline state, scroll, zoom | [`TimelineViewModel`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineViewModel.kt) |
-| Drawing and gestures | [`TimelineCanvas`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineCanvas.kt); lane widths: [`TimelineLanes`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineLanes.kt) |
+| Screen wiring and layout | [`TimelineScreen`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineScreen.kt); above the lanes: [`TimelineHeader`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineHeader.kt); cards over them: [`TimelineCards`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineCards.kt) |
+| Drawing | [`TimelineCanvas`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineCanvas.kt) (state), [`TimelineDrawing`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineDrawing.kt); lane widths: [`TimelineLanes`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineLanes.kt) |
+| Gestures | [`TimelineGestures`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineGestures.kt) |
 | What a touch or drag hits | [`TimelineHits`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineHits.kt), [`TimelineEditing`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineEditing.kt) |
 | **Shared between tabs** |  |
 | Selection and playhead | [`SelectionStore`](../../app/src/main/java/com/bagelorb/dudepark/core/selection/SelectionStore.kt) |
