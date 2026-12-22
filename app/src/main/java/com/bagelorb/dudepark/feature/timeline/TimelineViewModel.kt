@@ -31,6 +31,7 @@ import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.detection.detectTrack
 import com.bagelorb.dudepark.domain.detection.detectedSpans
 import com.bagelorb.dudepark.domain.detection.filterInaccurate
+import com.bagelorb.dudepark.domain.detection.undetectedTrack
 import com.bagelorb.dudepark.domain.labels.Stretch
 import com.bagelorb.dudepark.domain.labels.disagreements
 import java.time.Clock
@@ -160,10 +161,10 @@ class TimelineViewModel(
     private val range = settings.settings.map { timeFilterOf(it) to detectionSettingsOf(it).estimateMaxAge }.distinctUntilChanged()
 
     /** The settings the detection depends on: a change of another setting recomputes nothing. */
-    private data class Tuning(val detection: DetectionSettings, val mergeStationary: Boolean, val hideInaccurate: Boolean)
+    private data class Tuning(val detection: DetectionSettings, val mergeStationary: Boolean)
 
     private val tuning = settings.settings
-        .map { Tuning(detectionSettingsOf(it), it.bool(SettingKeys.MAP_MERGE_STATIONARY), it.bool(SettingKeys.MAP_HIDE_INACCURATE)) }
+        .map { Tuning(detectionSettingsOf(it), it.bool(SettingKeys.MAP_MERGE_STATIONARY)) }
         .distinctUntilChanged()
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -173,10 +174,13 @@ class TimelineViewModel(
         combine(observeLog(window, estimateMaxAge), tuning, ::Pair).mapLatest { (log, current) ->
             val (fixList, estimateList) = log
             val context = currentCoroutineContext()
-            val points = detectTrack(fixList, estimateList, current.detection, current.mergeStationary, current.hideInaccurate) {
-                context.ensureActive()
-            }.sortedBy { it.time }
-            timelineData(fixList, estimateList.sortedBy { it.time }, points, current.detection, current.hideInaccurate, window)
+            val check = { context.ensureActive() }
+            val track = if (current.mergeStationary) {
+                detectTrack(fixList, estimateList, current.detection, check)
+            } else {
+                undetectedTrack(fixList, current.detection, check)
+            }
+            timelineData(fixList, estimateList.sortedBy { it.time }, track.sortedBy { it.time }, current.detection, window)
         }.flowOn(sources.compute)
     }.onEach { tick() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
@@ -362,11 +366,10 @@ private fun timelineData(
     estimates: List<ActivityEstimate>,
     points: List<TrackPoint>,
     detection: DetectionSettings,
-    hideInaccurate: Boolean,
     window: TimeWindow,
 ): TimelineData {
     val spans = detectedSpans(points, estimates, detection.estimateMaxAge, detection.maxGap)
-    val shownFixes = if (hideInaccurate) filterInaccurate(fixList, detection.accuracyLimitMeters) else fixList
+    val shownFixes = filterInaccurate(fixList, detection.accuracyLimitMeters)
     val speeds = speedSeries(shownFixes.sortedBy { it.time }, detection.maxGap)
     val recorded = LongArray(fixList.size + estimates.size)
     fixList.forEachIndexed { i, fix -> recorded[i] = fix.time.toEpochMilli() }

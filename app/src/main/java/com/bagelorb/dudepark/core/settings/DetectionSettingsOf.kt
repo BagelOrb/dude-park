@@ -8,7 +8,8 @@ private const val MILLIS_PER_MINUTE = 60_000
 
 /** What the detection code takes from the [settings]. */
 fun detectionSettingsOf(settings: Settings) = DetectionSettings(
-    accuracyLimitMeters = settings.int(SettingKeys.ACCURACY_LIMIT_METERS).toFloat(),
+    accuracyLimitMeters = settings.int(SettingKeys.ACCURACY_LIMIT_METERS).toFloat()
+        .takeIf { settings.bool(SettingKeys.MAP_HIDE_INACCURATE) },
     significance = significanceFraction(settings.double(SettingKeys.SIGNIFICANCE_PERCENT)),
     maxGap = Duration.ofMinutes(settings.int(SettingKeys.MAX_GAP_MINUTES).toLong()),
     maxJoinAccuracyMeters = settings.int(SettingKeys.MAX_JOIN_ACCURACY_METERS).toFloat(),

@@ -8,8 +8,8 @@ import java.time.Duration
  * file is the only place they are written.
  */
 data class DetectionSettings(
-    /** Fixes with a worse accuracy (metres) are hidden by [filterInaccurate]. */
-    val accuracyLimitMeters: Float,
+    /** Fixes with a worse accuracy (metres) are hidden by [filterInaccurate]; null while nothing is hidden. */
+    val accuracyLimitMeters: Float?,
     /** The significance level α of every statistical test of the stationary merge, as a fraction (0.05 is 5 %). */
     val significance: Double,
     /** A fix joins a stationary period only when it is at most this long after the period's last fix. */

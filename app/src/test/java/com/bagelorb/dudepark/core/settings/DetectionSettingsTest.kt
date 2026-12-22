@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.core.settings
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import java.time.Duration
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class DetectionSettingsTest {
@@ -46,6 +47,13 @@ class DetectionSettingsTest {
         val reach = testSettingsSpec.def(SettingKeys.POSITION_REACH_MINUTES)
         assertEquals(20.0 to 200.0, walking.min to walking.max)
         assertEquals(10.0 to 120.0, reach.min to reach.max)
+    }
+
+    @Test
+    fun withHidingOffThereIsNoAccuracyLimit() {
+        val settings = Settings.defaults(testSettingsSpec).withValues(mapOf(SettingKeys.MAP_HIDE_INACCURATE to false))!!
+
+        assertNull(detectionSettingsOf(settings).accuracyLimitMeters)
     }
 
     @Test

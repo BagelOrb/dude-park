@@ -138,6 +138,21 @@ class MapViewModelControlsTest {
     }
 
     @Test
+    fun togglingHideInaccurateLocsCountsAsADetectionChange() = runTest {
+        saveAWalkAndAGap()
+        labels.add(label(0, 540, LabelClass.STILL))
+        val vm = viewModel()
+
+        vm.uiState.test {
+            assertNull(awaitLoaded().agreement!!.previousPercent)
+
+            vm.setHideInaccurate(false)
+
+            assertEquals(100, awaitLoaded { !it.filters.hideInaccurate }.agreement!!.previousPercent)
+        }
+    }
+
+    @Test
     fun aNewLabelDropsThePreviousAgreement() = runTest {
         saveAWalkAndAGap()
         labels.add(label(0, 540, LabelClass.STILL))
