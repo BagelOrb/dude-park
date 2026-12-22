@@ -99,7 +99,6 @@
     <ID>MaxLineLength:ImportStore.kt$RoomImportStore$RoomLabelRepository(database.labelDao())</ID>
     <ID>MaxLineLength:ImportStore.kt$RoomImportStore$for (start in rows.indices step ExportWriter.CHUNK_SIZE) write(rows.subList(start, minOf(start + ExportWriter.CHUNK_SIZE, rows.size)))</ID>
     <ID>MaxLineLength:LabelActions.kt$EditOutcome$Edited : EditOutcome</ID>
-    <ID>MaxLineLength:LabelActions.kt$LabelActions$private</ID>
     <ID>MaxLineLength:LabelDao.kt$LabelDao$@Query("SELECT * FROM labels WHERE id &gt; :afterId AND start_millis &lt; :toMillis AND end_millis &gt; :fromMillis ORDER BY id ASC LIMIT :limit")</ID>
     <ID>MaxLineLength:LabelDao.kt$ParkingMarkDao$@Query("SELECT * FROM parking_marks WHERE id &gt; :afterId AND time_millis &gt;= :fromMillis AND time_millis &lt; :toMillis ORDER BY id ASC LIMIT :limit")</ID>
     <ID>MaxLineLength:LabelDiff.kt$LabelDiff.Companion$updated = after.mapNotNull { n -&gt; old[n.id]?.takeIf { it != n }?.let { LabelUpdate(it, n) } }.sortedBy { it.new.startMillis }</ID>

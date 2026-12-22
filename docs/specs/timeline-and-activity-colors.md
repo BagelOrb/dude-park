@@ -43,8 +43,9 @@ everyone (colour-vision deficiency):
   - timeline bars: surface fill, a 1 dp `#8a8a8a` outline and a 45° hatch in
     `#8a8a8a`, so it is visible on a light surface.
   - Track column ticks: a hollow ring.
-- **Code:** `core.ui.ActivityClass` maps each `ActivityType` to its class,
-  and `ActivityColors` gives the class colours for light and dark. They are
+- **Code:** the classes are `core.model.ActivityClass`, the rules that give
+  one are in `domain.detection.ActivityClasses`, and `ActivityColors` gives
+  the class colours for light and dark. They are
   defined once and used by the map, the timeline and the tap card legend.
 - **Legend:** colour is never the only cue. The tap card names the activity,
   and a legend with the five classes sits on the map (a collapsible overlay card,
@@ -59,8 +60,8 @@ everyone (colour-vision deficiency):
   same match as the tap card (the latest estimate at most
   `detection.estimateMaxAgeMinutes` before the loc). No match means Unknown.
 - **Class of an interval** (a stationary point, a pause, a Move, "most
-  time"): `intervalClass`, defined once in `core.ui.ActivityClass` (or
-  `domain`) and reused by [T19](track-segmentation.md).
+  time"): `intervalClass`, defined once in
+  `domain.detection.ActivityClasses` and reused by [T19](track-segmentation.md).
   - Each estimate is valid from its timestamp until the next estimate or
     `detection.estimateMaxAgeMinutes`, whichever is earlier.
   - Clip each estimate's validity to the interval and sum the clipped
@@ -94,8 +95,8 @@ interval varies.
   transport surrounds a stop; T20 shows what happened.)
 - **Change to T16:** stationary points on the map now use this rule too, so a
   stop with Still and Unknown estimates is Still, not Unknown. The Timeline
-  (T17) keeps showing Unknown estimates as they are, since it shows the raw
-  estimates.
+  (T17) classes its stops and Moves the same way; only its Activity bars show
+  Unknown estimates as they are, since they show the raw estimates.
 - **Regions:**
   - a stationary point (or a T19 pause): its period;
   - a line piece between two successive *visible* map points A and B (after

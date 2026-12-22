@@ -40,9 +40,9 @@ import com.bagelorb.dudepark.core.export.ExportDevice
 import com.bagelorb.dudepark.core.export.ExportReader
 import com.bagelorb.dudepark.core.export.RoomImportStore
 import com.bagelorb.dudepark.core.export.displayNameOf
-import com.bagelorb.dudepark.core.labels.LabelActions
 import com.bagelorb.dudepark.core.labels.LabelEditor
 import com.bagelorb.dudepark.core.labels.SelectionStore
+import com.bagelorb.dudepark.core.labels.StoredLabelActions
 import com.bagelorb.dudepark.core.location.AndroidLocationPrerequisites
 import com.bagelorb.dudepark.core.location.FusedLocationSource
 import com.bagelorb.dudepark.core.location.LocationPrerequisites
@@ -153,7 +153,7 @@ class AppContainer(context: Context) {
     )
 
     /** The edits of the action sheet: labels through [labelEditor], parking marks through the view (both refuse while an export is open). */
-    val labelActions = LabelActions(labelEditor, dataSource.parkingMarks, editBackup::onDataEdited)
+    val labelActions = StoredLabelActions(labelEditor, dataSource.parkingMarks, editBackup::onDataEdited)
 
     /** What the Map's dashboard controls read and change besides the log. */
     val mapSources = MapSources(

@@ -75,7 +75,7 @@ fun TimelineScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    EditSnackbar(viewModel.edits, snackbar, viewModel::undo)
+    EditSnackbar(viewModel.editing.outcomes, snackbar, viewModel.editing::undo)
     // "Now" at the top moves once a minute while the tab is on screen.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(viewModel, lifecycle) {
@@ -121,8 +121,8 @@ private fun TimelineContent(
                 tapped = null
                 viewModel.select(Selection(from, to, SelectionKind.RANGE))
             },
-            onResize = viewModel::resize,
-            onMoveBoundary = viewModel::moveBoundary,
+            onResize = viewModel.editing::resize,
+            onMoveBoundary = viewModel.editing::moveBoundary,
         )
     }
     val navigation = remember(viewModel) {
@@ -170,12 +170,12 @@ private fun TimelineContent(
                             title = selectionTitle(selection),
                             actions = viewModel.actionsFor(state, selection),
                             callbacks = SelectionSheetCallbacks(
-                                onAssign = viewModel::assign,
-                                onSplit = viewModel::split,
-                                onMergePrevious = { viewModel.merge(it, MergeDirection.PREVIOUS) },
-                                onMergeNext = { viewModel.merge(it, MergeDirection.NEXT) },
-                                onClearLabel = viewModel::clearLabel,
-                                onParkingMark = viewModel::markParking,
+                                onAssign = viewModel.editing::assign,
+                                onSplit = viewModel.editing::split,
+                                onMergePrevious = { viewModel.editing.merge(it, MergeDirection.PREVIOUS) },
+                                onMergeNext = { viewModel.editing.merge(it, MergeDirection.NEXT) },
+                                onClearLabel = viewModel.editing::clearLabel,
+                                onParkingMark = viewModel.editing::markParking,
                                 onClose = viewModel::clearSelection,
                                 onZoom = viewModel::zoomToSelection,
                                 onShowOnMap = {

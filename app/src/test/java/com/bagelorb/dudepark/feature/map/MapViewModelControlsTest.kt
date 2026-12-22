@@ -11,6 +11,7 @@ import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
+import com.bagelorb.dudepark.core.testing.FakeLabelActions
 import com.bagelorb.dudepark.core.testing.FakeLabelRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
@@ -60,7 +61,7 @@ class MapViewModelControlsTest {
 
     private fun viewModel(repository: com.bagelorb.dudepark.core.settings.SettingsAccess = settings) = MapViewModel(
         fixes, estimates, repository, clock,
-        MapSources(labels = labels, parkingMarks = marks, selections = selections, readOnly = readOnly, isTracking = tracking, compute = Dispatchers.Unconfined),
+        MapSources(labels = labels, parkingMarks = marks, selections = selections, readOnly = readOnly, isTracking = tracking, actions = FakeLabelActions(), compute = Dispatchers.Unconfined),
     )
 
     private suspend fun ReceiveTurbine<MapUiState>.awaitLoaded(accept: (MapUiState) -> Boolean = { true }): MapUiState {
@@ -277,7 +278,7 @@ class MapViewModelControlsTest {
     @Test
     fun aCameraRequestWaitsForTheFeaturesOfTheCurrentTimeRange() {
         val settings = testSettingsRepository()
-        val vm = MapViewModel(FakeLocationFixRepository(), FakeActivityEstimateRepository(), settings)
+        val vm = MapViewModel(FakeLocationFixRepository(), FakeActivityEstimateRepository(), settings, sources = MapSources(actions = FakeLabelActions()))
         val stale = vm.uiState.value.copy(features = buildMapFeatures(emptyList(), estimateMaxAge = java.time.Duration.ZERO, maxGap = java.time.Duration.ZERO))
 
         assertTrue(vm.showsCurrentRange(stale))

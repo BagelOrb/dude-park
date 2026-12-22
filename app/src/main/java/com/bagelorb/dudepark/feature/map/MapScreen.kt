@@ -303,7 +303,7 @@ fun MapScreen(
     }
 
     val snackbar = remember { SnackbarHostState() }
-    EditSnackbar(viewModel.edits, snackbar, viewModel::undo)
+    EditSnackbar(viewModel.editing.outcomes, snackbar, viewModel.editing::undo)
 
     Column(modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).onSizeChanged { mapHeight = it.height }) {
@@ -328,7 +328,7 @@ fun MapScreen(
                     ParkingCard(
                         mark, TIME_FORMAT.format(Instant.ofEpochMilli(mark.timeMillis)), state.readOnly,
                         onDelete = {
-                            viewModel.deleteParkingMark(mark)
+                            viewModel.editing.deleteParkingMark(mark)
                             tappedMark = null
                         },
                         onClose = { tappedMark = null },
@@ -359,12 +359,12 @@ fun MapScreen(
                         title = selectionTitle(selection),
                         actions = viewModel.actionsFor(selection, state, playhead),
                         callbacks = SelectionSheetCallbacks(
-                            onAssign = viewModel::assign,
-                            onSplit = viewModel::split,
-                            onMergePrevious = { viewModel.merge(it, MergeDirection.PREVIOUS) },
-                            onMergeNext = { viewModel.merge(it, MergeDirection.NEXT) },
-                            onClearLabel = viewModel::clearLabel,
-                            onParkingMark = viewModel::markParking,
+                            onAssign = viewModel.editing::assign,
+                            onSplit = viewModel.editing::split,
+                            onMergePrevious = { viewModel.editing.merge(it, MergeDirection.PREVIOUS) },
+                            onMergeNext = { viewModel.editing.merge(it, MergeDirection.NEXT) },
+                            onClearLabel = viewModel.editing::clearLabel,
+                            onParkingMark = viewModel.editing::markParking,
                             onClose = {
                                 viewModel.clearSelection()
                                 tapped = null
