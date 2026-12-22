@@ -69,7 +69,7 @@ class BackupRestorer(
     private val cacheDir: File,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     /** Runs the merge into the live database; the app keeps label edits out of it and drops their undo history (`LabelEditor.replaceData`). */
-    private val replacing: suspend (suspend () -> Unit) -> Unit = { it() },
+    private val replacing: suspend (suspend () -> Unit) -> Unit,
 ) : DatabaseRestore {
     override suspend fun restore(uri: String): RestoreResult = withContext(dispatcher) {
         cacheDir.mkdirs()

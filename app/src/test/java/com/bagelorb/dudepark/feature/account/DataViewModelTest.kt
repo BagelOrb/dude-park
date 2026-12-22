@@ -74,6 +74,7 @@ class DataViewModelTest {
     private val dataSource = DataSource(
         locs, estimates, FakeLabelRepository(), FakeParkingMarkRepository(), settings, store, ExportReader(testSettingsSpec) { }, documents,
         displayName = { it.substringAfterLast('/') }, log = { }, scope = CoroutineScope(Dispatchers.Unconfined), dispatcher = Dispatchers.Unconfined,
+        onViewChanged = {},
     )
 
     private fun exporter() = DataExporter(

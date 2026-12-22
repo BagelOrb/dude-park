@@ -54,10 +54,7 @@ import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.settings.SettingsSpec
 import com.bagelorb.dudepark.core.settings.detectionSettingsOf
-import com.bagelorb.dudepark.domain.detection.DetectionSettings
 import com.bagelorb.dudepark.feature.map.MapLibreAdapter
-import com.bagelorb.dudepark.feature.map.MapSources
-import com.bagelorb.dudepark.feature.timeline.TimelineSources
 import com.bagelorb.dudepark.feature.tracking.LocationRecorder
 import com.bagelorb.dudepark.feature.tracking.ServiceTrackingController
 import com.bagelorb.dudepark.feature.tracking.TrackingController
@@ -156,24 +153,6 @@ class AppContainer(context: Context) {
 
     /** The edits of the action sheet: labels through [labelEditor], parking marks through the view (both refuse while an export is open). */
     val labelActions = StoredLabelActions(labelEditor, dataSource.parkingMarks, editBackup::onDataEdited)
-
-    /** What the Map's dashboard controls read and change besides the log. */
-    val mapSources = MapSources(
-        labels = dataSource.labels,
-        parkingMarks = dataSource.parkingMarks,
-        selections = selectionStore,
-        readOnly = dataSource.readOnly,
-        isTracking = trackingState.isTracking,
-        actions = labelActions,
-    )
-
-    /** What the Timeline reads and changes besides the log. */
-    val timelineSources = TimelineSources(
-        labels = dataSource.labels,
-        readOnly = dataSource.readOnly,
-        actions = labelActions,
-        compute = Dispatchers.Default,
-    )
 
     /** While an import is open, the labels on screen are the sender's: nothing may be edited. */
     private fun viewingImport(): Boolean = dataSource.view.value is DataView.Imported

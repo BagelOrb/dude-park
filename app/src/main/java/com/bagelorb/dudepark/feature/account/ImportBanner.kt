@@ -27,10 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.datasource.DataSource
 import com.bagelorb.dudepark.core.datasource.DataView
@@ -45,12 +42,6 @@ class ImportBannerViewModel(private val dataSource: DataSource) : ViewModel() {
 
     fun onCloseClicked() {
         viewModelScope.launch { dataSource.close() }
-    }
-
-    companion object {
-        fun factory(dataSource: DataSource): ViewModelProvider.Factory = viewModelFactory {
-            initializer { ImportBannerViewModel(dataSource) }
-        }
     }
 }
 

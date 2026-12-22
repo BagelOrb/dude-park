@@ -8,7 +8,7 @@ import com.bagelorb.dudepark.core.labels.LabelEditor
 import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.testing.TestClock
-import java.time.Duration
+import com.bagelorb.dudepark.core.testing.testLabelEditor
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -35,7 +35,7 @@ class LabelRepositoryTest {
         database = Room.inMemoryDatabaseBuilder(context, DudeParkDatabase::class.java).allowMainThreadQueries().build()
         labels = RoomLabelRepository(database.labelDao())
         marks = RoomParkingMarkRepository(database.parkingMarkDao(), clock)
-        editor = LabelEditor(database, clock) { Duration.ofMinutes(5) }
+        editor = testLabelEditor(database, clock)
     }
 
     @After

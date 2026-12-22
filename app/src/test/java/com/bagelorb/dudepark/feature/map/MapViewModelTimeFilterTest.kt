@@ -48,7 +48,7 @@ class MapViewModelTimeFilterTest {
     private val store = InMemorySettingsStore()
 
     /** A view model on a settings repository that reads and writes [store]: a new one is the app after a restart. */
-    private fun viewModel() = MapViewModel(locs, estimates, testSettingsRepository(store), clock, onTestThread())
+    private fun viewModel() = MapViewModel(locs, estimates, testSettingsRepository(store), clock, testMapSources())
 
     /** For the tests with a stop of 3 or 4 locs, whose subject is the time window, not the fewest locs of a stop. */
     private fun allowShortStops() = testSettingsRepository(store).set(SettingKeys.MIN_STOP_LOCS, 3)

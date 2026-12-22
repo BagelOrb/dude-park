@@ -42,9 +42,10 @@ fun testSettingsRepository(
     store: InMemorySettingsStore = InMemorySettingsStore(),
     documents: FakeSettingsDocuments = FakeSettingsDocuments(),
     overrides: Map<String, Any?> = emptyMap(),
-    mirror: SettingsMirror = SettingsMirror.None,
+    mirror: SettingsMirror = NoSettingsMirror,
     spec: SettingsSpec = testSettingsSpec,
     migrations: List<SettingsMigration> = SettingsMigrations.STEPS,
-): SettingsRepository = SettingsRepository(spec, store, documents, mirror, migrations) { }.also { repository ->
+    log: (String) -> Unit = {},
+): SettingsRepository = SettingsRepository(spec, store, documents, mirror, migrations, log).also { repository ->
     if (overrides.isNotEmpty()) repository.update(overrides)
 }

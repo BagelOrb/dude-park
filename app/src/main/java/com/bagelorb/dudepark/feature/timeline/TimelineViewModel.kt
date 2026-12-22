@@ -1,10 +1,7 @@
 package com.bagelorb.dudepark.feature.timeline
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LabelRepository
 import com.bagelorb.dudepark.core.data.LocRepository
@@ -40,7 +37,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -53,7 +49,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
@@ -109,10 +104,10 @@ data class TimelineUiState(
 
 /** What the Timeline reads and changes besides the log: the labels of the view, whether it is [readOnly] and the [actions] that edit. */
 class TimelineSources(
-    val labels: LabelRepository? = null,
-    val readOnly: Flow<Boolean> = flowOf(false),
+    val labels: LabelRepository,
+    val readOnly: Flow<Boolean>,
     val actions: LabelActions,
-    val compute: CoroutineDispatcher = Dispatchers.Unconfined,
+    val compute: CoroutineDispatcher,
 )
 
 /**
@@ -125,8 +120,8 @@ class TimelineViewModel(
     private val estimates: ActivityEstimateRepository,
     private val settings: SettingsAccess,
     private val prerequisites: LocationPrerequisites,
-    private val clock: Clock = Clock.systemDefaultZone(),
-    private val selections: SelectionStore = SelectionStore(),
+    private val clock: Clock,
+    private val selections: SelectionStore,
     private val sources: TimelineSources,
 ) : ViewModel() {
     /** The scroll and zoom as the user left them; [followNow] means the top is "now", whatever the clock says at the next emission. */
@@ -188,7 +183,7 @@ class TimelineViewModel(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val labels: StateFlow<List<Label>> = range.flatMapLatest { (filter, _) ->
-        sources.labels?.observeBetween(filter.window(clock)) ?: flowOf(emptyList())
+        sources.labels.observeBetween(filter.window(clock))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
 
     private val disagreeing: Flow<List<Stretch>> =
@@ -348,17 +343,6 @@ class TimelineViewModel(
 
     companion object {
         private const val STOP_TIMEOUT_MILLIS = 5_000L
-
-        fun factory(
-            locs: LocRepository,
-            estimates: ActivityEstimateRepository,
-            settings: SettingsAccess,
-            prerequisites: LocationPrerequisites,
-            selections: SelectionStore,
-            sources: TimelineSources,
-        ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { TimelineViewModel(locs, estimates, settings, prerequisites, Clock.systemDefaultZone(), selections, sources) }
-        }
     }
 }
 

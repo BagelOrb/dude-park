@@ -27,7 +27,7 @@ import kotlinx.coroutines.sync.withLock
 class LabelEditor(
     private val database: DudeParkDatabase,
     private val clock: Clock,
-    private val readOnly: () -> Boolean = { false },
+    private val readOnly: () -> Boolean,
     private val maxGap: () -> Duration,
 ) {
     private val dao = database.labelDao()

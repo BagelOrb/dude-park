@@ -1,10 +1,7 @@
 package com.bagelorb.dudepark.feature.tracking
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.bagelorb.dudepark.core.location.LocResult
 import com.bagelorb.dudepark.core.location.LocationSource
 import com.bagelorb.dudepark.core.model.Loc
@@ -97,10 +94,4 @@ class GpsCheckViewModel(
 
     private fun GpsCheckUiState.withLoc(loc: Loc) =
         copy(loc = loc, locAgeSeconds = Duration.between(loc.time, clock.instant()).seconds)
-
-    companion object {
-        fun factory(source: LocationSource, clock: Clock, settings: SettingsRepository): ViewModelProvider.Factory = viewModelFactory {
-            initializer { GpsCheckViewModel(source, clock, settings) }
-        }
-    }
 }
