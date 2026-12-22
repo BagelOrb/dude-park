@@ -9,6 +9,7 @@ import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.testing.TestClock
+import com.bagelorb.dudepark.core.testing.testLabelEditor
 import com.bagelorb.dudepark.domain.labels.MergeDirection
 import java.time.Duration
 import kotlinx.coroutines.CompletableDeferred
@@ -40,7 +41,7 @@ class LabelEditorTest {
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         database = Room.inMemoryDatabaseBuilder(context, DudeParkDatabase::class.java).allowMainThreadQueries().build()
-        editor = LabelEditor(database, clock) { maxGap }
+        editor = testLabelEditor(database, clock, maxGap = { maxGap })
         repository = RoomLabelRepository(database.labelDao())
     }
 

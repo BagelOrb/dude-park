@@ -1,13 +1,9 @@
 package com.bagelorb.dudepark.feature.map
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LocRepository
-import com.bagelorb.dudepark.core.labels.LabelActions
 import com.bagelorb.dudepark.core.labels.LabelEditing
 import com.bagelorb.dudepark.core.labels.SelectionActions
 import com.bagelorb.dudepark.core.labels.selectionActions
@@ -47,7 +43,6 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** The filters of explore mode: the `map.*` settings, plus the detection settings the Filters sheet edits. */
@@ -155,7 +150,7 @@ class MapViewModel(
     private val repository: LocRepository,
     private val activityRepository: ActivityEstimateRepository,
     private val settings: SettingsAccess,
-    private val clock: Clock = Clock.systemDefaultZone(),
+    private val clock: Clock,
     private val sources: MapSources,
 ) : ViewModel() {
     private val selections = sources.selections
@@ -365,17 +360,6 @@ class MapViewModel(
 
     companion object {
         private const val STOP_TIMEOUT_MILLIS = 5_000L
-
-        fun factory(
-            repository: LocRepository,
-            activityRepository: ActivityEstimateRepository,
-            settings: SettingsAccess,
-            sources: MapSources,
-            clock: Clock = Clock.systemDefaultZone(),
-        ): ViewModelProvider.Factory =
-            viewModelFactory {
-                initializer { MapViewModel(repository, activityRepository, settings, clock, sources) }
-            }
     }
 
     private fun controlsOf(selection: Selection?, playheadMillis: Long?, playback: Playback) =

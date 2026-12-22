@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.core.settings
 import app.cash.turbine.test
 import com.bagelorb.dudepark.core.testing.FakeSettingsDocuments
 import com.bagelorb.dudepark.core.testing.InMemorySettingsStore
+import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import java.time.LocalDate
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -16,7 +17,7 @@ class SettingsRepositoryTest {
     private val documents = FakeSettingsDocuments()
     private val logged = mutableListOf<String>()
 
-    private fun repository() = SettingsRepository(spec, store, documents) { logged += it }
+    private fun repository() = testSettingsRepository(store, documents, spec = spec) { logged += it }
 
     @Test
     fun startsFromTheSavedFile() {

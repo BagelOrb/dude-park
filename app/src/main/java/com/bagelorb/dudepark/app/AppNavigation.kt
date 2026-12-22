@@ -63,7 +63,7 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
     // The place the Timeline asks the Map to show; the Map clears it once the camera is there.
     var mapFocus by remember { mutableStateOf<MapFocus?>(null) }
 
-    val bannerViewModel: ImportBannerViewModel = viewModel(factory = ImportBannerViewModel.factory(container.dataSource))
+    val bannerViewModel: ImportBannerViewModel = viewModel { container.importBannerViewModel() }
     val dataView by bannerViewModel.view.collectAsStateWithLifecycle()
     val imported = dataView as? DataView.Imported
 
@@ -108,33 +108,17 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
                 ) {
                     navigation(startDestination = Routes.STATUS, route = AppTab.Status.graphRoute) {
                         composable(Routes.STATUS) {
-                            val viewModel: TrackingViewModel = viewModel(
-                                factory = TrackingViewModel.factory(
-                                    container.locRepository,
-                                    container.activityEstimateRepository,
-                                    container.trackingState,
-                                    container.trackingController,
-                                    container.locationPrerequisites,
-                                ),
-                            )
+                            val viewModel: TrackingViewModel = viewModel { container.trackingViewModel() }
                             TrackingScreen(viewModel, onOpenGpsCheck = { navController.navigate(Routes.GPS_CHECK) })
                         }
                         composable(Routes.GPS_CHECK) {
-                            val viewModel: GpsCheckViewModel = viewModel(
-                                factory = GpsCheckViewModel.factory(container.locationSource, container.clock, container.settingsRepository),
-                            )
+                            val viewModel: GpsCheckViewModel = viewModel { container.gpsCheckViewModel() }
                             GpsCheckScreen(viewModel)
                         }
                     }
                     navigation(startDestination = Routes.MAP, route = AppTab.Map.graphRoute) {
                         composable(Routes.MAP) {
-                            val viewModel: MapViewModel =
-                                viewModel(
-                                    factory = MapViewModel.factory(
-                                        container.dataSource.locs, container.dataSource.estimates,
-                                        container.dataSource.settings, container.mapSources,
-                                    ),
-                                )
+                            val viewModel: MapViewModel = viewModel { container.mapViewModel() }
                             MapScreen(
                                 viewModel,
                                 focus = mapFocus,
@@ -148,16 +132,7 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
                     }
                     navigation(startDestination = Routes.TIMELINE, route = AppTab.Timeline.graphRoute) {
                         composable(Routes.TIMELINE) {
-                            val viewModel: TimelineViewModel = viewModel(
-                                factory = TimelineViewModel.factory(
-                                    container.dataSource.locs,
-                                    container.dataSource.estimates,
-                                    container.dataSource.settings,
-                                    container.locationPrerequisites,
-                                    container.selectionStore,
-                                    container.timelineSources,
-                                ),
-                            )
+                            val viewModel: TimelineViewModel = viewModel { container.timelineViewModel() }
                             TimelineScreen(
                                 viewModel,
                                 onShowOnMap = { focus ->
@@ -177,32 +152,15 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
                             )
                         }
                         composable(Routes.SETTINGS) {
-                            val viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.factory(container.settingsRepository))
+                            val viewModel: SettingsViewModel = viewModel { container.settingsViewModel() }
                             SettingsScreen(viewModel)
                         }
                         composable(Routes.DATA) {
-                            val viewModel: DataViewModel = viewModel(
-                                factory = DataViewModel.factory(
-                                    container.databaseRestore, container.backupAvailable, container.dataSource, container.dataExporter, container.settingsRepository,
-                                ),
-                            )
+                            val viewModel: DataViewModel = viewModel { container.dataViewModel() }
                             DataScreen(viewModel)
                         }
                         composable(Routes.ABOUT) {
-                            val viewModel: AboutViewModel = viewModel(
-                                factory = AboutViewModel.factory(
-                                    container.locRepository,
-                                    container.activityEstimateRepository,
-                                    container.labelRepository,
-                                    container.parkingMarkRepository,
-                                    container.locationPrerequisites,
-                                    container.appVersion,
-                                    container.settingsRepository,
-                                    container.backupState,
-                                    container.deviceEnvironment,
-                                    container.importedFileName,
-                                ),
-                            )
+                            val viewModel: AboutViewModel = viewModel { container.aboutViewModel() }
                             AboutScreen(viewModel)
                         }
                     }

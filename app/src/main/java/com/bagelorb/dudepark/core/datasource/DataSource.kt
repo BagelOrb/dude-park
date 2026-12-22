@@ -98,7 +98,7 @@ class DataSource(
     scope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     /** Called after an import was opened or closed: the label edit history (undo and redo) doesn't carry over to the other view. */
-    private val onViewChanged: suspend () -> Unit = {},
+    private val onViewChanged: suspend () -> Unit,
 ) : ViewedData {
     private val state = MutableStateFlow<DataView>(DataView.Own)
     val view: StateFlow<DataView> = state.asStateFlow()

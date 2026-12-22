@@ -4,15 +4,13 @@ import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.TimeFilter
-import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLabelRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
-import com.bagelorb.dudepark.core.testing.FakeSettingsDocuments
-import com.bagelorb.dudepark.core.testing.InMemorySettingsStore
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.exportTestSpec
+import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -38,7 +36,7 @@ class DataExporterTest {
     private val clock = Clock.fixed(Instant.parse("2026-12-21T17:30:00Z"), ZoneId.of("Europe/Amsterdam"))
     private val locs = FakeLocRepository()
     private val estimates = FakeActivityEstimateRepository()
-    private val settings = SettingsRepository(exportTestSpec, InMemorySettingsStore(), FakeSettingsDocuments()) { }
+    private val settings = testSettingsRepository(spec = exportTestSpec)
     private val streams = mutableMapOf<String, ByteArrayOutputStream>()
     private var openFails = false
     private val app = ExportApp("0.2-66822f2", 1036427, "66822f2", 2)

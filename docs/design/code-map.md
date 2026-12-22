@@ -42,9 +42,12 @@ adds a new entry point, not for every file.
 | Backup and restore | [`BackupRefresher`](../../app/src/main/java/com/bagelorb/dudepark/core/backup/BackupRefresher.kt), [`BackupRestorer`](../../app/src/main/java/com/bagelorb/dudepark/core/backup/BackupRestorer.kt) |
 | **App** |  |
 | A new screen, tab or link between features | [`AppNavigation`](../../app/src/main/java/com/bagelorb/dudepark/app/AppNavigation.kt), [`AppTabs`](../../app/src/main/java/com/bagelorb/dudepark/app/AppTabs.kt) |
-| Creating and wiring objects | [`AppContainer`](../../app/src/main/java/com/bagelorb/dudepark/app/AppContainer.kt) |
+| Creating app-wide objects | [`AppContainer`](../../app/src/main/java/com/bagelorb/dudepark/app/AppContainer.kt) |
+| What a ViewModel gets | [`ViewModels.kt`](../../app/src/main/java/com/bagelorb/dudepark/app/ViewModels.kt) |
 
 ## Recipes
+- **A new dependency of a ViewModel:** a constructor parameter without a default, plus one line in `ViewModels.kt`; tests
+  pass it through their builder (`testMapSources`, `testTimelineSources`, the builders in `core/testing`).
 - **A setting:** the four steps in [settings](settings.md#adding-a-setting).
 - **A database column or table:** [data](data.md): raise the version, add the migration and its test.
 - **A new kind of edit on a label:** a pure function in `LabelEdits` with its test → `LabelEditor` (transaction, undo) →

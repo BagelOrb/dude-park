@@ -1,10 +1,7 @@
 package com.bagelorb.dudepark.feature.tracking
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.location.LocationAccess
@@ -110,18 +107,6 @@ class TrackingViewModel(
             controller.start()
         } else {
             local.update { it.copy(problem = TrackingProblem.LocationOff) }
-        }
-    }
-
-    companion object {
-        fun factory(
-            repository: LocRepository,
-            activityRepository: ActivityEstimateRepository,
-            trackingState: TrackingState,
-            controller: TrackingController,
-            prerequisites: LocationPrerequisites,
-        ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { TrackingViewModel(repository, activityRepository, trackingState, controller, prerequisites) }
         }
     }
 }

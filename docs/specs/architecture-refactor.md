@@ -1,6 +1,6 @@
 # Spec: Architecture refactor
 
-**Status:** in progress (T26–T30 and T33 built) · **Tickets:** T26 [#75](https://github.com/BagelOrb/dude-park/issues/75), T27 [#76](https://github.com/BagelOrb/dude-park/issues/76), T28 [#77](https://github.com/BagelOrb/dude-park/issues/77), T29 [#78](https://github.com/BagelOrb/dude-park/issues/78), T30 [#79](https://github.com/BagelOrb/dude-park/issues/79), T31 [#80](https://github.com/BagelOrb/dude-park/issues/80), T32 [#81](https://github.com/BagelOrb/dude-park/issues/81), T33 [#82](https://github.com/BagelOrb/dude-park/issues/82), T34 [#83](https://github.com/BagelOrb/dude-park/issues/83), T35 [#84](https://github.com/BagelOrb/dude-park/issues/84), T35b [#85](https://github.com/BagelOrb/dude-park/issues/85), T36 [#86](https://github.com/BagelOrb/dude-park/issues/86), T37 [#87](https://github.com/BagelOrb/dude-park/issues/87)
+**Status:** in progress (T26–T31 and T33 built) · **Tickets:** T26 [#75](https://github.com/BagelOrb/dude-park/issues/75), T27 [#76](https://github.com/BagelOrb/dude-park/issues/76), T28 [#77](https://github.com/BagelOrb/dude-park/issues/77), T29 [#78](https://github.com/BagelOrb/dude-park/issues/78), T30 [#79](https://github.com/BagelOrb/dude-park/issues/79), T31 [#80](https://github.com/BagelOrb/dude-park/issues/80), T32 [#81](https://github.com/BagelOrb/dude-park/issues/81), T33 [#82](https://github.com/BagelOrb/dude-park/issues/82), T34 [#83](https://github.com/BagelOrb/dude-park/issues/83), T35 [#84](https://github.com/BagelOrb/dude-park/issues/84), T35b [#85](https://github.com/BagelOrb/dude-park/issues/85), T36 [#86](https://github.com/BagelOrb/dude-park/issues/86), T37 [#87](https://github.com/BagelOrb/dude-park/issues/87)
 
 ## Goal
 Make a new feature cheap to add: one place per rule, one route from the log to the screens, layer rules short enough to
@@ -250,11 +250,15 @@ no user benefit); update the glossary.
 Done when: no identifier calls a position reading a fix, and the persisted strings are unchanged.
 
 ### T31: Explicit wiring
+*Built.*
+
 - New `app/ViewModels.kt`: one extension per ViewModel (`fun AppContainer.mapViewModel() = MapViewModel(…)`), used as
-  `viewModel { container.mapViewModel() }`. Delete all `factory()` functions.
+  `viewModel { container.mapViewModel() }`. Delete all `factory()` functions. `MapSources` and `TimelineSources` are built
+  there too, not in `AppContainer`.
 - Required instead of defaulted: every dependency of `MapViewModel`, `TimelineViewModel`, `MapSources`, `TimelineSources`
   (except `onCheckpoint`); `StoredLabelActions.afterEdit`, `LabelEditor.readOnly`, `DataSource.onViewChanged`,
-  `BackupRestorer.replacing`, `SnapshotBackup.beforeSnapshot`, `SettingsRepository.mirror`. Forgetting one silently loses
+  `BackupRestorer.replacing`, `SnapshotBackup.beforeSnapshot`, `SettingsRepository.mirror`, `ImportedLog.onClose`.
+  `TimelineSources.labels` is no longer nullable. Forgetting one silently loses
   undo clearing, read-only protection or backups.
 - `NoLabels`, `NoParkingMarks`, `SettingsMirror.None` → `core/testing`, with test builders that supply defaults.
 - Keep defaults that are the real production value (`Dispatchers.IO`, migration steps, `checkCancelled = {}`).

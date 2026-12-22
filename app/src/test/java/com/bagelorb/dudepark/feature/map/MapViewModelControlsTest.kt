@@ -11,7 +11,6 @@ import com.bagelorb.dudepark.core.selection.SelectionKind
 import com.bagelorb.dudepark.core.selection.SelectionStore
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
-import com.bagelorb.dudepark.core.testing.FakeLabelActions
 import com.bagelorb.dudepark.core.testing.FakeLabelRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
@@ -61,7 +60,7 @@ class MapViewModelControlsTest {
 
     private fun viewModel(repository: com.bagelorb.dudepark.core.settings.SettingsAccess = settings) = MapViewModel(
         locs, estimates, repository, clock,
-        MapSources(labels = labels, parkingMarks = marks, selections = selections, readOnly = readOnly, isTracking = tracking, actions = FakeLabelActions(), compute = Dispatchers.Unconfined),
+        testMapSources(labels = labels, parkingMarks = marks, selections = selections, readOnly = readOnly, isTracking = tracking),
     )
 
     private suspend fun ReceiveTurbine<MapUiState>.awaitLoaded(accept: (MapUiState) -> Boolean = { true }): MapUiState {
@@ -94,7 +93,7 @@ class MapViewModelControlsTest {
 
         assertFalse(settings.settings.value.bool("map.showLabels"))
         assertFalse(settings.settings.value.bool("map.showSegments"))
-        val restarted = MapViewModel(locs, estimates, testSettingsRepository(store), clock, onTestThread())
+        val restarted = MapViewModel(locs, estimates, testSettingsRepository(store), clock, testMapSources())
         restarted.uiState.test {
             val layers = awaitLoaded().layers
             assertEquals(false to true, layers.labels to layers.detection)
@@ -293,7 +292,7 @@ class MapViewModelControlsTest {
     @Test
     fun aCameraRequestWaitsForTheFeaturesOfTheCurrentTimeRange() {
         val settings = testSettingsRepository()
-        val vm = MapViewModel(FakeLocRepository(), FakeActivityEstimateRepository(), settings, sources = MapSources(actions = FakeLabelActions()))
+        val vm = MapViewModel(FakeLocRepository(), FakeActivityEstimateRepository(), settings, Clock.systemDefaultZone(), testMapSources(compute = Dispatchers.Default))
         val stale = vm.uiState.value.copy(features = buildMapFeatures(emptyList(), estimateMaxAge = java.time.Duration.ZERO, maxGap = java.time.Duration.ZERO))
 
         assertTrue(vm.showsCurrentRange(stale))

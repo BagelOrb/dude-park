@@ -97,7 +97,7 @@ app/src/test/java/com/bagelorb/dudepark/
 
 **Built so far (T1–T3, T5):**
 - `app`: `DudeParkApplication`, `AppContainer` (database, repository, sources,
-  recorder, `TrackingState`, controller; the application is the `TrackingHost`), `MainActivity`, `AppNavigation` (a `Scaffold` with the bottom `NavigationBar` and a `NavHost` with one nested graph per tab: Status holds status and GPS check, Map, Timeline, Account holds the Account menu and About; the only place that knows several features) and `AppTab`/`tabForRoute` (the pure tab model).
+  recorder, `TrackingState`, controller; the application is the `TrackingHost`), `ViewModels.kt` (T31: how each ViewModel is built from the container; every dependency is a constructor parameter without a default, so a forgotten one doesn't compile), `MainActivity`, `AppNavigation` (a `Scaffold` with the bottom `NavigationBar` and a `NavHost` with one nested graph per tab: Status holds status and GPS check, Map, Timeline, Account holds the Account menu and About; the only place that knows several features) and `AppTab`/`tabForRoute` (the pure tab model).
 - `core.model`: `Loc`.
 - `core.database`: `DudeParkDatabase` (schema in `app/schemas/`),
   `LocEntity`, `LocDao`.
@@ -143,7 +143,7 @@ app/src/test/java/com/bagelorb/dudepark/
   `Scrubber`, `Overlays`, `AgreementCardValues`, `DetectionSliders`, `LocInspection`) and the Compose parts
   (`ControlBar`, `FiltersSheet`, `AgreementCard`, `DashboardCards`). `MapViewModel` takes a `MapSources`
   (the `DataSource`'s labels and parking marks, `SelectionStore`, read-only and tracking flows,
-  `LabelActions`, the compute dispatcher); it recomputes detection with `mapLatest`, and `detectTrack` and
+  `LabelActions`, the compute dispatcher; `ViewModels.kt` builds it); it recomputes detection with `mapLatest`, and `detectTrack` and
   `buildMapFeatures` take a `checkCancelled` hook. `core.selection` has `SelectionStore`; `core.labels` has `LabelActions`
   (`StoredLabelActions`: labels through `LabelEditor`, parking marks through `DataSource.parkingMarks`) and `selectionActions`
   (which buttons to show); `core.backup.EditBackup` backs up after edits.

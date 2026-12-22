@@ -10,7 +10,6 @@ import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.datasource.DataSource
 import com.bagelorb.dudepark.core.datasource.OpenResult
-import com.bagelorb.dudepark.core.labels.LabelEditor
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.LabelClass
@@ -23,7 +22,8 @@ import com.bagelorb.dudepark.core.testing.FakeLabelRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.FakeSettingsDocuments
-import com.bagelorb.dudepark.core.testing.InMemorySettingsStore
+import com.bagelorb.dudepark.core.testing.testLabelEditor
+import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -88,23 +88,24 @@ class ExportImportEndToEndTest {
         val sentEstimate = ActivityEstimate(clock.instant().minusSeconds(3600), mapOf(ActivityType.WALKING to 80, ActivityType.ON_FOOT to 85))
         estimates.save(sentEstimate)
         // A label that began 26 h ago and ended 22 h ago (the range starts 24 h ago), a label inside it, and a parking mark.
-        val editor = LabelEditor(senderDatabase, clock) { Duration.ofMinutes(5) }
+        val editor = testLabelEditor(senderDatabase, clock)
         val hour = 3_600_000L
         editor.assign(clock.millis() - 26 * hour, clock.millis() - 22 * hour, LabelClass.VEHICLE, "commute")
         editor.assign(clock.millis() - 2 * hour, clock.millis() - hour, LabelClass.ON_FOOT)
         RoomParkingMarkRepository(senderDatabase.parkingMarkDao(), clock).add(clock.millis() - hour, 52.5, 4.5, "garage")
         val out = ByteArrayOutputStream()
-        val senderSettings = SettingsRepository(testSettingsSpec, InMemorySettingsStore(), FakeSettingsDocuments()) { }
+        val senderSettings = testSettingsRepository()
         assertTrue(exporter(locs, estimates, senderSettings, out).writeToDocument(TimeFilter.Last24Hours, "content://out"))
 
         // The other phone: its own (empty) log and settings, and the file as text.
         val documents = FakeSettingsDocuments().also { it.files["content://in/dudepark.json"] = out.toString(Charsets.UTF_8) }
-        val receiverSettings = SettingsRepository(testSettingsSpec, InMemorySettingsStore(), documents) { }
+        val receiverSettings = testSettingsRepository(documents = documents)
         val source = DataSource(
             ownLocs = FakeLocRepository(), ownEstimates = FakeActivityEstimateRepository(),
             ownLabels = FakeLabelRepository(), ownParkingMarks = FakeParkingMarkRepository(), ownSettings = receiverSettings,
             store = RoomImportStore(context, directory), reader = ExportReader(testSettingsSpec) { }, documents = documents,
             displayName = { "dudepark.json" }, log = { }, scope = CoroutineScope(Dispatchers.Unconfined), dispatcher = Dispatchers.Unconfined,
+            onViewChanged = {},
         )
 
         assertEquals(OpenResult.Opened, source.open("content://in/dudepark.json"))

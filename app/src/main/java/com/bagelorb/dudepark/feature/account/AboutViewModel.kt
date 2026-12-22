@@ -1,10 +1,7 @@
 package com.bagelorb.dudepark.feature.account
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.bagelorb.dudepark.core.backup.BackupState
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LabelRepository
@@ -109,25 +106,4 @@ class AboutViewModel(
         lastBackupAt = snapshot.lastBackupAt,
         importedFile = observed.importedFile,
     )
-
-    companion object {
-        fun factory(
-            locs: LocRepository,
-            estimates: ActivityEstimateRepository,
-            labels: LabelRepository,
-            parkingMarks: ParkingMarkRepository,
-            prerequisites: LocationPrerequisites,
-            version: AppVersion,
-            settings: SettingsRepository,
-            backupState: BackupState,
-            environment: DeviceEnvironment,
-            importedFile: Flow<String?>,
-        ): ViewModelProvider.Factory = viewModelFactory {
-            initializer {
-                AboutViewModel(
-                    locs, estimates, labels, parkingMarks, prerequisites, version, settings, backupState, environment, importedFile,
-                )
-            }
-        }
-    }
 }

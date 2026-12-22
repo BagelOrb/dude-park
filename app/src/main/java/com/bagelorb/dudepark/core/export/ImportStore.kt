@@ -34,7 +34,7 @@ class ImportedLog(
     val estimates: ActivityEstimateRepository,
     val labels: LabelRepository,
     val parkingMarks: ParkingMarkRepository,
-    private val onClose: () -> Unit = {},
+    private val onClose: () -> Unit,
 ) : Closeable {
     override fun close() = onClose()
 }

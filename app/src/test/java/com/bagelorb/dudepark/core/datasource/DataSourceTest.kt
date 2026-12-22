@@ -9,7 +9,6 @@ import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.settings.SettingKeys
-import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeImportStore
 import com.bagelorb.dudepark.core.testing.FakeLabelRepository
@@ -21,11 +20,11 @@ import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.anExportHeader
 import com.bagelorb.dudepark.core.testing.exportTestSettings
 import com.bagelorb.dudepark.core.testing.exportTestSpec
+import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -51,7 +50,7 @@ class DataSourceTest {
     private val documents = FakeSettingsDocuments()
 
     // My settings: the interval is 90 s and the map shows the last 7 days.
-    private val ownSettings = SettingsRepository(exportTestSpec, settingsStore, documents) { }.also {
+    private val ownSettings = testSettingsRepository(settingsStore, documents, spec = exportTestSpec).also {
         it.update(mapOf("tracking.fixIntervalSeconds" to 90, SettingKeys.MAP_TIME_RANGE to "last7d"))
     }
     private val store = FakeImportStore()
