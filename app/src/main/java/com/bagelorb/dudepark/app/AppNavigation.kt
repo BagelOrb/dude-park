@@ -130,9 +130,19 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
                         composable(Routes.MAP) {
                             val viewModel: MapViewModel =
                                 viewModel(
-                                    factory = MapViewModel.factory(container.dataSource.fixes, container.dataSource.estimates, container.dataSource.settings),
+                                    factory = MapViewModel.factory(
+                                        container.dataSource.fixes, container.dataSource.estimates, container.dataSource.settings, container.mapSources,
+                                    ),
                                 )
-                            MapScreen(viewModel, focus = mapFocus, onFocusShown = { mapFocus = null })
+                            MapScreen(
+                                viewModel,
+                                focus = mapFocus,
+                                onFocusShown = { mapFocus = null },
+                                onShowInTimeline = {
+                                    container.selectionStore.requestTimeline()
+                                    onTabClicked(navController, AppTab.Timeline, alreadySelected = false)
+                                },
+                            )
                         }
                     }
                     navigation(startDestination = Routes.TIMELINE, route = AppTab.Timeline.graphRoute) {
@@ -143,6 +153,7 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
                                     container.dataSource.estimates,
                                     container.dataSource.settings,
                                     container.locationPrerequisites,
+                                    selections = container.selectionStore,
                                 ),
                             )
                             TimelineScreen(

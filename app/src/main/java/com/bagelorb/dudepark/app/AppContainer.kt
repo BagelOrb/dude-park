@@ -14,6 +14,7 @@ import com.bagelorb.dudepark.core.backup.BackupTarget
 import com.bagelorb.dudepark.core.backup.ContentResolverBackupFileOpener
 import com.bagelorb.dudepark.core.backup.DatabaseRestore
 import com.bagelorb.dudepark.core.backup.DatabaseSnapshot
+import com.bagelorb.dudepark.core.backup.EditBackup
 import com.bagelorb.dudepark.core.backup.MediaStoreBackupEntries
 import com.bagelorb.dudepark.core.backup.MediaStoreBackupTarget
 import com.bagelorb.dudepark.core.backup.NoBackupTarget
@@ -37,7 +38,9 @@ import com.bagelorb.dudepark.core.export.ExportDevice
 import com.bagelorb.dudepark.core.export.ExportReader
 import com.bagelorb.dudepark.core.export.RoomImportStore
 import com.bagelorb.dudepark.core.export.displayNameOf
+import com.bagelorb.dudepark.core.labels.LabelActions
 import com.bagelorb.dudepark.core.labels.LabelEditor
+import com.bagelorb.dudepark.core.labels.SelectionStore
 import com.bagelorb.dudepark.core.location.FusedLocationSource
 import com.bagelorb.dudepark.core.location.LocationSource
 import com.bagelorb.dudepark.core.location.AndroidLocationPrerequisites
@@ -47,10 +50,12 @@ import com.bagelorb.dudepark.core.environment.DeviceEnvironment
 import com.bagelorb.dudepark.core.model.AppVersion
 import com.bagelorb.dudepark.core.settings.ContentResolverSettingsDocuments
 import com.bagelorb.dudepark.core.settings.FileSettingsStore
+import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.settings.SettingsSpec
 import com.bagelorb.dudepark.domain.detection.DetectionSettings
 import com.bagelorb.dudepark.feature.map.MapLibreAdapter
+import com.bagelorb.dudepark.feature.map.MapSources
 import com.bagelorb.dudepark.feature.tracking.LocationRecorder
 import com.bagelorb.dudepark.feature.tracking.ServiceTrackingController
 import com.bagelorb.dudepark.feature.tracking.TrackingController
@@ -59,6 +64,7 @@ import java.io.File
 import java.io.IOException
 import java.net.URI
 import java.time.Clock
+import java.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -117,6 +123,15 @@ class AppContainer(context: Context) {
 
     val trackingState = TrackingState()
     val locationRecorder = LocationRecorder(locationSource, locationFixRepository, trackingState, activityUpdates, backupRefresher, settingsRepository)
+    /** The selection and playhead the Map and the Timeline share. */
+    val selectionStore = SelectionStore()
+
+    private val editBackup = EditBackup(
+        CoroutineScope(SupervisorJob() + Dispatchers.IO),
+        delay = { Duration.ofSeconds(settingsRepository.settings.value.int(SettingKeys.BACKUP_AFTER_EDIT_SECONDS).toLong()) },
+        isTracking = { trackingState.isTracking.value },
+        backUp = backupRefresher::backUpNow,
+    )
     val trackingController: TrackingController = ServiceTrackingController(appContext)
     val locationPrerequisites: LocationPrerequisites = AndroidLocationPrerequisites(appContext)
 
@@ -134,6 +149,19 @@ class AppContainer(context: Context) {
         ExportReader(settingsSpec) { message -> Log.w("Export", message) }, documents,
         displayName = appContext.contentResolver::displayNameOf, log = { message -> Log.w("Export", message) },
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), onViewChanged = labelEditor::clearHistory,
+    )
+
+    /** The edits of the action sheet: labels through [labelEditor], parking marks through the view (both refuse while an export is open). */
+    val labelActions = LabelActions(labelEditor, dataSource.parkingMarks, editBackup::onDataEdited)
+
+    /** What the Map's dashboard controls read and change besides the log. */
+    val mapSources = MapSources(
+        labels = dataSource.labels,
+        parkingMarks = dataSource.parkingMarks,
+        selections = selectionStore,
+        readOnly = dataSource.view.map { it is DataView.Imported },
+        isTracking = trackingState.isTracking,
+        actions = labelActions,
     )
 
     /** While an import is open, the labels on screen are the sender's: nothing may be edited. */

@@ -35,6 +35,9 @@ class BackupRefresher(
         if (last == null || !clock.instant().isBefore(last + interval)) attempt()
     }
 
+    /** After an edit of the labels or parking marks ([EditBackup]); not part of the tracking interval's throttle. */
+    suspend fun backUpNow() = attempt()
+
     /** Runs to the end even while the recording is being cancelled. */
     suspend fun onTrackingStopped() = withContext(NonCancellable) { attempt() }
 

@@ -44,3 +44,21 @@ class DetectTrackTest {
         assertEquals(2, points.size)
     }
 }
+
+/** A recompute that a newer setting overtakes is cancelled between locs, not run to the end. */
+class DetectTrackCancellationTest {
+    @org.junit.Test
+    fun theCancellationCheckStopsTheMergeAtOnce() {
+        var checks = 0
+        val fixes = (0 until 100).map { com.bagelorb.dudepark.core.testing.aFix(time = java.time.Instant.ofEpochSecond(60L * it)) }
+
+        org.junit.Assert.assertThrows(java.util.concurrent.CancellationException::class.java) {
+            detectTrack(fixes, emptyList(), com.bagelorb.dudepark.core.testing.testDetection, mergeStationary = true, hideInaccurate = true) {
+                checks++
+                throw java.util.concurrent.CancellationException()
+            }
+        }
+
+        org.junit.Assert.assertEquals(1, checks)
+    }
+}

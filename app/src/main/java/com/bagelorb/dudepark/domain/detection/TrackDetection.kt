@@ -16,12 +16,17 @@ fun detectTrack(
     settings: DetectionSettings,
     mergeStationary: Boolean,
     hideInaccurate: Boolean,
+    /** Throws to abandon a recompute that a newer one has overtaken; called between locs. */
+    checkCancelled: () -> Unit = {},
 ): List<TrackPoint> {
     val accuracyLimit = if (hideInaccurate) settings.accuracyLimitMeters else null
     return if (mergeStationary) {
-        mergeStationaryPeriods(fixes, settings, accuracyLimit, estimates)
+        mergeStationaryPeriods(fixes, settings, accuracyLimit, estimates, checkCancelled)
     } else {
         val shown = if (accuracyLimit != null) filterInaccurate(fixes, accuracyLimit) else fixes
-        shown.map { TrackPoint.Single(it) }
+        shown.map {
+            checkCancelled()
+            TrackPoint.Single(it)
+        }
     }
 }

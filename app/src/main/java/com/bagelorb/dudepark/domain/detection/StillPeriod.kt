@@ -118,11 +118,13 @@ internal fun bridgePeriods(
     hidden: List<LocationFix>,
     estimates: List<ActivityEstimate>,
     settings: DetectionSettings,
+    checkCancelled: () -> Unit = {},
 ): List<BridgeItem> {
     val result = items.toMutableList()
     val evidenceHidden = hidden.filter { (it.accuracyMeters ?: 0f) > 0f }.sortedBy { it.time }
     var i = 0
     while (i < result.size) {
+        checkCancelled()
         val a = (result[i] as? BridgeItem.Period)?.period
         val merged = if (a != null && a.members.size >= 2) bridgeFrom(result, i, a, evidenceHidden, estimates, settings) else false
         if (!merged) i++

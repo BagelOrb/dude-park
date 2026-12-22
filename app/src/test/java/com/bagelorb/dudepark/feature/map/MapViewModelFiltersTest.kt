@@ -113,6 +113,7 @@ class MapViewModelFiltersTest {
             assertTrue(filters.hideInaccurate)
             assertEquals(50, filters.accuracyLimitMeters)
             assertEquals(5.0, filters.significancePercent, 0.0)
+            cancelAndIgnoreRemainingEvents() // the loaded state follows: the detection runs off this thread
         }
     }
 
@@ -140,7 +141,7 @@ class MapViewModelFiltersTest {
         vm.uiState.test {
             assertEquals(0, awaitLoaded().features?.points?.size)
 
-            vm.setAccuracyLimit(200)
+            vm.setDetection("detection.accuracyLimitMeters", 200)
             val raised = awaitItem()
             assertEquals(200, raised.filters.accuracyLimitMeters)
             assertEquals(1, raised.features?.points?.size)
@@ -173,7 +174,7 @@ class MapViewModelFiltersTest {
         vm.uiState.test {
             assertEquals(2, awaitLoaded().features?.points?.size) // 5 %: limit 11.46 m
 
-            vm.setSignificance(1.0) // limit 14.2 m
+            vm.setDetection("detection.significancePercent", 1.0) // limit 14.2 m
             val strict = awaitItem()
             assertEquals(1.0, strict.filters.significancePercent, 0.0)
             assertEquals(1, strict.features?.points?.size)
@@ -184,8 +185,8 @@ class MapViewModelFiltersTest {
     fun theAccuracySettingsSurviveARestartOfTheApp() = runTest {
         viewModel().apply {
             setHideInaccurate(false)
-            setAccuracyLimit(100)
-            setSignificance(10.0)
+            setDetection("detection.accuracyLimitMeters", 100)
+            setDetection("detection.significancePercent", 10.0)
         }
 
         val filters = viewModelAfterRestart().uiState.value.filters

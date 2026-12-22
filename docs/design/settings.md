@@ -104,18 +104,19 @@ it) and plumbing (`MapViewModel.STOP_TIMEOUT_MILLIS`).
 | `tracking.fixIntervalSeconds` | int | 60 | 10–3600 | s |
 | `tracking.activityIntervalSeconds` | int | 60 | 10–3600 | s |
 | `tracking.backupIntervalMinutes` | int | 30 | 5–1440 | min |
+| `tracking.backupAfterEditSeconds` | int | 10 | 1–600 | s |
 | `tracking.gpsSearchTimeoutSeconds` | int | 60 | 5–600 | s |
 | `map.timeRange` | enum | `last24h` | today, last24h, last7d, all, custom | |
 | `map.customFirstDay`, `map.customLastDay` | date | none | | |
 | `map.hideInaccurate` | bool | true | | |
 | `map.mergeStationary` | bool | true | | |
 | `map.showLegend` | bool | true | | |
+| `map.showLabels`, `map.showDetection`, `map.showDisagreement`, `map.showParking`, `map.showSegments` | bool | true | | |
 | `detection.accuracyLimitMeters` | int | 50 | 5–500 | m |
 | `detection.significancePercent` | double | 5.0 | 0.1–20 | % |
 | `detection.maxGapMinutes` | int | 5 | 1–60 | min |
 | `detection.maxJoinAccuracyMeters` | int | 100 | 5–1000 | m |
 | `detection.estimateMaxAgeMinutes` | int | 2 | 1–30 | min |
-
 | `detection.errorCorrelationMinutes` | double | 5.0 | 0.5–60 | min |
 | `detection.maxBridgeGapMinutes` | int | 30 | 1–240 | min |
 | `detection.movingConfidencePercent` | int | 50 | 1–100 | % |
