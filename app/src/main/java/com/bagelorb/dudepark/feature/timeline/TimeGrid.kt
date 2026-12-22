@@ -32,7 +32,7 @@ fun dayBoundaries(fromMillis: Long, toMillis: Long, zone: ZoneId): List<DayBound
 fun ticks(fromMillis: Long, toMillis: Long, stepMinutes: Int, zone: ZoneId): List<Tick> {
     val gridMillis = gcd(stepMinutes, GRID_MINUTES) * MILLIS_PER_MINUTE
     val result = mutableListOf<Tick>()
-    var time = Math.ceilDiv(fromMillis, gridMillis) * gridMillis
+    var time = -Math.floorDiv(-fromMillis, gridMillis) * gridMillis
     while (time < toMillis) {
         val minuteOfDay = Instant.ofEpochMilli(time).atZone(zone).toLocalTime().let { it.hour * 60 + it.minute }
         if (minuteOfDay % stepMinutes == 0) result += Tick(time, isHour = minuteOfDay % MINUTES_PER_HOUR == 0)
