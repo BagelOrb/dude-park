@@ -1,9 +1,9 @@
 package com.bagelorb.dudepark.feature.tracking
 
 import app.cash.turbine.test
-import com.bagelorb.dudepark.core.location.FixResult
+import com.bagelorb.dudepark.core.location.LocResult
 import com.bagelorb.dudepark.core.testing.FakeLocationSource
-import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import java.time.Clock
 import java.time.Instant
@@ -41,16 +41,16 @@ class GpsCheckViewModelTest {
     private fun viewModel() = GpsCheckViewModel(source, clock, settings)
 
     @Test
-    fun receivedFixIsShownWithAccuracyAndAge() = runTest {
-        source.autoResponse = FixResult.Fix(aFix(latitude = 52.123456, longitude = 5.654321, accuracyMeters = 4f))
+    fun receivedLocIsShownWithAccuracyAndAge() = runTest {
+        source.autoResponse = LocResult.Received(aLoc(latitude = 52.123456, longitude = 5.654321, accuracyMeters = 4f))
         val vm = viewModel()
         runCurrent()
 
         val state = vm.uiState.value
-        assertEquals(GpsStatus.FixReceived, state.status)
-        assertEquals(52.123456, state.fix?.latitude)
-        assertEquals(5.654321, state.fix?.longitude)
-        assertEquals(10L, state.fixAgeSeconds)
+        assertEquals(GpsStatus.LocReceived, state.status)
+        assertEquals(52.123456, state.loc?.latitude)
+        assertEquals(5.654321, state.loc?.longitude)
+        assertEquals(10L, state.locAgeSeconds)
     }
 
     @Test
@@ -63,39 +63,39 @@ class GpsCheckViewModelTest {
     }
 
     @Test
-    fun lastKnownFixIsShownWhileSearching() = runTest {
-        source.lastKnown = aFix(latitude = 51.0)
+    fun lastKnownLocIsShownWhileSearching() = runTest {
+        source.lastKnown = aLoc(latitude = 51.0)
         val vm = viewModel()
         runCurrent()
 
-        assertEquals(51.0, vm.uiState.value.fix?.latitude)
+        assertEquals(51.0, vm.uiState.value.loc?.latitude)
     }
 
     @Test
-    fun statusGoesFromSearchingToFixReceived() = runTest {
+    fun statusGoesFromSearchingToLocReceived() = runTest {
         val vm = viewModel()
         vm.uiState.test {
             assertEquals(GpsStatus.Idle, awaitItem().status)
             assertEquals(GpsStatus.Searching, awaitItem().status)
-            source.respond(FixResult.Fix(aFix()))
-            assertEquals(GpsStatus.FixReceived, awaitItem().status)
+            source.respond(LocResult.Received(aLoc()))
+            assertEquals(GpsStatus.LocReceived, awaitItem().status)
         }
     }
 
     @Test
-    fun searchEndsWhenFixArrives() = runTest {
+    fun searchEndsWhenLocArrives() = runTest {
         val vm = viewModel()
         runCurrent()
-        source.respond(FixResult.Fix(aFix()))
+        source.respond(LocResult.Received(aLoc()))
         runCurrent()
 
         assertFalse(vm.uiState.value.isSearching)
-        assertEquals(GpsStatus.FixReceived, vm.uiState.value.status)
+        assertEquals(GpsStatus.LocReceived, vm.uiState.value.status)
     }
 
     @Test
     fun missingPermissionAsksForIt() = runTest {
-        source.autoResponse = FixResult.PermissionMissing(approximateOnly = false)
+        source.autoResponse = LocResult.PermissionMissing(approximateOnly = false)
         val vm = viewModel()
         runCurrent()
 
@@ -105,7 +105,7 @@ class GpsCheckViewModelTest {
 
     @Test
     fun promptIsClearedOnceShown() = runTest {
-        source.autoResponse = FixResult.PermissionMissing(approximateOnly = false)
+        source.autoResponse = LocResult.PermissionMissing(approximateOnly = false)
         val vm = viewModel()
         runCurrent()
         vm.onPermissionPromptShown()
@@ -115,7 +115,7 @@ class GpsCheckViewModelTest {
 
     @Test
     fun deniedPermissionIsExplainedWithoutAskingAgain() = runTest {
-        source.autoResponse = FixResult.PermissionMissing(approximateOnly = false)
+        source.autoResponse = LocResult.PermissionMissing(approximateOnly = false)
         val vm = viewModel()
         runCurrent()
         vm.onPermissionPromptShown()
@@ -128,7 +128,7 @@ class GpsCheckViewModelTest {
 
     @Test
     fun approximateOnlyPermissionIsExplained() = runTest {
-        source.autoResponse = FixResult.PermissionMissing(approximateOnly = true)
+        source.autoResponse = LocResult.PermissionMissing(approximateOnly = true)
         val vm = viewModel()
         runCurrent()
         vm.onPermissionPromptShown()
@@ -141,19 +141,19 @@ class GpsCheckViewModelTest {
 
     @Test
     fun grantedPermissionStartsTheSearch() = runTest {
-        source.autoResponse = FixResult.PermissionMissing(approximateOnly = false)
+        source.autoResponse = LocResult.PermissionMissing(approximateOnly = false)
         val vm = viewModel()
         runCurrent()
-        source.autoResponse = FixResult.Fix(aFix())
+        source.autoResponse = LocResult.Received(aLoc())
         vm.onPermissionResult()
         runCurrent()
 
-        assertEquals(GpsStatus.FixReceived, vm.uiState.value.status)
+        assertEquals(GpsStatus.LocReceived, vm.uiState.value.status)
     }
 
     @Test
     fun refreshAfterDenialAsksAgain() = runTest {
-        source.autoResponse = FixResult.PermissionMissing(approximateOnly = false)
+        source.autoResponse = LocResult.PermissionMissing(approximateOnly = false)
         val vm = viewModel()
         runCurrent()
         vm.onPermissionPromptShown()
@@ -167,7 +167,7 @@ class GpsCheckViewModelTest {
 
     @Test
     fun switchedOffGpsIsReported() = runTest {
-        source.autoResponse = FixResult.GpsOff
+        source.autoResponse = LocResult.GpsOff
         val vm = viewModel()
         runCurrent()
 
@@ -177,11 +177,11 @@ class GpsCheckViewModelTest {
 
     @Test
     fun providerWithoutPositionIsReported() = runTest {
-        source.autoResponse = FixResult.NoFix
+        source.autoResponse = LocResult.NoLoc
         val vm = viewModel()
         runCurrent()
 
-        assertEquals(GpsStatus.NoFix, vm.uiState.value.status)
+        assertEquals(GpsStatus.NoLoc, vm.uiState.value.status)
     }
 
     @Test
@@ -213,7 +213,7 @@ class GpsCheckViewModelTest {
         vm.refresh()
         runCurrent()
 
-        assertEquals(1, source.currentFixCalls)
+        assertEquals(1, source.currentLocCalls)
     }
 
     @Test
@@ -223,15 +223,15 @@ class GpsCheckViewModelTest {
         vm.refresh()
         runCurrent()
 
-        assertEquals(2, source.currentFixCalls)
+        assertEquals(2, source.currentLocCalls)
     }
 
     @Test
-    fun noFixIsShownWhileSearchingWithoutALastKnownFix() = runTest {
+    fun noLocIsShownWhileSearchingWithoutALastKnownLoc() = runTest {
         val vm = viewModel()
         runCurrent()
 
         assertTrue(vm.uiState.value.isSearching)
-        assertNull(vm.uiState.value.fix)
+        assertNull(vm.uiState.value.loc)
     }
 }

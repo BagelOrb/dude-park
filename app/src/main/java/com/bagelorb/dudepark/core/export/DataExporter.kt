@@ -2,7 +2,7 @@ package com.bagelorb.dudepark.core.export
 
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LabelRepository
-import com.bagelorb.dudepark.core.data.LocationFixRepository
+import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.settings.SettingKeys
@@ -20,14 +20,14 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /** How many rows an export of a range holds, for the dialog. */
-data class ExportCounts(val fixes: Int, val estimates: Int)
+data class ExportCounts(val locs: Int, val estimates: Int)
 
 /**
  * Exports my own log (with my settings) for a [TimeFilter]: to a file in the cache for the share sheet, or to a document the user
  * picked. The work runs off the main thread and streams ([ExportWriter]). [clock] decides "now" and the zone of the offsets.
  */
 class DataExporter(
-    private val fixes: LocationFixRepository,
+    private val locs: LocRepository,
     private val estimates: ActivityEstimateRepository,
     labels: LabelRepository,
     parkingMarks: ParkingMarkRepository,
@@ -42,16 +42,16 @@ class DataExporter(
     private val log: (String) -> Unit,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    private val writer = ExportWriter(fixes, estimates, labels, parkingMarks)
+    private val writer = ExportWriter(locs, estimates, labels, parkingMarks)
 
     /**
      * The name to offer for an export of [filter] made now: `dudepark-export-<first day>_<last day>.json` (local days, both included).
-     * A range without a start begins at my oldest fix, one without an end ends today.
+     * A range without a start begins at my oldest loc, one without an end ends today.
      */
     suspend fun fileName(filter: TimeFilter): String {
         val window = filter.window(clock)
         val today = clock.instant().atZone(clock.zone).toLocalDate()
-        val first = (window.fromMillis ?: fixes.observeOldest().first()?.time?.toEpochMilli())
+        val first = (window.fromMillis ?: locs.observeOldest().first()?.time?.toEpochMilli())
             ?.let { Instant.ofEpochMilli(it).atZone(clock.zone).toLocalDate() } ?: today
         // The window's end is exclusive: the last included day is the one just before it.
         val last = window.toMillis?.let { Instant.ofEpochMilli(it - 1).atZone(clock.zone).toLocalDate() } ?: today
@@ -60,7 +60,7 @@ class DataExporter(
 
     suspend fun counts(filter: TimeFilter): ExportCounts = withContext(dispatcher) {
         val range = rangeOf(filter)
-        ExportCounts(fixes.count(range.window()), estimates.count(ExportWriter.estimateWindow(range, estimateLookback())))
+        ExportCounts(locs.count(range.window()), estimates.count(ExportWriter.estimateWindow(range, estimateLookback())))
     }
 
     /**

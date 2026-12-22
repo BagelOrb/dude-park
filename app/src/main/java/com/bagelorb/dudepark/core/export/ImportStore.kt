@@ -6,17 +6,17 @@ import androidx.room.RoomDatabase
 import androidx.room.withTransaction
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LabelRepository
-import com.bagelorb.dudepark.core.data.LocationFixRepository
+import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.RoomLabelRepository
-import com.bagelorb.dudepark.core.data.RoomLocationFixRepository
+import com.bagelorb.dudepark.core.data.RoomLocRepository
 import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.toEntity
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.Label
-import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkingMark
 import java.io.Closeable
 import java.io.File
@@ -30,7 +30,7 @@ import kotlinx.coroutines.withContext
 
 /** The opened import as its logs to read (the labels and parking marks are the sender's, read-only). [close] releases what they read from (the database); the file stays. */
 class ImportedLog(
-    val fixes: LocationFixRepository,
+    val locs: LocRepository,
     val estimates: ActivityEstimateRepository,
     val labels: LabelRepository,
     val parkingMarks: ParkingMarkRepository,
@@ -45,7 +45,7 @@ interface ImportStore {
      * Writes the rows as the new import and returns it opened. Atomic: on any failure (the exception is rethrown) the previous
      * import, if there is one, is untouched. The previous log is not closed: its owner closes it once nothing reads it.
      */
-    suspend fun import(fixes: List<LocationFix>, estimates: List<ActivityEstimate>, labels: List<Label>, parkingMarks: List<ParkingMark>): ImportedLog
+    suspend fun import(locs: List<Loc>, estimates: List<ActivityEstimate>, labels: List<Label>, parkingMarks: List<ParkingMark>): ImportedLog
 
     /** Deletes the import files (and any half-written one). Close the [ImportedLog] first. */
     suspend fun deleteFiles()
@@ -67,7 +67,7 @@ class RoomImportStore(
     private val lock = Mutex()
 
     override suspend fun import(
-        fixes: List<LocationFix>,
+        locs: List<Loc>,
         estimates: List<ActivityEstimate>,
         labels: List<Label>,
         parkingMarks: List<ParkingMark>,
@@ -78,7 +78,7 @@ class RoomImportStore(
             val writing = open(temp)
             try {
                 writing.withTransaction {
-                    writeInChunks(fixes) { writing.locationFixDao().insertAll(it.map(LocationFix::toEntity)) }
+                    writeInChunks(locs) { writing.locDao().insertAll(it.map(Loc::toEntity)) }
                     writeInChunks(estimates) { writing.activityEstimateDao().insertAll(it.map(ActivityEstimate::toEntity)) }
                     writeInChunks(labels) { writing.labelDao().insertAll(it.map(Label::toEntity)) }
                     writeInChunks(parkingMarks) { writing.parkingMarkDao().insertAll(it.map(ParkingMark::toEntity)) }
@@ -97,7 +97,7 @@ class RoomImportStore(
             }
             val database = open(target)
             ImportedLog(
-                RoomLocationFixRepository(database.locationFixDao()), RoomActivityEstimateRepository(database.activityEstimateDao()),
+                RoomLocRepository(database.locDao()), RoomActivityEstimateRepository(database.activityEstimateDao()),
                 RoomLabelRepository(database.labelDao()), RoomParkingMarkRepository(database.parkingMarkDao(), Clock.systemUTC()), database::close,
             )
         }

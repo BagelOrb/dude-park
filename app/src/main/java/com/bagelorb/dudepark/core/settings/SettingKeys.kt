@@ -2,7 +2,7 @@ package com.bagelorb.dudepark.core.settings
 
 /** The keys code refers to. Their definitions (type, range, default) are in `assets/settings/defaults.json`. */
 object SettingKeys {
-    const val FIX_INTERVAL_SECONDS = "tracking.fixIntervalSeconds"
+    const val LOC_INTERVAL_SECONDS = "tracking.fixIntervalSeconds"
     const val ACTIVITY_INTERVAL_SECONDS = "tracking.activityIntervalSeconds"
     const val BACKUP_INTERVAL_MINUTES = "tracking.backupIntervalMinutes"
     const val GPS_SEARCH_TIMEOUT_SECONDS = "tracking.gpsSearchTimeoutSeconds"

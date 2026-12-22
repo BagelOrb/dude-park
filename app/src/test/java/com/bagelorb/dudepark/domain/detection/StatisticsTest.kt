@@ -1,6 +1,6 @@
 package com.bagelorb.dudepark.domain.detection
 
-import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.aLoc
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -27,22 +27,22 @@ class StatisticsTest {
     }
 
     private fun accuracies(limit: Float, vararg accuracy: Float?) =
-        filterInaccurate(accuracy.map { aFix(accuracyMeters = it) }, limit).map { it.accuracyMeters }
+        filterInaccurate(accuracy.map { aLoc(accuracyMeters = it) }, limit).map { it.accuracyMeters }
 
     @Test
-    fun filterKeepsAFixExactlyAtTheLimitAndDropsOneJustAbove() {
+    fun filterKeepsALocExactlyAtTheLimitAndDropsOneJustAbove() {
         assertEquals(listOf<Float?>(50f), accuracies(50f, 50f, 50.1f))
     }
 
     @Test
-    fun filterDropsFixesWithoutAccuracyOrWithAccuracyZeroOrBelow() {
+    fun filterDropsLocsWithoutAccuracyOrWithAccuracyZeroOrBelow() {
         assertEquals(listOf<Float?>(1f), accuracies(50f, null, 0f, -3f, 1f))
     }
 
     @Test
-    fun filterWithoutALimitKeepsEveryFix() {
-        val fixes = listOf(aFix(accuracyMeters = null), aFix(accuracyMeters = 0f), aFix(accuracyMeters = 400f))
+    fun filterWithoutALimitKeepsEveryLoc() {
+        val locs = listOf(aLoc(accuracyMeters = null), aLoc(accuracyMeters = 0f), aLoc(accuracyMeters = 400f))
 
-        assertEquals(fixes, filterInaccurate(fixes, null))
+        assertEquals(locs, filterInaccurate(locs, null))
     }
 }

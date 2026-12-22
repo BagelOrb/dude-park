@@ -7,7 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.backup.BackupRefresher
 import com.bagelorb.dudepark.core.testing.FakeActivityUpdates
 import com.bagelorb.dudepark.core.testing.FakeDatabaseBackup
-import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
+import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationSource
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
@@ -31,7 +31,7 @@ class FakeHostApplication :
         val settings = testSettingsRepository()
         val refresher = BackupRefresher(FakeDatabaseBackup(), TestClock(), settings, null) { _, _ -> }
         LocationRecorder(
-            FakeLocationSource(), FakeLocationFixRepository(), trackingState, FakeActivityUpdates(), refresher, settings,
+            FakeLocationSource(), FakeLocRepository(), trackingState, FakeActivityUpdates(), refresher, settings,
         )
     }
 }

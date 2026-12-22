@@ -21,14 +21,14 @@ class MigrationTest {
 
     /** Writes the sample rows into a database that has the schema of the given version. */
     private val seeders: Map<Int, (SupportSQLiteDatabase) -> Unit> = mapOf(
-        1 to ::seedFixes,
-        2 to ::seedFixes,
-        3 to ::seedFixes,
-        4 to ::seedFixesLabelsAndMarks,
+        1 to ::seedLocs,
+        2 to ::seedLocs,
+        3 to ::seedLocs,
+        4 to ::seedLocsLabelsAndMarks,
     )
 
-    private fun seedFixes(db: SupportSQLiteDatabase) {
-        SAMPLE_FIXES.forEach { (time, latitude) ->
+    private fun seedLocs(db: SupportSQLiteDatabase) {
+        SAMPLE_LOCS.forEach { (time, latitude) ->
             db.execSQL(
                 "INSERT INTO location_fix (latitude, longitude, accuracy_meters, altitude_meters, speed_mps, " +
                     "bearing_degrees, time_millis, provider) VALUES ($latitude, 4.5, 3.5, NULL, 1.25, NULL, $time, 'fused')",
@@ -36,8 +36,8 @@ class MigrationTest {
         }
     }
 
-    private fun seedFixesLabelsAndMarks(db: SupportSQLiteDatabase) {
-        seedFixes(db)
+    private fun seedLocsLabelsAndMarks(db: SupportSQLiteDatabase) {
+        seedLocs(db)
         seedLabelsAndMarks(db)
     }
 
@@ -52,7 +52,7 @@ class MigrationTest {
     }
 
     @Test
-    fun fixesSurviveTheMigrationFromEveryVersionToTheNewest() {
+    fun locsSurviveTheMigrationFromEveryVersionToTheNewest() {
         for (from in 1..DudeParkDatabase.VERSION) {
             val name = "migration-from-$from"
             helper.createDatabase(name, from).use { seeders.getValue(from)(it) }
@@ -62,7 +62,7 @@ class MigrationTest {
                     val rows = buildList {
                         while (cursor.moveToNext()) add(cursor.getLong(0) to cursor.getDouble(1))
                     }
-                    assertEquals("fixes migrated from version $from", SAMPLE_FIXES, rows)
+                    assertEquals("locs migrated from version $from", SAMPLE_LOCS, rows)
                     cursor.moveToFirst()
                     assertEquals(3.5f, cursor.getFloat(2), 0f)
                     assertEquals(1.25f, cursor.getFloat(3), 0f)
@@ -86,7 +86,7 @@ class MigrationTest {
 
     @Test
     fun labelsAndParkingMarksTablesAreEmptyAndWritableAfterMigratingFromVersion3() {
-        helper.createDatabase("to-labels", 3).use { seedFixes(it) }
+        helper.createDatabase("to-labels", 3).use { seedLocs(it) }
 
         helper.runMigrationsAndValidate("to-labels", DudeParkDatabase.VERSION, true).use { db ->
             seedLabelsAndMarks(db)
@@ -96,7 +96,7 @@ class MigrationTest {
 
     @Test
     fun settingsSnapshotTableExistsAndIsEmptyAfterMigratingFromVersion2() {
-        helper.createDatabase("to-settings-snapshot", 2).use { seedFixes(it) }
+        helper.createDatabase("to-settings-snapshot", 2).use { seedLocs(it) }
 
         helper.runMigrationsAndValidate("to-settings-snapshot", DudeParkDatabase.VERSION, true).use { db ->
             db.query("SELECT COUNT(*) FROM settings_snapshot").use {
@@ -105,7 +105,7 @@ class MigrationTest {
             }
             db.query("SELECT COUNT(*) FROM location_fix").use {
                 assertTrue(it.moveToFirst())
-                assertEquals(SAMPLE_FIXES.size, it.getInt(0))
+                assertEquals(SAMPLE_LOCS.size, it.getInt(0))
             }
         }
     }
@@ -127,6 +127,6 @@ class MigrationTest {
         /** The version that added the labels and parking marks. */
         const val LABELS_VERSION = 4
 
-        val SAMPLE_FIXES = listOf(1_767_225_600_000L to 52.1, 1_767_225_660_000L to 52.2, 1_767_225_720_000L to 52.3)
+        val SAMPLE_LOCS = listOf(1_767_225_600_000L to 52.1, 1_767_225_660_000L to 52.2, 1_767_225_720_000L to 52.3)
     }
 }

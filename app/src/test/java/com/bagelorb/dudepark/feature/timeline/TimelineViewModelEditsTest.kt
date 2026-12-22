@@ -17,10 +17,10 @@ import com.bagelorb.dudepark.core.selection.SelectionKind
 import com.bagelorb.dudepark.core.selection.SelectionStore
 import com.bagelorb.dudepark.core.settings.toSettingValues
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
-import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
+import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationPrerequisites
 import com.bagelorb.dudepark.core.testing.TestClock
-import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.domain.labels.Stretch
 import java.time.Duration
@@ -49,7 +49,7 @@ import org.robolectric.RobolectricTestRunner
 class TimelineViewModelEditsTest {
     private val clock = TestClock(Instant.parse("2026-03-10T15:00:00Z"))
     private val now = clock.instant()
-    private val fixes = FakeLocationFixRepository()
+    private val locs = FakeLocRepository()
     private val estimates = FakeActivityEstimateRepository()
     private val settings = testSettingsRepository()
     private val selections = SelectionStore()
@@ -74,7 +74,7 @@ class TimelineViewModelEditsTest {
     }
 
     private fun viewModel(with: TimelineSources = sources) =
-        TimelineViewModel(fixes, estimates, settings, FakeLocationPrerequisites(), clock, selections, with)
+        TimelineViewModel(locs, estimates, settings, FakeLocationPrerequisites(), clock, selections, with)
 
     private fun ago(minutes: Long) = now.minusSeconds(minutes * 60).toEpochMilli()
 
@@ -141,8 +141,8 @@ class TimelineViewModelEditsTest {
 
     @Test
     fun aDaySummaryFollowsTheDayAtTheTopAndTheDayButtonsMoveIt() = runTest {
-        fixes.save(aFix(time = now.minus(Duration.ofDays(3))))
-        fixes.save(aFix(time = now))
+        locs.save(aLoc(time = now.minus(Duration.ofDays(3))))
+        locs.save(aLoc(time = now))
         val vm = viewModel()
 
         vm.uiState.test {
@@ -166,7 +166,7 @@ class TimelineViewModelEditsTest {
 
     @Test
     fun aZoomChipSetsTheSpan() = runTest {
-        fixes.save(aFix(time = now.minus(Duration.ofDays(3))))
+        locs.save(aLoc(time = now.minus(Duration.ofDays(3))))
         val vm = viewModel()
 
         vm.uiState.test {
@@ -182,7 +182,7 @@ class TimelineViewModelEditsTest {
     fun theArrowsJumpBetweenDisagreements() = runTest {
         // Google says walking around both locs, but the labels say vehicle.
         listOf(200L, 199L, 100L, 99L).forEach {
-            fixes.save(aFix(time = Instant.ofEpochMilli(ago(it))))
+            locs.save(aLoc(time = Instant.ofEpochMilli(ago(it))))
             estimates.save(com.bagelorb.dudepark.core.model.ActivityEstimate(Instant.ofEpochMilli(ago(it)), mapOf(com.bagelorb.dudepark.core.model.ActivityType.WALKING to 90)))
         }
         val vm = viewModel()
@@ -206,8 +206,8 @@ class TimelineViewModelEditsTest {
 
     @Test
     fun theSpeedAndGapsComeFromTheRecordedLocs() = runTest {
-        fixes.save(aFix(time = now.minusSeconds(3600)))
-        fixes.save(aFix(time = now.minusSeconds(60)).copy(speedMetersPerSecond = 4f))
+        locs.save(aLoc(time = now.minusSeconds(3600)))
+        locs.save(aLoc(time = now.minusSeconds(60)).copy(speedMetersPerSecond = 4f))
         val vm = viewModel()
 
         vm.uiState.test {
@@ -222,7 +222,7 @@ class TimelineViewModelEditsTest {
 
     @Test
     fun aPlayheadMoveOrSelectionAfterTheClockAdvancedDoesNotMoveTheView() = runTest {
-        fixes.save(aFix(time = now.minus(Duration.ofDays(1))))
+        locs.save(aLoc(time = now.minus(Duration.ofDays(1))))
         val vm = viewModel()
 
         vm.uiState.test {
@@ -242,7 +242,7 @@ class TimelineViewModelEditsTest {
 
     @Test
     fun theViewStandsStillForTheDurationOfAGesture() = runTest {
-        fixes.save(aFix(time = now.minus(Duration.ofDays(1))))
+        locs.save(aLoc(time = now.minus(Duration.ofDays(1))))
         val vm = viewModel()
 
         vm.uiState.test {
@@ -251,7 +251,7 @@ class TimelineViewModelEditsTest {
             clock.advance(Duration.ofMinutes(20))
 
             vm.tick()
-            fixes.save(aFix(time = clock.instant()))
+            locs.save(aLoc(time = clock.instant()))
             assertEquals(now.toEpochMilli(), awaitState { it.data?.speeds != null && it.data.points.size == 2 }.viewport.topMillis)
 
             vm.setGesture(false)
@@ -263,8 +263,8 @@ class TimelineViewModelEditsTest {
 
     @Test
     fun previousDayReachesAFirstDayWhoseDataStartsLateAtEveryZoom() = runTest {
-        fixes.save(aFix(time = Instant.parse("2026-03-09T23:00:00Z")))
-        fixes.save(aFix(time = now))
+        locs.save(aLoc(time = Instant.parse("2026-03-09T23:00:00Z")))
+        locs.save(aLoc(time = now))
         val vm = viewModel()
 
         vm.uiState.test {

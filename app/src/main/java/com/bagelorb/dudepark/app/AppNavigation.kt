@@ -110,7 +110,7 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
                         composable(Routes.STATUS) {
                             val viewModel: TrackingViewModel = viewModel(
                                 factory = TrackingViewModel.factory(
-                                    container.locationFixRepository,
+                                    container.locRepository,
                                     container.activityEstimateRepository,
                                     container.trackingState,
                                     container.trackingController,
@@ -131,7 +131,8 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
                             val viewModel: MapViewModel =
                                 viewModel(
                                     factory = MapViewModel.factory(
-                                        container.dataSource.fixes, container.dataSource.estimates, container.dataSource.settings, container.mapSources,
+                                        container.dataSource.locs, container.dataSource.estimates,
+                                        container.dataSource.settings, container.mapSources,
                                     ),
                                 )
                             MapScreen(
@@ -149,7 +150,7 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
                         composable(Routes.TIMELINE) {
                             val viewModel: TimelineViewModel = viewModel(
                                 factory = TimelineViewModel.factory(
-                                    container.dataSource.fixes,
+                                    container.dataSource.locs,
                                     container.dataSource.estimates,
                                     container.dataSource.settings,
                                     container.locationPrerequisites,
@@ -190,7 +191,7 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
                         composable(Routes.ABOUT) {
                             val viewModel: AboutViewModel = viewModel(
                                 factory = AboutViewModel.factory(
-                                    container.locationFixRepository,
+                                    container.locRepository,
                                     container.activityEstimateRepository,
                                     container.labelRepository,
                                     container.parkingMarkRepository,

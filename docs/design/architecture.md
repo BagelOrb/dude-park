@@ -29,7 +29,7 @@ the app is big enough to benefit (build speed, enforced boundaries).
 
 ```text
 :app                    Application, AppContainer (DI wiring), MainActivity, navigation
-:core:model             Pure Kotlin domain types: LocationFix, ModeChange, Vehicle, …
+:core:model             Pure Kotlin domain types: Loc, ModeChange, Vehicle, …
 :core:database          Room database, entities, DAOs, migrations
 :core:datastore         User preferences (DataStore)
 :core:location          Location + Activity Recognition adapters behind interfaces
@@ -72,8 +72,8 @@ app/src/main/java/com/bagelorb/dudepark/
 │   ├── detection/      ActivityClasses (class rules), DetectedTrack (class of stops, line pieces and spans), TrackPoint, detectTrack + undetectedTrack, DetectionSettings, TrackSegment, segmentTrack, the criterion (`Segmentation`), the posterior and its dynamic programs (`Posterior`), mergeStationaryPeriods, Statistics (sigmaFromAccuracy, chiSquare2Critical, filterInaccurate)
 │   └── labels/         LabelEdits (pure row diffs), LabelDiff, LabelRestore (backup merge rule), Agreement, disagreements
 ├── core/
-│   ├── model/          LocationFix, ActivityEstimate, ActivityType, ActivityClass, estimateFor, Label, ParkingMark, TimeWindow, TimeFilter
-│   ├── database/       DudeParkDatabase, LocationFixEntity/Dao, ActivityEstimateEntity/Dao, LabelEntity/Dao, ParkingMarkDao
+│   ├── model/          Loc, ActivityEstimate, ActivityType, ActivityClass, estimateFor, Label, ParkingMark, TimeWindow, TimeFilter
+│   ├── database/       DudeParkDatabase, LocEntity/Dao, ActivityEstimateEntity/Dao, LabelEntity/Dao, ParkingMarkDao
 │   ├── labels/         LabelEditor (edits in one transaction, undo and redo), LabelActions, LabelEditing, SelectionActions, ui/SelectionActionSheet + EditSnackbar
 │   ├── selection/      Selection, SelectionStore (selection and playhead the tabs share), MapFocus
 │   ├── datasource/     DataSource (own data or an opened export), ViewedData (what the Map and the Timeline read), DataView
@@ -82,7 +82,7 @@ app/src/main/java/com/bagelorb/dudepark/
 │   ├── location/       LocationSource (interface) + FusedLocationSource
 │   ├── backup/         BackupRefresher (throttle), DatabaseSnapshot, BackupTarget/MediaStoreBackupTarget (+ Android storage adapters), BackupRestorer
 │   ├── settings/       SettingsSpec, Settings, SettingsFormat, SettingsMigrations, SettingsRepository + SettingsStore/FileSettingsStore, SettingsDocuments/ContentResolverSettingsDocuments, detectionSettingsOf, timeFilterOf
-│   ├── data/           LocationFixRepository, ActivityEstimateRepository, LabelRepository, ParkingMarkRepository (interfaces) + Room-backed implementations
+│   ├── data/           LocRepository, ActivityEstimateRepository, LabelRepository, ParkingMarkRepository (interfaces) + Room-backed implementations
 │   └── ui/             Theme, shared composables
 └── feature/
     ├── timeline/       TimelineScreen + ViewModel, pure geometry (viewport, lanes, bars, grid, hit test, drags, day summary)
@@ -90,24 +90,24 @@ app/src/main/java/com/bagelorb/dudepark/
     ├── map/            MapScreen + ViewModel, locs → map features
     └── account/        AccountMenuScreen, SettingsScreen + ViewModel, AboutScreen + ViewModel
 app/src/test/java/com/bagelorb/dudepark/
-├── core/testing/       Fakes: FakeLocationSource, FakeLocationFixRepository, TestClock
+├── core/testing/       Fakes: FakeLocationSource, FakeLocRepository, TestClock
 └── …                   Tests mirror the main package of the code under test
 ```
 
 **Built so far (T1–T3, T5):**
 - `app`: `DudeParkApplication`, `AppContainer` (database, repository, sources,
   recorder, `TrackingState`, controller; the application is the `TrackingHost`), `MainActivity`, `AppNavigation` (a `Scaffold` with the bottom `NavigationBar` and a `NavHost` with one nested graph per tab: Status holds status and GPS check, Map, Timeline, Account holds the Account menu and About; the only place that knows several features) and `AppTab`/`tabForRoute` (the pure tab model).
-- `core.model`: `LocationFix`.
+- `core.model`: `Loc`.
 - `core.database`: `DudeParkDatabase` (schema in `app/schemas/`),
-  `LocationFixEntity`, `LocationFixDao`.
-- `core.data`: `LocationFixRepository` (`save`, `observeAll` oldest first,
-  `observeCount`, `observeLatest`) and `RoomLocationFixRepository`.
-- `core.location`: `LocationSource` (`lastKnownFix`, `currentFix(): FixResult`,
-  `fixes(intervalMillis)`), `FusedLocationSource` (fused provider; delegates the
+  `LocEntity`, `LocDao`.
+- `core.data`: `LocRepository` (`save`, `observeAll` oldest first,
+  `observeCount`, `observeLatest`) and `RoomLocRepository`.
+- `core.location`: `LocationSource` (`lastKnownLoc`, `currentLoc(): LocResult`,
+  `locs(intervalMillis)`), `FusedLocationSource` (fused provider; delegates the
   one-shot reads to `GpsLocationSource`, the framework `LocationManager`
   adapter) and `LocationPrerequisites` (permissions and the system location
-  switch; Android implementation `AndroidLocationPrerequisites`). `FixResult`
-  (`Fix`, `PermissionMissing`, `GpsOff`, `NoFix`) lets adapters report
+  switch; Android implementation `AndroidLocationPrerequisites`). `LocResult`
+  (`Received`, `PermissionMissing`, `GpsOff`, `NoLoc`) lets adapters report
   platform failures without exceptions or Android types leaking into ViewModels.
 - `core.activity` (T5): `ActivityUpdates` (`start(intervalMillis)`, `stop`; the seam that switches Google's activity
   estimates on and off), `GoogleActivityUpdates` (Activity Recognition client + `PendingIntent`) and
@@ -128,7 +128,7 @@ app/src/test/java/com/bagelorb/dudepark/
   and `DatabaseRestore`.
 
 - `domain.detection` (T9, first use): `TrackPoint` (`Single` loc or `Stationary` point) and the pure
-  `mergeStationaryPeriods(fixes, settings)` (T18, T25: `segmentTrack` into `Stop`, `Move` and `Lone` segments, O(m²) per block: the posterior over all segmentations, then the segmentation that agrees with it, then T12's `bridgePeriods`), `filterInaccurate`, `detectTrack` (the one pipeline entry point the map and the Timeline call, both off the main thread with a `checkCancelled` hook), and `DetectionSettings`, the parameter object (`core.settings.detectionSettingsOf` builds it from the `detection.*` settings; its accuracy limit is null while *Hide inaccurate locs* is off). `detectTrack` is the pipeline with merging on, `undetectedTrack` with it off. Depends on `core.model` only.
+  `mergeStationaryPeriods(locs, settings)` (T18, T25: `segmentTrack` into `Stop`, `Move` and `Lone` segments, O(m²) per block: the posterior over all segmentations, then the segmentation that agrees with it, then T12's `bridgePeriods`), `filterInaccurate`, `detectTrack` (the one pipeline entry point the map and the Timeline call, both off the main thread with a `checkCancelled` hook), and `DetectionSettings`, the parameter object (`core.settings.detectionSettingsOf` builds it from the `detection.*` settings; its accuracy limit is null while *Hide inaccurate locs* is off). `detectTrack` is the pipeline with merging on, `undetectedTrack` with it off. Depends on `core.model` only.
 - `feature.map`: `buildMapFeatures` (pure: track points → `MapFeatures`: points,
   time-ordered line, accuracy circles, `CameraTarget` default/single/fit), `MapViewModel`
   (`uiState`: `features`, null until the log is read, `filters` and `logIsEmpty`; the filter state is kept in the
@@ -165,7 +165,7 @@ app/src/test/java/com/bagelorb/dudepark/
   `Ok`, `NotAnExport`, `TooNew`, `Invalid`), the model (`ExportHeader`, `ExportFile`), `DataExporter` (counts, write to the cache for
   sharing, write to a picked document) and `ImportStore`/`RoomImportStore` (`imported.db`, atomic).
 - `core.datasource`: `DataSource` (own or imported: `view`, `open`, `close`, `setUseMySettings`) implements `ViewedData`
-  (`fixes`, `estimates`, `labels`, `parkingMarks`, `settings`, `readOnly`), which the Map and the Timeline read instead of the
+  (`locs`, `estimates`, `labels`, `parkingMarks`, `settings`, `readOnly`), which the Map and the Timeline read instead of the
   repositories. `core.export` doesn't depend on it.
   Repositories gained `count(window)` and `readInChunks(window, chunkSize, consume)` (keyset paging on `id`); `core.settings` gained
   `SettingsAccess` (what `MapViewModel` writes through; `SettingsRepository` and the in-memory copy while viewing implement it).
@@ -180,10 +180,10 @@ created when their first feature arrives, not before.
 ## Data flow (POC)
 
 ```text
-FusedLocationSource ──locs every 60 s──▶ LocationRecorder ──save──▶ LocationFixRepository ──▶ Room
+FusedLocationSource ──locs every 60 s──▶ LocationRecorder ──save──▶ LocRepository ──▶ Room
    (core.location)                         (feature.tracking,          (core.data)             (core.database)
                                             hosted by TrackingService)
-                                                                              │ Flow<List<LocationFix>>
+                                                                              │ Flow<List<Loc>>
                                                     ┌─────────────────────────┴─────────────┐
                                                     ▼                                       ▼
                                            TrackingViewModel                          MapViewModel

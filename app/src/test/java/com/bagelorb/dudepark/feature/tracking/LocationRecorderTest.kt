@@ -2,13 +2,13 @@ package com.bagelorb.dudepark.feature.tracking
 
 import com.bagelorb.dudepark.core.backup.BackupRefresher
 import com.bagelorb.dudepark.core.location.LocationSource
-import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.testing.FakeActivityUpdates
 import com.bagelorb.dudepark.core.testing.FakeDatabaseBackup
-import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
+import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationSource
 import com.bagelorb.dudepark.core.testing.TestClock
-import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,7 +25,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class LocationRecorderTest {
     private val source = FakeLocationSource()
-    private val repository = FakeLocationFixRepository()
+    private val repository = FakeLocRepository()
     private val trackingState = TrackingState()
     private val activityUpdates = FakeActivityUpdates()
     private val backup = FakeDatabaseBackup()
@@ -35,13 +35,13 @@ class LocationRecorderTest {
     private val recorder = LocationRecorder(source, repository, trackingState, activityUpdates, refresher, settings)
 
     @Test
-    fun everyEmittedFixIsSavedInOrder() = runTest {
+    fun everyEmittedLocIsSavedInOrder() = runTest {
         val job = launch { recorder.run() }
         runCurrent()
-        val first = aFix(latitude = 1.0, time = Instant.parse("2026-01-01T10:00:00Z"))
-        val second = aFix(latitude = 2.0, time = Instant.parse("2026-01-01T10:01:00Z"))
-        source.emitFix(first)
-        source.emitFix(second)
+        val first = aLoc(latitude = 1.0, time = Instant.parse("2026-01-01T10:00:00Z"))
+        val second = aLoc(latitude = 2.0, time = Instant.parse("2026-01-01T10:01:00Z"))
+        source.emitLoc(first)
+        source.emitLoc(second)
         runCurrent()
 
         assertEquals(listOf(first, second), repository.saved)
@@ -49,7 +49,7 @@ class LocationRecorderTest {
     }
 
     @Test
-    fun fixesAreRequestedEverySixtySeconds() = runTest {
+    fun locsAreRequestedEverySixtySeconds() = runTest {
         val job = launch { recorder.run() }
         runCurrent()
 
@@ -58,7 +58,7 @@ class LocationRecorderTest {
     }
 
     @Test
-    fun fixesAreRequestedAtTheConfiguredInterval() = runTest {
+    fun locsAreRequestedAtTheConfiguredInterval() = runTest {
         settings.set("tracking.fixIntervalSeconds", 120)
         val job = launch { recorder.run() }
         runCurrent()
@@ -92,16 +92,16 @@ class LocationRecorderTest {
     }
 
     @Test
-    fun cancellingStopsListeningAndSavingFixes() = runTest {
+    fun cancellingStopsListeningAndSavingLocs() = runTest {
         val job = launch { recorder.run() }
         runCurrent()
-        assertEquals(1, source.activeFixCollectors)
+        assertEquals(1, source.activeLocCollectors)
         job.cancel()
         runCurrent()
-        source.emitFix(aFix())
+        source.emitLoc(aLoc())
         runCurrent()
 
-        assertEquals(0, source.activeFixCollectors)
+        assertEquals(0, source.activeLocCollectors)
         assertTrue(repository.saved.isEmpty())
     }
 
@@ -118,7 +118,7 @@ class LocationRecorderTest {
     }
 
     private fun failingWith(error: Exception) = object : LocationSource by source {
-        override fun fixes(intervalMillis: Long) = flow<LocationFix> { throw error }
+        override fun locs(intervalMillis: Long) = flow<Loc> { throw error }
     }
 
     @Test
@@ -192,10 +192,10 @@ class LocationRecorderTest {
     }
 
     @Test
-    fun theFirstSavedFixTriggersABackupCopy() = runTest {
+    fun theFirstSavedLocTriggersABackupCopy() = runTest {
         val job = launch { recorder.run() }
         runCurrent()
-        source.emitFix(aFix())
+        source.emitLoc(aLoc())
         runCurrent()
 
         assertEquals(1, backup.count)
@@ -217,8 +217,8 @@ class LocationRecorderTest {
         backup.failure = IllegalStateException("no space")
         val job = launch { recorder.run() }
         runCurrent()
-        source.emitFix(aFix(latitude = 1.0))
-        source.emitFix(aFix(latitude = 2.0))
+        source.emitLoc(aLoc(latitude = 1.0))
+        source.emitLoc(aLoc(latitude = 2.0))
         runCurrent()
 
         assertEquals(listOf(1.0, 2.0), repository.saved.map { it.latitude })

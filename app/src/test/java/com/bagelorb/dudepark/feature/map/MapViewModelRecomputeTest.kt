@@ -4,8 +4,8 @@ import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLabelActions
-import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
-import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.FakeLocRepository
+import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.domain.detection.RHO_GRID
 import java.time.Clock
@@ -41,8 +41,8 @@ class MapViewModelRecomputeTest {
 
     @Test
     fun aNewerSettingCancelsTheRunningRecompute() = runTest {
-        val fixes = FakeLocationFixRepository()
-        repeat(3) { fixes.save(aFix(latitude = 52.0 + it, time = Instant.parse("2026-01-01T10:00:00Z").plusSeconds(60L * it))) }
+        val locs = FakeLocRepository()
+        repeat(3) { locs.save(aLoc(latitude = 52.0 + it, time = Instant.parse("2026-01-01T10:00:00Z").plusSeconds(60L * it))) }
         val running = CountDownLatch(1)
         val changed = CountDownLatch(1)
         val checks = AtomicInteger()
@@ -52,7 +52,7 @@ class MapViewModelRecomputeTest {
                 changed.await(5, TimeUnit.SECONDS)
             }
         })
-        val vm = MapViewModel(fixes, FakeActivityEstimateRepository(), testSettingsRepository(), clock, sources)
+        val vm = MapViewModel(locs, FakeActivityEstimateRepository(), testSettingsRepository(), clock, sources)
 
         vm.uiState.test {
             awaitItem() // the empty initial state

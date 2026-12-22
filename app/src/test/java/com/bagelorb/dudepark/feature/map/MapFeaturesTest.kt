@@ -3,8 +3,8 @@ package com.bagelorb.dudepark.feature.map
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
-import com.bagelorb.dudepark.core.model.LocationFix
-import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.model.Loc
+import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testDetection
 import com.bagelorb.dudepark.domain.detection.TrackMove
 import com.bagelorb.dudepark.domain.detection.TrackPoint
@@ -16,11 +16,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MapFeaturesTest {
-    private fun featuresOf(fixes: List<LocationFix>, estimates: List<ActivityEstimate> = emptyList()) =
-        buildMapFeatures(fixes.map { TrackPoint.Single(it) }, estimates, testDetection.estimateMaxAge, testDetection.maxGap)
+    private fun featuresOf(locs: List<Loc>, estimates: List<ActivityEstimate> = emptyList()) =
+        buildMapFeatures(locs.map { TrackPoint.Single(it) }, estimates, testDetection.estimateMaxAge, testDetection.maxGap)
 
     @Test
-    fun noFixesGiveNoFeaturesAndTheDefaultCamera() {
+    fun noLocsGiveNoFeaturesAndTheDefaultCamera() {
         val features = featuresOf(emptyList())
 
         assertTrue(features.points.isEmpty())
@@ -29,13 +29,13 @@ class MapFeaturesTest {
     }
 
     @Test
-    fun oneFixGivesOnePointNoLineAndACameraOnThatPoint() {
+    fun oneLocGivesOnePointNoLineAndACameraOnThatPoint() {
         val features = featuresOf(
-            listOf(aFix(latitude = 52.37, longitude = 4.89, accuracyMeters = 5f, time = Instant.parse("2026-01-01T10:00:00Z"))),
+            listOf(aLoc(latitude = 52.37, longitude = 4.89, accuracyMeters = 5f, time = Instant.parse("2026-01-01T10:00:00Z"))),
         )
 
         assertEquals(
-            listOf(FixPoint(GeoPoint(52.37, 4.89), Instant.parse("2026-01-01T10:00:00Z"), 5f)),
+            listOf(MapPoint(GeoPoint(52.37, 4.89), Instant.parse("2026-01-01T10:00:00Z"), 5f)),
             features.points,
         )
         assertTrue(features.line.isEmpty())
@@ -43,12 +43,12 @@ class MapFeaturesTest {
     }
 
     @Test
-    fun manyFixesGiveAPointEachAndTheLineThroughThemInTimeOrder() {
+    fun manyLocsGiveAPointEachAndTheLineThroughThemInTimeOrder() {
         val features = featuresOf(
             listOf(
-                aFix(latitude = 52.0, longitude = 5.0, time = Instant.parse("2026-01-01T10:00:00Z")),
-                aFix(latitude = 52.5, longitude = 4.0, time = Instant.parse("2026-01-01T10:01:00Z")),
-                aFix(latitude = 51.0, longitude = 6.0, time = Instant.parse("2026-01-01T10:02:00Z")),
+                aLoc(latitude = 52.0, longitude = 5.0, time = Instant.parse("2026-01-01T10:00:00Z")),
+                aLoc(latitude = 52.5, longitude = 4.0, time = Instant.parse("2026-01-01T10:01:00Z")),
+                aLoc(latitude = 51.0, longitude = 6.0, time = Instant.parse("2026-01-01T10:02:00Z")),
             ),
         )
 
@@ -57,12 +57,12 @@ class MapFeaturesTest {
     }
 
     @Test
-    fun unorderedFixesAreSortedByTimeInPointsAndLine() {
+    fun unorderedLocsAreSortedByTimeInPointsAndLine() {
         val features = featuresOf(
             listOf(
-                aFix(latitude = 3.0, time = Instant.parse("2026-01-01T10:02:00Z")),
-                aFix(latitude = 1.0, time = Instant.parse("2026-01-01T10:00:00Z")),
-                aFix(latitude = 2.0, time = Instant.parse("2026-01-01T10:01:00Z")),
+                aLoc(latitude = 3.0, time = Instant.parse("2026-01-01T10:02:00Z")),
+                aLoc(latitude = 1.0, time = Instant.parse("2026-01-01T10:00:00Z")),
+                aLoc(latitude = 2.0, time = Instant.parse("2026-01-01T10:01:00Z")),
             ),
         )
 
@@ -71,12 +71,12 @@ class MapFeaturesTest {
     }
 
     @Test
-    fun theCameraFitsTheBoundingBoxOfAllFixes() {
+    fun theCameraFitsTheBoundingBoxOfAllLocs() {
         val features = featuresOf(
             listOf(
-                aFix(latitude = 52.0, longitude = 5.0, time = Instant.parse("2026-01-01T10:00:00Z")),
-                aFix(latitude = 52.5, longitude = 4.0, time = Instant.parse("2026-01-01T10:01:00Z")),
-                aFix(latitude = 51.0, longitude = 6.0, time = Instant.parse("2026-01-01T10:02:00Z")),
+                aLoc(latitude = 52.0, longitude = 5.0, time = Instant.parse("2026-01-01T10:00:00Z")),
+                aLoc(latitude = 52.5, longitude = 4.0, time = Instant.parse("2026-01-01T10:01:00Z")),
+                aLoc(latitude = 51.0, longitude = 6.0, time = Instant.parse("2026-01-01T10:02:00Z")),
             ),
         )
 
@@ -85,17 +85,17 @@ class MapFeaturesTest {
 
     @Test
     fun anUnknownAccuracyStaysNull() {
-        val features = featuresOf(listOf(aFix(accuracyMeters = null)))
+        val features = featuresOf(listOf(aLoc(accuracyMeters = null)))
 
         assertEquals(null, features.points.single().accuracyMeters)
     }
 
     @Test
-    fun fixesAtTheSamePlaceStillGiveASinglePointCamera() {
+    fun locsAtTheSamePlaceStillGiveASinglePointCamera() {
         val features = featuresOf(
             listOf(
-                aFix(latitude = 52.0, longitude = 5.0, time = Instant.parse("2026-01-01T10:00:00Z")),
-                aFix(latitude = 52.0, longitude = 5.0, time = Instant.parse("2026-01-01T10:01:00Z")),
+                aLoc(latitude = 52.0, longitude = 5.0, time = Instant.parse("2026-01-01T10:00:00Z")),
+                aLoc(latitude = 52.0, longitude = 5.0, time = Instant.parse("2026-01-01T10:01:00Z")),
             ),
         )
 
@@ -103,11 +103,11 @@ class MapFeaturesTest {
     }
 
     @Test
-    fun fixesUnder100MetresApartGetAStreetLevelCameraOnTheirMiddleInsteadOfAnExtremeFit() {
+    fun locsUnder100MetresApartGetAStreetLevelCameraOnTheirMiddleInsteadOfAnExtremeFit() {
         val features = featuresOf(
             listOf(
-                aFix(latitude = 52.0000, longitude = 5.0000, time = Instant.parse("2026-01-01T10:00:00Z")),
-                aFix(latitude = 52.0009765625, longitude = 5.0009765625, time = Instant.parse("2026-01-01T10:01:00Z")),
+                aLoc(latitude = 52.0000, longitude = 5.0000, time = Instant.parse("2026-01-01T10:00:00Z")),
+                aLoc(latitude = 52.0009765625, longitude = 5.0009765625, time = Instant.parse("2026-01-01T10:01:00Z")),
             ),
         )
 
@@ -115,11 +115,11 @@ class MapFeaturesTest {
     }
 
     @Test
-    fun fixesAboutAKilometreApartAreStillFitted() {
+    fun locsAboutAKilometreApartAreStillFitted() {
         val features = featuresOf(
             listOf(
-                aFix(latitude = 52.00, longitude = 5.00, time = Instant.parse("2026-01-01T10:00:00Z")),
-                aFix(latitude = 52.01, longitude = 5.01, time = Instant.parse("2026-01-01T10:01:00Z")),
+                aLoc(latitude = 52.00, longitude = 5.00, time = Instant.parse("2026-01-01T10:00:00Z")),
+                aLoc(latitude = 52.01, longitude = 5.01, time = Instant.parse("2026-01-01T10:01:00Z")),
             ),
         )
 
@@ -127,12 +127,12 @@ class MapFeaturesTest {
     }
 
     @Test
-    fun eachFixGetsTheEstimateThatBelongsToItOrNone() {
+    fun eachLocGetsTheEstimateThatBelongsToItOrNone() {
         val estimate = ActivityEstimate(Instant.parse("2026-01-01T10:00:30Z"), mapOf(ActivityType.WALKING to 80))
         val later = ActivityEstimate(Instant.parse("2026-01-01T10:02:00Z"), mapOf(ActivityType.STILL to 90))
 
         val points = featuresOf(
-            listOf(aFix(time = Instant.parse("2026-01-01T10:01:00Z")), aFix(time = Instant.parse("2026-01-01T10:05:00Z"))),
+            listOf(aLoc(time = Instant.parse("2026-01-01T10:01:00Z")), aLoc(time = Instant.parse("2026-01-01T10:05:00Z"))),
             listOf(later, estimate),
         ).points
 
@@ -140,10 +140,10 @@ class MapFeaturesTest {
     }
 
     @Test
-    fun aFixWithoutAMatchingEstimateHasNone() {
+    fun aLocWithoutAMatchingEstimateHasNone() {
         val tooOld = ActivityEstimate(Instant.parse("2026-01-01T09:00:00Z"), mapOf(ActivityType.STILL to 90))
 
-        val points = featuresOf(listOf(aFix(time = Instant.parse("2026-01-01T10:00:00Z"))), listOf(tooOld)).points
+        val points = featuresOf(listOf(aLoc(time = Instant.parse("2026-01-01T10:00:00Z"))), listOf(tooOld)).points
 
         assertNull(points.single().activity)
     }
@@ -156,7 +156,7 @@ class MapFeaturesTest {
         )
 
         val points = featuresOf(
-            listOf(aFix(time = Instant.parse("2026-01-01T10:01:00Z")), aFix(time = Instant.parse("2026-01-01T10:05:00Z"))),
+            listOf(aLoc(time = Instant.parse("2026-01-01T10:01:00Z")), aLoc(time = Instant.parse("2026-01-01T10:05:00Z"))),
             listOf(estimate),
         ).points
 
@@ -226,7 +226,7 @@ class MapFeaturesTest {
     private val walk = TrackMove(Instant.parse("2026-01-01T10:00:00Z"), Instant.parse("2026-01-01T10:02:00Z"), 0.0, 80.0)
 
     private fun walking(time: String, latitude: Double) =
-        TrackPoint.Single(aFix(latitude = latitude, time = Instant.parse("2026-01-01T$time:00Z")), walk)
+        TrackPoint.Single(aLoc(latitude = latitude, time = Instant.parse("2026-01-01T$time:00Z")), walk)
 
     private fun moveFeatures(vararg estimates: ActivityEstimate, extra: List<TrackPoint> = emptyList()) = buildMapFeatures(
         listOf(walking("10:00", 52.0), walking("10:01", 52.001), walking("10:02", 52.002)) + extra,
@@ -254,7 +254,7 @@ class MapFeaturesTest {
 
     @Test
     fun aLoneLocWithinAMoveKeepsItsOwnClassWhileThePiecesAroundItAreTheMoves() {
-        val lone = TrackPoint.Single(aFix(latitude = 52.0015, time = Instant.parse("2026-01-01T10:01:30Z")))
+        val lone = TrackPoint.Single(aLoc(latitude = 52.0015, time = Instant.parse("2026-01-01T10:01:30Z")))
 
         val features = moveFeatures(at("10:00", ActivityType.WALKING to 90), ActivityEstimate(Instant.parse("2026-01-01T10:01:30Z"), mapOf(ActivityType.STILL to 90)), extra = listOf(lone))
 
@@ -270,14 +270,14 @@ class MapFeaturesTest {
     }
 
     private fun single(time: String, latitude: Double = 52.0) =
-        TrackPoint.Single(aFix(latitude = latitude, time = Instant.parse("2026-01-01T$time:00Z")))
+        TrackPoint.Single(aLoc(latitude = latitude, time = Instant.parse("2026-01-01T$time:00Z")))
 
     private fun pieceClasses(points: List<TrackPoint>, vararg estimates: ActivityEstimate) =
         buildMapFeatures(points, estimates.toList(), testDetection.estimateMaxAge, testDetection.maxGap).line.map { it.activityClass }
 
     @Test
     fun aLinePieceTakesTheClassOfTheTimeBetweenThePreviousPointsEndAndTheNextPointsStart() {
-        // The stop ends at 10:30, the next fix is at 10:32: Vehicle covers 1:50 of the 2 minutes,.
+        // The stop ends at 10:30, the next loc is at 10:32: Vehicle covers 1:50 of the 2 minutes,.
         val classes = pieceClasses(
             listOf(stationary, single("10:32")),
             at("10:00", ActivityType.STILL to 90),
@@ -320,7 +320,7 @@ class MapFeaturesTest {
 
     @Test
     fun aPieceWhoseIntervalIsEmptyTakesTheClassOfTheEstimateMatchedToTheNextPoint() {
-        // The stop ends at 10:30 but the next fix is already at 10:29: no time between them.
+        // The stop ends at 10:30 but the next loc is already at 10:29: no time between them.
         val classes = pieceClasses(listOf(stationary, single("10:29")), at("10:28", ActivityType.ON_BICYCLE to 90))
 
         assertEquals(listOf(ActivityClass.BICYCLE), classes)
@@ -352,7 +352,7 @@ class MapFeaturesTest {
     }
 
     @Test
-    fun theClassOfALoneFixIsItsOwnMatchedEstimateNotTheClassOfTheLinePieces() {
+    fun theClassOfALoneLocIsItsOwnMatchedEstimateNotTheClassOfTheLinePieces() {
         val features = buildMapFeatures(
             listOf(single("10:00"), single("10:01", 52.1), single("10:02", 52.2)),
             listOf(at("10:00", ActivityType.IN_VEHICLE to 90), at("10:01", ActivityType.STILL to 90)),
@@ -368,7 +368,7 @@ class MapFeaturesTest {
         longitude = 5.0,
         time = Instant.parse("2026-01-01T10:00:00Z"),
         endTime = Instant.parse("2026-01-01T10:30:00Z"),
-        fixCount = 31,
+        locCount = 31,
         accuracyMeters = 6f,
     )
 
@@ -377,7 +377,7 @@ class MapFeaturesTest {
         val point = buildMapFeatures(listOf(stationary), estimateMaxAge = testDetection.estimateMaxAge, maxGap = testDetection.maxGap).points.single()
 
         assertEquals(
-            FixPoint(
+            MapPoint(
                 GeoPoint(52.0, 5.0),
                 Instant.parse("2026-01-01T10:00:00Z"),
                 6f,
@@ -413,7 +413,7 @@ class MapFeaturesTest {
 
     @Test
     fun theLineAndCameraCoverStationaryAndSinglePointsInTimeOrder() {
-        val later = TrackPoint.Single(aFix(latitude = 53.0, longitude = 6.0, time = Instant.parse("2026-01-01T11:00:00Z")))
+        val later = TrackPoint.Single(aLoc(latitude = 53.0, longitude = 6.0, time = Instant.parse("2026-01-01T11:00:00Z")))
 
         val features = buildMapFeatures(listOf(later, stationary), estimateMaxAge = testDetection.estimateMaxAge, maxGap = testDetection.maxGap)
 
@@ -423,7 +423,7 @@ class MapFeaturesTest {
 
     @Test
     fun buildingTheFeaturesCanBeCancelled() {
-        val points = listOf(com.bagelorb.dudepark.domain.detection.TrackPoint.Single(aFix()))
+        val points = listOf(com.bagelorb.dudepark.domain.detection.TrackPoint.Single(aLoc()))
 
         org.junit.Assert.assertThrows(java.util.concurrent.CancellationException::class.java) {
             buildMapFeatures(points, estimateMaxAge = java.time.Duration.ofMinutes(2), maxGap = java.time.Duration.ofMinutes(5)) {

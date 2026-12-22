@@ -6,9 +6,9 @@ import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
-import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
+import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.InMemorySettingsStore
-import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import java.time.Clock
 import java.time.Instant
@@ -31,7 +31,7 @@ import org.junit.Test
 /** The filter state of [MapViewModel], on fake repositories. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MapViewModelFiltersTest {
-    private val fixes = FakeLocationFixRepository()
+    private val locs = FakeLocRepository()
     private val estimates = FakeActivityEstimateRepository()
     private val clock = Clock.fixed(Instant.parse("2026-01-01T12:00:00Z"), ZoneOffset.UTC)
     private val t0 = Instant.parse("2026-01-01T10:00:00Z")
@@ -46,9 +46,9 @@ class MapViewModelFiltersTest {
         Dispatchers.resetMain()
     }
 
-    /** Three fixes at one place, a minute apart: one stationary period when the filter is on. */
+    /** Three locs at one place, a minute apart: one stationary period when the filter is on. */
     private suspend fun saveAStillPhone() {
-        repeat(3) { fixes.save(aFix(time = t0.plusSeconds(60L * it))) }
+        repeat(3) { locs.save(aLoc(time = t0.plusSeconds(60L * it))) }
     }
 
     private suspend fun ReceiveTurbine<MapUiState>.awaitLoaded(): MapUiState {
@@ -62,10 +62,10 @@ class MapViewModelFiltersTest {
     // The stops of these tests have 3 or 4 locs: the filters are under test, not the fewest locs of a stop.
     private val settings = testSettingsRepository(store, overrides = mapOf(SettingKeys.MIN_STOP_LOCS to 3))
 
-    private fun viewModel() = MapViewModel(fixes, estimates, settings, clock, onTestThread())
+    private fun viewModel() = MapViewModel(locs, estimates, settings, clock, onTestThread())
 
     /** A view model on a new settings repository over the same file: the app after a restart. */
-    private fun viewModelAfterRestart() = MapViewModel(fixes, estimates, testSettingsRepository(store), clock, onTestThread())
+    private fun viewModelAfterRestart() = MapViewModel(locs, estimates, testSettingsRepository(store), clock, onTestThread())
 
     @Test
     fun mergingStationaryPeriodsIsOnByDefault() = runTest {
@@ -80,7 +80,7 @@ class MapViewModelFiltersTest {
     }
 
     @Test
-    fun switchingTheFilterOffShowsEveryFixAndOnMergesAgain() = runTest {
+    fun switchingTheFilterOffShowsEveryLocAndOnMergesAgain() = runTest {
         saveAStillPhone()
         val vm = viewModel()
 
@@ -119,9 +119,9 @@ class MapViewModelFiltersTest {
     }
 
     @Test
-    fun fixesWorseThanTheAccuracyLimitAreHiddenUntilTheSwitchIsOff() = runTest {
-        fixes.save(aFix(accuracyMeters = 4f, time = t0))
-        fixes.save(aFix(latitude = 52.01, accuracyMeters = 60f, time = t0.plusSeconds(60)))
+    fun locsWorseThanTheAccuracyLimitAreHiddenUntilTheSwitchIsOff() = runTest {
+        locs.save(aLoc(accuracyMeters = 4f, time = t0))
+        locs.save(aLoc(latitude = 52.01, accuracyMeters = 60f, time = t0.plusSeconds(60)))
         val vm = viewModel()
 
         vm.uiState.test {
@@ -135,8 +135,8 @@ class MapViewModelFiltersTest {
     }
 
     @Test
-    fun aHigherAccuracyLimitShowsTheFixesBetweenTheOldAndTheNewLimit() = runTest {
-        fixes.save(aFix(latitude = 52.01, accuracyMeters = 150f, time = t0))
+    fun aHigherAccuracyLimitShowsTheLocsBetweenTheOldAndTheNewLimit() = runTest {
+        locs.save(aLoc(latitude = 52.01, accuracyMeters = 150f, time = t0))
         val vm = viewModel()
 
         vm.uiState.test {
@@ -150,18 +150,18 @@ class MapViewModelFiltersTest {
     }
 
     @Test
-    fun hiddenInaccurateFixesAreNotShownNorCountedButShownOnesBecomeOutliers() = runTest {
+    fun hiddenInaccurateLocsAreNotShownNorCountedButShownOnesBecomeOutliers() = runTest {
         // 150 m is too vague to be fitted: between two stops at one spot it is a bridged outlier when shown; hidden, it is not counted.
-        listOf(0L, 1L, 2L, 10L, 11L, 12L).forEach { fixes.save(aFix(time = t0.plusSeconds(60 * it))) }
-        fixes.save(aFix(accuracyMeters = 150f, time = t0.plusSeconds(6 * 60)))
+        listOf(0L, 1L, 2L, 10L, 11L, 12L).forEach { locs.save(aLoc(time = t0.plusSeconds(60 * it))) }
+        locs.save(aLoc(accuracyMeters = 150f, time = t0.plusSeconds(6 * 60)))
         val vm = viewModel()
 
         vm.uiState.test {
-            assertEquals(6, awaitLoaded().features?.points?.single()?.period?.fixCount)
+            assertEquals(6, awaitLoaded().features?.points?.single()?.period?.locCount)
 
             vm.setHideInaccurate(false)
             val shown = awaitItem().features?.points?.single()?.period
-            assertEquals(7, shown?.fixCount)
+            assertEquals(7, shown?.locCount)
             assertEquals(1, shown?.outlierCount)
         }
     }
@@ -169,8 +169,8 @@ class MapViewModelFiltersTest {
     /** The segmentation uses no significance level; bridging does. */
     @Test
     fun theSignificanceLevelDecidesWhetherTwoStopsTwelveMetresApartMerge() = runTest {
-        (0L until 3L).forEach { fixes.save(aFix(latitude = north(0.0), accuracyMeters = 5f, time = t0.plusSeconds(60 * it))) }
-        (10L until 13L).forEach { fixes.save(aFix(latitude = north(12.0), accuracyMeters = 5f, time = t0.plusSeconds(60 * it))) }
+        (0L until 3L).forEach { locs.save(aLoc(latitude = north(0.0), accuracyMeters = 5f, time = t0.plusSeconds(60 * it))) }
+        (10L until 13L).forEach { locs.save(aLoc(latitude = north(12.0), accuracyMeters = 5f, time = t0.plusSeconds(60 * it))) }
         val vm = viewModel()
 
         vm.uiState.test {
@@ -240,8 +240,8 @@ class MapViewModelFiltersTest {
     }
 
     @Test
-    fun theMaxGapSettingDecidesWhetherLateFixesAreInOneBlock() = runTest {
-        listOf(0L, 1L, 9L, 10L).forEach { fixes.save(aFix(time = t0.plusSeconds(60 * it))) }
+    fun theMaxGapSettingDecidesWhetherLateLocsAreInOneBlock() = runTest {
+        listOf(0L, 1L, 9L, 10L).forEach { locs.save(aLoc(time = t0.plusSeconds(60 * it))) }
         viewModel().uiState.test {
             assertEquals(4, awaitLoaded().features?.points?.size)
 
@@ -252,8 +252,8 @@ class MapViewModelFiltersTest {
     }
 
     @Test
-    fun theEstimateMaxAgeSettingDecidesWhetherAnOlderEstimateBelongsToAFix() = runTest {
-        fixes.save(aFix(time = t0))
+    fun theEstimateMaxAgeSettingDecidesWhetherAnOlderEstimateBelongsToALoc() = runTest {
+        locs.save(aLoc(time = t0))
         estimates.save(ActivityEstimate(t0.minusSeconds(3 * 60), mapOf(ActivityType.STILL to 90)))
         viewModel().uiState.test {
             assertNull(awaitLoaded().features?.points?.single()?.activity)
@@ -266,8 +266,8 @@ class MapViewModelFiltersTest {
 
     /** Two stops at one spot, 20 minutes apart (like the phone's 17:28–17:46 and 18:04–18:10). */
     private suspend fun saveTwoStopsWithAGap() {
-        repeat(4) { fixes.save(aFix(accuracyMeters = 10f, time = t0.plusSeconds(60L * it))) }
-        repeat(4) { fixes.save(aFix(accuracyMeters = 10f, time = t0.plusSeconds(60L * (23 + it)))) }
+        repeat(4) { locs.save(aLoc(accuracyMeters = 10f, time = t0.plusSeconds(60L * it))) }
+        repeat(4) { locs.save(aLoc(accuracyMeters = 10f, time = t0.plusSeconds(60L * (23 + it)))) }
     }
 
     @Test
@@ -277,8 +277,8 @@ class MapViewModelFiltersTest {
         viewModel().uiState.test {
             val point = awaitLoaded().features?.points?.single()
 
-            assertEquals(8, point?.period?.fixCount)
-            // Fixes at minutes 0–3 and 23–26: n_eff = 1 + 6 tanh(0.1) + tanh(2) = 2.562, so ±10 m becomes 10 / √2.562 = ±6.25 m.
+            assertEquals(8, point?.period?.locCount)
+            // Locs at minutes 0–3 and 23–26: n_eff = 1 + 6 tanh(0.1) + tanh(2) = 2.562, so ±10 m becomes 10 / √2.562 = ±6.25 m.
             assertEquals(6.25f, point?.accuracyMeters!!, 0.05f)
         }
     }
@@ -294,9 +294,9 @@ class MapViewModelFiltersTest {
     }
 
     @Test
-    fun aHiddenInaccurateFixFarAwayInTheGapKeepsTheTwoStopsApartButIsNotShown() = runTest {
+    fun aHiddenInaccurateLocFarAwayInTheGapKeepsTheTwoStopsApartButIsNotShown() = runTest {
         saveTwoStopsWithAGap()
-        fixes.save(aFix(latitude = 52.02, accuracyMeters = 200f, time = t0.plusSeconds(60L * 12)))
+        locs.save(aLoc(latitude = 52.02, accuracyMeters = 200f, time = t0.plusSeconds(60L * 12)))
 
         viewModel().uiState.test {
             assertEquals(2, awaitLoaded().features?.points?.size)
@@ -304,9 +304,9 @@ class MapViewModelFiltersTest {
     }
 
     @Test
-    fun withHidingOffAFarInaccurateFixInTheGapIsShownAndStillBlocksTheMerge() = runTest {
+    fun withHidingOffAFarInaccurateLocInTheGapIsShownAndStillBlocksTheMerge() = runTest {
         saveTwoStopsWithAGap()
-        fixes.save(aFix(latitude = 52.02, accuracyMeters = 200f, time = t0.plusSeconds(60L * 12)))
+        locs.save(aLoc(latitude = 52.02, accuracyMeters = 200f, time = t0.plusSeconds(60L * 12)))
         settings.set("map.hideInaccurate", false)
 
         viewModel().uiState.test {

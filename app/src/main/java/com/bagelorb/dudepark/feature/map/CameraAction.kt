@@ -6,8 +6,8 @@ import com.bagelorb.dudepark.core.model.TimeFilter
 enum class CameraAction { Keep, ShowDefault, Fit }
 
 /**
- * The camera is fitted once per time filter, to the first features of its window with fixes ([fittedFor] is the filter it was last
- * fitted for), so panning isn't undone by new fixes. A window without fixes leaves the camera where it is, except that the very first
+ * The camera is fitted once per time filter, to the first features of its window with locs ([fittedFor] is the filter it was last
+ * fitted for), so panning isn't undone by new locs. A window without locs leaves the camera where it is, except that the very first
  * view ([cameraSet] false) shows the default.
  */
 fun cameraAction(fittedFor: TimeFilter?, time: TimeFilter, camera: CameraTarget, cameraSet: Boolean): CameraAction = when {

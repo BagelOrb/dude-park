@@ -145,7 +145,7 @@ if __name__ == '__main__':
         cases = {sys.argv[1]: [Loc(float(r[0]), float(r[1]), float(r[2]), float(r[3]) if r[3].strip() else None) for r in rows]}
     else:
         cases = {
-            'aLoneFixCanBeTheSecondPartOfABridge': _still(0, 4, 5) + [Loc(10, 0.0)],
+            'aLoneLocCanBeTheSecondPartOfABridge': _still(0, 4, 5) + [Loc(10, 0.0)],
             'twoVisibleOutliersNearTheSpotBetweenTheStopsMergeAsOutliers':
                 _still(0, 4, 5) + [Loc(6, 12.0), Loc(8, -12.0)] + _still(10, 14, 5),
         }

@@ -8,7 +8,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** `Location.toLocationFix()` on the Android `Location` class (Robolectric supplies it). */
+/** `Location.toLoc()` on the Android `Location` class (Robolectric supplies it). */
 @RunWith(RobolectricTestRunner::class)
 class LocationMappingTest {
     @Test
@@ -23,16 +23,16 @@ class LocationMappingTest {
             time = 1_767_261_967_089L
         }
 
-        val fix = location.toLocationFix()
+        val loc = location.toLoc()
 
-        assertEquals(52.370216, fix.latitude, 0.0)
-        assertEquals(4.895168, fix.longitude, 0.0)
-        assertEquals(3.5f, fix.accuracyMeters)
-        assertEquals(12.25, fix.altitudeMeters)
-        assertEquals(1.5f, fix.speedMetersPerSecond)
-        assertEquals(270f, fix.bearingDegrees)
-        assertEquals(Instant.parse("2026-01-01T10:06:07.089Z"), fix.time)
-        assertEquals("gps", fix.provider)
+        assertEquals(52.370216, loc.latitude, 0.0)
+        assertEquals(4.895168, loc.longitude, 0.0)
+        assertEquals(3.5f, loc.accuracyMeters)
+        assertEquals(12.25, loc.altitudeMeters)
+        assertEquals(1.5f, loc.speedMetersPerSecond)
+        assertEquals(270f, loc.bearingDegrees)
+        assertEquals(Instant.parse("2026-01-01T10:06:07.089Z"), loc.time)
+        assertEquals("gps", loc.provider)
     }
 
     @Test
@@ -43,12 +43,12 @@ class LocationMappingTest {
             time = 1_000L
         }
 
-        val fix = location.toLocationFix()
+        val loc = location.toLoc()
 
-        assertNull(fix.accuracyMeters)
-        assertNull(fix.altitudeMeters)
-        assertNull(fix.speedMetersPerSecond)
-        assertNull(fix.bearingDegrees)
-        assertEquals("fused", fix.provider)
+        assertNull(loc.accuracyMeters)
+        assertNull(loc.altitudeMeters)
+        assertNull(loc.speedMetersPerSecond)
+        assertNull(loc.bearingDegrees)
+        assertEquals("fused", loc.provider)
     }
 }

@@ -4,7 +4,7 @@ import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LabelClass
-import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.settings.Settings
 import com.bagelorb.dudepark.core.settings.SettingsFormat
@@ -57,7 +57,7 @@ class ExportReader(private val spec: SettingsSpec, private val log: (String) -> 
                 ExportFile(
                     header = header(root),
                     settings = (root["settings"] as? JsonObject)?.let { SettingsFormat.readExportSettings(spec, it, log) },
-                    fixes = records(root, "fixes", required = true, ::fixOf),
+                    locs = records(root, "fixes", required = true, ::locOf),
                     estimates = records(root, "activityEstimates", required = false, ::estimateOf),
                     labels = records(root, "labels", required = false, ::labelOf),
                     parkingMarks = records(root, "parkingMarks", required = false, ::markOf),
@@ -105,7 +105,7 @@ class ExportReader(private val spec: SettingsSpec, private val log: (String) -> 
         }
     }
 
-    private fun fixOf(where: String, record: JsonObject) = LocationFix(
+    private fun locOf(where: String, record: JsonObject) = Loc(
         latitude = record.double("lat") ?: fail("$where has no valid \"lat\""),
         longitude = record.double("lon") ?: fail("$where has no valid \"lon\""),
         accuracyMeters = record.float("acc", where),

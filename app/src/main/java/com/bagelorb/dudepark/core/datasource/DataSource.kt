@@ -2,7 +2,7 @@ package com.bagelorb.dudepark.core.datasource
 
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LabelRepository
-import com.bagelorb.dudepark.core.data.LocationFixRepository
+import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.export.ExportRange
 import com.bagelorb.dudepark.core.export.ExportReadResult
@@ -11,7 +11,7 @@ import com.bagelorb.dudepark.core.export.ImportStore
 import com.bagelorb.dudepark.core.export.ImportedLog
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.Label
-import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.settings.SettingKeys
@@ -85,7 +85,7 @@ sealed interface OpenResult {
  * import file is deleted when this is created.
  */
 class DataSource(
-    private val ownFixes: LocationFixRepository,
+    private val ownLocs: LocRepository,
     private val ownEstimates: ActivityEstimateRepository,
     private val ownLabels: LabelRepository,
     private val ownParkingMarks: ParkingMarkRepository,
@@ -109,7 +109,7 @@ class DataSource(
     /** The settings in memory while an import is open; null while viewing my own data. */
     private val memory = MutableStateFlow<Settings?>(null)
 
-    override val fixes: LocationFixRepository = ViewedFixes()
+    override val locs: LocRepository = ViewedLocs()
     override val estimates: ActivityEstimateRepository = ViewedEstimates()
     override val labels: LabelRepository = ViewedLabels()
     override val parkingMarks: ParkingMarkRepository = ViewedParkingMarks()
@@ -135,7 +135,7 @@ class DataSource(
             is ExportReadResult.Invalid -> return OpenResult.Invalid(result.detail)
         }
         val imported = try {
-            store.import(file.fixes, file.estimates, file.labels, file.parkingMarks)
+            store.import(file.locs, file.estimates, file.labels, file.parkingMarks)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -192,23 +192,23 @@ class DataSource(
 
     private fun currentLog(): ImportedLog? = (state.value as? DataView.Imported)?.log
 
-    private inner class ViewedFixes : LocationFixRepository {
-        override suspend fun save(fix: LocationFix) = ownFixes.save(fix)
+    private inner class ViewedLocs : LocRepository {
+        override suspend fun save(loc: Loc) = ownLocs.save(loc)
 
-        override fun observeAll() = follow(ownFixes.observeAll()) { it.fixes.observeAll() }
+        override fun observeAll() = follow(ownLocs.observeAll()) { it.locs.observeAll() }
 
-        override fun observeBetween(window: TimeWindow) = follow(ownFixes.observeBetween(window)) { it.fixes.observeBetween(window) }
+        override fun observeBetween(window: TimeWindow) = follow(ownLocs.observeBetween(window)) { it.locs.observeBetween(window) }
 
-        override fun observeCount() = follow(ownFixes.observeCount()) { it.fixes.observeCount() }
+        override fun observeCount() = follow(ownLocs.observeCount()) { it.locs.observeCount() }
 
-        override fun observeLatest() = follow(ownFixes.observeLatest()) { it.fixes.observeLatest() }
+        override fun observeLatest() = follow(ownLocs.observeLatest()) { it.locs.observeLatest() }
 
-        override fun observeOldest() = follow(ownFixes.observeOldest()) { it.fixes.observeOldest() }
+        override fun observeOldest() = follow(ownLocs.observeOldest()) { it.locs.observeOldest() }
 
-        override suspend fun count(window: TimeWindow) = (currentLog()?.fixes ?: ownFixes).count(window)
+        override suspend fun count(window: TimeWindow) = (currentLog()?.locs ?: ownLocs).count(window)
 
-        override suspend fun readInChunks(window: TimeWindow, chunkSize: Int, consume: suspend (List<LocationFix>) -> Unit) =
-            (currentLog()?.fixes ?: ownFixes).readInChunks(window, chunkSize, consume)
+        override suspend fun readInChunks(window: TimeWindow, chunkSize: Int, consume: suspend (List<Loc>) -> Unit) =
+            (currentLog()?.locs ?: ownLocs).readInChunks(window, chunkSize, consume)
     }
 
     private inner class ViewedEstimates : ActivityEstimateRepository {

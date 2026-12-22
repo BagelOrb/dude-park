@@ -7,7 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LabelRepository
-import com.bagelorb.dudepark.core.data.LocationFixRepository
+import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.labels.LabelActions
 import com.bagelorb.dudepark.core.labels.LabelEditing
 import com.bagelorb.dudepark.core.labels.SelectionActions
@@ -15,7 +15,7 @@ import com.bagelorb.dudepark.core.labels.selectionActions
 import com.bagelorb.dudepark.core.location.LocationPrerequisites
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.Label
-import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.selection.Selection
@@ -121,7 +121,7 @@ class TimelineSources(
  * the top ("now") follows the clock when new data arrives; one that was scrolled away stays put.
  */
 class TimelineViewModel(
-    private val fixes: LocationFixRepository,
+    private val locs: LocRepository,
     private val estimates: ActivityEstimateRepository,
     private val settings: SettingsAccess,
     private val prerequisites: LocationPrerequisites,
@@ -155,8 +155,10 @@ class TimelineViewModel(
      * The one place the Timeline reads the log: the locs and the estimates of [window]. The repositories and settings are those of the
      * `DataSource` (T14), so the tab shows the user's own data or an opened export, as the map does.
      */
-    private fun observeLog(window: TimeWindow, estimateMaxAge: Duration): Flow<Pair<List<LocationFix>, List<ActivityEstimate>>> =
-        combine(fixes.observeBetween(window), estimates.observeBetween(window, estimateMaxAge)) { fixList, estimateList -> fixList to estimateList }
+    private fun observeLog(window: TimeWindow, estimateMaxAge: Duration): Flow<Pair<List<Loc>, List<ActivityEstimate>>> =
+        combine(locs.observeBetween(window), estimates.observeBetween(window, estimateMaxAge)) { locList, estimateList ->
+            locList to estimateList
+        }
 
     private val range = settings.settings.map { timeFilterOf(it) to detectionSettingsOf(it).estimateMaxAge }.distinctUntilChanged()
 
@@ -172,15 +174,15 @@ class TimelineViewModel(
         val window = filter.window(clock)
         // A newer input cancels a recompute that is still running: the segmentation is O(m²) in the locs of a block.
         combine(observeLog(window, estimateMaxAge), tuning, ::Pair).mapLatest { (log, current) ->
-            val (fixList, estimateList) = log
+            val (locList, estimateList) = log
             val context = currentCoroutineContext()
             val check = { context.ensureActive() }
             val track = if (current.mergeStationary) {
-                detectTrack(fixList, estimateList, current.detection, check)
+                detectTrack(locList, estimateList, current.detection, check)
             } else {
-                undetectedTrack(fixList, current.detection, check)
+                undetectedTrack(locList, current.detection, check)
             }
-            timelineData(fixList, estimateList.sortedBy { it.time }, track.sortedBy { it.time }, current.detection, window)
+            timelineData(locList, estimateList.sortedBy { it.time }, track.sortedBy { it.time }, current.detection, window)
         }.flowOn(sources.compute)
     }.onEach { tick() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
@@ -348,36 +350,36 @@ class TimelineViewModel(
         private const val STOP_TIMEOUT_MILLIS = 5_000L
 
         fun factory(
-            fixes: LocationFixRepository,
+            locs: LocRepository,
             estimates: ActivityEstimateRepository,
             settings: SettingsAccess,
             prerequisites: LocationPrerequisites,
             selections: SelectionStore,
             sources: TimelineSources,
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { TimelineViewModel(fixes, estimates, settings, prerequisites, Clock.systemDefaultZone(), selections, sources) }
+            initializer { TimelineViewModel(locs, estimates, settings, prerequisites, Clock.systemDefaultZone(), selections, sources) }
         }
     }
 }
 
 /** [estimates] sorted by time. */
 private fun timelineData(
-    fixList: List<LocationFix>,
+    locList: List<Loc>,
     estimates: List<ActivityEstimate>,
     points: List<TrackPoint>,
     detection: DetectionSettings,
     window: TimeWindow,
 ): TimelineData {
     val spans = detectedSpans(points, estimates, detection.estimateMaxAge, detection.maxGap)
-    val shownFixes = filterInaccurate(fixList, detection.accuracyLimitMeters)
-    val speeds = speedSeries(shownFixes.sortedBy { it.time }, detection.maxGap)
-    val recorded = LongArray(fixList.size + estimates.size)
-    fixList.forEachIndexed { i, fix -> recorded[i] = fix.time.toEpochMilli() }
-    estimates.forEachIndexed { i, estimate -> recorded[fixList.size + i] = estimate.time.toEpochMilli() }
+    val shownLocs = filterInaccurate(locList, detection.accuracyLimitMeters)
+    val speeds = speedSeries(shownLocs.sortedBy { it.time }, detection.maxGap)
+    val recorded = LongArray(locList.size + estimates.size)
+    locList.forEachIndexed { i, loc -> recorded[i] = loc.time.toEpochMilli() }
+    estimates.forEachIndexed { i, estimate -> recorded[locList.size + i] = estimate.time.toEpochMilli() }
     recorded.sort()
-    val snap = LongArray(shownFixes.size + 2 * points.size)
+    val snap = LongArray(shownLocs.size + 2 * points.size)
     var n = 0
-    shownFixes.forEach { snap[n++] = it.time.toEpochMilli() }
+    shownLocs.forEach { snap[n++] = it.time.toEpochMilli() }
     points.forEach {
         snap[n++] = it.time.toEpochMilli()
         snap[n++] = it.endTime.toEpochMilli()
@@ -387,7 +389,7 @@ private fun timelineData(
     return TimelineData(
         estimateBars(estimates, detection.estimateMaxAge),
         marks,
-        oldestMillis(fixList, estimates, window.fromMillis),
+        oldestMillis(locList, estimates, window.fromMillis),
         detection.estimateMaxAge,
         points = points,
         spans = spans,
@@ -402,7 +404,8 @@ private fun timelineData(
 }
 
 /** The earliest of the first loc and the first estimate; an estimate kept from before [windowStartMillis] counts from the window's start. */
-private fun oldestMillis(fixList: List<LocationFix>, estimateList: List<ActivityEstimate>, windowStartMillis: Long?): Long? {
-    val times = fixList.map { it.time.toEpochMilli() } + estimateList.map { maxOf(it.time.toEpochMilli(), windowStartMillis ?: Long.MIN_VALUE) }
+private fun oldestMillis(locList: List<Loc>, estimateList: List<ActivityEstimate>, windowStartMillis: Long?): Long? {
+    val times = locList.map { it.time.toEpochMilli() } +
+        estimateList.map { maxOf(it.time.toEpochMilli(), windowStartMillis ?: Long.MIN_VALUE) }
     return times.minOrNull()
 }

@@ -6,14 +6,14 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
-import com.bagelorb.dudepark.core.data.LocationFixRepository
+import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.labels.LabelActions
 import com.bagelorb.dudepark.core.labels.LabelEditing
 import com.bagelorb.dudepark.core.labels.SelectionActions
 import com.bagelorb.dudepark.core.labels.selectionActions
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.Label
-import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.selection.Selection
@@ -56,7 +56,7 @@ data class MapFilters(
     val time: TimeFilter,
     /** Merge periods of standing still into one point (`mergeStationaryPeriods`). */
     val mergeStationary: Boolean,
-    /** Don't show fixes with no accuracy or one worse than [accuracyLimitMeters]; merging still sees them as evidence. */
+    /** Don't show locs with no accuracy or one worse than [accuracyLimitMeters]; merging still sees them as evidence. */
     val hideInaccurate: Boolean,
     /** The worst accuracy in metres that is still shown while [hideInaccurate] is on. */
     val accuracyLimitMeters: Int,
@@ -122,7 +122,7 @@ enum class NavTarget { STOP, DISAGREEMENT, LABEL }
 
 /**
  * [features] is null until the location log has been read the first time. They belong to [filters]`.time`: a state never pairs a
- * new time filter with the features of the previous one. [logIsEmpty] tells an empty log from a range without fixes.
+ * new time filter with the features of the previous one. [logIsEmpty] tells an empty log from a range without locs.
  */
 data class MapUiState(
     val features: MapFeatures? = null,
@@ -138,7 +138,7 @@ data class MapUiState(
     val agreement: AgreementCardValues? = null,
     val detection: DetectionSettings? = null,
     /** The window's recorded locs and estimates, for the loc inspector. */
-    val locs: List<LocationFix> = emptyList(),
+    val locs: List<Loc> = emptyList(),
     val estimates: List<ActivityEstimate> = emptyList(),
     val readOnly: Boolean = false,
     val tracking: Boolean = false,
@@ -147,12 +147,12 @@ data class MapUiState(
 )
 
 /**
- * The location log, inside the chosen time range, as map features; follows the log, so new fixes appear while the map is open.
+ * The location log, inside the chosen time range, as map features; follows the log, so new locs appear while the map is open.
  * The filters are settings (`map.*`, `detection.*`), so they survive a restart and follow a change made in the Settings screen.
  * The labels, parking marks, selection and playback of the dashboard controls come from [sources].
  */
 class MapViewModel(
-    private val repository: LocationFixRepository,
+    private val repository: LocRepository,
     private val activityRepository: ActivityEstimateRepository,
     private val settings: SettingsAccess,
     private val clock: Clock = Clock.systemDefaultZone(),
@@ -161,13 +161,13 @@ class MapViewModel(
     private val selections = sources.selections
 
     /** The raw data of a window. */
-    private data class Log(val fixes: List<LocationFix>, val estimates: List<ActivityEstimate>, val count: Int)
+    private data class Log(val locs: List<Loc>, val estimates: List<ActivityEstimate>, val count: Int)
 
     private data class Ground(val labels: List<Label>, val marks: List<ParkingMark>)
 
     /** What the detection depends on, to reuse its result when something else changed (a layer, a label). */
     private data class TrackKey(
-        val fixes: List<LocationFix>,
+        val locs: List<Loc>,
         val estimates: List<ActivityEstimate>,
         val detection: DetectionSettings,
         val mergeStationary: Boolean,
@@ -193,7 +193,7 @@ class MapViewModel(
                 withContext(sources.compute) {
                     val detection = detectionSettingsOf(current)
                     val filters = mapFiltersOf(current).copy(time = time)
-                    val key = TrackKey(data.fixes, data.estimates, detection, filters.mergeStationary)
+                    val key = TrackKey(data.locs, data.estimates, detection, filters.mergeStationary)
                     val features = cache?.takeIf { it.first == key }?.second ?: run {
                         val check = {
                             sources.onCheckpoint()
@@ -201,9 +201,9 @@ class MapViewModel(
                         }
                         // The order: time window (in the query), then the detection pipeline (merging, then hiding for the display).
                         val trackPoints = if (filters.mergeStationary) {
-                            detectTrack(data.fixes, data.estimates, detection, check)
+                            detectTrack(data.locs, data.estimates, detection, check)
                         } else {
-                            undetectedTrack(data.fixes, detection, check)
+                            undetectedTrack(data.locs, detection, check)
                         }
                         buildMapFeatures(trackPoints, data.estimates, detection.estimateMaxAge, detection.maxGap, check).also { cache = key to it }
                     }
@@ -223,9 +223,9 @@ class MapViewModel(
                             previous = null,
                         ),
                         detection = detection,
-                        locs = data.fixes,
+                        locs = data.locs,
                         estimates = data.estimates,
-                        newestLoc = data.fixes.lastOrNull()?.let { GeoPoint(it.latitude, it.longitude) },
+                        newestLoc = data.locs.lastOrNull()?.let { GeoPoint(it.latitude, it.longitude) },
                     )
                 }
             }
@@ -351,7 +351,7 @@ class MapViewModel(
     }
 
     /** What the loc inspector shows for a tapped single loc; null for a stationary point. */
-    fun inspect(point: FixPoint): LocInspection? {
+    fun inspect(point: MapPoint): LocInspection? {
         val state = uiState.value
         val detection = state.detection ?: return null
         if (point.period != null) return null
@@ -367,7 +367,7 @@ class MapViewModel(
         private const val STOP_TIMEOUT_MILLIS = 5_000L
 
         fun factory(
-            repository: LocationFixRepository,
+            repository: LocRepository,
             activityRepository: ActivityEstimateRepository,
             settings: SettingsAccess,
             sources: MapSources,

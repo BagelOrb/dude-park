@@ -26,12 +26,12 @@ class AboutRowsTest {
         maplibreVersion = "13.8.0",
         tilesHost = "tiles.openfreemap.org",
         permissions = PermissionStates(LocationAccess.Precise, backgroundLocation = false, notifications = true, activityRecognition = true),
-        fixCount = 1234,
+        locCount = 1234,
         estimateCount = 56,
         labelCount = 12,
         labelledMillis = 12_600_000, // 3.5 h
         parkingMarkCount = 3,
-        oldestFix = Instant.parse("2026-03-05T23:30:00Z"),
+        oldestLoc = Instant.parse("2026-03-05T23:30:00Z"),
         databaseSizeBytes = 1_572_864,
         lastBackupAt = Instant.parse("2026-03-06T14:02:59Z"),
         importedFile = "failure.json",
@@ -59,7 +59,7 @@ class AboutRowsTest {
                     R.string.about_permission_notifications, R.string.about_permission_activity,
                 ),
                 R.string.about_group_data to listOf(
-                    R.string.about_fixes, R.string.about_activity_estimates, R.string.about_labels, R.string.about_parking_marks, R.string.about_oldest_fix,
+                    R.string.about_locs, R.string.about_activity_estimates, R.string.about_labels, R.string.about_parking_marks, R.string.about_oldest_loc,
                     R.string.about_database_size, R.string.about_last_backup, R.string.about_imported_file,
                 ),
             ),
@@ -120,11 +120,11 @@ class AboutRowsTest {
 
     @Test
     fun dataRowsShowCountsDateAndSize() {
-        assertEquals("1234", value(R.string.about_fixes))
+        assertEquals("1234", value(R.string.about_locs))
         assertEquals("56", value(R.string.about_activity_estimates))
         assertEquals("12 (3.5 h)", value(R.string.about_labels))
         assertEquals("3", value(R.string.about_parking_marks))
-        assertEquals("2026-03-05", value(R.string.about_oldest_fix))
+        assertEquals("2026-03-05", value(R.string.about_oldest_loc))
         assertEquals("1.5 MB", value(R.string.about_database_size))
     }
 
@@ -134,15 +134,15 @@ class AboutRowsTest {
     }
 
     @Test
-    fun theOldestFixDateIsInTheGivenTimeZone() {
-        val plusTwo = rows(zone = ZoneOffset.ofHours(2)).flatMap { it.rows }.single { it.label == R.string.about_oldest_fix }
+    fun theOldestLocDateIsInTheGivenTimeZone() {
+        val plusTwo = rows(zone = ZoneOffset.ofHours(2)).flatMap { it.rows }.single { it.label == R.string.about_oldest_loc }
         assertEquals("2026-03-06", plusTwo.value)
     }
 
     @Test
-    fun noFixesOrUnknownSizeShowADash() {
-        val empty = data.copy(oldestFix = null, databaseSizeBytes = null)
-        assertEquals("—", value(R.string.about_oldest_fix, empty))
+    fun noLocsOrUnknownSizeShowADash() {
+        val empty = data.copy(oldestLoc = null, databaseSizeBytes = null)
+        assertEquals("—", value(R.string.about_oldest_loc, empty))
         assertEquals("—", value(R.string.about_database_size, empty))
     }
 
@@ -168,13 +168,13 @@ class AboutRowsTest {
     fun plainTextHasOneLinePerRowUnderItsGroupTitle() {
         val groups = listOf(
             AboutGroup(R.string.about_group_app, listOf(AboutRow(R.string.about_commit, "abc1234"), AboutRow(R.string.about_install_id, "0a1b2c3d"))),
-            AboutGroup(R.string.about_group_data, listOf(AboutRow(R.string.about_fixes, "7"))),
+            AboutGroup(R.string.about_group_data, listOf(AboutRow(R.string.about_locs, "7"))),
         )
         val names = mapOf(
             R.string.about_group_app to "App", R.string.about_group_data to "Data",
-            R.string.about_commit to "Commit", R.string.about_install_id to "Install ID", R.string.about_fixes to "Fixes",
+            R.string.about_commit to "Commit", R.string.about_install_id to "Install ID", R.string.about_locs to "Locs",
         )
 
-        assertEquals("App\nCommit: abc1234\nInstall ID: 0a1b2c3d\n\nData\nFixes: 7", AboutRows.toPlainText(groups) { names.getValue(it) })
+        assertEquals("App\nCommit: abc1234\nInstall ID: 0a1b2c3d\n\nData\nLocs: 7", AboutRows.toPlainText(groups) { names.getValue(it) })
     }
 }

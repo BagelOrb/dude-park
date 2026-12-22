@@ -27,9 +27,10 @@ fun detectionSpans(features: MapFeatures): List<DetectedSpan> {
 /** How many stops and Move segments the window has. */
 data class TrackCounts(val stops: Int, val moves: Int)
 
-fun trackCounts(points: List<FixPoint>): TrackCounts = TrackCounts(points.count { it.period != null }, points.mapNotNull { it.move }.distinct().size)
+fun trackCounts(points: List<MapPoint>): TrackCounts =
+    TrackCounts(points.count { it.period != null }, points.mapNotNull { it.move }.distinct().size)
 
-private fun isGap(a: FixPoint, b: FixPoint, maxGap: Duration) = b.startMillis - a.endMillis > maxGap.toMillis()
+private fun isGap(a: MapPoint, b: MapPoint, maxGap: Duration) = b.startMillis - a.endMillis > maxGap.toMillis()
 
 /**
  * A mark across the line where the segmentation changes between Stop and Move. [position] is the stop's; [bearingDegrees] (clockwise from
@@ -37,7 +38,7 @@ private fun isGap(a: FixPoint, b: FixPoint, maxGap: Duration) = b.startMillis - 
  */
 data class SegmentTick(val position: GeoPoint, val bearingDegrees: Float, val timeMillis: Long)
 
-fun segmentTicks(points: List<FixPoint>, maxGap: Duration): List<SegmentTick> = points.indices.flatMap { i ->
+fun segmentTicks(points: List<MapPoint>, maxGap: Duration): List<SegmentTick> = points.indices.flatMap { i ->
     val stop = points[i]
     if (stop.period == null) return@flatMap emptyList<SegmentTick>()
     listOfNotNull(
@@ -50,7 +51,7 @@ fun segmentTicks(points: List<FixPoint>, maxGap: Duration): List<SegmentTick> = 
  * The point next to the stop [index] in direction [step] (−1 back, 1 on) if a Move lies that way: the first point that is no Lone loc is a
  * Move's, with no recording gap on the way. Null otherwise.
  */
-private fun moveBoundary(points: List<FixPoint>, index: Int, step: Int, maxGap: Duration): FixPoint? {
+private fun moveBoundary(points: List<MapPoint>, index: Int, step: Int, maxGap: Duration): MapPoint? {
     var i = index
     var reach = points[index].endMillis // a Lone loc can lie within the stop
     while (true) {
@@ -73,11 +74,11 @@ private fun bearing(from: GeoPoint, to: GeoPoint): Float {
 /** The piece of track under one label, in the label's class colour. One position when the label lies inside a stop. */
 data class LabelBand(val path: List<GeoPoint>, val labelClass: LabelClass)
 
-fun labelBands(points: List<FixPoint>, labels: List<Label>): List<LabelBand> =
+fun labelBands(points: List<MapPoint>, labels: List<Label>): List<LabelBand> =
     labels.mapNotNull { label ->
         trackSlice(points, label.startMillis, label.endMillis).takeIf { it.isNotEmpty() }?.let { LabelBand(it, label.labelClass) }
     }
 
 /** The paths of the [stretches], for the dashed disagreement border. */
-fun stretchPaths(points: List<FixPoint>, stretches: List<Stretch>): List<List<GeoPoint>> =
+fun stretchPaths(points: List<MapPoint>, stretches: List<Stretch>): List<List<GeoPoint>> =
     stretches.map { trackSlice(points, it.startMillis, it.endMillis) }.filter { it.isNotEmpty() }

@@ -3,7 +3,7 @@ package com.bagelorb.dudepark.feature.timeline
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.selection.MapFocus
-import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Duration
 import java.time.Instant
@@ -28,7 +28,7 @@ class TimelineHitTestTest {
 
     private fun estimate(minutesAgo: Long, type: ActivityType = ActivityType.STILL) = ActivityEstimate(ago(minutesAgo), mapOf(type to 90))
 
-    private fun single(minutesAgo: Long, secondsOffset: Long = 0) = TrackPoint.Single(aFix(time = ago(minutesAgo).plusSeconds(secondsOffset)))
+    private fun single(minutesAgo: Long, secondsOffset: Long = 0) = TrackPoint.Single(aLoc(time = ago(minutesAgo).plusSeconds(secondsOffset)))
 
     private fun stationary(startMinutesAgo: Long, endMinutesAgo: Long) = TrackPoint.Stationary(52.0, 5.0, ago(startMinutesAgo), ago(endMinutesAgo), 10, 8f)
 
@@ -59,23 +59,23 @@ class TimelineHitTestTest {
     }
 
     @Test
-    fun aTapOnAnEstimateAlsoFindsTheFixWithin24Pixels() {
-        val fix = single(minutesAgo = 10, secondsOffset = 100)
+    fun aTapOnAnEstimateAlsoFindsTheLocWithin24Pixels() {
+        val loc = single(minutesAgo = 10, secondsOffset = 100)
 
-        val hit = hit(activityX, 57f, listOf(estimate(10)), listOf(fix))
+        val hit = hit(activityX, 57f, listOf(estimate(10)), listOf(loc))
 
-        assertEquals(fix, hit?.mark?.point)
+        assertEquals(loc, hit?.mark?.point)
     }
 
     @Test
-    fun aTapInTheTrackColumnHitsAFixWithin24Pixels() {
-        val fix = single(minutesAgo = 20)
+    fun aTapInTheTrackColumnHitsALocWithin24Pixels() {
+        val loc = single(minutesAgo = 20)
 
-        assertEquals(fix, hit(trackX, 120f + 23f, points = listOf(fix))?.mark?.point)
+        assertEquals(loc, hit(trackX, 120f + 23f, points = listOf(loc))?.mark?.point)
     }
 
     @Test
-    fun aTapInTheTrackColumnFurtherThan24PixelsFromAnyFixHitsNothing() {
+    fun aTapInTheTrackColumnFurtherThan24PixelsFromAnyLocHitsNothing() {
         val hit = hit(trackX, 120f + 25f, points = listOf(single(minutesAgo = 20)))
 
         assertNotNull(hit)
@@ -84,7 +84,7 @@ class TimelineHitTestTest {
     }
 
     @Test
-    fun theNearestOfTwoFixesWins() {
+    fun theNearestOfTwoLocsWins() {
         val near = single(minutesAgo = 20)
         val far = single(minutesAgo = 22)
 
@@ -122,15 +122,15 @@ class TimelineHitTestTest {
     }
 
     @Test
-    fun showOnMapIsNotAvailableWhenNoFixOrStopWasHit() {
+    fun showOnMapIsNotAvailableWhenNoLocOrStopWasHit() {
         assertNull(hit(trackX, 180f)?.mapFocus())
     }
 
     @Test
-    fun showOnMapCentresOnTheHitFixAtItsTime() {
-        val fix = TrackPoint.Single(aFix(latitude = 51.5, longitude = 4.25, time = ago(20)))
+    fun showOnMapCentresOnTheHitLocAtItsTime() {
+        val loc = TrackPoint.Single(aLoc(latitude = 51.5, longitude = 4.25, time = ago(20)))
 
-        assertEquals(MapFocus(51.5, 4.25, ago(20)), hit(trackX, 120f, points = listOf(fix))?.mapFocus())
+        assertEquals(MapFocus(51.5, 4.25, ago(20)), hit(trackX, 120f, points = listOf(loc))?.mapFocus())
     }
 
     @Test

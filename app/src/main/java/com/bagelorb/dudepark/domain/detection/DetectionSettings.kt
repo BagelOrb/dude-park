@@ -8,17 +8,17 @@ import java.time.Duration
  * file is the only place they are written.
  */
 data class DetectionSettings(
-    /** Fixes with a worse accuracy (metres) are hidden by [filterInaccurate]; null while nothing is hidden. */
+    /** Locs with a worse accuracy (metres) are hidden by [filterInaccurate]; null while nothing is hidden. */
     val accuracyLimitMeters: Float?,
     /** The significance level α of every statistical test of the stationary merge, as a fraction (0.05 is 5 %). */
     val significance: Double,
-    /** A fix joins a stationary period only when it is at most this long after the period's last fix. */
+    /** A loc joins a stationary period only when it is at most this long after the period's last loc. */
     val maxGap: Duration,
-    /** Fixes with a worse accuracy (metres) never join a stationary period. */
+    /** Locs with a worse accuracy (metres) never join a stationary period. */
     val maxJoinAccuracyMeters: Float,
-    /** How much older than a fix an activity estimate may be and still belong to it. */
+    /** How much older than a loc an activity estimate may be and still belong to it. */
     val estimateMaxAge: Duration,
-    /** The correlation time τ: fixes this far apart count as independent samples (n_eff in docs/specs/still-period-gaps.md). */
+    /** The correlation time τ: locs this far apart count as independent samples (n_eff in docs/specs/still-period-gaps.md). */
     val errorCorrelation: Duration,
     /** Two stops are bridged only when the second starts at most this long after the first ends. */
     val maxBridgeGap: Duration,

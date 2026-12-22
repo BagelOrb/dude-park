@@ -5,9 +5,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.bagelorb.dudepark.core.location.FixResult
+import com.bagelorb.dudepark.core.location.LocResult
 import com.bagelorb.dudepark.core.location.LocationSource
-import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.SettingsRepository
 import java.time.Clock
@@ -27,21 +27,21 @@ enum class GpsStatus {
     PermissionDenied,
     GpsOff,
     Searching,
-    FixReceived,
-    NoFix,
+    LocReceived,
+    NoLoc,
     TimedOut,
 }
 
 data class GpsCheckUiState(
     val status: GpsStatus = GpsStatus.Idle,
-    val fix: LocationFix? = null,
-    val fixAgeSeconds: Long? = null,
+    val loc: Loc? = null,
+    val locAgeSeconds: Long? = null,
     val isSearching: Boolean = false,
     /** The screen should show the system permission dialog, then call [GpsCheckViewModel.onPermissionPromptShown]. */
     val permissionPromptPending: Boolean = false,
 )
 
-/** State and events of the GPS check screen: one search for a fix at a time, with the `tracking.gpsSearchTimeoutSeconds` timeout. */
+/** State and events of the GPS check screen: one search for a loc at a time, with the `tracking.gpsSearchTimeoutSeconds` timeout. */
 class GpsCheckViewModel(
     private val source: LocationSource,
     private val clock: Clock,
@@ -67,21 +67,22 @@ class GpsCheckViewModel(
     private fun search(promptForPermission: Boolean, showLastKnown: Boolean) {
         if (searchJob?.isActive == true) return
         searchJob = viewModelScope.launch {
-            if (showLastKnown) source.lastKnownFix()?.let(::showFix)
+            if (showLastKnown) source.lastKnownLoc()?.let(::showLoc)
             _uiState.update { it.copy(status = GpsStatus.Searching, isSearching = true, permissionPromptPending = false) }
-            val result = withTimeoutOrNull(settings.settings.value.int(SettingKeys.GPS_SEARCH_TIMEOUT_SECONDS) * 1000L) { source.currentFix() }
+            val timeoutSeconds = settings.settings.value.int(SettingKeys.GPS_SEARCH_TIMEOUT_SECONDS)
+            val result = withTimeoutOrNull(timeoutSeconds * 1000L) { source.currentLoc() }
             _uiState.update { applyResult(it, result, promptForPermission) }
         }
     }
 
-    private fun applyResult(state: GpsCheckUiState, result: FixResult?, promptForPermission: Boolean): GpsCheckUiState {
+    private fun applyResult(state: GpsCheckUiState, result: LocResult?, promptForPermission: Boolean): GpsCheckUiState {
         val done = state.copy(isSearching = false)
         return when (result) {
             null -> done.copy(status = GpsStatus.TimedOut)
-            is FixResult.Fix -> done.withFix(result.fix).copy(status = GpsStatus.FixReceived)
-            FixResult.GpsOff -> done.copy(status = GpsStatus.GpsOff)
-            FixResult.NoFix -> done.copy(status = GpsStatus.NoFix)
-            is FixResult.PermissionMissing -> done.copy(
+            is LocResult.Received -> done.withLoc(result.loc).copy(status = GpsStatus.LocReceived)
+            LocResult.GpsOff -> done.copy(status = GpsStatus.GpsOff)
+            LocResult.NoLoc -> done.copy(status = GpsStatus.NoLoc)
+            is LocResult.PermissionMissing -> done.copy(
                 status = when {
                     result.approximateOnly -> GpsStatus.ApproximateOnly
                     promptForPermission -> GpsStatus.WaitingForPermission
@@ -92,10 +93,10 @@ class GpsCheckViewModel(
         }
     }
 
-    private fun showFix(fix: LocationFix) = _uiState.update { it.withFix(fix) }
+    private fun showLoc(loc: Loc) = _uiState.update { it.withLoc(loc) }
 
-    private fun GpsCheckUiState.withFix(fix: LocationFix) =
-        copy(fix = fix, fixAgeSeconds = Duration.between(fix.time, clock.instant()).seconds)
+    private fun GpsCheckUiState.withLoc(loc: Loc) =
+        copy(loc = loc, locAgeSeconds = Duration.between(loc.time, clock.instant()).seconds)
 
     companion object {
         fun factory(source: LocationSource, clock: Clock, settings: SettingsRepository): ViewModelProvider.Factory = viewModelFactory {

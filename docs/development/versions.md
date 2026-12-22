@@ -16,6 +16,7 @@ uses (see [data](../design/data.md)). Newest first.
 
 | Date | Version code | Commit | DB version | Change |
 |------|-------------:|--------|-----------:|--------|
+| 2026-12-22 | 1037603 | `b368322` | 4 | refactor: packages and layer rules (T29) (#93) |
 | 2026-12-22 | 1037594 | `960501e` | 4 | T25 spec: large-sample rates and thresholds (#89) |
 | 2026-12-22 | 1037583 | `544f4a8` | 4 | refactor: label editing in one place (T28) (#92) |
 | 2026-12-22 | 1037576 | `85f5dbd` | 4 | refactor: the tracking service no longer depends on app (T27) (#90) |

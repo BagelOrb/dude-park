@@ -5,9 +5,9 @@ import app.cash.turbine.test
 import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
-import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
+import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.InMemorySettingsStore
-import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import java.time.Clock
 import java.time.Duration
@@ -30,7 +30,7 @@ import org.junit.Test
 /** The time filter of [MapViewModel], on fake repositories and a fixed clock (UTC, 2026-03-10 15:00). */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MapViewModelTimeFilterTest {
-    private val fixes = FakeLocationFixRepository()
+    private val locs = FakeLocRepository()
     private val estimates = FakeActivityEstimateRepository()
     private val now = Instant.parse("2026-03-10T15:00:00Z")
     private val clock = Clock.fixed(now, ZoneOffset.UTC)
@@ -48,12 +48,12 @@ class MapViewModelTimeFilterTest {
     private val store = InMemorySettingsStore()
 
     /** A view model on a settings repository that reads and writes [store]: a new one is the app after a restart. */
-    private fun viewModel() = MapViewModel(fixes, estimates, testSettingsRepository(store), clock, onTestThread())
+    private fun viewModel() = MapViewModel(locs, estimates, testSettingsRepository(store), clock, onTestThread())
 
     /** For the tests with a stop of 3 or 4 locs, whose subject is the time window, not the fewest locs of a stop. */
     private fun allowShortStops() = testSettingsRepository(store).set(SettingKeys.MIN_STOP_LOCS, 3)
 
-    private suspend fun saveFixAgo(ago: Duration, latitude: Double = 52.0) = fixes.save(aFix(latitude = latitude, time = now - ago))
+    private suspend fun saveLocAgo(ago: Duration, latitude: Double = 52.0) = locs.save(aLoc(latitude = latitude, time = now - ago))
 
     private suspend fun ReceiveTurbine<MapUiState>.awaitLoaded(accept: (MapUiState) -> Boolean = { true }): MapUiState {
         while (true) {
@@ -64,8 +64,8 @@ class MapViewModelTimeFilterTest {
 
     @Test
     fun theDefaultIsLast24Hours() = runTest {
-        saveFixAgo(Duration.ofHours(25), latitude = 1.0)
-        saveFixAgo(Duration.ofHours(23), latitude = 2.0)
+        saveLocAgo(Duration.ofHours(25), latitude = 1.0)
+        saveLocAgo(Duration.ofHours(23), latitude = 2.0)
 
         viewModel().uiState.test {
             val state = awaitLoaded()
@@ -77,8 +77,8 @@ class MapViewModelTimeFilterTest {
 
     @Test
     fun choosingARangeQueriesTheNewWindow() = runTest {
-        saveFixAgo(Duration.ofDays(3), latitude = 1.0)
-        saveFixAgo(Duration.ofHours(1), latitude = 2.0)
+        saveLocAgo(Duration.ofDays(3), latitude = 1.0)
+        saveLocAgo(Duration.ofHours(1), latitude = 2.0)
         val vm = viewModel()
 
         vm.uiState.test {
@@ -92,8 +92,8 @@ class MapViewModelTimeFilterTest {
 
     @Test
     fun theFeaturesOfAStateBelongToItsOwnTimeFilter() = runTest {
-        saveFixAgo(Duration.ofDays(3), latitude = 1.0)
-        saveFixAgo(Duration.ofHours(1), latitude = 2.0)
+        saveLocAgo(Duration.ofDays(3), latitude = 1.0)
+        saveLocAgo(Duration.ofHours(1), latitude = 2.0)
         val vm = viewModel()
 
         vm.uiState.test {
@@ -107,9 +107,9 @@ class MapViewModelTimeFilterTest {
 
     @Test
     fun aCustomRangeShowsOnlyThoseWholeDays() = runTest {
-        saveFixAgo(Duration.ofDays(6), latitude = 1.0) // 2026-03-04 15:00
-        saveFixAgo(Duration.ofDays(5), latitude = 2.0) // 2026-03-05 15:00
-        saveFixAgo(Duration.ofDays(4), latitude = 3.0) // 2026-03-06 15:00
+        saveLocAgo(Duration.ofDays(6), latitude = 1.0) // 2026-03-04 15:00
+        saveLocAgo(Duration.ofDays(5), latitude = 2.0) // 2026-03-05 15:00
+        saveLocAgo(Duration.ofDays(4), latitude = 3.0) // 2026-03-06 15:00
         val vm = viewModel()
 
         vm.uiState.test {
@@ -140,36 +140,36 @@ class MapViewModelTimeFilterTest {
     @Test
     fun mergingStationaryPeriodsStillAppliesInsideTheWindow() = runTest {
         allowShortStops()
-        repeat(3) { saveFixAgo(Duration.ofHours(2).minusMinutes(it.toLong())) }
+        repeat(3) { saveLocAgo(Duration.ofHours(2).minusMinutes(it.toLong())) }
 
         viewModel().uiState.test {
             val point = awaitLoaded().features?.points?.single()
 
-            assertEquals(3, point?.period?.fixCount)
+            assertEquals(3, point?.period?.locCount)
         }
     }
 
     @Test
     fun aStationaryPeriodCrossingTheWindowStartIsCutAtTheStart() = runTest {
         allowShortStops()
-        // Fixes a minute apart from 24 h 1 min ago on, one place: only those from 24 h ago are inside the window.
-        listOf(25L, 24L, 23L, 22L, 21L).forEach { saveFixAgo(Duration.ofHours(24).plusMinutes(it - 24)) }
+        // Locs a minute apart from 24 h 1 min ago on, one place: only those from 24 h ago are inside the window.
+        listOf(25L, 24L, 23L, 22L, 21L).forEach { saveLocAgo(Duration.ofHours(24).plusMinutes(it - 24)) }
 
         viewModel().uiState.test {
             val point = awaitLoaded().features?.points?.single()
 
-            assertEquals(4, point?.period?.fixCount)
+            assertEquals(4, point?.period?.locCount)
         }
     }
 
     @Test
     fun anEmptyRangeOfANonEmptyLogIsNotAnEmptyLog() = runTest {
-        saveFixAgo(Duration.ofDays(3))
+        saveLocAgo(Duration.ofDays(3))
 
         viewModel().uiState.test {
             val state = awaitLoaded()
 
-            assertEquals(emptyList<FixPoint>(), state.features?.points)
+            assertEquals(emptyList<MapPoint>(), state.features?.points)
             assertFalse(state.logIsEmpty)
         }
     }

@@ -9,51 +9,51 @@ import org.junit.Test
 
 class ActivityEstimateMatchingTest {
     private fun estimate(time: String) = ActivityEstimate(Instant.parse(time), mapOf(ActivityType.STILL to 90))
-    private val fixTime = Instant.parse("2026-01-01T12:10:00Z")
+    private val locTime = Instant.parse("2026-01-01T12:10:00Z")
     private val maxAge = testDetection.estimateMaxAge
 
     @Test
-    fun theLatestEstimateAtOrBeforeTheFixIsChosen() {
+    fun theLatestEstimateAtOrBeforeTheLocIsChosen() {
         val older = estimate("2026-01-01T12:08:30Z")
         val newer = estimate("2026-01-01T12:09:30Z")
 
-        assertEquals(newer, estimateFor(fixTime, listOf(newer, older, estimate("2026-01-01T12:10:30Z")), maxAge))
+        assertEquals(newer, estimateFor(locTime, listOf(newer, older, estimate("2026-01-01T12:10:30Z")), maxAge))
     }
 
     @Test
-    fun anEstimateExactlyAtTheFixTimeCounts() {
+    fun anEstimateExactlyAtTheLocTimeCounts() {
         val exact = estimate("2026-01-01T12:10:00Z")
 
-        assertEquals(exact, estimateFor(fixTime, listOf(exact), maxAge))
+        assertEquals(exact, estimateFor(locTime, listOf(exact), maxAge))
     }
 
     @Test
     fun anEstimateExactlyTwoMinutesEarlierCounts() {
         val edge = estimate("2026-01-01T12:08:00Z")
 
-        assertEquals(edge, estimateFor(fixTime, listOf(edge), maxAge))
+        assertEquals(edge, estimateFor(locTime, listOf(edge), maxAge))
     }
 
     @Test
     fun anEstimateMoreThanTwoMinutesEarlierIsTooOld() {
-        assertNull(estimateFor(fixTime, listOf(estimate("2026-01-01T12:07:59Z")), maxAge))
+        assertNull(estimateFor(locTime, listOf(estimate("2026-01-01T12:07:59Z")), maxAge))
     }
 
     @Test
-    fun anEstimateAfterTheFixDoesNotBelongToIt() {
-        assertNull(estimateFor(fixTime, listOf(estimate("2026-01-01T12:10:01Z")), maxAge))
+    fun anEstimateAfterTheLocDoesNotBelongToIt() {
+        assertNull(estimateFor(locTime, listOf(estimate("2026-01-01T12:10:01Z")), maxAge))
     }
 
     @Test
     fun noEstimatesMeansNone() {
-        assertNull(estimateFor(fixTime, emptyList(), maxAge))
+        assertNull(estimateFor(locTime, emptyList(), maxAge))
     }
 
     @Test
     fun aLongerMaxAgeLetsAnOlderEstimateBelong() {
         val old = estimate("2026-01-01T12:05:00Z")
 
-        assertNull(estimateFor(fixTime, listOf(old), maxAge))
-        assertEquals(old, estimateFor(fixTime, listOf(old), Duration.ofMinutes(5)))
+        assertNull(estimateFor(locTime, listOf(old), maxAge))
+        assertEquals(old, estimateFor(locTime, listOf(old), Duration.ofMinutes(5)))
     }
 }

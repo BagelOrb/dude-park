@@ -3,7 +3,7 @@ package com.bagelorb.dudepark.core.export
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.Label
-import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.settings.Settings
@@ -45,7 +45,7 @@ data class ExportHeader(
 class ExportFile(
     val header: ExportHeader,
     val settings: Settings?,
-    val fixes: List<LocationFix>,
+    val locs: List<Loc>,
     val estimates: List<ActivityEstimate>,
     /** Version 2 and later; empty for a version 1 file. The ids are not in the file: they are 0. */
     val labels: List<Label> = emptyList(),

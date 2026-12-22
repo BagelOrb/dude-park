@@ -3,7 +3,7 @@ package com.bagelorb.dudepark.feature.map
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
-import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.domain.detection.DetectedSpan
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Duration
@@ -44,8 +44,8 @@ class LoneLocInStopTest {
         val estimates = listOf(ActivityEstimate(start.plusSeconds(1210), mapOf(ActivityType.IN_VEHICLE to 90)))
         val points = listOf(
             TrackPoint.Stationary(52.0, 5.0, start, start.plusSeconds(1200), 20, 5f),
-            TrackPoint.Single(aFix(latitude = 52.001, time = start.plusSeconds(60))),
-            TrackPoint.Single(aFix(latitude = 52.01, time = start.plusSeconds(1260))),
+            TrackPoint.Single(aLoc(latitude = 52.001, time = start.plusSeconds(60))),
+            TrackPoint.Single(aLoc(latitude = 52.01, time = start.plusSeconds(1260))),
         )
 
         val drawn = buildMapFeatures(points, estimates, Duration.ofMinutes(2), maxGap)

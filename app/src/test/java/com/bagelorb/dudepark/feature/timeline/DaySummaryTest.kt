@@ -4,7 +4,7 @@ import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.TimeWindow
-import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.domain.detection.DetectedSpan
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.detection.distanceMeters
@@ -28,7 +28,7 @@ class DaySummaryTest {
 
     private fun ms(day: Int, hourOfDay: Int, minute: Int = 0) = at(day, hourOfDay, minute).toEpochMilli()
 
-    private fun single(time: Instant, latitude: Double) = TrackPoint.Single(aFix(time = time).copy(latitude = latitude, longitude = 5.0))
+    private fun single(time: Instant, latitude: Double) = TrackPoint.Single(aLoc(time = time).copy(latitude = latitude, longitude = 5.0))
 
     @Test
     fun aLoneLocInsideAStopAddsOnlyTheWayOutOfTheStop() {

@@ -12,7 +12,7 @@ import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.Looper
 import androidx.core.content.ContextCompat
-import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.Loc
 import java.time.Instant
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -22,23 +22,23 @@ class GpsLocationSource(private val context: Context) {
 
     private val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
 
-    suspend fun lastKnownFix(): LocationFix? {
+    suspend fun lastKnownLoc(): Loc? {
         if (!hasFine() || !gpsEnabled()) return null
         return try {
-            locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)?.toLocationFix()
+            locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)?.toLoc()
         } catch (_: SecurityException) {
             null
         }
     }
 
-    suspend fun currentFix(): FixResult {
-        if (!hasFine()) return FixResult.PermissionMissing(approximateOnly = hasCoarse())
-        if (!gpsEnabled()) return FixResult.GpsOff
+    suspend fun currentLoc(): LocResult {
+        if (!hasFine()) return LocResult.PermissionMissing(approximateOnly = hasCoarse())
+        if (!gpsEnabled()) return LocResult.GpsOff
         return try {
             val location = requestSingleLocation()
-            if (location != null) FixResult.Fix(location.toLocationFix()) else FixResult.NoFix
+            if (location != null) LocResult.Received(location.toLoc()) else LocResult.NoLoc
         } catch (_: SecurityException) {
-            FixResult.PermissionMissing(approximateOnly = hasCoarse())
+            LocResult.PermissionMissing(approximateOnly = hasCoarse())
         }
     }
 
@@ -80,7 +80,7 @@ class GpsLocationSource(private val context: Context) {
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 }
 
-internal fun Location.toLocationFix() = LocationFix(
+internal fun Location.toLoc() = Loc(
     latitude = latitude,
     longitude = longitude,
     accuracyMeters = if (hasAccuracy()) accuracy else null,

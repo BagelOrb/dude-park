@@ -20,10 +20,10 @@ import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeDatabaseRestore
 import com.bagelorb.dudepark.core.testing.FakeImportStore
 import com.bagelorb.dudepark.core.testing.FakeLabelRepository
-import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
+import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.FakeSettingsDocuments
-import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import java.io.File
@@ -58,7 +58,7 @@ class DataViewModelTest {
     val folder = TemporaryFolder()
 
     private val clock = Clock.fixed(Instant.parse("2026-12-21T17:30:00Z"), ZoneId.of("Europe/Amsterdam"))
-    private val fixes = FakeLocationFixRepository()
+    private val locs = FakeLocRepository()
     private val estimates = FakeActivityEstimateRepository()
     private val settings = testSettingsRepository()
     private val documents = FakeSettingsDocuments()
@@ -72,12 +72,12 @@ class DataViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private val dataSource = DataSource(
-        fixes, estimates, FakeLabelRepository(), FakeParkingMarkRepository(), settings, store, ExportReader(testSettingsSpec) { }, documents,
+        locs, estimates, FakeLabelRepository(), FakeParkingMarkRepository(), settings, store, ExportReader(testSettingsSpec) { }, documents,
         displayName = { it.substringAfterLast('/') }, log = { }, scope = CoroutineScope(Dispatchers.Unconfined), dispatcher = Dispatchers.Unconfined,
     )
 
     private fun exporter() = DataExporter(
-        fixes, estimates, FakeLabelRepository(), FakeParkingMarkRepository(), settings, ExportApp("0.2-abc", 1, "abc", 2), ExportDevice("Pixel 9", 35), clock, folder.newFolder(), { Duration.ofMinutes(2) },
+        locs, estimates, FakeLabelRepository(), FakeParkingMarkRepository(), settings, ExportApp("0.2-abc", 1, "abc", 2), ExportDevice("Pixel 9", 35), clock, folder.newFolder(), { Duration.ofMinutes(2) },
         openOutput = { uri -> File(folder.root, uri.substringAfterLast('/')).outputStream() }, log = { }, dispatcher = Dispatchers.Unconfined,
     )
 
@@ -104,8 +104,8 @@ class DataViewModelTest {
 
     @Test
     fun theDialogShowsHowManyRowsTheFileWillHold() = runTest {
-        fixes.save(aFix(time = recent))
-        fixes.save(aFix(time = recent.plusSeconds(60)))
+        locs.save(aLoc(time = recent))
+        locs.save(aLoc(time = recent.plusSeconds(60)))
         estimates.save(ActivityEstimate(recent, mapOf(ActivityType.STILL to 90)))
         val vm = viewModel()
 
@@ -113,13 +113,13 @@ class DataViewModelTest {
         assertNull(vm.uiState.value.exportDialog?.counts)
         runCurrent()
 
-        assertEquals(ExportCounts(fixes = 2, estimates = 1), vm.uiState.value.exportDialog?.counts)
+        assertEquals(ExportCounts(locs = 2, estimates = 1), vm.uiState.value.exportDialog?.counts)
     }
 
     @Test
     fun chosingAnotherRangeCountsAgain() = runTest {
-        fixes.save(aFix(time = recent))
-        fixes.save(aFix(time = recent.minus(Duration.ofDays(3))))
+        locs.save(aLoc(time = recent))
+        locs.save(aLoc(time = recent.minus(Duration.ofDays(3))))
         val vm = viewModel()
         vm.onExportClicked()
         runCurrent()
@@ -128,7 +128,7 @@ class DataViewModelTest {
         runCurrent()
 
         assertEquals(TimeFilter.All, vm.uiState.value.exportDialog?.filter)
-        assertEquals(2, vm.uiState.value.exportDialog?.counts?.fixes)
+        assertEquals(2, vm.uiState.value.exportDialog?.counts?.locs)
     }
 
     @Test
@@ -146,7 +146,7 @@ class DataViewModelTest {
 
     @Test
     fun shareWritesTheFileAndHandsItToTheScreen() = runTest {
-        fixes.save(aFix(time = recent))
+        locs.save(aLoc(time = recent))
         val vm = viewModel()
         vm.onExportClicked()
         runCurrent()
@@ -181,7 +181,7 @@ class DataViewModelTest {
 
     @Test
     fun theChosenDocumentReceivesTheExportAndTheDialogCloses() = runTest {
-        fixes.save(aFix(time = recent))
+        locs.save(aLoc(time = recent))
         val vm = viewModel()
         vm.onExportClicked()
         runCurrent()
@@ -281,7 +281,7 @@ class DataViewModelTest {
 
     @Test
     fun aPickedBackupFileIsRestoredAndTheResultShown() = runTest {
-        val result = RestoreResult.Restored(fixesAdded = 120, fixesSkipped = 10, estimatesAdded = 40, estimatesSkipped = 5)
+        val result = RestoreResult.Restored(locsAdded = 120, locsSkipped = 10, estimatesAdded = 40, estimatesSkipped = 5)
         restore.result = result
         val vm = viewModel()
         vm.onBackupFilePicked("content://picked/1")

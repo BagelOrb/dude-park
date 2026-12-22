@@ -83,7 +83,7 @@ data class TimelineHit(val timeMillis: Long, val estimate: ActivityEstimate?, va
     /** Where *Show on map* goes: the hit loc, or the mean position of the hit stop, at its start; null when no loc or stop was hit. */
     fun mapFocus(): MapFocus? = when (val point = mark?.point) {
         null -> null
-        is TrackPoint.Single -> MapFocus(point.fix.latitude, point.fix.longitude, point.time)
+        is TrackPoint.Single -> MapFocus(point.loc.latitude, point.loc.longitude, point.time)
         is TrackPoint.Stationary -> MapFocus(point.latitude, point.longitude, point.time)
     }
 }

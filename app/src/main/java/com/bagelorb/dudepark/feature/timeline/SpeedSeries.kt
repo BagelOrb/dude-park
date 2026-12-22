@@ -1,6 +1,6 @@
 package com.bagelorb.dudepark.feature.timeline
 
-import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.domain.detection.distanceMeters
 import java.time.Duration
 
@@ -10,18 +10,18 @@ data class SpeedPoint(val timeMillis: Long, val metersPerSecond: Float)
  * The speed at each loc (the locs in time order): the GPS speed, else the distance from the previous loc over the time between.
  * A loc with neither (the first, or after more than [maxGap]) has none.
  */
-fun speedSeries(fixes: List<LocationFix>, maxGap: Duration): List<SpeedPoint> {
-    val series = ArrayList<SpeedPoint>(fixes.size)
-    var previous: LocationFix? = null
-    for (fix in fixes) {
-        val speed = fix.speedMetersPerSecond ?: previous?.let { derivedSpeed(it, fix, maxGap) }
-        if (speed != null) series += SpeedPoint(fix.time.toEpochMilli(), speed)
-        previous = fix
+fun speedSeries(locs: List<Loc>, maxGap: Duration): List<SpeedPoint> {
+    val series = ArrayList<SpeedPoint>(locs.size)
+    var previous: Loc? = null
+    for (loc in locs) {
+        val speed = loc.speedMetersPerSecond ?: previous?.let { derivedSpeed(it, loc, maxGap) }
+        if (speed != null) series += SpeedPoint(loc.time.toEpochMilli(), speed)
+        previous = loc
     }
     return series
 }
 
-private fun derivedSpeed(from: LocationFix, to: LocationFix, maxGap: Duration): Float? {
+private fun derivedSpeed(from: Loc, to: Loc, maxGap: Duration): Float? {
     val between = Duration.between(from.time, to.time)
     if (between <= Duration.ZERO || between > maxGap) return null
     return (distanceMeters(from.latitude, from.longitude, to.latitude, to.longitude) / (between.toMillis() / 1000.0)).toFloat()

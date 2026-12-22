@@ -1,8 +1,8 @@
 package com.bagelorb.dudepark.core.testing
 
-import com.bagelorb.dudepark.core.location.FixResult
+import com.bagelorb.dudepark.core.location.LocResult
 import com.bagelorb.dudepark.core.location.LocationSource
-import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.Loc
 import java.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
@@ -10,54 +10,54 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 
 /**
- * Hand-written [LocationSource]. [currentFix] answers at once with [autoResponse] when set;
+ * Hand-written [LocationSource]. [currentLoc] answers at once with [autoResponse] when set;
  * otherwise it suspends (like a GPS still searching) until [respond] is called.
  */
 class FakeLocationSource : LocationSource {
-    var lastKnown: LocationFix? = null
-    var autoResponse: FixResult? = null
-    var currentFixCalls = 0
+    var lastKnown: Loc? = null
+    var autoResponse: LocResult? = null
+    var currentLocCalls = 0
         private set
 
-    private val stream = MutableSharedFlow<LocationFix>(extraBufferCapacity = 64)
+    private val stream = MutableSharedFlow<Loc>(extraBufferCapacity = 64)
 
-    /** Intervals passed to [fixes], in call order. */
+    /** Intervals passed to [locs], in call order. */
     val requestedIntervals = mutableListOf<Long>()
 
-    /** How many collectors of [fixes] are currently active (0 once they are cancelled). */
-    val activeFixCollectors: Int get() = stream.subscriptionCount.value
+    /** How many collectors of [locs] are currently active (0 once they are cancelled). */
+    val activeLocCollectors: Int get() = stream.subscriptionCount.value
 
-    private var pending: CompletableDeferred<FixResult>? = null
+    private var pending: CompletableDeferred<LocResult>? = null
 
-    override suspend fun lastKnownFix(): LocationFix? = lastKnown
+    override suspend fun lastKnownLoc(): Loc? = lastKnown
 
-    override suspend fun currentFix(): FixResult {
-        currentFixCalls++
+    override suspend fun currentLoc(): LocResult {
+        currentLocCalls++
         autoResponse?.let { return it }
-        val waiting = CompletableDeferred<FixResult>().also { pending = it }
+        val waiting = CompletableDeferred<LocResult>().also { pending = it }
         return waiting.await()
     }
 
-    override fun fixes(intervalMillis: Long): Flow<LocationFix> {
+    override fun locs(intervalMillis: Long): Flow<Loc> {
         requestedIntervals += intervalMillis
         return stream
     }
 
-    /** Delivers [fix] to everyone collecting [fixes]. */
-    suspend fun emitFix(fix: LocationFix) = stream.emit(fix)
+    /** Delivers [loc] to everyone collecting [locs]. */
+    suspend fun emitLoc(loc: Loc) = stream.emit(loc)
 
-    fun respond(result: FixResult) {
+    fun respond(result: LocResult) {
         pending?.complete(result)
         pending = null
     }
 }
 
-fun aFix(
+fun aLoc(
     latitude: Double = 52.0,
     longitude: Double = 5.0,
     accuracyMeters: Float? = 4f,
     time: Instant = Instant.parse("2026-01-01T12:00:00Z"),
-) = LocationFix(
+) = Loc(
     latitude = latitude,
     longitude = longitude,
     accuracyMeters = accuracyMeters,

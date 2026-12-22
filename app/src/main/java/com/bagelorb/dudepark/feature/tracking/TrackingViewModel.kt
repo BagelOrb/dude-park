@@ -6,11 +6,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
-import com.bagelorb.dudepark.core.data.LocationFixRepository
+import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.location.LocationAccess
 import com.bagelorb.dudepark.core.location.LocationPrerequisites
 import com.bagelorb.dudepark.core.model.ActivityEstimate
-import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.Loc
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,8 +23,8 @@ enum class TrackingProblem { PermissionDenied, ApproximateOnly, LocationOff }
 
 data class TrackingUiState(
     val isTracking: Boolean = false,
-    val storedFixCount: Int = 0,
-    val latestFix: LocationFix? = null,
+    val storedLocCount: Int = 0,
+    val latestLoc: Loc? = null,
     /** The newest activity estimate, if any was recorded. */
     val latestActivity: ActivityEstimate? = null,
     /** Without the activity permission no estimates are recorded; tracking still works. */
@@ -38,7 +38,7 @@ data class TrackingUiState(
 
 /** State and events of the Status tab: start/stop tracking and a summary of the location log. */
 class TrackingViewModel(
-    repository: LocationFixRepository,
+    repository: LocRepository,
     activityRepository: ActivityEstimateRepository,
     trackingState: TrackingState,
     private val controller: TrackingController,
@@ -115,7 +115,7 @@ class TrackingViewModel(
 
     companion object {
         fun factory(
-            repository: LocationFixRepository,
+            repository: LocRepository,
             activityRepository: ActivityEstimateRepository,
             trackingState: TrackingState,
             controller: TrackingController,

@@ -3,17 +3,17 @@ package com.bagelorb.dudepark.feature.map
 import com.bagelorb.dudepark.core.selection.Selection
 
 /** The first and last moment a point stands for: a stationary period's span, or the loc's time twice. */
-val FixPoint.startMillis: Long get() = time.toEpochMilli()
-val FixPoint.endMillis: Long get() = (period?.endTime ?: time).toEpochMilli()
+val MapPoint.startMillis: Long get() = time.toEpochMilli()
+val MapPoint.endMillis: Long get() = (period?.endTime ?: time).toEpochMilli()
 
 /** When the track ends: the latest end of any point, which is the last point's unless a Lone loc lies within the stop before it. */
-fun List<FixPoint>.reachMillis(): Long = maxOf { it.endMillis }
+fun List<MapPoint>.reachMillis(): Long = maxOf { it.endMillis }
 
 /** Where the track is at [time]: at a stop or loc, else between two of them in proportion to the time; clamped to the ends. [points] are oldest first. */
-fun cursorAt(points: List<FixPoint>, time: Long): GeoPoint? = if (points.isEmpty()) null else positionAt(points, time)
+fun cursorAt(points: List<MapPoint>, time: Long): GeoPoint? = if (points.isEmpty()) null else positionAt(points, time)
 
 /** [cursorAt] for [points] that aren't empty. */
-private fun positionAt(points: List<FixPoint>, time: Long): GeoPoint {
+private fun positionAt(points: List<MapPoint>, time: Long): GeoPoint {
     // The last point that has started by [time].
     var low = 0
     var high = points.size
@@ -37,7 +37,7 @@ private fun positionAt(points: List<FixPoint>, time: Long): GeoPoint {
 }
 
 /** The track from [start] to [end] (the positions at both ends and every point between); one position when they are the same place; empty without overlap. */
-fun trackSlice(points: List<FixPoint>, start: Long, end: Long): List<GeoPoint> {
+fun trackSlice(points: List<MapPoint>, start: Long, end: Long): List<GeoPoint> {
     if (points.isEmpty() || end < points.first().startMillis || start > points.reachMillis()) return emptyList()
     val path = mutableListOf(positionAt(points, start))
     points.filter { it.startMillis > start && it.startMillis < end }.forEach { path += it.position }
@@ -46,5 +46,5 @@ fun trackSlice(points: List<FixPoint>, start: Long, end: Long): List<GeoPoint> {
 }
 
 /** Where *Zoom to selection* puts the camera; null when the selection has no track. */
-fun selectionCamera(points: List<FixPoint>, selection: Selection): CameraTarget? =
+fun selectionCamera(points: List<MapPoint>, selection: Selection): CameraTarget? =
     trackSlice(points, selection.startMillis, selection.endMillis).takeIf { it.isNotEmpty() }?.let(::cameraFor)

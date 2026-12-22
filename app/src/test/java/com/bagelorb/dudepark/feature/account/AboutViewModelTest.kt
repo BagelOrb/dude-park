@@ -10,10 +10,10 @@ import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeBackupState
 import com.bagelorb.dudepark.core.testing.FakeDeviceEnvironment
 import com.bagelorb.dudepark.core.testing.FakeLabelRepository
-import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
+import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationPrerequisites
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
-import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import java.time.Instant
@@ -35,7 +35,7 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AboutViewModelTest {
-    private val fixes = FakeLocationFixRepository()
+    private val locs = FakeLocRepository()
     private val estimates = FakeActivityEstimateRepository()
     private val labels = FakeLabelRepository()
     private val marks = FakeParkingMarkRepository()
@@ -52,7 +52,7 @@ class AboutViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = AboutViewModel(fixes, estimates, labels, marks, prerequisites, version, settings, backupState, environment, importedFile)
+    private fun viewModel() = AboutViewModel(locs, estimates, labels, marks, prerequisites, version, settings, backupState, environment, importedFile)
 
     @Test
     fun stateCarriesTheVersion() = runTest {
@@ -82,15 +82,15 @@ class AboutViewModelTest {
     fun countsFollowTheLogs() = runTest {
         val vm = viewModel()
         runCurrent()
-        assertEquals(0, vm.uiState.value.data.fixCount)
+        assertEquals(0, vm.uiState.value.data.locCount)
         assertEquals(0, vm.uiState.value.data.estimateCount)
 
-        fixes.save(aFix(time = Instant.parse("2026-01-01T10:00:00Z")))
-        fixes.save(aFix(time = Instant.parse("2026-01-01T10:01:00Z")))
+        locs.save(aLoc(time = Instant.parse("2026-01-01T10:00:00Z")))
+        locs.save(aLoc(time = Instant.parse("2026-01-01T10:01:00Z")))
         estimates.save(ActivityEstimate(Instant.parse("2026-01-01T10:00:00Z"), mapOf(ActivityType.STILL to 90)))
         runCurrent()
 
-        assertEquals(2, vm.uiState.value.data.fixCount)
+        assertEquals(2, vm.uiState.value.data.locCount)
         assertEquals(1, vm.uiState.value.data.estimateCount)
     }
 
@@ -169,16 +169,16 @@ class AboutViewModelTest {
     }
 
     @Test
-    fun oldestFixFollowsTheLog() = runTest {
+    fun oldestLocFollowsTheLog() = runTest {
         val vm = viewModel()
         runCurrent()
-        assertNull(vm.uiState.value.data.oldestFix)
+        assertNull(vm.uiState.value.data.oldestLoc)
 
-        fixes.save(aFix(time = Instant.parse("2026-01-01T10:01:00Z")))
-        fixes.save(aFix(time = Instant.parse("2026-01-01T10:00:00Z")))
+        locs.save(aLoc(time = Instant.parse("2026-01-01T10:01:00Z")))
+        locs.save(aLoc(time = Instant.parse("2026-01-01T10:00:00Z")))
         runCurrent()
 
-        assertEquals(Instant.parse("2026-01-01T10:00:00Z"), vm.uiState.value.data.oldestFix)
+        assertEquals(Instant.parse("2026-01-01T10:00:00Z"), vm.uiState.value.data.oldestLoc)
     }
 
     @Test

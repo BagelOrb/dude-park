@@ -8,10 +8,10 @@ import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LabelClass
-import com.bagelorb.dudepark.core.model.LocationFix
+import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
-import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.core.testing.aLoc
 import java.io.File
 import java.time.Instant
 import kotlinx.coroutines.flow.first
@@ -47,10 +47,10 @@ class RoomImportStoreTest {
     @After
     fun tearDown() = opened.forEach { it.close() }
 
-    private suspend fun import(fixes: List<LocationFix>, estimates: List<ActivityEstimate> = emptyList(), labels: List<Label> = emptyList(), marks: List<ParkingMark> = emptyList()) =
-        store.import(fixes, estimates, labels, marks).also { opened += it }
+    private suspend fun import(locs: List<Loc>, estimates: List<ActivityEstimate> = emptyList(), labels: List<Label> = emptyList(), marks: List<ParkingMark> = emptyList()) =
+        store.import(locs, estimates, labels, marks).also { opened += it }
 
-    private fun fixes(count: Int, firstLatitude: Double = 10.0) = List(count) { aFix(latitude = firstLatitude + it, time = Instant.ofEpochSecond(1_000L + it)) }
+    private fun locs(count: Int, firstLatitude: Double = 10.0) = List(count) { aLoc(latitude = firstLatitude + it, time = Instant.ofEpochSecond(1_000L + it)) }
 
     private val imported get() = File(directory, "imported.db")
     private val temp get() = File(directory, "imported.db.tmp")
@@ -70,20 +70,20 @@ class RoomImportStoreTest {
     fun theImportedRowsAreReadableThroughTheLog() = runTest {
         val estimate = ActivityEstimate(Instant.ofEpochSecond(1_000), mapOf(ActivityType.STILL to 90))
 
-        val log = import(fixes(3), listOf(estimate))
+        val log = import(locs(3), listOf(estimate))
 
-        assertEquals(fixes(3), log.fixes.observeAll().first())
+        assertEquals(locs(3), log.locs.observeAll().first())
         assertEquals(listOf(estimate), log.estimates.observeAll().first())
     }
 
     @Test
     fun aMoreThanOneChunkImportKeepsEveryRow() = runTest {
-        assertEquals(2500, import(fixes(2500)).fixes.observeCount().first())
+        assertEquals(2500, import(locs(2500)).locs.observeCount().first())
     }
 
     @Test
     fun afterAnImportThereIsAnImportedDbAndNoTempFile() = runTest {
-        import(fixes(1))
+        import(locs(1))
 
         assertTrue(imported.isFile)
         assertFalse(temp.exists())
@@ -92,7 +92,7 @@ class RoomImportStoreTest {
 
     @Test
     fun theImportedFileIsADudeParkDatabaseOfTheCurrentVersion() = runTest {
-        import(fixes(1)).close()
+        import(locs(1)).close()
 
         val version = SQLiteDatabase.openDatabase(imported.path, null, SQLiteDatabase.OPEN_READONLY).use { it.version }
 
@@ -101,21 +101,21 @@ class RoomImportStoreTest {
 
     @Test
     fun aSecondImportReplacesTheFirst() = runTest {
-        import(fixes(3))
+        import(locs(3))
 
-        val second = import(fixes(2, firstLatitude = 50.0))
+        val second = import(locs(2, firstLatitude = 50.0))
 
-        assertEquals(listOf(50.0, 51.0), second.fixes.observeAll().first().map { it.latitude })
+        assertEquals(listOf(50.0, 51.0), second.locs.observeAll().first().map { it.latitude })
     }
 
     @Test
     fun aFailureHalfWayLeavesThePreviousImportUntouched() = runTest {
-        val previous = import(fixes(3))
+        val previous = import(locs(3))
         previous.close() // so the file isn't held open while its bytes are compared
         val before = imported.readBytes()
-        val failing = object : AbstractList<LocationFix>() {
+        val failing = object : AbstractList<Loc>() {
             override val size = 2500
-            override fun get(index: Int): LocationFix = if (index == 1700) throw IllegalStateException("boom") else aFix(latitude = 99.0)
+            override fun get(index: Int): Loc = if (index == 1700) throw IllegalStateException("boom") else aLoc(latitude = 99.0)
         }
 
         val failure = runCatching { store.import(failing, emptyList(), emptyList(), emptyList()) }
@@ -128,22 +128,22 @@ class RoomImportStoreTest {
 
     @Test
     fun thePreviousImportStillWorksAfterAFailedOne() = runTest {
-        val previous = import(fixes(3))
-        val failing = object : AbstractList<LocationFix>() {
+        val previous = import(locs(3))
+        val failing = object : AbstractList<Loc>() {
             override val size = 5
-            override fun get(index: Int): LocationFix = throw IllegalStateException("boom")
+            override fun get(index: Int): Loc = throw IllegalStateException("boom")
         }
 
         runCatching { store.import(failing, emptyList(), emptyList(), emptyList()) }
 
-        assertEquals(3, previous.fixes.observeCount().first())
+        assertEquals(3, previous.locs.observeCount().first())
     }
 
     @Test
     fun aFailedFirstImportLeavesNoFile() = runTest {
-        val failing = object : AbstractList<LocationFix>() {
+        val failing = object : AbstractList<Loc>() {
             override val size = 5
-            override fun get(index: Int): LocationFix = throw IllegalStateException("boom")
+            override fun get(index: Int): Loc = throw IllegalStateException("boom")
         }
 
         runCatching { store.import(failing, emptyList(), emptyList(), emptyList()) }
@@ -156,14 +156,14 @@ class RoomImportStoreTest {
     fun aLeftOverTempFileFromACrashedImportIsReplacedNotReused() = runTest {
         temp.writeText("half a database")
 
-        val log = import(fixes(2))
+        val log = import(locs(2))
 
-        assertEquals(2, log.fixes.observeCount().first())
+        assertEquals(2, log.locs.observeCount().first())
     }
 
     @Test
     fun deleteFilesRemovesTheImportAndAnyTempFile() = runTest {
-        import(fixes(1)).close()
+        import(locs(1)).close()
         temp.writeText("leftover")
 
         store.deleteFiles()
