@@ -63,8 +63,8 @@ class LabelEditor(
     suspend fun undo(): LabelDiff? = mutex.withLock {
         val diff = undoStack.lastOrNull() ?: return null
         database.withTransaction { apply(diff.inverse()) }
-        undoStack.removeLast()
-        redoStack.addLast(diff)
+        // Restore may have cleared the history meanwhile: then there is nothing to move over.
+        if (undoStack.removeLastOrNull() != null) redoStack.addLast(diff)
         diff.inverse()
     }
 
@@ -72,8 +72,7 @@ class LabelEditor(
     suspend fun redo(): LabelDiff? = mutex.withLock {
         val diff = redoStack.lastOrNull() ?: return null
         database.withTransaction { apply(diff) }
-        redoStack.removeLast()
-        undoStack.addLast(diff)
+        if (redoStack.removeLastOrNull() != null) undoStack.addLast(diff)
         diff
     }
 
@@ -120,12 +119,15 @@ class LabelEditor(
     }
 
     private suspend fun apply(diff: LabelDiff) {
-        dao.deleteByIds(diff.deleted.map { it.id })
+        // In chunks: SQLite on older Android takes at most 999 bound values in one statement.
+        diff.deleted.map { it.id }.chunked(DELETE_CHUNK).forEach { dao.deleteByIds(it) }
         diff.updated.forEach { dao.update(it.new.toEntity()) }
         dao.insertAll(diff.inserted.map { it.toEntity() })
     }
 
     companion object {
         const val HISTORY_LIMIT = 50
+
+        private const val DELETE_CHUNK = 900
     }
 }
