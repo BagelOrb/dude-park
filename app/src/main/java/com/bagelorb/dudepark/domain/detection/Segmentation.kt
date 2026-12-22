@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.domain.detection
 
+import java.util.stream.Collectors
 import kotlin.math.ln
 import kotlin.math.ln1p
 import kotlin.math.max
@@ -188,6 +189,7 @@ internal fun optimalPartition(count: Int, costs: SegmentCosts, checkCancelled: (
 /**
  * Chooses ρ and the segmentation of one block jointly, as the pair with the lowest C = 2 Σ ln(1 − ρ_i²) + Σ c; on a tie the smaller ρ.
  * [east] and [north] are metres, [minutes] increasing, [sigma] metres per axis. A block of fewer than [MIN_SEGMENT_LOCS] locs has no segment.
+ * The values of ρ are fitted in parallel, so [checkCancelled] must be safe to call from several threads.
  */
 internal fun fitBlock(
     east: DoubleArray,
@@ -197,16 +199,18 @@ internal fun fitBlock(
     priors: SegmentationPriors,
     checkCancelled: () -> Unit = {},
 ): BlockFit {
-    var fit = BlockFit(emptyList(), 0.0, Double.POSITIVE_INFINITY)
-    if (minutes.size < MIN_SEGMENT_LOCS) return fit
-    for (rho in RHO_GRID) {
+    val none = BlockFit(emptyList(), 0.0, Double.POSITIVE_INFINITY)
+    if (minutes.size < MIN_SEGMENT_LOCS) return none
+    val fits = RHO_GRID.parallelStream().map { rho ->
         val correlations = correlations(minutes, rho)
         val block = WhitenedBlock(east, north, minutes, sigma, correlations, priors)
         val partition = optimalPartition(minutes.size, block, checkCancelled)
         var determinant = 0.0
         for (i in 1 until minutes.size) determinant += ln(1 - correlations[i] * correlations[i])
-        val cost = partition.cost + 2 * determinant
-        if (cost < fit.cost) fit = BlockFit(partition.segments.map { if (it.isMove) block.withVelocity(it) else it }, rho, cost)
-    }
-    return fit
+        val segments = partition.segments.map { if (it.isMove) block.withVelocity(it) else it }
+        BlockFit(segments, rho, partition.cost + 2 * determinant)
+    }.collect(Collectors.toList()) // in the grid's order
+    var best = none
+    for (fit in fits) if (fit.cost < best.cost) best = fit
+    return best
 }

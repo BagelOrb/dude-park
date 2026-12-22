@@ -49,32 +49,33 @@ class DetectTrackTest {
 class DetectTrackCancellationTest {
     @org.junit.Test
     fun theCancellationCheckStopsTheSegmentationAtOnce() {
-        var checks = 0
+        val checks = java.util.concurrent.atomic.AtomicInteger()
         val fixes = (0 until 100).map { com.bagelorb.dudepark.core.testing.aFix(time = java.time.Instant.ofEpochSecond(60L * it)) }
 
         org.junit.Assert.assertThrows(java.util.concurrent.CancellationException::class.java) {
             detectTrack(fixes, emptyList(), com.bagelorb.dudepark.core.testing.testDetection, mergeStationary = true, hideInaccurate = true) {
-                checks++
+                checks.incrementAndGet()
                 throw java.util.concurrent.CancellationException()
             }
         }
 
-        org.junit.Assert.assertEquals(1, checks)
+        // The values of ρ run in parallel: each of those that started gives up at its first check.
+        org.junit.Assert.assertTrue("${checks.get()} checks", checks.get() in 1..RHO_GRID.size)
     }
 
     /** The segmentation checks once per end of at least 3 locs and per ρ; the checks after those are the bridging's. */
     @org.junit.Test
     fun theCancellationCheckAlsoStopsTheBridging() {
-        var checks = 0
+        val checks = java.util.concurrent.atomic.AtomicInteger()
         val fixes = (0 until 10).map { com.bagelorb.dudepark.core.testing.aFix(time = java.time.Instant.ofEpochSecond(60L * it)) }
         val segmentation = RHO_GRID.size * 8
 
         org.junit.Assert.assertThrows(java.util.concurrent.CancellationException::class.java) {
             detectTrack(fixes, emptyList(), com.bagelorb.dudepark.core.testing.testDetection, mergeStationary = true, hideInaccurate = true) {
-                if (++checks > segmentation) throw java.util.concurrent.CancellationException()
+                if (checks.incrementAndGet() > segmentation) throw java.util.concurrent.CancellationException()
             }
         }
 
-        org.junit.Assert.assertEquals(segmentation + 1, checks)
+        org.junit.Assert.assertEquals(segmentation + 1, checks.get())
     }
 }

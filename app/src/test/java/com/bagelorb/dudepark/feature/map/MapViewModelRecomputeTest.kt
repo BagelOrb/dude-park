@@ -6,6 +6,7 @@ import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationFixRepository
 import com.bagelorb.dudepark.core.testing.aFix
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
+import com.bagelorb.dudepark.domain.detection.RHO_GRID
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -61,7 +62,8 @@ class MapViewModelRecomputeTest {
             assertFalse(awaitItem().filters.mergeStationary)
             vm.viewModelScope.cancel() // nothing may resume on the main dispatcher after it is reset
         }
-        // The first run stopped at its first loc; the second looked at each of the 3 locs twice (track and features).
-        assertEquals(1 + 6, checks.get())
+        // The first run stopped inside the segmentation, where each value of ρ checks once (they run in parallel); the second run has no
+        // merging and looked at each of the 3 locs twice (track and features).
+        assertTrue("${checks.get()} checks", checks.get() in (1 + 6)..(RHO_GRID.size + 6))
     }
 }

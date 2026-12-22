@@ -243,7 +243,9 @@ Choices made where the text above was open:
 - **A Lone loc within a stop's time span** comes after the stop, so the map's
   cursor, the agreement spans and the Timeline's cull allow for points that
   lie inside an earlier one.
-- **Time:** 1 440 locs in one block take about 0.6 s on the JVM test machine.
+- **Time:** the values of ρ are fitted in parallel, with the same result.
+  1 440 locs in one block take about 0.2 s on the 4-core JVM test machine
+  (0.6 s on one core).
   It grows with the square of a block's length, so a week recorded without a
   gap over `detection.maxGapMinutes` is about 50 times that (see TODO).
 

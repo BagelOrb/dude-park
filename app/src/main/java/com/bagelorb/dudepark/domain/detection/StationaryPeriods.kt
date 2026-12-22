@@ -10,7 +10,7 @@ import com.bagelorb.dudepark.core.model.LocationFix
  *
  * With an [accuracyLimit] (null: nothing is hidden), fixes without accuracy or with a worse one are not segmented and not shown,
  * but they count as evidence of movement between periods, like the [estimates] (the window's activity estimates).
- * [checkCancelled] is called throughout and may throw to abandon the work.
+ * [checkCancelled] is called throughout, from several threads, and may throw to abandon the work.
  */
 fun mergeStationaryPeriods(
     fixes: List<LocationFix>,

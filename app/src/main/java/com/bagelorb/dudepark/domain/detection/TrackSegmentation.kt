@@ -12,7 +12,7 @@ import kotlin.math.cos
  * [DetectionSettings.maxJoinAccuracyMeters]) and its time differs from the previous fitted loc's; every other loc is Lone. The fitted locs are
  * cut into blocks at gaps of more than [DetectionSettings.maxGap], and each block is split into Stops and Moves of at least 3 locs by an exact
  * dynamic program on the marginal likelihood ([fitBlock]), O(m²) for m locs. A block of fewer than 3 locs gives Lone locs.
- * [checkCancelled] is called throughout the program and may throw to abandon it.
+ * [checkCancelled] is called throughout the program, from several threads, and may throw to abandon it.
  */
 fun segmentTrack(locs: List<LocationFix>, settings: DetectionSettings, checkCancelled: () -> Unit = {}): List<TrackSegment> {
     val blocks = mutableListOf<MutableList<LocationFix>>()

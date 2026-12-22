@@ -5,6 +5,7 @@ import com.bagelorb.dudepark.core.testing.aFix
 import com.bagelorb.dudepark.core.testing.testDetection
 import java.time.Instant
 import java.util.Random
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.cos
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -135,11 +136,11 @@ class TrackSegmentationTest {
 
     @Test
     fun theCancellationCheckRunsInTheDynamicProgram() {
-        var checks = 0
+        val checks = AtomicInteger()
 
-        segmentTrack(still(0, 10), testDetection) { checks++ }
+        segmentTrack(still(0, 10), testDetection) { checks.incrementAndGet() }
 
-        assertEquals(RHO_GRID.size * 8, checks) // one per end of at least 3 locs, per rho
+        assertEquals(RHO_GRID.size * 8, checks.get()) // one per end of at least 3 locs, per rho
     }
 
     @Test
