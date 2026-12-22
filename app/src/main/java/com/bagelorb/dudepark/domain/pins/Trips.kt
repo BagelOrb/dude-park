@@ -130,7 +130,7 @@ private class TripTrack(private val ridden: RiddenTrack, private val rules: Park
     /** The point the [run] left from: where its class came in too late, before its first leg, and where a walk led to it, after that. */
     fun startOf(run: IntRange): Int {
         val slow = slowStart(run)
-        return if (slow.any { isOnFoot(it) && it != slow.last }) slow.last else slow.first
+        return if (slow.any { it != slow.last && points[it] is TrackPoint.Single && isOnFoot(it) }) slow.last else slow.first
     }
 
     /** The places the [run] can have left from: a slow beginning can be a walk that no estimate tells of. */
@@ -160,13 +160,14 @@ private class TripTrack(private val ridden: RiddenTrack, private val rules: Park
         }
         var first = last
         while (first - 1 > run.first && isSlow(first - 1) && isShort(first - 1, last)) first--
-        return if ((first + 1..last).any(::isOnFoot)) first else last
+        // The part before the first estimate that says so is slow parking.
+        return (first + 1..last).firstOrNull(::isOnFoot)?.minus(1) ?: last
     }
 
     private fun isShort(from: Int, to: Int): Boolean = Duration.between(points[from].endTime, points[to].time) <= rules.minStop
 
-    /** Whether the estimate at [point] says so. That of a stop is from when it began, so it tells nothing of the way on. */
-    private fun isOnFoot(point: Int): Boolean = points[point] is TrackPoint.Single && ridden.estimates[point] == ActivityClass.ON_FOOT
+    /** Whether the estimate at [point] says so. That of a stop is from when it began: it tells how one came there, not how one left. */
+    private fun isOnFoot(point: Int): Boolean = ridden.estimates[point] == ActivityClass.ON_FOOT
 
     /** Whether [piece] can be a walk: one to or from the transport can be in one Move with the ride, and so in its class. */
     private fun isSlow(piece: Int): Boolean =

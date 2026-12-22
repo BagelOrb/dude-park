@@ -35,8 +35,11 @@ and Bicycle apart:
 - A walk to or from the transport can end up in one Move with the ride. So up to `pins.minStopMinutes` at a pace of at most
   `pins.walkMetersPerMinute` (120) at either end of a trip isn't part of it, when an estimate in it says On foot: without one it is slow
   driving or parking. A trip that begins slowly takes the pins near every place along that part, as it can have begun at each.
-- **Known limit:** when Google still says *in a vehicle* all through a walk of about two minutes from the car, the pin is at the end of
-  that walk (some 160 m off), and driving off may leave it there. It looks the same as slow parking.
+  At the end only the part from the first such estimate on is a walk; what comes before it is slow parking.
+- **Known limit:** Google's class can lag behind on a short walk from the car. The pin is then off by the part of the walk that was still
+  classed Vehicle, some 80 m per minute. When the class turns to *On foot* only in the last minute, or not at all, the pin is at the end of
+  that walk, up to about 300 m from the car, and driving off leaves it there until it is deleted. The log
+  looks the same as that of slow parking.
 - A trip has **ended** once `pins.minStopMinutes` have passed since its last leg, or when tracking stops.
 
 ## Pins

@@ -206,18 +206,18 @@ class ParkPinKeeperTest {
     }
 
     @Test
-    fun aShortWalkBeforeOrAfterTheDriveDoesNotMoveThePinOffTheCar() = runTest {
+    fun aWalkBesideTheDriveMovesThePinNoFurtherThanItWasTakenForDriving() = runTest {
         for (lag in 0..2) {
             for (minutes in 1..8) {
-                // A walk that no estimate tells of looks like slow parking: docs/specs/park-pins.md, known limits.
-                if (minutes == lag && lag > 1) continue
+                // On foot in the last minute only, or never, looks like slow parking: the known limit in docs/specs/park-pins.md.
+                if (lag > 0 && minutes > 1 && minutes - lag <= 1) continue
                 val day = ParkPinKeeperTest()
                 val late = minOf(lag, minutes)
                 fun SimulatedLog.walkTakenForADriveAtFirst(north: Double) =
                     go(late, 0.0, north, ActivityType.IN_VEHICLE).walk(minutes - late, north)
                 day.record { stay(20).drive(10).walkTakenForADriveAtFirst(80.0).stay(60) }
 
-                assertTrue("$minutes, $lag late: ${day.pins.parked}", day.pins.parked.single().metersFrom(6000.0) < 100)
+                assertTrue("$minutes, $lag late: ${day.pins.parked}", day.pins.parked.single().metersFrom(6000.0) < 20 + 80 * late)
 
                 day.record { walk(minutes, -80.0).drive(10).stay(60) }
 
@@ -239,6 +239,23 @@ class ParkPinKeeperTest {
                 assertTrue(name, day.pins.parked.single().metersFrom(6000 + minutes * pace) < 50)
 
                 day.record { slowly(back).drive(10, back * 600.0).slowly(back).stay(60) }
+
+                assertEquals(name, 1, day.pins.parked.size)
+            }
+        }
+    }
+
+    @Test
+    fun aWalkAfterSlowParkingLeavesThePinAtTheCar() = runTest {
+        for ((minutes, pace) in listOf(1 to 110.0, 2 to 60.0, 2 to 110.0, 4 to 110.0)) {
+            for (walk in 3..6) {
+                val day = ParkPinKeeperTest()
+                val name = "$minutes min at $pace, $walk walking"
+                day.record { stay(20).drive(12).drive(minutes, pace).walk(walk).stay(40) }
+
+                assertTrue("$name: ${day.pins.parked}", day.pins.parked.single().metersFrom(7200 + minutes * pace) < 100)
+
+                day.record { walk(walk, -80.0).drive(12).stay(60) }
 
                 assertEquals(name, 1, day.pins.parked.size)
             }
