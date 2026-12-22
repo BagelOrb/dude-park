@@ -13,7 +13,7 @@ sealed interface TrackPoint {
         override val time: Instant get() = fix.time
     }
 
-    /** A stationary period of two or more fixes: the weighted mean position (without outliers), [time] to [endTime], and the combined accuracy of its fixes (the 68 % radius of the period's σ, docs/specs/still-period-gaps.md). */
+    /** A stationary period of 3 or more locs: the weighted mean position (without outliers), [time] to [endTime], and the combined accuracy of its locs (the 68 % radius of the period's σ, docs/specs/still-period-gaps.md). */
     data class Stationary(
         val latitude: Double,
         val longitude: Double,

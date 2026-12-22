@@ -15,7 +15,9 @@ import java.time.ZoneId
 
 /**
  * What the header says about local day [date]: time per detected and per labelled class (classes without time are left out),
- * the distance of the line pieces that start that day (none across a recording gap) and the number of stops touching the day.
+ * the distance and the number of stops touching the day. The distance is the straight lines from each track point to the next that
+ * start that day, leaving a stop from its position: a Lone loc inside a stop or at its end adds nothing, nor does a step over more
+ * than `maxGap` without a loc.
  */
 data class DaySummary(
     val date: LocalDate,

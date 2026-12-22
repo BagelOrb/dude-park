@@ -235,8 +235,10 @@ These additions go on top of T17.
       labelled with hours.
     - **Labelled time per class:** a second bar, only when the day has
       labels.
-    - **Distance travelled:** the sum of the line-piece lengths that are not
-      inside a stop and don't span a recording gap. This needs no T18.
+    - **Distance travelled:** the straight lines from each stationary point or
+      loc to the next, leaving a stop from its position; a lone loc inside a
+      stop or at its end adds nothing, nor does a step over more than
+      `maxGapMinutes` without a loc.
     - **Number of stops.**
   - chips: *Now*, *Previous day*, *Next day* and a date picker;
   - zoom chips: 1 h, 6 h and 24 h;
