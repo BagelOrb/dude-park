@@ -174,8 +174,8 @@ class LabelEditing(private val actions: LabelActions, private val selections: Se
     fun deleteParkingMark(mark: ParkingMark); fun undo(undo: Undo)
 }
 ```
-- Both ViewModels expose `val editing = LabelEditing(actions, selections, viewModelScope)`; screens call
-  `viewModel.editing::assign` and so on. No pass-through methods, no `edits`, `editSelection` or `edit` left.
+- Both ViewModels expose `val editing = LabelEditing(actions, selections, viewModelScope)`; screens pass
+  `viewModel.editing` to the sheet's `sheetCallbacks` (`core.labels.ui`), which wires its buttons. No pass-through methods, no `edits`, `editSelection` or `edit` left.
 - `resize` and `moveBoundary` take over `TimelineViewModel`'s reselection logic.
 - `actions` becomes non-null everywhere (no default), so `actionsFor` passes `state.readOnly` alone. Add `FakeLabelActions`
   to `core/testing`.

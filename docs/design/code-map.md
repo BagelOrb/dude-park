@@ -44,8 +44,8 @@ adds a new entry point, not for every file.
 - **A setting:** the four steps in [settings](settings.md#adding-a-setting).
 - **A database column or table:** [data](data.md): raise the version, add the migration and its test.
 - **A new kind of edit on a label:** a pure function in `LabelEdits` with its test → `LabelEditor` (transaction, undo) →
-  `LabelActions` (outcome for the snackbar) → `LabelEditing` (what both tabs call) → `SelectionActions` (when it is offered) → the sheet,
-  whose callbacks `MapScreen` and `TimelineScreen` wire to `viewModel.editing`.
+  `LabelActions` (outcome for the snackbar) → `LabelEditing` (what both tabs call) → `SelectionActions` (when it is offered) → the sheet and its
+  `sheetCallbacks`. Both screens pass `viewModel.editing` to it, so neither changes.
 - **A new map layer:** plain data in `MapFeatures` or `Overlays` with its test → `MapLibreAdapter` → a `LaunchedEffect` in `MapScreen`;
   with a switch, also a `map.show*` setting, `MapLayer` and `MapLayers`.
 
