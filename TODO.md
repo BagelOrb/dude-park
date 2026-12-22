@@ -4,7 +4,7 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
 [decision log](docs/decisions.md) keep the history.
 
 ## 1. Build queue (specs done, build in this order)
-- [ ] Next: T18 [track segmentation](docs/specs/track-segmentation.md) (#41), statistics being revised
+- [ ] Next: T18 [track segmentation](docs/specs/track-segmentation.md) (#41): spec revised (ML-BIC), rebuild PR #48
 - [ ] Then in parallel: T23 [map dashboard controls](docs/specs/labels-and-dashboard.md) (#56) · T24 [Timeline ease of use](docs/specs/labels-and-dashboard.md) (#57)
 
 ## 2. Follow-ups
@@ -12,7 +12,8 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
 - [ ] Later (owner's call): T19 [short pauses](docs/specs/track-segmentation.md) (#42), filtering traffic-light stops between stretches of the same transport; specced, not scheduled
 - [ ] Follow-up: estimate τ (`detection.errorCorrelationMinutes`) from the user's still periods; check that long stops' shrunk σ doesn't keep separate visits to one spot apart too often
 - [ ] Timeline accessibility: per-item semantics for the Canvas (it only has a summary contentDescription now)
-- [ ] Segmentation: if the required AR(1) still-phone test fails or the phone shows splits, try a ln(m) change-point penalty (c·ln(m)/2 per segment for the free change point) and a minimum displacement for a Move
+- [ ] Segmentation: once the owner exports a real walk (Account › Data › Export), add it as a regression fixture
+- [ ] Segmentation: later, evaluate Activity Recognition (On foot or Vehicle confidence) as a principled prior on the segment type
 - [ ] Rename code identifiers from fix to loc (`LocationFix` → `Loc`, `FixPoint`, map layer ids, etc.) after the in-flight branches (T17, T21, T18) merge, to avoid conflicts. Rename the export JSON key `fixes` → `locs` as a follow-up to T22's formatVersion 2 (which kept `fixes`), with the reader accepting both.
 
 ## 3. Owner setup (can't be done by agents)

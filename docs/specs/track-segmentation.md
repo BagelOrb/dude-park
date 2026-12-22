@@ -1,10 +1,10 @@
 # Spec: Statistical track segmentation
 
-**Status:** T18 being revised (statistics), T19 postponed by the owner · **Tickets:** T18 [#41](https://github.com/BagelOrb/dude-park/issues/41), T19 [#42](https://github.com/BagelOrb/dude-park/issues/42)
+**Status:** T18 revised (ML-BIC), to be built (PR #48 is rebuilt); T19 postponed by the owner · **Tickets:** T18 [#41](https://github.com/BagelOrb/dude-park/issues/41), T19 [#42](https://github.com/BagelOrb/dude-park/issues/42)
 
 ## Goal
 Find the most likely explanation of the GPS track as a sequence of **stops**
-and **movement**, with one significance level α.
+and **movement**, with no hand-tuned penalty.
 
 The current merge grows a stop greedily, one loc at a time. A slow walk whose
 locs are close together compared with their accuracy (for example 50 m/min
@@ -15,11 +15,12 @@ against a movement model.
 T19 then hides short pauses inside one kind of transport, such as a traffic
 light in a car, so they are not taken for parking.
 
-[T12](still-period-gaps.md) stays as written, and is built first:
+[T12](still-period-gaps.md) is built first:
 - the period σ with n_eff;
 - bridging stops at one spot across gaps.
 
-T18 changes only how the first stops are found. Bridging then runs on those
+T18 changes how the first stops are found, and T12's n_eff (see
+[Effective sample size](#effective-sample-size)). Bridging then runs on those
 stops.
 
 ## Out of scope
@@ -30,71 +31,90 @@ stops.
   these segments later.
 
 ## Model (T18)
-- **Coordinates:** east and north in metres from the block's first loc,
-  using an equirectangular projection (exact enough over a few km).
-- **Loc error:** loc i has σᵢ = accuracyᵢ / 1.510 per axis (T11) and
-  weight wᵢ = 1/σᵢ².
-- **Two segment models** for a run of locs i..j:
-  - **Stop:** a constant position, the weighted mean. It has k = 2
-    parameters. Its misfit is χ²_S = Σ wᵢ |pᵢ − p̄|².
-  - **Movement:** constant velocity, fitted by weighted least squares of east
-    and north against time. It has k = 4 parameters and needs at least 3
-    locs. Its misfit is χ²_M = Σ wᵢ |pᵢ − (a + b·tᵢ)|².
-- **Correlated errors:** the misfit is scaled by κ = n_eff / n. This uses the
-  n_eff of [T12](still-period-gaps.md), so correlated locs don't count as
-  independent evidence.
-- **Penalty from α:** each parameter costs c/2, with c = −2 ln α (the χ² with
-  2 degrees of freedom at α, as in T11). A segment's cost is
-  κ·χ² + c·k/2. With this cost:
-  - movement beats a stop over the same locs exactly when
-    κ·(χ²_S − χ²_M) > c, which is the likelihood-ratio test for a velocity
-    ≠ 0 at level α;
-  - splitting one stop in two (+2 parameters) wins exactly when it lowers
-    κ·χ² by more than c, which is the same test for two different
-    positions.
-
-  So one α still governs everything, but the test is not exact for a chosen
-  split point (multiple comparisons):
-  - With independent errors, κ over-corrects, so splits are rare.
-  - With correlated errors (AR(1)) a still phone does get split. Simulation at
-    α = 5 %, 200 locs, ±15 m, 1 loc/min:
-
-    | ρ | P(one segment) |
-    |---|----------------|
-    | 0.70 | 0.63 |
-    | 0.82 | 0.18 |
-    | 0.90 | 0.05 |
-
-  - T12 bridging, which runs after segmentation over Stop–Stop and
-    Stop–Move–Stop, is the designed repair for these spurious splits (see
-    the required AR(1) test).
-- **Per segment:** κ is computed per segment and the cost is segment-local,
-  so the exact DP stays optimal; no additivity across segments is needed.
-- **Segmentation:** dynamic programming finds the sequence of segments with
-  the lowest total cost.
-  - F(j) = min over i of F(i−1) + min(cost_S(i..j), cost_M(i..j)).
-  - Each segment's cost is O(1) from prefix sums of w, w·x, w·y, w·x²,
-    w·y², w·t, w·t², w·t·x, w·t·y and min(Δt, τ). Time is block-relative, in
-    seconds, as doubles (epoch millis squared would lose precision).
 - **Blocks:** the track is first cut into blocks wherever two locs are more
   than `detection.maxGapMinutes` apart. No segment spans such a gap, and
-  T12's bridging handles gaps between stops. Each block costs O(m²) for m
-  locs, which is fine for days of continuous tracking. The work runs on
-  `Dispatchers.Default`.
-- **Locs without usable accuracy** (none, ≤ 0, or above
-  `detection.maxJoinAccuracyMeters`) are left out of the fit and shown as
-  `Lone` locs. They are excluded from the DP, so they have no cost. With
-  *Hide inaccurate locs* on, they are already gone.
+  T12's bridging handles gaps between stops. Each block is fitted on its own:
+  m, ρ and Δt_med below are per block.
+- **Locs left out of the fit:** locs without usable accuracy (none, ≤ 0, or
+  above `detection.maxJoinAccuracyMeters`) are shown as `Lone` locs. With
+  *Hide inaccurate locs* on, they are already gone. Times in a fit must
+  strictly increase (Δt = 0 would give ρ_i = 1 and divide by zero), so a loc
+  at the same time as the one before it is `Lone` too.
+- **Coordinates:** east and north in metres from the block's first loc,
+  using an equirectangular projection (exact enough over a few km).
+- **Model:** each axis is x_i = μ(t_i) + e_i.
+  - μ is constant on a **Stop** segment (k = 2 parameters for the two axes)
+    and linear in time on a **Move** segment (k = 4).
+  - e is heteroscedastic AR(1): σ_i = accuracy_i / 1.510 (T11), and the
+    correlation with the previous loc is ρ_i = ρ^(Δt_i / Δt_med), where Δt_i
+    is the time since that loc and Δt_med the median of those intervals.
+- **Whitening**, applied to the whole block, across segment boundaries:
+  - y_i = (x_i/σ_i − ρ_i x_{i−1}/σ_{i−1}) / √(1 − ρ_i²);
+  - the regressor rows (1, t_i) are transformed the same way, into
+    (r0_i, r1_i);
+  - loc 0 is not whitened: y_0 = x_0/σ_0 and (r0_0, r1_0) = (1, t_0)/σ_0.
+
+  So the first loc of a segment is whitened against the loc before it, with
+  the regressors of its own segment at both times.
+- **Segment misfit** (residual sum of squares over both axes), from the
+  prefix sums Q00 = Σ r0², Q01 = Σ r0 r1, Q11 = Σ r1², U0 = Σ r0 y,
+  U1 = Σ r1 y (U0 and U1 are east–north vectors) and YY = Σ |y|²:
+  - Stop: RSS = YY − |U0|² / Q00;
+  - Move: RSS = YY − (|U0|² Q11 − 2 Q01 U0·U1 + |U1|² Q00) / det, with
+    det = Q00 Q11 − Q01². A run with det numerically zero is not a Move.
+
+  Time is centred on the block's mean time, as doubles (squared epoch times
+  would lose precision).
+- **Criterion (ML-BIC):** ρ and the segmentation are chosen jointly, as the
+  pair with the lowest
+
+  **RSS(ρ) + 2 Σ_i ln(1 − ρ_i²) + Σ_segments (k + 1) · ln m**
+
+  - The second term is the log-determinant of the whitening, over both axes,
+    with the sum over all locs but loc 0.
+  - m is the number of locs. Each segment costs its k parameters plus one for
+    its change point: 3 ln m for a Stop, 5 ln m for a Move.
+- **Minimum segment length:** 3 locs, for Stop and Move alike. This is a
+  design choice:
+  - a 1-loc Stop has zero residual and acts as a free outlier dummy, and
+    BIC's asymptotics under-penalise segments that do not grow with the data;
+  - 2 locs is the smallest length that identifies a velocity, but as the
+    Stop minimum it fails the block walk (48 % with independent noise, 60 %
+    with AR 0.82);
+  - 3 is the same minimum as for a Move, so the two segment types are treated
+    symmetrically.
+
+  A block with fewer than 3 fitted locs has no segment; its locs are `Lone`.
+- **Segmentation:** an exact O(m²) dynamic program per ρ.
+  - F(j) = min over i of F(i−1) + min(cost_S(i..j), cost_M(i..j)), with
+    j − i + 1 ≥ 3. A segment's cost (RSS + (k + 1) ln m) is O(1) and depends
+    on no other segment.
+  - On a tie, Stop beats Move, the earlier start beats the later one, and the
+    smaller ρ beats the larger.
+- **ρ grid:** 14 values: 0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.65, 0.7, 0.75,
+  0.8, 0.85, 0.9, 0.93. The grid is numerical resolution, not a tuned penalty
+  (it is not a setting).
+- **No α.** BIC has no significance level. Its implied nominal size for Move
+  against Stop on the same locs is α = 1/m (the penalty differs by 2 ln m, a
+  χ² with 2 degrees of freedom): 1.7 % at m = 60, 0.5 % at m = 200.
+  `detection.significancePercent` keeps its role in bridging and outlier
+  tests (T12) only.
+- **Limits of the accuracy:** short tracks are decided less reliably: a still
+  phone at 60 locs is one Stop in 90–94 % of simulations, and a city-block
+  walk has no Stop in 82 % with independent noise. 95 % there is not reached
+  without tuned constants; the tuned alternative was rejected by the owner's
+  rule of no ad hoc constants.
 - **Limitation:** a constant-velocity Move fits a car's turns poorly and
   yields chains of short Moves. That is fine, because only Stops matter.
+- **Cost:** 14 × O(m²) per block, run on `Dispatchers.Default`.
 - **Pipeline order:**
   1. hide inaccurate locs (they become Lone);
   2. segment (T18);
   3. bridge (T12);
   4. classify pauses (T19) on the bridged sequence.
-- **Result:** `segmentTrack(fixes, settings): List<TrackSegment>`, where a
+- **Result:** `segmentTrack(locs, settings): List<TrackSegment>`, where a
   `TrackSegment` is one of:
-  - **`Stop`** (2 or more locs), which becomes a stationary point after
+  - **`Stop`** (3 or more locs), which becomes a stationary point after
     T12 bridging;
   - **`Move`** (3 or more locs), whose locs are drawn as single locs and
     which carries its velocity;
@@ -103,6 +123,14 @@ stops.
   `mergeStationaryPeriods` becomes segmentation followed by T12 bridging.
   The Timeline's Track column ([T17](timeline-and-activity-colors.md)) draws
   the segments.
+
+### Effective sample size
+T18 changes T12's n_eff to **n_eff = 1 + Σ tanh(Δt_i / (2τ))**, which is the
+value for AR(1) errors with time constant τ. T12's 1 + Σ min(Δt, τ)/τ is
+about 2× too high for them. τ stays `detection.errorCorrelationMinutes` and is
+used for bridging only; the segmentation estimates its own ρ. For T12's
+examples: 17 locs of ±12 m over 18 min give n_eff = 2.8 and ±7.2 m, and 7 locs
+of ±16 m over 6 min give n_eff = 1.6 and ±12.7 m.
 
 ## Short pauses (T19)
 - **Transport class of a Move:** `intervalClass`
@@ -141,20 +169,35 @@ stops.
     tracks);
   - the DP result equals a brute-force optimum on small tracks (n ≤ 8);
   - a stop with noise gives one Stop;
-  - a 50 m/min walk at ±40 m gives Move(s) and no Stop; this is the case
-    that failed on the phone;
-  - a walk along an L-shaped path gives no Stop;
-  - stop, walk, stop gives Stop, Move, Stop, with change points within one
-    loc of the truth;
   - a slow drift below the test's power stays a Stop (documented);
-  - **required:** a seeded AR(1) still phone (ρ = 0.82, ±15 m, 1 loc/min,
-    200 locs, 200 seeds) ends as one stationary point after segmentation
-    plus T12 bridging in at least 95 % of seeds. If the implementer cannot
-    reach that, they report it and do not loosen the test (candidate locs
-    are in TODO);
-  - α = 1 % gives fewer segments than α = 10 %;
   - gaps cut blocks;
-  - inaccurate locs become Lone.
+  - inaccurate locs, and blocks of fewer than 3 locs, become Lone;
+  - n_eff follows the tanh formula (update T12's tests and code comments).
+- **Required** simulation tests, on the result of the segmentation: 200 seeds
+  each, seeded RNG, 1 loc/min, noise per axis with σ = accuracy / 1.510. AR ρ
+  means AR(1) noise with that correlation between successive locs. They
+  replace the `@Ignore`d AR test. If the implementer cannot reach a
+  threshold, they report it and do not loosen the test.
+
+  | Case | Success | Required | Measured |
+  |------|---------|----------|----------|
+  | Still phone, ±15 m, 200 locs, AR ρ ∈ {0, 0.5, 0.7, 0.82, 0.9} | one Stop | ≥ 95 % each | 98–99 % |
+  | Still phone, the same with 60 locs | one Stop | ≥ 85 % each | 90–94 % |
+  | City-block walk, independent noise | no Stop | ≥ 77 % | 82 % |
+  | City-block walk, AR 0.82 | no Stop | ≥ 90 % | 94 % |
+  | (a) Straight walk, 20 locs, 50 m/min, ±40 m, independent | no Stop | ≥ 95 % | 98.5 % |
+  | (b) Stop, walk, stop, independent | Stop, Move, Stop; change points within one loc | ≥ 89 % | 93.5 % |
+  | (b) the same, AR 0.82 | the same | ≥ 87 % | 92 % |
+  | (d) Stop, short walk, stop, independent | a Move overlaps the walk | ≥ 97 % | 100 % |
+  | (d) the same, AR 0.82 | the same | ≥ 96 % | 99 % |
+
+  - **City-block walk:** 20–30 locs at one speed from 50–80 m/min, 4–6
+    right-angle turns (left or right) at least 2 locs apart, with the first at
+    loc 3 or later and the last at loc n − 3 or earlier (counting from 0);
+    random start heading; accuracy uniform in 15–40 m per loc.
+  - **(b) and (d):** ±15 m; 30 locs still, then the walk in a straight line,
+    then 30 locs still. The walk is 10 locs at 60 m/min in (b) and 6 locs at
+    50 m/min in (d); the second stop is one step past the last walking loc.
 - Move colouring ([T20](timeline-and-activity-colors.md)): a Move's class is
   `intervalClass` over its span with `exclude = {Unknown}`, and its locs are
   drawn in that class; test a Move whose majority is Still and one with
@@ -162,7 +205,7 @@ stops.
 - Performance test: 1 440 locs (one day, one block) segment in under 1 s
   on the JVM test machine.
 - The map and timeline use segments. T12's tests keep passing, with the stop
-  inputs now coming from segmentation.
+  inputs now coming from segmentation and the new n_eff values.
 - Docs:
   - [ui](../design/ui.md) and the glossary (segment, stop, move, block);
   - decisions;
