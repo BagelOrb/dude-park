@@ -152,7 +152,8 @@ interval varies.
     setting) with the same chips at the top, then the legend below them, so
     the two tabs always show the same data.
   - Pinch zooms the time scale from 10 minutes to 24 hours per screen
-    height; it starts at 2 hours per screen. Vertical drag scrolls.
+    height; it starts at 2 hours per screen. Vertical drag scrolls, and the
+    content follows the finger (dragging down shows newer time).
   - "Now" is at the top. Scrolling is clamped to [the start of the oldest
     data in the time range, now]. Pinch is anchored at the focal point.
   - Zoom and scroll live in `TimelineViewModel`, so they survive tab

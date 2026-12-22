@@ -16,6 +16,7 @@ uses (see [data](../design/data.md)). Newest first.
 
 | Date | Version code | Commit | DB version | Change |
 |------|-------------:|--------|-----------:|--------|
+| 2026-12-22 | 1037297 | `36e5abe` | 4 | T18 follow-ups: day distance doc, max gap text, stop KDoc (#68) |
 | 2026-12-22 | 1037289 | `ff66873` | 4 | Track segmentation by marginal likelihood (T18) (#67) |
 | 2026-12-22 | 1037246 | `05f3164` | 4 | Timeline ease of use (T24) (#66) |
 | 2026-12-22 | 1037240 | `0ff04a2` | 4 | Spec T18: marginal-likelihood segmentation (walking-speed prior) + reference scripts (#64) |
