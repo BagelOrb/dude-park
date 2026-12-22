@@ -174,12 +174,24 @@ class MapViewModel(
 
     private val playback = MutableStateFlow(Playback())
 
-    val controls: StateFlow<MapControls> =
-        combine(selections.selection, selections.playhead, playback, selections.mapRequest, ::controlsOf).stateIn(
-            viewModelScope,
-            SharingStarted.Eagerly,
-            controlsOf(selections.selection.value, selections.playhead.value, playback.value, selections.mapRequest.value),
-        )
+    /** The overlays that are on. Not part of [uiState]: a switch must work, and the pins must show, while a long analysis runs. */
+    val overlays: StateFlow<ShownOverlays> = combine(settings.settings, analysis.parkPins, ::shownOverlaysOf).stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+        shownOverlaysOf(settings.settings.value, emptyList()),
+    )
+
+    /** Without the raw data nothing is selected, played or marked by the playhead here; the Timeline keeps its selection. */
+    val controls: StateFlow<MapControls> = combine(
+        selections.selection, selections.playhead, playback, selections.mapRequest, settings.settings.map(::showsRawData), ::controlsOf,
+    ).stateIn(
+        viewModelScope,
+        SharingStarted.Eagerly,
+        controlsOf(
+            selections.selection.value, selections.playhead.value, playback.value, selections.mapRequest.value,
+            showsRawData(settings.settings.value),
+        ),
+    )
 
     /** Decides the camera moves. Here, so that what was fitted and where the camera was survive the map. Main thread only. */
     val camera = MapCamera()
@@ -235,6 +247,14 @@ class MapViewModel(
 
     fun setLayer(layer: MapLayer, shown: Boolean) {
         settings.set(layer.key, shown)
+    }
+
+    fun setShowParkPins(shown: Boolean) {
+        settings.set(SettingKeys.MAP_SHOW_PARK_PINS, shown)
+    }
+
+    fun setShowRawData(shown: Boolean) {
+        settings.set(SettingKeys.MAP_SHOW_RAW_DATA, shown)
     }
 
     fun setHideInaccurate(enabled: Boolean) {
@@ -326,8 +346,19 @@ class MapViewModel(
         private const val STOP_TIMEOUT_MILLIS = 5_000L
     }
 
-    private fun controlsOf(selection: Selection?, playheadMillis: Long?, playback: Playback, request: MapRequest?) =
+    private fun showsRawData(settings: Settings): Boolean = settings[SettingKeys.MAP_SHOW_RAW_DATA]
+
+    private fun controlsOf(
+        selection: Selection?,
+        playheadMillis: Long?,
+        playback: Playback,
+        request: MapRequest?,
+        rawData: Boolean,
+    ) = if (rawData) {
         MapControls(selection, playheadMillis, playback.playing, playback.speed, playback.following, request)
+    } else {
+        MapControls(speed = playback.speed, following = false, request = request)
+    }
 }
 
 private fun mapUiState(view: TrackView, features: MapFeatures): MapUiState {

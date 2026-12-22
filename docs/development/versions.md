@@ -16,6 +16,7 @@ uses (see [data](../design/data.md)). Newest first.
 
 | Date | Version code | Commit | DB version | Change |
 |------|-------------:|--------|-----------:|--------|
+| 2026-12-22 | 1037967 | `7309ab4` | 5 | feat: park pins are recorded and kept (T38) (#106) |
 | 2026-12-22 | 1037818 | `f507bfb` | 4 | docs: architecture by subject, refactor closed (T37) (#103) |
 | 2026-12-22 | 1037793 | `b600e25` | 4 | refactor: typed setting keys (T36) (#101) |
 | 2026-12-22 | 1037740 | `b6b2f26` | 4 | fix: map camera follow-up: view kept when leaving mid-fling, parking mark tied to its log (#102) |

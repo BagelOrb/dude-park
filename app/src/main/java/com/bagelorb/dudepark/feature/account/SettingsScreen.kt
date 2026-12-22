@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -298,13 +300,14 @@ private fun EnumDialog(row: SettingRow, onSelect: (String) -> Unit, onDismiss: (
         onDismissRequest = onDismiss,
         title = { Text(stringByName(settingStringName(def.key, "title"))) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 def.options.forEach { option ->
                     Row(
                         Modifier.fillMaxWidth().selectable(selected = option == row.value, onClick = { onSelect(option) }).padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(selected = option == row.value, onClick = null)
+                        PinOptionPreview(def.key, option, Modifier.padding(start = 12.dp))
                         Text(stringByName(settingOptionStringName(def.key, option)), Modifier.padding(start = 12.dp))
                     }
                 }

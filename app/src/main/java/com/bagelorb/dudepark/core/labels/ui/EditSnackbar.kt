@@ -51,6 +51,7 @@ private fun messageOf(context: Context, outcome: EditOutcome, at: (Long) -> Stri
         EditKind.MOVED -> context.getString(R.string.map_edit_moved, at(outcome.startMillis))
         EditKind.PARKING_ADDED -> context.getString(R.string.map_edit_parking_added, at(outcome.startMillis))
         EditKind.PARKING_DELETED -> context.getString(R.string.map_edit_parking_deleted)
+        EditKind.PIN_DELETED -> context.getString(R.string.map_edit_pin_deleted)
     }
 }
 

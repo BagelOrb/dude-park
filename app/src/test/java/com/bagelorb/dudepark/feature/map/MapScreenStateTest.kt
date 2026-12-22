@@ -7,13 +7,14 @@ import org.junit.Test
 /** What the Map screen keeps across a rotation and a tab switch. */
 class MapScreenStateTest {
     @Test
-    fun theTappedParkingMarkAndTheFiltersSheetAreRestored() {
-        val state = MapScreenState(TappedMark(3, logTag("an export")), showFilters = true)
+    fun theTappedParkingMarkAndPinAndTheFiltersSheetAreRestored() {
+        val state = MapScreenState(TappedMark(3, logTag("an export")), showFilters = true, tappedPin = 8)
 
         val saved = with(MapScreenState.Saver) { SaverScope { true }.save(state) }
         val restored = MapScreenState.Saver.restore(checkNotNull(saved))!!
 
         assertEquals(TappedMark(3, logTag("an export")), restored.tappedMark)
         assertEquals(true, restored.showFilters)
+        assertEquals(8L, restored.tappedPin)
     }
 }

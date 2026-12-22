@@ -6,6 +6,9 @@ import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.model.LabelClass
+import com.bagelorb.dudepark.core.model.ParkPin
+import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.testing.FakeParkPinRepository
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -24,13 +27,14 @@ class LabelActionsTest {
     private lateinit var actions: StoredLabelActions
     private var readOnly = false
     private var edits = 0
+    private val pins = FakeParkPinRepository()
     private val clock = Clock.fixed(Instant.parse("2026-01-01T12:00:00Z"), ZoneOffset.UTC)
 
     @Before
     fun setUp() {
         database = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), DudeParkDatabase::class.java).allowMainThreadQueries().build()
         val editor = LabelEditor(database, clock, readOnly = { readOnly }) { Duration.ofMinutes(5) }
-        actions = StoredLabelActions(editor, RoomParkingMarkRepository(database.parkingMarkDao(), clock)) { edits++ }
+        actions = StoredLabelActions(editor, RoomParkingMarkRepository(database.parkingMarkDao(), clock), pins) { edits++ }
     }
 
     @After
@@ -50,6 +54,23 @@ class LabelActionsTest {
         actions.undo(Undo.Labels)
 
         assertEquals(emptyList<Any>(), labels())
+        assertEquals(2, edits)
+    }
+
+    @Test
+    fun aDeletedParkPinComesBackWithUndoAndBothAreBackedUp() = runTest {
+        pins.addPin(ParkPin(7, 1000, 52.0, 4.0, Transport.VEHICLE, 0))
+
+        val outcome = actions.deleteParkPin(7, 1000)
+
+        assertEquals(EditOutcome.Edited(EditKind.PIN_DELETED, 1000, 1000, null, Undo.ParkPin(7)), outcome)
+        assertEquals(emptyList<ParkPin>(), pins.parked)
+        assertEquals(EditOutcome.Refused, actions.deleteParkPin(7, 1000))
+        assertEquals(1, edits)
+
+        actions.undo(Undo.ParkPin(7))
+
+        assertEquals(listOf(7L), pins.parked.map { it.id })
         assertEquals(2, edits)
     }
 

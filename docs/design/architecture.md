@@ -68,8 +68,9 @@ Showing and editing, on the Map and the Timeline:
 own repositories ─┐
                   ├─▶ DataSource ──▶ TrackAnalysis ──▶ MapViewModel ──▶ MapScreen
 imported.db ──────┘  (rows, settings)             └──▶ TimelineViewModel ──▶ TimelineScreen
+own park pins ──▶ ViewedParkPins ──▶ TrackAnalysis.parkPins ──▶ MapViewModel.overlays
 
-screen ──▶ LabelEditing ──▶ LabelActions ──▶ LabelEditor, parking marks ──▶ own data only
+screen ──▶ LabelEditing ──▶ LabelActions ──▶ LabelEditor, parking marks, park pins ──▶ own data only
 ```
 
 The Status tab and About read the own repositories directly, also while an export is open.
@@ -84,6 +85,7 @@ The Status tab and About read the own repositories directly, also while an expor
   `settings.settings` into screen data itself; only the Timeline's range chip uses it, before the first track.
 - It runs only while a tab collects it. The start of *Today* and *Last 24 hours* is taken again only when the
   range, the viewed log or `detection.estimateMaxAgeMinutes` changes, or after both tabs have been left.
+- The park pins only pass through: they wait for no run, so a long one doesn't hold them back.
 - `withTrackData` builds a tab's own data (map features, Timeline lanes) once per track, not on label or layer changes.
 
 ## Wiring and state

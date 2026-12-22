@@ -104,7 +104,7 @@ class SelectionsTest {
 
     @Test
     fun aTappedParkingMarkWinsOverADotAndALine() {
-        val hit = tapResult(features(points, ActivityClass.UNKNOWN, ActivityClass.UNKNOWN), mark = 7, dot = { 1 }, line = { 0 })
+        val hit = tapResult(features(points, ActivityClass.UNKNOWN, ActivityClass.UNKNOWN), pin = null, mark = 7, dot = { 1 }, line = { 0 })
 
         assertEquals(TapResult(mark = 7), hit)
         assertTrue(hit.consumed)
@@ -114,23 +114,23 @@ class SelectionsTest {
     fun aTappedDotWinsOverALine() {
         val drawn = features(points, ActivityClass.UNKNOWN, ActivityClass.UNKNOWN)
 
-        assertEquals(TapResult(point = points[1], selection = selectionOf(points[1])), tapResult(drawn, null, { 1 }, { 0 }))
+        assertEquals(TapResult(point = points[1], selection = selectionOf(points[1])), tapResult(drawn, null, null, { 1 }, { 0 }))
     }
 
     @Test
     fun aTappedLineSelectsItsPiece() {
         val drawn = features(points, ActivityClass.UNKNOWN, ActivityClass.UNKNOWN)
 
-        assertEquals(TapResult(selection = selectionOfPiece(drawn, 0)), tapResult(drawn, null, { null }, { 0 }))
+        assertEquals(TapResult(selection = selectionOfPiece(drawn, 0)), tapResult(drawn, null, null, { null }, { 0 }))
     }
 
     @Test
     fun aTapOnNothingSelectsNothing() {
-        val empty = tapResult(null, null, { null }, { null })
+        val empty = tapResult(null, null, null, { null }, { null })
 
         assertEquals(TapResult(), empty)
         assertFalse(empty.consumed)
-        assertEquals(TapResult(), tapResult(null, null, { 0 }, { 0 }))
+        assertEquals(TapResult(), tapResult(null, null, null, { 0 }, { 0 }))
     }
 
     private fun piece(track: List<MapPoint>, i: Int, move: TrackMove? = null) =
@@ -139,5 +139,13 @@ class SelectionsTest {
     @Test
     fun theHandlesSelectInEitherOrder() {
         assertEquals(Selection(5, 9, SelectionKind.RANGE), rangeSelection(9, 5))
+    }
+
+    @Test
+    fun aParkPinWinsOverEverythingUnderIt() {
+        val hit = tapResult(null, pin = 3, mark = 7, dot = { 1 }, line = { 0 })
+
+        assertEquals(TapResult(pin = 3), hit)
+        assertEquals(true, hit.consumed)
     }
 }

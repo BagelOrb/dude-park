@@ -1,11 +1,12 @@
 package com.bagelorb.dudepark.core.labels
 
+import com.bagelorb.dudepark.core.data.ParkedPins
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.domain.labels.LabelDiff
 import com.bagelorb.dudepark.domain.labels.MergeDirection
 
-enum class EditKind { ASSIGNED, CLEARED, SPLIT, MERGED, RESIZED, MOVED, PARKING_ADDED, PARKING_DELETED }
+enum class EditKind { ASSIGNED, CLEARED, SPLIT, MERGED, RESIZED, MOVED, PARKING_ADDED, PARKING_DELETED, PIN_DELETED }
 
 /** How to take an edit back. */
 sealed interface Undo {
@@ -13,6 +14,9 @@ sealed interface Undo {
     data object Labels : Undo
 
     data class Parking(val markId: Long) : Undo
+
+    /** Puts a deleted park pin back. */
+    data class ParkPin(val pinId: Long) : Undo
 
     /** Nothing to take back (a deleted parking mark stays deleted). */
     data object None : Undo
@@ -29,7 +33,7 @@ sealed interface EditOutcome {
     data object Refused : EditOutcome
 }
 
-/** The edits of the action sheet: labels and parking marks. */
+/** The edits of the action sheet and the map's cards: labels, parking marks and park pins. */
 interface LabelActions {
     suspend fun assign(startMillis: Long, endMillis: Long, labelClass: LabelClass, note: String?): EditOutcome
 
@@ -47,16 +51,19 @@ interface LabelActions {
 
     suspend fun deleteParkingMark(id: Long, timeMillis: Long): EditOutcome
 
+    suspend fun deleteParkPin(id: Long, timeMillis: Long): EditOutcome
+
     suspend fun undo(undo: Undo)
 }
 
 /**
- * [LabelActions] on the stored data: labels through the [editor], parking marks through the data source's repository (both refuse
- * while an export is open). [afterEdit] is told about every change, so it can back the database up.
+ * [LabelActions] on the stored data: labels through the [editor], parking marks and park pins as viewed (all refuse while an export
+ * is open). [afterEdit] is told about every change, so it can back the database up.
  */
 class StoredLabelActions(
     private val editor: LabelEditor,
     private val parkingMarks: ParkingMarkRepository,
+    private val parkPins: ParkedPins,
     private val afterEdit: () -> Unit,
 ) : LabelActions {
     override suspend fun assign(startMillis: Long, endMillis: Long, labelClass: LabelClass, note: String?): EditOutcome =
@@ -95,10 +102,17 @@ class StoredLabelActions(
         return EditOutcome.Edited(EditKind.PARKING_DELETED, timeMillis, timeMillis, null, Undo.None)
     }
 
+    override suspend fun deleteParkPin(id: Long, timeMillis: Long): EditOutcome {
+        if (!parkPins.remove(id)) return EditOutcome.Refused
+        afterEdit()
+        return EditOutcome.Edited(EditKind.PIN_DELETED, timeMillis, timeMillis, null, Undo.ParkPin(id))
+    }
+
     override suspend fun undo(undo: Undo) {
         val changed = when (undo) {
             Undo.Labels -> editor.undo() != null
             is Undo.Parking -> parkingMarks.delete(undo.markId)
+            is Undo.ParkPin -> parkPins.putBack(undo.pinId)
             Undo.None -> false
         }
         if (changed) afterEdit()

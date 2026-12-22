@@ -3,12 +3,14 @@ package com.bagelorb.dudepark.feature.map
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LabelRepository
 import com.bagelorb.dudepark.core.data.LocRepository
+import com.bagelorb.dudepark.core.data.ParkedPins
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.labels.LabelActions
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.selection.SelectionStore
 import com.bagelorb.dudepark.core.settings.SettingsAccess
 import com.bagelorb.dudepark.core.testing.FakeLabelActions
+import com.bagelorb.dudepark.core.testing.FakeParkPinRepository
 import com.bagelorb.dudepark.core.testing.NoLabels
 import com.bagelorb.dudepark.core.testing.NoParkingMarks
 import com.bagelorb.dudepark.core.testing.analysedTrackOf
@@ -41,8 +43,9 @@ fun testMapViewModel(
     isTracking: StateFlow<Boolean> = MutableStateFlow(false),
     actions: LabelActions = FakeLabelActions(),
     compute: CoroutineDispatcher = Dispatchers.Unconfined,
+    parkPins: ParkedPins = FakeParkPinRepository(),
 ) = MapViewModel(
-    testTrackAnalysis(testViewedData(locs, estimates, settings, labels, parkingMarks), clock),
+    testTrackAnalysis(testViewedData(locs, estimates, settings, labels, parkingMarks), clock, parkPins = parkPins),
     settings,
     selections,
     actions,

@@ -21,6 +21,7 @@ import com.bagelorb.dudepark.core.settings.toSettingValues
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationPrerequisites
+import com.bagelorb.dudepark.core.testing.FakeParkPinRepository
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testLabelEditor
@@ -67,7 +68,7 @@ class TimelineViewModelEditsTest {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         database = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), DudeParkDatabase::class.java).allowMainThreadQueries().build()
         val editor = testLabelEditor(database, clock)
-        actions = StoredLabelActions(editor, RoomParkingMarkRepository(database.parkingMarkDao(), clock)) {}
+        actions = StoredLabelActions(editor, RoomParkingMarkRepository(database.parkingMarkDao(), clock), FakeParkPinRepository()) {}
         labelLog = RoomLabelRepository(database.labelDao())
         settings.update(TimeFilter.All.toSettingValues())
     }

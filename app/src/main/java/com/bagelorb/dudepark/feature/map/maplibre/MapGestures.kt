@@ -58,6 +58,7 @@ private fun queryTap(map: MapLibreMap, latLng: LatLng, radiusPx: Float, features
         map.queryRenderedFeatures(area, *layers).firstOrNull()?.getNumberProperty(property)?.toLong()
     return tapResult(
         features,
+        pin = hit(ParkPinLayer.LAYER, property = ParkPinLayer.ID_PROPERTY),
         mark = hit(MapLibreAdapter.PARKING_LAYER, property = MapLibreAdapter.ID_PROPERTY),
         dot = { hit(MapLibreAdapter.DOTS_LAYER, property = MapLibreAdapter.INDEX_PROPERTY)?.toInt() },
         line = { hit(*MapLibreAdapter.TAPPABLE_LINE_LAYERS, property = MapLibreAdapter.INDEX_PROPERTY)?.toInt() },

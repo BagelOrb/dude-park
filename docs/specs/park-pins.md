@@ -1,6 +1,6 @@
 # Spec: Park pins
 
-**Status:** in progress · **Tickets:** T38 (recorded and kept, [#104](https://github.com/BagelOrb/dude-park/issues/104)), T39 (map overlays, logos, [#105](https://github.com/BagelOrb/dude-park/issues/105))
+**Status:** built · **Tickets:** T38 (recorded and kept, [#104](https://github.com/BagelOrb/dude-park/issues/104)), T39 (map overlays, logos, [#105](https://github.com/BagelOrb/dude-park/issues/105))
 
 ## Goal
 The app remembers by itself where the car and the bicycle are: a pin appears where a drive or a ride ended and goes when the next
@@ -37,8 +37,9 @@ and Bicycle apart:
   driving or parking. A trip that begins slowly takes the pins near every place along that part, as it can have begun at each.
   At the end only the part from the first such estimate on is a walk; what comes before it is slow parking.
 - **Known limit:** Google's class can lag behind on a short walk from the car. The pin is then off by the part of the walk that was still
-  classed Vehicle, some 80 m per minute. When the class turns to *On foot* only in the last minute, or not at all, the pin is at the end of
-  that walk, up to about 300 m from the car, and driving off leaves it there until it is deleted. The log
+  classed Vehicle, some 80 m per minute. When the class turns to *On foot* only near the end of the walk, or not at all, the pin is up to
+  about 300 m from the car, and driving off leaves it there until it is deleted. So it can be with a walk of two minutes after minutes of
+  slow parking, about 150 m off. The log
   looks the same as that of slow parking.
 - A trip has **ended** once `pins.minStopMinutes` have passed since its last leg, or when tracking stops.
 
@@ -68,13 +69,16 @@ and Bicycle apart:
 Two chips on the map, each a setting:
 - **Park pins** (`map.showParkPins`): the pins.
 - **Raw data** (`map.showRawData`): everything recorded or derived from it: locs, track, stops, labels, disagreements, parking marks,
-  ticks. The layer switches in *Filters* choose within it. Off also hides the legend, the agreement card and the control bar.
+  ticks. The layer switches in *Filters* choose within it. Off also hides the legend, the agreement card, the
+  control bar and the action sheet; the selection stays for the Timeline.
 
 Tapping a pin opens a card with its class, time and *Delete*.
 
 ## Logos
 `pins.vehicleIcon`, `pins.bicycleIcon` and `pins.vehicleColor`, `pins.bicycleColor` are settings with a list of options, in
-Account › Settings › Park pins. Defaults: a blue car and a green bicycle, the colours of their classes.
+Account › Settings › Park pins. Defaults: a blue car and a green bicycle, close to the colours of their classes. The choices are
+15 logos (car, electric car, van, truck, bus, train, motorcycle, moped, scooter, bicycle, cyclist, electric bicycle, parking sign, star,
+heart) and 8 colours.
 
 ## Keeping it
 - Pins: table `park_pins`, database version 5, an additive migration; in the backup copy and merged on restore (a pin that is
@@ -82,7 +86,7 @@ Account › Settings › Park pins. Defaults: a blue car and a green bicycle, th
 - Logos, colours and switches: settings, so in `settings.json` and in the backup.
 
 ## Tickets
-- **T38: Pins are recorded and kept** (built). Trips, the pin rules, the table with its migration, the keeper wired into tracking, the `pins.*`
+- **T38: Pins are recorded and kept.** Trips, the pin rules, the table with its migration, the keeper wired into tracking, the `pins.*`
   rule settings, restore. Done when a simulated drive leaves one pin and driving off removes it, also after a restart.
 - **T39: Pins on the map.** The two overlays, the pins with their logos and colours, the card with *Delete* and *Undo*. Blocked by T38.
 

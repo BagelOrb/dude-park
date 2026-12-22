@@ -16,7 +16,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
+import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
+import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.ui.label
 import com.bagelorb.dudepark.core.ui.mostLikelyText
 import java.time.Duration
@@ -77,6 +79,24 @@ fun ParkingCard(mark: ParkingMark, time: String, readOnly: Boolean, onDelete: ()
             mark.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             Row {
                 if (!readOnly) TextButton(onClick = onDelete) { Text(stringResource(R.string.map_parking_delete)) }
+                TextButton(onClick = onClose) { Text(stringResource(R.string.selection_close)) }
+            }
+        }
+    }
+}
+
+/** The card for a tapped park pin. */
+@Composable
+fun ParkPinCard(pin: ParkPin, time: String, onDelete: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    val title = when (pin.transport) {
+        Transport.VEHICLE -> R.string.map_pin_vehicle
+        Transport.BICYCLE -> R.string.map_pin_bicycle
+    }
+    Card(modifier) {
+        Column(Modifier.padding(16.dp)) {
+            Text(stringResource(title, time), style = MaterialTheme.typography.bodyLarge)
+            Row {
+                TextButton(onClick = onDelete) { Text(stringResource(R.string.map_pin_delete)) }
                 TextButton(onClick = onClose) { Text(stringResource(R.string.selection_close)) }
             }
         }

@@ -84,7 +84,7 @@ internal object MapLibreAdapter {
     private const val TICK_SOURCE = "dudepark-segment-ticks-source"
     private const val TICK_LAYER = "dudepark-segment-ticks"
     private const val CURSOR_SOURCE = "dudepark-cursor-source"
-    private const val CURSOR_LAYER = "dudepark-cursor"
+    const val CURSOR_LAYER = "dudepark-cursor"
     private val OVERLAY_SOURCES = listOf(HIGHLIGHT_SOURCE, BAND_SOURCE, DISAGREEMENT_SOURCE, PARKING_SOURCE, TICK_SOURCE, CURSOR_SOURCE)
     private const val TICK_IMAGE = "dudepark-segment-tick"
     private const val PIN_IMAGE = "dudepark-parking-pin"
