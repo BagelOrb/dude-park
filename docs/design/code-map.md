@@ -71,7 +71,7 @@ Where to look first. Open only the row you need; each file starts with KDoc that
   `LabelActions` (interface, `StoredLabelActions`, an `EditKind`; `FakeLabelActions` in tests) → `LabelEditing` →
   `SelectionActions` (when offered) → `SelectionActionSheet` and `sheetCallbacks` → the message in `EditSnackbar`. For a sheet
   button both screens already pass `viewModel.editing`, so neither changes. A drag edit also needs `TimelineEditing`,
-  `TimelineGestures` (`CanvasActions`) and its wiring in `TimelineScreen`.
+  `TimelineGestures`, `CanvasActions` (in `TimelineCanvas`) and its wiring in `TimelineScreen`.
 - **Something both tabs show about the track:** a field of `AnalysedTrack` (from the log and detection settings) or of
   `TrackView` (also from labels and marks), tested in `core/track`; then each tab's ViewModel puts it in its state.
 - **A new map layer:** plain data in `MapFeatures` or `Overlays` with its test → source and layer in `MapLibreAdapter`
