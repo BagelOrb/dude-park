@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -40,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.ui.ActivityColors
+import com.bagelorb.dudepark.core.ui.ActivityLegend
+import com.bagelorb.dudepark.core.ui.TimeRangeChips
 import com.bagelorb.dudepark.core.ui.label
 import com.bagelorb.dudepark.core.ui.toUtcDate
 import com.bagelorb.dudepark.core.ui.toUtcMillis
@@ -95,6 +98,39 @@ private fun ClassBar(title: Int, known: Map<ActivityClass, Long>?, dark: Boolean
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
+}
+
+/**
+ * Above the lanes: the range chips, the legend, the day and the navigation chips. It scrolls only when [modifier] gives it too
+ * little height, on a short screen (landscape), so the lanes keep a usable height.
+ */
+@Composable
+internal fun TimelineHeader(state: TimelineUiState, viewModel: TimelineViewModel, dark: Boolean, modifier: Modifier = Modifier) {
+    val navigation = remember(viewModel) {
+        NavigationActions(
+            onNow = viewModel::goToNow,
+            onPreviousDay = viewModel::previousDay,
+            onNextDay = viewModel::nextDay,
+            onDay = viewModel::goToDay,
+            onSpan = viewModel::setSpan,
+            onDisagreement = viewModel::jumpToDisagreement,
+        )
+    }
+    Column(modifier.verticalScroll(rememberScrollState())) {
+        Box(Modifier.horizontalScroll(rememberScrollState())) {
+            TimeRangeChips(state.filter, viewModel::today, viewModel::setTimeFilter, Modifier.padding(horizontal = 16.dp))
+        }
+        ActivityLegend(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), dark = dark)
+        if (!state.activityPermissionGranted) {
+            Text(
+                stringResource(R.string.home_activity_no_permission),
+                Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        DayHeader(state.day, dark, Modifier.padding(horizontal = 16.dp))
+        NavigationChips(state, viewModel::today, navigation)
+    }
 }
 
 /** What the chips under the day header do. */

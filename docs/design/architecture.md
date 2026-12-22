@@ -162,7 +162,7 @@ app/src/test/java/com/bagelorb/dudepark/
   once per track by `core.track.analyseTrack`, so the Map and the Timeline count the same). The agreement keeps time no detection item covers apart
   from the classes.
 - T24 ([spec](../specs/labels-and-dashboard.md)): `core.labels` gained `ui.EditSnackbar`, `SelectionStore` a map request; `feature.timeline` gained `TimelineLanes`, `DaySummary`, `RecordingGaps`, `SpeedSeries`, `TimelineEditing`
-  (drag targets, snapping, previews), `CursorReadout`, `TimelineCanvas` (drawing and gestures) and `TimelineHeader`.
+  (drag targets, snapping, previews), `CursorReadout`, `TimelineCanvas` (the one Canvas, with its drawing in `TimelineDrawing` and its gestures in `TimelineGestures`), `TimelineHeader` and `TimelineCards`.
 - Label editing: each tab's ViewModel holds its own `core.labels.LabelEditing` as `editing`, which the screen calls. It runs
   `LabelActions` in the ViewModel's scope, keeps the edited label selected in `core.selection.SelectionStore` and reports the outcome to that
   screen only.
