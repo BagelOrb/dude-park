@@ -26,9 +26,12 @@ class SettingsRepository(
     private val spec: SettingsSpec,
     private val store: SettingsStore,
     private val documents: SettingsDocuments,
+    private val mirror: SettingsMirror = SettingsMirror.None,
+    /** The version steps a settings file of an older version goes through; injected by tests. */
+    private val migrations: List<SettingsMigration> = SettingsMigrations.STEPS,
     private val log: (String) -> Unit,
 ) : SettingsAccess {
-    private val state = MutableStateFlow(SettingsFormat.read(spec, store.read(), log))
+    private val state = MutableStateFlow(SettingsFormat.read(spec, store.read(), log, migrations))
     override val settings: StateFlow<Settings> = state.asStateFlow()
 
     override fun set(key: String, value: Any?): Boolean = update(mapOf(key to value))
@@ -69,18 +72,58 @@ class SettingsRepository(
             log("Reading settings from $uri failed: $e")
             return ImportResult.Failed
         }
-        val loaded = SettingsFormat.readExport(spec, text, state.value, log) ?: SettingsFormat.readFile(spec, text, log)
+        val loaded = SettingsFormat.readExport(spec, text, state.value, log) ?: SettingsFormat.readFile(spec, text, log, migrations)
         if (loaded == null) return ImportResult.Failed
         apply(loaded)
         return ImportResult.Imported
     }
 
+    /** Whether the user changed a setting outside `map.*` (the map's view state changes by using the map, so it doesn't count). */
+    fun hasOverridesOutsideMap(): Boolean = state.value.changed().keys.any { !it.startsWith(SettingKeys.MAP_PREFIX) }
+
+    /**
+     * The settings that the settings file [text] holds, without applying them: unknown keys are ignored, invalid values fall back
+     * to the default and an older `version` goes through the migrations. Null if [text] is no settings file.
+     */
+    fun readText(text: String): Settings? = SettingsFormat.readFile(spec, text, log, migrations)
+
+    /** Replaces the settings with [next] (read by [readText]), as a file load does. */
+    @Synchronized
+    fun replaceAll(next: Settings) = apply(next)
+
+    /** Hands the current file text to the mirror (app start). */
+    @Synchronized
+    fun syncMirror() = mirrorText(SettingsFormat.write(state.value))
+
+    /** Syncs the mirror and waits until the copy is written (just before a backup snapshot). */
+    suspend fun flushMirror() {
+        syncMirror()
+        try {
+            mirror.flush()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log("Flushing the settings mirror failed: $e")
+        }
+    }
+
     private fun apply(next: Settings) {
         state.value = next
+        val text = SettingsFormat.write(next)
         try {
-            store.write(SettingsFormat.write(next))
+            store.write(text)
         } catch (e: IOException) {
             log("Saving the settings file failed: $e")
+        }
+        mirrorText(text)
+    }
+
+    /** The mirror is a copy for the backup: whatever it does, it never fails a change of the settings. */
+    private fun mirrorText(text: String) {
+        try {
+            mirror.write(text)
+        } catch (e: Exception) {
+            log("Writing the settings mirror failed: $e")
         }
     }
 }

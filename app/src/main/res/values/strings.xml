@@ -224,6 +224,14 @@
     <string name="data_open_export">Open export…</string>
     <string name="data_open_export_summary">View a file someone exported</string>
     <string name="data_restore_summary">Add the locs of a backup copy to this phone\'s data</string>
+    <string name="data_restore_settings_title">Settings in the backup</string>
+    <string name="data_restore_settings_ask">Replace your settings with the ones from the backup (saved %1$s)?</string>
+    <string name="data_restore_settings_replace">Replace</string>
+    <string name="data_restore_settings_keep">Keep mine</string>
+    <string name="data_restore_settings_applied">The settings of the backup were applied.</string>
+    <string name="data_restore_settings_kept">Your settings were kept.</string>
+    <string name="data_restore_settings_none">This backup holds no settings (it is from before settings were carried), so your settings were left alone.</string>
+    <string name="data_restore_settings_unreadable">The settings in this backup couldn\'t be read, so your settings were left alone. The data was restored.</string>
     <string name="data_viewing">Viewing %1$s</string>
     <string name="data_close_export">Close export</string>
     <string name="data_opening">Opening…</string>

@@ -24,6 +24,7 @@ class MigrationTest {
         1 to ::seedFixes,
         2 to ::seedFixes,
         3 to ::seedFixes,
+        4 to ::seedFixesLabelsAndMarks,
     )
 
     private fun seedFixes(db: SupportSQLiteDatabase) {
@@ -35,6 +36,16 @@ class MigrationTest {
         }
     }
 
+    private fun seedFixesLabelsAndMarks(db: SupportSQLiteDatabase) {
+        seedFixes(db)
+        seedLabelsAndMarks(db)
+    }
+
+    private fun seedLabelsAndMarks(db: SupportSQLiteDatabase) {
+        db.execSQL("INSERT INTO labels (start_millis, end_millis, label_class, note, created_millis, updated_millis) VALUES (1000, 61000, 'VEHICLE', 'to work', 5, 6)")
+        db.execSQL("INSERT INTO parking_marks (time_millis, lat, lon, note, created_millis) VALUES (1000, 52.5, 4.5, 'here', 5)")
+    }
+
     @Test
     fun everyVersionHasASeeder() {
         assertEquals((1..DudeParkDatabase.VERSION).toList(), seeders.keys.sorted())
@@ -42,7 +53,7 @@ class MigrationTest {
 
     @Test
     fun fixesSurviveTheMigrationFromEveryVersionToTheNewest() {
-        for (from in 1 until DudeParkDatabase.VERSION) {
+        for (from in 1..DudeParkDatabase.VERSION) {
             val name = "migration-from-$from"
             helper.createDatabase(name, from).use { seeders.getValue(from)(it) }
 
@@ -57,6 +68,7 @@ class MigrationTest {
                     assertEquals(1.25f, cursor.getFloat(3), 0f)
                     assertEquals("fused", cursor.getString(4))
                 }
+                if (from >= LABELS_VERSION) assertSeededLabelsAndMarks(db)
             }
         }
     }
@@ -73,29 +85,48 @@ class MigrationTest {
     }
 
     @Test
-    fun labelsAndParkingMarksTablesWorkAfterMigratingFromVersion2() {
-        helper.createDatabase("to-labels", 2).use { seedFixes(it) }
+    fun labelsAndParkingMarksTablesAreEmptyAndWritableAfterMigratingFromVersion3() {
+        helper.createDatabase("to-labels", 3).use { seedFixes(it) }
 
         helper.runMigrationsAndValidate("to-labels", DudeParkDatabase.VERSION, true).use { db ->
-            db.execSQL("INSERT INTO labels (start_millis, end_millis, label_class, note, created_millis, updated_millis) VALUES (1000, 61000, 'VEHICLE', NULL, 5, 6)")
-            db.execSQL("INSERT INTO parking_marks (time_millis, lat, lon, note, created_millis) VALUES (1000, 52.5, 4.5, 'here', 5)")
-            db.query("SELECT label_class, end_millis FROM labels").use {
+            seedLabelsAndMarks(db)
+            assertSeededLabelsAndMarks(db)
+        }
+    }
+
+    @Test
+    fun settingsSnapshotTableExistsAndIsEmptyAfterMigratingFromVersion2() {
+        helper.createDatabase("to-settings-snapshot", 2).use { seedFixes(it) }
+
+        helper.runMigrationsAndValidate("to-settings-snapshot", DudeParkDatabase.VERSION, true).use { db ->
+            db.query("SELECT COUNT(*) FROM settings_snapshot").use {
                 assertTrue(it.moveToFirst())
-                assertEquals("VEHICLE", it.getString(0))
-                assertEquals(61_000L, it.getLong(1))
-            }
-            db.query("SELECT note FROM parking_marks").use {
-                assertTrue(it.moveToFirst())
-                assertEquals("here", it.getString(0))
+                assertEquals(0, it.getInt(0))
             }
             db.query("SELECT COUNT(*) FROM location_fix").use {
-                it.moveToFirst()
+                assertTrue(it.moveToFirst())
                 assertEquals(SAMPLE_FIXES.size, it.getInt(0))
             }
         }
     }
 
+    private fun assertSeededLabelsAndMarks(db: SupportSQLiteDatabase) {
+        db.query("SELECT start_millis, end_millis, label_class, note FROM labels").use {
+            assertTrue(it.moveToFirst())
+            assertEquals(listOf("1000", "61000", "VEHICLE", "to work"), List(4, it::getString))
+            assertEquals(1, it.count)
+        }
+        db.query("SELECT time_millis, lat, lon, note FROM parking_marks").use {
+            assertTrue(it.moveToFirst())
+            assertEquals(listOf("1000", "52.5", "4.5", "here"), List(4, it::getString))
+            assertEquals(1, it.count)
+        }
+    }
+
     private companion object {
+        /** The version that added the labels and parking marks. */
+        const val LABELS_VERSION = 4
+
         val SAMPLE_FIXES = listOf(1_767_225_600_000L to 52.1, 1_767_225_660_000L to 52.2, 1_767_225_720_000L to 52.3)
     }
 }

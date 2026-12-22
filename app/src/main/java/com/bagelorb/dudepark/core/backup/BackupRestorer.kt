@@ -11,6 +11,7 @@ import com.bagelorb.dudepark.core.database.LocationFixEntity
 import com.bagelorb.dudepark.core.database.ParkingMarkEntity
 import com.bagelorb.dudepark.core.database.toEntity
 import com.bagelorb.dudepark.core.database.toModel
+import com.bagelorb.dudepark.core.settings.SettingsSnapshot
 import com.bagelorb.dudepark.domain.labels.LabelRestore
 import java.io.File
 import java.io.InputStream
@@ -27,6 +28,8 @@ sealed interface RestoreResult {
         val fixesSkipped: Int,
         val estimatesAdded: Int,
         val estimatesSkipped: Int,
+        /** The settings the backup carried, or null for a backup from before T21 (or with an empty row). */
+        val settings: SettingsSnapshot? = null,
         /** Label pieces added (a backup label clipped around live ones can give several, or none). */
         val labelsAdded: Int = 0,
         /** Backup labels that gave no piece: wholly covered by live labels, or only remnants under the minimum. */
@@ -98,17 +101,19 @@ class BackupRestorer(
         val estimates: List<ActivityEstimateEntity>
         val labels: List<LabelEntity>
         val marks: List<ParkingMarkEntity>
+        val settings: SettingsSnapshot?
         try {
             // Opening the file migrates it; a file that isn't a Dude Park database fails here.
             fixes = backup.locationFixDao().getAll()
             estimates = backup.activityEstimateDao().getAll()
             labels = backup.labelDao().getAll()
             marks = backup.parkingMarkDao().getAll()
+            settings = backup.settingsSnapshotDao().get()?.toModel()
         } finally {
             backup.close()
         }
         return try {
-            merge(fixes, estimates, labels, marks).also { onMerged() }
+            merge(fixes, estimates, labels, marks, settings).also { onMerged() }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -121,6 +126,7 @@ class BackupRestorer(
         estimates: List<ActivityEstimateEntity>,
         labels: List<LabelEntity>,
         marks: List<ParkingMarkEntity>,
+        settings: SettingsSnapshot?,
     ): RestoreResult.Restored =
         live.withTransaction {
             val knownFixTimes = live.locationFixDao().times().toMutableSet()
@@ -139,7 +145,7 @@ class BackupRestorer(
             val newMarks = marks.filter { knownMarks.add(Triple(it.timeMillis, it.lat, it.lon)) }.map { it.copy(id = 0) }
             live.parkingMarkDao().insertAll(newMarks)
             RestoreResult.Restored(
-                newFixes.size, fixes.size - newFixes.size, newEstimates.size, estimates.size - newEstimates.size,
+                newFixes.size, fixes.size - newFixes.size, newEstimates.size, estimates.size - newEstimates.size, settings,
                 pieces.size, labels.size - labelsWithPieces, newMarks.size, marks.size - newMarks.size,
             )
         }

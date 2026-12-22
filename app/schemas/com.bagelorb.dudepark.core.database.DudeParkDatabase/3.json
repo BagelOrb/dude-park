@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 3,
-    "identityHash": "65848f4d61cb17a31a8b71468311f41d",
+    "identityHash": "6c139c130d4146169f638493324311cd",
     "entities": [
       {
         "tableName": "location_fix",
@@ -153,8 +153,8 @@
         ]
       },
       {
-        "tableName": "labels",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `start_millis` INTEGER NOT NULL, `end_millis` INTEGER NOT NULL, `label_class` TEXT NOT NULL, `note` TEXT, `created_millis` INTEGER NOT NULL, `updated_millis` INTEGER NOT NULL)",
+        "tableName": "settings_snapshot",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `json` TEXT NOT NULL, `savedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -163,121 +163,29 @@
             "notNull": true
           },
           {
-            "fieldPath": "startMillis",
-            "columnName": "start_millis",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "endMillis",
-            "columnName": "end_millis",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "labelClass",
-            "columnName": "label_class",
+            "fieldPath": "json",
+            "columnName": "json",
             "affinity": "TEXT",
             "notNull": true
           },
           {
-            "fieldPath": "note",
-            "columnName": "note",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "createdMillis",
-            "columnName": "created_millis",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "updatedMillis",
-            "columnName": "updated_millis",
+            "fieldPath": "savedAt",
+            "columnName": "savedAt",
             "affinity": "INTEGER",
             "notNull": true
           }
         ],
         "primaryKey": {
-          "autoGenerate": true,
+          "autoGenerate": false,
           "columnNames": [
             "id"
           ]
-        },
-        "indices": [
-          {
-            "name": "index_labels_start_millis",
-            "unique": false,
-            "columnNames": [
-              "start_millis"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_labels_start_millis` ON `${TABLE_NAME}` (`start_millis`)"
-          }
-        ]
-      },
-      {
-        "tableName": "parking_marks",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `time_millis` INTEGER NOT NULL, `lat` REAL NOT NULL, `lon` REAL NOT NULL, `note` TEXT, `created_millis` INTEGER NOT NULL)",
-        "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "timeMillis",
-            "columnName": "time_millis",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "lat",
-            "columnName": "lat",
-            "affinity": "REAL",
-            "notNull": true
-          },
-          {
-            "fieldPath": "lon",
-            "columnName": "lon",
-            "affinity": "REAL",
-            "notNull": true
-          },
-          {
-            "fieldPath": "note",
-            "columnName": "note",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "createdMillis",
-            "columnName": "created_millis",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": true,
-          "columnNames": [
-            "id"
-          ]
-        },
-        "indices": [
-          {
-            "name": "index_parking_marks_time_millis",
-            "unique": false,
-            "columnNames": [
-              "time_millis"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_parking_marks_time_millis` ON `${TABLE_NAME}` (`time_millis`)"
-          }
-        ]
+        }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '65848f4d61cb17a31a8b71468311f41d')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '6c139c130d4146169f638493324311cd')"
     ]
   }
 }

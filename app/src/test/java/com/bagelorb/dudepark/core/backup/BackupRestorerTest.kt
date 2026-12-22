@@ -9,14 +9,16 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.RoomLocationFixRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
+import com.bagelorb.dudepark.core.data.RoomLabelRepository
+import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
+import com.bagelorb.dudepark.core.database.SettingsSnapshotEntity
 import com.bagelorb.dudepark.core.database.toEntity
 import com.bagelorb.dudepark.core.labels.LabelEditor
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
-import com.bagelorb.dudepark.core.data.RoomLabelRepository
-import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
+import com.bagelorb.dudepark.core.settings.SettingsSnapshot
 import com.bagelorb.dudepark.core.testing.TestClock
 import java.time.Duration
 import com.bagelorb.dudepark.core.model.ActivityEstimate
@@ -29,6 +31,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -64,11 +67,12 @@ class BackupRestorerTest {
     private fun time(minute: Int) = Instant.parse("2026-01-01T10:00:00Z").plusSeconds(60L * minute)
 
     /** A backup file written by a real current-version database. */
-    private fun backupFile(name: String, fixTimes: List<Int>, estimateTimes: List<Int> = emptyList()): String = runBlocking {
+    private fun backupFile(name: String, fixTimes: List<Int>, estimateTimes: List<Int> = emptyList(), settings: SettingsSnapshotEntity? = null): String = runBlocking {
         val file = context.getDatabasePath(name)
         val db = Room.databaseBuilder(context, DudeParkDatabase::class.java, file.absolutePath).build()
         fixTimes.forEach { RoomLocationFixRepository(db.locationFixDao()).save(aFix(latitude = 50.0 + it, time = time(it))) }
         estimateTimes.forEach { RoomActivityEstimateRepository(db.activityEstimateDao()).save(ActivityEstimate(time(it), mapOf(ActivityType.STILL to 90))) }
+        settings?.let { db.settingsSnapshotDao().upsert(it) }
         db.close()
         files[name] = file
         name
@@ -268,5 +272,45 @@ class BackupRestorerTest {
         withHistory.restore("text")
 
         assertEquals(1, editor.undoDepth)
+    }
+
+    @Test
+    fun theSettingsOfTheBackupAreCarriedInTheResult() = runBlocking {
+        val saved = Instant.parse("2026-12-20T08:00:00Z")
+        val json = """{"version":1,"values":{"detection.maxGapMinutes":9}}"""
+
+        val result = restorer.restore(backupFile("b", fixTimes = listOf(1), settings = SettingsSnapshotEntity(json = json, savedAt = saved.toEpochMilli())))
+
+        assertEquals(SettingsSnapshot(json, saved), (result as RestoreResult.Restored).settings)
+    }
+
+    @Test
+    fun theBackupsSettingsRowIsNeverCopiedIntoTheLiveDatabase() = runBlocking {
+        restorer.restore(backupFile("b", fixTimes = listOf(1), settings = SettingsSnapshotEntity(json = "{}", savedAt = 5)))
+
+        assertNull(live.settingsSnapshotDao().get())
+    }
+
+    @Test
+    fun aBackupFromBeforeTheSettingsTableCarriesNoSettings() = runBlocking {
+        val name = "v2-backup"
+        helper.createDatabase(name, 2).use { db ->
+            db.execSQL(
+                "INSERT INTO location_fix (latitude, longitude, accuracy_meters, altitude_meters, speed_mps, bearing_degrees, time_millis, provider) " +
+                    "VALUES (52.5, 4.5, 3.0, NULL, NULL, NULL, ${time(5).toEpochMilli()}, 'fused')",
+            )
+        }
+        files[name] = context.getDatabasePath(name)
+
+        val result = restorer.restore(name)
+
+        assertEquals(RestoreResult.Restored(fixesAdded = 1, fixesSkipped = 0, estimatesAdded = 0, estimatesSkipped = 0, settings = null), result)
+    }
+
+    @Test
+    fun aBackupWithoutASettingsRowCarriesNoSettings() = runBlocking {
+        val result = restorer.restore(backupFile("b", fixTimes = listOf(1)))
+
+        assertNull((result as RestoreResult.Restored).settings)
     }
 }

@@ -28,6 +28,7 @@ import com.bagelorb.dudepark.core.data.RoomLabelRepository
 import com.bagelorb.dudepark.core.data.RoomLocationFixRepository
 import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
+import com.bagelorb.dudepark.core.database.RoomSettingsMirror
 import com.bagelorb.dudepark.core.export.DataExporter
 import com.bagelorb.dudepark.core.export.DataSource
 import com.bagelorb.dudepark.core.export.DataView
@@ -72,17 +73,21 @@ class AppContainer(context: Context) {
 
     val clock: Clock = Clock.systemUTC()
 
-    /** The one settings repository: defaults from `assets/settings/defaults.json`, the user's changes in `filesDir/settings.json`. */
     private val settingsSpec = SettingsSpec.parse(appContext.assets.open("settings/defaults.json").use { it.readBytes().toString(Charsets.UTF_8) })
     private val documents = ContentResolverSettingsDocuments(appContext.contentResolver)
-    val settingsRepository = SettingsRepository(
-        settingsSpec, FileSettingsStore(File(appContext.filesDir, "settings.json")), documents,
-    ) { message -> Log.w("Settings", message) }
-
     val locationSource: LocationSource = FusedLocationSource(appContext)
 
     private val database = Room.databaseBuilder(appContext, DudeParkDatabase::class.java, DudeParkDatabase.FILE_NAME).build()
     val locationFixRepository: LocationFixRepository = RoomLocationFixRepository(database.locationFixDao())
+
+    /**
+     * The one settings repository: defaults from `assets/settings/defaults.json`, the user's changes in `filesDir/settings.json`, and a
+     * copy of that file in the database (`settings_snapshot`) so a backup carries it. Only the live database gets the copy, never `imported.db`.
+     */
+    val settingsRepository = SettingsRepository(
+        settingsSpec, FileSettingsStore(File(appContext.filesDir, "settings.json")), documents,
+        RoomSettingsMirror(database.settingsSnapshotDao(), clock, CoroutineScope(SupervisorJob() + Dispatchers.IO)) { message -> Log.w("Settings", message) },
+    ) { message -> Log.w("Settings", message) }.also { it.syncMirror() } // a user who never opens Settings still gets them in the backup
 
     val activityEstimateRepository: ActivityEstimateRepository = RoomActivityEstimateRepository(database.activityEstimateDao())
 
@@ -103,7 +108,7 @@ class AppContainer(context: Context) {
     } else {
         NoBackupTarget
     }
-    private val backup = SnapshotBackup(DatabaseSnapshot(database, File(appContext.cacheDir, "backup/snapshot.db")), backupTarget)
+    private val backup = SnapshotBackup(DatabaseSnapshot(database, File(appContext.cacheDir, "backup/snapshot.db")), backupTarget) { settingsRepository.flushMirror() }
     private val backupRefresher = BackupRefresher(backup, clock, settingsRepository, backupState.takeIf { backupAvailable }) { message, error -> Log.w("Backup", message, error) }
     val databaseRestore: DatabaseRestore = BackupRestorer(
         appContext, database, ContentResolverBackupFileOpener(appContext.contentResolver), File(appContext.cacheDir, "restore"),
