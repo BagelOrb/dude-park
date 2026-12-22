@@ -5,6 +5,8 @@ import com.bagelorb.dudepark.core.ui.ActivityClass
 import com.bagelorb.dudepark.domain.labels.Agreement
 import com.bagelorb.dudepark.domain.labels.DetectedSpan
 import com.bagelorb.dudepark.domain.labels.Detected
+import com.bagelorb.dudepark.domain.labels.Stretch
+import com.bagelorb.dudepark.domain.labels.disagreements
 import com.bagelorb.dudepark.core.model.TimeWindow
 import java.time.Duration
 import org.junit.Assert.assertEquals
@@ -129,5 +131,28 @@ class OverlaysTest {
         val card = agreementCard(Agreement.compute(emptyList(), emptyList(), TimeWindow(null, null)), TrackCounts(0, 0), previous = null)
 
         assertNull(card.percent)
+    }
+
+    @Test
+    fun theMapAndTheTimelineBuildTheSameDetectedSpans() {
+        val start = java.time.Instant.parse("2026-03-10T10:00:00Z")
+        fun at(minute: Long) = start.plusSeconds(minute * 60)
+        val points = listOf(
+            com.bagelorb.dudepark.domain.detection.TrackPoint.Stationary(52.0, 5.0, at(0), at(10), 5, 10f),
+            com.bagelorb.dudepark.domain.detection.TrackPoint.Single(com.bagelorb.dudepark.core.testing.aFix(time = at(12))),
+            com.bagelorb.dudepark.domain.detection.TrackPoint.Stationary(52.1, 5.0, at(14), at(20), 5, 10f),
+            com.bagelorb.dudepark.domain.detection.TrackPoint.Single(com.bagelorb.dudepark.core.testing.aFix(time = at(40))),
+        )
+        val estimates = (0..21L).map {
+            com.bagelorb.dudepark.core.model.ActivityEstimate(
+                at(it), mapOf((if (it % 3 == 0L) com.bagelorb.dudepark.core.model.ActivityType.STILL else com.bagelorb.dudepark.core.model.ActivityType.WALKING) to 90),
+            )
+        }
+        val maxAge = java.time.Duration.ofMinutes(2)
+        val maxGap = java.time.Duration.ofMinutes(5)
+
+        val onTheMap = detectionSpans(buildMapFeatures(points, estimates, maxAge, maxGap))
+
+        assertEquals(com.bagelorb.dudepark.core.labels.detectedSpans(points, estimates, maxAge, maxGap), onTheMap)
     }
 }

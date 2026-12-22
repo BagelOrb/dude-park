@@ -16,6 +16,7 @@ import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.InMemorySettingsStore
 import com.bagelorb.dudepark.core.testing.aFix
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
+import com.bagelorb.dudepark.domain.labels.Stretch
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -268,5 +269,17 @@ class MapViewModelControlsTest {
         viewModel().uiState.test {
             assertTrue(awaitLoaded().readOnly)
         }
+    }
+
+    @Test
+    fun aCameraRequestWaitsForTheFeaturesOfTheCurrentTimeRange() {
+        val settings = testSettingsRepository()
+        val vm = MapViewModel(FakeLocationFixRepository(), FakeActivityEstimateRepository(), settings)
+        val stale = vm.uiState.value.copy(features = buildMapFeatures(emptyList(), estimateMaxAge = java.time.Duration.ZERO, maxGap = java.time.Duration.ZERO))
+
+        assertTrue(vm.showsCurrentRange(stale))
+        vm.setTimeFilter(com.bagelorb.dudepark.core.settings.TimeFilter.All)
+
+        assertFalse(vm.showsCurrentRange(stale))
     }
 }

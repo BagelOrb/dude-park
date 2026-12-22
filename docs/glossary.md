@@ -13,9 +13,11 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Label class** | Vehicle, Bicycle, On foot or Still: the activity classes without Unknown. Code: `LabelClass`. |
 | **Parking mark** | A user-assigned moment and place where a vehicle was parked (time, lat, lon, optional note). Code: `ParkingMark`. Not a parking spot, which the app will estimate. |
 | **Agreement** | The share of labelled time, among the time detection gives a class, where detection's class equals the label's. Unknown and not covered time are reported apart; with nothing to compare it is "no labelled time", not 0 %. Code: `domain.labels.Agreement`. |
-| **Selection** | The period picked on the Map (or later the Timeline) that the action sheet acts on: a loc's moment, a stop, a line piece or a dragged range. Code: `core.labels.Selection`, `SelectionStore`. |
+| **Selection** | The period picked on the Map or the Timeline that the action sheet acts on: a loc's moment, a stop, a line piece or a dragged range. Code: `core.labels.Selection`, `SelectionStore`. |
 | **Disagreement** | A labelled stretch where detection gives another class (Unknown and not covered don't count). Code: `disagreements`. |
-| **Playhead** | The moment the scrubber points at; its place on the track is the cursor dot. |
+| **Playhead** | The moment the scrubber (Map) or the cursor line (Timeline) points at; its place on the track is the cursor dot. |
+| **Recording gap** | A time with nothing recorded (no loc, no estimate) for more than `detection.maxGapMinutes`; hatched on the Timeline. Code: `recordingGaps`. |
+| **Move boundary** | The edit that moves the shared edge of two touching labels, keeping both. Code: `LabelEdits.moveBoundary`. |
 | **Backup copy** | A copy of the whole database in `Documents/DudePark/dudepark-backup-<install id>.db` (Android 11+), refreshed when tracking stops and at most every 30 minutes while tracking. It survives an uninstall. Code: `core.backup`, `BackupRefresher`. Avoid: export, cloud backup (the data never leaves the phone). |
 | **Restore** | Merging a picked backup copy into the live database, from Account › Data: rows whose time already exists are skipped, live labels win over backup labels (which are clipped around them), nothing is deleted. Code: `BackupRestorer`. |
 | **Export** | One JSON file (`dudepark-export`) with a time range of the location log, activity estimates, labels and parking marks, the effective settings and the app version, for sharing a failure case. Written by *Export…* in Account › Data. Not the same as a backup copy (the whole database, for the same phone). Code: `ExportWriter`, `DataExporter`; format: [export-format](design/export-format.md). |
@@ -33,7 +35,7 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Stationary point** | The one point a stationary period of 2 or more locs becomes on the map: weighted mean position, start time, end time, loc count (outliers included), outlier count and the combined accuracy of its locs (the 68 % radius of the period's σ). Code: `TrackPoint.Stationary`. |
 | **Track point** | One point of the track the map draws: a single loc (`TrackPoint.Single`) or a stationary point. |
 | **Time filter** | The map filter that shows only locs inside a time window: Today, Last 24 hours (default), Last 7 days, All, or Custom (whole local days). Code: `TimeFilter` in `core.settings`; its `window(clock)` is a `TimeWindow` `[from, to)` in epoch millis with null for an open bound. |
-| **Timeline** | The tab that draws activity over time, newest at the top: a time gutter, the *Activity* column (one stacked bar per Google estimate, five classes) and the *Track* column (what our detection made of the locs: stationary periods and locs). Code: `feature.timeline`. |
+| **Timeline** | The tab that draws what happened over time, newest at the top: a time gutter and the lanes *Activity* (one stacked bar per Google estimate, five classes), *Detected* (stationary periods and locs), *Labels* and *Speed*. Code: `feature.timeline`. |
 | **Explore mode** | The map mode that shows any data in the database through filters (time filter, hide inaccurate locs, merge stationary periods). The other modes (default, candidates) come later. |
 | **Tracking** | The app is recording locs in the background (foreground service running; `TrackingState`). |
 | **Recorder** | The code that stores every loc a location source delivers into the location log (`LocationRecorder`); the tracking service only hosts it. |

@@ -25,10 +25,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -61,15 +59,13 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
-import com.bagelorb.dudepark.core.labels.EditKind
-import com.bagelorb.dudepark.core.labels.EditOutcome
 import com.bagelorb.dudepark.core.labels.Selection
-import com.bagelorb.dudepark.core.labels.Undo
+import com.bagelorb.dudepark.core.labels.ui.EditSnackbar
 import com.bagelorb.dudepark.core.labels.ui.SelectionActionSheet
+import com.bagelorb.dudepark.core.labels.ui.selectionTitle
 import com.bagelorb.dudepark.core.labels.ui.SelectionSheetCallbacks
 import com.bagelorb.dudepark.core.model.MapFocus
 import com.bagelorb.dudepark.core.settings.TimeFilter
-import com.bagelorb.dudepark.core.ui.ActivityClass
 import com.bagelorb.dudepark.core.ui.label
 import com.bagelorb.dudepark.core.ui.mostLikelyText
 import com.bagelorb.dudepark.core.ui.timeFilterShortLabel
@@ -78,7 +74,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import kotlinx.coroutines.flow.collectLatest
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -100,6 +95,7 @@ fun MapScreen(
     val features = state.features
     val filters = state.filters
     val selection = controls.selection
+    val mapRequest by viewModel.mapRequest.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
     val mapView = remember {
@@ -251,14 +247,29 @@ fun MapScreen(
     }
 
     // A place to show (from the Timeline) wins over the fit, which is then done for this time filter: it is applied after the effect above.
-    LaunchedEffect(map, style, focus) {
+    LaunchedEffect(map, style, focus, filters.time, features) {
         val readyMap = map
-        if (readyMap == null || style == null || focus == null) return@LaunchedEffect
+        if (readyMap == null || style == null || focus == null || !viewModel.showsCurrentRange(state)) return@LaunchedEffect
         viewModel.onUserPan() // or following a live track would take the camera away again at the next loc
         moveTo(readyMap, CameraTarget.Single(GeoPoint(focus.latitude, focus.longitude)))
         cameraPlacedFor = filters.time
         cameraSet = true
         onFocusShown()
+    }
+
+    // *Show on map* from the Timeline: the camera goes to the shared selection, else the playhead.
+    LaunchedEffect(map, style, features, filters.time, mapRequest) {
+        val readyMap = map
+        if (!mapRequest || readyMap == null || style == null || features == null || !viewModel.showsCurrentRange(state)) return@LaunchedEffect
+        val target = controls.selection?.let { selectionCamera(features.points, it) }
+            ?: controls.playheadMillis?.let { cursorAt(features.points, it) }?.let { CameraTarget.Single(it) }
+        if (target != null) {
+            viewModel.onUserPan()
+            moveTo(readyMap, target)
+            cameraPlacedFor = filters.time
+            cameraSet = true
+        }
+        viewModel.mapShown()
     }
 
     val range = features?.points?.let(::scrubberRange)
@@ -292,7 +303,7 @@ fun MapScreen(
     }
 
     val snackbar = remember { SnackbarHostState() }
-    EditSnackbar(viewModel, snackbar)
+    EditSnackbar(viewModel.edits, snackbar, viewModel::undo)
 
     Column(modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).onSizeChanged { mapHeight = it.height }) {
@@ -399,42 +410,6 @@ fun MapScreen(
             onResetDetection = viewModel::resetDetection,
         )
         FiltersSheet(filters, state.layers, state.settings, viewModel::today, actions, onDismiss = { showFilters = false })
-    }
-}
-
-/** "14:02:00 – 14:31:00", or the moment itself for a loc. */
-private fun selectionTitle(selection: Selection): String {
-    val start = TIME_FORMAT.format(Instant.ofEpochMilli(selection.startMillis))
-    return if (selection.lengthMillis == 0L) start else "$start – ${TIME_FORMAT.format(Instant.ofEpochMilli(selection.endMillis))}"
-}
-
-/** "Labelled 14:02–14:31 as Vehicle · Undo" after each edit of the action sheet. */
-@Composable
-private fun EditSnackbar(viewModel: MapViewModel, host: SnackbarHostState) {
-    val context = LocalContext.current
-    LaunchedEffect(viewModel, host) {
-        val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault())
-        fun at(millis: Long) = time.format(Instant.ofEpochMilli(millis))
-        viewModel.edits.collectLatest { outcome ->
-            val message = when (outcome) {
-                EditOutcome.Unchanged -> context.getString(R.string.map_edit_unchanged)
-                EditOutcome.Refused -> context.getString(R.string.map_edit_refused)
-                is EditOutcome.Edited -> when (outcome.kind) {
-                    EditKind.ASSIGNED -> context.getString(
-                        R.string.map_edit_assigned, at(outcome.startMillis), at(outcome.endMillis),
-                        outcome.labelClass?.let { context.getString(ActivityClass.valueOf(it.name).label()) }.orEmpty(),
-                    )
-                    EditKind.CLEARED -> context.getString(R.string.map_edit_cleared, at(outcome.startMillis), at(outcome.endMillis))
-                    EditKind.SPLIT -> context.getString(R.string.map_edit_split, at(outcome.startMillis))
-                    EditKind.MERGED -> context.getString(R.string.map_edit_merged, at(outcome.startMillis), at(outcome.endMillis))
-                    EditKind.PARKING_ADDED -> context.getString(R.string.map_edit_parking_added, at(outcome.startMillis))
-                    EditKind.PARKING_DELETED -> context.getString(R.string.map_edit_parking_deleted)
-                }
-            }
-            val undo = (outcome as? EditOutcome.Edited)?.undo?.takeIf { it != Undo.None }
-            val result = host.showSnackbar(message, undo?.let { context.getString(R.string.map_edit_undo) }, duration = SnackbarDuration.Long)
-            if (result == SnackbarResult.ActionPerformed && undo != null) viewModel.undo(undo)
-        }
     }
 }
 

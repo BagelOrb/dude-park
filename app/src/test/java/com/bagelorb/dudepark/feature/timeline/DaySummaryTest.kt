@@ -1,0 +1,96 @@
+package com.bagelorb.dudepark.feature.timeline
+
+import com.bagelorb.dudepark.core.model.TimeWindow
+import com.bagelorb.dudepark.core.model.Label
+import com.bagelorb.dudepark.core.model.LabelClass
+import com.bagelorb.dudepark.core.testing.aFix
+import com.bagelorb.dudepark.domain.detection.TrackPoint
+import com.bagelorb.dudepark.domain.detection.distanceMeters
+import com.bagelorb.dudepark.domain.labels.Detected
+import com.bagelorb.dudepark.domain.labels.DetectedSpan
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class DaySummaryTest {
+    private val zone = ZoneId.of("Europe/Amsterdam")
+
+    /** Spring forward: 29 March 2026 has 23 hours in Amsterdam. */
+    private val day = LocalDate.of(2026, 3, 29)
+    private val hour = 3_600_000L
+    private val maxGap = Duration.ofMinutes(5)
+
+    private fun at(day: Int, hourOfDay: Int, minute: Int = 0): Instant = LocalDateTime.of(2026, 3, day, hourOfDay, minute).atZone(zone).toInstant()
+
+    private fun ms(day: Int, hourOfDay: Int, minute: Int = 0) = at(day, hourOfDay, minute).toEpochMilli()
+
+    private fun single(time: Instant, latitude: Double) = TrackPoint.Single(aFix(time = time).copy(latitude = latitude, longitude = 5.0))
+
+    @Test
+    fun aDayThatLosesAnHourHas23Hours() {
+        val spans = listOf(DetectedSpan(ms(28, 23), ms(30, 1), Detected.STILL))
+
+        val summary = daySummary(day, zone, emptyList(), spans, emptyList(), maxGap)
+
+        assertEquals(23 * hour, summary.detected[Detected.STILL])
+    }
+
+    @Test
+    fun detectedAndLabelledTimeIsClippedToTheDayPerClass() {
+        val spans = listOf(
+            DetectedSpan(ms(28, 23), ms(29, 1), Detected.VEHICLE),
+            DetectedSpan(ms(29, 12), ms(29, 14), Detected.VEHICLE),
+            DetectedSpan(ms(29, 14), ms(29, 15), Detected.UNKNOWN),
+        )
+        val labels = listOf(Label(1, ms(29, 22), ms(30, 2), LabelClass.BICYCLE, null, 0, 0))
+
+        val summary = daySummary(day, zone, emptyList(), spans, labels, maxGap)
+
+        assertEquals(mapOf(Detected.VEHICLE to 3 * hour, Detected.UNKNOWN to hour), summary.detected)
+        assertEquals(mapOf(LabelClass.BICYCLE to 2 * hour), summary.labelled)
+    }
+
+    @Test
+    fun distanceIsTheLinePiecesOfTheDayWithoutThoseAcrossAGapAndStopsAreCounted() {
+        val points = listOf(
+            single(at(28, 12), 50.0),
+            single(at(29, 10), 52.0),
+            single(at(29, 10, 1), 52.001),
+            TrackPoint.Stationary(52.002, 5.0, at(29, 10, 2), at(29, 11), 5, 10f),
+            single(at(29, 11, 1), 52.003),
+            // Across a recording gap: no distance.
+            single(at(29, 13), 52.5),
+        )
+
+        val summary = daySummary(day, zone, points, emptyList(), emptyList(), maxGap)
+
+        val expected = distanceMeters(52.0, 5.0, 52.001, 5.0) + distanceMeters(52.001, 5.0, 52.002, 5.0) + distanceMeters(52.002, 5.0, 52.003, 5.0)
+        assertEquals(expected, summary.distanceMeters, 0.01)
+        assertEquals(1, summary.stops)
+    }
+
+    @Test
+    fun theHeaderDayIsThatOfTheTopEdgeAndMidnightBelongsToTheDayBefore() {
+        assertEquals(day, headerDay(ms(29, 12), zone))
+        assertEquals(LocalDate.of(2026, 3, 28), headerDay(ms(29, 0), zone))
+    }
+
+    @Test
+    fun theViewForADayHasItsEndAtTheTop() {
+        assertEquals(ms(30, 0), topForDay(day, zone))
+        assertEquals(day, headerDay(topForDay(day, zone), zone))
+    }
+
+    @Test
+    fun labelledTimeIsCutToTheTimeRange() {
+        val labels = listOf(Label(1, ms(29, 8), ms(29, 12), LabelClass.STILL, null, 0, 0))
+
+        val summary = daySummary(day, zone, emptyList(), emptyList(), labels, maxGap, TimeWindow(ms(29, 11), null))
+
+        assertEquals(mapOf(LabelClass.STILL to hour), summary.labelled)
+    }
+}

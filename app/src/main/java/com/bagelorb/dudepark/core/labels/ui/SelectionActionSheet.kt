@@ -44,6 +44,7 @@ class SelectionSheetCallbacks(
     val onClose: () -> Unit,
     val onZoom: (() -> Unit)? = null,
     val onShowInTimeline: (() -> Unit)? = null,
+    val onShowOnMap: (() -> Unit)? = null,
 )
 
 /**
@@ -100,6 +101,7 @@ fun SelectionActionSheet(
                 if (actions.canMarkParking) Action(R.string.selection_parking_mark, callbacks.onParkingMark)
                 callbacks.onZoom?.let { Action(R.string.selection_zoom, it) }
                 callbacks.onShowInTimeline?.let { Action(R.string.selection_show_in_timeline, it) }
+                callbacks.onShowOnMap?.let { Action(R.string.timeline_show_on_map, it) }
             }
         }
     }

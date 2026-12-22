@@ -28,6 +28,8 @@ import com.bagelorb.dudepark.core.model.LocationFix
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.domain.labels.Agreement
 import com.bagelorb.dudepark.domain.labels.MergeDirection
+import com.bagelorb.dudepark.domain.labels.Stretch
+import com.bagelorb.dudepark.domain.labels.disagreements
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
@@ -248,6 +250,17 @@ class MapViewModel(
 
     val controls: StateFlow<MapControls> = combine(selections.selection, selections.playhead, playback, ::controlsOf)
         .stateIn(viewModelScope, SharingStarted.Eagerly, controlsOf(selections.selection.value, selections.playhead.value, playback.value))
+
+    /** True while another tab asked the Map to show the selection or the playhead. */
+    val mapRequest: StateFlow<Boolean> = selections.mapRequest
+
+    fun mapShown() = selections.mapShown()
+
+    /**
+     * Whether [state]'s features are those of the time range chosen now. After the range changed on another tab they lag behind, and a
+     * camera move made then would be undone by the fit of the new range.
+     */
+    fun showsCurrentRange(state: MapUiState): Boolean = state.features != null && state.filters.time == timeFilterOf(settings.settings.value)
 
     private val outcomes = MutableSharedFlow<EditOutcome>(extraBufferCapacity = 8)
 

@@ -87,6 +87,17 @@ object LabelEdits {
     }
 
     /**
+     * The boundary where [left] ends and [right] starts moves to [atMillis]: both labels follow, so neither class nor split changes and
+     * nothing is joined. Refused when the two don't touch or a part would be under the minimum.
+     */
+    fun moveBoundary(labels: List<Label>, left: Label, right: Label, atMillis: Long, context: EditContext): LabelDiff? {
+        if (left.endMillis != right.startMillis) return null
+        if (atMillis - left.startMillis < MIN_LENGTH_MILLIS || right.endMillis - atMillis < MIN_LENGTH_MILLIS) return null
+        val moved = labels.filter { it.id != left.id && it.id != right.id } + left.copy(endMillis = atMillis) + right.copy(startMillis = atMillis)
+        return finish(labels, moved, context)
+    }
+
+    /**
      * The label a selection counts as, for the actions that need one (merge, split): the label containing the selection's start.
      * A selection that spans several labels thus acts on the first; one starting in no label has none.
      */

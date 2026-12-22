@@ -2,9 +2,9 @@ package com.bagelorb.dudepark.feature.map
 
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LabelClass
-import com.bagelorb.dudepark.core.ui.ActivityClass
-import com.bagelorb.dudepark.domain.labels.Detected
+import com.bagelorb.dudepark.core.labels.spansOfTrack
 import com.bagelorb.dudepark.domain.labels.DetectedSpan
+import com.bagelorb.dudepark.domain.labels.Stretch
 import java.time.Duration
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -15,40 +15,13 @@ import kotlin.math.cos
  */
 fun detectionSpans(features: MapFeatures): List<DetectedSpan> {
     val points = features.points
-    val stops = points.filter { it.period != null && it.endMillis > it.startMillis }
-        .map { DetectedSpan(it.startMillis, it.endMillis, it.activityClass.detected()) }
-    val pieces = features.line.mapIndexedNotNull { i, piece ->
-        val from = points[i].endMillis
-        val to = points[i + 1].startMillis
-        if (to > from) DetectedSpan(from, to, piece.activityClass.detected()) else null
-    }
-    return (stops + pieces).sortedBy { it.startMillis }
-}
-
-private fun ActivityClass.detected() = Detected.valueOf(name)
-
-/** A stretch of time `[startMillis, endMillis)`. */
-data class Stretch(val startMillis: Long, val endMillis: Long)
-
-/** The labelled stretches where detection gives another class (Unknown and not covered don't count), joined where they touch. */
-fun disagreements(labels: List<Label>, spans: List<DetectedSpan>): List<Stretch> {
-    val differing = labels.flatMap { label ->
-        spans.filter { it.detected != Detected.UNKNOWN && it.detected.name != label.labelClass.name }.mapNotNull { span ->
-            val start = maxOf(label.startMillis, span.startMillis)
-            val end = minOf(label.endMillis, span.endMillis)
-            if (end > start) Stretch(start, end) else null
-        }
-    }.sortedBy { it.startMillis }
-    val joined = mutableListOf<Stretch>()
-    for (stretch in differing) {
-        val last = joined.lastOrNull()
-        if (last != null && stretch.startMillis <= last.endMillis) {
-            joined[joined.lastIndex] = Stretch(last.startMillis, maxOf(last.endMillis, stretch.endMillis))
-        } else {
-            joined += stretch
-        }
-    }
-    return joined
+    return spansOfTrack(
+        points.size,
+        startMillis = { points[it].startMillis },
+        endMillis = { points[it].endMillis },
+        stopClass = { i -> points[i].takeIf { it.period != null }?.activityClass },
+        pieceClass = { features.line[it].activityClass },
+    )
 }
 
 /** How many stops and Moves the window has. A Move is a run of line pieces between stops; a recording gap ends it (until T18 segments the track). */

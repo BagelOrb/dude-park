@@ -97,4 +97,40 @@ class LabelActionsTest {
         assertEquals(EditOutcome.Refused, actions.clear(0, 60_000))
         assertEquals(0, edits)
     }
+
+    @Test
+    fun resizingReportsTheNewSpanAndUndoTakesItBack() = runTest {
+        actions.assign(0, 60_000, LabelClass.VEHICLE, null)
+        val id = labels().single().id
+
+        val outcome = actions.resize(id, 0, 120_000)
+
+        assertEquals(EditOutcome.Edited(EditKind.RESIZED, 0, 120_000, LabelClass.VEHICLE, Undo.Labels), outcome)
+        actions.undo(Undo.Labels)
+        assertEquals(60_000, labels().single().endMillis)
+    }
+
+    @Test
+    fun movingABoundaryKeepsBothLabelsAndUndoTakesItBack() = runTest {
+        actions.assign(0, 120_000, LabelClass.VEHICLE, null)
+        actions.split(labels().single().id, 60_000)
+        val (first, second) = labels().sortedBy { it.startMillis }
+
+        val outcome = actions.moveBoundary(first.id, second.id, 90_000)
+
+        assertEquals(EditOutcome.Edited(EditKind.MOVED, 90_000, 90_000, null, Undo.Labels), outcome)
+        assertEquals(listOf(0L to 90_000L, 90_000L to 120_000L), labels().sortedBy { it.startMillis }.map { it.startMillis to it.endMillis })
+        actions.undo(Undo.Labels)
+        assertEquals(listOf(60_000L, 120_000L), labels().map { it.endMillis }.sorted())
+    }
+
+    @Test
+    fun aResizeOrBoundaryMoveIsRefusedWhileReadOnly() = runTest {
+        actions.assign(0, 120_000, LabelClass.VEHICLE, null)
+        val id = labels().single().id
+        readOnly = true
+
+        assertEquals(EditOutcome.Refused, actions.resize(id, 0, 60_000))
+        assertEquals(EditOutcome.Refused, actions.moveBoundary(id, id + 1, 60_000))
+    }
 }

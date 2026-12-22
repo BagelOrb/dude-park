@@ -14,15 +14,15 @@ import org.junit.Test
 
 /**
  * Taps on the Timeline. The screen is 720 px tall and shows 2 hours up to [now], so 1 px is 10 s and 1 minute is 6 px.
- * The columns of a 400 px wide screen: gutter 0–48, Activity 48–376, Track 376–400. A tap counts within 24 px.
+ * The lanes of a 400 px wide screen: gutter 0–48, Activity 48–184, Detection 192–216, then Labels and Speed. A tap counts within 24 px.
  */
 class TimelineHitTestTest {
     private val now = Instant.parse("2026-03-10T12:00:00Z")
     private val maxAge = Duration.ofMinutes(2)
     private val viewport = TimelineViewport(now.toEpochMilli(), 2 * 3_600_000L)
-    private val layout = TimelineLayout(widthPx = 400f, gutterPx = 48f, trackPx = 24f)
+    private val layout = timelineLayout(widthPx = 400f, gutterPx = 48f, detectionPx = 24f, speedPx = 56f, gapPx = 8f)
     private val activityX = 100f
-    private val trackX = 388f
+    private val trackX = 204f
 
     private fun ago(minutes: Long) = now.minusSeconds(minutes * 60)
 

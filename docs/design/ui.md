@@ -125,7 +125,7 @@ lies over the bottom of the map (the legend hides), so the map never changes siz
 half the map and scrolls inside; where there is room it stops above the attribution. While it is open the
 camera centres in the part above it, and a tapped place under the sheet or the tap card moves clear of both.
 The geometry and state rules are pure functions in `feature.map`; `MapViewModel` holds the state, and
-the selection and playhead live in `core.labels.SelectionStore`, so the Timeline can use them.
+the selection and playhead live in `core.labels.SelectionStore`, shared with the Timeline.
 
 - **Control bar:** play or pause, the speed (1×, 60×, 600×; tap to cycle), *Follow* (only while
   tracking after you panned away), previous and next *Stop*, *Differs* (disagreement) and *Label*,
@@ -139,8 +139,8 @@ the selection and playhead live in `core.labels.SelectionStore`, so the Timeline
   dimmed by their `t`/`tEnd` properties (seconds from the first point).
 - **Action sheet** (`core.labels.ui.SelectionActionSheet`): assign Vehicle, Bicycle, On foot or Still
   with an optional note; *Split here* (the selected loc, else the playhead); *Merge with previous/next*;
-  *Clear label*; *Parking mark here*; *Zoom to selection*; *Show in Timeline* (the Timeline centres on
-  the middle of the selection). An edit shows only when it would do something. Every edit shows a
+  *Clear label*; *Parking mark here*; *Zoom to selection*; *Show in Timeline* (the Timeline shows the
+  selection). An edit shows only when it would do something. Every edit shows a
   snackbar with *Undo*. While an export is open the sheet says editing is off.
 - **Layers:** Labels (10 dp band at 35 % in the class colour), Detection (dots, line, accuracy
   circles), Disagreements (dashed `#1f1f1f` outline around the stretch; a dashed ring when it lies in
@@ -158,35 +158,66 @@ the selection and playhead live in `core.labels.SelectionStore`, so the Timeline
   with its age, and the distance and time to the previous and next loc.
 
 ## Timeline (`feature.timeline`)
-The third tab (T17, [spec](../specs/timeline-and-activity-colors.md)) draws activity over time along the
-long axis: time runs top to bottom, newest at the top. At the top are the same time-range chips as the
-map's Filters sheet (`TimeRangeChips`, the shared `map.timeRange` setting, so the two tabs always show the
-same range), then the five-class legend in the palette of the app theme, a note when activity recognition
-isn't allowed (the Status text), and the headings of the columns.
-- **Columns:** *time gutter* (48 dp: a tick and label every few minutes, step chosen so labels stay 40 dp
-  apart; a full-width rule with the date at each local midnight, in the device's zone, so DST days are 23
-  or 25 hours); *Activity (Google)*: one stacked bar per estimate, classes in the fixed order Vehicle,
-  Bicycle, On foot, Still, Unknown, normalised to the bar's width with a 2 px surface gap, cut at
-  `detection.estimateMaxAgeMinutes` so recording gaps stay empty; Unknown is a surface fill with a grey
-  outline and 45° hatch; *Track (our detection)* (24 dp): stationary periods as a grey band, locs as
-  thin ticks in their class colour (a hollow ring when Unknown). The track comes from `detectTrack`, the
-  entry point the map uses, with the map's merge and hide-inaccurate settings.
-- **Zoom and scroll:** pinch zooms from 10 minutes to 24 hours per screen height (start: 2 hours), around
-  the fingers; dragging scrolls. The top is clamped to `[oldest data + one screen, now]`; a view at the top
-  follows the clock when new data arrives. Zoom and scroll live in `TimelineViewModel`, so they survive tab
-  switches and rotation.
-- **Drawing:** one `Canvas` driven by `scrollable` and `transformable` (pan disabled there), drawing only
-  the bars and marks of the visible span (binary-searched), no chart library. Its `contentDescription` is
-  "Timeline 14:00–16:00, mostly Vehicle" (the `intervalClass` of the span), or "… no activity data".
-- **Tap:** in the Track column the nearest loc or stop within 24 dp; in the Activity column the estimate
-  covering that time plus the nearest loc or stop within 24 dp. The card shows the time, every confidence of
-  the estimate, the stop or loc with its class, and *Show on map*, which switches to the Map tab and
-  centres the camera on that place at street zoom (the map's time range is the same, so the point is
-  there). With nothing hit the card says "No data" and the button is disabled. A tap in the gutter
-  closes the card.
-- **Empty:** "No activity estimates in this time range".
-- **Data:** the `DataSource` of T14 (`TimelineViewModel.observeLog`): the user's own log, or an opened export
-  with the import banner on top, exactly as on the map.
+The third tab (T17 [spec](../specs/timeline-and-activity-colors.md), T24
+[spec](../specs/labels-and-dashboard.md)) draws what happened along the long axis: time runs top to bottom,
+newest at the top. Above the lanes:
+- the time-range chips of the map's Filters sheet (`TimeRangeChips`, the shared `map.timeRange` setting, so
+  the two tabs always show the same range; one scrolling row), the five-class legend and a note when activity
+  recognition isn't allowed;
+- the **day header** of the day at the top edge, always the same height (one line each and both bars, so
+  scrolling across days doesn't resize the lanes): date, number of stops, distance, a thin stacked bar of the
+  detected time per class with the hours under it and the same for labelled time.
+  It counts the data of the time range, so a day the range cuts is counted in part;
+- one scrolling row of chips: *Now*, previous and next day, *Date…* (only days with data), 1 h / 6 h / 24 h,
+  and jumps to the newer and older disagreement;
+- the lane headings.
+
+On a short screen (landscape) everything above the lane headings scrolls, so the lanes keep 240 dp, or
+70 % of the screen when it is shorter than that allows.
+
+**Lanes** (one `Canvas`, after a 48 dp *time gutter* with ticks and a dated rule at each local midnight, so
+DST days are 23 or 25 hours):
+- **Activity (Google):** one stacked bar per estimate, classes in the fixed order Vehicle, Bicycle, On foot,
+  Still, Unknown, normalised to the lane's width with a 2 px surface gap, cut at
+  `detection.estimateMaxAgeMinutes`; Unknown is a surface fill with a grey outline and 45° hatch;
+- **Detected** (24 dp): stops as a grey band, locs as thin ticks in their class colour (a hollow ring when
+  Unknown), from `detectTrack` with the map's merge and hide-inaccurate settings;
+- **Labels:** solid class-coloured blocks with the class name and note when tall enough; the selected label
+  has a thick outline;
+- **Speed** (56 dp): GPS speed, else distance over time between locs, from 0 to the range's maximum, which
+  is printed; broken across recording gaps, and thinned to the fastest point per pixel row.
+
+Recording gaps (nothing recorded for more than `detection.maxGapMinutes`) are hatched across the lanes.
+A dark mark at the gutter's edge shows each disagreement.
+
+**Gestures:**
+- dragging scrolls; pinch zooms from 10 minutes to 24 hours per screen height around the fingers, and a
+  double tap zooms in ×2 around the tap. The top is clamped to `[oldest data + one screen, now]`, but never
+  above the end of the data's first day, so that day can always be shown. A view at the top follows "now",
+  which moves once a minute and on new data, never while a finger is on the lanes. Zoom and scroll live in
+  `TimelineViewModel`;
+- a drag in the gutter scrubs the **cursor** (the shared playhead): a line across the lanes and a card with
+  the time, Google's estimate, the detected class, the label and the speed;
+- long-press and drag selects a time range; the ends snap within 12 dp to locs, label edges and the edges of
+  detected stretches, and can be dragged afterwards;
+- in the Labels lane, dragging an edge of the **selected** label resizes it. Dragging the edge it shares
+  with another label moves the boundary: both follow and stay two labels. No edge can be dragged while
+  viewing an export;
+- a tap on a label block selects that label. Any other tap clears the selection, sets the cursor and shows
+  the card: every confidence of the estimate there, the loc or stop within 24 dp, *Show on map* (selects it
+  and centres the map there) and *Select* (opens the sheet for it, so a parking mark can be added).
+
+A selection opens the Map's action sheet (`core.labels.ui.SelectionActionSheet`, at most 45 % of the lanes,
+over them) with *Zoom to selection* and *Show on map* in place of *Show in Timeline*, and each edit shows the
+same *Undo* snackbar. The selection and playhead are `core.labels.SelectionStore`, so both tabs show the
+same ones: *Show in Timeline* brings the selection on screen (zooming out if it doesn't fit), *Show on map*
+moves the camera to it.
+
+- **Drawing:** only what is in the visible span, found by binary search; no chart library. Its
+  `contentDescription` is "Timeline 14:00–16:00, mostly Vehicle", or "… no activity data".
+- **Empty:** "No activity estimates in this time range" when there are no estimates, locs or labels.
+- **Data:** the `DataSource` of T14: the user's own log and labels, or an opened export with the import
+  banner on top (the sheet then says editing is off), exactly as on the map.
 
 ## Account (`feature.account`)
 The tab opens the **Account menu** (`AccountMenuScreen`): a list of entries,

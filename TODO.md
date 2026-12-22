@@ -5,7 +5,6 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
 
 ## 1. Build queue (specs done, build in this order)
 - [ ] Next: T18 [track segmentation](docs/specs/track-segmentation.md) (#41): spec revised (marginal likelihood), build the T18 implementation
-- [ ] Then: T24 [Timeline ease of use](docs/specs/labels-and-dashboard.md) (#57)
 
 ## 2. Follow-ups
 - [ ] Later (owner's call): T19 [short pauses](docs/specs/track-segmentation.md) (#42), filtering traffic-light stops between stretches of the same transport; specced, not scheduled
