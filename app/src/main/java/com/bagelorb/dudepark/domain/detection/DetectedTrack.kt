@@ -1,13 +1,9 @@
-package com.bagelorb.dudepark.core.labels
+package com.bagelorb.dudepark.domain.detection
 
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
-import com.bagelorb.dudepark.core.ui.ActivityClass
-import com.bagelorb.dudepark.core.ui.activityClass
-import com.bagelorb.dudepark.core.ui.intervalClass
 import com.bagelorb.dudepark.domain.detection.TrackMove
 import com.bagelorb.dudepark.domain.detection.TrackPoint
-import com.bagelorb.dudepark.domain.labels.Detected
-import com.bagelorb.dudepark.domain.labels.DetectedSpan
 import java.time.Duration
 import java.time.Instant
 
@@ -15,6 +11,9 @@ import java.time.Instant
  * The class detection gives the parts of a track, as the Map draws them and the Timeline counts them. Every list of estimates here
  * must be sorted by time; only the estimates that can reach the interval are looked at, so a long log stays cheap.
  */
+
+/** A stretch `[startMillis, endMillis)` that detection gives [activityClass]: the class the map draws for it. */
+data class DetectedSpan(val startMillis: Long, val endMillis: Long, val activityClass: ActivityClass)
 
 /** The class of a stationary period or a Move's span: Unknown is never a vote in a region. */
 fun stopClass(start: Instant, end: Instant, estimates: List<ActivityEstimate>, maxAge: Duration): ActivityClass =
@@ -84,9 +83,9 @@ inline fun spansOfTrack(
     var reach = Long.MIN_VALUE
     for (i in 0 until size) {
         val end = endMillis(i)
-        if (end > startMillis(i)) stopClass(i)?.let { spans += DetectedSpan(startMillis(i), end, it.detected()) }
+        if (end > startMillis(i)) stopClass(i)?.let { spans += DetectedSpan(startMillis(i), end, it) }
         reach = maxOf(reach, end)
-        if (i + 1 < size && startMillis(i + 1) > reach) spans += DetectedSpan(reach, startMillis(i + 1), pieceClass(i).detected())
+        if (i + 1 < size && startMillis(i + 1) > reach) spans += DetectedSpan(reach, startMillis(i + 1), pieceClass(i))
     }
     return spans
 }
@@ -104,11 +103,6 @@ fun detectedSpans(points: List<TrackPoint>, estimates: List<ActivityEstimate>, m
         pieceClass = { pieces[it].activityClass },
     )
 }
-
-/** When the point ends: a stop's end, a loc's own time. */
-val TrackPoint.endTime: Instant get() = if (this is TrackPoint.Stationary) endTime else time
-
-fun ActivityClass.detected() = Detected.valueOf(name)
 
 /** The estimates that can count in `[start, end)`: those no more than [maxAge] before [start] and before [end]. */
 private fun List<ActivityEstimate>.reaching(start: Instant, end: Instant, maxAge: Duration): List<ActivityEstimate> {

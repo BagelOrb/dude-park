@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.labels.SelectionActions
 import com.bagelorb.dudepark.core.model.LabelClass
-import com.bagelorb.dudepark.core.ui.ActivityClass
 import com.bagelorb.dudepark.core.ui.label
 
 /**
@@ -77,7 +76,7 @@ fun SelectionActionSheet(
                     LabelClass.entries.forEach { labelClass ->
                         AssistChip(
                             onClick = { callbacks.onAssign(labelClass, note.takeIf { it.isNotBlank() }) },
-                            label = { Text(stringResource(ActivityClass.valueOf(labelClass.name).label())) },
+                            label = { Text(stringResource(labelClass.activityClass.label())) },
                         )
                     }
                 }

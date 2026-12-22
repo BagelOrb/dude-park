@@ -1,9 +1,9 @@
 package com.bagelorb.dudepark.feature.map
 
-import com.bagelorb.dudepark.core.labels.spansOfTrack
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LabelClass
-import com.bagelorb.dudepark.domain.labels.DetectedSpan
+import com.bagelorb.dudepark.domain.detection.DetectedSpan
+import com.bagelorb.dudepark.domain.detection.spansOfTrack
 import com.bagelorb.dudepark.domain.labels.Stretch
 import java.time.Duration
 import kotlin.math.atan2

@@ -5,6 +5,7 @@ import app.cash.turbine.test
 import com.bagelorb.dudepark.core.labels.Selection
 import com.bagelorb.dudepark.core.labels.SelectionKind
 import com.bagelorb.dudepark.core.labels.SelectionStore
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.settings.SettingKeys
@@ -15,7 +16,6 @@ import com.bagelorb.dudepark.core.testing.FakeLocationPrerequisites
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.aFix
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
-import com.bagelorb.dudepark.core.ui.ActivityClass
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Duration
 import java.time.Instant

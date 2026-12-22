@@ -1,8 +1,8 @@
 package com.bagelorb.dudepark.feature.timeline
 
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
-import com.bagelorb.dudepark.core.ui.ActivityClass
 import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals

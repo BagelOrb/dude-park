@@ -18,7 +18,7 @@ SOURCES = os.path.join(ROOT, "app", "src", "main", "java")
 BASE = "com.bagelorb.dudepark."
 IMPORT = re.compile(r"^import\s+([\w.]+)", re.MULTILINE)
 DOMAIN_MAY_USE = {"core.model", "core.settings"}
-CORE_USING_DOMAIN = {"core.labels": {"domain.labels", "domain.detection"}, "core.backup": {"domain.labels"}}
+CORE_USING_DOMAIN = {"core.labels": {"domain.labels"}, "core.backup": {"domain.labels"}}
 PLATFORM = ("android.", "androidx.", "com.google.android.", "org.maplibre.")
 
 

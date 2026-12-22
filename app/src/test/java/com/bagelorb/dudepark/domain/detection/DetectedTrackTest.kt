@@ -1,12 +1,9 @@
-package com.bagelorb.dudepark.core.labels
+package com.bagelorb.dudepark.domain.detection
 
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.testing.aFix
-import com.bagelorb.dudepark.domain.detection.TrackMove
-import com.bagelorb.dudepark.domain.detection.TrackPoint
-import com.bagelorb.dudepark.domain.labels.Detected
-import com.bagelorb.dudepark.domain.labels.DetectedSpan
 import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals
@@ -36,9 +33,9 @@ class DetectedTrackTest {
 
         assertEquals(
             listOf(
-                DetectedSpan(ms(0), ms(10), Detected.STILL),
-                DetectedSpan(ms(10), ms(12), Detected.ON_FOOT),
-                DetectedSpan(ms(12), ms(30), Detected.UNKNOWN),
+                DetectedSpan(ms(0), ms(10), ActivityClass.STILL),
+                DetectedSpan(ms(10), ms(12), ActivityClass.ON_FOOT),
+                DetectedSpan(ms(12), ms(30), ActivityClass.UNKNOWN),
             ),
             spans,
         )
@@ -57,6 +54,6 @@ class DetectedTrackTest {
 
         val spans = detectedSpans(points, estimates, maxAge, maxGap)
 
-        assertEquals(List(3) { Detected.ON_FOOT }, spans.map { it.detected })
+        assertEquals(List(3) { ActivityClass.ON_FOOT }, spans.map { it.activityClass })
     }
 }

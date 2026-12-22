@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.core.ui
 
+import com.bagelorb.dudepark.core.model.ActivityClass
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

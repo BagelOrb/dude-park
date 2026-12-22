@@ -1,13 +1,13 @@
 package com.bagelorb.dudepark.feature.map
 
-import com.bagelorb.dudepark.core.labels.matchedAt
-import com.bagelorb.dudepark.core.labels.stopClass
-import com.bagelorb.dudepark.core.labels.trackPieces
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
-import com.bagelorb.dudepark.core.ui.ActivityClass
-import com.bagelorb.dudepark.core.ui.activityClass
 import com.bagelorb.dudepark.domain.detection.TrackMove
 import com.bagelorb.dudepark.domain.detection.TrackPoint
+import com.bagelorb.dudepark.domain.detection.activityClass
+import com.bagelorb.dudepark.domain.detection.matchedAt
+import com.bagelorb.dudepark.domain.detection.stopClass
+import com.bagelorb.dudepark.domain.detection.trackPieces
 import java.time.Duration
 import java.time.Instant
 import kotlin.math.asin

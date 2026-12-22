@@ -38,7 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
-import com.bagelorb.dudepark.core.ui.ActivityClass
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.ui.ActivityColors
 import com.bagelorb.dudepark.core.ui.label
 import com.bagelorb.dudepark.core.ui.toUtcDate
@@ -57,8 +57,8 @@ import java.util.Locale
 internal fun DayHeader(day: DaySummary?, dark: Boolean, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth()) {
         Text(day?.let { dayTitle(it) }.orEmpty(), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        ClassBar(R.string.timeline_detected, day?.detected?.mapKeys { ActivityClass.valueOf(it.key.name) }, dark)
-        ClassBar(R.string.timeline_labelled, day?.labelled?.mapKeys { ActivityClass.valueOf(it.key.name) }, dark)
+        ClassBar(R.string.timeline_detected, day?.detected, dark)
+        ClassBar(R.string.timeline_labelled, day?.labelled?.mapKeys { it.key.activityClass }, dark)
     }
 }
 

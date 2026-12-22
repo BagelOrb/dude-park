@@ -15,8 +15,6 @@ import com.bagelorb.dudepark.core.labels.SelectionActions
 import com.bagelorb.dudepark.core.labels.SelectionKind
 import com.bagelorb.dudepark.core.labels.SelectionStore
 import com.bagelorb.dudepark.core.labels.Undo
-import com.bagelorb.dudepark.core.labels.detectedSpans
-import com.bagelorb.dudepark.core.labels.endTime
 import com.bagelorb.dudepark.core.labels.selectionActions
 import com.bagelorb.dudepark.core.location.LocationPrerequisites
 import com.bagelorb.dudepark.core.model.ActivityEstimate
@@ -29,11 +27,12 @@ import com.bagelorb.dudepark.core.settings.SettingsAccess
 import com.bagelorb.dudepark.core.settings.TimeFilter
 import com.bagelorb.dudepark.core.settings.timeFilterOf
 import com.bagelorb.dudepark.core.settings.toSettingValues
+import com.bagelorb.dudepark.domain.detection.DetectedSpan
 import com.bagelorb.dudepark.domain.detection.DetectionSettings
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.detection.detectTrack
+import com.bagelorb.dudepark.domain.detection.detectedSpans
 import com.bagelorb.dudepark.domain.detection.filterInaccurate
-import com.bagelorb.dudepark.domain.labels.DetectedSpan
 import com.bagelorb.dudepark.domain.labels.MergeDirection
 import com.bagelorb.dudepark.domain.labels.Stretch
 import com.bagelorb.dudepark.domain.labels.disagreements

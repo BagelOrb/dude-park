@@ -1,12 +1,11 @@
 package com.bagelorb.dudepark.feature.map
 
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.testing.aFix
-import com.bagelorb.dudepark.core.ui.ActivityClass
+import com.bagelorb.dudepark.domain.detection.DetectedSpan
 import com.bagelorb.dudepark.domain.detection.TrackPoint
-import com.bagelorb.dudepark.domain.labels.Detected
-import com.bagelorb.dudepark.domain.labels.DetectedSpan
 import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals
@@ -34,7 +33,7 @@ class LoneLocInStopTest {
         val drawn = features(track, ActivityClass.VEHICLE, ActivityClass.ON_FOOT)
 
         assertEquals(
-            listOf(DetectedSpan(0, 1_200_000, Detected.STILL), DetectedSpan(1_200_000, 1_260_000, Detected.ON_FOOT)),
+            listOf(DetectedSpan(0, 1_200_000, ActivityClass.STILL), DetectedSpan(1_200_000, 1_260_000, ActivityClass.ON_FOOT)),
             detectionSpans(drawn),
         )
     }
