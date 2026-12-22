@@ -161,7 +161,7 @@ class AppContainer(context: Context) {
         labels = dataSource.labels,
         parkingMarks = dataSource.parkingMarks,
         selections = selectionStore,
-        readOnly = dataSource.view.map { it is DataView.Imported },
+        readOnly = dataSource.readOnly,
         isTracking = trackingState.isTracking,
         actions = labelActions,
     )
@@ -169,7 +169,7 @@ class AppContainer(context: Context) {
     /** What the Timeline reads and changes besides the log. */
     val timelineSources = TimelineSources(
         labels = dataSource.labels,
-        readOnly = dataSource.view.map { it is DataView.Imported },
+        readOnly = dataSource.readOnly,
         actions = labelActions,
         compute = Dispatchers.Default,
     )

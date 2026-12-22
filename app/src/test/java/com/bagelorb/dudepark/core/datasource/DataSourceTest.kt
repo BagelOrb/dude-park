@@ -154,6 +154,19 @@ class DataSourceTest {
     }
 
     @Test
+    fun theViewedDataIsReadOnlyExactlyWhileAnExportIsOpen() = runTest {
+        documents.files["content://x/l.json"] = exportTextWith(theirLabel, theirMark)
+        val source = dataSource()
+        val viewed: ViewedData = source
+
+        assertFalse(viewed.readOnly.first())
+        source.open("content://x/l.json")
+        assertTrue(viewed.readOnly.first())
+        source.close()
+        assertFalse(viewed.readOnly.first())
+    }
+
+    @Test
     fun aRefusedFileDoesNotTouchTheEditorHistory() = runTest {
         documents.files["content://x/bad.json"] = "not json"
         val source = dataSource()
