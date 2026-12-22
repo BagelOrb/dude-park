@@ -2,8 +2,7 @@ package com.bagelorb.dudepark.feature.map
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
-import com.bagelorb.dudepark.core.data.LocRepository
+import com.bagelorb.dudepark.core.labels.LabelActions
 import com.bagelorb.dudepark.core.labels.LabelEditing
 import com.bagelorb.dudepark.core.labels.SelectionActions
 import com.bagelorb.dudepark.core.labels.selectionActions
@@ -13,37 +12,35 @@ import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.selection.Selection
+import com.bagelorb.dudepark.core.selection.SelectionStore
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.Settings
 import com.bagelorb.dudepark.core.settings.SettingsAccess
-import com.bagelorb.dudepark.core.settings.detectionSettingsOf
 import com.bagelorb.dudepark.core.settings.timeFilterOf
 import com.bagelorb.dudepark.core.settings.toSettingValues
+import com.bagelorb.dudepark.core.track.TrackAnalysis
+import com.bagelorb.dudepark.core.track.TrackView
+import com.bagelorb.dudepark.core.track.withTrackData
 import com.bagelorb.dudepark.domain.detection.DetectionSettings
-import com.bagelorb.dudepark.domain.detection.detectTrack
-import com.bagelorb.dudepark.domain.detection.undetectedTrack
 import com.bagelorb.dudepark.domain.labels.Agreement
 import com.bagelorb.dudepark.domain.labels.Stretch
 import com.bagelorb.dudepark.domain.labels.disagreements
 import java.time.Clock
 import java.time.LocalDate
-import kotlin.coroutines.coroutineContext
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.withContext
 
 /** The filters of explore mode: the `map.*` settings, plus the detection settings the Filters sheet edits. */
 data class MapFilters(
@@ -61,7 +58,7 @@ data class MapFilters(
     val showLegend: Boolean,
 )
 
-/** The filters the [settings] describe (the time filter is the one of the settings; the ViewModel replaces it while a window loads). */
+/** The filters the [settings] describe. */
 fun mapFiltersOf(settings: Settings) = MapFilters(
     time = timeFilterOf(settings),
     mergeStationary = settings.bool(SettingKeys.MAP_MERGE_STATIONARY),
@@ -142,95 +139,35 @@ data class MapUiState(
 )
 
 /**
- * The location log, inside the chosen time range, as map features; follows the log, so new locs appear while the map is open.
- * The filters are settings (`map.*`, `detection.*`), so they survive a restart and follow a change made in the Settings screen.
- * The labels, parking marks, selection and playback of the dashboard controls come from [sources].
+ * The analysed track of the viewed log, inside the chosen time range, from [analysis] as map features; follows the log, so new locs
+ * appear while the map is open. The filters are settings (`map.*`, `detection.*`), so they survive a restart and follow a change made
+ * in the Settings screen. The selection and playhead are the ones the tabs share; playback and the camera follow are the Map's own.
  */
 class MapViewModel(
-    private val repository: LocRepository,
-    private val activityRepository: ActivityEstimateRepository,
+    analysis: TrackAnalysis,
     private val settings: SettingsAccess,
+    private val selections: SelectionStore,
+    actions: LabelActions,
+    readOnly: Flow<Boolean>,
+    isTracking: StateFlow<Boolean>,
     private val clock: Clock,
-    private val sources: MapSources,
+    compute: CoroutineDispatcher,
 ) : ViewModel() {
-    private val selections = sources.selections
-
-    /** The raw data of a window. */
-    private data class Log(val locs: List<Loc>, val estimates: List<ActivityEstimate>, val count: Int)
-
-    private data class Ground(val labels: List<Label>, val marks: List<ParkingMark>)
-
-    /** What the detection depends on, to reuse its result when something else changed (a layer, a label). */
-    private data class TrackKey(
-        val locs: List<Loc>,
-        val estimates: List<ActivityEstimate>,
-        val detection: DetectionSettings,
-        val mergeStationary: Boolean,
-    )
-
-    // The window is computed each time the time filter changes or the collection starts, not every minute.
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private val computed: Flow<MapUiState> = settings.settings
-        .map { timeFilterOf(it) to detectionSettingsOf(it).estimateMaxAge }
-        .distinctUntilChanged()
-        .flatMapLatest { (time, estimateMaxAge) ->
-            val window = time.window(clock)
-            var cache: Pair<TrackKey, MapFeatures>? = null
-            val log = combine(
-                repository.observeBetween(window),
-                activityRepository.observeBetween(window, estimateMaxAge),
-                repository.observeCount(),
-                ::Log,
-            )
-            val ground = combine(sources.labels.observeBetween(window), sources.parkingMarks.observeBetween(window), ::Ground)
-            // A newer input cancels a recompute that is still running.
-            combine(log, ground, settings.settings, ::Triple).mapLatest { (data, truth, current) ->
-                withContext(sources.compute) {
-                    val detection = detectionSettingsOf(current)
-                    val filters = mapFiltersOf(current).copy(time = time)
-                    val key = TrackKey(data.locs, data.estimates, detection, filters.mergeStationary)
-                    val features = cache?.takeIf { it.first == key }?.second ?: run {
-                        val check = {
-                            sources.onCheckpoint()
-                            coroutineContext.ensureActive()
-                        }
-                        // The order: time window (in the query), then the detection pipeline (merging, then hiding for the display).
-                        val trackPoints = if (filters.mergeStationary) {
-                            detectTrack(data.locs, data.estimates, detection, check)
-                        } else {
-                            undetectedTrack(data.locs, detection, check)
-                        }
-                        buildMapFeatures(trackPoints, data.estimates, detection.estimateMaxAge, detection.maxGap, check).also { cache = key to it }
-                    }
-                    val spans = detectionSpans(features)
-                    MapUiState(
-                        features,
-                        filters,
-                        logIsEmpty = data.count == 0,
-                        settings = current,
-                        layers = mapLayersOf(current),
-                        labels = truth.labels,
-                        parkingMarks = truth.marks,
-                        disagreements = disagreements(truth.labels, spans),
-                        agreement = agreementCard(
-                            Agreement.compute(truth.labels, spans, window),
-                            trackCounts(features.points),
-                            previous = null,
-                        ),
-                        detection = detection,
-                        locs = data.locs,
-                        estimates = data.estimates,
-                        newestLoc = data.locs.lastOrNull()?.let { GeoPoint(it.latitude, it.longitude) },
-                    )
-                }
-            }
+    private val computed: Flow<MapUiState> = analysis.view
+        .filterNotNull()
+        // Once per track: a label or layer change rebuilds no features.
+        .withTrackData { track ->
+            val context = currentCoroutineContext()
+            buildMapFeatures(track) { context.ensureActive() }
         }
+        .map { (view, features) -> mapUiState(view, features) }
+        .flowOn(compute)
 
     val uiState: StateFlow<MapUiState> = computed
         .scan(null as MapUiState?, ::withPreviousAgreement)
         .filterNotNull()
-        .combine(combine(sources.readOnly, sources.isTracking, ::Pair)) { state, (readOnly, tracking) ->
-            state.copy(readOnly = readOnly, tracking = tracking)
+        .combine(combine(readOnly, isTracking, ::Pair)) { state, (viewOnly, tracking) ->
+            state.copy(readOnly = viewOnly, tracking = tracking)
         }
         .stateIn(
             viewModelScope,
@@ -257,7 +194,7 @@ class MapViewModel(
     fun showsCurrentRange(state: MapUiState): Boolean = state.features != null && state.filters.time == timeFilterOf(settings.settings.value)
 
     /** The edits of the action sheet and the parking card. */
-    val editing = LabelEditing(sources.actions, selections, viewModelScope)
+    val editing = LabelEditing(actions, selections, viewModelScope)
 
     /** Today's date in the device zone, for the date picker. */
     fun today(): LocalDate = LocalDate.now(clock)
@@ -364,6 +301,30 @@ class MapViewModel(
 
     private fun controlsOf(selection: Selection?, playheadMillis: Long?, playback: Playback) =
         MapControls(selection, playheadMillis, playback.playing, playback.speed, playback.following, playback.cameraRequest)
+}
+
+private fun mapUiState(view: TrackView, features: MapFeatures): MapUiState {
+    val track = view.track
+    val locs = track.log.locs
+    return MapUiState(
+        features,
+        mapFiltersOf(view.settings),
+        logIsEmpty = view.logIsEmpty,
+        settings = view.settings,
+        layers = mapLayersOf(view.settings),
+        labels = view.labels,
+        parkingMarks = view.parkingMarks,
+        disagreements = view.disagreements,
+        agreement = agreementCard(
+            Agreement.compute(view.labels, track.spans, track.log.window),
+            trackCounts(features.points),
+            previous = null,
+        ),
+        detection = track.tuning.detection,
+        locs = locs,
+        estimates = track.log.estimates,
+        newestLoc = locs.lastOrNull()?.let { GeoPoint(it.latitude, it.longitude) },
+    )
 }
 
 /** The sorted moments the navigation buttons of [target] jump to: stop starts, disagreement starts or label starts. */

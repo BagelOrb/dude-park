@@ -32,6 +32,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -58,9 +59,9 @@ class MapViewModelControlsTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel(repository: com.bagelorb.dudepark.core.settings.SettingsAccess = settings) = MapViewModel(
+    private fun viewModel(repository: com.bagelorb.dudepark.core.settings.SettingsAccess = settings) = testMapViewModel(
         locs, estimates, repository, clock,
-        testMapSources(labels = labels, parkingMarks = marks, selections = selections, readOnly = readOnly, isTracking = tracking),
+        labels = labels, parkingMarks = marks, selections = selections, readOnly = readOnly, isTracking = tracking,
     )
 
     private suspend fun ReceiveTurbine<MapUiState>.awaitLoaded(accept: (MapUiState) -> Boolean = { true }): MapUiState {
@@ -93,7 +94,7 @@ class MapViewModelControlsTest {
 
         assertFalse(settings.settings.value.bool("map.showLabels"))
         assertFalse(settings.settings.value.bool("map.showSegments"))
-        val restarted = MapViewModel(locs, estimates, testSettingsRepository(store), clock, testMapSources())
+        val restarted = testMapViewModel(locs, estimates, testSettingsRepository(store), clock)
         restarted.uiState.test {
             val layers = awaitLoaded().layers
             assertEquals(false to true, layers.labels to layers.detection)
@@ -281,6 +282,21 @@ class MapViewModelControlsTest {
     }
 
     @Test
+    fun aLabelOrLayerChangeRebuildsNoFeatures() = runTest {
+        saveAWalkAndAGap()
+        val vm = viewModel()
+
+        vm.uiState.test {
+            val first = awaitLoaded().features
+
+            vm.setLayer(MapLayer.LABELS, false)
+            assertSame(first, awaitLoaded { !it.layers.labels }.features)
+            labels.add(label(0, 60, LabelClass.VEHICLE))
+            assertSame(first, awaitLoaded { it.labels.isNotEmpty() }.features)
+        }
+    }
+
+    @Test
     fun anOpenExportMakesTheStateReadOnly() = runTest {
         readOnly.value = true
 
@@ -292,7 +308,7 @@ class MapViewModelControlsTest {
     @Test
     fun aCameraRequestWaitsForTheFeaturesOfTheCurrentTimeRange() {
         val settings = testSettingsRepository()
-        val vm = MapViewModel(FakeLocRepository(), FakeActivityEstimateRepository(), settings, Clock.systemDefaultZone(), testMapSources(compute = Dispatchers.Default))
+        val vm = testMapViewModel(FakeLocRepository(), FakeActivityEstimateRepository(), settings, Clock.systemDefaultZone(), compute = Dispatchers.Default)
         val stale = vm.uiState.value.copy(features = buildMapFeatures(emptyList(), estimateMaxAge = java.time.Duration.ZERO, maxGap = java.time.Duration.ZERO))
 
         assertTrue(vm.showsCurrentRange(stale))

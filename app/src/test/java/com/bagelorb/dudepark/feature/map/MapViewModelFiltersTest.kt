@@ -62,10 +62,10 @@ class MapViewModelFiltersTest {
     // The stops of these tests have 3 or 4 locs: the filters are under test, not the fewest locs of a stop.
     private val settings = testSettingsRepository(store, overrides = mapOf(SettingKeys.MIN_STOP_LOCS to 3))
 
-    private fun viewModel() = MapViewModel(locs, estimates, settings, clock, testMapSources())
+    private fun viewModel() = testMapViewModel(locs, estimates, settings, clock)
 
     /** A view model on a new settings repository over the same file: the app after a restart. */
-    private fun viewModelAfterRestart() = MapViewModel(locs, estimates, testSettingsRepository(store), clock, testMapSources())
+    private fun viewModelAfterRestart() = testMapViewModel(locs, estimates, testSettingsRepository(store), clock)
 
     @Test
     fun mergingStationaryPeriodsIsOnByDefault() = runTest {

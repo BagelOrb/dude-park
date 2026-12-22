@@ -34,12 +34,12 @@ class MapViewModelEditsTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = MapViewModel(
+    private fun viewModel() = testMapViewModel(
         FakeLocRepository(),
         FakeActivityEstimateRepository(),
         testSettingsRepository(),
         clock,
-        testMapSources(actions = actions),
+        actions = actions,
     )
 
     @Test

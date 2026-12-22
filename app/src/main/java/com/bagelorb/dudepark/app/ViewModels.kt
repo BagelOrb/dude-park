@@ -5,12 +5,10 @@ import com.bagelorb.dudepark.feature.account.AboutViewModel
 import com.bagelorb.dudepark.feature.account.DataViewModel
 import com.bagelorb.dudepark.feature.account.ImportBannerViewModel
 import com.bagelorb.dudepark.feature.account.SettingsViewModel
-import com.bagelorb.dudepark.feature.map.MapSources
 import com.bagelorb.dudepark.feature.map.MapViewModel
 import com.bagelorb.dudepark.feature.timeline.TimelineViewModel
 import com.bagelorb.dudepark.feature.tracking.GpsCheckViewModel
 import com.bagelorb.dudepark.feature.tracking.TrackingViewModel
-import java.time.Clock
 import kotlinx.coroutines.Dispatchers
 
 /*
@@ -26,19 +24,14 @@ fun AppContainer.trackingViewModel() =
 fun AppContainer.gpsCheckViewModel() = GpsCheckViewModel(locationSource, clock, settingsRepository)
 
 fun AppContainer.mapViewModel() = MapViewModel(
-    dataSource.locs,
-    dataSource.estimates,
+    trackAnalysis,
     dataSource.settings,
-    Clock.systemDefaultZone(),
-    MapSources(
-        labels = dataSource.labels,
-        parkingMarks = dataSource.parkingMarks,
-        selections = selectionStore,
-        readOnly = dataSource.readOnly,
-        isTracking = trackingState.isTracking,
-        actions = labelActions,
-        compute = Dispatchers.Default,
-    ),
+    selectionStore,
+    labelActions,
+    dataSource.readOnly,
+    trackingState.isTracking,
+    SystemZoneClock,
+    compute = Dispatchers.Default,
 )
 
 fun AppContainer.timelineViewModel() = TimelineViewModel(
