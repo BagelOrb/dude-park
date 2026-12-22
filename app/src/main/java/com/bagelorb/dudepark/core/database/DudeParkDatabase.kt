@@ -11,10 +11,16 @@ import androidx.room.RoomDatabase
         SettingsSnapshotEntity::class,
         LabelEntity::class,
         ParkingMarkEntity::class,
+        ParkPinEntity::class,
     ],
     version = DudeParkDatabase.VERSION,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3),
+        AutoMigration(from = 3, to = 4),
+        AutoMigration(from = 4, to = 5),
+    ],
 )
 abstract class DudeParkDatabase : RoomDatabase() {
     abstract fun locDao(): LocDao
@@ -27,9 +33,11 @@ abstract class DudeParkDatabase : RoomDatabase() {
 
     abstract fun parkingMarkDao(): ParkingMarkDao
 
+    abstract fun parkPinDao(): ParkPinDao
+
     companion object {
         /** Keep in step with the exported schema; `scripts/version-table.py` reads it from here. */
-        const val VERSION = 4
+        const val VERSION = 5
 
         const val FILE_NAME = "dudepark.db"
     }

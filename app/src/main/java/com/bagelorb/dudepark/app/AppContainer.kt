@@ -23,10 +23,12 @@ import com.bagelorb.dudepark.core.backup.SnapshotBackup
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LabelRepository
 import com.bagelorb.dudepark.core.data.LocRepository
+import com.bagelorb.dudepark.core.data.ParkPinRepository
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.RoomLabelRepository
 import com.bagelorb.dudepark.core.data.RoomLocRepository
+import com.bagelorb.dudepark.core.data.RoomParkPinRepository
 import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.RoomSettingsMirror
@@ -48,6 +50,7 @@ import com.bagelorb.dudepark.core.location.LocationPrerequisites
 import com.bagelorb.dudepark.core.location.LocationSource
 import com.bagelorb.dudepark.core.model.AppVersion
 import com.bagelorb.dudepark.core.model.SystemZoneClock
+import com.bagelorb.dudepark.core.pins.ParkPinKeeper
 import com.bagelorb.dudepark.core.selection.SelectionStore
 import com.bagelorb.dudepark.core.settings.ContentResolverSettingsDocuments
 import com.bagelorb.dudepark.core.settings.FileSettingsStore
@@ -71,6 +74,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /** Manual dependency injection: builds and holds the app's long-lived objects. */
 class AppContainer(context: Context) {
@@ -122,9 +126,18 @@ class AppContainer(context: Context) {
         replacing = labelEditor::replaceData,
     )
 
+    val parkPinRepository: ParkPinRepository = RoomParkPinRepository(database.parkPinDao(), clock)
+    private val parkPinKeeper =
+        ParkPinKeeper(locRepository, activityEstimateRepository, parkPinRepository, settingsRepository, clock) { message, error ->
+            Log.w("ParkPins", message, error)
+        }.also { keeper ->
+            // A trip may have ended while the app was gone.
+            CoroutineScope(SupervisorJob() + Dispatchers.Default).launch { keeper.catchUp() }
+        }
+
     val trackingState = TrackingState()
     val locationRecorder =
-        LocationRecorder(locationSource, locRepository, trackingState, activityUpdates, backupRefresher, settingsRepository)
+        LocationRecorder(locationSource, locRepository, trackingState, activityUpdates, parkPinKeeper, backupRefresher, settingsRepository)
     /** The selection and playhead the Map and the Timeline share. */
     val selectionStore = SelectionStore()
 

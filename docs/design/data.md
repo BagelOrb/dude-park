@@ -22,6 +22,11 @@ Ground truth the user assigns, in their own tables; the location log is never ed
   applies the diff in one transaction and keeps an in-memory undo and redo stack of 50 steps. Restore and opening or closing an
   import clear the stacks, and while an import is open the editor and the parking mark writes refuse.
 
+## Park pins
+`park_pins(id, time_millis, lat, lon, transport, created_millis, removed_millis)`: where a drive or ride ended ([spec](../specs/park-pins.md)),
+`transport` stored by name (`VEHICLE`, `BICYCLE`). `core.pins.ParkPinKeeper` adds and removes them from the log. Removing sets
+`removed_millis` and keeps the row, so a second look at the same log doesn't add the pin again.
+
 ## Backup copy and restore
 - **Backup copy** (Android 11+; Android 7–10 get none, because `VACUUM INTO` needs SQLite 3.27 and Android 10 ships 3.22): `DatabaseSnapshot`
   runs `VACUUM INTO` a cache file on the live database (a consistent copy,
@@ -49,7 +54,7 @@ Ground truth the user assigns, in their own tables; the location log is never ed
   nothing changed), opens it as a separate `DudeParkDatabase` (Room migrates
   older versions) and inserts, in one transaction, every loc and activity
   estimate whose time doesn't exist in the live database (new ids). Parking marks are added unless an exact duplicate (time and
-  place) exists. Labels follow **live labels win**: a backup label is clipped to the time no live label covers (one label can
+  place) exists. Park pins too (class, time and place), whether the stored one was removed or not. Labels follow **live labels win**: a backup label is clipped to the time no live label covers (one label can
   give two pieces) and pieces under 10 s are dropped (`LabelRestore`). A restore that changed the database clears the label
   undo history. A file that
   isn't a Dude Park database gives an error message, and a failure while
@@ -117,6 +122,7 @@ KB, are also packaged in the debug APK).
 | 2 | `activity_estimate` table (time, one nullable confidence column per activity type) | `AutoMigration(1, 2)` |
 | 3 | `settings_snapshot` table (one row: the settings file text and when it was saved) | `AutoMigration(2, 3)` |
 | 4 | `labels` and `parking_marks` tables | `AutoMigration(3, 4)` |
+| 5 | `park_pins` table | `AutoMigration(4, 5)` |
 
 Which app versions and commits use which database version:
 [versions](../development/versions.md).

@@ -8,6 +8,7 @@ import com.bagelorb.dudepark.core.database.ActivityEstimateEntity
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.LabelEntity
 import com.bagelorb.dudepark.core.database.LocEntity
+import com.bagelorb.dudepark.core.database.ParkPinEntity
 import com.bagelorb.dudepark.core.database.ParkingMarkEntity
 import com.bagelorb.dudepark.core.database.toEntity
 import com.bagelorb.dudepark.core.database.toModel
@@ -36,6 +37,9 @@ sealed interface RestoreResult {
         val labelsSkipped: Int = 0,
         val marksAdded: Int = 0,
         val marksSkipped: Int = 0,
+        /** Park pins, removed ones included. */
+        val pinsAdded: Int = 0,
+        val pinsSkipped: Int = 0,
     ) : RestoreResult
 
     /** The backup comes from a newer app (database version [fileVersion]); nothing was changed. */
@@ -97,24 +101,22 @@ class BackupRestorer(
 
     private suspend fun mergeFrom(file: File): RestoreResult {
         val backup = Room.databaseBuilder(context, DudeParkDatabase::class.java, file.absolutePath).build()
-        val locs: List<LocEntity>
-        val estimates: List<ActivityEstimateEntity>
-        val labels: List<LabelEntity>
-        val marks: List<ParkingMarkEntity>
-        val settings: SettingsSnapshot?
-        try {
+        val rows = try {
             // Opening the file migrates it; a file that isn't a Dude Park database fails here.
-            locs = backup.locDao().getAll()
-            estimates = backup.activityEstimateDao().getAll()
-            labels = backup.labelDao().getAll()
-            marks = backup.parkingMarkDao().getAll()
-            settings = backup.settingsSnapshotDao().get()?.toModel()
+            BackupRows(
+                locs = backup.locDao().getAll(),
+                estimates = backup.activityEstimateDao().getAll(),
+                labels = backup.labelDao().getAll(),
+                marks = backup.parkingMarkDao().getAll(),
+                pins = backup.parkPinDao().getAll(),
+                settings = backup.settingsSnapshotDao().get()?.toModel(),
+            )
         } finally {
             backup.close()
         }
         return try {
             lateinit var result: RestoreResult.Restored
-            replacing { result = merge(locs, estimates, labels, marks, settings) }
+            replacing { result = merge(rows) }
             result
         } catch (e: CancellationException) {
             throw e
@@ -123,34 +125,47 @@ class BackupRestorer(
         }
     }
 
-    private suspend fun merge(
-        locs: List<LocEntity>,
-        estimates: List<ActivityEstimateEntity>,
-        labels: List<LabelEntity>,
-        marks: List<ParkingMarkEntity>,
-        settings: SettingsSnapshot?,
-    ): RestoreResult.Restored =
-        live.withTransaction {
-            val knownLocTimes = live.locDao().times().toMutableSet()
-            // add() is false for a time already present, also one repeated inside the backup itself
-            val newLocs = locs.filter { knownLocTimes.add(it.timeMillis) }.map { it.copy(id = 0) }
-            live.locDao().insertAll(newLocs)
-            val knownEstimateTimes = live.activityEstimateDao().times().toMutableSet()
-            val newEstimates = estimates.filter { knownEstimateTimes.add(it.timeMillis) }.map { it.copy(id = 0) }
-            live.activityEstimateDao().insertAll(newEstimates)
-            // Live labels win: a backup label keeps only the time no live label covers.
-            val pieces = LabelRestore.piecesToAdd(live.labelDao().getAll().map { it.toModel() }, labels.map { it.toModel() })
-            live.labelDao().insertAll(pieces.map { it.toEntity() })
-            val labelsWithPieces = labels.count { backupLabel -> pieces.any { it.startMillis >= backupLabel.startMillis && it.endMillis <= backupLabel.endMillis } }
-            // Parking marks merge like locs: an exact duplicate (time and place) is skipped.
-            val knownMarks = live.parkingMarkDao().getAll().mapTo(mutableSetOf()) { Triple(it.timeMillis, it.lat, it.lon) }
-            val newMarks = marks.filter { knownMarks.add(Triple(it.timeMillis, it.lat, it.lon)) }.map { it.copy(id = 0) }
-            live.parkingMarkDao().insertAll(newMarks)
-            RestoreResult.Restored(
-                newLocs.size, locs.size - newLocs.size, newEstimates.size, estimates.size - newEstimates.size, settings,
-                pieces.size, labels.size - labelsWithPieces, newMarks.size, marks.size - newMarks.size,
-            )
+    /** Everything a backup file holds. */
+    private class BackupRows(
+        val locs: List<LocEntity>,
+        val estimates: List<ActivityEstimateEntity>,
+        val labels: List<LabelEntity>,
+        val marks: List<ParkingMarkEntity>,
+        val pins: List<ParkPinEntity>,
+        val settings: SettingsSnapshot?,
+    )
+
+    private suspend fun merge(rows: BackupRows): RestoreResult.Restored = live.withTransaction {
+        val knownLocTimes = live.locDao().times().toMutableSet()
+        // add() is false for a time already present, also one repeated inside the backup itself
+        val newLocs = rows.locs.filter { knownLocTimes.add(it.timeMillis) }.map { it.copy(id = 0) }
+        live.locDao().insertAll(newLocs)
+        val knownEstimateTimes = live.activityEstimateDao().times().toMutableSet()
+        val newEstimates = rows.estimates.filter { knownEstimateTimes.add(it.timeMillis) }.map { it.copy(id = 0) }
+        live.activityEstimateDao().insertAll(newEstimates)
+        // Live labels win: a backup label keeps only the time no live label covers.
+        val pieces = LabelRestore.piecesToAdd(live.labelDao().getAll().map { it.toModel() }, rows.labels.map { it.toModel() })
+        live.labelDao().insertAll(pieces.map { it.toEntity() })
+        val labelsWithPieces = rows.labels.count { label ->
+            pieces.any { it.startMillis >= label.startMillis && it.endMillis <= label.endMillis }
         }
+        // Parking marks merge like locs: an exact duplicate (time and place) is skipped.
+        val knownMarks = live.parkingMarkDao().getAll().mapTo(mutableSetOf()) { Triple(it.timeMillis, it.lat, it.lon) }
+        val newMarks = rows.marks.filter { knownMarks.add(Triple(it.timeMillis, it.lat, it.lon)) }.map { it.copy(id = 0) }
+        live.parkingMarkDao().insertAll(newMarks)
+        // A pin already stored keeps its own state: it may have been removed since the backup.
+        val knownPins = live.parkPinDao().getAll().mapTo(mutableSetOf(), ::identityOf)
+        val newPins = rows.pins.filter { knownPins.add(identityOf(it)) }.map { it.copy(id = 0) }
+        live.parkPinDao().insertAll(newPins)
+        RestoreResult.Restored(
+            newLocs.size, rows.locs.size - newLocs.size, newEstimates.size, rows.estimates.size - newEstimates.size, rows.settings,
+            pieces.size, rows.labels.size - labelsWithPieces, newMarks.size, rows.marks.size - newMarks.size,
+            newPins.size, rows.pins.size - newPins.size,
+        )
+    }
+
+    /** What makes a pin the same one in two databases. */
+    private fun identityOf(pin: ParkPinEntity) = listOf(pin.transport, pin.timeMillis, pin.lat, pin.lon)
 
     private fun deleteWithSidecars(file: File) {
         listOf("", "-wal", "-shm", "-journal").forEach { File(file.path + it).delete() }

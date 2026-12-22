@@ -16,8 +16,9 @@ class RestoreSummaryTest {
     fun theMessageNamesEverythingAddedAndCountsAllThatWasAlreadyThere() {
         val result = RestoreResult.Restored(
             locsAdded = 1, locsSkipped = 2, estimatesAdded = 3, estimatesSkipped = 4, labelsAdded = 5, labelsSkipped = 6, marksAdded = 7, marksSkipped = 8,
+            pinsAdded = 9, pinsSkipped = 10,
         )
 
-        assertEquals("Restored 1 locs, 3 activity estimates, 5 labels and 7 parking marks (20 already present)", restoreSummary(resources, result))
+        assertEquals("Restored 1 locs, 3 activity estimates, 5 labels, 7 parking marks and 9 park pins (30 already present)", restoreSummary(resources, result))
     }
 }
