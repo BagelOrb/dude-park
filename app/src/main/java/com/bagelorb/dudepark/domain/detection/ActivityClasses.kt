@@ -1,15 +1,10 @@
-package com.bagelorb.dudepark.core.ui
+package com.bagelorb.dudepark.domain.detection
 
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import java.time.Duration
 import java.time.Instant
-
-/**
- * The colouring unit for activity: Google's eight types folded into five classes.
- * Declared in tie-break order: when two classes score the same, the earlier one wins.
- */
-enum class ActivityClass { VEHICLE, BICYCLE, ON_FOOT, STILL, UNKNOWN }
 
 fun ActivityType.activityClass(): ActivityClass = when (this) {
     ActivityType.IN_VEHICLE -> ActivityClass.VEHICLE
@@ -21,7 +16,8 @@ fun ActivityType.activityClass(): ActivityClass = when (this) {
 
 /** The class with the highest total in [scores]; ties go to the earlier class, and no score above zero is [ActivityClass.UNKNOWN]. */
 private fun <T : Number> Map<ActivityClass, T>.argmaxClass(): ActivityClass =
-    entries.filter { it.value.toDouble() > 0 }.minWithOrNull(compareBy({ -it.value.toDouble() }, { it.key.ordinal }))?.key ?: ActivityClass.UNKNOWN
+    entries.filter { it.value.toDouble() > 0 }
+        .minWithOrNull(compareBy({ -it.value.toDouble() }, { it.key.ordinal }))?.key ?: ActivityClass.UNKNOWN
 
 /** The one-class rule: sum the confidence per class and take the argmax. An empty or all-zero estimate is Unknown. */
 fun ActivityEstimate.activityClass(): ActivityClass =

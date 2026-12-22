@@ -1,7 +1,15 @@
 package com.bagelorb.dudepark.core.model
 
-/** What the user says a labelled period was: the activity classes without Unknown. */
-enum class LabelClass { VEHICLE, BICYCLE, ON_FOOT, STILL }
+/**
+ * What the user says a labelled period was: the activity classes without Unknown, each carrying its [activityClass].
+ * Room and the export store the names.
+ */
+enum class LabelClass(val activityClass: ActivityClass) {
+    VEHICLE(ActivityClass.VEHICLE),
+    BICYCLE(ActivityClass.BICYCLE),
+    ON_FOOT(ActivityClass.ON_FOOT),
+    STILL(ActivityClass.STILL),
+}
 
 /**
  * Ground truth: the period `[startMillis, endMillis)` (epoch millis) was [labelClass]. Labels never overlap and none is shorter than

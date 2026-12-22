@@ -1,13 +1,12 @@
 package com.bagelorb.dudepark.feature.timeline
 
-import com.bagelorb.dudepark.core.labels.endTime
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.TimeWindow
+import com.bagelorb.dudepark.domain.detection.DetectedSpan
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.detection.distanceMeters
-import com.bagelorb.dudepark.domain.labels.Detected
-import com.bagelorb.dudepark.domain.labels.DetectedSpan
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -21,7 +20,7 @@ import java.time.ZoneId
  */
 data class DaySummary(
     val date: LocalDate,
-    val detected: Map<Detected, Long>,
+    val detected: Map<ActivityClass, Long>,
     val labelled: Map<LabelClass, Long>,
     val distanceMeters: Double,
     val stops: Int,
@@ -43,10 +42,10 @@ fun daySummary(
 
     fun overlap(from: Long, to: Long) = maxOf(0L, minOf(to, end) - maxOf(from, start))
 
-    val detected = mutableMapOf<Detected, Long>()
+    val detected = mutableMapOf<ActivityClass, Long>()
     spans.forEach { span ->
         val millis = overlap(span.startMillis, span.endMillis)
-        if (millis > 0) detected.merge(span.detected, millis, Long::plus)
+        if (millis > 0) detected.merge(span.activityClass, millis, Long::plus)
     }
     val labelled = mutableMapOf<LabelClass, Long>()
     labels.forEach { label ->

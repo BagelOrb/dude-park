@@ -52,8 +52,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.labels.Selection
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.Label
-import com.bagelorb.dudepark.core.ui.ActivityClass
 import com.bagelorb.dudepark.core.ui.ActivityColors
 import com.bagelorb.dudepark.core.ui.formatNumber
 import com.bagelorb.dudepark.core.ui.label
@@ -475,7 +475,7 @@ private fun DrawScope.drawLabel(
     val lane = layout.labels
     val top = viewport.yOf(endMillis, size.height)
     val height = maxOf(viewport.yOf(startMillis, size.height) - top, 1f)
-    val activityClass = ActivityClass.valueOf(label.labelClass.name)
+    val activityClass = label.labelClass.activityClass
     val origin = Offset(lane.startPx, top)
     val extent = Size(lane.widthPx, height)
     drawRect(Color(ActivityColors.fill(activityClass, dark)), origin, extent)

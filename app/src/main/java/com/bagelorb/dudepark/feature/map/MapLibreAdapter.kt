@@ -9,8 +9,8 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
 import com.bagelorb.dudepark.core.labels.Selection
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ParkingMark
-import com.bagelorb.dudepark.core.ui.ActivityClass
 import com.bagelorb.dudepark.core.ui.ActivityColors
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -307,7 +307,8 @@ internal object MapLibreAdapter {
             FeatureCollection.fromFeatures(
                 bands.map { band ->
                     pathFeature(band.path).also {
-                        it.addStringProperty(COLOR_PROPERTY, ActivityColors.lineColor(ActivityClass.valueOf(band.labelClass.name), dark = false))
+                        val color = ActivityColors.lineColor(band.labelClass.activityClass, dark = false)
+                        it.addStringProperty(COLOR_PROPERTY, color)
                     }
                 },
             ),

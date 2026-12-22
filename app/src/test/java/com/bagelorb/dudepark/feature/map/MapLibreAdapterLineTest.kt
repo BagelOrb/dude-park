@@ -1,6 +1,6 @@
 package com.bagelorb.dudepark.feature.map
 
-import com.bagelorb.dudepark.core.ui.ActivityClass
+import com.bagelorb.dudepark.core.model.ActivityClass
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith

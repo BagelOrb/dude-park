@@ -13,7 +13,7 @@ adds a new entry point, not for every file.
 | Activity estimates coming in | [`GoogleActivityUpdates`](../../app/src/main/java/com/bagelorb/dudepark/core/activity/GoogleActivityUpdates.kt) → [`ActivityEstimateReceiver`](../../app/src/main/java/com/bagelorb/dudepark/app/ActivityEstimateReceiver.kt) |
 | **Detection and labels** |  |
 | Stops, moves, merging, outliers | [`TrackDetection`](../../app/src/main/java/com/bagelorb/dudepark/domain/detection/TrackDetection.kt) (`detectTrack` is the only entry point; Map and Timeline both call it) |
-| The activity class of a stop or a line piece | [`DetectedTrack`](../../app/src/main/java/com/bagelorb/dudepark/core/labels/DetectedTrack.kt) |
+| The activity class of a stop or a line piece | [`ActivityClasses`](../../app/src/main/java/com/bagelorb/dudepark/domain/detection/ActivityClasses.kt) (the class rules), [`DetectedTrack`](../../app/src/main/java/com/bagelorb/dudepark/domain/detection/DetectedTrack.kt) (stops, pieces, spans) |
 | What a label edit does (assign, split, merge) | [`LabelEdits`](../../app/src/main/java/com/bagelorb/dudepark/domain/labels/LabelEdits.kt); transaction and undo: [`LabelEditor`](../../app/src/main/java/com/bagelorb/dudepark/core/labels/LabelEditor.kt) |
 | Which edit buttons are offered | [`SelectionActions`](../../app/src/main/java/com/bagelorb/dudepark/core/labels/SelectionActions.kt); the sheet: [`SelectionActionSheet`](../../app/src/main/java/com/bagelorb/dudepark/core/labels/ui/SelectionActionSheet.kt) |
 | Agreement between labels and detection | [`Agreement`](../../app/src/main/java/com/bagelorb/dudepark/domain/labels/Agreement.kt); the card: [`AgreementCardValues`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/AgreementCardValues.kt) |
@@ -51,6 +51,6 @@ adds a new entry point, not for every file.
 ## Surprises
 Things that aren't where their name suggests:
 - A **loc** is still called `LocationFix`, `fix` or `FixPoint` in code (the rename is in [TODO](../../TODO.md)).
-- `core.labels` also holds the class rules of detection (`DetectedTrack`) and the selection the tabs share.
+- `core.labels` also holds the selection the tabs share.
 - `DataSource` lives in `core.export`, but it is what the Map and the Timeline read from, also without an export open.
 - `ActivityEstimateReceiver` is in `app`, not `core.activity`, because it needs the `AppContainer`.

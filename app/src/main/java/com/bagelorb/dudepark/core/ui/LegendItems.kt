@@ -1,5 +1,7 @@
 package com.bagelorb.dudepark.core.ui
 
+import com.bagelorb.dudepark.core.model.ActivityClass
+
 /** The two line styles of the coloured track (T20); [sampleClass] is the class the legend draws the sample line in. */
 enum class LegendLine(val sampleClass: ActivityClass) {
     /** A piece of track with a known class: coloured like its dots. */
