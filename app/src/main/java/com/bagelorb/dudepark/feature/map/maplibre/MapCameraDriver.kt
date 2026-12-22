@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.feature.map.maplibre
 import android.graphics.PointF
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import com.bagelorb.dudepark.feature.map.CameraDriver
 import com.bagelorb.dudepark.feature.map.CameraMove
 import com.bagelorb.dudepark.feature.map.CameraPlace
 import com.bagelorb.dudepark.feature.map.CameraTarget
@@ -23,31 +24,29 @@ import org.maplibre.android.maps.MapView
 fun rememberMapCameraDriver(host: MapHost): MapCameraDriver? {
     val map = host.map
     val ready = host.style != null && host.laidOut
-    return remember(map, ready) { if (map != null && ready) MapCameraDriver(map, host.view) else null }
+    return remember(map, ready) {
+        if (map != null && ready) MapCameraDriver(map, host.view).also { host.beforePause = it::saveWhereItIs } else null
+    }
 }
 
 /**
  * The only code that moves the camera by itself, always at once (never an animation). MapLibre keeps the camera padding it was
  * given, also over later moves to a point. Main thread only.
  */
-class MapCameraDriver internal constructor(private val map: MapLibreMap, private val view: MapView) {
+class MapCameraDriver internal constructor(private val map: MapLibreMap, private val view: MapView) : CameraDriver {
     private var bottomPadding = 0f
     private var onPlace: ((CameraPlace) -> Unit)? = null
 
-    /**
-     * Centres the camera above [px] at the bottom of the map. What is on the screen doesn't move (a drag may be going on): the
-     * camera's target becomes what is already at the new centre.
-     */
-    fun setBottomPadding(px: Float) {
+    // What is on the screen doesn't move (a drag may be going on): the camera's target becomes what is already at the new centre.
+    override fun setBottomPadding(px: Float) {
         bottomPadding = px
         if ((map.cameraPosition.padding?.getOrNull(3) ?: 0.0) == px.toDouble()) return
-        val centre = PointF(view.width / 2f, centreY(view.height.toFloat(), px))
-        val target = map.projection.fromScreenLocation(centre)
+        val target = atCentre(px)
         move(CameraUpdateFactory.newLatLngPadding(target, 0.0, 0.0, 0.0, px.toDouble()))
     }
 
-    /** Puts the camera back at [place], above the padding set before. */
-    fun restore(place: CameraPlace) {
+    // Above the padding set before.
+    override fun restore(place: CameraPlace) {
         val position = CameraPosition.Builder()
             .target(LatLng(place.latitude, place.longitude))
             .zoom(place.zoom)
@@ -57,13 +56,21 @@ class MapCameraDriver internal constructor(private val map: MapLibreMap, private
         move(CameraUpdateFactory.newCameraPosition(position))
     }
 
-    /** From now on [save] gets where the camera is, after each move of this driver and whenever the map comes to rest. */
-    fun savePlaces(save: (CameraPlace) -> Unit) {
+    // After each move of this driver and whenever the map comes to rest.
+    override fun savePlaces(save: (CameraPlace) -> Unit) {
         onPlace = save
         map.addOnCameraIdleListener(::report)
     }
 
-    fun execute(move: CameraMove) = when (move) {
+    /**
+     * Saves the view that is on the screen, ending a fling: the map is about to be left, and it may not come to rest before it is
+     * destroyed. Until a move or rest, `cameraPosition` can be older than the screen, so this moves to where the map is.
+     */
+    fun saveWhereItIs() {
+        if (onPlace != null) move(CameraUpdateFactory.newLatLng(atCentre(bottomPadding)))
+    }
+
+    override fun execute(move: CameraMove): Unit = when (move) {
         is CameraMove.Show -> show(move.target)
         is CameraMove.Centre -> move(CameraUpdateFactory.newLatLng(LatLng(move.on.latitude, move.on.longitude)))
     }
@@ -95,6 +102,10 @@ class MapCameraDriver internal constructor(private val map: MapLibreMap, private
             }
         }
     }
+
+    /** The place in the middle of the map above [padding]. */
+    private fun atCentre(padding: Float): LatLng =
+        map.projection.fromScreenLocation(PointF(view.width / 2f, centreY(view.height.toFloat(), padding)))
 
     private fun move(update: CameraUpdate) {
         map.moveCamera(update)
