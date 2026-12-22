@@ -4,8 +4,8 @@ Reviewers check changes against this page (the *Standards* axis of
 [code review](code-review.md)).
 
 ## Kotlin and Android
-- Follow the official Kotlin coding conventions and Android Kotlin style
-  guide; `kotlin.code.style=official`.
+- Follow the official [Kotlin coding conventions](https://kotlinlang.org/docs/coding-conventions.html);
+  ktlint formats the code (see *Automatic checks*).
 - Prefer immutability: `val`, immutable collections, `data class` for values.
 - Coroutines + `Flow` for async work; no callbacks leaking past an adapter.
   Inject dispatchers where tests need control. No `GlobalScope`.
@@ -16,6 +16,44 @@ Reviewers check changes against this page (the *Standards* axis of
 - No `!!` outside tests. Handle errors explicitly at adapters (permissions,
   provider off, I/O) and turn them into states the UI can show.
 - Time comes from an injected `java.time.Clock`/`Instant`, never `System.currentTimeMillis()` in logic.
+
+## Automatic checks
+`scripts/lint.sh` runs them all in about 10 seconds, without Gradle or the Android
+SDK; `scripts/lint.sh --fix` formats first.
+
+| Tool | Checks | Rules in |
+|------|--------|----------|
+| ktlint | Formatting, import order | `.editorconfig` |
+| detekt | Function size, complexity, parameter count, swallowed exceptions, lines over 140 characters | `config/detekt/detekt.yml` |
+| `check-architecture.py` | Package dependency rules | the script; [architecture](../design/architecture.md) |
+| `check-doc-links.py` | Broken links and unreachable docs | the script |
+| ruff | Python scripts: lint, format, Google-style docstrings | `ruff.toml` |
+
+They run in the pre-commit hook (`.githooks/pre-commit`, which formats too) and
+in the `lint` job on every PR. The hook is switched on by
+`git config core.hooksPath .githooks`; Claude Code sessions do that at the start.
+
+**The baseline only shrinks.** `config/detekt/baseline.xml` lists the findings from
+before detekt. A new finding fails: fix it, or `@Suppress` it with a comment that says
+why. After fixing old ones, run `scripts/lint.sh --baseline` and check that the
+diff only removes lines. A function in the baseline can still grow unnoticed, so
+reviewers look at the large ones (`MapScreen`, `TimelineCanvas`, `AppNavigation`).
+
+## KDoc
+The style the code already uses, which is also the one in the Kotlin conventions:
+- `/** … */` starts with a sentence that says what it is or does. Put the unit, the
+  meaning of `null`, and ordering or threading rules there when they matter.
+- Parameters and results are part of the text, as `[name]`; no `@param` or `@return` lists.
+- Write it where the name and type leave a question. Don't restate the signature.
+- Describe how it works now. No ticket numbers (T14) or history: git and
+  the [decision log](../decisions.md) have those.
+- At most about five lines on a class; longer explanations go in `docs/design/` with a link.
+
+## Docs
+- One home per fact: the *why* in `decisions.md`, the *what* in the spec, the *how* in KDoc,
+  the *where* in the [code map](../design/code-map.md). Link instead of repeating.
+- `docs/design/` describes the present, by subject, not ticket by ticket.
+- A spec is history once built: put its status at the top and stop editing it, except for that.
 
 ## Structure
 - Packages and dependency rules from [architecture](../design/architecture.md):

@@ -19,7 +19,7 @@ How a change gets from idea to `main`. Applies to humans and coding agents.
 3. **Update the docs in the same PR**: architecture, decisions log, glossary,
    TODO, and the spec's status. A PR that changes behaviour without the docs
    is not done.
-4. **Run the checks locally**: `./gradlew testDebugUnitTest lintDebug assembleDebug`.
+4. **Run the checks locally**: `scripts/lint.sh` and `./gradlew testDebugUnitTest lintDebug assembleDebug`.
 5. **Open a PR** using the template (summary visual, evidence, merge danger)
    and `Closes #<issue>`.
 6. **Code review** by a reviewer who did not write the change (a separate

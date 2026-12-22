@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Formats and checks before each commit. Switch on once per clone: git config core.hooksPath .githooks
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+staged="$(git diff --cached --name-only --diff-filter=ACMR)"
+grep -qE '\.(kt|kts|py|md|yml)$|^\.editorconfig$|^scripts/|^config/' <<<"$staged" || exit 0
+
+# Format only when everything is staged: otherwise formatting would mix unstaged work into the commit.
+if git diff --quiet; then
+  status=0
+  scripts/lint.sh --fix || status=$?
+  git diff --name-only -z | xargs -0 git add -- 2>/dev/null || true
+  exit "$status"
+fi
+echo "pre-commit: there are unstaged changes, so this only checks (the working tree) and doesn't format."
+exec scripts/lint.sh
