@@ -10,6 +10,27 @@ fun selectionOf(point: MapPoint): Selection = Selection(
     point.position.latitude, point.position.longitude,
 )
 
+/** What a tap on the map hit: the id of a parking [mark], or the [point] of a dot, and what the tap selects. */
+data class TapResult(val mark: Long? = null, val point: MapPoint? = null, val selection: Selection? = null) {
+    /** Whether the tap was for something on the map. */
+    val consumed: Boolean get() = mark != null || selection != null
+}
+
+/**
+ * A parking [mark] wins over a [dot] (an index in the points of [features]), and a dot over a [line] (an index in its pieces).
+ * [dot] and [line] are only asked for when nothing before them was hit.
+ */
+fun tapResult(features: MapFeatures?, mark: Long?, dot: () -> Int?, line: () -> Int?): TapResult {
+    if (mark != null) return TapResult(mark = mark)
+    val dotIndex = dot()
+    if (dotIndex != null) {
+        val point = features?.points?.getOrNull(dotIndex)
+        return TapResult(point = point, selection = point?.let(::selectionOf))
+    }
+    val piece = line()
+    return TapResult(selection = if (piece == null || features == null) null else selectionOfPiece(features, piece))
+}
+
 /** The selection of the line piece [index] (between points [index] and [index] + 1): the Move's span within one, else the first one's end to the second one's start. */
 fun selectionOfPiece(features: MapFeatures, index: Int): Selection? {
     val piece = features.line.getOrNull(index) ?: return null

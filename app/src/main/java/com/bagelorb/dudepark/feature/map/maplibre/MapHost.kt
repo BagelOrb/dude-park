@@ -1,0 +1,179 @@
+package com.bagelorb.dudepark.feature.map.maplibre
+
+import android.content.ComponentCallbacks2
+import android.content.res.Configuration
+import android.os.Bundle
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import org.maplibre.android.MapLibre
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
+
+/** The screen's handle on its `MapView` and, once they are loaded, its map and style. */
+class MapHost internal constructor(internal val view: MapView) {
+    internal var map by mutableStateOf<MapLibreMap?>(null)
+    internal var style by mutableStateOf<Style?>(null)
+}
+
+/** The [MapHost] of this composition; its view follows the lifecycle and is released when it leaves the composition. */
+@Composable
+fun rememberMapHost(): MapHost {
+    val context = LocalContext.current
+    val host = remember {
+        MapLibre.getInstance(context)
+        MapHost(MapView(context))
+    }
+    MapViewLifecycle(host.view)
+    return host
+}
+
+/**
+ * Keeps the map's ornaments clear of the system bars, and loads the map once, with its [gestures] and layers. Compose it before
+ * the effects that use [host].
+ */
+@Composable
+fun MapHostEffects(host: MapHost, gestures: MapGestures) {
+    // Edge-to-edge: the MapView sits under the status bar, so keep its compass clear of it (the control bar covers the navigation bar).
+    val context = LocalContext.current
+    val tapRadiusPx = with(LocalDensity.current) { TAP_RADIUS.toPx() }
+    val map = host.map
+    val density = LocalDensity.current
+    val bars = WindowInsets.systemBars
+    val layoutDirection = LocalLayoutDirection.current
+    LaunchedEffect(map, bars, density, layoutDirection) {
+        val readyMap = map ?: return@LaunchedEffect
+        with(density) {
+            val left = bars.getLeft(this, layoutDirection)
+            val top = bars.getTop(this)
+            val right = bars.getRight(this, layoutDirection)
+            // The bars below the map cover the system navigation bar, so it is not under the map.
+            val bottom = 0
+            val margin = MAP_CONTROL_MARGIN.roundToPx()
+            val attributionStart = ATTRIBUTION_START_MARGIN.roundToPx()
+            readyMap.uiSettings.setLogoMargins(left + margin, 0, 0, bottom + margin)
+            readyMap.uiSettings.setAttributionMargins(left + attributionStart, 0, 0, bottom + margin)
+            readyMap.uiSettings.setCompassMargins(0, top + margin, right + margin, 0)
+        }
+    }
+
+    LaunchedEffect(host.view) {
+        host.view.getMapAsync { loaded ->
+            loaded.uiSettings.isAttributionEnabled = true
+            loaded.uiSettings.isLogoEnabled = true
+            installGestures(host.view, loaded, tapRadiusPx, gestures)
+            loaded.setStyle(Style.Builder().fromUri(MapLibreAdapter.STYLE_URL)) { loadedStyle ->
+                MapLibreAdapter.addLayers(loadedStyle, context)
+                host.style = loadedStyle
+            }
+            host.map = loaded
+        }
+    }
+}
+
+/** The map itself. */
+@Composable
+fun MapHostView(host: MapHost, modifier: Modifier = Modifier) {
+    AndroidView(factory = { host.view }, modifier = modifier)
+}
+
+/** Forwards the lifecycle of the host to [mapView], as MapLibre requires, and releases it when it leaves the composition. */
+@Composable
+private fun MapViewLifecycle(mapView: MapView) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val context = LocalContext.current
+    DisposableEffect(lifecycle, mapView) {
+        val forwarder = MapViewForwarder(mapView)
+        val observer = LifecycleEventObserver { _, event -> forwarder.onEvent(event) }
+        val callbacks = object : ComponentCallbacks2 {
+            override fun onConfigurationChanged(newConfig: Configuration) = Unit
+
+            override fun onLowMemory() = mapView.onLowMemory()
+
+            @Deprecated("Superseded by onLowMemory for our purposes")
+            override fun onTrimMemory(level: Int) = Unit
+        }
+        lifecycle.addObserver(observer)
+        context.registerComponentCallbacks(callbacks)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            context.unregisterComponentCallbacks(callbacks)
+            forwarder.release()
+        }
+    }
+}
+
+/**
+ * Calls the [MapView] lifecycle methods in order, each at most once per cycle, so [release] can finish a
+ * lifecycle that the composition left before the owner did (e.g. a screen popped from the back stack).
+ */
+private class MapViewForwarder(private val mapView: MapView) {
+    private var created = false
+    private var started = false
+    private var resumed = false
+
+    fun onEvent(event: Lifecycle.Event) {
+        when (event) {
+            Lifecycle.Event.ON_CREATE -> if (!created) {
+                mapView.onCreate(null as Bundle?)
+                created = true
+            }
+            Lifecycle.Event.ON_START -> if (!started) {
+                mapView.onStart()
+                started = true
+            }
+            Lifecycle.Event.ON_RESUME -> if (!resumed) {
+                mapView.onResume()
+                resumed = true
+            }
+            Lifecycle.Event.ON_PAUSE -> pause()
+            Lifecycle.Event.ON_STOP -> stop()
+            Lifecycle.Event.ON_DESTROY -> release()
+            else -> Unit
+        }
+    }
+
+    fun release() {
+        pause()
+        stop()
+        if (created) {
+            mapView.onDestroy()
+            created = false
+        }
+    }
+
+    private fun pause() {
+        if (resumed) {
+            mapView.onPause()
+            resumed = false
+        }
+    }
+
+    private fun stop() {
+        if (started) {
+            mapView.onStop()
+            started = false
+        }
+    }
+}
+
+private val MAP_CONTROL_MARGIN = 8.dp
+
+/** Room for the logo that MapLibre puts left of the attribution button. */
+private val ATTRIBUTION_START_MARGIN = 92.dp

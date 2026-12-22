@@ -1,6 +1,6 @@
 # Spec: Architecture refactor
 
-**Status:** in progress (T26–T30 built) · **Tickets:** T26 [#75](https://github.com/BagelOrb/dude-park/issues/75), T27 [#76](https://github.com/BagelOrb/dude-park/issues/76), T28 [#77](https://github.com/BagelOrb/dude-park/issues/77), T29 [#78](https://github.com/BagelOrb/dude-park/issues/78), T30 [#79](https://github.com/BagelOrb/dude-park/issues/79), T31 [#80](https://github.com/BagelOrb/dude-park/issues/80), T32 [#81](https://github.com/BagelOrb/dude-park/issues/81), T33 [#82](https://github.com/BagelOrb/dude-park/issues/82), T34 [#83](https://github.com/BagelOrb/dude-park/issues/83), T35 [#84](https://github.com/BagelOrb/dude-park/issues/84), T35b [#85](https://github.com/BagelOrb/dude-park/issues/85), T36 [#86](https://github.com/BagelOrb/dude-park/issues/86), T37 [#87](https://github.com/BagelOrb/dude-park/issues/87)
+**Status:** in progress (T26–T30 and T33 built) · **Tickets:** T26 [#75](https://github.com/BagelOrb/dude-park/issues/75), T27 [#76](https://github.com/BagelOrb/dude-park/issues/76), T28 [#77](https://github.com/BagelOrb/dude-park/issues/77), T29 [#78](https://github.com/BagelOrb/dude-park/issues/78), T30 [#79](https://github.com/BagelOrb/dude-park/issues/79), T31 [#80](https://github.com/BagelOrb/dude-park/issues/80), T32 [#81](https://github.com/BagelOrb/dude-park/issues/81), T33 [#82](https://github.com/BagelOrb/dude-park/issues/82), T34 [#83](https://github.com/BagelOrb/dude-park/issues/83), T35 [#84](https://github.com/BagelOrb/dude-park/issues/84), T35b [#85](https://github.com/BagelOrb/dude-park/issues/85), T36 [#86](https://github.com/BagelOrb/dude-park/issues/86), T37 [#87](https://github.com/BagelOrb/dude-park/issues/87)
 
 ## Goal
 Make a new feature cheap to add: one place per rule, one route from the log to the screens, layer rules short enough to
@@ -320,6 +320,8 @@ ViewModel tests use a `testTrackAnalysis` helper on `Dispatchers.Unconfined`.
 Done when: `detectTrack` has one caller.
 
 ### T33: MapScreen by function
+*Built.*
+
 Move only: the camera code stays together, its behaviour unchanged.
 
 | File (`feature/map/`) | Content |
@@ -332,13 +334,14 @@ Move only: the camera code stays together, its behaviour unchanged.
 | `maplibre/MapLibreAdapter.kt` | layers (moved) |
 | `MapOverlays.kt` | top cards, legend, sheet, empty card |
 | `DashboardCards.kt` | gains `TapCard` |
-| `ControlBar.kt` | gains the playback ticker |
+| `ControlBar.kt` | gains the playback ticker (`PlaybackTicker`) |
 | `Selections.kt` | gains a pure "hit ids → tap result" (test it: parking mark > dot > line) |
 
 `check-architecture.py`: `org.maplibre.` only in package `feature.map.maplibre` (rule 6, with tests). So the package's API to
 `MapScreen` uses no MapLibre types: the camera
-effects take the `MapHost` handle and plain values (`GeoPoint`, `CameraTarget`), and a tap reports a `GeoPoint`. T34
-replaces those effects.
+effects take the `MapHost` handle and plain values (`GeoPoint`, `CameraTarget`), the view model and the screen's states, and
+a tap reports a `GeoPoint`. T34 replaces those effects. The effects keep their order among the camera effects and among the
+layer effects; the layer effects now all come after the camera effects (they touch different things).
 Traps: the baseline's `SpreadOperator` entry moves file. Keep the two-frame wait before the tap shift, and re-enabling
 gestures after a drag.
 Done when: `MapScreen.kt` imports no `org.maplibre`.

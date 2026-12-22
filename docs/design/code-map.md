@@ -23,7 +23,10 @@ adds a new entry point, not for every file.
 | Map state, filters, playback | [`MapViewModel`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapViewModel.kt) |
 | What is drawn, as plain data | [`MapFeatures`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapFeatures.kt), [`Overlays`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/Overlays.kt) |
 | How it is drawn (layers, colours) | [`MapLibreAdapter`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/maplibre/MapLibreAdapter.kt) |
-| Taps, gestures, camera moves, screen layout | [`MapScreen`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapScreen.kt) |
+| Screen wiring and layout | [`MapScreen`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapScreen.kt); over the map: [`MapOverlays`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapOverlays.kt) |
+| Taps and gestures on the map | [`MapGestures`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/maplibre/MapGestures.kt); what a tap hits: [`Selections`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/Selections.kt) |
+| Camera moves | [`MapCameraEffects`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/maplibre/MapCameraEffects.kt) |
+| The `MapView`, its lifecycle, style, margins | [`MapHost`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/maplibre/MapHost.kt) |
 | **Timeline** |  |
 | Timeline state, scroll, zoom | [`TimelineViewModel`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineViewModel.kt) |
 | Drawing and gestures | [`TimelineCanvas`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineCanvas.kt); lane widths: [`TimelineLanes`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineLanes.kt) |
@@ -47,7 +50,7 @@ adds a new entry point, not for every file.
 - **A new kind of edit on a label:** a pure function in `LabelEdits` with its test → `LabelEditor` (transaction, undo) →
   `LabelActions` (outcome for the snackbar) → `LabelEditing` (what both tabs call) → `SelectionActions` (when it is offered) → the sheet and its
   `sheetCallbacks`. Both screens pass `viewModel.editing` to it, so neither changes.
-- **A new map layer:** plain data in `MapFeatures` or `Overlays` with its test → `MapLibreAdapter` → a `LaunchedEffect` in `MapScreen`;
+- **A new map layer:** plain data in `MapFeatures` or `Overlays` with its test → `MapLibreAdapter` → a `LaunchedEffect` in `MapLayerEffects`;
   with a switch, also a `map.show*` setting, `MapLayer` and `MapLayers`.
 
 ## Surprises
