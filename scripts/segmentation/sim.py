@@ -1,6 +1,6 @@
 """Seeded case generators and success criteria of the required simulation tests (docs/specs/track-segmentation.md).
 
-1 loc/min; each case returns (x, t, sig): metres (n,2), minutes (n,), sigma per axis in metres (n,).
+1 loc/min (the app's default, tracking.fixIntervalSeconds = 60) unless a case says otherwise; each case returns (x, t, sig): metres (n,2), minutes (n,), sigma per axis in metres (n,).
 Walking speeds: a stroll (Dutch "slenteren") is 40 m/min, normal walking 80 m/min.
 """
 import numpy as np
@@ -75,6 +75,33 @@ def city_block(seed, r):
     return p + u * sigma[:, None], np.arange(n) * 1.0, sigma
 
 
+def street_walk(seed, speed, r, accuracy=(5, 25), error_scale=1.0, interval=1.0):
+    """A walk of 2-20 min (uniform) through streets: straight legs of 1-4 min (uniform), right-angle turns left or right.
+
+    One loc every `interval` minutes from the start, accuracy uniform in `accuracy` metres per loc. The error is AR(1) on the
+    standardised error with correlation r per minute (r ** interval between successive locs), times error_scale * sigma_i:
+    error_scale 1.5 is a phone whose accuracy is optimistic.
+    """
+    rng = np.random.default_rng(seed)
+    duration = rng.uniform(2, 20)
+    t = np.arange(int(np.floor(duration / interval + 1e-9)) + 1) * interval
+    n = len(t)
+    heading = rng.uniform(0, 2 * np.pi)
+    turn = rng.uniform(1, 4)
+    p = np.zeros((n, 2))
+    for i in range(1, n):
+        at, here = t[i - 1], p[i - 1].copy()
+        while turn < t[i]:
+            here += speed * (turn - at) * np.array([np.cos(heading), np.sin(heading)])
+            at = turn
+            heading += rng.choice([-1, 1]) * np.pi / 2
+            turn += rng.uniform(1, 4)
+        p[i] = here + speed * (t[i] - at) * np.array([np.cos(heading), np.sin(heading)])
+    sigma = rng.uniform(*accuracy, n) * ACC2SIG
+    u = noise(rng, n, 1.0, r ** interval)
+    return p + error_scale * u * sigma[:, None], t, sigma
+
+
 def found_pause(segments, first, end):
     """A Stop mostly inside the true pause [first, end) and sharing at least 2 locs with it."""
     return any(kind == 'S' and (shared := min(b, end) - max(a, first)) >= 2 and shared >= min(end - first, b - a) / 2
@@ -82,9 +109,13 @@ def found_pause(segments, first, end):
 
 
 def succeeds(case, params, seed):
-    """Runs one seed of a case: 'still', 'a', 'block', 'b', 'd' or 'pause'."""
+    """Runs one seed of a case: 'still', 'short still', 'walk', 'a', 'block', 'b', 'd' or 'pause'."""
     if case == 'still':
         return [k for _, _, k in run_ml(*still(seed, **params))] == ['S']
+    if case == 'short still':  # fewer locs than a Stop needs: one Move
+        return [k for _, _, k in run_ml(*still(seed, **params))] == ['M']
+    if case == 'walk':
+        return all(k != 'S' for _, _, k in run_ml(*street_walk(seed, **params)))
     if case == 'a':
         return all(k != 'S' for _, _, k in run_ml(*straight_walk(seed, **params)))
     if case == 'block':
