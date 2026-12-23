@@ -63,9 +63,9 @@ data class AboutTexts(
     val granted: String,
 )
 
-data class AboutRow(@StringRes val label: Int, val value: String)
+data class AboutRow(@param:StringRes val label: Int, val value: String)
 
-data class AboutGroup(@StringRes val title: Int, val rows: List<AboutRow>)
+data class AboutGroup(@param:StringRes val title: Int, val rows: List<AboutRow>)
 
 /** Builds the rows of the About overview from [AboutData]: pure, so every formatting rule is unit-tested. */
 object AboutRows {

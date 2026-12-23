@@ -11,8 +11,8 @@ import com.bagelorb.dudepark.R
 enum class AppTab(
     val graphRoute: String,
     val startRoute: String,
-    @StringRes val label: Int,
-    @DrawableRes val icon: Int,
+    @param:StringRes val label: Int,
+    @param:DrawableRes val icon: Int,
     /**
      * Whether the tab shows the data of an opened export, and so the banner that says so (the Status tab and recording are not affected).
      */

@@ -8,6 +8,7 @@ import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
+import androidx.core.graphics.toColorInt
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.selection.Selection
@@ -148,9 +149,9 @@ internal object MapLibreAdapter {
         // Accuracy circles go below the line and the dots: neutral at ~15 % opacity with a thin outline.
         style.addLayer(
             FillLayer(CIRCLES_LAYER, CIRCLES_SOURCE).withProperties(
-                fillColor(Color.parseColor(NEUTRAL_COLOR)),
+                fillColor(NEUTRAL_COLOR.toColorInt()),
                 fillOpacity(0.15f),
-                fillOutlineColor(Color.parseColor(NEUTRAL_COLOR)),
+                fillOutlineColor(NEUTRAL_COLOR.toColorInt()),
             ),
         )
         addTrackUnderlays(style)
@@ -223,7 +224,7 @@ internal object MapLibreAdapter {
         )
         style.addLayer(
             CircleLayer(CURSOR_LAYER, CURSOR_SOURCE).withProperties(
-                circleRadius(7f), circleColor(Color.WHITE), circleStrokeColor(Color.parseColor(MARK_COLOR)), circleStrokeWidth(3f),
+                circleRadius(7f), circleColor(Color.WHITE), circleStrokeColor(MARK_COLOR.toColorInt()), circleStrokeWidth(3f),
             ),
         )
     }
@@ -238,7 +239,7 @@ internal object MapLibreAdapter {
             style.addImage(name, bitmap)
         }
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        val dark = Color.parseColor(MARK_COLOR)
+        val dark = MARK_COLOR.toColorInt()
         image(TICK_IMAGE, 16f, 4f) {
             paint.style = Paint.Style.FILL
             paint.color = Color.WHITE

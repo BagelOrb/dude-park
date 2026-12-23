@@ -58,7 +58,7 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
         // below it doesn't leave room for it again. The structure is the same with and without the banner (the map isn't recreated).
         val showBanner = imported != null && selected?.showsImportedData == true
         Column(Modifier.padding(bottom = innerPadding.calculateBottomPadding())) {
-            if (showBanner && imported != null) {
+            if (showBanner) {
                 ImportBanner(imported, bannerViewModel::onUseMySettingsChanged, bannerViewModel::onCloseClicked)
             }
             Box(Modifier.weight(1f).then(if (showBanner) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {

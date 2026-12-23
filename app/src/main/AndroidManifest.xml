@@ -20,11 +20,13 @@
         <package android:name="com.google.android.gms" />
     </queries>
 
+    <!-- DataExtractionRules: rules for Android 12+ would change what a device-to-device transfer copies. -->
     <application
         android:name=".app.DudeParkApplication"
         android:allowBackup="false"
         android:hasFragileUserData="true"
         tools:targetApi="29"
+        tools:ignore="DataExtractionRules"
         android:icon="@drawable/ic_launcher"
         android:label="@string/app_name"
         android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">

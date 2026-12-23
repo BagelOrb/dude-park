@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.toColorInt
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.ui.ActivityColors
 import com.bagelorb.dudepark.core.ui.ActivitySwatch
@@ -81,7 +82,7 @@ private fun LegendLine.label(): Int = when (this) {
 /** A short sample of the track line: solid in a class colour, or dashed grey, each on its dark casing like on the map. */
 @Composable
 private fun LineSample(line: LegendLine) {
-    val color = ActivityColors.lineColor(line.sampleClass, dark = false).let { Color(android.graphics.Color.parseColor(it)) }
+    val color = ActivityColors.lineColor(line.sampleClass, dark = false).let { Color(it.toColorInt()) }
     val casing = Color(ActivityColors.outline(dark = false))
     val dashed = line == LegendLine.DASHED
     Canvas(Modifier.size(width = 28.dp, height = 16.dp)) {
@@ -97,7 +98,7 @@ private fun LineSample(line: LegendLine) {
 @Composable
 private fun BandSample() {
     val css = ActivityColors.lineColor(LegendLine.SOLID.sampleClass, dark = false)
-    val color = Color(android.graphics.Color.parseColor(css)).copy(alpha = 0.35f)
+    val color = Color(css.toColorInt()).copy(alpha = 0.35f)
     Canvas(Modifier.size(width = 28.dp, height = 16.dp)) {
         val end = Offset(size.width - 5.dp.toPx(), size.height / 2)
         drawLine(color, Offset(5.dp.toPx(), size.height / 2), end, 10.dp.toPx(), StrokeCap.Round)

@@ -1,9 +1,9 @@
 package com.bagelorb.dudepark.app
 
 import android.content.Context
-import android.net.Uri
 import android.os.Build
 import android.util.Log
+import androidx.core.net.toUri
 import androidx.room.Room
 import com.bagelorb.dudepark.BuildConfig
 import com.bagelorb.dudepark.core.activity.ActivityUpdates
@@ -206,7 +206,7 @@ class AppContainer(context: Context) {
         Clock.systemDefaultZone(), appContext.cacheDir,
         estimateLookback = { detectionSettingsOf(settingsRepository.settings.value).estimateMaxAge },
         openOutput = { uri ->
-            appContext.contentResolver.openOutputStream(Uri.parse(uri), "wt") ?: throw IOException("Cannot open $uri for writing")
+            appContext.contentResolver.openOutputStream(uri.toUri(), "wt") ?: throw IOException("Cannot open $uri for writing")
         },
         log = { message -> Log.w("Export", message) },
     )
