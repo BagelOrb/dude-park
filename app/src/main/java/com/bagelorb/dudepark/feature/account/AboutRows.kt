@@ -73,70 +73,77 @@ object AboutRows {
     private val DATE = DateTimeFormatter.ISO_LOCAL_DATE
     private val DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 
-    fun build(data: AboutData, texts: AboutTexts, zone: ZoneId): List<AboutGroup> {
-        val permissions = data.permissions
+    fun build(data: AboutData, texts: AboutTexts, zone: ZoneId): List<AboutGroup> = listOf(
+        appGroup(data),
+        environmentGroup(data, texts),
+        permissionsGroup(data.permissions, texts),
+        dataGroup(data, texts, zone),
+    )
+
+    private fun appGroup(data: AboutData) = AboutGroup(
+        R.string.about_group_app,
+        listOf(
+            AboutRow(R.string.about_version_name, data.version.name),
+            AboutRow(R.string.about_version_code, data.version.code.toString()),
+            AboutRow(R.string.about_commit, data.version.commit),
+            AboutRow(R.string.about_database_version, data.version.databaseVersion.toString()),
+            AboutRow(R.string.about_settings_version, data.settingsVersion.toString()),
+            AboutRow(R.string.about_install_id, data.installId.take(INSTALL_ID_LENGTH)),
+        ),
+    )
+
+    private fun environmentGroup(data: AboutData, texts: AboutTexts) = AboutGroup(
+        R.string.about_group_environment,
+        listOf(
+            AboutRow(R.string.about_device_model, data.deviceModel),
+            AboutRow(R.string.about_android_version, "${data.androidRelease} (API ${data.apiLevel})"),
+            AboutRow(R.string.about_play_services_version, data.playServicesVersion ?: texts.missing),
+            AboutRow(
+                R.string.about_activity_recognition,
+                when (data.activityRecognition) {
+                    ActivityRecognitionStatus.Available -> texts.available
+                    ActivityRecognitionStatus.NoPlayServices -> texts.noPlayServices
+                    ActivityRecognitionStatus.NotGranted -> texts.notGranted
+                },
+            ),
+            AboutRow(R.string.about_maplibre_version, data.maplibreVersion),
+            AboutRow(R.string.about_tiles_host, data.tilesHost),
+        ),
+    )
+
+    private fun permissionsGroup(permissions: PermissionStates, texts: AboutTexts): AboutGroup {
         fun granted(value: Boolean) = if (value) texts.granted else texts.denied
-        return listOf(
-            AboutGroup(
-                R.string.about_group_app,
-                listOf(
-                    AboutRow(R.string.about_version_name, data.version.name),
-                    AboutRow(R.string.about_version_code, data.version.code.toString()),
-                    AboutRow(R.string.about_commit, data.version.commit),
-                    AboutRow(R.string.about_database_version, data.version.databaseVersion.toString()),
-                    AboutRow(R.string.about_settings_version, data.settingsVersion.toString()),
-                    AboutRow(R.string.about_install_id, data.installId.take(INSTALL_ID_LENGTH)),
+        return AboutGroup(
+            R.string.about_group_permissions,
+            listOf(
+                AboutRow(
+                    R.string.about_permission_location,
+                    when (permissions.location) {
+                        LocationAccess.Precise -> texts.precise
+                        LocationAccess.ApproximateOnly -> texts.approximate
+                        LocationAccess.None -> texts.denied
+                    },
                 ),
-            ),
-            AboutGroup(
-                R.string.about_group_environment,
-                listOf(
-                    AboutRow(R.string.about_device_model, data.deviceModel),
-                    AboutRow(R.string.about_android_version, "${data.androidRelease} (API ${data.apiLevel})"),
-                    AboutRow(R.string.about_play_services_version, data.playServicesVersion ?: texts.missing),
-                    AboutRow(
-                        R.string.about_activity_recognition,
-                        when (data.activityRecognition) {
-                            ActivityRecognitionStatus.Available -> texts.available
-                            ActivityRecognitionStatus.NoPlayServices -> texts.noPlayServices
-                            ActivityRecognitionStatus.NotGranted -> texts.notGranted
-                        },
-                    ),
-                    AboutRow(R.string.about_maplibre_version, data.maplibreVersion),
-                    AboutRow(R.string.about_tiles_host, data.tilesHost),
-                ),
-            ),
-            AboutGroup(
-                R.string.about_group_permissions,
-                listOf(
-                    AboutRow(
-                        R.string.about_permission_location,
-                        when (permissions.location) {
-                            LocationAccess.Precise -> texts.precise
-                            LocationAccess.ApproximateOnly -> texts.approximate
-                            LocationAccess.None -> texts.denied
-                        },
-                    ),
-                    AboutRow(R.string.about_permission_background_location, granted(permissions.backgroundLocation)),
-                    AboutRow(R.string.about_permission_notifications, granted(permissions.notifications)),
-                    AboutRow(R.string.about_permission_activity, granted(permissions.activityRecognition)),
-                ),
-            ),
-            AboutGroup(
-                R.string.about_group_data,
-                listOf(
-                    AboutRow(R.string.about_locs, data.locCount.toString()),
-                    AboutRow(R.string.about_activity_estimates, data.estimateCount.toString()),
-                    AboutRow(R.string.about_labels, "${data.labelCount} (${formatHours(data.labelledMillis)})"),
-                    AboutRow(R.string.about_parking_marks, data.parkingMarkCount.toString()),
-                    AboutRow(R.string.about_oldest_loc, data.oldestLoc?.let { DATE.format(it.atZone(zone)) } ?: texts.missing),
-                    AboutRow(R.string.about_database_size, data.databaseSizeBytes?.let(::formatSize) ?: texts.missing),
-                    AboutRow(R.string.about_last_backup, data.lastBackupAt?.let { DATE_TIME.format(it.atZone(zone)) } ?: texts.never),
-                    AboutRow(R.string.about_imported_file, data.importedFile ?: texts.none),
-                ),
+                AboutRow(R.string.about_permission_background_location, granted(permissions.backgroundLocation)),
+                AboutRow(R.string.about_permission_notifications, granted(permissions.notifications)),
+                AboutRow(R.string.about_permission_activity, granted(permissions.activityRecognition)),
             ),
         )
     }
+
+    private fun dataGroup(data: AboutData, texts: AboutTexts, zone: ZoneId) = AboutGroup(
+        R.string.about_group_data,
+        listOf(
+            AboutRow(R.string.about_locs, data.locCount.toString()),
+            AboutRow(R.string.about_activity_estimates, data.estimateCount.toString()),
+            AboutRow(R.string.about_labels, "${data.labelCount} (${formatHours(data.labelledMillis)})"),
+            AboutRow(R.string.about_parking_marks, data.parkingMarkCount.toString()),
+            AboutRow(R.string.about_oldest_loc, data.oldestLoc?.let { DATE.format(it.atZone(zone)) } ?: texts.missing),
+            AboutRow(R.string.about_database_size, data.databaseSizeBytes?.let(::formatSize) ?: texts.missing),
+            AboutRow(R.string.about_last_backup, data.lastBackupAt?.let { DATE_TIME.format(it.atZone(zone)) } ?: texts.never),
+            AboutRow(R.string.about_imported_file, data.importedFile ?: texts.none),
+        ),
+    )
 
     /** All rows as plain text for the clipboard: a title line per group, then `label: value` lines; groups apart by a blank line. */
     fun toPlainText(groups: List<AboutGroup>, text: (Int) -> String): String = groups.joinToString("\n\n") { group ->

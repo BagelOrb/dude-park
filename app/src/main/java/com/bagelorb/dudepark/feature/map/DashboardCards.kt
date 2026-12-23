@@ -16,6 +16,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
+import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.Transport
@@ -106,35 +107,8 @@ fun ParkPinCard(pin: ParkPin, time: String, onDelete: () -> Unit, onClose: () ->
 /** Every stored column of a loc, its activity estimate and its neighbours. */
 @Composable
 fun InspectDialog(inspection: LocInspection, onClose: () -> Unit) {
-    val loc = inspection.loc
-    val time = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault())
     val none = stringResource(R.string.map_inspect_none)
-
-    @Composable
-    fun metres(value: Float?) = value?.let { stringResource(R.string.map_inspect_metres, it.toDouble()) } ?: none
-
-    @Composable
-    fun neighbour(title: Int, meters: Double?, duration: Duration?): String =
-        stringResource(title, if (meters == null || duration == null) none else stringResource(R.string.map_inspect_neighbour, meters, seconds(duration)))
-
-    val lines = buildList {
-        add(stringResource(R.string.map_inspect_time, time.format(loc.time)))
-        add(stringResource(R.string.map_inspect_position, String.format(Locale.ROOT, "%.6f, %.6f", loc.latitude, loc.longitude)))
-        add(stringResource(R.string.map_inspect_accuracy, metres(loc.accuracyMeters)))
-        add(stringResource(R.string.map_inspect_altitude, loc.altitudeMeters?.let { String.format(Locale.ROOT, "%.1f m", it) } ?: none))
-        add(stringResource(R.string.map_inspect_speed, loc.speedMetersPerSecond?.let { String.format(Locale.ROOT, "%.1f m/s", it) } ?: none))
-        add(stringResource(R.string.map_inspect_bearing, loc.bearingDegrees?.let { String.format(Locale.ROOT, "%.0f°", it) } ?: none))
-        add(stringResource(R.string.map_inspect_provider, loc.provider))
-        val estimate = inspection.estimate
-        if (estimate == null) {
-            add(stringResource(R.string.map_inspect_estimate, none))
-        } else {
-            add(stringResource(R.string.map_inspect_estimate, estimate.confidences.entries.sortedByDescending { it.value }.joinToString { "${it.key} ${it.value} %" }))
-            add(stringResource(R.string.map_inspect_estimate_age, seconds(inspection.estimateAge ?: Duration.ZERO)))
-        }
-        add(neighbour(R.string.map_inspect_previous, inspection.previousMeters, inspection.sincePrevious))
-        add(neighbour(R.string.map_inspect_next, inspection.nextMeters, inspection.untilNext))
-    }
+    val lines = locLines(inspection.loc, none) + estimateLines(inspection, none) + neighbourLines(inspection, none)
     AlertDialog(
         onDismissRequest = onClose,
         confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.selection_close)) } },
@@ -142,6 +116,44 @@ fun InspectDialog(inspection: LocInspection, onClose: () -> Unit) {
         text = { Column(Modifier.verticalScroll(rememberScrollState())) { lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall) } } },
     )
 }
+
+/** The stored columns; [none] stands for a value the loc doesn't have. */
+@Composable
+private fun locLines(loc: Loc, none: String): List<String> {
+    val time = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault())
+    val accuracy = loc.accuracyMeters?.let { stringResource(R.string.map_inspect_metres, it.toDouble()) } ?: none
+    return listOf(
+        stringResource(R.string.map_inspect_time, time.format(loc.time)),
+        stringResource(R.string.map_inspect_position, String.format(Locale.ROOT, "%.6f, %.6f", loc.latitude, loc.longitude)),
+        stringResource(R.string.map_inspect_accuracy, accuracy),
+        stringResource(R.string.map_inspect_altitude, measure("%.1f m", loc.altitudeMeters, none)),
+        stringResource(R.string.map_inspect_speed, measure("%.1f m/s", loc.speedMetersPerSecond, none)),
+        stringResource(R.string.map_inspect_bearing, measure("%.0f°", loc.bearingDegrees, none)),
+        stringResource(R.string.map_inspect_provider, loc.provider),
+    )
+}
+
+private fun measure(format: String, value: Number?, none: String): String = value?.let { String.format(Locale.ROOT, format, it) } ?: none
+
+@Composable
+private fun estimateLines(inspection: LocInspection, none: String): List<String> {
+    val estimate = inspection.estimate ?: return listOf(stringResource(R.string.map_inspect_estimate, none))
+    val confidences = estimate.confidences.entries.sortedByDescending { it.value }.joinToString { "${it.key} ${it.value} %" }
+    return listOf(
+        stringResource(R.string.map_inspect_estimate, confidences),
+        stringResource(R.string.map_inspect_estimate_age, seconds(inspection.estimateAge ?: Duration.ZERO)),
+    )
+}
+
+@Composable
+private fun neighbourLines(inspection: LocInspection, none: String): List<String> = listOf(
+    neighbourLine(R.string.map_inspect_previous, inspection.previousMeters, inspection.sincePrevious, none),
+    neighbourLine(R.string.map_inspect_next, inspection.nextMeters, inspection.untilNext, none),
+)
+
+@Composable
+private fun neighbourLine(title: Int, meters: Double?, duration: Duration?, none: String): String =
+    stringResource(title, if (meters == null || duration == null) none else stringResource(R.string.map_inspect_neighbour, meters, seconds(duration)))
 
 private fun seconds(duration: Duration): Long = duration.seconds
 

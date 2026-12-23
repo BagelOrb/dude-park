@@ -99,6 +99,7 @@ data class TimelineUiState(
  * with its labels; the scroll and zoom (kept here so they survive tab switches and rotation) and the selection and playhead shared
  * with the Map. A viewport that is at the top ("now") follows the clock when new data arrives; one that was scrolled away stays put.
  */
+@Suppress("TooManyFunctions") // one method per action of the screen, plus their helpers
 class TimelineViewModel(
     analysis: TrackAnalysis,
     private val settings: SettingsAccess,

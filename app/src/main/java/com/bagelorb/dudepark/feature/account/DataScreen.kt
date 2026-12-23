@@ -77,46 +77,53 @@ fun DataScreen(viewModel: DataViewModel, modifier: Modifier = Modifier) {
         }
     }
 
-    DataContent(
-        state = state,
+    val actions = DataActions(
         onExport = viewModel::onExportClicked,
         onOpenExport = { openLauncher.launch(EXPORT_MIME_TYPES) },
         onRestore = { restoreLauncher.launch(BACKUP_MIME_TYPES) },
         onReplaceSettings = viewModel::onReplaceSettings,
         onKeepMySettings = viewModel::onKeepMySettings,
         onCloseExport = viewModel::onCloseExportClicked,
-        onRangeChosen = viewModel::onRangeChosen,
-        onShare = viewModel::onShareClicked,
-        onSave = viewModel::onSaveClicked,
-        onDismissExport = viewModel::onExportDismissed,
+        exportDialog = ExportDialogActions(
+            onRangeChosen = viewModel::onRangeChosen,
+            onShare = viewModel::onShareClicked,
+            onSave = viewModel::onSaveClicked,
+            onDismiss = viewModel::onExportDismissed,
+        ),
         onExportMessageShown = viewModel::onExportMessageShown,
-        modifier = modifier,
     )
+    DataContent(state, actions, modifier)
 }
 
+/** What the Data screen does. */
+class DataActions(
+    val onExport: () -> Unit,
+    val onOpenExport: () -> Unit,
+    val onRestore: () -> Unit,
+    val onReplaceSettings: () -> Unit,
+    val onKeepMySettings: () -> Unit,
+    val onCloseExport: () -> Unit,
+    val exportDialog: ExportDialogActions,
+    val onExportMessageShown: () -> Unit,
+)
+
+/** What the export dialog does. */
+class ExportDialogActions(
+    val onRangeChosen: (TimeFilter) -> Unit,
+    val onShare: () -> Unit,
+    val onSave: () -> Unit,
+    val onDismiss: () -> Unit,
+)
+
 @Composable
-fun DataContent(
-    state: DataUiState,
-    onExport: () -> Unit,
-    onOpenExport: () -> Unit,
-    onRestore: () -> Unit,
-    onReplaceSettings: () -> Unit,
-    onKeepMySettings: () -> Unit,
-    onCloseExport: () -> Unit,
-    onRangeChosen: (TimeFilter) -> Unit,
-    onShare: () -> Unit,
-    onSave: () -> Unit,
-    onDismissExport: () -> Unit,
-    onExportMessageShown: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun DataContent(state: DataUiState, actions: DataActions, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     val exportMessage = state.exportMessage?.let { stringResource(it.textRes()) }
     LaunchedEffect(state.exportMessage) {
         if (exportMessage != null) {
             snackbar.showSnackbar(exportMessage)
-            onExportMessageShown()
+            actions.onExportMessageShown()
         }
     }
 
@@ -136,13 +143,13 @@ fun DataContent(
             state.viewing?.let { name ->
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.data_viewing, name)) },
-                    trailingContent = { TextButton(onClick = onCloseExport) { Text(stringResource(R.string.data_close_export)) } },
+                    trailingContent = { TextButton(onClick = actions.onCloseExport) { Text(stringResource(R.string.data_close_export)) } },
                 )
                 HorizontalDivider()
             }
-            DataEntry(R.string.data_export, R.string.data_export_summary, onExport)
-            DataEntry(R.string.data_open_export, R.string.data_open_export_summary, onOpenExport, enabled = !state.opening)
-            DataEntry(R.string.data_restore, R.string.data_restore_summary, onRestore, enabled = !state.restoreInProgress)
+            DataEntry(R.string.data_export, R.string.data_export_summary, actions.onExport)
+            DataEntry(R.string.data_open_export, R.string.data_open_export_summary, actions.onOpenExport, enabled = !state.opening)
+            DataEntry(R.string.data_restore, R.string.data_restore_summary, actions.onRestore, enabled = !state.restoreInProgress)
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (state.opening) Text(stringResource(R.string.data_opening))
                 state.openFailure?.let { failure -> openFailureText(context, failure)?.let { Text(it, color = MaterialTheme.colorScheme.error) } }
@@ -153,22 +160,30 @@ fun DataContent(
         }
     }
 
-    state.settingsPrompt?.let { prompt ->
-        val saved = remember(prompt) {
-            DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault()).format(prompt.savedAt)
-        }
-        AlertDialog(
-            onDismissRequest = onKeepMySettings,
-            title = { Text(stringResource(R.string.data_restore_settings_title)) },
-            text = { Text(stringResource(R.string.data_restore_settings_ask, saved)) },
-            confirmButton = { TextButton(onClick = onReplaceSettings) { Text(stringResource(R.string.data_restore_settings_replace)) } },
-            dismissButton = { TextButton(onClick = onKeepMySettings) { Text(stringResource(R.string.data_restore_settings_keep)) } },
-        )
-    }
+    state.settingsPrompt?.let { SettingsPromptDialog(it, actions) }
 
     state.exportDialog?.let { dialog ->
-        ExportDialog(dialog.filter, dialog.counts, state.exportBusy, onRangeChosen, onShare, onSave, onDismissExport)
+        ExportDialog(dialog.filter, dialog.counts, state.exportBusy, actions.exportDialog)
     }
+}
+
+/** After a restore: whether the backup's settings replace the ones in use. */
+@Composable
+private fun SettingsPromptDialog(prompt: SettingsPrompt, actions: DataActions) {
+    val saved = remember(prompt) {
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault()).format(prompt.savedAt)
+    }
+    AlertDialog(
+        onDismissRequest = actions.onKeepMySettings,
+        title = { Text(stringResource(R.string.data_restore_settings_title)) },
+        text = { Text(stringResource(R.string.data_restore_settings_ask, saved)) },
+        confirmButton = {
+            TextButton(onClick = actions.onReplaceSettings) { Text(stringResource(R.string.data_restore_settings_replace)) }
+        },
+        dismissButton = {
+            TextButton(onClick = actions.onKeepMySettings) { Text(stringResource(R.string.data_restore_settings_keep)) }
+        },
+    )
 }
 
 @Composable
@@ -188,21 +203,22 @@ private fun ExportDialog(
     filter: TimeFilter,
     counts: ExportCounts?,
     busy: Boolean,
-    onRangeChosen: (TimeFilter) -> Unit,
-    onShare: () -> Unit,
-    onSave: () -> Unit,
-    onDismiss: () -> Unit,
+    actions: ExportDialogActions,
 ) {
     var customOpen by remember { mutableStateOf(false) }
     AlertDialog(
-        onDismissRequest = { if (!busy) onDismiss() },
+        onDismissRequest = { if (!busy) actions.onDismiss() },
         title = { Text(stringResource(R.string.export_dialog_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.export_dialog_range), style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TIME_PRESETS.forEach { (preset, label) ->
-                        FilterChip(selected = filter == preset, onClick = { onRangeChosen(preset) }, label = { Text(stringResource(label)) })
+                        FilterChip(
+                            selected = filter == preset,
+                            onClick = { actions.onRangeChosen(preset) },
+                            label = { Text(stringResource(label)) },
+                        )
                     }
                     FilterChip(
                         selected = filter is TimeFilter.Custom,
@@ -222,9 +238,9 @@ private fun ExportDialog(
         },
         confirmButton = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.export_cancel)) }
-                TextButton(onClick = onSave, enabled = !busy) { Text(stringResource(R.string.export_save)) }
-                TextButton(onClick = onShare, enabled = !busy) { Text(stringResource(R.string.export_share)) }
+                TextButton(onClick = actions.onDismiss, enabled = !busy) { Text(stringResource(R.string.export_cancel)) }
+                TextButton(onClick = actions.onSave, enabled = !busy) { Text(stringResource(R.string.export_save)) }
+                TextButton(onClick = actions.onShare, enabled = !busy) { Text(stringResource(R.string.export_share)) }
             }
         },
     )
@@ -234,7 +250,7 @@ private fun ExportDialog(
             today = LocalDate.now(),
             onConfirm = {
                 customOpen = false
-                onRangeChosen(it)
+                actions.onRangeChosen(it)
             },
             onDismiss = { customOpen = false },
         )

@@ -76,13 +76,12 @@ data class TimelineHit(val timeMillis: Long, val estimate: ActivityEstimate?, va
 fun hitTest(
     x: Float,
     y: Float,
-    layout: TimelineLayout,
-    viewport: TimelineViewport,
-    heightPx: Float,
+    geometry: TimelineGeometry,
     bars: List<EstimateBar>,
     marks: List<TrackMark>,
     hitRadiusPx: Float,
 ): TimelineHit? {
+    val (layout, viewport, heightPx) = geometry
     if (x < layout.gutterPx) return null
     val time = viewport.timeAt(y, heightPx)
     var mark: TrackMark? = null

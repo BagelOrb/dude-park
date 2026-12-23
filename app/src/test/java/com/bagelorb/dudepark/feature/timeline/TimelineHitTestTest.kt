@@ -34,7 +34,7 @@ class TimelineHitTestTest {
     private fun stationary(startMinutesAgo: Long, endMinutesAgo: Long) = TrackPoint.Stationary(52.0, 5.0, ago(startMinutesAgo), ago(endMinutesAgo), 10, 8f)
 
     private fun hit(x: Float, y: Float, estimates: List<ActivityEstimate> = emptyList(), points: List<TrackPoint> = emptyList()) =
-        hitTest(x, y, layout, viewport, 720f, estimateBars(estimates, maxAge), trackMarks(analysedTrackOf(points, estimates, maxAge).points), hitRadiusPx = 24f)
+        hitTest(x, y, TimelineGeometry(layout, viewport, 720f), estimateBars(estimates, maxAge), trackMarks(analysedTrackOf(points, estimates, maxAge).points), hitRadiusPx = 24f)
 
     @Test
     fun aTapInTheGutterHitsNothingAtAll() {
