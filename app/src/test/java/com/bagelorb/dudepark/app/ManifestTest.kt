@@ -41,6 +41,14 @@ class ManifestTest {
         assertTrue("com.bagelorb.dudepark.feature.tracking.TrackingService" in info.services.orEmpty().map { it.name })
     }
 
+    // Without it the system settings don't offer "Allow all the time", and tracking can't resume from the background.
+    @Test
+    fun backgroundLocationCanBeAllowed() {
+        val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+
+        assertTrue("android.permission.ACCESS_BACKGROUND_LOCATION" in info.requestedPermissions.orEmpty())
+    }
+
     @Test
     fun viewOfAContentFileOpensTheAppForTheThreeTypesChatAppsUse() {
         listOf("application/json", "application/octet-stream", "text/plain").forEach { type ->

@@ -48,7 +48,8 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Time filter** | The map filter that shows only locs inside a time window: Today, Last 24 hours (default), Last 7 days, All, or Custom (whole local days). Code: `core.model.TimeFilter`; its `window(clock)` is a `TimeWindow` `[from, to)` in epoch millis with null for an open bound. |
 | **Timeline** | The tab that draws what happened over time, newest at the top: a time gutter and the lanes *Activity* (one stacked bar per Google estimate, five classes), *Detected* (stationary periods, Moves and locs), *Labels* and *Speed*. Code: `feature.timeline`. |
 | **Explore mode** | The map mode that shows any data in the database through filters (time filter, hide inaccurate locs, merge stationary periods). The other modes (default, candidates) come later. |
-| **Tracking** | The app is recording locs in the background (foreground service running; `TrackingState`). |
+| **Tracking** | The app is recording locs in the background (foreground service running; `TrackingState`). It goes on until the user stops it. |
+| **Resume** | Android ended the app's process while tracking and recreates the tracking service, which records again without the user's *Start*. |
 | **Recorder** | The code that stores every loc a location source delivers into the location log (`LocationRecorder`); the tracking service only hosts it. |
 | **Polling interval** | Time between requested locs (POC: 60 s). |
 | **Mode change** | The moment the user switches mode of transport, e.g. from driving to walking. *Planned.* |
