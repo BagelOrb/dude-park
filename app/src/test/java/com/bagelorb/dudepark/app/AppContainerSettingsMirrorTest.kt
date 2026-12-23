@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.app
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
 import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.export.RoomImportStore
@@ -25,7 +26,7 @@ class AppContainerSettingsMirrorTest {
                     SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
                         db.rawQuery("SELECT json FROM settings_snapshot WHERE id = 1", null).use { c -> if (c.moveToFirst()) return c.getString(0) }
                     }
-                } catch (e: Exception) {
+                } catch (expected: SQLiteException) {
                     // the table is not there yet
                 }
             }

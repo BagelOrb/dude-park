@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.app
 
+import android.util.Log
 import com.bagelorb.dudepark.core.model.SystemZoneClock
 import com.bagelorb.dudepark.feature.account.AboutViewModel
 import com.bagelorb.dudepark.feature.account.DataViewModel
@@ -47,7 +48,10 @@ fun AppContainer.timelineViewModel() = TimelineViewModel(
 
 fun AppContainer.settingsViewModel() = SettingsViewModel(settingsRepository)
 
-fun AppContainer.dataViewModel() = DataViewModel(databaseRestore, backupAvailable, dataSource, dataExporter, settingsRepository)
+fun AppContainer.dataViewModel() =
+    DataViewModel(databaseRestore, backupAvailable, dataSource, dataExporter, settingsRepository) { message, error ->
+        Log.w("Export", message, error)
+    }
 
 fun AppContainer.aboutViewModel() = AboutViewModel(
     locRepository,

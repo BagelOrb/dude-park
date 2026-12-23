@@ -76,6 +76,7 @@ class RoomImportStore(
             directory.mkdirs()
             deleteWithSidecars(temp)
             val writing = open(temp)
+            var isWritten = false
             try {
                 writing.withTransaction {
                     writeInChunks(locs) { writing.locDao().insertAll(it.map(Loc::toEntity)) }
@@ -83,12 +84,11 @@ class RoomImportStore(
                     writeInChunks(labels) { writing.labelDao().insertAll(it.map(Label::toEntity)) }
                     writeInChunks(parkingMarks) { writing.parkingMarkDao().insertAll(it.map(ParkingMark::toEntity)) }
                 }
-            } catch (e: Throwable) {
+                isWritten = true
+            } finally {
                 writing.close()
-                deleteWithSidecars(temp)
-                throw e
+                if (!isWritten) deleteWithSidecars(temp)
             }
-            writing.close()
             deleteSidecars(temp)
             // rename(2) replaces the old file in one step (Files.move needs API 26; minSdk is 24).
             if (!temp.renameTo(target)) {

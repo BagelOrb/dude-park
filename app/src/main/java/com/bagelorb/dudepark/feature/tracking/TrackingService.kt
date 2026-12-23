@@ -33,6 +33,7 @@ class TrackingService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    @Suppress("TooGenericExceptionCaught") // the last line of defence: an uncaught error would end the process; logged and shown
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val host = application as TrackingHost
         val trackingState = host.trackingState

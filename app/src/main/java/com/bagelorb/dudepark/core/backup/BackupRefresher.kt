@@ -46,6 +46,7 @@ class BackupRefresher(
     /** Runs to the end even while the recording is being cancelled. */
     suspend fun onTrackingStopped() = withContext(NonCancellable) { attempt() }
 
+    @Suppress("TooGenericExceptionCaught") // a failing backup must never stop the recording; logged
     private suspend fun attempt() = running.withLock {
         lastAttempt = clock.instant()
         try {

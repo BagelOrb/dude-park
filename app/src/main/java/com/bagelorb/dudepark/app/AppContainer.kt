@@ -23,6 +23,7 @@ import com.bagelorb.dudepark.core.backup.SnapshotBackup
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LabelRepository
 import com.bagelorb.dudepark.core.data.LocRepository
+import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.data.ParkPinRepository
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
@@ -97,7 +98,7 @@ class AppContainer(context: Context) {
      * copy of that file in the database (`settings_snapshot`) so a backup carries it. Only the live database gets the copy, never `imported.db`.
      */
     val settingsRepository = SettingsRepository(
-        settingsSpec, FileSettingsStore(File(appContext.filesDir, "settings.json")), documents,
+        settingsSpec, FileSettingsStore(File(appContext.filesDir, "settings.json")) { message -> Log.w("Settings", message) }, documents,
         RoomSettingsMirror(database.settingsSnapshotDao(), clock, CoroutineScope(SupervisorJob() + Dispatchers.IO)) { message -> Log.w("Settings", message) },
     ) { message -> Log.w("Settings", message) }.also { it.syncMirror() } // a user who never opens Settings still gets them in the backup
 
@@ -116,7 +117,8 @@ class AppContainer(context: Context) {
     val backupAvailable: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
     val backupState = SharedPreferencesBackupState.of(appContext)
     private val backupTarget: BackupTarget = if (backupAvailable) {
-        MediaStoreBackupTarget(MediaStoreBackupEntries(appContext.contentResolver), backupState)
+        val entries = MediaStoreBackupEntries(appContext.contentResolver) { message, error -> Log.w("Backup", message, error) }
+        MediaStoreBackupTarget(entries, backupState)
     } else {
         NoBackupTarget
     }
@@ -124,6 +126,7 @@ class AppContainer(context: Context) {
     private val backupRefresher = BackupRefresher(backup, clock, settingsRepository, backupState.takeIf { backupAvailable }) { message, error -> Log.w("Backup", message, error) }
     val databaseRestore: DatabaseRestore = BackupRestorer(
         appContext, database, ContentResolverBackupFileOpener(appContext.contentResolver), File(appContext.cacheDir, "restore"),
+        log = { message, error -> Log.w("Backup", message, error) },
         replacing = { block ->
             labelEditor.replaceData(block)
             parkPinKeeper.startOver() // a restored pin may be one that a trip in my log has left from
@@ -137,8 +140,9 @@ class AppContainer(context: Context) {
     ) { message, error -> Log.w("ParkPins", message, error) }.also { it.lookSoon() } // a trip may have ended while the app was gone
 
     val trackingState = TrackingState()
-    val locationRecorder =
-        LocationRecorder(locationSource, locRepository, trackingState, activityUpdates, parkPinKeeper, backupRefresher, settingsRepository)
+    val locationRecorder = LocationRecorder(
+        locationSource, locRepository, trackingState, activityUpdates, parkPinKeeper, backupRefresher, settingsRepository,
+    ) { message, error -> Log.w("Tracking", message, error) }
     /** The selection and playhead the Map and the Timeline share. */
     val selectionStore = SelectionStore()
 
@@ -155,15 +159,18 @@ class AppContainer(context: Context) {
         appContext, DudeParkDatabase.FILE_NAME, BuildConfig.MAPLIBRE_VERSION, URI(MapLibreAdapter.STYLE_URL).host,
     )
 
+    private val ownData = OwnData(locRepository, activityEstimateRepository, labelRepository, parkingMarkRepository, settingsRepository)
+
     /**
      * Own data or an opened export (the Map reads [DataSource.locs], [DataSource.estimates] and [DataSource.settings]). The import
      * lives in `imported.db` next to the database and is deleted when this is created, so it never survives a cold start.
      */
     val dataSource = DataSource(
-        locRepository, activityEstimateRepository, labelRepository, parkingMarkRepository, settingsRepository,
+        ownData,
         RoomImportStore(appContext, appContext.getDatabasePath(RoomImportStore.FILE_NAME).parentFile ?: appContext.filesDir),
         ExportReader(settingsSpec) { message -> Log.w("Export", message) }, documents,
-        displayName = appContext.contentResolver::displayNameOf, log = { message -> Log.w("Export", message) },
+        displayName = { uri -> appContext.contentResolver.displayNameOf(uri) { Log.w("Export", it) } },
+        log = { message -> Log.w("Export", message) },
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), onViewChanged = labelEditor::clearHistory,
     )
 
@@ -182,7 +189,7 @@ class AppContainer(context: Context) {
     val importedFileName: Flow<String?> = dataSource.view.map { (it as? DataView.Imported)?.info?.fileName }
 
     val dataExporter = DataExporter(
-        locRepository, activityEstimateRepository, labelRepository, parkingMarkRepository, settingsRepository,
+        ownData,
         ExportApp(appVersion.name, appVersion.code, appVersion.commit, appVersion.databaseVersion),
         ExportDevice(deviceEnvironment.deviceModel, deviceEnvironment.apiLevel),
         Clock.systemDefaultZone(), appContext.cacheDir,

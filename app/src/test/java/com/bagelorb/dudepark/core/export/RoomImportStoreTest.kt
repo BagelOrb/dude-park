@@ -115,7 +115,7 @@ class RoomImportStoreTest {
         val before = imported.readBytes()
         val failing = object : AbstractList<Loc>() {
             override val size = 2500
-            override fun get(index: Int): Loc = if (index == 1700) throw IllegalStateException("boom") else aLoc(latitude = 99.0)
+            override fun get(index: Int): Loc = if (index == 1700) error("boom") else aLoc(latitude = 99.0)
         }
 
         val failure = runCatching { store.import(failing, emptyList(), emptyList(), emptyList()) }
@@ -131,7 +131,7 @@ class RoomImportStoreTest {
         val previous = import(locs(3))
         val failing = object : AbstractList<Loc>() {
             override val size = 5
-            override fun get(index: Int): Loc = throw IllegalStateException("boom")
+            override fun get(index: Int): Loc = error("boom")
         }
 
         runCatching { store.import(failing, emptyList(), emptyList(), emptyList()) }
@@ -143,7 +143,7 @@ class RoomImportStoreTest {
     fun aFailedFirstImportLeavesNoFile() = runTest {
         val failing = object : AbstractList<Loc>() {
             override val size = 5
-            override fun get(index: Int): Loc = throw IllegalStateException("boom")
+            override fun get(index: Int): Loc = error("boom")
         }
 
         runCatching { store.import(failing, emptyList(), emptyList(), emptyList()) }

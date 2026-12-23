@@ -45,38 +45,51 @@ data class SettingDef(
 ) {
     /** Checks [raw] (a Kotlin number, boolean, string or null, or a `LocalDate`) against the type and range of this setting. */
     fun check(raw: Any?): CheckResult = when (type) {
-        SettingType.Int -> when {
-            raw is Int || raw is Long -> inRange((raw as Number).toLong().toDouble()) { (raw as Number).toInt() }
-            else -> invalid("not a whole number")
-        }
-        SettingType.Double -> when {
-            raw is Number && raw.toDouble().isFinite() -> inRange(raw.toDouble()) { raw.toDouble() }
-            else -> invalid("not a number")
-        }
+        SettingType.Int -> checkInt(raw)
+        SettingType.Double -> checkDouble(raw)
         SettingType.Bool -> if (raw is Boolean) CheckResult.Ok(raw) else invalid("not true or false")
         SettingType.Enum -> if (raw is String && raw in options) CheckResult.Ok(raw) else invalid("not one of $options")
-        SettingType.Date -> when (raw) {
-            null -> CheckResult.Ok(null)
-            is LocalDate -> CheckResult.Ok(raw)
-            is String -> try {
-                CheckResult.Ok(LocalDate.parse(raw))
-            } catch (e: DateTimeParseException) {
-                invalid("not a yyyy-MM-dd date")
-            }
-            else -> invalid("not a date")
-        }
+        SettingType.Date -> checkDate(raw)
     }
+
+    private fun checkInt(raw: Any?): CheckResult =
+        if (raw is Int || raw is Long) inRange((raw as Number).toLong().toDouble()) { raw.toInt() } else invalid("not a whole number")
+
+    private fun checkDouble(raw: Any?): CheckResult =
+        if (raw is Number && raw.toDouble().isFinite()) inRange(raw.toDouble()) { raw.toDouble() } else invalid("not a number")
+
+    private fun checkDate(raw: Any?): CheckResult = when (raw) {
+        null -> CheckResult.Ok(null)
+        is LocalDate -> inYears(raw)
+        is String -> try {
+            inYears(LocalDate.parse(raw))
+        } catch (e: DateTimeParseException) {
+            invalid("not a yyyy-MM-dd date")
+        }
+        else -> invalid("not a date")
+    }
+
+    private fun inYears(date: LocalDate): CheckResult =
+        if (date.year in DATE_YEARS) CheckResult.Ok(date) else invalid("not in the years $DATE_YEARS")
 
     private fun invalid(reason: String) = CheckResult.Invalid(reason)
 
     private fun inRange(number: Double, value: () -> Any): CheckResult {
-        val low = min
-        val high = max
-        return if ((low != null && number < low) || (high != null && number > high)) {
-            invalid("outside $low..$high")
+        val isTooLow = min != null && number < min
+        val isTooHigh = max != null && number > max
+        return if (isTooLow || isTooHigh) {
+            invalid("outside $min..$max")
         } else {
             CheckResult.Ok(value())
         }
+    }
+
+    private companion object {
+        /**
+         * The years of a date setting: those the date picker can show (it throws on others), and far inside what
+         * converts to epoch milliseconds.
+         */
+        val DATE_YEARS = 1900..2100
     }
 }
 
@@ -100,27 +113,30 @@ class SettingsSpec(val version: Int, val defs: List<SettingDef>) {
         fun parse(text: String): SettingsSpec {
             val root = try {
                 Json.parseToJsonElement(text).jsonObject
-            } catch (e: Exception) {
+            } catch (e: IllegalArgumentException) {
+                // Not JSON (a SerializationException is one of these) or not an object.
                 throw IllegalArgumentException("defaults.json is not a JSON object", e)
             }
-            val version = root["version"]?.jsonPrimitive?.int ?: throw IllegalArgumentException("defaults.json has no version")
-            val settings = root["settings"]?.jsonArray ?: throw IllegalArgumentException("defaults.json has no settings")
+            val version = root["version"]?.jsonPrimitive?.int
+            val settings = root["settings"]?.jsonArray
+            requireNotNull(version) { "defaults.json has no version" }
+            requireNotNull(settings) { "defaults.json has no settings" }
             return SettingsSpec(version, settings.map { parseDef(it.jsonObject) })
         }
 
         private fun parseDef(json: JsonObject): SettingDef {
             fun text(name: String) = json[name]?.jsonPrimitive?.takeIf { it.isString }?.content
-            val key = text("key") ?: throw IllegalArgumentException("A setting has no key")
+            val key = requireNotNull(text("key")) { "A setting has no key" }
             val typeName = text("type")
-            val type = SettingType.entries.firstOrNull { it.jsonName == typeName }
-                ?: throw IllegalArgumentException("$key has an unknown type $typeName")
+            val type = requireNotNull(SettingType.entries.firstOrNull { it.jsonName == typeName }) { "$key has an unknown type $typeName" }
             val options = (json["options"] as? JsonArray)?.map { it.jsonPrimitive.content } ?: emptyList()
             val min = json.number("min")
             val max = json.number("max")
             val raw = jsonToRaw(json["default"] ?: JsonNull)
             val checked = SettingDef(key, type, null, null, min, max, options, "").check(raw)
             require(checked is CheckResult.Ok) { "Default of $key is not valid: $raw" }
-            return SettingDef(key, type, text("unit"), checked.value, min, max, options, text("group") ?: throw IllegalArgumentException("$key has no group"))
+            val group = requireNotNull(text("group")) { "$key has no group" }
+            return SettingDef(key, type, text("unit"), checked.value, min, max, options, group)
         }
 
         private fun JsonObject.number(name: String): Double? = this[name]?.jsonPrimitive?.doubleOrNull

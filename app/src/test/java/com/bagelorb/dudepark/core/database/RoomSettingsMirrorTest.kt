@@ -45,7 +45,7 @@ class RoomSettingsMirrorTest {
 
         override suspend fun upsert(entity: SettingsSnapshotEntity) {
             gate?.also { gate = null }?.await()
-            if (failing) throw IllegalStateException("disk full")
+            if (failing) error("disk full")
             upserts += entity.json
             real.upsert(entity)
         }

@@ -160,4 +160,26 @@ class SettingsFormatTest {
 
         assertEquals(90, settings[SettingKeys.LOC_INTERVAL_SECONDS])
     }
+
+    @Test
+    fun aVersionThatIsNoNumberMeansAllDefaultsAndIsLogged() {
+        for (version in listOf("{}", "[1]", "null", "\"one\"", "1.5", "9999999999")) {
+            logged.clear()
+
+            assertTrue(read("""{"version": $version, "values": {"tracking.fixIntervalSeconds": 90}}""").changed().isEmpty())
+            assertEquals(version, 1, logged.size)
+        }
+    }
+
+    @Test
+    fun aVersionWithAnUnclosedQuoteIsRefusedNotThrown() {
+        for (version in listOf("\"\\\"1\"", "\"\\\"\"")) {
+            val text = """{"version": $version, "values": {}}"""
+            logged.clear()
+
+            assertTrue(read(text).changed().isEmpty())
+            assertNull(SettingsFormat.readExport(spec, """{"settings": $text}""", read(null)) { logged += it })
+            assertEquals(2, logged.size)
+        }
+    }
 }

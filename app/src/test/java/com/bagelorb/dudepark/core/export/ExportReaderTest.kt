@@ -266,4 +266,12 @@ class ExportReaderTest {
         assertEquals(60, ok(text).settings?.get(SettingKeys.LOC_INTERVAL_SECONDS))
         assertTrue(logged.any { it.contains("tracking.fixIntervalSeconds") })
     }
+
+    @Test
+    fun aTimeTooFarAwayToStoreIsInvalidNotACrash() {
+        val text = """{"format":"dudepark-export","formatVersion":1,"exportedAt":"2026-12-21T17:00:00Z","timeZone":"UTC","fixes":[],
+            "parkingMarks":[{"t":"+999999999-01-01T00:00:00Z","lat":1.0,"lon":2.0}]}"""
+
+        assertTrue(reader.read(text) is ExportReadResult.Invalid)
+    }
 }

@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.core.datasource
 
+import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.export.ExportRange
 import com.bagelorb.dudepark.core.export.ExportReader
 import com.bagelorb.dudepark.core.export.ExportWriter
@@ -62,7 +63,7 @@ class DataSourceTest {
     private val logged = mutableListOf<String>()
 
     private fun TestScope.dataSource(mine: SettingsRepository = ownSettings, spec: SettingsSpec = exportTestSpec) = DataSource(
-        ownLocs, ownEstimates, ownLabels, ownMarks, mine, store, ExportReader(spec) { logged += it }, documents,
+        OwnData(ownLocs, ownEstimates, ownLabels, ownMarks, mine), store, ExportReader(spec) { logged += it }, documents,
         displayName = { uri -> uri.substringAfterLast('/') }, log = { logged += it },
         scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)), dispatcher = UnconfinedTestDispatcher(testScheduler),
         onViewChanged = { viewChanges++ },

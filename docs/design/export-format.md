@@ -93,7 +93,7 @@ the clock of the exporting phone's zone, not necessarily where the person was. E
 - New columns and settings arrive as new optional keys. A reader ignores keys it doesn't know.
 - `formatVersion` is bumped when a field changes meaning. The reader keeps a test per accepted version (today:
   `ExportReaderTest.theCommittedFormatVersion1FileIsRead`).
-- A file with anything unreadable in a record (a missing `lat`, a time that isn't ISO) is refused as a whole, because a partly shown
+- A file with anything unreadable in a record (a missing `lat`, a time that isn't ISO or doesn't fit in epoch milliseconds) is refused as a whole, because a partly shown
   track would pass for the sender's.
 
 ## Reading it by hand

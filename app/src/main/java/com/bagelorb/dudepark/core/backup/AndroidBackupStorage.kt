@@ -42,14 +42,19 @@ class SharedPreferencesBackupState(private val prefs: SharedPreferences) : Backu
 
 /** [BackupEntries] in `Documents/DudePark/` through `MediaStore` (no permission needed for our own entries). */
 @RequiresApi(Build.VERSION_CODES.R)
-class MediaStoreBackupEntries(private val resolver: ContentResolver) : BackupEntries {
+class MediaStoreBackupEntries(
+    private val resolver: ContentResolver,
+    private val log: (message: String, error: Throwable) -> Unit,
+) : BackupEntries {
     private val collection: Uri = MediaStore.Files.getContentUri("external")
 
+    @Suppress("TooGenericExceptionCaught") // a leftover file must not fail a backup that was written, nor hide why one wasn't
     override fun delete(uri: String) {
         try {
             resolver.delete(Uri.parse(uri), null, null)
         } catch (e: Exception) {
-            // Already gone, or not ours (after a reinstall): SecurityException, IllegalArgumentException.
+            // E.g. not ours any more (SecurityException) or an unknown uri (IllegalArgumentException).
+            log("Deleting a backup file failed", e)
         }
     }
 

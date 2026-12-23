@@ -3,7 +3,9 @@ package com.bagelorb.dudepark.core.datasource
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LabelRepository
 import com.bagelorb.dudepark.core.data.LocRepository
+import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
+import com.bagelorb.dudepark.core.export.ExportFile
 import com.bagelorb.dudepark.core.export.ExportRange
 import com.bagelorb.dudepark.core.export.ExportReadResult
 import com.bagelorb.dudepark.core.export.ExportReader
@@ -18,7 +20,6 @@ import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.Settings
 import com.bagelorb.dudepark.core.settings.SettingsAccess
 import com.bagelorb.dudepark.core.settings.SettingsDocuments
-import com.bagelorb.dudepark.core.settings.SettingsRepository
 import java.io.IOException
 import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
@@ -85,11 +86,7 @@ sealed interface OpenResult {
  * import file is deleted when this is created.
  */
 class DataSource(
-    private val ownLocs: LocRepository,
-    private val ownEstimates: ActivityEstimateRepository,
-    private val ownLabels: LabelRepository,
-    private val ownParkingMarks: ParkingMarkRepository,
-    private val ownSettings: SettingsRepository,
+    own: OwnData,
     private val store: ImportStore,
     private val reader: ExportReader,
     private val documents: SettingsDocuments,
@@ -100,6 +97,11 @@ class DataSource(
     /** Called after an import was opened or closed: the label edit history (undo and redo) doesn't carry over to the other view. */
     private val onViewChanged: suspend () -> Unit,
 ) : ViewedData {
+    private val ownLocs = own.locs
+    private val ownEstimates = own.estimates
+    private val ownLabels = own.labels
+    private val ownParkingMarks = own.parkingMarks
+    private val ownSettings = own.settings
     private val state = MutableStateFlow<DataView>(DataView.Own)
     val view: StateFlow<DataView> = state.asStateFlow()
 
@@ -135,12 +137,17 @@ class DataSource(
             log("Reading $uri failed: $e")
             return OpenResult.Unreadable
         }
-        val file = when (val result = withContext(dispatcher) { reader.read(text) }) {
-            is ExportReadResult.Ok -> result.file
-            ExportReadResult.NotAnExport -> return OpenResult.NotAnExport
-            is ExportReadResult.TooNew -> return OpenResult.TooNew(result.fileVersion, result.supportedVersion)
-            is ExportReadResult.Invalid -> return OpenResult.Invalid(result.detail)
+        return when (val result = withContext(dispatcher) { reader.read(text) }) {
+            is ExportReadResult.Ok -> show(result.file, name ?: uri.substringAfterLast('/'))
+            ExportReadResult.NotAnExport -> OpenResult.NotAnExport
+            is ExportReadResult.TooNew -> OpenResult.TooNew(result.fileVersion, result.supportedVersion)
+            is ExportReadResult.Invalid -> OpenResult.Invalid(result.detail)
         }
+    }
+
+    /** Writes [file] as the new import and switches the view to it. */
+    @Suppress("TooGenericExceptionCaught") // whatever the database or the file system throws, my view and the previous import stay; logged
+    private suspend fun show(file: ExportFile, fileName: String): OpenResult {
         val imported = try {
             store.import(file.locs, file.estimates, file.labels, file.parkingMarks)
         } catch (e: CancellationException) {
@@ -151,7 +158,7 @@ class DataSource(
         }
         val previous = state.value as? DataView.Imported
         fileSettings = file.settings
-        val info = ImportInfo(name ?: uri.substringAfterLast('/'), file.header.device.model, file.header.range, file.header.zone, file.settings != null)
+        val info = ImportInfo(fileName, file.header.device.model, file.header.range, file.header.zone, file.settings != null)
         val useMine = file.settings == null
         state.value = DataView.Imported(info, useMine, imported)
         viewed.value = Viewed(imported, viewSettings(useMine))
