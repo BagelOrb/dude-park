@@ -16,20 +16,26 @@ class SegmentationDayTest {
     fun aWholeDayInOneBlockKeepsItsLongStopsAndItsWalks() {
         val failures = mutableListOf<String>()
         for (speed in listOf(STROLL, NORMAL)) {
-            for (r in listOf(0.0, 0.82)) {
-                val results = mutableMapOf<String, MutableList<Boolean>>()
-                (0 until 10).toList().parallelStream()
-                    .map { seed -> score(seed, speed, r) }
-                    .toList()
-                    .forEach { day -> day.forEach { (key, found) -> results.getOrPut(key) { mutableListOf() } += found } }
-                fun rate(key: String) = 100.0 * results.getValue(key).count { it } / results.getValue(key).size
-                println("RATE | day, $speed m/min, AR $r | " + results.keys.sorted().joinToString { "$it ${"%.1f".format(rate(it))} % (${results.getValue(it).size})" })
-                if (rate(LONG) < 95) failures += "$speed m/min, AR $r: long stops ${rate(LONG)} %"
-                if (speed == NORMAL && rate(WALK) < 99) failures += "$speed m/min, AR $r: walks ${rate(WALK)} %"
-                if (speed == NORMAL && rate(NO_LOC) < 96) failures += "$speed m/min, AR $r: walk locs ${rate(NO_LOC)} %"
-            }
+            for (r in listOf(0.0, 0.82)) failures += shortfalls(speed, r)
         }
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    /** Prints the rates of the days at [speed] with activity recognition correlation [r]; returns those below their threshold. */
+    private fun shortfalls(speed: Double, r: Double): List<String> {
+        val results = mutableMapOf<String, MutableList<Boolean>>()
+        (0 until 10).toList().parallelStream()
+            .map { seed -> score(seed, speed, r) }
+            .toList()
+            .forEach { day -> day.forEach { (key, found) -> results.getOrPut(key) { mutableListOf() } += found } }
+        fun rate(key: String) = 100.0 * results.getValue(key).count { it } / results.getValue(key).size
+        val rates = results.keys.sorted().joinToString { "$it ${"%.1f".format(rate(it))} % (${results.getValue(it).size})" }
+        println("RATE | day, $speed m/min, AR $r | $rates")
+        val failures = mutableListOf<String>()
+        if (rate(LONG) < 95) failures += "$speed m/min, AR $r: long stops ${rate(LONG)} %"
+        if (speed == NORMAL && rate(WALK) < 99) failures += "$speed m/min, AR $r: walks ${rate(WALK)} %"
+        if (speed == NORMAL && rate(NO_LOC) < 96) failures += "$speed m/min, AR $r: walk locs ${rate(NO_LOC)} %"
+        return failures
     }
 
     private fun score(seed: Int, speed: Double, r: Double): List<Pair<String, Boolean>> {

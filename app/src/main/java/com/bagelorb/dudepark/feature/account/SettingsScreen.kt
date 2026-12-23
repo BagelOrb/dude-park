@@ -71,8 +71,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, modifier: Modifier = Modifier) 
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { viewModel.saveTo(it?.toString()) }
     val loadLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { viewModel.loadFrom(it?.toString()) }
-    SettingsContent(
-        state = state,
+    val actions = SettingsActions(
         onSubmit = viewModel::submit,
         onSetValue = viewModel::setValue,
         onReset = viewModel::reset,
@@ -80,33 +79,33 @@ fun SettingsScreen(viewModel: SettingsViewModel, modifier: Modifier = Modifier) 
         onSaveToFile = { saveLauncher.launch(SETTINGS_FILE_NAME) },
         onLoadFromFile = { loadLauncher.launch(arrayOf("*/*")) },
         onMessageShown = viewModel::onMessageShown,
-        modifier = modifier,
     )
+    SettingsContent(state, actions, modifier)
 }
+
+/** What the Settings screen does. */
+class SettingsActions(
+    val onSubmit: (key: String, text: String) -> Boolean,
+    val onSetValue: (key: String, value: Any?) -> Unit,
+    val onReset: (key: String) -> Unit,
+    val onResetAll: () -> Unit,
+    val onSaveToFile: () -> Unit,
+    val onLoadFromFile: () -> Unit,
+    val onMessageShown: () -> Unit,
+)
 
 private const val SETTINGS_FILE_NAME = "dudepark-settings.json"
 
 @Composable
-fun SettingsContent(
-    state: SettingsUiState,
-    onSubmit: (key: String, text: String) -> Boolean,
-    onSetValue: (key: String, value: Any?) -> Unit,
-    onReset: (key: String) -> Unit,
-    onResetAll: () -> Unit,
-    onSaveToFile: () -> Unit,
-    onLoadFromFile: () -> Unit,
-    onMessageShown: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun SettingsContent(state: SettingsUiState, actions: SettingsActions, modifier: Modifier = Modifier) {
     val snackbar = remember { SnackbarHostState() }
     val messageText = state.message?.let { stringResource(it.textRes()) }
     LaunchedEffect(state.message) {
         if (messageText != null) {
             snackbar.showSnackbar(messageText)
-            onMessageShown()
+            actions.onMessageShown()
         }
     }
-    var menuOpen by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<SettingRow?>(null) }
     var advancedOpen by remember { mutableStateOf(false) }
 
@@ -114,30 +113,7 @@ fun SettingsContent(
         modifier = modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets.statusBars,
         snackbarHost = { SnackbarHost(snackbar) },
-        topBar = {
-            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.settings_title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                Box {
-                    IconButton(onClick = { menuOpen = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.settings_menu))
-                    }
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.settings_reset_all)) }, onClick = {
-                            menuOpen = false
-                            onResetAll()
-                        })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.settings_save_to_file)) }, onClick = {
-                            menuOpen = false
-                            onSaveToFile()
-                        })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.settings_load_from_file)) }, onClick = {
-                            menuOpen = false
-                            onLoadFromFile()
-                        })
-                    }
-                }
-            }
-        },
+        topBar = { SettingsTopBar(actions) },
     ) { padding ->
         LazyColumn(Modifier.padding(padding).fillMaxSize()) {
             state.sections.forEach { section ->
@@ -147,7 +123,7 @@ fun SettingsContent(
                 }
                 if (!collapsible || advancedOpen) {
                     items(section.rows, key = { it.def.key }) { row ->
-                        SettingItem(row, onClick = { editing = row }, onSwitch = { onSetValue(row.def.key, it) })
+                        SettingItem(row, onClick = { editing = row }, onSwitch = { actions.onSetValue(row.def.key, it) })
                         HorizontalDivider()
                     }
                 }
@@ -158,22 +134,53 @@ fun SettingsContent(
     editing?.let { row ->
         // Look the row up again: the dialog shows the value as it is now.
         val current = state.sections.flatMap { it.rows }.firstOrNull { it.def.key == row.def.key } ?: row
-        when (row.def.type) {
-            SettingType.Enum -> EnumDialog(current, onSelect = {
-                onSetValue(row.def.key, it)
-                editing = null
-            }, onDismiss = { editing = null })
-            SettingType.Bool -> editing = null
-            else -> NumberDialog(
-                current,
-                onSave = { text -> onSubmit(row.def.key, text).also { if (it) editing = null } },
-                onReset = {
-                    onReset(row.def.key)
-                    editing = null
-                },
-                onDismiss = { editing = null },
-            )
+        EditDialog(current, actions, onClose = { editing = null })
+    }
+}
+
+/** The title with the menu: reset all, save to a file, load from a file. */
+@Composable
+private fun SettingsTopBar(actions: SettingsActions) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.settings_title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+        Box {
+            IconButton(onClick = { menuOpen = true }) {
+                Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.settings_menu))
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                @Composable
+                fun entry(text: Int, onClick: () -> Unit) = DropdownMenuItem(text = { Text(stringResource(text)) }, onClick = {
+                    menuOpen = false
+                    onClick()
+                })
+                entry(R.string.settings_reset_all, actions.onResetAll)
+                entry(R.string.settings_save_to_file, actions.onSaveToFile)
+                entry(R.string.settings_load_from_file, actions.onLoadFromFile)
+            }
         }
+    }
+}
+
+/** The dialog that changes [row]'s value, by its type; a boolean has its switch and no dialog. */
+@Composable
+private fun EditDialog(row: SettingRow, actions: SettingsActions, onClose: () -> Unit) {
+    val key = row.def.key
+    when (row.def.type) {
+        SettingType.Enum -> EnumDialog(row, onSelect = {
+            actions.onSetValue(key, it)
+            onClose()
+        }, onDismiss = onClose)
+        SettingType.Bool -> onClose()
+        else -> NumberDialog(
+            row,
+            onSave = { text -> actions.onSubmit(key, text).also { if (it) onClose() } },
+            onReset = {
+                actions.onReset(key)
+                onClose()
+            },
+            onDismiss = onClose,
+        )
     }
 }
 

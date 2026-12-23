@@ -12,6 +12,7 @@ class LabelEditsPropertyTest {
     private val second = 1_000L
     private val maxGap = 300 * second
 
+    @Suppress("CyclomaticComplexMethod") // one branch per kind of edit
     private fun randomEdit(random: Random, labels: List<Label>, nowMillis: Long): LabelDiff? {
         val context = EditContext(nowMillis, (labels.maxOfOrNull { it.id } ?: 0) + 1, maxGap)
         fun time() = random.nextLong(0, 2_000) * second // a 2000 s world: collisions and short remnants are common

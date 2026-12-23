@@ -25,6 +25,7 @@ data class AboutUiState(
 )
 
 /** State of the About screen: the overview values from their sources. */
+@Suppress("LongParameterList") // the sources of the overview, each its own dependency
 class AboutViewModel(
     locs: LocRepository,
     estimates: ActivityEstimateRepository,

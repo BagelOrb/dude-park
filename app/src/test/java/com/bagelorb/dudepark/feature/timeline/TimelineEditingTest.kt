@@ -23,7 +23,7 @@ class TimelineEditingTest {
     private fun selection(from: Long, to: Long) = Selection(from * minute, to * minute, SelectionKind.RANGE)
 
     private fun target(x: Float, y: Float, selection: Selection?, labels: List<Label>) =
-        dragTargetAt(x, y, layout, viewport, height, selection, labels, reachPx = 12f)
+        dragTargetAt(x, y, TimelineGeometry(layout, viewport, height), selection, labels, reachPx = 12f)
 
     @Test
     fun snappingTakesTheNearestCandidateWithinTheReachOnly() {
@@ -117,7 +117,7 @@ class TimelineEditingTest {
     fun noLabelEdgeIsGrabbedWhileReadOnly() {
         val label = label(1, 20, 40)
 
-        val target = dragTargetAt(inLabels, y(40), layout, viewport, height, selection(20, 40), listOf(label), reachPx = 12f, readOnly = true)
+        val target = dragTargetAt(inLabels, y(40), TimelineGeometry(layout, viewport, height), selection(20, 40), listOf(label), reachPx = 12f, readOnly = true)
 
         assertEquals(DragTarget.SelectionEnd, target)
     }
