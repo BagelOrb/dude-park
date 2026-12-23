@@ -1,7 +1,11 @@
 package com.bagelorb.dudepark.feature.tracking
 
 import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -21,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -39,6 +44,7 @@ fun TrackingScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { viewModel.onPermissionResult() }
@@ -62,6 +68,7 @@ fun TrackingScreen(
         state,
         onStart = viewModel::onStartClicked,
         onStop = viewModel::onStopClicked,
+        onOpenAppSettings = context::openAppSettings,
         onOpenGpsCheck = onOpenGpsCheck,
         modifier = modifier,
     )
@@ -72,6 +79,7 @@ fun TrackingContent(
     state: TrackingUiState,
     onStart: () -> Unit,
     onStop: () -> Unit,
+    onOpenAppSettings: () -> Unit,
     onOpenGpsCheck: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -95,6 +103,7 @@ fun TrackingContent(
             } else {
                 Button(onClick = onStart) { Text(stringResource(R.string.home_start)) }
             }
+            TrackingHints(state.hints, onOpenAppSettings)
             Text(stringResource(R.string.home_stored_count, state.storedLocCount), style = MaterialTheme.typography.bodyLarge)
             val loc = state.latestLoc
             if (loc == null) {
@@ -116,6 +125,17 @@ fun TrackingContent(
     }
 }
 
+/** What the user could still allow, with a button to where that is done. Android 11+ allows background location only there. */
+@Composable
+private fun TrackingHints(hints: List<TrackingHint>, onOpenAppSettings: () -> Unit) {
+    if (hints.isEmpty()) return
+    hints.forEach { Text(stringResource(hintText(it))) }
+    OutlinedButton(onClick = onOpenAppSettings) { Text(stringResource(R.string.home_open_app_settings)) }
+}
+
+private fun Context.openAppSettings() =
+    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+
 private val TIME_FORMAT: DateTimeFormatter =
     DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault())
 
@@ -127,7 +147,14 @@ private fun problemText(problem: TrackingProblem): Int = when (problem) {
 }
 
 @StringRes
-private fun failureText(failure: TrackingFailure): Int = when (failure) {
+internal fun failureText(failure: TrackingFailure): Int = when (failure) {
     TrackingFailure.PermissionRevoked -> R.string.home_failure_permission_revoked
     TrackingFailure.LocationUnavailable -> R.string.home_failure_location_unavailable
+    TrackingFailure.NotResumed -> R.string.home_failure_not_resumed
+}
+
+@StringRes
+private fun hintText(hint: TrackingHint): Int = when (hint) {
+    TrackingHint.MayNotResume -> R.string.home_hint_may_not_resume
+    TrackingHint.NotificationHidden -> R.string.home_hint_notification_hidden
 }

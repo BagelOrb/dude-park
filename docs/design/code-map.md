@@ -8,7 +8,7 @@ Where to look first. Open only the row you need; each file starts with KDoc that
 |------------|------|
 | **Recording** |  |
 | What is recorded, how often | [`LocationRecorder`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/LocationRecorder.kt) |
-| The foreground service and its notification | [`TrackingService`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/TrackingService.kt); what it gets from the application: [`TrackingHost`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/TrackingHost.kt) |
+| The foreground service and its notification | [`TrackingService`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/TrackingService.kt), [`TrackingNotifications`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/TrackingNotifications.kt); what it gets from the application: [`TrackingHost`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/TrackingHost.kt) |
 | How a position is obtained | [`FusedLocationSource`](../../app/src/main/java/com/bagelorb/dudepark/core/location/FusedLocationSource.kt) (tracking), [`GpsLocationSource`](../../app/src/main/java/com/bagelorb/dudepark/core/location/GpsLocationSource.kt) (GPS check) |
 | Activity estimates coming in | [`GoogleActivityUpdates`](../../app/src/main/java/com/bagelorb/dudepark/core/activity/GoogleActivityUpdates.kt) → [`ActivityEstimateReceiver`](../../app/src/main/java/com/bagelorb/dudepark/app/ActivityEstimateReceiver.kt) |
 | Status tab, GPS check | [`TrackingScreen`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/TrackingScreen.kt), [`GpsCheckScreen`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/GpsCheckScreen.kt); their `…ViewModel`s beside them |

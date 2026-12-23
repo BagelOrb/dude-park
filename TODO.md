@@ -28,6 +28,7 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
 - [ ] Tracking: report the real failure reason. A Room error while saving a
   loc shows as `LocationUnavailable` and a refused foreground start
   (`IllegalStateException`) as `PermissionRevoked`; give each its own reason.
+- [ ] Tracking: only a refused resume gives a notification. Also notify when a resumed run fails later, or runs but gets no locs (possible on Android 10–13 without background location).
 - [ ] Tracking: a failure message stays on screen until the next successful start (also while the permission prompt is up); clear it when Start is tapped.
 - [ ] Map: with no network (or a tile-server outage) the style never loads, so the map is blank and the dots/line aren't drawn; fall back to an empty inline style or handle the style-load failure.
 - [ ] Tracking: `ACTION_STOP` on a fresh service briefly posts and removes the notification (flicker).

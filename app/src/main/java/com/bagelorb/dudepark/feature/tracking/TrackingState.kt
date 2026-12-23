@@ -11,6 +11,9 @@ enum class TrackingFailure {
 
     /** The location provider failed, e.g. Google Play Services is missing or refused the request. */
     LocationUnavailable,
+
+    /** Android ended the app while tracking and then didn't let the service use location again. */
+    NotResumed,
 }
 
 /**
