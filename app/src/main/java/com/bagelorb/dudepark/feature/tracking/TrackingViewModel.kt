@@ -18,6 +18,15 @@ import kotlinx.coroutines.flow.update
 /** Why tracking can't run (or start) right now. */
 enum class TrackingProblem { PermissionDenied, ApproximateOnly, LocationOff }
 
+/** A permission that tracking works without, but not as well. */
+enum class TrackingHint {
+    /** Without background location Android may not let tracking resume after it ended the app. */
+    MayNotResume,
+
+    /** Without the notification permission Android doesn't show the tracking notification. */
+    NotificationHidden,
+}
+
 data class TrackingUiState(
     val isTracking: Boolean = false,
     val storedLocCount: Int = 0,
@@ -27,6 +36,8 @@ data class TrackingUiState(
     /** Without the activity permission no estimates are recorded; tracking still works. */
     val activityPermissionGranted: Boolean = true,
     val problem: TrackingProblem? = null,
+    /** What the user could still allow; empty until precise location is allowed, as Start asks for that first. */
+    val hints: List<TrackingHint> = emptyList(),
     /** Why tracking stopped by itself, if it did. */
     val failure: TrackingFailure? = null,
     /** The screen should show the system permission dialog, then call [TrackingViewModel.onPermissionPromptShown]. */
@@ -45,9 +56,10 @@ class TrackingViewModel(
         val problem: TrackingProblem? = null,
         val promptPending: Boolean = false,
         val activityGranted: Boolean = true,
+        val hints: List<TrackingHint> = emptyList(),
     )
 
-    private val local = MutableStateFlow(Local(activityGranted = prerequisites.activityRecognitionGranted()))
+    private val local = MutableStateFlow(Local(activityGranted = prerequisites.activityRecognitionGranted(), hints = hints()))
 
     val uiState: StateFlow<TrackingUiState> = combine(
         repository.observeCount(),
@@ -57,7 +69,7 @@ class TrackingViewModel(
         local,
     ) { count, latest, activity, (tracking, failure), local ->
         TrackingUiState(
-            tracking, count, latest, activity, local.activityGranted, local.problem, failure, local.promptPending,
+            tracking, count, latest, activity, local.activityGranted, local.problem, local.hints, failure, local.promptPending,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, TrackingUiState())
 
@@ -79,7 +91,7 @@ class TrackingViewModel(
 
     /** The system permission dialog was closed. Denied notifications and activity recognition are tolerated; precise location isn't. */
     fun onPermissionResult() {
-        local.update { it.copy(activityGranted = prerequisites.activityRecognitionGranted()) }
+        local.update { it.copy(activityGranted = prerequisites.activityRecognitionGranted(), hints = hints()) }
         when (prerequisites.locationAccess()) {
             LocationAccess.Precise -> startIfLocationIsOn()
             LocationAccess.ApproximateOnly -> local.update { it.copy(problem = TrackingProblem.ApproximateOnly) }
@@ -92,12 +104,22 @@ class TrackingViewModel(
         val problem = current.problem
         current.copy(
             activityGranted = prerequisites.activityRecognitionGranted(),
+            hints = hints(),
             problem = when {
                 !prerequisites.isLocationEnabled() -> TrackingProblem.LocationOff
                 problem == TrackingProblem.LocationOff -> null
                 problem != null && prerequisites.locationAccess() == LocationAccess.Precise -> null
                 else -> problem
             },
+        )
+    }
+
+    private fun hints(): List<TrackingHint> = if (prerequisites.locationAccess() != LocationAccess.Precise) {
+        emptyList()
+    } else {
+        listOfNotNull(
+            TrackingHint.MayNotResume.takeUnless { prerequisites.backgroundLocationGranted() },
+            TrackingHint.NotificationHidden.takeUnless { prerequisites.notificationsGranted() },
         )
     }
 

@@ -1,9 +1,13 @@
 package com.bagelorb.dudepark.feature.tracking
 
+import android.Manifest
 import android.app.Application
+import android.app.NotificationManager
+import android.app.Service
 import android.content.ComponentName
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
+import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.backup.BackupRefresher
 import com.bagelorb.dudepark.core.testing.FakeActivityUpdates
 import com.bagelorb.dudepark.core.testing.FakeDatabaseBackup
@@ -12,10 +16,15 @@ import com.bagelorb.dudepark.core.testing.FakeLocationSource
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.testParkPinKeeper
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -42,7 +51,12 @@ class FakeHostApplication :
 class TrackingServiceTest {
     private val host = ApplicationProvider.getApplicationContext<FakeHostApplication>()
     private val service = Robolectric.buildService(TrackingService::class.java).create().get()
+    private val notifications = host.getSystemService(NotificationManager::class.java)
+    private val start = Intent(host, TrackingService::class.java)
     private val stop = Intent(host, TrackingService::class.java).setAction("com.bagelorb.dudepark.action.STOP_TRACKING")
+
+    @Before
+    fun allowLocation() = shadowOf(host).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
 
     @Test
     fun stopOnAFreshInstanceEntersAndLeavesTheForeground() {
@@ -87,4 +101,127 @@ class TrackingServiceTest {
         assertNull(shadowOf(service).lastForegroundNotification.contentIntent)
         service.onDestroy()
     }
+
+    @Test
+    fun whileTrackingAndroidMayRecreateTheService() {
+        assertEquals(Service.START_STICKY, service.onStartCommand(start, 0, 1))
+        service.onDestroy()
+    }
+
+    @Test
+    fun afterStopAndroidMayNotRecreateTheService() {
+        service.onStartCommand(start, 0, 1)
+
+        assertEquals(Service.START_NOT_STICKY, service.onStartCommand(stop, 0, 2))
+        service.onDestroy()
+    }
+
+    @Test
+    fun aServiceRecreatedWithoutAnIntentTracksAgain() {
+        assertEquals(Service.START_STICKY, service.onStartCommand(null, 0, 1))
+
+        assertNotEquals(0, shadowOf(service).lastForegroundNotificationId)
+        runBlocking { withTimeout(10_000) { host.trackingState.isTracking.first { it } } }
+        service.onDestroy()
+    }
+
+    // Android recreates the service this way, without onStartCommand, when the app was swiped from the recents around its end.
+    @Test
+    fun aServiceRecreatedOnlyToHearThatTheAppWasSwipedAwayTracksAgain() {
+        service.onTaskRemoved(null)
+
+        assertNotEquals(0, shadowOf(service).lastForegroundNotificationId)
+        runBlocking { withTimeout(10_000) { host.trackingState.isTracking.first { it } } }
+        service.onDestroy()
+    }
+
+    @Test
+    fun swipingTheAppFromTheRecentsLeavesTrackingOn() {
+        service.onStartCommand(start, 0, 1)
+        runBlocking { withTimeout(10_000) { host.trackingState.isTracking.first { it } } }
+
+        service.onTaskRemoved(null)
+
+        assertTrue(host.trackingState.isTracking.value)
+        assertFalse(shadowOf(service).isStoppedBySelf)
+        service.onDestroy()
+    }
+
+    @Test
+    fun aResumeRefusedBecauseLocationWasRevokedSaysSo() {
+        shadowOf(host).denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        shadowOf(service).setThrowInStartForeground(SecurityException("revoked"))
+
+        service.onStartCommand(null, 0, 1)
+
+        assertEquals(TrackingFailure.PermissionRevoked, host.trackingState.failure.value)
+        val text = shadowOf(shadowOf(notifications).allNotifications.single()).contentText
+        assertEquals(host.getString(R.string.home_failure_permission_revoked), text)
+    }
+
+    @Test
+    fun aRefusedResumeIsReportedWithANotificationThatOpensTheApp() {
+        shadowOf(service).setThrowInStartForeground(SecurityException("not from the background"))
+
+        assertEquals(Service.START_NOT_STICKY, service.onStartCommand(null, 0, 1))
+
+        assertEquals(TrackingFailure.NotResumed, host.trackingState.failure.value)
+        assertTrue(shadowOf(service).isStoppedBySelf)
+        val notification = shadowOf(notifications).allNotifications.single()
+        assertEquals("Tracking has stopped", shadowOf(notification).contentTitle)
+        assertEquals("com.bagelorb.dudepark.app.MainActivity", shadowOf(notification.contentIntent).savedIntent.component?.className)
+    }
+
+    @Test
+    fun startingAgainRemovesTheNotificationOfARefusedResume() {
+        shadowOf(service).setThrowInStartForeground(SecurityException("not from the background"))
+        service.onStartCommand(null, 0, 1)
+        shadowOf(service).setThrowInStartForeground(null)
+
+        service.onStartCommand(start, 0, 2)
+
+        assertEquals(listOf("Dude Park is tracking your location"), shownTitles())
+        service.onDestroy()
+    }
+
+    @Test
+    fun aSwipedAwayNotificationComesBackWhileTracking() {
+        service.onStartCommand(start, 0, 1)
+        val swiped = shadowOf(shadowOf(service).lastForegroundNotification.deleteIntent).savedIntent
+        notifications.cancelAll()
+
+        assertEquals(Service.START_STICKY, service.onStartCommand(swiped, 0, 2))
+
+        assertEquals(listOf("Dude Park is tracking your location"), shownTitles())
+        service.onDestroy()
+    }
+
+    @Test
+    fun aSwipeQueuedBehindStopDoesNotBringTheNotificationBack() {
+        service.onStartCommand(start, 0, 1)
+        val swiped = shadowOf(shadowOf(service).lastForegroundNotification.deleteIntent).savedIntent
+        service.onStartCommand(stop, 0, 2)
+        notifications.cancelAll()
+
+        assertEquals(Service.START_NOT_STICKY, service.onStartCommand(swiped, 0, 3))
+
+        assertEquals(emptyList<String>(), shownTitles())
+        service.onDestroy()
+    }
+
+    @Test
+    fun aSwipeThatArrivesAfterStopDoesNotStartTracking() {
+        service.onStartCommand(start, 0, 1)
+        val swiped = shadowOf(shadowOf(service).lastForegroundNotification.deleteIntent).savedIntent
+        service.onDestroy()
+        notifications.cancelAll()
+        val fresh = Robolectric.buildService(TrackingService::class.java).create().get()
+
+        assertEquals(Service.START_NOT_STICKY, fresh.onStartCommand(swiped, 0, 1))
+
+        assertTrue(shadowOf(fresh).isStoppedBySelf)
+        assertEquals(emptyList<String>(), shownTitles())
+    }
+
+    private fun shownTitles() = shadowOf(notifications).allNotifications.map { shadowOf(it).contentTitle.toString() }
 }

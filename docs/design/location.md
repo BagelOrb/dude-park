@@ -3,8 +3,8 @@
 ## POC: continuous logging
 The [POC spec](../specs/poc-location-log.md) records a loc every 60 s with the
 fused location provider (`PRIORITY_HIGH_ACCURACY`) from a foreground service
-of type `location`, started while the app is visible, so no
-background-location permission is needed. Every loc is stored unfiltered.
+of type `location`, started while the app is visible, so starting needs no
+background-location permission (resuming does, see [below](#keeps-running)). Every loc is stored unfiltered.
 **This drains the battery: see [battery](battery.md), a must-fix.**
 
 ### As built
@@ -15,10 +15,23 @@ background-location permission is needed. Every loc is stored unfiltered.
   `SecurityException`.
 - `LocationRecorder.run()` collects it and saves every loc unchanged to the
   Room location log. `TrackingService` (foreground service, type `location`,
-  `START_NOT_STICKY`) hosts the recorder, shows an ongoing low-importance
+  `START_STICKY`) hosts the recorder, shows an ongoing low-importance
   notification with a **Stop** action, and stops itself if the recorder fails.
-  It is started from the visible Status tab, so no background-location
-  permission is needed.
+  It is started from the visible Status tab.
+- <a id="keeps-running"></a>**Keeps running** ([spec](../specs/keep-tracking.md)):
+  switching apps or swiping the app from the recents leaves the service alone.
+  If Android ends the process, it recreates the sticky service with a null
+  intent, and tracking resumes. If the app was swiped from the recents around
+  that moment, the recreated service may get only `onTaskRemoved`, which
+  resumes too. The app isn't visible then, so Android can refuse location;
+  `ACCESS_BACKGROUND_LOCATION` ("Allow all the time") makes that less likely. It
+  is optional: the Status tab hints at it. A refused service is reported as
+  `TrackingFailure.NotResumed` with a notification; Android 10–13 may instead
+  let it run but deliver no locs, which nothing reports yet ([TODO](../../TODO.md)). Tracking doesn't start after a reboot,
+  an app update or *Force stop*.
+- **Notification** (`TrackingNotifications`): Android 13+ lets the user swipe it
+  away; its delete intent makes the service post it again, but never starts
+  tracking (the swipe may arrive after *Stop*).
 - **Failure handling:** every way tracking can end by itself is reported as a
   `TrackingFailure` in `TrackingState` and shown on the Status tab.
   `FusedLocationSource` closes its flow with the error when the
@@ -64,7 +77,7 @@ Tracking uses the fused provider instead (above), with [activity estimates](#act
 - Asked at runtime on launch and when **Refresh** is tapped without permission.
 - If the user grants only approximate location, we say that GPS needs
   precise location.
-- No background location: we only read location while the screen is open.
+- The GPS check needs no background location: it only reads location while the screen is open.
 
 ## Activity estimates
 While tracking, `LocationRecorder` switches `ActivityUpdates` on (and off in

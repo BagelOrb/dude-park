@@ -281,4 +281,64 @@ class TrackingViewModelTest {
         assertEquals(1, controller.startCalls)
         assertFalse(vm.uiState.value.activityPermissionGranted)
     }
+
+    @Test
+    fun missingBackgroundLocationIsHintedButDoesNotPreventTracking() = runTest {
+        prerequisites.backgroundLocation = false
+        val vm = viewModel()
+        vm.onStartClicked()
+        runCurrent()
+
+        assertEquals(1, controller.startCalls)
+        assertFalse(vm.uiState.value.permissionPromptPending)
+        assertEquals(listOf(TrackingHint.MayNotResume), vm.uiState.value.hints)
+    }
+
+    @Test
+    fun hiddenNotificationIsHinted() = runTest {
+        prerequisites.backgroundLocation = true
+        prerequisites.notifications = false
+        val vm = viewModel()
+        runCurrent()
+
+        assertEquals(listOf(TrackingHint.NotificationHidden), vm.uiState.value.hints)
+    }
+
+    @Test
+    fun beforeLocationIsAllowedThereAreNoHintsAsStartAsksFirst() = runTest {
+        prerequisites.access = LocationAccess.None
+        prerequisites.backgroundLocation = false
+        prerequisites.notifications = false
+        val vm = viewModel()
+        runCurrent()
+
+        assertEquals(emptyList<TrackingHint>(), vm.uiState.value.hints)
+    }
+
+    @Test
+    fun hintsAppearOnceTheUserAnsweredThePrompt() = runTest {
+        prerequisites.access = LocationAccess.None
+        prerequisites.backgroundLocation = false
+        val vm = viewModel()
+        vm.onStartClicked()
+        prerequisites.access = LocationAccess.Precise
+        vm.onPermissionResult()
+        runCurrent()
+
+        assertEquals(listOf(TrackingHint.MayNotResume), vm.uiState.value.hints)
+    }
+
+    @Test
+    fun hintsClearWhenTheUserAllowsBothInSystemSettings() = runTest {
+        prerequisites.backgroundLocation = false
+        prerequisites.notifications = false
+        val vm = viewModel()
+        runCurrent()
+        prerequisites.backgroundLocation = true
+        prerequisites.notifications = true
+        vm.onResumed()
+        runCurrent()
+
+        assertEquals(emptyList<TrackingHint>(), vm.uiState.value.hints)
+    }
 }

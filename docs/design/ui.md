@@ -24,11 +24,14 @@ tracking is on, a Start/Stop button, the number of stored locs, the latest loc
 no line when there is none) and a **GPS check** button that opens the screen
 below. Messages appear only when something needs action: precise location
 denied or only approximate, location switched off in the system (re-checked
-each time the screen resumes), tracking stopped by itself, or the activity
-recognition permission missing. Start asks for fine + coarse location and, on
+each time the screen resumes), tracking stopped by itself, the activity
+recognition permission missing, or, once precise location is allowed, a hint
+that background location or notifications aren't, with an **Open app settings** button. Start asks for fine + coarse location and, on
 Android 13+, notifications, and on Android 10+ activity recognition (optional:
 tracking starts without it). The tracking notification has a title and a Stop
-action; tapping it brings the app forward, as its launcher icon does.
+action; tapping it brings the app forward, as its launcher icon does. Swiped
+away while tracking, it comes back. If tracking couldn't resume after Android
+ended the app, another notification says so.
 
 ## Map (`MapScreen` + `MapViewModel`)
 The map is in **explore mode** (the only mode, so no mode switcher; see the

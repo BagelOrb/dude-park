@@ -21,6 +21,7 @@ current: docs change in the same PR as the code they describe.
 - [Spec: Durable data and activity estimates](specs/durable-data.md): data survives updates and uninstalls; versions; activity estimates
 - [Spec: Architecture refactor](specs/architecture-refactor.md): layers, one track analysis, one camera owner; tickets T26–T37
 - [Spec: Park pins](specs/park-pins.md): a pin where the car or bicycle was left, set and removed by itself; map overlays
+- [Spec: Keep tracking in the background](specs/keep-tracking.md): tracking resumes after Android ended the app; the notification stays
 - [Glossary](glossary.md): the words we use
 
 ## Design
