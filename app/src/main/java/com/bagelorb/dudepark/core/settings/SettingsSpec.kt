@@ -60,14 +60,17 @@ data class SettingDef(
 
     private fun checkDate(raw: Any?): CheckResult = when (raw) {
         null -> CheckResult.Ok(null)
-        is LocalDate -> CheckResult.Ok(raw)
+        is LocalDate -> inYears(raw)
         is String -> try {
-            CheckResult.Ok(LocalDate.parse(raw))
+            inYears(LocalDate.parse(raw))
         } catch (e: DateTimeParseException) {
             invalid("not a yyyy-MM-dd date")
         }
         else -> invalid("not a date")
     }
+
+    private fun inYears(date: LocalDate): CheckResult =
+        if (date.year in DATE_YEARS) CheckResult.Ok(date) else invalid("not in the years $DATE_YEARS")
 
     private fun invalid(reason: String) = CheckResult.Invalid(reason)
 
@@ -79,6 +82,14 @@ data class SettingDef(
         } else {
             CheckResult.Ok(value())
         }
+    }
+
+    private companion object {
+        /**
+         * The years of a date setting: those the date picker can show (it throws on others), and far inside what
+         * converts to epoch milliseconds.
+         */
+        val DATE_YEARS = 1900..2100
     }
 }
 

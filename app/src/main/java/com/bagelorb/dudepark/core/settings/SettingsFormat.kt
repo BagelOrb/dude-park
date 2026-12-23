@@ -6,7 +6,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.intOrNull
 
 /**
  * The settings file: `{"version": 1, "values": {"<key>": <value>, ...}}` with only the values that differ from the default.
@@ -67,6 +66,9 @@ object SettingsFormat {
     } catch (expected: SerializationException) {
         // Not JSON; the callers log it. The message quotes the file, so it stays out of the log.
         null
+    } catch (expected: StackOverflowError) {
+        // The parser recurses once per nested list: a broken or hostile file can use up the stack. Refused like other non-JSON.
+        null
     }
 
     private fun parseValues(spec: SettingsSpec, text: String, log: (String) -> Unit, steps: List<SettingsMigration>): Map<String, JsonElement>? {
@@ -80,7 +82,8 @@ object SettingsFormat {
 
     /** The `values` of a settings object, migrated to the current version; null (logged) if that is impossible. */
     private fun valuesOf(spec: SettingsSpec, container: JsonObject, log: (String) -> Unit, steps: List<SettingsMigration> = SettingsMigrations.STEPS): Map<String, JsonElement>? {
-        val version = (container["version"] as? JsonPrimitive)?.intOrNull
+        // Not `intOrNull`: its lexer throws on a string that opens a quote and never closes it.
+        val version = (container["version"] as? JsonPrimitive)?.content?.toIntOrNull()
         val values = container["values"] as? JsonObject
         if (version == null || values == null) {
             log("Settings file has no version or values; using the defaults")

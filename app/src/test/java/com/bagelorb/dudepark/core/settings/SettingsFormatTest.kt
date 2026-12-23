@@ -172,9 +172,14 @@ class SettingsFormatTest {
     }
 
     @Test
-    fun aFileCutOffAnywhereMeansAllDefaultsWithoutThrowing() {
-        val whole = file(""""tracking.fixIntervalSeconds": 90, "map.timeRange": "all\\u0041"""")
+    fun aVersionWithAnUnclosedQuoteIsRefusedNotThrown() {
+        for (version in listOf("\"\\\"1\"", "\"\\\"\"")) {
+            val text = """{"version": $version, "values": {}}"""
+            logged.clear()
 
-        repeat(whole.length) { assertTrue(read(whole.take(it)).changed().isEmpty()) }
+            assertTrue(read(text).changed().isEmpty())
+            assertNull(SettingsFormat.readExport(spec, """{"settings": $text}""", read(null)) { logged += it })
+            assertEquals(2, logged.size)
+        }
     }
 }

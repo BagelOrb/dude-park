@@ -47,6 +47,9 @@ class ExportReader(private val spec: SettingsSpec, private val log: (String) -> 
             Json.parseToJsonElement(text)
         } catch (e: SerializationException) {
             return ExportReadResult.Invalid("not valid JSON: ${e.message?.lineSequence()?.firstOrNull()}")
+        } catch (expected: StackOverflowError) {
+            // The parser recurses once per nested list: a broken or hostile file can use up the stack.
+            return ExportReadResult.Invalid("not valid JSON: nested too deeply")
         }
         return if (root is JsonObject) read(root) else ExportReadResult.Invalid("not a JSON object")
     }

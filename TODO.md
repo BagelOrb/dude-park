@@ -33,8 +33,7 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
 - [ ] Tracking: `ACTION_STOP` on a fresh service briefly posts and removes the notification (flicker).
 - [ ] Activity updates: if the process dies while tracking, the Play services registration outlives it until the next Start/Stop.
 - [ ] Activity updates: granting the permission while tracking doesn't start updates until the next Start.
-- [ ] Settings: if `settings.json` exists but can't be read, the defaults are used and the next change overwrites the file (and at once the copy for the backup); keep the file until it has been read.
-- [ ] Open export / load settings: a file of many thousands of nested `[` ends the app with a `StackOverflowError`; refuse it instead.
+- [ ] Settings: if `settings.json` exists but can't be read or parsed, the defaults are used and the start-up sync at once replaces the backup's copy with them (the next change replaces the file); keep the file and the copy.
 
 ## 5. Next features (see [brainstorm](docs/product/brainstorm.md))
 - [ ] Mode-of-transport change detection (activity estimates + transitions + GPS track)

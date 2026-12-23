@@ -11,6 +11,7 @@ fun ContentResolver.displayNameOf(uri: String, log: (String) -> Unit): String? =
         if (cursor.moveToFirst()) cursor.getString(0) else null
     }
 } catch (e: Exception) {
-    log("Asking the name of $uri failed: $e")
+    // Neither the uri nor the message: both can hold the file's name.
+    log("Asking a shared file's name failed: ${e.javaClass.name}")
     null // the caller falls back to the end of the uri
 }

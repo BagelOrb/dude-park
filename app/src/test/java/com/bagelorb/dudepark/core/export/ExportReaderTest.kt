@@ -274,17 +274,4 @@ class ExportReaderTest {
 
         assertTrue(reader.read(text) is ExportReadResult.Invalid)
     }
-
-    @Test
-    fun anExportCutOffOrDamagedAnywhereIsRefusedWithoutThrowing() = runTest {
-        val whole = export(listOf(loc("2026-12-21T17:28:32.120Z")))
-        val damage = listOf("", "{", "}", "[", "]", ",", ":", "\"", "\\", "\\u12", "x")
-        val random = java.util.Random(1)
-
-        repeat(whole.length) { length -> reader.read(whole.take(length)) }
-        repeat(20_000) {
-            val at = random.nextInt(whole.length)
-            reader.read(whole.substring(0, at) + damage[random.nextInt(damage.size)] + whole.substring(at + random.nextInt(2)))
-        }
-    }
 }

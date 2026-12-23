@@ -23,7 +23,7 @@ says how it is built and how to add a setting.
 `SettingsFormat.read` lays the user file over the defaults:
 - a missing or unreadable file means all defaults (logged when unreadable);
 - unknown keys are ignored (downgrades, removed settings);
-- a value of the wrong type or outside its min/max falls back to the default,
+- a value of the wrong type or outside its min/max (a date: outside 1900–2100) falls back to the default,
   is logged, and is dropped from the file at the next save;
 - a file of an older `version` goes through `SettingsMigrations` first: one
   pure function per version step (`SettingsMigration(from)`), each with a test.
