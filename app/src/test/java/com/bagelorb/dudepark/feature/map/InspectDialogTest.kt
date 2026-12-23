@@ -1,0 +1,96 @@
+package com.bagelorb.dudepark.feature.map
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import com.bagelorb.dudepark.core.model.ActivityEstimate
+import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.testing.ComposeHost
+import com.bagelorb.dudepark.core.testing.aLoc
+import java.time.Duration
+import java.time.Instant
+import java.util.TimeZone
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowDialog
+
+/** The lines of the loc inspector. */
+@RunWith(RobolectricTestRunner::class)
+class InspectDialogTest {
+    private val zone = TimeZone.getDefault()
+    private val time = Instant.parse("2026-03-10T15:00:00Z")
+
+    @Before
+    fun inUtc() = TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+
+    @After
+    fun restoreZone() = TimeZone.setDefault(zone)
+
+    private fun lines(inspection: LocInspection): List<String> {
+        val host = ComposeHost { MaterialTheme { InspectDialog(inspection, onClose = {}) } }
+        val dialog = requireNotNull(ShadowDialog.getLatestDialog().window).decorView
+        return host.nodes(dialog).flatMap { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } }
+    }
+
+    @Test
+    fun everyValueHasItsLine() {
+        val loc = aLoc(time = time).copy(
+            latitude = 52.1234567, longitude = 5.5, accuracyMeters = 12.5f, altitudeMeters = 3.25,
+            speedMetersPerSecond = 1.5f, bearingDegrees = 90.4f, provider = "fused",
+        )
+        val estimate = ActivityEstimate(time, mapOf(ActivityType.STILL to 10, ActivityType.WALKING to 80))
+
+        val lines = lines(LocInspection(loc, estimate, Duration.ofSeconds(7), 10.25, Duration.ofSeconds(60), 3.0, Duration.ofSeconds(30)))
+
+        assertEquals(
+            listOf(
+                "Inspect",
+                "Time: 2026-03-10 15:00:00",
+                "Position: 52.123457, 5.500000",
+                "Accuracy: 12.5 m",
+                "Altitude: 3.3 m",
+                "Speed: 1.5 m/s",
+                "Bearing: 90°",
+                "Provider: fused",
+                "Activity estimate: WALKING 80 %, STILL 10 %",
+                "Estimate age: 7 s",
+                "Previous loc: 10.3 m, 60 s",
+                "Next loc: 3.0 m, 30 s",
+                "Close",
+            ),
+            lines,
+        )
+    }
+
+    @Test
+    fun missingValuesAreADashAndTheEstimateAgeIsLeftOut() {
+        val loc = aLoc(time = time).copy(
+            latitude = 1.0, longitude = 2.0, accuracyMeters = null, altitudeMeters = null,
+            speedMetersPerSecond = null, bearingDegrees = null, provider = "gps",
+        )
+
+        val lines = lines(LocInspection(loc, null, null, null, null, 4.0, null))
+
+        assertEquals(
+            listOf(
+                "Inspect",
+                "Time: 2026-03-10 15:00:00",
+                "Position: 1.000000, 2.000000",
+                "Accuracy: —",
+                "Altitude: —",
+                "Speed: —",
+                "Bearing: —",
+                "Provider: gps",
+                "Activity estimate: —",
+                "Previous loc: —",
+                "Next loc: —",
+                "Close",
+            ),
+            lines,
+        )
+    }
+}
