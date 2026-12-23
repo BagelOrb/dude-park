@@ -18,7 +18,16 @@ class InMemorySettingsStore(var text: String? = null) : SettingsStore {
     var writes = 0
         private set
 
+    /** The texts set aside, oldest first. */
+    val aside = mutableListOf<String>()
+
     override fun read(): String? = text
+
+    override fun setAside(): Boolean {
+        text?.let { aside += it }
+        text = null
+        return aside.isNotEmpty()
+    }
 
     override fun write(text: String) {
         this.text = text

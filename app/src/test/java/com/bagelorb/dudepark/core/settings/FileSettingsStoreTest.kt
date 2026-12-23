@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.core.settings
 
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -52,5 +53,38 @@ class FileSettingsStoreTest {
 
         assertNull(FileSettingsStore(unreadable) { logged += it }.read())
         assertTrue(logged.single().startsWith("Reading the settings file failed"))
+    }
+
+    private fun file(name: String) = File(folder.root, name)
+
+    @Test
+    fun settingAsideKeepsTheBytesUnderAnotherName() {
+        file("settings.json").writeText("broken")
+
+        assertTrue(store().setAside())
+
+        assertNull(store().read())
+        assertEquals("broken", file("settings.json.unreadable").readText())
+    }
+
+    @Test
+    fun aSecondFileSetAsideDoesNotReplaceTheFirst() {
+        file("settings.json").writeText("first")
+        store().setAside()
+        file("settings.json").writeText("second")
+
+        store().setAside()
+
+        assertEquals("first", file("settings.json.unreadable").readText())
+        assertEquals("second", file("settings.json.unreadable2").readText())
+    }
+
+    @Test
+    fun withoutAFileThereIsNothingSetAsideUntilOneWas() {
+        assertFalse(store().setAside())
+        file("settings.json.unreadable").writeText("earlier")
+
+        assertTrue(store().setAside())
+        assertEquals(listOf("settings.json.unreadable"), folder.root.list()!!.toList())
     }
 }

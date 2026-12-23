@@ -21,7 +21,8 @@ says how it is built and how to add a setting.
 
 ## Loading
 `SettingsFormat.read` lays the user file over the defaults:
-- a missing or unreadable file means all defaults (logged when unreadable);
+- a missing file means all defaults;
+- a file that can't be read or parsed is set aside (below);
 - unknown keys are ignored (downgrades, removed settings);
 - a value of the wrong type or outside its min/max (a date: outside 1900–2100) falls back to the default,
   is logged, and is dropped from the file at the next save;
@@ -31,13 +32,21 @@ says how it is built and how to add a setting.
   `SettingsMigrations.STEPS` is empty; the framework is tested with an identity
   step and a rename step.
 
+### A damaged file
+A file that can't be read, isn't a settings object or has a version that can't be migrated is renamed to
+`settings.json.unreadable` (then `.unreadable2` and so on; none is replaced or deleted). `SettingsRepository` then takes the
+settings from the backup's copy (`settings_snapshot`, below) and writes them as the new file. This also happens at a start
+that finds no file but one set aside, so a start that died in between still finds the copy. Without a usable copy the
+defaults apply and the copy is not written until the next start: neither the start-up sync, a backup nor a change replaces it
+with defaults.
+
 A data export ([format](export-format.md)) carries its settings as `{"settings": {"version", "values"}}`.
 `SettingsFormat.readExport` applies only the values that differ from the
 default and skips `map.*` (the sender's view state).
 
 ## Carry over in the backup
 `settings.json` is mirrored into the database table `settings_snapshot` after every change, reset and file load, at app start and
-just before each backup snapshot, so the one backup file carries the settings ([data](data.md), [spec](../specs/settings-carry-over.md)).
+just before each backup snapshot (except as under *A damaged file*), so the one backup file carries the settings ([data](data.md), [spec](../specs/settings-carry-over.md)).
 Restore reads that row, `SettingsRepository.readText` parses it and `replaceAll` applies it exactly like loading a file: unknown keys ignored, invalid values
 default, an older `version` through `SettingsMigrations` (so **any layout change needs a version bump and a step with a test**, or old
 backups restore wrongly). A fresh install (no override outside `map.*`) applies it at once; otherwise the user chooses *Replace* or

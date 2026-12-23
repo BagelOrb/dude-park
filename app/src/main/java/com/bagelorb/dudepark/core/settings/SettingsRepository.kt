@@ -1,9 +1,11 @@
 package com.bagelorb.dudepark.core.settings
 
 import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.runBlocking
 
 enum class ImportResult { Imported, Failed }
 
@@ -24,6 +26,9 @@ fun <T> SettingsAccess.set(key: SettingKey<T>, value: T): Boolean = set(key.name
 /**
  * The one holder of the settings: [settings] is the current set, each change is saved to the user file at once.
  * Saving is a small synchronous write; a failing write is logged and the new value still applies until the app stops.
+ *
+ * A user file that can't be read or parsed is set aside, and the [mirror]'s copy replaces it. Without a usable copy the
+ * defaults apply and nothing is written to the mirror until the next start, so that they don't replace it.
  */
 class SettingsRepository(
     private val spec: SettingsSpec,
@@ -34,8 +39,35 @@ class SettingsRepository(
     private val migrations: List<SettingsMigration> = SettingsMigrations.STEPS,
     private val log: (String) -> Unit,
 ) : SettingsAccess {
-    private val state = MutableStateFlow(SettingsFormat.read(spec, store.read(), log, migrations))
+    private val saved = store.read()?.let { SettingsFormat.readFile(spec, it, log, migrations) }
+    private val state = MutableStateFlow(saved ?: Settings.defaults(spec))
     override val settings: StateFlow<Settings> = state.asStateFlow()
+
+    /** Whether the mirror's copy is left as it is, because what it would get is not the user's settings. */
+    private var isCopyHeld = false
+
+    init {
+        if (saved == null && store.setAside()) recover()
+    }
+
+    /** Takes the settings from the mirror's copy; blocks, which only a damaged settings file costs. */
+    @Suppress("TooGenericExceptionCaught") // app start: whatever the database throws, the app must open; logged
+    private fun recover() {
+        val copy = try {
+            runBlocking { mirror.read() }?.let { SettingsFormat.readFile(spec, it, log, migrations) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log("Reading the settings mirror failed: $e")
+            null
+        }
+        if (copy == null) {
+            isCopyHeld = true
+        } else {
+            log("Using the settings kept for the backup")
+            apply(copy)
+        }
+    }
 
     override fun set(key: String, value: Any?): Boolean = update(mapOf(key to value))
 
@@ -104,7 +136,7 @@ class SettingsRepository(
         syncMirror()
         try {
             mirror.flush()
-        } catch (e: kotlinx.coroutines.CancellationException) {
+        } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             log("Flushing the settings mirror failed: $e")
@@ -125,6 +157,7 @@ class SettingsRepository(
     /** The mirror is a copy for the backup: whatever it does, it never fails a change of the settings. */
     @Suppress("TooGenericExceptionCaught") // see above; logged
     private fun mirrorText(text: String) {
+        if (isCopyHeld) return
         try {
             mirror.write(text)
         } catch (e: Exception) {
