@@ -124,6 +124,24 @@ class DaySummaryTest {
     }
 
     @Test
+    fun aStepLeavingAtMidnightBelongsToTheDayThatStarts() {
+        val points = listOf(single(at(29, 0), 52.0), single(at(29, 0, 1), 52.001), single(at(30, 0), 52.1), single(at(30, 0, 1), 52.102))
+
+        val summary = daySummary(day, zone, points, emptyList(), emptyList(), maxGap)
+
+        assertEquals(distanceMeters(52.0, 5.0, 52.001, 5.0), summary.distanceMeters, 1e-6)
+    }
+
+    @Test
+    fun theWayIntoAStopThatStartsAsTheLastLocWasTakenCounts() {
+        val stop = TrackPoint.Stationary(52.001, 5.0, at(29, 10), at(29, 10, 20), 3, 10f)
+
+        val summary = daySummary(day, zone, listOf(single(at(29, 10), 52.0), stop), emptyList(), emptyList(), maxGap)
+
+        assertEquals(distanceMeters(52.0, 5.0, 52.001, 5.0), summary.distanceMeters, 1e-6)
+    }
+
+    @Test
     fun aStepOfExactlyTheMaximumGapCounts() {
         val points = listOf(single(at(29, 10), 52.0), single(at(29, 10, 5), 52.001))
 

@@ -138,14 +138,17 @@ class TimelineEditingTest {
     fun halfwayBetweenTwoEdgesTheLaterOneIsGrabbed() {
         val label = label(1, 20, 22)
 
-        assertEquals(DragTarget.LabelEdge(label, atStart = false), target(inLabels, y(21), selection(20, 22), listOf(label)))
-        assertEquals(DragTarget.SelectionEnd, target(inActivity, y(21), selection(20, 22), emptyList()))
+        // 790 px is exactly between the edges; y(21) is not, in float.
+        assertEquals(DragTarget.LabelEdge(label, atStart = false), target(inLabels, 790f, selection(20, 22), listOf(label)))
+        assertEquals(DragTarget.SelectionEnd, target(inActivity, 790f, selection(20, 22), emptyList()))
     }
 
     @Test
     fun anEdgeExactlyWithinReachIsGrabbed() {
         assertEquals(DragTarget.SelectionEnd, target(inActivity, y(40) - 12, selection(20, 40), emptyList()))
         assertNull(target(inActivity, y(40) - 13, selection(20, 40), emptyList()))
+        val label = label(1, 20, 40)
+        assertEquals(DragTarget.LabelEdge(label, atStart = false), target(inLabels, y(40) - 12, selection(20, 40), listOf(label)))
     }
 
     @Test
@@ -157,6 +160,7 @@ class TimelineEditingTest {
         assertEquals(listOf(20L, 50L, 60L), candidates(DragTarget.LabelEdge(labels[0], atStart = false)))
         assertEquals(listOf(20L, 40L, 50L, 60L), candidates(DragTarget.SelectionStart))
         assertEquals(listOf(10L, 20L, 40L, 40L, 50L, 60L, 70L), candidates(null, longArrayOf(10 * minute, 40 * minute, 70 * minute)))
+        assertEquals(listOf(20L, 40L, 50L, 70L), candidates(DragTarget.LabelEdge(labels[1], atStart = false), longArrayOf(70 * minute)))
         assertEquals(listOf(10L), snapCandidates(longArrayOf(10 * minute), emptyList(), null).map { it / minute })
     }
 }
