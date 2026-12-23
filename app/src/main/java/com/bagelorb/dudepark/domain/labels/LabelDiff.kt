@@ -34,7 +34,8 @@ data class LabelDiff(
             return LabelDiff(
                 inserted = after.filter { it.id !in old }.sortedBy { it.startMillis },
                 deleted = before.filter { it.id !in new }.sortedBy { it.startMillis },
-                updated = after.mapNotNull { n -> old[n.id]?.takeIf { it != n }?.let { LabelUpdate(it, n) } }.sortedBy { it.new.startMillis },
+                updated = after.mapNotNull { n -> old[n.id]?.takeIf { it != n }?.let { LabelUpdate(it, n) } }
+                    .sortedBy { it.new.startMillis },
             )
         }
     }

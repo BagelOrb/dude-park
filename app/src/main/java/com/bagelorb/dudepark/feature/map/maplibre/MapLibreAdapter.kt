@@ -118,7 +118,10 @@ internal object MapLibreAdapter {
 
     private val POINT_FILTER: Expression get() = Expression.eq(Expression.geometryType(), Expression.literal("Point"))
 
-    /** Which features the solid and the dashed (Unknown) line layers draw: the dash pattern is not data-driven in MapLibre, so two layers split on the class. */
+    /**
+     * Which features the solid and the dashed (Unknown) line layers draw: the dash pattern is not data-driven in MapLibre, so two layers
+     * split on the class.
+     */
     val SOLID_FILTER: Expression = Expression.neq(Expression.get(CLASS_PROPERTY), Expression.literal(ActivityClass.UNKNOWN.name))
     val DASHED_FILTER: Expression = Expression.eq(Expression.get(CLASS_PROPERTY), Expression.literal(ActivityClass.UNKNOWN.name))
 
@@ -152,7 +155,8 @@ internal object MapLibreAdapter {
         )
         addTrackUnderlays(style)
         addLineLayers(style)
-        // The surface ring is a bigger disc below the dots (MapLibre centres a stroke on the radius, so the disc reaches radius + ringWidth / 2 + surfaceWidth); the dot has its relief outline (or the Unknown grey ring) as stroke.
+        // The surface ring is a bigger disc below the dots (MapLibre centres a stroke on the radius, so the disc reaches
+        // radius + ringWidth / 2 + surfaceWidth); the dot has its relief outline (or the Unknown grey ring) as stroke.
         style.addLayer(
             CircleLayer(HALO_LAYER, DOTS_SOURCE).withProperties(
                 circleRadius(Expression.get(HALO_RADIUS_PROPERTY)),
@@ -201,7 +205,9 @@ internal object MapLibreAdapter {
     private fun addOverlays(style: Style) {
         style.addLayer(
             SymbolLayer(TICK_LAYER, TICK_SOURCE).withProperties(
-                iconImage(TICK_IMAGE), iconRotate(Expression.get(BEARING_PROPERTY)), iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
+                iconImage(TICK_IMAGE),
+                iconRotate(Expression.get(BEARING_PROPERTY)),
+                iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
                 // "Up" of the turned icon is away from the stop: off its dot and halo.
                 iconOffset(arrayOf(0f, -TICK_OFFSET)), iconAllowOverlap(true), iconIgnorePlacement(true),
             ),
@@ -278,19 +284,29 @@ internal object MapLibreAdapter {
         val lineColor = Expression.toColor(Expression.get(COLOR_PROPERTY))
         style.addLayer(
             LineLayer(LINE_CASING_LAYER, LINE_SOURCE).withFilter(SOLID_FILTER)
-                .withProperties(lineColor(casingColor), lineWidth(CASING_WIDTH), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND)),
+                .withProperties(
+                    lineColor(casingColor), lineWidth(CASING_WIDTH), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND),
+                ),
         )
         style.addLayer(
             LineLayer(LINE_DASHED_CASING_LAYER, LINE_SOURCE).withFilter(DASHED_FILTER)
-                .withProperties(lineColor(casingColor), lineWidth(CASING_WIDTH), lineCap(Property.LINE_CAP_BUTT), lineJoin(Property.LINE_JOIN_ROUND), lineDasharray(CASING_DASH)),
+                .withProperties(
+                    lineColor(casingColor), lineWidth(CASING_WIDTH),
+                    lineCap(Property.LINE_CAP_BUTT), lineJoin(Property.LINE_JOIN_ROUND), lineDasharray(CASING_DASH),
+                ),
         )
         style.addLayer(
             LineLayer(LINE_LAYER, LINE_SOURCE).withFilter(SOLID_FILTER)
-                .withProperties(lineColor(lineColor), lineWidth(LINE_WIDTH), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND)),
+                .withProperties(
+                    lineColor(lineColor), lineWidth(LINE_WIDTH), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND),
+                ),
         )
         style.addLayer(
             LineLayer(LINE_DASHED_LAYER, LINE_SOURCE).withFilter(DASHED_FILTER)
-                .withProperties(lineColor(lineColor), lineWidth(LINE_WIDTH), lineCap(Property.LINE_CAP_BUTT), lineJoin(Property.LINE_JOIN_ROUND), lineDasharray(LINE_DASH)),
+                .withProperties(
+                    lineColor(lineColor), lineWidth(LINE_WIDTH),
+                    lineCap(Property.LINE_CAP_BUTT), lineJoin(Property.LINE_JOIN_ROUND), lineDasharray(LINE_DASH),
+                ),
         )
     }
 
@@ -315,7 +331,8 @@ internal object MapLibreAdapter {
         style.getSourceAs<GeoJsonSource>(PARKING_SOURCE)?.setGeoJson(
             FeatureCollection.fromFeatures(
                 marks.map { mark ->
-                    Feature.fromGeometry(Point.fromLngLat(mark.longitude, mark.latitude)).also { it.addNumberProperty(ID_PROPERTY, mark.id) }
+                    val point = Point.fromLngLat(mark.longitude, mark.latitude)
+                    Feature.fromGeometry(point).also { it.addNumberProperty(ID_PROPERTY, mark.id) }
                 },
             ),
         )
@@ -364,7 +381,9 @@ internal object MapLibreAdapter {
 
     fun setCursor(style: Style, position: GeoPoint?) {
         style.getSourceAs<GeoJsonSource>(CURSOR_SOURCE)?.setGeoJson(
-            FeatureCollection.fromFeatures(listOfNotNull(position?.let { Feature.fromGeometry(Point.fromLngLat(it.longitude, it.latitude)) })),
+            FeatureCollection.fromFeatures(
+                listOfNotNull(position?.let { Feature.fromGeometry(Point.fromLngLat(it.longitude, it.latitude)) }),
+            ),
         )
     }
 
@@ -423,7 +442,8 @@ internal object MapLibreAdapter {
                 LineString.fromLngLats(listOf(piece.from, piece.to).map { Point.fromLngLat(it.longitude, it.latitude) }),
             ).also { feature ->
                 feature.addStringProperty(CLASS_PROPERTY, piece.activityClass.name)
-                feature.addStringProperty(COLOR_PROPERTY, ActivityColors.lineColor(piece.activityClass, dark = false)) // the basemap is always light
+                // the basemap is always light
+                feature.addStringProperty(COLOR_PROPERTY, ActivityColors.lineColor(piece.activityClass, dark = false))
                 feature.addNumberProperty(INDEX_PROPERTY, index)
                 val from = features.points.getOrNull(index)
                 val to = features.points.getOrNull(index + 1)

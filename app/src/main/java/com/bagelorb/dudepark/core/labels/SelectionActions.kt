@@ -25,7 +25,13 @@ data class SelectionActions(
     val canMarkParking: Boolean,
 )
 
-fun selectionActions(selection: Selection, labels: List<Label>, playheadMillis: Long?, maxGapMillis: Long, readOnly: Boolean): SelectionActions {
+fun selectionActions(
+    selection: Selection,
+    labels: List<Label>,
+    playheadMillis: Long?,
+    maxGapMillis: Long,
+    readOnly: Boolean,
+): SelectionActions {
     val selected = LabelEdits.selectedLabel(labels, selection.startMillis)
     // Whether an edit would do something is asked of the edits themselves, so the sheet and the editor can't disagree.
     val context = EditContext(nowMillis = 0, firstFreeId = Long.MAX_VALUE / 2, maxGapMillis = maxGapMillis)

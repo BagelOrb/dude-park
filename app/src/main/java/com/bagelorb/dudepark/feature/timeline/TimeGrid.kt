@@ -25,9 +25,9 @@ fun dayBoundaries(fromMillis: Long, toMillis: Long, zone: ZoneId): List<DayBound
 }
 
 /**
- * The ticks every [stepMinutes] of local clock time in `[fromMillis, toMillis)`: those instants whose local minute of the day is a multiple of
- * the step, so a half-hour zone and a DST change keep ticks on the local hours (the hour that repeats in autumn gets two sets of ticks).
- * Candidates are on a grid that divides both the step and 15 minutes, the finest unit of any zone offset in use.
+ * The ticks every [stepMinutes] of local clock time in `[fromMillis, toMillis)`: those instants whose local minute of the day is a
+ * multiple of the step, so a half-hour zone and a DST change keep ticks on the local hours (the hour that repeats in autumn gets two sets
+ * of ticks). Candidates are on a grid that divides both the step and 15 minutes, the finest unit of any zone offset in use.
  */
 fun ticks(fromMillis: Long, toMillis: Long, stepMinutes: Int, zone: ZoneId): List<Tick> {
     val gridMillis = gcd(stepMinutes, GRID_MINUTES) * MILLIS_PER_MINUTE

@@ -140,13 +140,24 @@ class ExportReader(private val spec: SettingsSpec, private val log: (String) -> 
         val className = record.text("class") ?: fail("$where has no \"class\"")
         val labelClass = LabelClass.entries.firstOrNull { it.name == className } ?: fail("$where has an unknown class $className")
         val created = record.time("created", where) ?: start
-        return Label(0, start.toEpochMilli(), end.toEpochMilli(), labelClass, record.text("note"), created.toEpochMilli(), (record.time("updated", where) ?: created).toEpochMilli())
+        return Label(
+            0,
+            start.toEpochMilli(),
+            end.toEpochMilli(),
+            labelClass,
+            record.text("note"),
+            created.toEpochMilli(),
+            (record.time("updated", where) ?: created).toEpochMilli(),
+        )
     }
 
     private fun markOf(where: String, record: JsonObject): ParkingMark {
         val time = record.time("t", where) ?: fail("$where has no \"t\"")
         return ParkingMark(
-            0, time.toEpochMilli(), record.double("lat") ?: fail("$where has no valid \"lat\""), record.double("lon") ?: fail("$where has no valid \"lon\""),
+            0,
+            time.toEpochMilli(),
+            record.double("lat") ?: fail("$where has no valid \"lat\""),
+            record.double("lon") ?: fail("$where has no valid \"lon\""),
             record.text("note"), (record.time("created", where) ?: time).toEpochMilli(),
         )
     }

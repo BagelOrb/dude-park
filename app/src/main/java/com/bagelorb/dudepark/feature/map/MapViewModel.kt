@@ -168,10 +168,18 @@ class MapViewModel(
         .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-            MapUiState(filters = mapFiltersOf(settings.settings.value), settings = settings.settings.value, layers = mapLayersOf(settings.settings.value)),
+            MapUiState(
+                filters = mapFiltersOf(settings.settings.value),
+                settings = settings.settings.value,
+                layers = mapLayersOf(settings.settings.value),
+            ),
         )
 
-    private data class Playback(val playing: Boolean = false, val speed: PlaybackSpeed = PlaybackSpeed.MINUTE, val following: Boolean = true)
+    private data class Playback(
+        val playing: Boolean = false,
+        val speed: PlaybackSpeed = PlaybackSpeed.MINUTE,
+        val following: Boolean = true,
+    )
 
     private val playback = MutableStateFlow(Playback())
 

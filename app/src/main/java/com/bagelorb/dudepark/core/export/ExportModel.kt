@@ -24,7 +24,10 @@ data class ExportApp(val versionName: String, val versionCode: Int, val commit: 
 
 data class ExportDevice(val model: String, val androidApi: Int)
 
-/** The part of the log the file holds, `[from, to)`; a null bound is open. [choice] names the time filter that was chosen (`last24h`, `custom`, …). */
+/**
+ * The part of the log the file holds, `[from, to)`; a null bound is open. [choice] names the time filter that was chosen (`last24h`,
+ * `custom`, …).
+ */
 data class ExportRange(val from: Instant?, val to: Instant?, val choice: String) {
     fun window() = TimeWindow(from?.toEpochMilli(), to?.toEpochMilli())
 }

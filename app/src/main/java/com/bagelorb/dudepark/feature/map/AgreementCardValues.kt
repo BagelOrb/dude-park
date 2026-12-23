@@ -3,7 +3,10 @@ package com.bagelorb.dudepark.feature.map
 import com.bagelorb.dudepark.domain.labels.AgreementResult
 import kotlin.math.roundToInt
 
-/** What the agreement card shows. A null [percent] is "no labelled time", not 0 %. [previousPercent] is set after a detection setting changed. */
+/**
+ * What the agreement card shows. A null [percent] is "no labelled time", not 0 %. [previousPercent] is set after a detection setting
+ * changed.
+ */
 data class AgreementCardValues(
     val percent: Int?,
     val previousPercent: Int?,

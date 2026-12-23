@@ -69,7 +69,9 @@ import java.time.LocalDate
 @Composable
 fun SettingsScreen(viewModel: SettingsViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { viewModel.saveTo(it?.toString()) }
+    val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {
+        viewModel.saveTo(it?.toString())
+    }
     val loadLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { viewModel.loadFrom(it?.toString()) }
     val actions = SettingsActions(
         onSubmit = viewModel::submit,
@@ -221,7 +223,8 @@ private fun SettingItem(row: SettingRow, onClick: () -> Unit, onSwitch: (Boolean
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (!row.isDefault) {
-                    Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape).semantics { contentDescription = changedText })
+                    val dot = Modifier.size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape)
+                    Box(dot.semantics { contentDescription = changedText })
                 }
                 if (def.type == SettingType.Bool) {
                     Switch(checked = row.value as Boolean, onCheckedChange = onSwitch, modifier = Modifier.padding(start = 12.dp))
@@ -270,9 +273,19 @@ private fun NumberDialog(row: SettingRow, onSave: (String) -> Boolean, onReset: 
                         },
                     ),
                     suffix = def.unit?.let { { Text(it) } },
-                    supportingText = { Text(if (valid || def.type == SettingType.Date) rangeText(def) else stringResource(R.string.settings_invalid_value) + " " + rangeText(def)) },
+                    supportingText = {
+                        val range = rangeText(def)
+                        Text(
+                            if (valid || def.type == SettingType.Date) {
+                                range
+                            } else {
+                                stringResource(R.string.settings_invalid_value) + " " + range
+                            },
+                        )
+                    },
                 )
-                Text(stringResource(R.string.settings_default_value, editText(def.default).ifEmpty { stringResource(R.string.settings_value_not_set) }), style = MaterialTheme.typography.bodySmall)
+                val default = editText(def.default).ifEmpty { stringResource(R.string.settings_value_not_set) }
+                Text(stringResource(R.string.settings_default_value, default), style = MaterialTheme.typography.bodySmall)
                 TextButton(onClick = onReset, enabled = !row.isDefault) { Text(stringResource(R.string.settings_reset_to_default)) }
             }
         },
@@ -310,7 +323,8 @@ private fun EnumDialog(row: SettingRow, onSelect: (String) -> Unit, onDismiss: (
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 def.options.forEach { option ->
                     Row(
-                        Modifier.fillMaxWidth().selectable(selected = option == row.value, onClick = { onSelect(option) }).padding(vertical = 8.dp),
+                        Modifier.fillMaxWidth().selectable(selected = option == row.value, onClick = { onSelect(option) })
+                            .padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(selected = option == row.value, onClick = null)

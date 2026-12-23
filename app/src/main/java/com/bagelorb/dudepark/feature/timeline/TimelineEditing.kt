@@ -20,8 +20,13 @@ sealed interface DragTarget {
     fun clamp(timeMillis: Long): Long = when (this) {
         SelectionStart, SelectionEnd -> timeMillis
         is LabelEdge ->
-            if (atStart) minOf(timeMillis, label.endMillis - LabelEdits.MIN_LENGTH_MILLIS) else maxOf(timeMillis, label.startMillis + LabelEdits.MIN_LENGTH_MILLIS)
-        is Boundary -> timeMillis.coerceIn(before.startMillis + LabelEdits.MIN_LENGTH_MILLIS, after.endMillis - LabelEdits.MIN_LENGTH_MILLIS)
+            if (atStart) {
+                minOf(timeMillis, label.endMillis - LabelEdits.MIN_LENGTH_MILLIS)
+            } else {
+                maxOf(timeMillis, label.startMillis + LabelEdits.MIN_LENGTH_MILLIS)
+            }
+        is Boundary ->
+            timeMillis.coerceIn(before.startMillis + LabelEdits.MIN_LENGTH_MILLIS, after.endMillis - LabelEdits.MIN_LENGTH_MILLIS)
     }
 
     /** Whether dragging this moves where [label] starts. */

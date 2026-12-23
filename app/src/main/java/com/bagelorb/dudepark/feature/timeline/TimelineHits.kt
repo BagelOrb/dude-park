@@ -59,7 +59,10 @@ fun List<TrackMark>.visibleMarks(fromMillis: Long, toMillis: Long): List<TrackMa
     return subList(first, low)
 }
 
-/** What a tap found: the tapped time, the estimate covering it (or the hit mark's start) and the loc or stop within reach, each possibly null. */
+/**
+ * What a tap found: the tapped time, the estimate covering it (or the hit mark's start) and the loc or stop within reach, each possibly
+ * null.
+ */
 data class TimelineHit(val timeMillis: Long, val estimate: ActivityEstimate?, val mark: TrackMark?) {
     /** Where *Show on map* goes: the hit loc, or the mean position of the hit stop, at its start; null when no loc or stop was hit. */
     fun mapFocus(): MapFocus? = when (val point = mark?.point) {
@@ -71,7 +74,8 @@ data class TimelineHit(val timeMillis: Long, val estimate: ActivityEstimate?, va
 
 /**
  * The tap at ([x], [y]): null in the gutter. Outside the Detection lane the estimate covering that time and the nearest loc or stop within
- * [hitRadiusPx] (measured along the time axis); in the Detection lane only the nearest loc or stop within [hitRadiusPx], whose estimate is added.
+ * [hitRadiusPx] (measured along the time axis); in the Detection lane only the nearest loc or stop within [hitRadiusPx], whose estimate
+ * is added.
  */
 fun hitTest(
     x: Float,

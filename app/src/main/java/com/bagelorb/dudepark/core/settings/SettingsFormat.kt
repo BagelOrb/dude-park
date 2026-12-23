@@ -13,11 +13,21 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 object SettingsFormat {
     /** The settings of file [text] (null: no file) laid over the defaults. */
-    fun read(spec: SettingsSpec, text: String?, log: (String) -> Unit, steps: List<SettingsMigration> = SettingsMigrations.STEPS): Settings =
+    fun read(
+        spec: SettingsSpec,
+        text: String?,
+        log: (String) -> Unit,
+        steps: List<SettingsMigration> = SettingsMigrations.STEPS,
+    ): Settings =
         if (text == null) Settings.defaults(spec) else readFile(spec, text, log, steps) ?: Settings.defaults(spec)
 
     /** Like [read], but null (logged) when [text] is not a usable settings file, so a caller can tell. */
-    fun readFile(spec: SettingsSpec, text: String, log: (String) -> Unit, steps: List<SettingsMigration> = SettingsMigrations.STEPS): Settings? {
+    fun readFile(
+        spec: SettingsSpec,
+        text: String,
+        log: (String) -> Unit,
+        steps: List<SettingsMigration> = SettingsMigrations.STEPS,
+    ): Settings? {
         val values = parseValues(spec, text, log, steps) ?: return null
         return overlay(Settings.defaults(spec), values, log)
     }
@@ -33,7 +43,8 @@ object SettingsFormat {
         val relevant = values.filter { (key, element) ->
             val def = spec.defOrNull(key)
             // A value that is not valid is kept here, and logged and dropped by the overlay.
-            def != null && !key.startsWith(SettingKeys.MAP_PREFIX) && (def.check(jsonToRaw(element)) as? CheckResult.Ok)?.value != def.default
+            def != null && !key.startsWith(SettingKeys.MAP_PREFIX) &&
+                (def.check(jsonToRaw(element)) as? CheckResult.Ok)?.value != def.default
         }
         return overlay(current, relevant, log)
     }
@@ -71,7 +82,12 @@ object SettingsFormat {
         null
     }
 
-    private fun parseValues(spec: SettingsSpec, text: String, log: (String) -> Unit, steps: List<SettingsMigration>): Map<String, JsonElement>? {
+    private fun parseValues(
+        spec: SettingsSpec,
+        text: String,
+        log: (String) -> Unit,
+        steps: List<SettingsMigration>,
+    ): Map<String, JsonElement>? {
         val root = parseRoot(text)
         if (root == null) {
             log("Settings file is not a JSON object; using the defaults")
@@ -81,7 +97,12 @@ object SettingsFormat {
     }
 
     /** The `values` of a settings object, migrated to the current version; null (logged) if that is impossible. */
-    private fun valuesOf(spec: SettingsSpec, container: JsonObject, log: (String) -> Unit, steps: List<SettingsMigration> = SettingsMigrations.STEPS): Map<String, JsonElement>? {
+    private fun valuesOf(
+        spec: SettingsSpec,
+        container: JsonObject,
+        log: (String) -> Unit,
+        steps: List<SettingsMigration> = SettingsMigrations.STEPS,
+    ): Map<String, JsonElement>? {
         // Not `intOrNull`: its lexer throws on a string that opens a quote and never closes it.
         val version = (container["version"] as? JsonPrimitive)?.content?.toIntOrNull()
         val values = container["values"] as? JsonObject

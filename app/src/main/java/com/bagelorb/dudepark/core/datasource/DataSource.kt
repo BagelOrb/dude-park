@@ -125,7 +125,10 @@ class DataSource(
     override val settings: SettingsAccess = ViewedSettings(scope)
     override val readOnly: Flow<Boolean> = view.map { it is DataView.Imported }
 
-    /** Deleting the import of the last run; an import started meanwhile (a shared file opens the app) waits for it, or it would delete that one. */
+    /**
+     * Deleting the import of the last run; an import started meanwhile (a shared file opens the app) waits for it, or it would delete
+     * that one.
+     */
     private val startupCleanup = scope.launch { store.deleteFiles() } // an import never survives a cold start
 
     /** Reads the export at [uri] and, if it is a good one, shows it instead of my data. */
@@ -167,7 +170,10 @@ class DataSource(
         return OpenResult.Opened
     }
 
-    /** The banner's *Use my settings* switch: run the detection with my settings (true) or the sender's (false). Resets changes made in the view. */
+    /**
+     * The banner's *Use my settings* switch: run the detection with my settings (true) or the sender's (false). Resets changes made in
+     * the view.
+     */
     fun setUseMySettings(use: Boolean) {
         val current = state.value as? DataView.Imported ?: return
         if (use == current.useMySettings || (!use && fileSettings == null)) return
@@ -270,7 +276,8 @@ class DataSource(
 
         override suspend fun delete(id: Long) = currentLog() == null && ownParkingMarks.delete(id)
 
-        override fun observeBetween(window: TimeWindow) = follow(ownParkingMarks.observeBetween(window)) { it.parkingMarks.observeBetween(window) }
+        override fun observeBetween(window: TimeWindow) =
+            follow(ownParkingMarks.observeBetween(window)) { it.parkingMarks.observeBetween(window) }
 
         override fun observeCount() = follow(ownParkingMarks.observeCount()) { it.parkingMarks.observeCount() }
 

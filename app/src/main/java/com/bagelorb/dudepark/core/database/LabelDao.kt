@@ -34,7 +34,10 @@ interface LabelDao {
     @Query("SELECT * FROM labels WHERE start_millis < :toMillis AND end_millis > :fromMillis ORDER BY start_millis ASC, id ASC")
     fun observeOverlapping(fromMillis: Long, toMillis: Long): Flow<List<LabelEntity>>
 
-    @Query("SELECT * FROM labels WHERE id > :afterId AND start_millis < :toMillis AND end_millis > :fromMillis ORDER BY id ASC LIMIT :limit")
+    @Query(
+        "SELECT * FROM labels WHERE id > :afterId AND start_millis < :toMillis " +
+            "AND end_millis > :fromMillis ORDER BY id ASC LIMIT :limit",
+    )
     suspend fun page(afterId: Long, fromMillis: Long, toMillis: Long, limit: Int): List<LabelEntity>
 
     @Query("SELECT COUNT(*) FROM labels WHERE start_millis < :toMillis AND end_millis > :fromMillis")
@@ -72,7 +75,10 @@ interface ParkingMarkDao {
     @Query("SELECT * FROM parking_marks WHERE time_millis >= :fromMillis AND time_millis < :toMillis ORDER BY time_millis ASC, id ASC")
     fun observeBetween(fromMillis: Long, toMillis: Long): Flow<List<ParkingMarkEntity>>
 
-    @Query("SELECT * FROM parking_marks WHERE id > :afterId AND time_millis >= :fromMillis AND time_millis < :toMillis ORDER BY id ASC LIMIT :limit")
+    @Query(
+        "SELECT * FROM parking_marks WHERE id > :afterId AND time_millis >= :fromMillis " +
+            "AND time_millis < :toMillis ORDER BY id ASC LIMIT :limit",
+    )
     suspend fun page(afterId: Long, fromMillis: Long, toMillis: Long, limit: Int): List<ParkingMarkEntity>
 
     @Query("SELECT COUNT(*) FROM parking_marks WHERE time_millis >= :fromMillis AND time_millis < :toMillis")

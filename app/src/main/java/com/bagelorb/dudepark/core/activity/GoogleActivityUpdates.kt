@@ -42,7 +42,8 @@ class GoogleActivityUpdates(context: Context, private val receiver: Class<*>) : 
     // Play Services fills the result into the intent, so the PendingIntent must be mutable on Android 12+.
     private fun pendingIntent(): PendingIntent {
         val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
-        return PendingIntent.getBroadcast(appContext, REQUEST_CODE, Intent(appContext, receiver), PendingIntent.FLAG_UPDATE_CURRENT or mutable)
+        val intent = Intent(appContext, receiver)
+        return PendingIntent.getBroadcast(appContext, REQUEST_CODE, intent, PendingIntent.FLAG_UPDATE_CURRENT or mutable)
     }
 
     companion object {

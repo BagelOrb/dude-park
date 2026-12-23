@@ -49,9 +49,14 @@ class RoomActivityEstimateRepository(private val dao: ActivityEstimateDao) : Act
 
     override fun observeCount(): Flow<Int> = dao.observeCount()
 
-    override suspend fun count(window: TimeWindow): Int = dao.countBetween(window.fromMillis ?: Long.MIN_VALUE, window.toMillis ?: Long.MAX_VALUE)
+    override suspend fun count(window: TimeWindow): Int =
+        dao.countBetween(window.fromMillis ?: Long.MIN_VALUE, window.toMillis ?: Long.MAX_VALUE)
 
-    override suspend fun readInChunks(window: TimeWindow, chunkSize: Int, consume: suspend (List<ActivityEstimate>) -> Unit) = readKeysetChunks(
+    override suspend fun readInChunks(
+        window: TimeWindow,
+        chunkSize: Int,
+        consume: suspend (List<ActivityEstimate>) -> Unit,
+    ) = readKeysetChunks(
         chunkSize, ActivityEstimateEntity::id,
         { afterId, limit -> dao.page(afterId, window.fromMillis ?: Long.MIN_VALUE, window.toMillis ?: Long.MAX_VALUE, limit) },
         ActivityEstimateEntity::toModel, consume,

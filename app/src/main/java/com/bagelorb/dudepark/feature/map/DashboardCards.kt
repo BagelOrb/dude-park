@@ -73,7 +73,14 @@ fun TapCard(point: MapPoint, onInspect: () -> Unit, modifier: Modifier = Modifie
 
 /** The card for a tapped parking pin, with *Delete* unless the data is read-only. */
 @Composable
-fun ParkingCard(mark: ParkingMark, time: String, readOnly: Boolean, onDelete: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
+fun ParkingCard(
+    mark: ParkingMark,
+    time: String,
+    readOnly: Boolean,
+    onDelete: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Card(modifier) {
         Column(Modifier.padding(16.dp)) {
             Text(stringResource(R.string.map_parking_title, time), style = MaterialTheme.typography.bodyLarge)
@@ -113,7 +120,11 @@ fun InspectDialog(inspection: LocInspection, onClose: () -> Unit) {
         onDismissRequest = onClose,
         confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.selection_close)) } },
         title = { Text(stringResource(R.string.map_inspect)) },
-        text = { Column(Modifier.verticalScroll(rememberScrollState())) { lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall) } } },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
     )
 }
 
@@ -152,8 +163,11 @@ private fun neighbourLines(inspection: LocInspection, none: String): List<String
 )
 
 @Composable
-private fun neighbourLine(title: Int, meters: Double?, duration: Duration?, none: String): String =
-    stringResource(title, if (meters == null || duration == null) none else stringResource(R.string.map_inspect_neighbour, meters, seconds(duration)))
+private fun neighbourLine(title: Int, meters: Double?, duration: Duration?, none: String): String {
+    val detail =
+        if (meters == null || duration == null) none else stringResource(R.string.map_inspect_neighbour, meters, seconds(duration))
+    return stringResource(title, detail)
+}
 
 private fun seconds(duration: Duration): Long = duration.seconds
 

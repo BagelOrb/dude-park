@@ -45,7 +45,11 @@ fun MapLegend(expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modi
         shadowElevation = 2.dp,
     ) {
         if (!expanded) {
-            Text(stringResource(R.string.map_legend_chip), Modifier.padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.labelLarge)
+            Text(
+                stringResource(R.string.map_legend_chip),
+                Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                style = MaterialTheme.typography.labelLarge,
+            )
         } else {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp)) {
                 legendClasses().forEach { activityClass ->
@@ -92,9 +96,11 @@ private fun LineSample(line: LegendLine) {
 /** The translucent band of a label, in a class colour. */
 @Composable
 private fun BandSample() {
-    val color = Color(android.graphics.Color.parseColor(ActivityColors.lineColor(LegendLine.SOLID.sampleClass, dark = false))).copy(alpha = 0.35f)
+    val css = ActivityColors.lineColor(LegendLine.SOLID.sampleClass, dark = false)
+    val color = Color(android.graphics.Color.parseColor(css)).copy(alpha = 0.35f)
     Canvas(Modifier.size(width = 28.dp, height = 16.dp)) {
-        drawLine(color, Offset(5.dp.toPx(), size.height / 2), Offset(size.width - 5.dp.toPx(), size.height / 2), 10.dp.toPx(), StrokeCap.Round)
+        val end = Offset(size.width - 5.dp.toPx(), size.height / 2)
+        drawLine(color, Offset(5.dp.toPx(), size.height / 2), end, 10.dp.toPx(), StrokeCap.Round)
     }
 }
 

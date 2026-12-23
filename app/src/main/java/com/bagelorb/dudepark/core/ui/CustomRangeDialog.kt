@@ -16,7 +16,10 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-/** The date-range picker of the map's time filter, shared with the export dialog; confirming needs both days. Days after today can't be picked. */
+/**
+ * The date-range picker of the map's time filter, shared with the export dialog; confirming needs both days. Days after today can't be
+ * picked.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CustomRangeDialog(initial: TimeFilter.Custom?, today: LocalDate, onConfirm: (TimeFilter.Custom) -> Unit, onDismiss: () -> Unit) {
@@ -35,7 +38,10 @@ fun CustomRangeDialog(initial: TimeFilter.Custom?, today: LocalDate, onConfirm: 
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = { if (first != null && last != null) onConfirm(TimeFilter.Custom(first, last)) }, enabled = first != null && last != null) {
+            TextButton(
+                onClick = { if (first != null && last != null) onConfirm(TimeFilter.Custom(first, last)) },
+                enabled = first != null && last != null,
+            ) {
                 Text(stringResource(R.string.map_time_custom_ok))
             }
         },

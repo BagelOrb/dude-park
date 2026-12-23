@@ -32,13 +32,15 @@ interface LabelRepository {
 
 class RoomLabelRepository(private val dao: LabelDao) : LabelRepository {
     override fun observeBetween(window: TimeWindow): Flow<List<Label>> =
-        dao.observeOverlapping(window.fromMillis ?: Long.MIN_VALUE, window.toMillis ?: Long.MAX_VALUE).map { rows -> rows.map(LabelEntity::toModel) }
+        dao.observeOverlapping(window.fromMillis ?: Long.MIN_VALUE, window.toMillis ?: Long.MAX_VALUE)
+            .map { rows -> rows.map(LabelEntity::toModel) }
 
     override fun observeCount(): Flow<Int> = dao.observeCount()
 
     override fun observeLabelledMillis(): Flow<Long> = dao.observeLabelledMillis()
 
-    override suspend fun count(window: TimeWindow): Int = dao.countOverlapping(window.fromMillis ?: Long.MIN_VALUE, window.toMillis ?: Long.MAX_VALUE)
+    override suspend fun count(window: TimeWindow): Int =
+        dao.countOverlapping(window.fromMillis ?: Long.MIN_VALUE, window.toMillis ?: Long.MAX_VALUE)
 
     override suspend fun readInChunks(window: TimeWindow, chunkSize: Int, consume: suspend (List<Label>) -> Unit) = readKeysetChunks(
         chunkSize, LabelEntity::id,
@@ -91,11 +93,13 @@ class RoomParkingMarkRepository(private val dao: ParkingMarkDao, private val clo
     override suspend fun delete(id: Long): Boolean = dao.delete(id) > 0
 
     override fun observeBetween(window: TimeWindow): Flow<List<ParkingMark>> =
-        dao.observeBetween(window.fromMillis ?: Long.MIN_VALUE, window.toMillis ?: Long.MAX_VALUE).map { rows -> rows.map(ParkingMarkEntity::toModel) }
+        dao.observeBetween(window.fromMillis ?: Long.MIN_VALUE, window.toMillis ?: Long.MAX_VALUE)
+            .map { rows -> rows.map(ParkingMarkEntity::toModel) }
 
     override fun observeCount(): Flow<Int> = dao.observeCount()
 
-    override suspend fun count(window: TimeWindow): Int = dao.countBetween(window.fromMillis ?: Long.MIN_VALUE, window.toMillis ?: Long.MAX_VALUE)
+    override suspend fun count(window: TimeWindow): Int =
+        dao.countBetween(window.fromMillis ?: Long.MIN_VALUE, window.toMillis ?: Long.MAX_VALUE)
 
     override suspend fun readInChunks(window: TimeWindow, chunkSize: Int, consume: suspend (List<ParkingMark>) -> Unit) = readKeysetChunks(
         chunkSize, ParkingMarkEntity::id,

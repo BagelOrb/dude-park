@@ -24,7 +24,13 @@ sealed interface Undo {
 
 /** What an action did, for the snackbar. */
 sealed interface EditOutcome {
-    data class Edited(val kind: EditKind, val startMillis: Long, val endMillis: Long, val labelClass: LabelClass?, val undo: Undo) : EditOutcome
+    data class Edited(
+        val kind: EditKind,
+        val startMillis: Long,
+        val endMillis: Long,
+        val labelClass: LabelClass?,
+        val undo: Undo,
+    ) : EditOutcome
 
     /** The edit changes nothing. */
     data object Unchanged : EditOutcome
