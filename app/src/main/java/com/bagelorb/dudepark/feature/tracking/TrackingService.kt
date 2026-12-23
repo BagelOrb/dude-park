@@ -29,6 +29,9 @@ class TrackingService : Service() {
     private var recording: Job? = null
     private var inForeground = false
 
+    /** This instance asked to be stopped; it still gets the calls that were already queued. */
+    private var leaving = false
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = when (intent?.action) {
@@ -42,7 +45,14 @@ class TrackingService : Service() {
      * service with this call instead of [onStartCommand], so this has to resume too.
      */
     override fun onTaskRemoved(rootIntent: Intent?) {
-        if (recording == null) track(resuming = true)
+        if (recording == null && !leaving) track(resuming = true)
+    }
+
+    /** Ends the service and returns the start mode that keeps Android from recreating it. */
+    private fun leave(): Int {
+        leaving = true
+        stopSelf()
+        return START_NOT_STICKY
     }
 
     private fun stopTracking(): Int {
@@ -51,15 +61,13 @@ class TrackingService : Service() {
         if (!inForeground) enterForeground()
         recording?.cancel() // now, not in onDestroy: a swipe of the notification may be next in line
         stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
-        return START_NOT_STICKY
+        return leave()
     }
 
     private fun showNotificationAgain(): Int {
         // The swipe can arrive after Stop, and then creates a fresh service: that must not start tracking.
         if (recording?.isActive != true) {
-            stopSelf()
-            return START_NOT_STICKY
+            return leave()
         }
         notifications.showAgain(trackingNotification())
         return START_STICKY
@@ -72,8 +80,7 @@ class TrackingService : Service() {
             val reason = if (resuming && mayUseLocation()) TrackingFailure.NotResumed else TrackingFailure.PermissionRevoked
             (application as TrackingHost).trackingState.fail(reason)
             if (resuming) notifications.showNotResumed(reason)
-            stopSelf()
-            return START_NOT_STICKY
+            return leave()
         }
         notifications.hideNotResumed()
         if (recording == null) recording = scope.launch { record() }

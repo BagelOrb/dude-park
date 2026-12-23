@@ -4,7 +4,7 @@
 The [POC spec](../specs/poc-location-log.md) records a loc every 60 s with the
 fused location provider (`PRIORITY_HIGH_ACCURACY`) from a foreground service
 of type `location`, started while the app is visible, so starting needs no
-background-location permission (resuming does, see [below](#keeps-running)). Every loc is stored unfiltered.
+background-location permission (it helps resuming, see [below](#keeps-running)). Every loc is stored unfiltered.
 **This drains the battery: see [battery](battery.md), a must-fix.**
 
 ### As built
