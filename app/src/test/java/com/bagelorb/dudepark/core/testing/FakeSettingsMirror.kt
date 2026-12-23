@@ -12,7 +12,13 @@ class FakeSettingsMirror : SettingsMirror {
     var copy: String? = null
     var unreadable = false
 
-    override suspend fun read(): String? = if (unreadable) error("database is broken") else copy
+    var reads = 0
+
+    override suspend fun read(): String? {
+        reads++
+        if (unreadable) error("database is broken")
+        return copy
+    }
 
     override fun write(text: String) {
         if (failing) error("mirror is broken")

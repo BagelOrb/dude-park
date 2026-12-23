@@ -27,8 +27,9 @@ fun <T> SettingsAccess.set(key: SettingKey<T>, value: T): Boolean = set(key.name
  * The one holder of the settings: [settings] is the current set, each change is saved to the user file at once.
  * Saving is a small synchronous write; a failing write is logged and the new value still applies until the app stops.
  *
- * A user file that can't be read or parsed is set aside, and the [mirror]'s copy replaces it. Without a usable copy the
- * defaults apply and nothing is written to the mirror until the next start, so that they don't replace it.
+ * A user file that can't be used is replaced by the [mirror]'s copy, or by the defaults if there is none. It is set aside
+ * just before the first write over it. A file that can't be read, or a mirror that can't, may work at the next start: then
+ * nothing is written until a setting is changed. See `docs/design/settings.md`, *A damaged file*.
  */
 class SettingsRepository(
     private val spec: SettingsSpec,
@@ -39,34 +40,59 @@ class SettingsRepository(
     private val migrations: List<SettingsMigration> = SettingsMigrations.STEPS,
     private val log: (String) -> Unit,
 ) : SettingsAccess {
-    private val saved = store.read()?.let { SettingsFormat.readFile(spec, it, log, migrations) }
-    private val state = MutableStateFlow(saved ?: Settings.defaults(spec))
+    private val state = MutableStateFlow(Settings.defaults(spec))
     override val settings: StateFlow<Settings> = state.asStateFlow()
 
-    /** Whether the mirror's copy is left as it is, because what it would get is not the user's settings. */
+    /** Whether the file on disk isn't what [settings] come from, so it is set aside before a write. */
+    private var isFileToSetAside = false
+
+    /** Whether the mirror is left as it is: what it would get is not the user's settings. */
     private var isCopyHeld = false
 
+    /** Whether reading the mirror failed, so that it may hold good settings: it is then held for the whole run. */
+    private var isCopyUnread = false
+
     init {
-        if (saved == null && store.setAside()) recover()
+        load()
     }
 
-    /** Takes the settings from the mirror's copy; blocks, which only a damaged settings file costs. */
+    private fun load() {
+        val text = try {
+            store.read()
+        } catch (e: IOException) {
+            log("Reading the settings file failed: $e")
+            recover(replaceFile = false)
+            return
+        }
+        val saved = text?.let { SettingsFormat.readFile(spec, it, log, migrations) }
+        when {
+            saved != null -> state.value = saved
+            // Damaged, or set aside by a write that then failed. Neither: nothing was saved yet.
+            text != null || store.hasSetAside() -> recover(replaceFile = true)
+        }
+    }
+
+    /**
+     * Takes the settings from the mirror's copy, or keeps the defaults. Writes them at once when [replaceFile] and the copy
+     * could be read, so that the next start finds a good file. Blocks, which only a damaged file costs.
+     */
     @Suppress("TooGenericExceptionCaught") // app start: whatever the database throws, the app must open; logged
-    private fun recover() {
-        val copy = try {
-            runBlocking { mirror.read() }?.let { SettingsFormat.readFile(spec, it, log, migrations) }
+    private fun recover(replaceFile: Boolean) {
+        isFileToSetAside = true
+        isCopyHeld = true
+        try {
+            val copy = runBlocking { mirror.read() }?.let { SettingsFormat.readFile(spec, it, log, migrations) }
+            if (copy != null) {
+                log("Using the settings kept for the backup")
+                state.value = copy
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             log("Reading the settings mirror failed: $e")
-            null
+            isCopyUnread = true
         }
-        if (copy == null) {
-            isCopyHeld = true
-        } else {
-            log("Using the settings kept for the backup")
-            apply(copy)
-        }
+        if (replaceFile && !isCopyUnread) apply(state.value)
     }
 
     override fun set(key: String, value: Any?): Boolean = update(mapOf(key to value))
@@ -147,7 +173,10 @@ class SettingsRepository(
         state.value = next
         val text = SettingsFormat.write(next)
         try {
+            if (isFileToSetAside) store.setAside()
             store.write(text)
+            isFileToSetAside = false
+            isCopyHeld = isCopyUnread
         } catch (e: IOException) {
             log("Saving the settings file failed: $e")
         }

@@ -16,6 +16,7 @@ uses (see [data](../design/data.md)). Newest first.
 
 | Date | Version code | Commit | DB version | Change |
 |------|-------------:|--------|-----------:|--------|
+| 2026-12-23 | 1039488 | `74abee7` | 5 | refactor: simpler functions where lint found them complex (#111) |
 | 2026-12-23 | 1039467 | `27d1791` | 5 | fix: precise exception handling; bad files no longer crash the app (#112) |
 | 2026-12-22 | 1037989 | `6b9880c` | 5 | feat: map overlays for park pins and raw data (T39) (#107) |
 | 2026-12-22 | 1037967 | `7309ab4` | 5 | feat: park pins are recorded and kept (T38) (#106) |

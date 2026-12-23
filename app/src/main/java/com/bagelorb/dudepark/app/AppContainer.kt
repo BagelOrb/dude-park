@@ -98,7 +98,7 @@ class AppContainer(context: Context) {
      * copy of that file in the database (`settings_snapshot`) so a backup carries it. Only the live database gets the copy, never `imported.db`.
      */
     val settingsRepository = SettingsRepository(
-        settingsSpec, FileSettingsStore(File(appContext.filesDir, "settings.json")) { message -> Log.w("Settings", message) }, documents,
+        settingsSpec, FileSettingsStore(File(appContext.filesDir, "settings.json")), documents,
         RoomSettingsMirror(database.settingsSnapshotDao(), clock, CoroutineScope(SupervisorJob() + Dispatchers.IO)) { message -> Log.w("Settings", message) },
     ) { message -> Log.w("Settings", message) }.also { it.syncMirror() } // a user who never opens Settings still gets them in the backup
 

@@ -10,6 +10,7 @@ import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.SettingsSnapshotEntity
 import com.bagelorb.dudepark.core.export.RoomImportStore
 import com.bagelorb.dudepark.core.settings.SettingKeys
+import com.bagelorb.dudepark.core.settings.set
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -25,21 +26,24 @@ import org.robolectric.annotation.Config
 class AppContainerSettingsMirrorTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
-    private fun mirrorRow(): String? {
+    /** The row once it is there (and is [expected], if given), or what it holds after some seconds. */
+    private fun mirrorRow(expected: String? = null): String? {
+        var row: String? = null
         val file = context.getDatabasePath(DudeParkDatabase.FILE_NAME)
         repeat(100) {
             if (file.exists()) {
                 try {
                     SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-                        db.rawQuery("SELECT json FROM settings_snapshot WHERE id = 1", null).use { c -> if (c.moveToFirst()) return c.getString(0) }
+                        db.rawQuery("SELECT json FROM settings_snapshot WHERE id = 1", null).use { c -> if (c.moveToFirst()) row = c.getString(0) }
                     }
                 } catch (expected: SQLiteException) {
                     // the table is not there yet
                 }
+                if (row != null && (expected == null || row == expected)) return row
             }
             Thread.sleep(50)
         }
-        return null
+        return row
     }
 
     @Test
@@ -66,11 +70,13 @@ class AppContainerSettingsMirrorTest {
         val file = File(context.filesDir, "settings.json")
         file.writeText("damaged")
 
-        val settings = AppContainer(context).settingsRepository.settings.value
+        val repository = AppContainer(context).settingsRepository
 
-        assertEquals(120, settings[SettingKeys.LOC_INTERVAL_SECONDS])
+        assertEquals(120, repository.settings.value[SettingKeys.LOC_INTERVAL_SECONDS])
         assertEquals(copy, file.readText())
         assertEquals("damaged", File(context.filesDir, "settings.json.unreadable").readText())
-        assertEquals(copy, mirrorRow())
+        repository.set(SettingKeys.LOC_INTERVAL_SECONDS, 300)
+        val changed = """{"version":1,"values":{"tracking.fixIntervalSeconds":300}}"""
+        assertEquals(changed, mirrorRow(changed))
     }
 }

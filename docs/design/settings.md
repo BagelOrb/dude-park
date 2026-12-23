@@ -22,7 +22,7 @@ says how it is built and how to add a setting.
 ## Loading
 `SettingsFormat.read` lays the user file over the defaults:
 - a missing file means all defaults;
-- a file that can't be read or parsed is set aside (below);
+- a file that can't be read or parsed: see *A damaged file* below;
 - unknown keys are ignored (downgrades, removed settings);
 - a value of the wrong type or outside its min/max (a date: outside 1900–2100) falls back to the default,
   is logged, and is dropped from the file at the next save;
@@ -33,12 +33,16 @@ says how it is built and how to add a setting.
   step and a rename step.
 
 ### A damaged file
-A file that can't be read, isn't a settings object or has a version that can't be migrated is renamed to
-`settings.json.unreadable` (then `.unreadable2` and so on; none is replaced or deleted). `SettingsRepository` then takes the
-settings from the backup's copy (`settings_snapshot`, below) and writes them as the new file. This also happens at a start
-that finds no file but one set aside, so a start that died in between still finds the copy. Without a usable copy the
-defaults apply and the copy is not written until the next start: neither the start-up sync, a backup nor a change replaces it
-with defaults.
+A file whose content isn't a settings object, or has a version that can't be migrated, is replaced at start by the backup's
+copy (`settings_snapshot`, below), or by the defaults if there is no usable copy. The same happens when there is no file but
+one was set aside (a write failed after setting it aside).
+
+A file that can't be read may be readable later, and so may a copy that can't be read. Then the start writes nothing: the
+copy, or the defaults, apply in memory, and neither the file nor the copy changes until a setting is changed.
+
+Before the first write over a file that wasn't used, it is renamed to `settings.json.unreadable` (then `.unreadable2` and
+so on; none is replaced or deleted). If that fails, the file stays and the change is not saved, like any failed write. If the
+copy couldn't be read, it is not written for the rest of that run.
 
 A data export ([format](export-format.md)) carries its settings as `{"settings": {"version", "values"}}`.
 `SettingsFormat.readExport` applies only the values that differ from the
