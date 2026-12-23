@@ -197,6 +197,30 @@ class TrackingServiceTest {
     }
 
     @Test
+    fun swipingTheAppAwayAfterARefusedResumeKeepsTheReport() {
+        shadowOf(service).setThrowInStartForeground(SecurityException("not from the background"))
+        service.onStartCommand(null, 0, 1)
+        shadowOf(service).setThrowInStartForeground(null)
+
+        service.onTaskRemoved(null)
+
+        assertEquals(TrackingFailure.NotResumed, host.trackingState.failure.value)
+        assertEquals(listOf("Tracking has stopped"), shownTitles())
+        service.onDestroy()
+    }
+
+    @Test
+    fun swipingTheAppAwayAfterStopOnAFreshInstanceDoesNotStartTracking() {
+        service.onStartCommand(stop, 0, 1)
+        notifications.cancelAll()
+
+        service.onTaskRemoved(null)
+
+        assertEquals(emptyList<String>(), shownTitles())
+        service.onDestroy()
+    }
+
+    @Test
     fun aSwipeQueuedBehindStopDoesNotBringTheNotificationBack() {
         service.onStartCommand(start, 0, 1)
         val swiped = shadowOf(shadowOf(service).lastForegroundNotification.deleteIntent).savedIntent
