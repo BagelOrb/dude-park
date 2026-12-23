@@ -23,6 +23,19 @@ sealed interface DragTarget {
             if (atStart) minOf(timeMillis, label.endMillis - LabelEdits.MIN_LENGTH_MILLIS) else maxOf(timeMillis, label.startMillis + LabelEdits.MIN_LENGTH_MILLIS)
         is Boundary -> timeMillis.coerceIn(before.startMillis + LabelEdits.MIN_LENGTH_MILLIS, after.endMillis - LabelEdits.MIN_LENGTH_MILLIS)
     }
+
+    /** Whether dragging this moves where [label] starts. */
+    fun movesStartOf(label: Label): Boolean = when (this) {
+        SelectionStart, SelectionEnd -> false
+        is LabelEdge -> atStart && this.label.id == label.id
+        is Boundary -> after.id == label.id
+    }
+
+    fun movesEndOf(label: Label): Boolean = when (this) {
+        SelectionStart, SelectionEnd -> false
+        is LabelEdge -> !atStart && this.label.id == label.id
+        is Boundary -> before.id == label.id
+    }
 }
 
 /**
@@ -33,32 +46,36 @@ sealed interface DragTarget {
 fun dragTargetAt(
     x: Float,
     y: Float,
-    layout: TimelineLayout,
-    viewport: TimelineViewport,
-    heightPx: Float,
+    geometry: TimelineGeometry,
     selection: Selection?,
     labels: List<Label>,
     reachPx: Float,
     readOnly: Boolean = false,
 ): DragTarget? {
-    if (selection == null || x < layout.gutterPx) return null
-    if (!readOnly && x in layout.labels) {
-        LabelEdits.selectedLabel(labels, selection.startMillis)?.let { label ->
-            val toEnd = abs(viewport.yOf(label.endMillis, heightPx) - y)
-            val toStart = abs(viewport.yOf(label.startMillis, heightPx) - y)
-            if (minOf(toEnd, toStart) <= reachPx) {
-                return if (toEnd <= toStart) {
-                    labels.firstOrNull { it.startMillis == label.endMillis }?.let { DragTarget.Boundary(label, it) }
-                        ?: DragTarget.LabelEdge(label, atStart = false)
-                } else {
-                    labels.firstOrNull { it.endMillis == label.startMillis }?.let { DragTarget.Boundary(it, label) }
-                        ?: DragTarget.LabelEdge(label, atStart = true)
-                }
-            }
-        }
+    if (selection == null || x < geometry.layout.gutterPx) return null
+    val label = if (!readOnly && x in geometry.layout.labels) LabelEdits.selectedLabel(labels, selection.startMillis) else null
+    return label?.let { labelEdgeAt(y, geometry, it, labels, reachPx) } ?: selectionHandleAt(y, geometry, selection, reachPx)
+}
+
+/** The edge of [label] within [reachPx] of [y], the nearer one: a boundary when another of [labels] touches it there. */
+private fun labelEdgeAt(y: Float, geometry: TimelineGeometry, label: Label, labels: List<Label>, reachPx: Float): DragTarget? {
+    val toEnd = abs(geometry.viewport.yOf(label.endMillis, geometry.heightPx) - y)
+    val toStart = abs(geometry.viewport.yOf(label.startMillis, geometry.heightPx) - y)
+    return when {
+        minOf(toEnd, toStart) > reachPx -> null
+        toEnd <= toStart ->
+            labels.firstOrNull { it.startMillis == label.endMillis }?.let { DragTarget.Boundary(label, it) }
+                ?: DragTarget.LabelEdge(label, atStart = false)
+        else ->
+            labels.firstOrNull { it.endMillis == label.startMillis }?.let { DragTarget.Boundary(it, label) }
+                ?: DragTarget.LabelEdge(label, atStart = true)
     }
-    val toStart = abs(viewport.yOf(selection.startMillis, heightPx) - y)
-    val toEnd = abs(viewport.yOf(selection.endMillis, heightPx) - y)
+}
+
+/** The end of [selection] within [reachPx] of [y], the nearer one. */
+private fun selectionHandleAt(y: Float, geometry: TimelineGeometry, selection: Selection, reachPx: Float): DragTarget? {
+    val toStart = abs(geometry.viewport.yOf(selection.startMillis, geometry.heightPx) - y)
+    val toEnd = abs(geometry.viewport.yOf(selection.endMillis, geometry.heightPx) - y)
     return when {
         minOf(toStart, toEnd) > reachPx -> null
         toEnd <= toStart -> DragTarget.SelectionEnd
@@ -90,17 +107,9 @@ fun snapTime(timeMillis: Long, sortedCandidates: LongArray, toleranceMillis: Lon
 /** A drag in progress: [target] null selects a new range from [anchorMillis] to [timeMillis], else the target is at [timeMillis]. */
 data class DragState(val target: DragTarget?, val anchorMillis: Long, val timeMillis: Long) {
     /** Where [label] starts while this drag is shown. */
-    fun startOf(label: Label): Long = when {
-        target is DragTarget.LabelEdge && target.atStart && target.label.id == label.id -> timeMillis
-        target is DragTarget.Boundary && target.after.id == label.id -> timeMillis
-        else -> label.startMillis
-    }
+    fun startOf(label: Label): Long = if (target?.movesStartOf(label) == true) timeMillis else label.startMillis
 
-    fun endOf(label: Label): Long = when {
-        target is DragTarget.LabelEdge && !target.atStart && target.label.id == label.id -> timeMillis
-        target is DragTarget.Boundary && target.before.id == label.id -> timeMillis
-        else -> label.endMillis
-    }
+    fun endOf(label: Label): Long = if (target?.movesEndOf(label) == true) timeMillis else label.endMillis
 
     /** The selected span while this drag is shown, or null when it leaves the selection as it is. */
     fun selectionSpan(selection: Selection?): Pair<Long, Long>? {
@@ -122,18 +131,20 @@ fun snapCandidates(base: LongArray, labels: List<Label>, dragged: DragTarget?): 
     val edges = LongArray(labels.size * 2)
     var count = 0
     labels.forEach { label ->
-        val startDragged = (dragged is DragTarget.LabelEdge && dragged.atStart && dragged.label.id == label.id) ||
-            (dragged is DragTarget.Boundary && dragged.after.id == label.id)
-        val endDragged = (dragged is DragTarget.LabelEdge && !dragged.atStart && dragged.label.id == label.id) ||
-            (dragged is DragTarget.Boundary && dragged.before.id == label.id)
-        if (!startDragged) edges[count++] = label.startMillis
-        if (!endDragged) edges[count++] = label.endMillis
+        if (dragged?.movesStartOf(label) != true) edges[count++] = label.startMillis
+        if (dragged?.movesEndOf(label) != true) edges[count++] = label.endMillis
     }
-    val merged = LongArray(base.size + count)
-    var fromBase = 0
-    var fromEdges = 0
+    return mergeSorted(base, edges, count)
+}
+
+/** The sorted [first] and the first [secondCount] of the sorted [second] in one sorted array. */
+private fun mergeSorted(first: LongArray, second: LongArray, secondCount: Int): LongArray {
+    val merged = LongArray(first.size + secondCount)
+    var fromFirst = 0
+    var fromSecond = 0
     for (i in merged.indices) {
-        merged[i] = if (fromEdges >= count || (fromBase < base.size && base[fromBase] <= edges[fromEdges])) base[fromBase++] else edges[fromEdges++]
+        val takeFirst = fromSecond >= secondCount || (fromFirst < first.size && first[fromFirst] <= second[fromSecond])
+        merged[i] = if (takeFirst) first[fromFirst++] else second[fromSecond++]
     }
     return merged
 }

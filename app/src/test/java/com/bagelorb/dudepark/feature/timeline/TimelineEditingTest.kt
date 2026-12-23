@@ -23,7 +23,7 @@ class TimelineEditingTest {
     private fun selection(from: Long, to: Long) = Selection(from * minute, to * minute, SelectionKind.RANGE)
 
     private fun target(x: Float, y: Float, selection: Selection?, labels: List<Label>) =
-        dragTargetAt(x, y, layout, viewport, height, selection, labels, reachPx = 12f)
+        dragTargetAt(x, y, TimelineGeometry(layout, viewport, height), selection, labels, reachPx = 12f)
 
     @Test
     fun snappingTakesTheNearestCandidateWithinTheReachOnly() {
@@ -117,8 +117,50 @@ class TimelineEditingTest {
     fun noLabelEdgeIsGrabbedWhileReadOnly() {
         val label = label(1, 20, 40)
 
-        val target = dragTargetAt(inLabels, y(40), layout, viewport, height, selection(20, 40), listOf(label), reachPx = 12f, readOnly = true)
+        val target = dragTargetAt(inLabels, y(40), TimelineGeometry(layout, viewport, height), selection(20, 40), listOf(label), reachPx = 12f, readOnly = true)
 
         assertEquals(DragTarget.SelectionEnd, target)
+    }
+
+    @Test
+    fun nothingIsGrabbedInTheGutter() {
+        assertNull(target(layout.gutterPx - 1, y(40), selection(20, 40), emptyList()))
+    }
+
+    @Test
+    fun inTheLabelsLaneOutOfReachOfTheSelectedLabelTheSelectionHandleIsGrabbed() {
+        // The selection starts inside the label: that label is selected, and its edges are far from the finger.
+        assertEquals(DragTarget.SelectionEnd, target(inLabels, y(30), selection(25, 30), listOf(label(1, 20, 40))))
+        assertNull(target(inLabels, y(30), selection(20, 40), listOf(label(1, 20, 40))))
+    }
+
+    @Test
+    fun halfwayBetweenTwoEdgesTheLaterOneIsGrabbed() {
+        val label = label(1, 20, 22)
+
+        // 790 px is exactly between the edges; y(21) is not, in float.
+        assertEquals(DragTarget.LabelEdge(label, atStart = false), target(inLabels, 790f, selection(20, 22), listOf(label)))
+        assertEquals(DragTarget.SelectionEnd, target(inActivity, 790f, selection(20, 22), emptyList()))
+    }
+
+    @Test
+    fun anEdgeExactlyWithinReachIsGrabbed() {
+        assertEquals(DragTarget.SelectionEnd, target(inActivity, y(40) - 12, selection(20, 40), emptyList()))
+        assertNull(target(inActivity, y(40) - 13, selection(20, 40), emptyList()))
+        val label = label(1, 20, 40)
+        assertEquals(DragTarget.LabelEdge(label, atStart = false), target(inLabels, y(40) - 12, selection(20, 40), listOf(label)))
+    }
+
+    @Test
+    fun onlyTheDraggedEdgeOfALabelIsLeftOutOfTheSnapCandidates() {
+        val labels = listOf(label(1, 20, 40), label(2, 50, 60))
+        fun candidates(dragged: DragTarget?, base: LongArray = longArrayOf()) = snapCandidates(base, labels, dragged).map { it / minute }
+
+        assertEquals(listOf(40L, 50L, 60L), candidates(DragTarget.LabelEdge(labels[0], atStart = true)))
+        assertEquals(listOf(20L, 50L, 60L), candidates(DragTarget.LabelEdge(labels[0], atStart = false)))
+        assertEquals(listOf(20L, 40L, 50L, 60L), candidates(DragTarget.SelectionStart))
+        assertEquals(listOf(10L, 20L, 40L, 40L, 50L, 60L, 70L), candidates(null, longArrayOf(10 * minute, 40 * minute, 70 * minute)))
+        assertEquals(listOf(20L, 40L, 50L, 70L), candidates(DragTarget.LabelEdge(labels[1], atStart = false), longArrayOf(70 * minute)))
+        assertEquals(listOf(10L), snapCandidates(longArrayOf(10 * minute), emptyList(), null).map { it / minute })
     }
 }

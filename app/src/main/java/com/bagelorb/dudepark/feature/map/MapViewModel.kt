@@ -138,6 +138,7 @@ data class MapUiState(
  * appear while the map is open. The filters are settings (`map.*`, `detection.*`), so they survive a restart and follow a change made
  * in the Settings screen. The selection and playhead are the ones the tabs share; playback and the camera follow are the Map's own.
  */
+@Suppress("TooManyFunctions") // one method per action of the Map screen
 class MapViewModel(
     private val analysis: TrackAnalysis,
     private val settings: SettingsAccess,

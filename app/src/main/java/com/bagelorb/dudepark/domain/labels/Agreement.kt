@@ -53,9 +53,10 @@ object Agreement {
             for (span in sorted) {
                 if (span.startMillis >= end) break
                 val overlap = minOf(end, span.endMillis) - maxOf(start, span.startMillis)
-                if (overlap <= 0) continue
-                detected.getValue(label.labelClass).merge(span.activityClass, overlap, Long::plus)
-                covered += overlap
+                if (overlap > 0) {
+                    detected.getValue(label.labelClass).merge(span.activityClass, overlap, Long::plus)
+                    covered += overlap
+                }
             }
             notCovered.merge(label.labelClass, end - start - covered, Long::plus)
         }

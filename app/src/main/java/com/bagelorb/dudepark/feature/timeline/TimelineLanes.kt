@@ -10,6 +10,9 @@ data class Lane(val startPx: Float, val widthPx: Float) {
 /** The time gutter on the left, then the lanes Activity, Detection, Labels and Speed, the last one ending at the right edge. */
 data class TimelineLayout(val widthPx: Float, val gutterPx: Float, val activity: Lane, val detection: Lane, val labels: Lane, val speed: Lane)
 
+/** The lanes as they are on screen, [heightPx] tall: what turns a touch into a lane and a time. */
+data class TimelineGeometry(val layout: TimelineLayout, val viewport: TimelineViewport, val heightPx: Float)
+
 /** Detection and Speed have a fixed width; Activity and Labels share what is left (Activity the larger part), with [gapPx] between lanes. */
 fun timelineLayout(widthPx: Float, gutterPx: Float, detectionPx: Float, speedPx: Float, gapPx: Float): TimelineLayout {
     val rest = maxOf(0f, widthPx - gutterPx - detectionPx - speedPx - 3 * gapPx)

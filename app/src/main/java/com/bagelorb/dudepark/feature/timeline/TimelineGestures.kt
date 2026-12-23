@@ -95,7 +95,7 @@ private fun Modifier.tapGestures(source: GestureSource) = pointerInput(Unit) {
                 null
             }
             val data = source.data()
-            val hit = hitTest(tap.x, tap.y, lanes, state.viewport, height, data.bars, data.marks, HIT_RADIUS.toPx())
+            val hit = hitTest(tap.x, tap.y, TimelineGeometry(lanes, state.viewport, height), data.bars, data.marks, HIT_RADIUS.toPx())
             source.actions().onTap(hit, label)
         },
     )
@@ -122,9 +122,8 @@ private suspend fun PointerInputScope.editGestures(
     val labels = state().labels
     val selection = state().selection
     val viewport = state().viewport
-    val target = dragTargetAt(
-        down.position.x, down.position.y, layout(), viewport, height, selection, labels, SNAP_REACH.toPx(), state().readOnly,
-    )
+    val geometry = TimelineGeometry(layout(), viewport, height)
+    val target = dragTargetAt(down.position.x, down.position.y, geometry, selection, labels, SNAP_REACH.toPx(), state().readOnly)
     val tolerance = reachMillis(SNAP_REACH.toPx(), viewport, height)
     // Built only once a drag or long press is claimed: most touches are scrolls and taps.
     val candidates by lazy(LazyThreadSafetyMode.NONE) { snapCandidates(data().snapTimes, labels, target) }

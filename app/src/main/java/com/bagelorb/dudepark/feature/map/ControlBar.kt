@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -24,6 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -136,45 +140,59 @@ private fun Scrubber(startMillis: Long, endMillis: Long, controls: MapControls, 
                     val down = awaitFirstDown()
                     val geometry = ScrubberGeometry(currentStart, currentEnd, size.width.toFloat(), insetPx)
                     val drag = scrubberDrag(down.position.x, down.position.y, barY, geometry, currentSelection, touchPx)
-                    // The handle that isn't dragged stays where it was when the finger went down.
-                    val fixedEnd = when (drag) {
-                        ScrubberDrag.START_HANDLE -> currentSelection?.endMillis ?: currentEnd
-                        ScrubberDrag.END_HANDLE -> currentSelection?.startMillis ?: currentStart
-                        ScrubberDrag.PLAYHEAD -> 0L
-                    }
-                    fun apply(x: Float) {
-                        val time = geometry.time(x)
-                        if (drag == ScrubberDrag.PLAYHEAD) {
-                            currentActions.onPlayhead(time)
-                        } else {
-                            currentActions.onSelect(rangeSelection(time, fixedEnd))
-                        }
-                    }
-                    apply(down.position.x)
-                    down.consume()
-                    while (true) {
-                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                        if (!change.pressed) break
-                        apply(change.position.x)
-                        change.consume()
-                    }
+                    scrub(down, drag, geometry, currentSelection) { currentActions }
                 }
             },
     ) {
-        val geometry = ScrubberGeometry(startMillis, endMillis, size.width, insetPx)
-        val selection = controls.selection
-        drawLine(colors.outlineVariant, Offset(insetPx, barY), Offset(size.width - insetPx, barY), 4.dp.toPx())
-        if (selection != null) {
-            drawLine(colors.primary, Offset(geometry.x(selection.startMillis), barY), Offset(geometry.x(selection.endMillis), barY), 6.dp.toPx())
-        }
-        val handleY = barY + HANDLE_DROP.toPx()
-        listOf(selection?.startMillis ?: startMillis, selection?.endMillis ?: endMillis).forEach {
-            drawCircle(if (selection == null) colors.outline else colors.primary, HANDLE_RADIUS.toPx(), Offset(geometry.x(it), handleY))
-        }
-        val head = geometry.x(controls.playheadMillis ?: endMillis)
-        drawLine(colors.onSurface, Offset(head, 0f), Offset(head, barY + 4.dp.toPx()), 2.dp.toPx())
-        drawCircle(colors.onSurface, 5.dp.toPx(), Offset(head, barY))
+        drawScrubber(ScrubberGeometry(startMillis, endMillis, size.width, insetPx), controls, colors, barY)
     }
+}
+
+/** Follows the finger [down] until it lifts, moving what it took hold of. [selection] is the one at the time of the touch. */
+private suspend fun AwaitPointerEventScope.scrub(
+    down: PointerInputChange,
+    drag: ScrubberDrag,
+    geometry: ScrubberGeometry,
+    selection: Selection?,
+    actions: () -> ControlActions,
+) {
+    // The handle that isn't dragged stays where it was when the finger went down.
+    val fixedEnd = when (drag) {
+        ScrubberDrag.START_HANDLE -> selection?.endMillis ?: geometry.endMillis
+        ScrubberDrag.END_HANDLE -> selection?.startMillis ?: geometry.startMillis
+        ScrubberDrag.PLAYHEAD -> 0L
+    }
+    fun apply(x: Float) {
+        val time = geometry.time(x)
+        if (drag == ScrubberDrag.PLAYHEAD) {
+            actions().onPlayhead(time)
+        } else {
+            actions().onSelect(rangeSelection(time, fixedEnd))
+        }
+    }
+    apply(down.position.x)
+    down.consume()
+    while (true) {
+        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }?.takeIf { it.pressed } ?: break
+        apply(change.position.x)
+        change.consume()
+    }
+}
+
+private fun DrawScope.drawScrubber(geometry: ScrubberGeometry, controls: MapControls, colors: ColorScheme, barY: Float) {
+    val insetPx = geometry.insetPx
+    val selection = controls.selection
+    drawLine(colors.outlineVariant, Offset(insetPx, barY), Offset(size.width - insetPx, barY), 4.dp.toPx())
+    if (selection != null) {
+        drawLine(colors.primary, Offset(geometry.x(selection.startMillis), barY), Offset(geometry.x(selection.endMillis), barY), 6.dp.toPx())
+    }
+    val handleY = barY + HANDLE_DROP.toPx()
+    listOf(selection?.startMillis ?: geometry.startMillis, selection?.endMillis ?: geometry.endMillis).forEach {
+        drawCircle(if (selection == null) colors.outline else colors.primary, HANDLE_RADIUS.toPx(), Offset(geometry.x(it), handleY))
+    }
+    val head = geometry.x(controls.playheadMillis ?: geometry.endMillis)
+    drawLine(colors.onSurface, Offset(head, 0f), Offset(head, barY + 4.dp.toPx()), 2.dp.toPx())
+    drawCircle(colors.onSurface, 5.dp.toPx(), Offset(head, barY))
 }
 
 private val BAR_Y = 12.dp

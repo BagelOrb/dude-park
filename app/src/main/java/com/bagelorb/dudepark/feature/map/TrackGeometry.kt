@@ -24,7 +24,7 @@ private fun positionAt(points: List<MapPoint>, time: Long): GeoPoint {
     if (low == 0) return points.first().position
     // A Lone loc can lie within the stop before it: while that stop lasts, the track is there.
     var earlier = low - 1
-    while (earlier > 0 && points[earlier].period == null && points[earlier].move == null && time > points[earlier].endMillis) earlier--
+    while (earlier > 0 && points[earlier].isLoneLocBefore(time)) earlier--
     if (points[earlier].period != null && time <= points[earlier].endMillis) return points[earlier].position
     val from = points[low - 1]
     if (time <= from.endMillis || low == points.size) return from.position
@@ -35,6 +35,9 @@ private fun positionAt(points: List<MapPoint>, time: Long): GeoPoint {
         from.position.longitude + share * (to.position.longitude - from.position.longitude),
     )
 }
+
+/** Whether this is a single loc, part of no stop or Move, that lies before [time]. */
+private fun MapPoint.isLoneLocBefore(time: Long): Boolean = period == null && move == null && time > endMillis
 
 /** The track from [start] to [end] (the positions at both ends and every point between); one position when they are the same place; empty without overlap. */
 fun trackSlice(points: List<MapPoint>, start: Long, end: Long): List<GeoPoint> {

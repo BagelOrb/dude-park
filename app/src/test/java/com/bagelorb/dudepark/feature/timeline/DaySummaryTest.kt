@@ -113,4 +113,65 @@ class DaySummaryTest {
 
         assertEquals(mapOf(LabelClass.STILL to hour), summary.labelled)
     }
+
+    @Test
+    fun aStepBelongsToTheDayItStartsOn() {
+        val points = listOf(single(at(28, 23, 59), 52.0), single(at(29, 0, 1), 52.001), single(at(29, 23, 59), 52.1), single(at(30, 0, 1), 52.102))
+
+        val summary = daySummary(day, zone, points, emptyList(), emptyList(), maxGap)
+
+        assertEquals(distanceMeters(52.1, 5.0, 52.102, 5.0), summary.distanceMeters, 1e-6)
+    }
+
+    @Test
+    fun aStepLeavingAtMidnightBelongsToTheDayThatStarts() {
+        val points = listOf(single(at(29, 0), 52.0), single(at(29, 0, 1), 52.001), single(at(30, 0), 52.1), single(at(30, 0, 1), 52.102))
+
+        val summary = daySummary(day, zone, points, emptyList(), emptyList(), maxGap)
+
+        assertEquals(distanceMeters(52.0, 5.0, 52.001, 5.0), summary.distanceMeters, 1e-6)
+    }
+
+    @Test
+    fun theWayIntoAStopThatStartsAsTheLastLocWasTakenCounts() {
+        val stop = TrackPoint.Stationary(52.001, 5.0, at(29, 10), at(29, 10, 20), 3, 10f)
+
+        val summary = daySummary(day, zone, listOf(single(at(29, 10), 52.0), stop), emptyList(), emptyList(), maxGap)
+
+        assertEquals(distanceMeters(52.0, 5.0, 52.001, 5.0), summary.distanceMeters, 1e-6)
+    }
+
+    @Test
+    fun aStepOfExactlyTheMaximumGapCounts() {
+        val points = listOf(single(at(29, 10), 52.0), single(at(29, 10, 5), 52.001))
+
+        val summary = daySummary(day, zone, points, emptyList(), emptyList(), maxGap)
+
+        assertEquals(distanceMeters(52.0, 5.0, 52.001, 5.0), summary.distanceMeters, 1e-6)
+    }
+
+    @Test
+    fun classesWithoutTimeInTheDayAreLeftOut() {
+        val spans = listOf(DetectedSpan(ms(28, 22), ms(29, 0), ActivityClass.STILL))
+        val labels = listOf(Label(1, ms(29, 10), ms(29, 12), LabelClass.STILL, null, 0, 0))
+
+        val summary = daySummary(day, zone, emptyList(), spans, labels, maxGap, TimeWindow(null, ms(29, 10)))
+
+        assertEquals(emptyMap<ActivityClass, Long>() to emptyMap<LabelClass, Long>(), summary.detected to summary.labelled)
+    }
+
+    @Test
+    fun onlyStopsThatOverlapTheDayAreCounted() {
+        fun stop(from: Instant, to: Instant) = TrackPoint.Stationary(52.0, 5.0, from, to, 3, 10f)
+        val points = listOf(
+            stop(at(28, 20), at(29, 0)),
+            stop(at(28, 23), at(29, 0, 1)),
+            stop(at(29, 23, 59), at(30, 1)),
+            stop(at(30, 0), at(30, 2)),
+        )
+
+        val summary = daySummary(day, zone, points, emptyList(), emptyList(), maxGap)
+
+        assertEquals(2, summary.stops)
+    }
 }

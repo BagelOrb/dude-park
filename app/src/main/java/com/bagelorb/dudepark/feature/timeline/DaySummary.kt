@@ -49,9 +49,16 @@ fun daySummary(
     }
     val labelled = mutableMapOf<LabelClass, Long>()
     labels.forEach { label ->
-        val millis = overlap(maxOf(label.startMillis, window.fromMillis ?: Long.MIN_VALUE), minOf(label.endMillis, window.toMillis ?: Long.MAX_VALUE))
+        val from = maxOf(label.startMillis, window.fromMillis ?: Long.MIN_VALUE)
+        val millis = overlap(from, minOf(label.endMillis, window.toMillis ?: Long.MAX_VALUE))
         if (millis > 0) labelled.merge(label.labelClass, millis, Long::plus)
     }
+    val stops = points.count { it is TrackPoint.Stationary && it.time.toEpochMilli() < end && it.endTime.toEpochMilli() > start }
+    return DaySummary(date, detected, labelled, distanceFrom(points, start, end, maxGap), stops)
+}
+
+/** The distance of the steps from each of [points] to the next that leave within `[start, end)`. */
+private fun distanceFrom(points: List<TrackPoint>, start: Long, end: Long, maxGap: Duration): Double {
     var distance = 0.0
     var reach = Instant.MIN // a Lone loc can lie within the stop before it
     var from: TrackPoint? = null // the point that reaches furthest: where the way goes on from
@@ -63,13 +70,14 @@ fun daySummary(
             from = point
         }
         val leaves = reach.toEpochMilli()
+        val leavesAnotherDay = leaves < start || leaves >= end
         // Not to a point that lies inside a stop, nor across a recording gap.
-        if (leaves < start || leaves >= end || to.time < reach || to.endTime <= reach || Duration.between(reach, to.time) > maxGap) continue
+        val insideAStop = to.time < reach || to.endTime <= reach
+        if (leavesAnotherDay || insideAStop || Duration.between(reach, to.time) > maxGap) continue
         val last = requireNotNull(from)
         distance += distanceMeters(last.latitude, last.longitude, to.latitude, to.longitude)
     }
-    val stops = points.count { it is TrackPoint.Stationary && it.time.toEpochMilli() < end && it.endTime.toEpochMilli() > start }
-    return DaySummary(date, detected, labelled, distance, stops)
+    return distance
 }
 
 private val TrackPoint.latitude: Double get() = when (this) {
