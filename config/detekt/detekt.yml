@@ -1,5 +1,5 @@
 # Only what differs from detekt's defaults. Formatting is ktlint's job (.editorconfig); detekt guards size, complexity and
-# likely bugs. Existing findings are in baseline.xml: don't add to it by hand, see docs/development/coding-standards.md.
+# likely bugs. There is no baseline of old findings: every finding fails, see docs/development/coding-standards.md.
 complexity:
   LongParameterList:
     functionThreshold: 8

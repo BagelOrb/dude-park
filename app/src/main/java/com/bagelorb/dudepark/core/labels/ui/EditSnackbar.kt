@@ -30,7 +30,8 @@ fun EditSnackbar(edits: Flow<EditOutcome>, host: SnackbarHostState, onUndo: (Und
         edits.collectLatest { outcome ->
             val message = messageOf(context, outcome, ::at)
             val undo = (outcome as? EditOutcome.Edited)?.undo?.takeIf { it != Undo.None }
-            val result = host.showSnackbar(message, undo?.let { context.getString(R.string.map_edit_undo) }, duration = SnackbarDuration.Long)
+            val undoLabel = undo?.let { context.getString(R.string.map_edit_undo) }
+            val result = host.showSnackbar(message, undoLabel, duration = SnackbarDuration.Long)
             if (result == SnackbarResult.ActionPerformed && undo != null) onUndo(undo)
         }
     }

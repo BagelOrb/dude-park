@@ -86,7 +86,12 @@ fun ControlBar(
                 TextButton(onClick = actions.onTogglePlay, modifier = Modifier.semantics { contentDescription = play }) {
                     Text(if (controls.playing) "❚❚" else "▶")
                 }
-                TextButton(onClick = { actions.onSpeed(PlaybackSpeed.entries[(controls.speed.ordinal + 1) % PlaybackSpeed.entries.size]) }) {
+                TextButton(
+                    onClick = {
+                        val next = PlaybackSpeed.entries[(controls.speed.ordinal + 1) % PlaybackSpeed.entries.size]
+                        actions.onSpeed(next)
+                    },
+                ) {
                     Text(stringResource(R.string.map_speed, controls.speed.factor))
                 }
                 // Its place is kept when there is nothing to follow: a row added here would resize the map, maybe in mid-pan.
@@ -184,7 +189,9 @@ private fun DrawScope.drawScrubber(geometry: ScrubberGeometry, controls: MapCont
     val selection = controls.selection
     drawLine(colors.outlineVariant, Offset(insetPx, barY), Offset(size.width - insetPx, barY), 4.dp.toPx())
     if (selection != null) {
-        drawLine(colors.primary, Offset(geometry.x(selection.startMillis), barY), Offset(geometry.x(selection.endMillis), barY), 6.dp.toPx())
+        val start = Offset(geometry.x(selection.startMillis), barY)
+        val end = Offset(geometry.x(selection.endMillis), barY)
+        drawLine(colors.primary, start, end, 6.dp.toPx())
     }
     val handleY = barY + HANDLE_DROP.toPx()
     listOf(selection?.startMillis ?: geometry.startMillis, selection?.endMillis ?: geometry.endMillis).forEach {

@@ -11,9 +11,11 @@ import com.bagelorb.dudepark.R
 enum class AppTab(
     val graphRoute: String,
     val startRoute: String,
-    @StringRes val label: Int,
-    @DrawableRes val icon: Int,
-    /** Whether the tab shows the data of an opened export, and so the banner that says so (the Status tab and recording are not affected). */
+    @param:StringRes val label: Int,
+    @param:DrawableRes val icon: Int,
+    /**
+     * Whether the tab shows the data of an opened export, and so the banner that says so (the Status tab and recording are not affected).
+     */
     val showsImportedData: Boolean = false,
 ) {
     Status("status-graph", Routes.STATUS, R.string.tab_status, R.drawable.ic_tab_status),
@@ -39,7 +41,10 @@ object Routes {
     const val ABOUT = "about"
 }
 
-/** The tab a destination [route] belongs to (the GPS check belongs to Status, Settings, Data and About to Account), or null for an unknown route. */
+/**
+ * The tab a destination [route] belongs to (the GPS check belongs to Status, Settings, Data and About to Account), or null for an unknown
+ * route.
+ */
 fun tabForRoute(route: String?): AppTab? = when (route) {
     Routes.STATUS, Routes.GPS_CHECK -> AppTab.Status
     Routes.MAP -> AppTab.Map

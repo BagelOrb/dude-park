@@ -8,6 +8,8 @@ import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import androidx.annotation.RequiresApi
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import java.io.IOException
 import java.io.OutputStream
 import java.time.Instant
@@ -17,18 +19,18 @@ import java.util.UUID
 class SharedPreferencesBackupState(private val prefs: SharedPreferences) : BackupState {
     override val installId: String
         get() = prefs.getString(KEY_INSTALL_ID, null) ?: UUID.randomUUID().toString().also {
-            prefs.edit().putString(KEY_INSTALL_ID, it).apply()
+            prefs.edit { putString(KEY_INSTALL_ID, it) }
         }
 
     override var fileUri: String?
         get() = prefs.getString(KEY_FILE_URI, null)
-        set(value) = prefs.edit().putString(KEY_FILE_URI, value).apply()
+        set(value) = prefs.edit { putString(KEY_FILE_URI, value) }
 
     override var lastBackupAt: Instant?
         get() = if (prefs.contains(KEY_LAST_BACKUP_AT)) Instant.ofEpochMilli(prefs.getLong(KEY_LAST_BACKUP_AT, 0)) else null
-        set(value) = prefs.edit().apply {
+        set(value) = prefs.edit {
             if (value == null) remove(KEY_LAST_BACKUP_AT) else putLong(KEY_LAST_BACKUP_AT, value.toEpochMilli())
-        }.apply()
+        }
 
     companion object {
         const val FILE_NAME = "backup"
@@ -51,7 +53,7 @@ class MediaStoreBackupEntries(
     @Suppress("TooGenericExceptionCaught") // a leftover file must not fail a backup that was written, nor hide why one wasn't
     override fun delete(uri: String) {
         try {
-            resolver.delete(Uri.parse(uri), null, null)
+            resolver.delete(uri.toUri(), null, null)
         } catch (e: Exception) {
             // E.g. not ours any more (SecurityException) or an unknown uri (IllegalArgumentException).
             log("Deleting a backup file failed", e)
@@ -76,5 +78,5 @@ class MediaStoreBackupEntries(
 
 /** [BackupFileOpener] for the URIs the system file picker returns. */
 class ContentResolverBackupFileOpener(private val resolver: ContentResolver) : BackupFileOpener {
-    override fun open(uri: String) = resolver.openInputStream(Uri.parse(uri)) ?: throw IOException("Can't read $uri")
+    override fun open(uri: String) = resolver.openInputStream(uri.toUri()) ?: throw IOException("Can't read $uri")
 }

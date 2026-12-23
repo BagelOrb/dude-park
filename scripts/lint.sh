@@ -3,7 +3,6 @@
 #
 # Usage: scripts/lint.sh              check everything
 #        scripts/lint.sh --fix        format Kotlin (and scripts/*.py) first, then check
-#        scripts/lint.sh --baseline   rewrite config/detekt/baseline.xml, after fixing old findings
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -45,7 +44,7 @@ DETEKT="$(jar "io/gitlab/arturbosch/detekt/detekt-cli/$DETEKT_VERSION/detekt-cli
 
 ktlint() { java -jar "$KTLINT" --log-level=error "$@" "app/src/**/*.kt" "*.kts" "app/*.kts"; }
 detekt() {
-  java -jar "$DETEKT" --build-upon-default-config --config config/detekt/detekt.yml --baseline config/detekt/baseline.xml \
+  java -jar "$DETEKT" --build-upon-default-config --config config/detekt/detekt.yml \
     --input app/src/main/java,app/src/test/java "$@"
 }
 python_lint() {
@@ -61,9 +60,8 @@ case "${1:-}" in
       ruff format --quiet scripts
     fi
     ;;
-  --baseline) detekt --create-baseline >/dev/null || true ;;
   "") ;;
-  *) echo "usage: scripts/lint.sh [--fix | --baseline]" >&2; exit 2 ;;
+  *) echo "usage: scripts/lint.sh [--fix]" >&2; exit 2 ;;
 esac
 
 OUT="$(mktemp -d)"

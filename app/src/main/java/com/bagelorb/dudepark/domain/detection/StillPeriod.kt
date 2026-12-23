@@ -13,8 +13,9 @@ import kotlin.math.tanh
 
 /**
  * A period of standing still: [members] (locs with an accuracy, in time order) give the position and accuracy; [outliers] are locs
- * bridged inside the period, which count as locs but not toward position or accuracy. The statistics are in docs/specs/still-period-gaps.md:
- * the position is the inverse-variance weighted mean, and the period's σ² is σ_iv² · n / n_eff (see [effectiveSamples]).
+ * bridged inside the period, which count as locs but not toward position or accuracy. The statistics are in
+ * docs/specs/still-period-gaps.md: the position is the inverse-variance weighted mean, and the period's σ² is σ_iv² · n / n_eff (see
+ * [effectiveSamples]).
  */
 internal class StillPeriod private constructor(
     val members: List<Loc>,
@@ -108,13 +109,15 @@ internal sealed interface BridgeItem {
     }
 }
 
-private val MOVING_TYPES = setOf(ActivityType.IN_VEHICLE, ActivityType.ON_BICYCLE, ActivityType.ON_FOOT, ActivityType.WALKING, ActivityType.RUNNING)
+private val MOVING_TYPES =
+    setOf(ActivityType.IN_VEHICLE, ActivityType.ON_BICYCLE, ActivityType.ON_FOOT, ActivityType.WALKING, ActivityType.RUNNING)
 
 /**
- * Bridges gaps between periods at one spot (docs/specs/still-period-gaps.md): one greedy walk over [items] (in time order). For each period A of
- * two or more members, the first later period B that starts at most [DetectionSettings.maxBridgeGap] after A ends, is at A's spot, has no sign of
- * movement in the visible locs between (the items between, plus the [hidden] locs), and none in the [estimates], is merged with A and everything
- * between them; the walk continues from the merged period. Pure and independent of how the periods were found, so segmentation can reuse it.
+ * Bridges gaps between periods at one spot (docs/specs/still-period-gaps.md): one greedy walk over [items] (in time order). For each
+ * period A of two or more members, the first later period B that starts at most [DetectionSettings.maxBridgeGap] after A ends, is at A's
+ * spot, has no sign of movement in the visible locs between (the items between, plus the [hidden] locs), and none in the [estimates], is
+ * merged with A and everything between them; the walk continues from the merged period. Pure and independent of how the periods were
+ * found, so segmentation can reuse it.
  */
 internal fun bridgePeriods(
     items: List<BridgeItem>,

@@ -28,7 +28,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** The opened import as its logs to read (the labels and parking marks are the sender's, read-only). [close] releases what they read from (the database); the file stays. */
+/**
+ * The opened import as its logs to read (the labels and parking marks are the sender's, read-only). [close] releases what they read from
+ * (the database); the file stays.
+ */
 class ImportedLog(
     val locs: LocRepository,
     val estimates: ActivityEstimateRepository,
@@ -45,7 +48,12 @@ interface ImportStore {
      * Writes the rows as the new import and returns it opened. Atomic: on any failure (the exception is rethrown) the previous
      * import, if there is one, is untouched. The previous log is not closed: its owner closes it once nothing reads it.
      */
-    suspend fun import(locs: List<Loc>, estimates: List<ActivityEstimate>, labels: List<Label>, parkingMarks: List<ParkingMark>): ImportedLog
+    suspend fun import(
+        locs: List<Loc>,
+        estimates: List<ActivityEstimate>,
+        labels: List<Label>,
+        parkingMarks: List<ParkingMark>,
+    ): ImportedLog
 
     /** Deletes the import files (and any half-written one). Close the [ImportedLog] first. */
     suspend fun deleteFiles()
@@ -98,7 +106,9 @@ class RoomImportStore(
             val database = open(target)
             ImportedLog(
                 RoomLocRepository(database.locDao()), RoomActivityEstimateRepository(database.activityEstimateDao()),
-                RoomLabelRepository(database.labelDao()), RoomParkingMarkRepository(database.parkingMarkDao(), Clock.systemUTC()), database::close,
+                RoomLabelRepository(database.labelDao()),
+                RoomParkingMarkRepository(database.parkingMarkDao(), Clock.systemUTC()),
+                database::close,
             )
         }
     }
@@ -116,7 +126,9 @@ class RoomImportStore(
             .build()
 
     private suspend fun <T> writeInChunks(rows: List<T>, write: suspend (List<T>) -> Unit) {
-        for (start in rows.indices step ExportWriter.CHUNK_SIZE) write(rows.subList(start, minOf(start + ExportWriter.CHUNK_SIZE, rows.size)))
+        for (start in rows.indices step ExportWriter.CHUNK_SIZE) {
+            write(rows.subList(start, minOf(start + ExportWriter.CHUNK_SIZE, rows.size)))
+        }
     }
 
     private fun deleteSidecars(file: File) = SIDECARS.forEach { File(file.path + it).delete() }

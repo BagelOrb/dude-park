@@ -73,7 +73,10 @@ class BackupRestorer(
     private val cacheDir: File,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val log: (message: String, error: Throwable) -> Unit,
-    /** Runs the merge into the live database; the app keeps label edits out of it and drops their undo history (`LabelEditor.replaceData`). */
+    /**
+     * Runs the merge into the live database; the app keeps label edits out of it and drops their undo history
+     * (`LabelEditor.replaceData`).
+     */
     private val replacing: suspend (suspend () -> Unit) -> Unit,
 ) : DatabaseRestore {
     @Suppress("TooGenericExceptionCaught") // any file, from any provider: whatever it throws, the answer is "unreadable"; logged

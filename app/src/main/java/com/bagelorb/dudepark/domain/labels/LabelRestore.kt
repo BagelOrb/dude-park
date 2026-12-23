@@ -16,7 +16,13 @@ object LabelRestore {
             var free = listOf(label.startMillis to label.endMillis)
             for ((coveredStart, coveredEnd) in covered) {
                 free = free.flatMap { (start, end) ->
-                    if (coveredEnd <= start || coveredStart >= end) listOf(start to end) else listOfNotNull((start to coveredStart).takeIf { start < coveredStart }, (coveredEnd to end).takeIf { coveredEnd < end })
+                    if (coveredEnd <= start || coveredStart >= end) {
+                        listOf(start to end)
+                    } else {
+                        val before = (start to coveredStart).takeIf { start < coveredStart }
+                        val after = (coveredEnd to end).takeIf { coveredEnd < end }
+                        listOfNotNull(before, after)
+                    }
                 }
             }
             for ((start, end) in free) {

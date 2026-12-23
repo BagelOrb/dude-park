@@ -1,9 +1,9 @@
 package com.bagelorb.dudepark.app
 
 import android.content.Context
-import android.net.Uri
 import android.os.Build
 import android.util.Log
+import androidx.core.net.toUri
 import androidx.room.Room
 import com.bagelorb.dudepark.BuildConfig
 import com.bagelorb.dudepark.core.activity.ActivityUpdates
@@ -86,7 +86,8 @@ class AppContainer(context: Context) {
 
     val clock: Clock = Clock.systemUTC()
 
-    private val settingsSpec = SettingsSpec.parse(appContext.assets.open("settings/defaults.json").use { it.readBytes().toString(Charsets.UTF_8) })
+    private val settingsSpec =
+        SettingsSpec.parse(appContext.assets.open("settings/defaults.json").use { it.readBytes().toString(Charsets.UTF_8) })
     private val documents = ContentResolverSettingsDocuments(appContext.contentResolver)
     val locationSource: LocationSource = FusedLocationSource(appContext)
 
@@ -95,11 +96,14 @@ class AppContainer(context: Context) {
 
     /**
      * The one settings repository: defaults from `assets/settings/defaults.json`, the user's changes in `filesDir/settings.json`, and a
-     * copy of that file in the database (`settings_snapshot`) so a backup carries it. Only the live database gets the copy, never `imported.db`.
+     * copy of that file in the database (`settings_snapshot`) so a backup carries it. Only the live database gets the copy, never
+     * `imported.db`.
      */
     val settingsRepository = SettingsRepository(
         settingsSpec, FileSettingsStore(File(appContext.filesDir, "settings.json")), documents,
-        RoomSettingsMirror(database.settingsSnapshotDao(), clock, CoroutineScope(SupervisorJob() + Dispatchers.IO)) { message -> Log.w("Settings", message) },
+        RoomSettingsMirror(database.settingsSnapshotDao(), clock, CoroutineScope(SupervisorJob() + Dispatchers.IO)) { message ->
+            Log.w("Settings", message)
+        },
     ) { message -> Log.w("Settings", message) }.also { it.syncMirror() } // a user who never opens Settings still gets them in the backup
 
     val activityEstimateRepository: ActivityEstimateRepository = RoomActivityEstimateRepository(database.activityEstimateDao())
@@ -109,7 +113,9 @@ class AppContainer(context: Context) {
     val parkingMarkRepository: ParkingMarkRepository = RoomParkingMarkRepository(database.parkingMarkDao(), clock)
 
     /** Label edits with undo and redo. Restore and opening or closing an import clear its history. */
-    val labelEditor = LabelEditor(database, clock, readOnly = ::viewingImport) { detectionSettingsOf(settingsRepository.settings.value).maxGap }
+    val labelEditor = LabelEditor(database, clock, readOnly = ::viewingImport) {
+        detectionSettingsOf(settingsRepository.settings.value).maxGap
+    }
     private val activityUpdates: ActivityUpdates = GoogleActivityUpdates(appContext, ActivityEstimateReceiver::class.java)
 
     // Backup copy in Documents/DudePark/, and restoring from it by merging. Android 11+ only: the snapshot uses
@@ -122,8 +128,13 @@ class AppContainer(context: Context) {
     } else {
         NoBackupTarget
     }
-    private val backup = SnapshotBackup(DatabaseSnapshot(database, File(appContext.cacheDir, "backup/snapshot.db")), backupTarget) { settingsRepository.flushMirror() }
-    private val backupRefresher = BackupRefresher(backup, clock, settingsRepository, backupState.takeIf { backupAvailable }) { message, error -> Log.w("Backup", message, error) }
+    private val backup = SnapshotBackup(DatabaseSnapshot(database, File(appContext.cacheDir, "backup/snapshot.db")), backupTarget) {
+        settingsRepository.flushMirror()
+    }
+    private val backupRefresher =
+        BackupRefresher(backup, clock, settingsRepository, backupState.takeIf { backupAvailable }) { message, error ->
+            Log.w("Backup", message, error)
+        }
     val databaseRestore: DatabaseRestore = BackupRestorer(
         appContext, database, ContentResolverBackupFileOpener(appContext.contentResolver), File(appContext.cacheDir, "restore"),
         log = { message, error -> Log.w("Backup", message, error) },
@@ -194,7 +205,9 @@ class AppContainer(context: Context) {
         ExportDevice(deviceEnvironment.deviceModel, deviceEnvironment.apiLevel),
         Clock.systemDefaultZone(), appContext.cacheDir,
         estimateLookback = { detectionSettingsOf(settingsRepository.settings.value).estimateMaxAge },
-        openOutput = { uri -> appContext.contentResolver.openOutputStream(Uri.parse(uri), "wt") ?: throw IOException("Cannot open $uri for writing") },
+        openOutput = { uri ->
+            appContext.contentResolver.openOutputStream(uri.toUri(), "wt") ?: throw IOException("Cannot open $uri for writing")
+        },
         log = { message -> Log.w("Export", message) },
     )
 }

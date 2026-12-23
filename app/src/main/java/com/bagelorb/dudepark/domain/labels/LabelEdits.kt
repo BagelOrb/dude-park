@@ -28,7 +28,14 @@ object LabelEdits {
      * joined with the labels of the same class and note that it overlaps or that touch it: never further than those, so the parts
      * of a split elsewhere stay apart. A range already inside such a label changes nothing. Refused under the minimum length.
      */
-    fun assign(labels: List<Label>, startMillis: Long, endMillis: Long, labelClass: LabelClass, note: String?, context: EditContext): LabelDiff? {
+    fun assign(
+        labels: List<Label>,
+        startMillis: Long,
+        endMillis: Long,
+        labelClass: LabelClass,
+        note: String?,
+        context: EditContext,
+    ): LabelDiff? {
         if (endMillis - startMillis < MIN_LENGTH_MILLIS) return null
         val created = Label(NEW, startMillis, endMillis, labelClass, note.orNone(), context.nowMillis, context.nowMillis)
         val alreadySo = labels.any { it.startMillis <= startMillis && it.endMillis >= endMillis && it.sameKind(created) }
@@ -66,7 +73,8 @@ object LabelEdits {
         return finish(labels, labels.filter { it.id != first.id && it.id != second.id } + merged, context)
     }
 
-    fun setClass(label: Label, labelClass: LabelClass, context: EditContext): LabelDiff = change(label, label.copy(labelClass = labelClass), context)
+    fun setClass(label: Label, labelClass: LabelClass, context: EditContext): LabelDiff =
+        change(label, label.copy(labelClass = labelClass), context)
 
     /** A blank [note] clears it. */
     fun setNote(label: Label, note: String?, context: EditContext): LabelDiff = change(label, label.copy(note = note.orNone()), context)
@@ -93,7 +101,8 @@ object LabelEdits {
     fun moveBoundary(labels: List<Label>, left: Label, right: Label, atMillis: Long, context: EditContext): LabelDiff? {
         if (left.endMillis != right.startMillis) return null
         if (atMillis - left.startMillis < MIN_LENGTH_MILLIS || right.endMillis - atMillis < MIN_LENGTH_MILLIS) return null
-        val moved = labels.filter { it.id != left.id && it.id != right.id } + left.copy(endMillis = atMillis) + right.copy(startMillis = atMillis)
+        val others = labels.filter { it.id != left.id && it.id != right.id }
+        val moved = others + left.copy(endMillis = atMillis) + right.copy(startMillis = atMillis)
         return finish(labels, moved, context)
     }
 
@@ -115,7 +124,14 @@ object LabelEdits {
      * Puts [target] among [others]: the labels of its class and note that it overlaps, or touches at an edge to join at, become part
      * of it (whole, so no remnant of them is cut off first), and the rest is trimmed around it. The earliest of their ids survives.
      */
-    private fun place(before: List<Label>, others: List<Label>, target: Label, joinAtStart: Boolean, joinAtEnd: Boolean, context: EditContext): LabelDiff {
+    private fun place(
+        before: List<Label>,
+        others: List<Label>,
+        target: Label,
+        joinAtStart: Boolean,
+        joinAtEnd: Boolean,
+        context: EditContext,
+    ): LabelDiff {
         val absorbed = others.filter {
             it.sameKind(target) && (
                 (it.startMillis < target.endMillis && it.endMillis > target.startMillis) ||
@@ -135,17 +151,28 @@ object LabelEdits {
 
     private fun Label.sameKind(other: Label) = labelClass == other.labelClass && note == other.note
 
-    /** [labels] without the range: overlapping ones are trimmed or split; a part under the minimum is dropped. A split's right part is a new row. */
+    /**
+     * [labels] without the range: overlapping ones are trimmed or split; a part under the minimum is dropped. A split's right part is a
+     * new row.
+     */
     private fun cut(labels: List<Label>, startMillis: Long, endMillis: Long, context: EditContext): List<Label> = labels.flatMap { label ->
         if (label.endMillis <= startMillis || label.startMillis >= endMillis) return@flatMap listOf(label)
         val left = label.copy(endMillis = startMillis).takeIf { label.startMillis < startMillis && it.lengthMillis >= MIN_LENGTH_MILLIS }
         val rightRow = label.copy(startMillis = endMillis)
-        val right = (if (left != null) rightRow.copy(id = NEW, createdMillis = context.nowMillis, updatedMillis = context.nowMillis) else rightRow)
+        val newRow = if (left != null) {
+            rightRow.copy(id = NEW, createdMillis = context.nowMillis, updatedMillis = context.nowMillis)
+        } else {
+            rightRow
+        }
+        val right = newRow
             .takeIf { label.endMillis > endMillis && it.lengthMillis >= MIN_LENGTH_MILLIS }
         listOfNotNull(left, right)
     }
 
-    /** The diff from [before] to [working]: ids for the new rows (in time order), update time on rows whose content changed, nothing for rows that didn't. */
+    /**
+     * The diff from [before] to [working]: ids for the new rows (in time order), update time on rows whose content changed, nothing for
+     * rows that didn't.
+     */
     private fun finish(before: List<Label>, working: List<Label>, context: EditContext): LabelDiff {
         var nextId = context.firstFreeId
         val old = before.associateBy { it.id }

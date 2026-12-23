@@ -16,6 +16,8 @@ uses (see [data](../design/data.md)). Newest first.
 
 | Date | Version code | Commit | DB version | Change |
 |------|-------------:|--------|-----------:|--------|
+| 2026-12-23 | 1039517 | `4aac1ac` | 5 | fix: keep a damaged settings file and the backup copy of the settings (#114) |
+| 2026-12-23 | 1039511 | `023334a` | 5 | fix: keep the report of a refused resume when the app is swiped away (#117) |
 | 2026-12-23 | 1039502 | `e30267b` | 5 | feat: keep tracking in the background (T40) (#115) |
 | 2026-12-23 | 1039488 | `74abee7` | 5 | refactor: simpler functions where lint found them complex (#111) |
 | 2026-12-23 | 1039467 | `27d1791` | 5 | fix: precise exception handling; bad files no longer crash the app (#112) |

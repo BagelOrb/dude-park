@@ -63,7 +63,10 @@ fun AboutContent(state: AboutUiState, modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets.statusBars,
         topBar = {
-            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(stringResource(R.string.account_menu_about), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                 TextButton(onClick = {
                     val text = AboutRows.toPlainText(groups) { context.getString(it) }

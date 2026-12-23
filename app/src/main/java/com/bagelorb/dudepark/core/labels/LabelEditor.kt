@@ -59,7 +59,9 @@ class LabelEditor(
     suspend fun delete(labelId: Long): LabelDiff? = editLabel(labelId) { label, _, _ -> LabelEdits.delete(label) }
 
     suspend fun resize(labelId: Long, newStartMillis: Long, newEndMillis: Long): LabelDiff? =
-        editLabel(labelId, newStartMillis, newEndMillis) { label, labels, context -> LabelEdits.resize(labels, label, newStartMillis, newEndMillis, context) }
+        editLabel(labelId, newStartMillis, newEndMillis) { label, labels, context ->
+            LabelEdits.resize(labels, label, newStartMillis, newEndMillis, context)
+        }
 
     /** Moves the shared edge of two touching labels; refused when [rightId] is not there. */
     suspend fun moveBoundary(leftId: Long, rightId: Long, atMillis: Long): LabelDiff? =
@@ -104,7 +106,11 @@ class LabelEditor(
         redoStack.clear()
     }
 
-    private suspend fun edit(startMillis: Long, endMillis: Long, operation: (List<Label>, EditContext) -> LabelDiff?): LabelDiff? = mutex.withLock {
+    private suspend fun edit(
+        startMillis: Long,
+        endMillis: Long,
+        operation: (List<Label>, EditContext) -> LabelDiff?,
+    ): LabelDiff? = mutex.withLock {
         if (readOnly()) return null
         record(database.withTransaction { run(startMillis, endMillis, operation) })
     }
@@ -119,7 +125,9 @@ class LabelEditor(
         record(
             database.withTransaction {
                 val label = dao.get(labelId)?.toModel() ?: return@withTransaction null
-                run(minOf(label.startMillis, otherStartMillis ?: label.startMillis), maxOf(label.endMillis, otherEndMillis ?: label.endMillis)) { labels, context ->
+                val from = minOf(label.startMillis, otherStartMillis ?: label.startMillis)
+                val to = maxOf(label.endMillis, otherEndMillis ?: label.endMillis)
+                run(from, to) { labels, context ->
                     operation(label, labels, context)
                 }
             },

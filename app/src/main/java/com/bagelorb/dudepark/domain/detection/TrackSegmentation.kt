@@ -9,11 +9,11 @@ import kotlin.math.cos
  * segment's time span follows that segment (docs/specs/track-segmentation.md).
  *
  * The locs are sorted by time (keeping the input order of equal times). A loc is fitted when its accuracy is usable (above 0 and at most
- * [DetectionSettings.maxJoinAccuracyMeters]) and its time differs from the previous fitted loc's; every other loc is Lone. The fitted locs are
- * cut into blocks at gaps of more than [DetectionSettings.maxGap], and each block is split into Stops of at least
- * [DetectionSettings.minStopLocs] locs and Moves of at least 3 from the posterior over all segmentations ([fitBlock]), O(m²) for m locs. A block
- * of fewer than 3 locs gives Lone locs.
- * [checkCancelled] is called throughout the program, from several threads, and may throw to abandon it.
+ * [DetectionSettings.maxJoinAccuracyMeters]) and its time differs from the previous fitted loc's; every other loc is Lone. The fitted
+ * locs are cut into blocks at gaps of more than [DetectionSettings.maxGap], and each block is split into Stops of at least
+ * [DetectionSettings.minStopLocs] locs and Moves of at least 3 from the posterior over all segmentations ([fitBlock]), O(m²) for m locs.
+ * A block of fewer than 3 locs gives Lone locs. [checkCancelled] is called throughout the program, from several threads, and may throw to
+ * abandon it.
  */
 fun segmentTrack(locs: List<Loc>, settings: DetectionSettings, checkCancelled: () -> Unit = {}): List<TrackSegment> {
     val blocks = mutableListOf<MutableList<Loc>>()
@@ -44,7 +44,9 @@ fun segmentTrack(locs: List<Loc>, settings: DetectionSettings, checkCancelled: (
 private fun Loc.hasUsableAccuracy(settings: DetectionSettings): Boolean =
     accuracyMeters?.let { it > 0f && it <= settings.maxJoinAccuracyMeters } == true
 
-/** The segments of one block: its positions in metres east and north of its first loc (equirectangular) and its times in minutes from it. */
+/**
+ * The segments of one block: its positions in metres east and north of its first loc (equirectangular) and its times in minutes from it.
+ */
 private fun segmentBlock(locs: List<Loc>, priors: SegmentationPriors, checkCancelled: () -> Unit): List<TrackSegment> {
     val origin = locs.first()
     val eastPerDegree = METERS_PER_DEGREE * cos(Math.toRadians(origin.latitude))
