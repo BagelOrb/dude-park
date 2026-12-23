@@ -18,7 +18,28 @@ class InMemorySettingsStore(var text: String? = null) : SettingsStore {
     var writes = 0
         private set
 
-    override fun read(): String? = text
+    /** The texts set aside, oldest first. */
+    val aside = mutableListOf<String>()
+
+    /** How many of the next reads fail, and whether setting aside does. */
+    var failingReads = 0
+    var isSetAsideFailing = false
+
+    override fun read(): String? {
+        if (failingReads > 0) {
+            failingReads--
+            throw IOException("Cannot read the settings")
+        }
+        return text
+    }
+
+    override fun setAside() {
+        if (isSetAsideFailing) throw IOException("Cannot set aside")
+        text?.let { aside += it }
+        text = null
+    }
+
+    override fun hasSetAside() = aside.isNotEmpty()
 
     override fun write(text: String) {
         this.text = text

@@ -148,4 +148,15 @@ class RoomSettingsMirrorTest {
         mirror.flush()
         assertEquals(now.toEpochMilli(), db.settingsSnapshotDao().get()?.savedAt)
     }
+
+    @Test
+    fun theCopyReadIsTheTextOfTheRow() = runBlocking {
+        val mirror = mirror()
+        assertNull(mirror.read())
+
+        mirror.write("text")
+        mirror.flush()
+
+        assertEquals("text", mirror.read())
+    }
 }
