@@ -21,15 +21,15 @@ notification.
    away, it comes back.
 4. *Stop*, in the notification or the app, ends tracking for good: nothing
    brings it back until I tap *Start*.
-5. If Android doesn't let tracking resume, a notification says so; tapping it
+5. If Android refuses the service it recreated, a notification says so; tapping it
    opens the app.
 
 ## Behaviour details
 - **Resuming:** the service is sticky, so Android recreates it, without an
   intent, after ending its process. A *Force stop* by the user ends it for good.
-- **Background location:** a service that Android restarts while the app isn't
-  visible may only use location with "Allow all the time"
-  (`ACCESS_BACKGROUND_LOCATION`). Tracking starts and runs without it. While it
+- **Background location:** a service that Android recreates while the app isn't
+  visible can be refused location without "Allow all the time"
+  (`ACCESS_BACKGROUND_LOCATION`); with it that is less likely, not impossible. Tracking starts and runs without it. While it
   is missing, the Status tab says that tracking may not resume, with a button to
   the app's system settings (Android 11+ grants it only there).
 - **Notification:** Android 13+ lets the user swipe away the notification of a
@@ -37,7 +37,7 @@ notification.
   permission denied Android shows none; tracking still works, and the Status
   tab says so with the same button.
 - **Not resumed:** when Android refuses the restarted service, it stops with
-  `TrackingFailure.NotResumed`, and a notification that opens the app says so.
+  `TrackingFailure.NotResumed` (or `PermissionRevoked` if location isn't allowed any more), and a notification that opens the app says so.
 
 ## Ticket
 ### T40: Keep tracking in the background · #113

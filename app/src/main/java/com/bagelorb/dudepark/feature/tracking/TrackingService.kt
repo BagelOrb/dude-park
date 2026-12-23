@@ -1,12 +1,15 @@
 package com.bagelorb.dudepark.feature.tracking
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Service
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,10 +37,19 @@ class TrackingService : Service() {
         else -> track(resuming = intent == null)
     }
 
+    /**
+     * The app was swiped from the recent apps: tracking goes on. If Android ended the process around then, it recreates the
+     * service with this call instead of [onStartCommand], so this has to resume too.
+     */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        if (recording == null) track(resuming = true)
+    }
+
     private fun stopTracking(): Int {
         // A fresh instance (e.g. after the process died) hasn't called startForeground: if it was started
         // with startForegroundService that would crash, so enter the foreground first (best effort).
         if (!inForeground) enterForeground()
+        recording?.cancel() // now, not in onDestroy: a swipe of the notification may be next in line
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
         return START_NOT_STICKY
@@ -55,11 +67,11 @@ class TrackingService : Service() {
 
     private fun track(resuming: Boolean): Int {
         if (!enterForeground()) {
-            // Resuming: Android doesn't allow location from the background. Otherwise e.g. location permission revoked
-            // just before the start (SecurityException on Android 14+).
-            val reason = if (resuming) TrackingFailure.NotResumed else TrackingFailure.PermissionRevoked
+            // E.g. location permission revoked just before the start (SecurityException on Android 14+); that also ends the
+            // process, so a resume can meet it too. A resume with permission was refused for coming from the background.
+            val reason = if (resuming && mayUseLocation()) TrackingFailure.NotResumed else TrackingFailure.PermissionRevoked
             (application as TrackingHost).trackingState.fail(reason)
-            if (resuming) notifications.showNotResumed()
+            if (resuming) notifications.showNotResumed(reason)
             stopSelf()
             return START_NOT_STICKY
         }
@@ -105,6 +117,9 @@ class TrackingService : Service() {
         scope.cancel()
         super.onDestroy()
     }
+
+    private fun mayUseLocation() =
+        ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     private fun trackingNotification() = notifications.tracking(stop = toSelf(ACTION_STOP), swiped = toSelf(ACTION_NOTIFICATION_SWIPED))
 

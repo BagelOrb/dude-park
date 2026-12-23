@@ -21,11 +21,13 @@ background-location permission (resuming does, see [below](#keeps-running)). Eve
 - <a id="keeps-running"></a>**Keeps running** ([spec](../specs/keep-tracking.md)):
   switching apps or swiping the app from the recents leaves the service alone.
   If Android ends the process, it recreates the sticky service with a null
-  intent, and tracking resumes. The app isn't visible then, so Android wants
-  `ACCESS_BACKGROUND_LOCATION` ("Allow all the time"), which is optional: the
-  Status tab hints at it. Without it Android 14+ may refuse the service, which is
-  reported as `TrackingFailure.NotResumed` with a notification; Android 10–13
-  may let it run but deliver no locs. Tracking doesn't start after a reboot,
+  intent, and tracking resumes. If the app was swiped from the recents around
+  that moment, the recreated service may get only `onTaskRemoved`, which
+  resumes too. The app isn't visible then, so Android can refuse location;
+  `ACCESS_BACKGROUND_LOCATION` ("Allow all the time") makes that less likely. It
+  is optional: the Status tab hints at it. A refused service is reported as
+  `TrackingFailure.NotResumed` with a notification; Android 10–13 may instead
+  let it run but deliver no locs, which nothing reports yet ([TODO](../../TODO.md)). Tracking doesn't start after a reboot,
   an app update or *Force stop*.
 - **Notification** (`TrackingNotifications`): Android 13+ lets the user swipe it
   away; its delete intent makes the service post it again, but never starts

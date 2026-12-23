@@ -31,9 +31,10 @@ internal class TrackingNotifications(private val context: Context) {
     /** Shows [notification] again under the id the service runs with, so Android keeps it tied to the service. */
     fun showAgain(notification: Notification) = manager.notify(TRACKING_ID, notification)
 
-    fun showNotResumed() {
+    /** Says that tracking has stopped and why; a tap opens the app. */
+    fun showNotResumed(reason: TrackingFailure) {
         createChannel(PROBLEM_CHANNEL, NotificationManagerCompat.IMPORTANCE_DEFAULT, R.string.tracking_problem_channel_name)
-        val text = context.getString(R.string.home_failure_not_resumed)
+        val text = context.getString(failureText(reason))
         val notification = NotificationCompat.Builder(context, PROBLEM_CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher)
             .setContentTitle(context.getString(R.string.tracking_not_resumed_title))

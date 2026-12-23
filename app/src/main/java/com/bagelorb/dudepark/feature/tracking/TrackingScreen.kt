@@ -147,7 +147,7 @@ private fun problemText(problem: TrackingProblem): Int = when (problem) {
 }
 
 @StringRes
-private fun failureText(failure: TrackingFailure): Int = when (failure) {
+internal fun failureText(failure: TrackingFailure): Int = when (failure) {
     TrackingFailure.PermissionRevoked -> R.string.home_failure_permission_revoked
     TrackingFailure.LocationUnavailable -> R.string.home_failure_location_unavailable
     TrackingFailure.NotResumed -> R.string.home_failure_not_resumed
