@@ -82,6 +82,9 @@ android {
         warningsAsErrors = true
         // These change by themselves when something new is released: reported, never failing.
         informational += listOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable", "OldTargetApi")
+        // Google's Play SDK Index judges dependency versions too.
+        informational += listOf("OutdatedLibrary", "RiskyLibrary", "PlaySdkIndexDeprecated", "PlaySdkIndexNonCompliant")
+        informational += listOf("PlaySdkIndexVulnerability", "PlaySdkIndexGenericIssues")
         // Only the owner's arm64 phone is supported (see abiFilters above).
         disable += "ChromeOsAbiSupport"
         // A check that a dependency ships for the Timber logger, which the app doesn't use.

@@ -314,8 +314,8 @@ private val EXPORT_MIME_TYPES = arrayOf("application/json", "application/octet-s
 private val BACKUP_MIME_TYPES = arrayOf("application/octet-stream", "*/*")
 
 /** The system file picker, opened in `Documents/DudePark/` where the backup copies are. */
-@SuppressLint("InlinedApi") // EXTRA_INITIAL_URI is only a string; versions before Android 8 ignore the extra
 private class OpenBackupFile : ActivityResultContracts.OpenDocument() {
+    @SuppressLint("InlinedApi") // EXTRA_INITIAL_URI is only a string; versions before Android 8 ignore the extra
     override fun createIntent(context: Context, input: Array<String>): Intent {
         val intent = super.createIntent(context, input)
         // The document id of the folder on the primary storage; the picker falls back to its default if it can't use it.

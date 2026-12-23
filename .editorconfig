@@ -12,7 +12,7 @@ indent_size = 4
 ktlint_code_style = intellij_idea
 ij_kotlin_imports_layout = *
 ktlint_function_naming_ignore_when_annotated_with = Composable
-# detekt checks the line length (140), because its baseline survives moved lines.
+# detekt checks the line length (140): it can leave tests out, where spec-like literals may be longer.
 max_line_length = off
 # The code packs related arguments on one line on purpose; wrapping each on its own line would double many calls.
 ktlint_standard_argument-list-wrapping = disabled
