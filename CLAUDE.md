@@ -20,6 +20,8 @@ Where is what: `docs/design/code-map.md`. Start there; read other docs only when
 - A reviewer with fresh context reviews every PR (`docs/development/code-review.md`)
   and ends with `Verdict: APPROVE` or `Verdict: REQUEST CHANGES`.
 - Squash-merge only after `Verdict: APPROVE` and green `checks`.
+- After a big new feature is merged, build the APK from `main` and send it to the
+  owner in the chat (`docs/development/workflow.md`, step 9).
 - PR body follows `.github/pull_request_template.md`.
 - `gh pr …`/`gh issue create` don't work in cloud sessions (no GraphQL): use the
   `gh api` REST commands in `docs/development/workflow.md`.

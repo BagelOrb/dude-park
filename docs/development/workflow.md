@@ -31,6 +31,9 @@ How a change gets from idea to `main`. Applies to humans and coding agents.
 8. **Squash-merge** once the review is approved and the `checks` workflow is green.
    The squash commit title is the PR title (Conventional Commits style:
    `feat: record a loc every minute`). Delete the branch.
+9. **After a big new feature**, an agent builds the APK from the merged, clean `main`
+   (`./gradlew assembleDebug`), checks its signing key ([build](build.md#signing)) and
+   sends the file to the owner in the chat, without being asked.
 
 Nobody pushes to `main` directly. A local hook in `.claude/` stops agents from
 trying. Branch protection on GitHub is the deterministic backstop: `main` requires a PR and a linear
