@@ -4,6 +4,7 @@ import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 /** The time filter as the `map.*` settings describe it. */
@@ -36,5 +37,19 @@ class TimeFilterSettingsTest {
             TimeFilter.Last24Hours,
             timeFilterOf(settings("map.timeRange" to "custom", "map.customFirstDay" to LocalDate.of(2026, 3, 3))),
         )
+    }
+
+    @Test
+    fun aCustomRangeThatEndsBeforeItStartsFallsBackToTheDefaultRange() {
+        val backwards = arrayOf("map.customFirstDay" to LocalDate.of(2026, 3, 5), "map.customLastDay" to LocalDate.of(2026, 3, 3))
+
+        assertEquals(TimeFilter.Last24Hours, timeFilterOf(settings("map.timeRange" to "custom", *backwards)))
+    }
+
+    @Test
+    fun aCustomDayThatTheDatePickerCannotShowIsNotAccepted() {
+        for (day in listOf("+999999999-01-01", "-999999999-01-01", "1899-12-31", "2101-01-01")) {
+            assertNull(day, Settings.defaults(testSettingsSpec).withValues(mapOf("map.customFirstDay" to day)))
+        }
     }
 }

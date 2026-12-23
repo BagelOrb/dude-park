@@ -23,11 +23,13 @@ class LocationRecorder(
     private val parkPins: ParkPinKeeper,
     private val backupRefresher: BackupRefresher,
     private val settings: SettingsRepository,
+    private val log: (message: String, error: Throwable) -> Unit,
 ) {
     /**
      * Suspends until cancelled or the source fails, saving each loc; [TrackingState] is on meanwhile.
      * A source failure ends the run normally with [TrackingState.failure] set, so the UI can say why.
      */
+    @Suppress("TooGenericExceptionCaught") // recording boundary: any failure ends the run with a reason on screen; logged
     suspend fun run() {
         val current = settings.settings.value
         trackingState.set(true)
@@ -41,8 +43,10 @@ class LocationRecorder(
         } catch (e: CancellationException) {
             throw e
         } catch (e: SecurityException) {
+            log("Recording stopped: no permission", e)
             trackingState.fail(TrackingFailure.PermissionRevoked)
         } catch (e: Exception) {
+            log("Recording stopped", e)
             trackingState.fail(TrackingFailure.LocationUnavailable)
         } finally {
             activityUpdates.stop()

@@ -4,6 +4,7 @@ import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LocRepository
+import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.datasource.Current
 import com.bagelorb.dudepark.core.datasource.DataSource
 import com.bagelorb.dudepark.core.datasource.ViewedData
@@ -438,7 +439,7 @@ class TrackAnalysisTest {
         saveLocs(today)
         documents.files["content://x/a.json"] = exportText(aLoc(latitude = 10.0, time = lastWeek))
         val source = DataSource(
-            locs, estimates, labels, marks, mine, FakeImportStore(), ExportReader(testSettingsSpec) {}, documents,
+            OwnData(locs, estimates, labels, marks, mine), FakeImportStore(), ExportReader(testSettingsSpec) {}, documents,
             displayName = { it }, log = {}, scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
             onViewChanged = {},
         )
@@ -486,7 +487,7 @@ class TrackAnalysisTest {
     }
 
     private fun TestScope.dataSource(documents: FakeSettingsDocuments, mine: com.bagelorb.dudepark.core.settings.SettingsRepository) = DataSource(
-        locs, estimates, labels, marks, mine, FakeImportStore(), ExportReader(testSettingsSpec) {}, documents,
+        OwnData(locs, estimates, labels, marks, mine), FakeImportStore(), ExportReader(testSettingsSpec) {}, documents,
         displayName = { it }, log = {}, scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
         dispatcher = UnconfinedTestDispatcher(testScheduler), onViewChanged = {},
     )

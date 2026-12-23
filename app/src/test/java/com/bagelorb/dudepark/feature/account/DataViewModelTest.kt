@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.feature.account
 
 import com.bagelorb.dudepark.core.backup.RestoreResult
+import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.datasource.DataSource
 import com.bagelorb.dudepark.core.datasource.DataView
 import com.bagelorb.dudepark.core.datasource.OpenResult
@@ -63,6 +64,7 @@ class DataViewModelTest {
     private val estimates = FakeActivityEstimateRepository()
     private val settings = testSettingsRepository()
     private val documents = FakeSettingsDocuments()
+    private val logged = mutableListOf<String>()
     private val store = FakeImportStore()
     private val restore = FakeDatabaseRestore()
 
@@ -73,17 +75,17 @@ class DataViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private val dataSource = DataSource(
-        locs, estimates, FakeLabelRepository(), FakeParkingMarkRepository(), settings, store, ExportReader(testSettingsSpec) { }, documents,
+        OwnData(locs, estimates, FakeLabelRepository(), FakeParkingMarkRepository(), settings), store, ExportReader(testSettingsSpec) { }, documents,
         displayName = { it.substringAfterLast('/') }, log = { }, scope = CoroutineScope(Dispatchers.Unconfined), dispatcher = Dispatchers.Unconfined,
         onViewChanged = {},
     )
 
-    private fun exporter() = DataExporter(
-        locs, estimates, FakeLabelRepository(), FakeParkingMarkRepository(), settings, ExportApp("0.2-abc", 1, "abc", 2), ExportDevice("Pixel 9", 35), clock, folder.newFolder(), { Duration.ofMinutes(2) },
+    private fun exporter(cacheDir: File = folder.newFolder()) = DataExporter(
+        OwnData(locs, estimates, FakeLabelRepository(), FakeParkingMarkRepository(), settings), ExportApp("0.2-abc", 1, "abc", 2), ExportDevice("Pixel 9", 35), clock, cacheDir, { Duration.ofMinutes(2) },
         openOutput = { uri -> File(folder.root, uri.substringAfterLast('/')).outputStream() }, log = { }, dispatcher = Dispatchers.Unconfined,
     )
 
-    private fun viewModel(backupAvailable: Boolean = true) = DataViewModel(restore, backupAvailable, dataSource, exporter(), settings)
+    private fun viewModel(backupAvailable: Boolean = true) = DataViewModel(restore, backupAvailable, dataSource, exporter(), settings) { message, _ -> logged += message }
 
     /** The least a file needs to be an export of this version. */
     private val minimalExport =
@@ -102,6 +104,19 @@ class DataViewModelTest {
         runCurrent()
 
         assertEquals(TimeFilter.Last7Days, vm.uiState.value.exportDialog?.filter)
+    }
+
+    @Test
+    fun aShareThatCannotBeWrittenSaysSoAndIsLogged() = runTest {
+        // A file where the cache directory should be: nothing can be written in it.
+        val vm = DataViewModel(restore, true, dataSource, exporter(folder.newFile()), settings) { message, _ -> logged += message }
+        vm.onExportClicked()
+
+        vm.onShareClicked()
+        runCurrent()
+
+        assertEquals(ExportMessage.Failed, vm.uiState.value.exportMessage)
+        assertEquals(listOf("Writing the export to share failed"), logged)
     }
 
     @Test
@@ -442,7 +457,7 @@ class DataViewModelTest {
         val specV2 = SettingsSpec(testSettingsSpec.version + 1, testSettingsSpec.defs)
         val rename = SettingsMigration(from = 1) { old -> old.mapKeys { (key, _) -> if (key == "old.gap") "detection.maxGapMinutes" else key } }
         val v2 = testSettingsRepository(spec = specV2, migrations = listOf(rename))
-        val vm = DataViewModel(restore, true, dataSource, exporter(), v2)
+        val vm = DataViewModel(restore, true, dataSource, exporter(), v2) { _, _ -> }
         restoredWith(SettingsSnapshot("""{"version":1,"values":{"old.gap":9}}""", saved))
 
         restoreAndSettle(vm)

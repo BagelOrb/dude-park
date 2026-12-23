@@ -1,9 +1,12 @@
 package com.bagelorb.dudepark.core.export
 
+import com.bagelorb.dudepark.core.data.LocRepository
+import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.TimeFilter
+import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLabelRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
@@ -43,7 +46,7 @@ class DataExporterTest {
     private val device = ExportDevice("SM-S731B", 35)
 
     private fun exporter(cacheDir: File = folder.newFolder(), estimateLookback: java.time.Duration = java.time.Duration.ofMinutes(2)) = DataExporter(
-        locs, estimates, FakeLabelRepository(), FakeParkingMarkRepository(), settings, app, device, clock, cacheDir, { estimateLookback },
+        OwnData(locs, estimates, FakeLabelRepository(), FakeParkingMarkRepository(), settings), app, device, clock, cacheDir, { estimateLookback },
         openOutput = { uri ->
             if (openFails) throw IOException("no permission")
             streams.getOrPut(uri) { ByteArrayOutputStream() }
@@ -140,10 +143,25 @@ class DataExporterTest {
             override fun write(b: Int) = throw IOException("disk full")
         }
         val exporter = DataExporter(
-            locs, estimates, FakeLabelRepository(), FakeParkingMarkRepository(), settings, app, device, clock, cache, { java.time.Duration.ZERO },
+            OwnData(locs, estimates, FakeLabelRepository(), FakeParkingMarkRepository(), settings), app, device, clock, cache, { java.time.Duration.ZERO },
             openOutput = { failing }, log = { }, dispatcher = Dispatchers.Unconfined,
         )
 
         assertFalse(exporter.writeToDocument(TimeFilter.All, "content://docs/1"))
+    }
+
+    @Test
+    fun aFailureWhileWritingToTheCacheThrowsAndLeavesNoPartialFile() = runTest {
+        val cache = folder.newFolder("partial")
+        val failing = object : LocRepository by locs {
+            override suspend fun readInChunks(window: TimeWindow, chunkSize: Int, consume: suspend (List<Loc>) -> Unit) = error("database closed")
+        }
+        val exporter = DataExporter(
+            OwnData(failing, estimates, FakeLabelRepository(), FakeParkingMarkRepository(), settings), app, device, clock, cache,
+            { java.time.Duration.ZERO }, openOutput = { error("unused") }, log = { }, dispatcher = Dispatchers.Unconfined,
+        )
+
+        assertTrue(runCatching { exporter.writeToCache(TimeFilter.All) }.exceptionOrNull() is IllegalStateException)
+        assertEquals(emptyList<String>(), File(cache, DataExporter.EXPORT_DIR).list()!!.toList())
     }
 }

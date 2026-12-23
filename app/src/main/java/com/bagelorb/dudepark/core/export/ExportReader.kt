@@ -14,6 +14,7 @@ import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeParseException
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -43,34 +44,45 @@ sealed interface ExportReadResult {
 class ExportReader(private val spec: SettingsSpec, private val log: (String) -> Unit) {
     fun read(text: String): ExportReadResult {
         val root = try {
-            Json.parseToJsonElement(text) as? JsonObject
-        } catch (e: Exception) {
+            Json.parseToJsonElement(text)
+        } catch (e: SerializationException) {
             return ExportReadResult.Invalid("not valid JSON: ${e.message?.lineSequence()?.firstOrNull()}")
-        } ?: return ExportReadResult.Invalid("not a JSON object")
+        } catch (expected: StackOverflowError) {
+            // The parser recurses once per nested list: a broken or hostile file can use up the stack.
+            return ExportReadResult.Invalid("not valid JSON: nested too deeply")
+        }
+        return if (root is JsonObject) read(root) else ExportReadResult.Invalid("not a JSON object")
+    }
+
+    private fun read(root: JsonObject): ExportReadResult {
         if (root.text("format") != ExportFormat.NAME) return ExportReadResult.NotAnExport
         val version = (root["formatVersion"] as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull
             ?: return ExportReadResult.Invalid("formatVersion is missing or not a number")
-        if (version > ExportFormat.VERSION) return ExportReadResult.TooNew(version, ExportFormat.VERSION)
-        if (version < 1) return ExportReadResult.Invalid("formatVersion $version does not exist")
-        return try {
-            ExportReadResult.Ok(
-                ExportFile(
-                    header = header(root),
-                    settings = (root["settings"] as? JsonObject)?.let { SettingsFormat.readExportSettings(spec, it, log) },
-                    locs = records(root, "fixes", required = true, ::locOf),
-                    estimates = records(root, "activityEstimates", required = false, ::estimateOf),
-                    labels = records(root, "labels", required = false, ::labelOf),
-                    parkingMarks = records(root, "parkingMarks", required = false, ::markOf),
-                ),
-            )
-        } catch (e: InvalidExport) {
-            ExportReadResult.Invalid(e.message.orEmpty())
+        return when {
+            version > ExportFormat.VERSION -> ExportReadResult.TooNew(version, ExportFormat.VERSION)
+            version < 1 -> ExportReadResult.Invalid("formatVersion $version does not exist")
+            else -> readRecords(root)
         }
     }
 
-    private class InvalidExport(message: String) : Exception(message)
+    private fun readRecords(root: JsonObject): ExportReadResult = try {
+        ExportReadResult.Ok(
+            ExportFile(
+                header = header(root),
+                settings = (root["settings"] as? JsonObject)?.let { SettingsFormat.readExportSettings(spec, it, log) },
+                locs = records(root, "fixes", required = true, ::locOf),
+                estimates = records(root, "activityEstimates", required = false, ::estimateOf),
+                labels = records(root, "labels", required = false, ::labelOf),
+                parkingMarks = records(root, "parkingMarks", required = false, ::markOf),
+            ),
+        )
+    } catch (e: InvalidExport) {
+        ExportReadResult.Invalid(e.message.orEmpty())
+    }
 
-    private fun fail(message: String): Nothing = throw InvalidExport(message)
+    private class InvalidExport(message: String, cause: Throwable?) : Exception(message, cause)
+
+    private fun fail(message: String, cause: Throwable? = null): Nothing = throw InvalidExport(message, cause)
 
     private fun header(root: JsonObject): ExportHeader {
         val app = root["app"] as? JsonObject
@@ -93,7 +105,7 @@ class ExportReader(private val spec: SettingsSpec, private val log: (String) -> 
     private fun zone(id: String): ZoneId = try {
         ZoneId.of(id)
     } catch (e: DateTimeException) {
-        fail("timeZone $id is not a zone")
+        fail("timeZone $id is not a zone", e)
     }
 
     private fun <T> records(root: JsonObject, key: String, required: Boolean, parse: (String, JsonObject) -> T): List<T> {
@@ -158,9 +170,12 @@ class ExportReader(private val spec: SettingsSpec, private val log: (String) -> 
         if (element == null || element is JsonNull) return null
         val text = (element as? JsonPrimitive)?.takeIf { it.isString }?.content ?: fail("$where has an invalid \"$key\"")
         return try {
-            OffsetDateTime.parse(text).toInstant()
+            // Times are stored as epoch milliseconds: one that doesn't fit fails here, not later.
+            OffsetDateTime.parse(text).toInstant().also { it.toEpochMilli() }
         } catch (e: DateTimeParseException) {
-            fail("$where has an invalid \"$key\": $text")
+            fail("$where has an invalid \"$key\": $text", e)
+        } catch (e: ArithmeticException) {
+            fail("$where has an invalid \"$key\": $text", e)
         }
     }
 

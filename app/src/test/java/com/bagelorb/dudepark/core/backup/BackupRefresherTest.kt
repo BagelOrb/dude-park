@@ -85,7 +85,7 @@ class BackupRefresherTest {
         var thrown = false
         try {
             refresher.onLocSaved()
-        } catch (e: CancellationException) {
+        } catch (expected: CancellationException) {
             thrown = true
         }
 

@@ -99,6 +99,7 @@ class SettingsRepository(
     fun syncMirror() = mirrorText(SettingsFormat.write(state.value))
 
     /** Syncs the mirror and waits until the copy is written (just before a backup snapshot). */
+    @Suppress("TooGenericExceptionCaught") // a stale settings copy must not stop the backup
     suspend fun flushMirror() {
         syncMirror()
         try {
@@ -122,6 +123,7 @@ class SettingsRepository(
     }
 
     /** The mirror is a copy for the backup: whatever it does, it never fails a change of the settings. */
+    @Suppress("TooGenericExceptionCaught") // see above; logged
     private fun mirrorText(text: String) {
         try {
             mirror.write(text)

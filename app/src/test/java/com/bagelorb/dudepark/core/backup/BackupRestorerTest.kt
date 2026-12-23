@@ -341,4 +341,18 @@ class BackupRestorerTest {
 
         assertNull((result as RestoreResult.Restored).settings)
     }
+
+    @Test
+    fun whyARestoreFailedIsLogged() = runBlocking {
+        val logged = mutableListOf<String>()
+        val uri = backupFile("b", locTimes = listOf(1))
+        val logging = testBackupRestorer(context, live, { error("gone") }, File(context.cacheDir, "r"), log = { message, _ -> logged += message })
+        val merging = testBackupRestorer(context, live, { files.getValue(it).inputStream() }, cacheDir, log = { message, _ -> logged += message })
+
+        logging.restore("x")
+        live.close()
+        merging.restore(uri)
+
+        assertEquals(listOf("Reading the backup file failed", "Adding the backup to the database failed"), logged)
+    }
 }

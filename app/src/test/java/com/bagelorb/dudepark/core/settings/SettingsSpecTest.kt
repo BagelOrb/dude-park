@@ -55,6 +55,15 @@ class SettingsSpecTest {
         assertThrows(IllegalArgumentException::class.java) { SettingsSpec.parse("""{"version":1,"settings":[$one,$one]}""") }
     }
 
+    @Test
+    fun aDefaultsFileThatIsNoJsonObjectIsRejected() {
+        for (text in listOf("", "{", "[]", "1")) {
+            val error = assertThrows(IllegalArgumentException::class.java) { SettingsSpec.parse(text) }
+
+            assertEquals("defaults.json is not a JSON object", error.message)
+        }
+    }
+
     companion object {
         /** The file the app ships, read from the source tree: the tests and the app use the same defaults. */
         val DEFAULTS_JSON: String = File("src/main/assets/settings/defaults.json").readText()

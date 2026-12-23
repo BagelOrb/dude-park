@@ -12,12 +12,13 @@ interface SettingsStore {
 }
 
 /** The user file on disk. A write goes to a temporary file that is then renamed over the real one, so a crash never leaves half a file. */
-class FileSettingsStore(private val file: File) : SettingsStore {
+class FileSettingsStore(private val file: File, private val log: (String) -> Unit) : SettingsStore {
     private val temp = File(file.parentFile, file.name + ".tmp")
 
     override fun read(): String? = try {
         if (file.isFile) file.readText() else null
     } catch (e: java.io.IOException) {
+        log("Reading the settings file failed: $e")
         null
     }
 

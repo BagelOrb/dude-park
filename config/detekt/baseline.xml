@@ -2,10 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:SettingsSpec.kt$SettingDef$(low != null &amp;&amp; number &lt; low) || (high != null &amp;&amp; number &gt; high)</ID>
-    <ID>CyclomaticComplexMethod:SettingsSpec.kt$SettingDef$fun check(raw: Any?): CheckResult</ID>
-    <ID>LongParameterList:DataExporter.kt$DataExporter$( private val locs: LocRepository, private val estimates: ActivityEstimateRepository, labels: LabelRepository, parkingMarks: ParkingMarkRepository, private val settings: SettingsRepository, private val app: ExportApp, private val device: ExportDevice, private val clock: Clock, private val cacheDir: File, /** How far before a range its estimates reach (the detection's `estimateMaxAge`, which the settings can change). */ private val estimateLookback: () -&gt; Duration, private val openOutput: (uri: String) -&gt; OutputStream, private val log: (String) -&gt; Unit, private val dispatcher: CoroutineDispatcher = Dispatchers.IO, )</ID>
-    <ID>LongParameterList:DataSource.kt$DataSource$( private val ownLocs: LocRepository, private val ownEstimates: ActivityEstimateRepository, private val ownLabels: LabelRepository, private val ownParkingMarks: ParkingMarkRepository, private val ownSettings: SettingsRepository, private val store: ImportStore, private val reader: ExportReader, private val documents: SettingsDocuments, private val displayName: (uri: String) -&gt; String?, private val log: (String) -&gt; Unit, scope: CoroutineScope, private val dispatcher: CoroutineDispatcher = Dispatchers.IO, /** Called after an import was opened or closed: the label edit history (undo and redo) doesn't carry over to the other view. */ private val onViewChanged: suspend () -&gt; Unit, )</ID>
     <ID>MaxLineLength:AboutScreen.kt$Row</ID>
     <ID>MaxLineLength:ActivityColors.kt$ActivityColors$/** The colour of a piece of track in [activityClass] as a CSS string: the class fill, with grey for Unknown (whose dot fill is white). */</ID>
     <ID>MaxLineLength:ActivityColors.kt$ActivityColors$return if (alpha == 0xFF) "#%02x%02x%02x".format(red, green, blue) else "rgba($red,$green,$blue,${"%.1f".format(java.util.Locale.ROOT, alpha / 255f)})"</ID>
@@ -136,44 +132,5 @@
     <ID>MaxLineLength:TrackGeometry.kt$/** Where the track is at [time]: at a stop or loc, else between two of them in proportion to the time; clamped to the ends. [points] are oldest first. */</ID>
     <ID>MaxLineLength:TrackSegmentation.kt$*</ID>
     <ID>MaxLineLength:TrackSegmentation.kt$/** The segments of one block: its positions in metres east and north of its first loc (equirectangular) and its times in minutes from it. */</ID>
-    <ID>ReturnCount:DataSource.kt$DataSource$suspend fun open(uri: String): OpenResult</ID>
-    <ID>ReturnCount:ExportReader.kt$ExportReader$fun read(text: String): ExportReadResult</ID>
-    <ID>SwallowedException:AndroidBackupStorage.kt$MediaStoreBackupEntries$e: Exception</ID>
-    <ID>SwallowedException:AndroidDeviceEnvironment.kt$AndroidDeviceEnvironment$e: Exception</ID>
-    <ID>SwallowedException:AppContainerSettingsMirrorTest.kt$AppContainerSettingsMirrorTest$e: Exception</ID>
-    <ID>SwallowedException:BackupRefresherTest.kt$BackupRefresherTest$e: CancellationException</ID>
-    <ID>SwallowedException:BackupRestorer.kt$BackupRestorer$e: Exception</ID>
-    <ID>SwallowedException:DataViewModel.kt$DataViewModel$e: Exception</ID>
-    <ID>SwallowedException:DocumentName.kt$e: Exception</ID>
-    <ID>SwallowedException:ExportReader.kt$ExportReader$e: DateTimeException</ID>
-    <ID>SwallowedException:LocationRecorder.kt$LocationRecorder$e: Exception</ID>
-    <ID>SwallowedException:LocationRecorder.kt$LocationRecorder$e: SecurityException</ID>
-    <ID>SwallowedException:SettingsFormat.kt$SettingsFormat$e: Exception</ID>
-    <ID>SwallowedException:SettingsStore.kt$FileSettingsStore$e: java.io.IOException</ID>
-    <ID>ThrowsCount:SettingsSpec.kt$SettingsSpec.Companion$fun parse(text: String): SettingsSpec</ID>
-    <ID>ThrowsCount:SettingsSpec.kt$SettingsSpec.Companion$private fun parseDef(json: JsonObject): SettingDef</ID>
-    <ID>TooGenericExceptionCaught:ActivityEstimateReceiver.kt$ActivityEstimateReceiver$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:AndroidBackupStorage.kt$MediaStoreBackupEntries$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:AndroidDeviceEnvironment.kt$AndroidDeviceEnvironment$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:BackupRefresher.kt$BackupRefresher$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:BackupRestorer.kt$BackupRestorer$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:BackupTarget.kt$MediaStoreBackupTarget$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:DataExporter.kt$DataExporter$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:DataExporter.kt$DataExporter$e: Throwable</ID>
-    <ID>TooGenericExceptionCaught:DataSource.kt$DataSource$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:DataViewModel.kt$DataViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:DocumentName.kt$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ExportReader.kt$ExportReader$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:GoogleActivityUpdates.kt$GoogleActivityUpdates$e: RuntimeException</ID>
-    <ID>TooGenericExceptionCaught:ImportStore.kt$RoomImportStore$e: Throwable</ID>
-    <ID>TooGenericExceptionCaught:LocationRecorder.kt$LocationRecorder$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:RoomSettingsMirror.kt$RoomSettingsMirror$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:SettingsFormat.kt$SettingsFormat$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:SettingsRepository.kt$SettingsRepository$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:SettingsSpec.kt$SettingsSpec.Companion$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:TrackingService.kt$TrackingService$e: Exception</ID>
-    <ID>UseCheckOrError:FakeSettingsMirror.kt$FakeSettingsMirror$throw IllegalStateException("mirror is broken")</ID>
-    <ID>UseCheckOrError:RoomImportStoreTest.kt$RoomImportStoreTest.&lt;no name provided&gt;$throw IllegalStateException("boom")</ID>
-    <ID>UseCheckOrError:RoomSettingsMirrorTest.kt$RoomSettingsMirrorTest.SpyDao$throw IllegalStateException("disk full")</ID>
   </CurrentIssues>
 </SmellBaseline>

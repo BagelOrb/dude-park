@@ -32,7 +32,7 @@ class FakeHostApplication :
         val settings = testSettingsRepository()
         val refresher = BackupRefresher(FakeDatabaseBackup(), TestClock(), settings, null) { _, _ -> }
         LocationRecorder(
-            FakeLocationSource(), FakeLocRepository(), trackingState, FakeActivityUpdates(), testParkPinKeeper(settings = settings), refresher, settings,
+            FakeLocationSource(), FakeLocRepository(), trackingState, FakeActivityUpdates(), testParkPinKeeper(settings = settings), refresher, settings, { _, _ -> },
         )
     }
 }

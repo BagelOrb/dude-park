@@ -87,6 +87,7 @@ class DataViewModel(
     private val dataSource: DataSource,
     private val exporter: DataExporter,
     private val settings: SettingsRepository,
+    private val log: (message: String, error: Throwable) -> Unit,
 ) : ViewModel() {
     private val local = MutableStateFlow(DataUiState(backupAvailable = backupAvailable))
     private var counting: Job? = null
@@ -115,6 +116,7 @@ class DataViewModel(
     }
 
     /** *Share*: writes the file to the cache and gives it to the screen for the share sheet. */
+    @Suppress("TooGenericExceptionCaught") // export boundary: the file system and the database may throw anything; logged and shown
     fun onShareClicked() {
         val filter = local.value.exportDialog?.filter ?: return
         if (local.value.exportBusy) return
@@ -126,6 +128,7 @@ class DataViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                log("Writing the export to share failed", e)
                 local.update { it.copy(exportBusy = false, exportDialog = null, exportMessage = ExportMessage.Failed) }
             }
         }
