@@ -160,4 +160,21 @@ class SettingsFormatTest {
 
         assertEquals(90, settings[SettingKeys.LOC_INTERVAL_SECONDS])
     }
+
+    @Test
+    fun aVersionThatIsNoNumberMeansAllDefaultsAndIsLogged() {
+        for (version in listOf("{}", "[1]", "null", "\"one\"", "1.5", "9999999999")) {
+            logged.clear()
+
+            assertTrue(read("""{"version": $version, "values": {"tracking.fixIntervalSeconds": 90}}""").changed().isEmpty())
+            assertEquals(version, 1, logged.size)
+        }
+    }
+
+    @Test
+    fun aFileCutOffAnywhereMeansAllDefaultsWithoutThrowing() {
+        val whole = file(""""tracking.fixIntervalSeconds": 90, "map.timeRange": "all\\u0041"""")
+
+        repeat(whole.length) { assertTrue(read(whole.take(it)).changed().isEmpty()) }
+    }
 }

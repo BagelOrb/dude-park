@@ -49,11 +49,12 @@ class MediaStoreBackupTarget(private val entries: BackupEntries, private val sta
     override fun write(snapshot: File) {
         val previous = state.fileUri
         val entry = entries.create("dudepark-backup-${state.installId}.db")
+        var isComplete = false
         try {
             entry.stream.use { out -> snapshot.inputStream().use { it.copyTo(out) } }
-        } catch (e: Exception) {
-            entries.delete(entry.uri) // the partial copy; the previous backup stays untouched
-            throw e
+            isComplete = true
+        } finally {
+            if (!isComplete) entries.delete(entry.uri) // the partial copy; the previous backup stays untouched
         }
         state.fileUri = entry.uri
         previous?.let { entries.delete(it) }

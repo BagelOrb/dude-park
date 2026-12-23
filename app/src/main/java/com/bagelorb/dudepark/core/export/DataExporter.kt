@@ -1,12 +1,8 @@
 package com.bagelorb.dudepark.core.export
 
-import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
-import com.bagelorb.dudepark.core.data.LabelRepository
-import com.bagelorb.dudepark.core.data.LocRepository
-import com.bagelorb.dudepark.core.data.ParkingMarkRepository
+import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.settings.SettingKeys
-import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.settings.toSettingValues
 import java.io.File
 import java.io.OutputStream
@@ -27,11 +23,7 @@ data class ExportCounts(val locs: Int, val estimates: Int)
  * picked. The work runs off the main thread and streams ([ExportWriter]). [clock] decides "now" and the zone of the offsets.
  */
 class DataExporter(
-    private val locs: LocRepository,
-    private val estimates: ActivityEstimateRepository,
-    labels: LabelRepository,
-    parkingMarks: ParkingMarkRepository,
-    private val settings: SettingsRepository,
+    own: OwnData,
     private val app: ExportApp,
     private val device: ExportDevice,
     private val clock: Clock,
@@ -42,7 +34,10 @@ class DataExporter(
     private val log: (String) -> Unit,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    private val writer = ExportWriter(locs, estimates, labels, parkingMarks)
+    private val locs = own.locs
+    private val estimates = own.estimates
+    private val settings = own.settings
+    private val writer = ExportWriter(own.locs, own.estimates, own.labels, own.parkingMarks)
 
     /**
      * The name to offer for an export of [filter] made now: `dudepark-export-<first day>_<last day>.json` (local days, both included).
@@ -72,16 +67,18 @@ class DataExporter(
         directory.mkdirs()
         directory.listFiles()?.forEach { it.delete() }
         val file = File(directory, fileName(filter))
+        var isWritten = false
         try {
             write(file.outputStream(), filter)
-        } catch (e: Throwable) {
-            file.delete()
-            throw e
+            isWritten = true
+        } finally {
+            if (!isWritten) file.delete()
         }
         file
     }
 
     /** Writes the export to the document [uri] the user picked; false (logged) if that fails. */
+    @Suppress("TooGenericExceptionCaught") // export boundary: the provider and the database may throw anything; logged and shown
     suspend fun writeToDocument(filter: TimeFilter, uri: String): Boolean = withContext(dispatcher) {
         try {
             write(openOutput(uri), filter)

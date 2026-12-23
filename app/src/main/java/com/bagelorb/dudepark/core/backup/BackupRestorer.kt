@@ -72,9 +72,11 @@ class BackupRestorer(
     private val opener: BackupFileOpener,
     private val cacheDir: File,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val log: (message: String, error: Throwable) -> Unit,
     /** Runs the merge into the live database; the app keeps label edits out of it and drops their undo history (`LabelEditor.replaceData`). */
     private val replacing: suspend (suspend () -> Unit) -> Unit,
 ) : DatabaseRestore {
+    @Suppress("TooGenericExceptionCaught") // any file, from any provider: whatever it throws, the answer is "unreadable"; logged
     override suspend fun restore(uri: String): RestoreResult = withContext(dispatcher) {
         cacheDir.mkdirs()
         val copy = File(cacheDir, COPY_NAME)
@@ -90,6 +92,7 @@ class BackupRestorer(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            log("Reading the backup file failed", e)
             RestoreResult.Unreadable
         } finally {
             deleteWithSidecars(copy)
@@ -99,6 +102,7 @@ class BackupRestorer(
     private fun userVersion(file: File): Int =
         SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { it.version }
 
+    @Suppress("TooGenericExceptionCaught") // whatever the merge throws, the transaction rolls back and the user is told; logged
     private suspend fun mergeFrom(file: File): RestoreResult {
         val backup = Room.databaseBuilder(context, DudeParkDatabase::class.java, file.absolutePath).build()
         val rows = try {
@@ -121,7 +125,8 @@ class BackupRestorer(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            RestoreResult.Failed // the live database failed; the transaction was rolled back
+            log("Adding the backup to the database failed", e)
+            RestoreResult.Failed // the transaction was rolled back
         }
     }
 

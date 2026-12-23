@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.core.environment
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
@@ -19,8 +20,8 @@ class AndroidDeviceEnvironment(
     /** Needs the `<queries>` entry for the package in the manifest: on Android 11+ the lookup otherwise throws. */
     override fun playServicesVersion(): String? = try {
         context.packageManager.getPackageInfo(PLAY_SERVICES_PACKAGE, 0).versionName
-    } catch (e: Exception) {
-        null // NameNotFoundException: not installed or not visible
+    } catch (expected: PackageManager.NameNotFoundException) {
+        null // not installed or not visible
     }
 
     override fun playServicesAvailable() =

@@ -9,7 +9,7 @@ class FakeSettingsMirror : SettingsMirror {
     var flushes = 0
 
     override fun write(text: String) {
-        if (failing) throw IllegalStateException("mirror is broken")
+        if (failing) error("mirror is broken")
         written += text
     }
 

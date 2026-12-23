@@ -34,6 +34,7 @@ class RoomSettingsMirror(
 
     override suspend fun flush() = drain()
 
+    @Suppress("TooGenericExceptionCaught") // whatever the database throws, the copy never fails its caller; logged
     private suspend fun drain() = lock.withLock {
         val next = pending.getAndSet(null) ?: return@withLock
         try {

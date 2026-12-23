@@ -5,6 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.bagelorb.dudepark.core.activity.activityEstimateOf
+import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
+import com.bagelorb.dudepark.core.model.ActivityEstimate
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -20,9 +23,7 @@ class ActivityEstimateReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                repository.save(estimate)
-            } catch (e: Exception) {
-                Log.e(TAG, "Could not store the activity estimate", e)
+                saveEstimate(repository, estimate) { Log.e(TAG, "Could not store the activity estimate", it) }
             } finally {
                 pending.finish()
             }
@@ -31,5 +32,17 @@ class ActivityEstimateReceiver : BroadcastReceiver() {
 
     private companion object {
         const val TAG = "ActivityReceiver"
+    }
+}
+
+/** Stores [estimate]. A failure goes to [onFailure]: losing one estimate must not end the process (and the recording with it). */
+@Suppress("TooGenericExceptionCaught") // whatever the database throws; logged by the caller
+internal suspend fun saveEstimate(repository: ActivityEstimateRepository, estimate: ActivityEstimate, onFailure: (Exception) -> Unit) {
+    try {
+        repository.save(estimate)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        onFailure(e)
     }
 }

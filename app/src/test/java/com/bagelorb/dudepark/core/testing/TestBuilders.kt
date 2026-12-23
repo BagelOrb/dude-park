@@ -24,5 +24,6 @@ fun testBackupRestorer(
     live: DudeParkDatabase,
     opener: BackupFileOpener,
     cacheDir: File,
+    log: (String, Throwable) -> Unit = { _, _ -> },
     replacing: suspend (suspend () -> Unit) -> Unit = { it() },
-) = BackupRestorer(context, live, opener, cacheDir, Dispatchers.Unconfined, replacing)
+) = BackupRestorer(context, live, opener, cacheDir, Dispatchers.Unconfined, log, replacing)

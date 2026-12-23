@@ -15,6 +15,10 @@ Reviewers check changes against this page (the *Standards* axis of
 - User-visible text in `strings.xml`.
 - No `!!` outside tests. Handle errors explicitly at adapters (permissions,
   provider off, I/O) and turn them into states the UI can show.
+- Catch the specific exceptions and let programming errors crash. A broad `catch` is for a boundary that must not fail
+  (recording, backup, export, another app's provider, Play services): `@Suppress` it with the reason, send the error to
+  the UI state or the log, and rethrow `CancellationException`. No location data or file contents in logs. A clean-up
+  that must also run on failure is a `finally`, not a `catch` that rethrows.
 - Time comes from an injected `java.time.Clock`/`Instant`, never `System.currentTimeMillis()` in logic.
 
 ## Automatic checks

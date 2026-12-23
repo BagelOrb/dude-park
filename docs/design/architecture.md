@@ -22,7 +22,7 @@ One Gradle module (`:app`), sources under `app/src/main/java/com/bagelorb/dudepa
 | `domain.labels` | label edits as row diffs, the backup merge rule, agreement and disagreements |
 | `domain.pins` | trips read from the track, and which park pins they add and remove |
 | `core.model` | the data types everything speaks: `Loc`, `ActivityEstimate`, `ActivityClass`, `Label`, `ParkingMark`, `ParkPin`, `TimeFilter` |
-| `core.data`, `core.database` | repositories; Room entities and DAOs behind them |
+| `core.data`, `core.database` | repositories (`OwnData`: my own ones together with the settings); Room entities and DAOs behind them |
 | `core.datasource` | own data or an opened export |
 | `core.track` | the analysed track the Map and the Timeline share |
 | `core.selection` | selection, playhead and camera request the tabs share |

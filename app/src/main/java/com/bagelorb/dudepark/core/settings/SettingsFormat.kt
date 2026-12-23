@@ -1,13 +1,12 @@
 package com.bagelorb.dudepark.core.settings
 
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.intOrNull
 
 /**
  * The settings file: `{"version": 1, "values": {"<key>": <value>, ...}}` with only the values that differ from the default.
@@ -65,7 +64,8 @@ object SettingsFormat {
 
     private fun parseRoot(text: String): JsonObject? = try {
         Json.parseToJsonElement(text) as? JsonObject
-    } catch (e: Exception) {
+    } catch (expected: SerializationException) {
+        // Not JSON; the callers log it. The message quotes the file, so it stays out of the log.
         null
     }
 
@@ -80,11 +80,7 @@ object SettingsFormat {
 
     /** The `values` of a settings object, migrated to the current version; null (logged) if that is impossible. */
     private fun valuesOf(spec: SettingsSpec, container: JsonObject, log: (String) -> Unit, steps: List<SettingsMigration> = SettingsMigrations.STEPS): Map<String, JsonElement>? {
-        val version = try {
-            container["version"]?.jsonPrimitive?.int
-        } catch (e: Exception) {
-            null
-        }
+        val version = (container["version"] as? JsonPrimitive)?.intOrNull
         val values = container["values"] as? JsonObject
         if (version == null || values == null) {
             log("Settings file has no version or values; using the defaults")

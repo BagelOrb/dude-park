@@ -15,6 +15,7 @@ class GoogleActivityUpdates(context: Context, private val receiver: Class<*>) : 
     private val appContext = context.applicationContext
     private val client = ActivityRecognition.getClient(appContext)
 
+    @Suppress("TooGenericExceptionCaught") // Play services is closed source and tracking goes on without estimates; logged
     override fun start(intervalMillis: Long) {
         try {
             client.requestActivityUpdates(intervalMillis, pendingIntent())
@@ -26,6 +27,7 @@ class GoogleActivityUpdates(context: Context, private val receiver: Class<*>) : 
         }
     }
 
+    @Suppress("TooGenericExceptionCaught") // as for start
     override fun stop() {
         try {
             client.removeActivityUpdates(pendingIntent())

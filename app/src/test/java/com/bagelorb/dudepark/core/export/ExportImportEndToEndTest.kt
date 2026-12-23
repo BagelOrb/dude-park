@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.core.export
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.RoomLabelRepository
 import com.bagelorb.dudepark.core.data.RoomLocRepository
@@ -74,7 +75,7 @@ class ExportImportEndToEndTest {
 
     private fun exporter(locs: RoomLocRepository, estimates: RoomActivityEstimateRepository, settings: SettingsRepository, out: ByteArrayOutputStream) =
         DataExporter(
-            locs, estimates, RoomLabelRepository(senderDatabase.labelDao()), RoomParkingMarkRepository(senderDatabase.parkingMarkDao(), clock), settings, ExportApp("0.2-abc", 1, "abc", 2), ExportDevice("Pixel 9", 35), clock, folder.newFolder(),
+            OwnData(locs, estimates, RoomLabelRepository(senderDatabase.labelDao()), RoomParkingMarkRepository(senderDatabase.parkingMarkDao(), clock), settings), ExportApp("0.2-abc", 1, "abc", 2), ExportDevice("Pixel 9", 35), clock, folder.newFolder(),
             { Duration.ofMinutes(2) }, openOutput = { out }, log = { }, dispatcher = Dispatchers.Unconfined,
         )
 
@@ -101,8 +102,7 @@ class ExportImportEndToEndTest {
         val documents = FakeSettingsDocuments().also { it.files["content://in/dudepark.json"] = out.toString(Charsets.UTF_8) }
         val receiverSettings = testSettingsRepository(documents = documents)
         val source = DataSource(
-            ownLocs = FakeLocRepository(), ownEstimates = FakeActivityEstimateRepository(),
-            ownLabels = FakeLabelRepository(), ownParkingMarks = FakeParkingMarkRepository(), ownSettings = receiverSettings,
+            own = OwnData(FakeLocRepository(), FakeActivityEstimateRepository(), FakeLabelRepository(), FakeParkingMarkRepository(), receiverSettings),
             store = RoomImportStore(context, directory), reader = ExportReader(testSettingsSpec) { }, documents = documents,
             displayName = { "dudepark.json" }, log = { }, scope = CoroutineScope(Dispatchers.Unconfined), dispatcher = Dispatchers.Unconfined,
             onViewChanged = {},
