@@ -29,11 +29,12 @@ nothing. Screens that look far back read the small, processed data, so they are 
 | 2 Periods | One row per activity period: class, start, end, places | Not stored: worked out again at each look. The classifier that makes the periods is T43 ([#124](https://github.com/BagelOrb/dude-park/issues/124)) |
 | 3 Park locs | Where a vehicle was left | `park_pins` is close to this already |
 
-For scale: a loc takes about 90 bytes and an estimate about 44, indices included (measured with SQLite on made-up rows of schema 5). At one
-of each per minute that is about 0.2 MB a day, or 70 MB a year of non-stop tracking. A shorter polling interval multiplies it.
+For scale: a loc takes about 90 bytes, or 110 with its speed accuracy in `extra`, and an estimate about 44, indices included (SQLite on
+made-up rows). At one of each per minute that is about 0.2 MB a day, or 80 MB a year of non-stop tracking. A shorter polling interval multiplies it.
 
 ## Degradation steps (proposal)
 Levels say where data lives; **steps** say how much of one period is left. Each period is at exactly one step and only moves down.
+A *period* is an activity period of the [classification](activity-classification.md); one of standing still has the class Still.
 
 | Step | Period of standing still | Period of movement | Level |
 |------|--------------------------|--------------------|-------|
@@ -43,18 +44,25 @@ Levels say where data lives; **steps** say how much of one period is left. Each 
 | 3 Park loc | Only the park loc, if there is one | Only the park loc, if there is one | 3 |
 | 4 Deleted | Nothing | Nothing | – |
 
-A period without a park loc goes from step 2 straight to 4.
+A period without a park loc skips step 3. A kind of period can skip more steps, up to going from 0 straight to 4: that is dropping a whole
+period.
 
 ## Which period is next (proposal)
-- A table gives, per **kind of period** and per step, the age at which a period should move to that step: its *keep time*. All of them are
-  settings. The only value named so far is about 60 days for the end of raw data.
-- **Kinds**, from least to most worth keeping: a round walk (between two periods of standing still) · standing still · other walks ·
-  a ride · a ride that ended in a park loc.
-- **Order:** urgency = age ÷ keep time of the next step. The highest goes first; on a tie the period that started earlier. Periods
-  don't overlap, so there is always exactly one next period.
+- **Kinds:** a round walk (between two periods of standing still) · standing still · another walk · a ride (Vehicle or Bicycle) · a ride
+  that ended in a park loc. The kind is decided once, when the period is finished, and stored with it, so it doesn't change when its
+  neighbours are degraded.
+- **Keep times:** a table gives, per kind and per step, the age at which a period should move to that step. A step without a keep time
+  is skipped. Within a kind the keep times increase from step to step. All are settings; less interesting kinds get shorter ones.
+- **Age** counts from the end of the period.
+- **Minimum age:** a younger period is never degraded, whatever the space limit says (see *Only finished periods* below).
+- **Order:** urgency = age ÷ keep time of the period's next step. Of the periods above the minimum age the highest goes first; on a tie the
+  one that started earlier. Periods don't overlap, so there is never more than one next period.
 - **By age:** everything with urgency 1 or more moves down a step.
+- **Raw limit:** one age for all kinds (say 2 months) after which no raw data is left, whatever the keep times say: a period at step 0 or 1
+  goes to its first step after those.
 - **By space:** above the limit, the most urgent period moves down one step, also below urgency 1, and then the order is
-  worked out again, until the data is below a lower mark. The gap between the two marks prevents a clean-up at every loc.
+  worked out again, until the data is below a lower mark or no period is left to degrade. The gap between the two marks prevents a
+  clean-up at every loc.
 
 Example, with made-up keep times for the end of raw data of 20 days for a round walk and 60 for a ride: a round walk of 15 days old
 (0.75) goes before a ride of 30 days old (0.5).
@@ -65,17 +73,19 @@ Example, with made-up keep times for the end of raw data of 20 days for a round 
   periods for this reason; level 2 changes that decision. Proposal: while a period is at step 0 its row is a cache, made again when
   settings or detector change; from step 1 on it is frozen, and records which app version made it.
 - **Only finished periods.** The class of a recent period can still turn. The [park pin keeper](park-pins.md) reads up to
-  `pins.catchUpHours` (24) back, so nothing younger than that, plus its lookback, may be degraded.
+  `pins.catchUpHours` (24) back, so the minimum age is at least that plus its lookback.
 - **Thinned data must not go through detection.** The segmentation expects the locs as recorded; a stop of one loc is no longer a stop to it.
   The Map and the Timeline must draw degraded stretches from level 2.
 - **Dropped is not the same as not recorded.** A deleted period would show as a recording gap. Decide whether that is acceptable or whether a
   trace of it stays.
 - **Restore brings data back.** It adds every loc whose time isn't in the database, so an older backup copy undoes the
   degradation. And the backup copy is a snapshot of the live database: what is degraded disappears from it at the next backup.
-- **Deleting rows doesn't shrink the file.** SQLite keeps the freed pages for new rows until a `VACUUM`. Measure the limit on used pages,
-  or vacuum after a clean-up.
+- **Restore must learn the new tables.** It merges only the tables it knows. For a degraded period the stored row is the only copy, so a
+  restore that skips level 2 loses it.
+- **Freed space.** Whether the database file shrinks when rows are deleted depends on SQLite's auto-vacuum mode, which Android's build is
+  reported to switch on (not checked on a phone). Check it, or measure the limit on used pages.
 - **All or nothing.** Writing the summary and deleting its raw data is one transaction. That is simplest with the levels as tables in
-  `dudepark.db`, which also keeps them in the backup copy.
+  `dudepark.db`, which also puts them in the backup copy.
 - **Data must survive updates** ([data storage](../design/data.md)). New tables come with a migration, and an update must not start deleting
   existing data without the user knowing.
 
@@ -85,10 +95,11 @@ Example, with made-up keep times for the end of raw data of 20 days for a round 
    only earlier than the rest? And do the two periods of standing still then become one?
 3. What else makes a period uninteresting?
 4. Is any deletion on by default, or does the user switch it on? Is there a warning or an export first?
-5. Keep times per kind and step, the space limit, and the precision of the approximated track.
-6. May the space limit degrade data that is younger than its keep time, down to what minimum? Or does the app ask the user?
+5. Keep times per kind and step, the minimum age, the space limit, and the precision of the approximated track.
+6. May the space limit degrade data that is younger than its keep time, or does the app ask the user? What happens when the limit is
+   reached and no period may be degraded?
 7. Is a park loc the same as a [park pin](park-pins.md)? Do removed pins and the user's own parking marks count, and are those ever deleted?
-8. What do exports contain for degraded stretches? The [format](../design/export-format.md) only knows locs and estimates.
+8. What do exports contain for degraded stretches? The [format](../design/export-format.md) has locs, estimates and parking marks, but no periods.
 9. Does the user see how much space each level takes, and that a stretch is degraded?
 10. Do activity estimates follow the locs of their period, or go earlier?
 
@@ -102,8 +113,8 @@ Vertical slices, to become tickets once the questions they depend on are answere
 - **C: Raw data expires.** Raw locs and estimates older than a set age are deleted, with their periods kept. Blocked by A and B; needs questions 4, 5 and 8.
 
 **Maybe**
-- **D: Standing still keeps one loc.** Blocked by B.
-- **E: Approximated tracks** for movement. Blocked by B.
-- **F: Uninteresting periods are dropped** from all levels. Blocked by A; needs questions 2 and 3.
+- **D: Standing still keeps one loc.** Blocked by B; needs question 4.
+- **E: Approximated tracks** for movement. Blocked by B; needs questions 4 and 5.
+- **F: Uninteresting periods are dropped** from all levels. Blocked by A; needs questions 2, 3 and 4.
 - **G: Space limit** with the order above. Blocked by C; needs questions 5 and 6.
 - **H: Level 3 only:** old periods go and their park locs stay. Blocked by C; needs question 7.
