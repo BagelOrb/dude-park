@@ -13,7 +13,7 @@ from driving to walking: that's where the car was parked).
 - On-device database of GPS locs
 - Smart filters that narrow the locs down to likely mode-of-transport changes
 - Pruning: once the database gets too big, delete the points that are unlikely
-  to be candidates
+  to be candidates (picked up in the draft spec [data levels](../specs/data-levels.md))
 - Export data
 
 ## Map and places

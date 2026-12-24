@@ -160,10 +160,10 @@ private class TripTrack(private val ridden: RiddenTrack, private val rules: Park
         var first = from
         var slow = Duration.ZERO
         while (first > 0 && points[first] is TrackPoint.Single && length(first - 1) <= rules.maxGap) {
-            val piece = if (isSlow(first - 1)) length(first - 1) else Duration.ZERO
-            val isTooSlow = slow + piece.dividedBy(2) > rules.lateStartWalk
+            val slowPart = if (isSlow(first - 1)) length(first - 1) else Duration.ZERO
+            val isTooSlow = slow + slowPart.dividedBy(2) > rules.lateStartWalk
             if (isTooSlow || Duration.between(points[first - 1].endTime, left) > rules.estimateLag) break
-            slow += piece
+            slow += slowPart
             first--
         }
         return first until from

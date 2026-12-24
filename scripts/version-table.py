@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Regenerate docs/development/versions.md from `git log --first-parent main`.
+"""Print the app and database version of every commit on main, as a Markdown table.
 
-Usage: python3 scripts/version-table.py [--check] [--ref <ref>]
+Usage: python3 scripts/version-table.py [--ref <ref>]
 
---check  write nothing; exit 1 if the file differs from what would be generated.
 --ref    the history to list (default: origin/main if it exists, else main).
 
 Needs the full history, so don't run it in a shallow CI checkout; CI only runs
@@ -17,7 +16,6 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUTPUT = os.path.join(ROOT, "docs", "development", "versions.md")
 EPOCH = 1735689600  # 2025-01-01T00:00:00Z
 GRADLE_FILE = "app/build.gradle.kts"
 DATABASE_FILE = "app/src/main/java/com/bagelorb/dudepark/core/database/DudeParkDatabase.kt"
@@ -25,17 +23,14 @@ DATABASE_FILE = "app/src/main/java/com/bagelorb/dudepark/core/database/DudeParkD
 INTRO = """# Versions
 
 Every commit on `main` with its app version code and the database version it
-uses (see [data](../design/data.md)). Newest first.
+uses (see docs/design/data.md). Newest first.
 
 - **Version code** = the commit's committer time in whole minutes since
   2025-01-01T00:00Z, so every later build has a higher code. Committer time can
   go backwards (clock skew, rebases): a code that isn't higher than the one
   before it is marked ⚠ (and warned about on stderr by the generator).
 - **Version name** = `0.2-<commit>`.
-- The table is regenerated in every PR with `python3 scripts/version-table.py`
-  (it lists `main` up to the PR's base; the PR's own squash commit appears in
-  the next PR). `python3 scripts/version-table.py --check` verifies it.
-  A commit whose `app/build.gradle.kts` sets a literal `versionCode` (all
+- A commit whose `app/build.gradle.kts` sets a literal `versionCode` (all
   commits before T4) shows that number instead.
 
 | Date | Version code | Commit | DB version | Change |
@@ -118,18 +113,10 @@ def render(commits):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--check", action="store_true", help="exit 1 if versions.md is out of date")
     parser.add_argument("--ref", default=None)
     args = parser.parse_args()
 
-    content = render(collect(args.ref or default_ref()))
-    if args.check:
-        current = open(OUTPUT, encoding="utf-8").read() if os.path.exists(OUTPUT) else ""
-        if current != content:
-            sys.exit("docs/development/versions.md is out of date: run python3 scripts/version-table.py")
-        return
-    with open(OUTPUT, "w", encoding="utf-8") as f:
-        f.write(content)
+    print(render(collect(args.ref or default_ref())), end="")
 
 
 if __name__ == "__main__":

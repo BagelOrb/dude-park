@@ -11,8 +11,8 @@ Rules: `docs/development/code-review.md`. You review; you don't edit code.
    `docs/development/workflow.md` (`gh pr …` needs GraphQL, which cloud sessions lack);
    `git fetch origin <branch> && git checkout <branch>` to read files in context.
 2. Find the spec: the linked issue (`gh api repos/BagelOrb/dude-park/issues/<n> -q .body`) and the spec in `docs/specs/`.
-3. Run the checks yourself: `./gradlew testDebugUnitTest lintDebug assembleDebug`
-   and `scripts/lint.sh`. Note the results.
+3. Note the state of CI on the commit (`checks`, `lint`); don't run the full checks yourself. Run targeted tests
+   where you doubt something: `./gradlew testDebugUnitTest --tests '*NameOfTest'`.
 4. **Spec axis**: missing/partial requirements, scope creep, wrong
    implementations; quote the spec line.
 5. **Standards axis**: `docs/development/coding-standards.md`,

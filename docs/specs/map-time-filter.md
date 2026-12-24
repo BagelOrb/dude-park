@@ -94,7 +94,7 @@ saving the range across app restarts (comes with preferences).
 - Filters sheet section, button label, date-range dialog, empty-range
   message, camera refit.
 - Docs: [ui](../design/ui.md), glossary (time filter), decisions, TODO
-  (phone verification), [versions](../development/versions.md).
+  (phone verification), [versions](../development/build.md#versions).
 
 ## Done when
 T10 is merged with green checks and the docs describe what was built.

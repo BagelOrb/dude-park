@@ -19,18 +19,33 @@ How a change gets from idea to `main`. Applies to humans and coding agents.
 3. **Update the docs in the same PR**: architecture, decisions log, glossary,
    TODO, and the spec's status. A PR that changes behaviour without the docs
    is not done.
-4. **Run the checks locally**: `scripts/lint.sh` and `./gradlew testDebugUnitTest lintDebug assembleDebug`.
+4. **Run the fast checks locally**: `scripts/lint.sh` and the test classes the change affects
+   (`./gradlew testDebugUnitTest --tests '*NameOfTest'`). The full checks run once per push, in CI; run them
+   locally only to reproduce a CI failure.
 5. **Open a PR** using the template (summary visual, evidence, merge danger)
    and `Closes #<issue>`.
+   Then watch CI: a red `checks` or `lint` is the author's to fix, also while the review is running.
 6. **Code review** by a reviewer who did not write the change (a separate
    agent with fresh context, or a human), along the two axes in
    [code review](code-review.md). The reviewer posts a GitHub review ending with
    `Verdict: APPROVE` or `Verdict: REQUEST CHANGES`.
 7. Fix review findings with new commits on the branch; review again until it's
    approved.
-8. **Squash-merge** once the review is approved and the `checks` workflow is green.
+8. **Squash-merge** once the review is approved and the `checks` workflow is green (both jobs, on the
+   reviewed commit).
    The squash commit title is the PR title (Conventional Commits style:
    `feat: record a loc every minute`). Delete the branch.
+9. **After a big new feature**, an agent builds the APK from the merged, clean `main`
+   (`./gradlew assembleDebug`), checks its signing key ([build](build.md#signing)) and
+   sends the file to the owner in the chat, without being asked. The same goes for whenever the owner asks for the
+   APK: send the `.apk` itself, not a link to a GitHub artifact or a zip. If Maven Central refuses downloads (429, or
+   404 for files that exist), build with the mirror `https://gcp.mirrors.maven.org/maven2`, which the `dude-park` cloud
+   environment allows.
+
+### Docs-only PRs
+A PR that changes only `.md` files needs no reviewer: squash-merge it when the `checks` workflow is green. CI
+recognises such a PR and skips the Android build; the docs checks still run. As soon as any other file changes, the
+normal steps apply.
 
 Nobody pushes to `main` directly. A local hook in `.claude/` stops agents from
 trying. Branch protection on GitHub is the deterministic backstop: `main` requires a PR and a linear

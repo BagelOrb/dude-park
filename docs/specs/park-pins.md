@@ -53,12 +53,13 @@ log and reads **trips** from the track, for Vehicle and Bicycle apart. So a ride
 - **Known limit:** a wrong On foot estimate in the very last minute of a ride, at cycling pace, looks like the start of a run. The
   pin is then one minute's travel early, up to about 300 m (`pins.runMetersPerMinute`; 250 m at 15 km/h), and riding off leaves it there
   until it is deleted.
-- **Known limit:** without any estimate speed is all there is. A car crawling at 150–280 m/min (9–17 km/h) can leave the car pin
-  750–1400 m short and a bicycle pin at the parking place. A bicycle ridden off at 150 m/min is taken to have been walked, and its
+- **Known limit:** without any estimate speed is all there is. A car crawling at 200–280 m/min (12–17 km/h) can leave the car pin
+  about 1200–1700 m short and a bicycle pin at the parking place; at 150 m/min there is only the bicycle pin. A bicycle ridden off at 150 m/min is taken to have been walked, and its
   old pin stays, 1.5 km back in that test.
 - **Known limit:** a car that covers its whole way at about 200 m/min (12 km/h), with speeds in the locs, can be classed Bicycle
   although Google says Vehicle: its pin is then a bicycle pin, and the car's earlier one stays.
-- **Known limit:** boarding a bus within about two minutes of walking past a parked car takes the car's pin.
+- **Known limit:** boarding a bus soon after passing a parked car takes the car's pin: within about two minutes of walking past it, or
+  about three (`pins.estimateLagMinutes`) of running or cycling past it.
 - A trip has **ended** once `pins.minStopMinutes` have passed since its last leg, or when tracking stops.
 
 ## Pins
