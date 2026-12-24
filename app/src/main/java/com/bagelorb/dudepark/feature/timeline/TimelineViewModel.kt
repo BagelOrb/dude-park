@@ -24,7 +24,7 @@ import com.bagelorb.dudepark.core.track.TrackView
 import com.bagelorb.dudepark.core.track.withTrackData
 import com.bagelorb.dudepark.domain.classification.ActivityPeriod
 import com.bagelorb.dudepark.domain.detection.TrackPoint
-import com.bagelorb.dudepark.domain.detection.filterInaccurate
+import com.bagelorb.dudepark.domain.detection.countedLocs
 import java.time.Clock
 import java.time.Duration
 import java.time.LocalDate
@@ -305,7 +305,7 @@ private fun timelineData(track: AnalysedTrack): TimelineData {
     val locList = track.log.locs
     val estimates = track.log.estimates
     val points = track.points.map { it.point }
-    val shownLocs = filterInaccurate(locList, detection.accuracyLimitMeters)
+    val shownLocs = countedLocs(locList, detection)
     val snap = LongArray(shownLocs.size + 2 * points.size)
     var n = 0
     shownLocs.forEach { snap[n++] = it.time.toEpochMilli() }

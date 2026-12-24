@@ -5,6 +5,7 @@ import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.detection.distanceMeters
 import com.bagelorb.dudepark.domain.detection.matchedAt
 import com.bagelorb.dudepark.domain.detection.sigmaFromAccuracy
+import java.time.Duration
 import java.time.Instant
 import kotlin.math.sqrt
 
@@ -47,9 +48,19 @@ internal class Evidence(
         return logSpeedLikelihoods(speed, sigma, settings)
     }
 
-    /** The distance over the window of a piece, or the standing still of a stop, weighted. */
+    /**
+     * The distance over the window of a piece, or the standing still of a stop, weighted. A distance is one measurement: the pieces in its
+     * window share it, however many they are.
+     */
     fun way(unit: Int): DoubleArray? =
-        weighted(settings.distanceWeight * units.duration(unit) / evidenceMillis) { wayLikelihoods(unit) }
+        weighted(settings.distanceWeight * units.duration(unit) / maxOf(evidenceMillis, windowMillis(unit))) { wayLikelihoods(unit) }
+
+    /** How long the distance window of a piece is; a stop has none. */
+    private fun windowMillis(unit: Int): Double {
+        if (unit % 2 == 0) return 0.0
+        val from = points[windows.first[unit / 2]].endTime
+        return Duration.between(from, points[windows.last[unit / 2]].time).toMillis().toDouble()
+    }
 
     /** The likelihoods of the speed over the window of a piece, or of standing still for a stop; null for a dot. */
     fun wayLikelihoods(unit: Int): DoubleArray? {

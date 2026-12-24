@@ -18,9 +18,13 @@ fun detectTrack(
 
 /** Every counted loc as its own point, but for the jumps: the track with merging off. */
 fun undetectedTrack(locs: List<Loc>, settings: DetectionSettings, checkCancelled: () -> Unit = {}): List<TrackPoint> =
-    filterInaccurate(plausible(locs, settings), settings.accuracyLimitMeters).map {
+    countedLocs(locs, settings).map {
         checkCancelled()
         TrackPoint.Single(it)
     }
+
+/** The locs that can be on the track: no jumps, and none that is hidden for its accuracy. */
+fun countedLocs(locs: List<Loc>, settings: DetectionSettings): List<Loc> =
+    filterInaccurate(plausible(locs, settings), settings.accuracyLimitMeters)
 
 private fun plausible(locs: List<Loc>, settings: DetectionSettings) = withoutJumps(locs.sortedBy { it.time }, settings)

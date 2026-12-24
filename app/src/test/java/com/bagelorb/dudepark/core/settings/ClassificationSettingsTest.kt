@@ -19,7 +19,7 @@ class ClassificationSettingsTest {
     fun theDefaultSpeedsAreInMetresPerSecondAndFractions() {
         assertSpeed(4.8, 2.0, 0.10, defaults.onFoot)
         assertSpeed(16.0, 6.0, 0.10, defaults.bicycle)
-        assertSpeed(40.0, 28.0, 0.15, defaults.vehicle)
+        assertSpeed(45.0, 28.0, 0.15, defaults.vehicle)
         assertEquals(1.0 / 3.6, defaults.stillSpeedSpreadMetersPerSecond, 1e-12)
         assertEquals(200.0 / 3.6, defaults.maxSpeedMetersPerSecond, 1e-12)
         assertEquals(2.0 / 3.6, defaults.defaultSpeedAccuracyMetersPerSecond, 1e-12)
@@ -30,7 +30,7 @@ class ClassificationSettingsTest {
         assertEquals(0.05, defaults.outlierFraction, 1e-12)
         assertEquals(50.0, defaults.defaultAccuracyMeters, 0.0)
         assertEquals(1.0, defaults.speedWeight, 1e-12)
-        assertEquals(0.5, defaults.distanceWeight, 1e-12)
+        assertEquals(1.0, defaults.distanceWeight, 1e-12)
         assertEquals(1.5, defaults.estimateWeight, 1e-12)
         assertEquals(0.05, defaults.estimateFloor, 1e-12)
         assertEquals(Duration.ofMinutes(1), defaults.evidenceTime)

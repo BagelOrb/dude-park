@@ -50,6 +50,10 @@ class JumpsTest {
     fun aLocWithoutAccuracyMayStillBeAJump() = assertEquals(listOf(1), ignored(at(0.0, 0.0), at(1.0, 5000.0, accuracy = null), at(2.0, 0.0)))
 
     @Test
+    fun aGoodLocBetweenTwoCoarseOnesStays() =
+        assertEquals(emptyList<Int>(), ignored(at(0.0, 1000.0, accuracy = 1500f), at(1.0, 0.0, accuracy = 10f), at(2.0, 1100.0, accuracy = 1500f)))
+
+    @Test
     fun theTrackSkipsAJump() {
         val home = (0..9).map { at(it.toDouble(), 0.0) }
         val locs = home + at(9.5, 3000.0) + (10..19).map { at(it.toDouble(), 0.0) }

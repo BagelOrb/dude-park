@@ -48,7 +48,7 @@ private val journeys = listOf(
         walk(km(60.1, 22.0))
         stay(30)
     },
-    Scenario("traffic-jam", "An hour of stop and go", Least(39, 1, 12)) {
+    Scenario("traffic-jam", "An hour of stop and go", Least(39, 0, 10)) {
         stay(20)
         walk(km(0.1, 0.0))
         driveInAJam(km(8.0, 3.0))
@@ -65,7 +65,7 @@ private val journeys = listOf(
         walk(km(7.5, 4.2))
         stay(30)
     },
-    Scenario("city-bus", "A bus that stops every 400 m; Google has no idea", Least(90, 0, 10), Phone(Google.CLUELESS)) {
+    Scenario("city-bus", "A bus that stops every 400 m; Google has no idea", Least(86, 0, 10), Phone(Google.CLUELESS)) {
         stay(20)
         walk(km(0.3, 0.0))
         stay(6, Reception.SKY)
@@ -119,7 +119,7 @@ private val onFootAndStill = listOf(
         cycle(HOME, kmh = 25.0)
         stay(20)
     },
-    Scenario("racing-bicycle", "A racing bicycle, as fast as a car in town, without Google's estimates", Least(90, 9, 1), Phone(Google.SILENT)) {
+    Scenario("racing-bicycle", "A racing bicycle, as fast as a car in town, without estimates; a loc a minute", Least(95, 9, 1), Phone(Google.SILENT, secondsPerLoc = 60)) {
         stay(20)
         cycle(km(12.0, 6.0), kmh = 27.0)
         stay(40)

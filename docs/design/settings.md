@@ -165,7 +165,7 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `classification.onFootSpeedSpreadKmh` | double | 2.0 | 0.5–10 | km/h |
 | `classification.bicycleSpeedKmh` | double | 16.0 | 5–45 | km/h |
 | `classification.bicycleSpeedSpreadKmh` | double | 6.0 | 1–20 | km/h |
-| `classification.vehicleSpeedKmh` | double | 40.0 | 10–200 | km/h |
+| `classification.vehicleSpeedKmh` | double | 45.0 | 10–200 | km/h |
 | `classification.vehicleSpeedSpreadKmh` | double | 28.0 | 5–100 | km/h |
 | `classification.onFootStandstillPercent` | int | 10 | 0–90 | % |
 | `classification.bicycleStandstillPercent` | int | 10 | 0–90 | % |
@@ -175,7 +175,7 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `classification.defaultSpeedAccuracyKmh` | double | 2.0 | 0.1–30 | km/h |
 | `classification.defaultAccuracyMeters` | int | 50 | 5–1000 | m |
 | `classification.speedWeightPercent` | int | 100 | 0–500 | % |
-| `classification.distanceWeightPercent` | int | 50 | 0–500 | % |
+| `classification.distanceWeightPercent` | int | 100 | 0–500 | % |
 | `classification.estimateWeightPercent` | int | 150 | 0–500 | % |
 | `classification.estimateFloorPercent` | double | 5.0 | 0.1–50 | % |
 | `classification.evidenceMinutes` | double | 1.0 | 0.1–30 | min |
