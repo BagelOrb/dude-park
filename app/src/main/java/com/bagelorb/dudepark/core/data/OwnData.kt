@@ -6,7 +6,6 @@ import com.bagelorb.dudepark.core.settings.SettingsRepository
 class OwnData(
     val locs: LocRepository,
     val estimates: ActivityEstimateRepository,
-    val labels: LabelRepository,
     val parkingMarks: ParkingMarkRepository,
     val settings: SettingsRepository,
 )

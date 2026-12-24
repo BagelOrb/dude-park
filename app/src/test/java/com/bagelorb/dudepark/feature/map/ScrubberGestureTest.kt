@@ -31,7 +31,7 @@ class ScrubberGestureTest {
         onTogglePlay = {},
         onSpeed = {},
         onFollow = {},
-        onNavigate = { _, _ -> },
+        onNavigate = {},
         onPlayhead = { calls += "playhead $it" },
         onSelect = { selection: Selection -> calls += "select ${selection.startMillis}..${selection.endMillis}" },
     )

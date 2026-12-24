@@ -59,11 +59,11 @@ class PackageRules(unittest.TestCase):
     # Rule 4: in core, Compose only in packages with "ui" in their name.
     def test_core_ui_packages_may_use_compose(self):
         self.assert_allowed("core.ui", "androidx.compose.runtime.Composable")
-        self.assert_allowed("core.labels.ui", "androidx.compose.runtime.Composable")
+        self.assert_allowed("core.actions.ui", "androidx.compose.runtime.Composable")
         self.assert_allowed("core.data", "androidx.room.withTransaction")
 
     def test_other_core_packages_may_not_use_compose(self):
-        self.assert_refused("core.labels", "androidx.compose.runtime.Composable")
+        self.assert_refused("core.actions", "androidx.compose.runtime.Composable")
         self.assert_refused("core.settings", "androidx.compose.ui.graphics.Color")
 
     # Rule 6: only feature.map.maplibre imports MapLibre.
@@ -83,8 +83,8 @@ class PackageRules(unittest.TestCase):
     # Rule 5: no cycles between areas.
     def test_a_subpackage_is_part_of_its_area(self):
         files = [
-            ("A.kt", "core.labels", f"import {arch.BASE}core.ui.X"),
-            ("B.kt", "core.labels.ui", f"import {arch.BASE}core.labels.X"),
+            ("A.kt", "core.actions", f"import {arch.BASE}core.ui.X"),
+            ("B.kt", "core.actions.ui", f"import {arch.BASE}core.actions.X"),
         ]
         self.assertEqual([], arch.check(files))
 

@@ -1,7 +1,6 @@
 package com.bagelorb.dudepark.core.datasource
 
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
-import com.bagelorb.dudepark.core.data.LabelRepository
 import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
@@ -12,7 +11,6 @@ import com.bagelorb.dudepark.core.export.ExportReader
 import com.bagelorb.dudepark.core.export.ImportStore
 import com.bagelorb.dudepark.core.export.ImportedLog
 import com.bagelorb.dudepark.core.model.ActivityEstimate
-import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
@@ -94,12 +92,9 @@ class DataSource(
     private val log: (String) -> Unit,
     scope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
-    /** Called after an import was opened or closed: the label edit history (undo and redo) doesn't carry over to the other view. */
-    private val onViewChanged: suspend () -> Unit,
 ) : ViewedData {
     private val ownLocs = own.locs
     private val ownEstimates = own.estimates
-    private val ownLabels = own.labels
     private val ownParkingMarks = own.parkingMarks
     private val ownSettings = own.settings
     private val state = MutableStateFlow<DataView>(DataView.Own)
@@ -120,7 +115,6 @@ class DataSource(
 
     override val locs: LocRepository = ViewedLocs()
     override val estimates: ActivityEstimateRepository = ViewedEstimates()
-    override val labels: LabelRepository = ViewedLabels()
     override val parkingMarks: ParkingMarkRepository = ViewedParkingMarks()
     override val settings: SettingsAccess = ViewedSettings(scope)
     override val readOnly: Flow<Boolean> = view.map { it is DataView.Imported }
@@ -152,7 +146,7 @@ class DataSource(
     @Suppress("TooGenericExceptionCaught") // whatever the database or the file system throws, my view and the previous import stay; logged
     private suspend fun show(file: ExportFile, fileName: String): OpenResult {
         val imported = try {
-            store.import(file.locs, file.estimates, file.labels, file.parkingMarks)
+            store.import(file.locs, file.estimates, file.parkingMarks)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -166,7 +160,6 @@ class DataSource(
         state.value = DataView.Imported(info, useMine, imported)
         viewed.value = Viewed(imported, viewSettings(useMine))
         previous?.log?.close() // after the switch: nothing reads it any more
-        onViewChanged()
         return OpenResult.Opened
     }
 
@@ -189,7 +182,6 @@ class DataSource(
         viewed.value = Viewed(log = null, memory = null)
         current.log.close()
         store.deleteFiles()
-        onViewChanged()
     }
 
     /** The settings the open import is viewed with: the sender's, or a snapshot of mine, with the whole import in range and shown. */
@@ -249,19 +241,6 @@ class DataSource(
 
         override suspend fun readInChunks(window: TimeWindow, chunkSize: Int, consume: suspend (List<ActivityEstimate>) -> Unit) =
             (currentLog()?.estimates ?: ownEstimates).readInChunks(window, chunkSize, consume)
-    }
-
-    private inner class ViewedLabels : LabelRepository {
-        override fun observeBetween(window: TimeWindow) = follow(ownLabels.observeBetween(window)) { it.labels.observeBetween(window) }
-
-        override fun observeCount() = follow(ownLabels.observeCount()) { it.labels.observeCount() }
-
-        override fun observeLabelledMillis() = follow(ownLabels.observeLabelledMillis()) { it.labels.observeLabelledMillis() }
-
-        override suspend fun count(window: TimeWindow) = (currentLog()?.labels ?: ownLabels).count(window)
-
-        override suspend fun readInChunks(window: TimeWindow, chunkSize: Int, consume: suspend (List<Label>) -> Unit) =
-            (currentLog()?.labels ?: ownLabels).readInChunks(window, chunkSize, consume)
     }
 
     /** Reads follow the view. Writes change my own marks, and are refused while an import is open: the ids on screen are the sender's. */

@@ -10,10 +10,8 @@ import com.bagelorb.dudepark.core.database.LabelEntity
 import com.bagelorb.dudepark.core.database.LocEntity
 import com.bagelorb.dudepark.core.database.ParkPinEntity
 import com.bagelorb.dudepark.core.database.ParkingMarkEntity
-import com.bagelorb.dudepark.core.database.toEntity
 import com.bagelorb.dudepark.core.database.toModel
 import com.bagelorb.dudepark.core.settings.SettingsSnapshot
-import com.bagelorb.dudepark.domain.labels.LabelRestore
 import java.io.File
 import java.io.InputStream
 import kotlinx.coroutines.CancellationException
@@ -31,10 +29,6 @@ sealed interface RestoreResult {
         val estimatesSkipped: Int,
         /** The settings the backup carried, or null for a backup older than settings in backups (or with an empty row). */
         val settings: SettingsSnapshot? = null,
-        /** Label pieces added (a backup label clipped around live ones can give several, or none). */
-        val labelsAdded: Int = 0,
-        /** Backup labels that gave no piece: wholly covered by live labels, or only remnants under the minimum. */
-        val labelsSkipped: Int = 0,
         val marksAdded: Int = 0,
         val marksSkipped: Int = 0,
         /** Park pins, removed ones included. */
@@ -73,11 +67,8 @@ class BackupRestorer(
     private val cacheDir: File,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val log: (message: String, error: Throwable) -> Unit,
-    /**
-     * Runs the merge into the live database; the app keeps label edits out of it and drops their undo history
-     * (`LabelEditor.replaceData`).
-     */
-    private val replacing: suspend (suspend () -> Unit) -> Unit,
+    /** Called after the backup's rows were added to [live]. */
+    private val onRestored: () -> Unit,
 ) : DatabaseRestore {
     @Suppress("TooGenericExceptionCaught") // any file, from any provider: whatever it throws, the answer is "unreadable"; logged
     override suspend fun restore(uri: String): RestoreResult = withContext(dispatcher) {
@@ -122,9 +113,7 @@ class BackupRestorer(
             backup.close()
         }
         return try {
-            lateinit var result: RestoreResult.Restored
-            replacing { result = merge(rows) }
-            result
+            merge(rows).also { onRestored() }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -151,12 +140,9 @@ class BackupRestorer(
         val knownEstimateTimes = live.activityEstimateDao().times().toMutableSet()
         val newEstimates = rows.estimates.filter { knownEstimateTimes.add(it.timeMillis) }.map { it.copy(id = 0) }
         live.activityEstimateDao().insertAll(newEstimates)
-        // Live labels win: a backup label keeps only the time no live label covers.
-        val pieces = LabelRestore.piecesToAdd(live.labelDao().getAll().map { it.toModel() }, rows.labels.map { it.toModel() })
-        live.labelDao().insertAll(pieces.map { it.toEntity() })
-        val labelsWithPieces = rows.labels.count { label ->
-            pieces.any { it.startMillis >= label.startMillis && it.endMillis <= label.endMillis }
-        }
+        // The screens show no labels, but none may be lost: a row with the same start, end and class is already there.
+        val knownLabels = live.labelDao().getAll().mapTo(mutableSetOf(), ::identityOf)
+        live.labelDao().insertAll(rows.labels.filter { knownLabels.add(identityOf(it)) }.map { it.copy(id = 0) })
         // Parking marks merge like locs: an exact duplicate (time and place) is skipped.
         val knownMarks = live.parkingMarkDao().getAll().mapTo(mutableSetOf()) { Triple(it.timeMillis, it.lat, it.lon) }
         val newMarks = rows.marks.filter { knownMarks.add(Triple(it.timeMillis, it.lat, it.lon)) }.map { it.copy(id = 0) }
@@ -167,10 +153,12 @@ class BackupRestorer(
         live.parkPinDao().insertAll(newPins)
         RestoreResult.Restored(
             newLocs.size, rows.locs.size - newLocs.size, newEstimates.size, rows.estimates.size - newEstimates.size, rows.settings,
-            pieces.size, rows.labels.size - labelsWithPieces, newMarks.size, rows.marks.size - newMarks.size,
-            newPins.size, rows.pins.size - newPins.size,
+            newMarks.size, rows.marks.size - newMarks.size, newPins.size, rows.pins.size - newPins.size,
         )
     }
+
+    /** What makes a label the same one in two databases. */
+    private fun identityOf(label: LabelEntity) = listOf(label.startMillis, label.endMillis, label.labelClass)
 
     /** What makes a pin the same one in two databases. */
     private fun identityOf(pin: ParkPinEntity) = listOf(pin.transport, pin.timeMillis, pin.lat, pin.lon)

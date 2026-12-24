@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bagelorb.dudepark.core.backup.BackupState
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
-import com.bagelorb.dudepark.core.data.LabelRepository
 import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.environment.DeviceEnvironment
@@ -29,7 +28,6 @@ data class AboutUiState(
 class AboutViewModel(
     locs: LocRepository,
     estimates: ActivityEstimateRepository,
-    labels: LabelRepository,
     parkingMarks: ParkingMarkRepository,
     private val prerequisites: LocationPrerequisites,
     private val version: AppVersion,
@@ -48,16 +46,13 @@ class AboutViewModel(
         val lastBackupAt: Instant?,
     )
 
-    private data class Counts(val locs: Int, val estimates: Int, val labels: Int, val labelledMillis: Long, val parkingMarks: Int)
+    private data class Counts(val locs: Int, val estimates: Int, val parkingMarks: Int)
 
     private data class Observed(val counts: Counts, val oldestLoc: Instant?, val importedFile: String?)
 
     private val snapshot = MutableStateFlow(readSnapshot())
 
-    private val counts = combine(
-        locs.observeCount(), estimates.observeCount(), labels.observeCount(), labels.observeLabelledMillis(),
-        parkingMarks.observeCount(), ::Counts,
-    )
+    private val counts = combine(locs.observeCount(), estimates.observeCount(), parkingMarks.observeCount(), ::Counts)
 
     private val observed = combine(counts, locs.observeOldest(), importedFile) { counts, oldest, imported ->
         Observed(counts, oldest?.time, imported)
@@ -65,7 +60,7 @@ class AboutViewModel(
 
     val uiState: StateFlow<AboutUiState> = combine(observed, snapshot) { observed, snapshot ->
         AboutUiState(data(snapshot, observed))
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, AboutUiState(data(snapshot.value, Observed(Counts(0, 0, 0, 0, 0), null, null))))
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, AboutUiState(data(snapshot.value, Observed(Counts(0, 0, 0), null, null))))
 
     /** The screen came to the foreground: permissions may have changed in the system settings meanwhile. */
     fun onResumed() = snapshot.update { readSnapshot() }
@@ -99,8 +94,6 @@ class AboutViewModel(
         permissions = snapshot.permissions,
         locCount = observed.counts.locs,
         estimateCount = observed.counts.estimates,
-        labelCount = observed.counts.labels,
-        labelledMillis = observed.counts.labelledMillis,
         parkingMarkCount = observed.counts.parkingMarks,
         oldestLoc = observed.oldestLoc,
         databaseSizeBytes = snapshot.databaseSizeBytes,
