@@ -14,8 +14,9 @@ on `main`). The `lint` job runs `scripts/lint.sh` and the scripts' unit tests; t
 checks: unit tests, Android lint and a debug build. In a [docs-only PR](workflow.md#docs-only-prs) `checks` skips
 Gradle and passes in seconds. On `main` everything always runs. A PR is merged only when both are green.
 
-**Speed**: `gradle.properties` switches on Gradle's build cache and configuration cache. The unit tests run in half as many
-processes as the machine has cores, so that several agents can still build on one machine.
+**Speed**: `gradle.properties` switches on Gradle's build cache and configuration cache. The unit tests run in one
+process on purpose: 2 or 4 (`maxParallelForks`) made the full checks no faster on CI's 4 cores (median 223 s with one,
+232–283 s with more, 3 runs each) and brought `SegmentationPerformanceTest` from about 220 ms to 910 ms, close to its limit of 1 s.
 
 **Debug APK**: `.github/workflows/build-debug-apk.yml` runs only when started by hand
 (`workflow_dispatch`): **Actions → Build debug APK → Run workflow**. It builds

@@ -76,8 +76,6 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
-        // Half the cores: faster than one process, with room for the other tasks and for another agent's build.
-        unitTests.all { it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1) }
     }
 
     lint {
