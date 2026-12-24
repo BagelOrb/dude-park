@@ -32,6 +32,7 @@ class ClassifyActivityTest {
         bearingDegrees = null,
         time = at(seconds),
         provider = "gps",
+        extra = null,
     )
 
     private fun dot(seconds: Int, north: Double = 0.0, speed: Float? = null, accuracy: Float? = 10f) =

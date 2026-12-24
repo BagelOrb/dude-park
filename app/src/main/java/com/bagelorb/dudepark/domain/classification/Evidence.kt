@@ -1,7 +1,6 @@
 package com.bagelorb.dudepark.domain.classification
 
 import com.bagelorb.dudepark.core.model.ActivityEstimate
-import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.detection.distanceMeters
 import com.bagelorb.dudepark.domain.detection.matchedAt
@@ -43,7 +42,8 @@ internal class Evidence(
     fun speedLikelihoods(i: Int): DoubleArray? {
         val loc = (points[i] as? TrackPoint.Single)?.loc ?: return null
         val speed = loc.speedMetersPerSecond?.toDouble()?.takeIf { it >= 0 && it.isFinite() } ?: return null
-        val sigma = speedAccuracyMetersPerSecond(loc)?.takeIf { it > 0 } ?: settings.defaultSpeedAccuracyMetersPerSecond
+        val accuracy = loc.extra?.speedAccuracyMetersPerSecond?.toDouble()
+        val sigma = accuracy?.takeIf { it > 0 } ?: settings.defaultSpeedAccuracyMetersPerSecond
         return logSpeedLikelihoods(speed, sigma, settings)
     }
 
@@ -139,10 +139,6 @@ internal class Evidence(
 }
 
 private class Position(val latitude: Double, val longitude: Double, val sigma: Double, val millis: Long)
-
-/** The speed accuracy (one σ, m/s) a loc came with; no loc has one stored yet. */
-@Suppress("FunctionOnlyReturningConstant", "UnusedParameter") // the lookup of the loc's extra info, which is not stored yet
-private fun speedAccuracyMetersPerSecond(loc: Loc): Double? = null
 
 /** [logs] times [weight]; null without logs or without weight (a weight of 0 also keeps 0 × -∞ out of the sums). */
 private inline fun weighted(weight: Double, logs: () -> DoubleArray?): DoubleArray? {

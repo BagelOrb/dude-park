@@ -3,12 +3,14 @@ package com.bagelorb.dudepark.domain.classification
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.Loc
+import com.bagelorb.dudepark.core.model.LocExtra
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The units of a track, their distance windows and the weight of each piece of evidence, at points worked out by hand. */
@@ -16,7 +18,7 @@ class EvidenceTest {
     private fun at(seconds: Int): Instant = Instant.EPOCH.plusSeconds(seconds.toLong())
 
     private fun dot(seconds: Int, north: Double = 0.0, speed: Float? = null) = TrackPoint.Single(
-        Loc(north / METERS_PER_DEGREE, 5.0, 15.1f, null, speed, null, at(seconds), "gps"),
+        Loc(north / METERS_PER_DEGREE, 5.0, 15.1f, null, speed, null, at(seconds), "gps", extra = null),
     )
 
     private fun stop(from: Int, to: Int) = TrackPoint.Stationary(0.0, 5.0, at(from), at(to), locCount = 5, accuracyMeters = 5f)
@@ -74,6 +76,28 @@ class EvidenceTest {
         val expected = times(0.5, logSpeedLikelihoods(3.0, testClassification.defaultSpeedAccuracyMetersPerSecond, testClassification))
 
         assertArrayEquals(expected, evidence.speed(2), 1e-12)
+    }
+
+    private fun withSpeedAccuracy(accuracy: Float?) = dot(0, speed = 3f).let {
+        TrackPoint.Single(it.loc.copy(extra = LocExtra.of(accuracy)))
+    }
+
+    private fun speedOf(accuracy: Float?) = requireNotNull(evidence(listOf(withSpeedAccuracy(accuracy))).speedLikelihoods(0))
+
+    @Test
+    fun theSpeedAccuracyOfALocSaysHowFarToTrustItsSpeed() {
+        assertArrayEquals(logSpeedLikelihoods(3.0, 2.0, testClassification), speedOf(2f), 1e-12)
+        // 3 m/s fits a walk or a bicycle far better than standing: a vague speed tells them apart less.
+        fun spread(logs: DoubleArray) = logs.max() - logs.min()
+        assertTrue(spread(speedOf(5f)) < spread(speedOf(0.5f)))
+    }
+
+    @Test
+    fun aLocWithoutAUsableSpeedAccuracyHasTheDefaultOne() {
+        val default = logSpeedLikelihoods(3.0, testClassification.defaultSpeedAccuracyMetersPerSecond, testClassification)
+
+        assertArrayEquals(default, speedOf(null), 1e-12)
+        assertArrayEquals(default, speedOf(0f), 1e-12)
     }
 
     @Test

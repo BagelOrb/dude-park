@@ -10,7 +10,7 @@ import org.junit.Test
 class PeriodsTest {
     /** A dot every minute: unit `2i` at minute i, unit `2i + 1` the minute after it. */
     private val units = Units(
-        (0..20).map { TrackPoint.Single(Loc(52.0, 5.0, null, null, null, null, Instant.EPOCH.plusSeconds(60L * it), "gps")) },
+        (0..20).map { TrackPoint.Single(Loc(52.0, 5.0, null, null, null, null, Instant.EPOCH.plusSeconds(60L * it), "gps", extra = null)) },
         testClassification,
     )
 

@@ -94,6 +94,7 @@ internal fun Journey.simulate(seed: Int): SimulatedJourney {
             bearingDegrees = null,
             time = atMinute(startMinute + second / 60.0),
             provider = "gps",
+            extra = null,
         )
         east += speed / 3.6 * secondsPerLoc
         loc
