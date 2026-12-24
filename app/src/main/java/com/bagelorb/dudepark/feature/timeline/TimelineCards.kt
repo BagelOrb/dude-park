@@ -63,7 +63,7 @@ private fun selectionOf(mark: TrackMark): Selection = when (val point = mark.poi
     is TrackPoint.Stationary -> Selection(mark.startMillis, mark.endMillis, SelectionKind.STOP, point.latitude, point.longitude)
 }
 
-/** The cursor's time and what is there: Google's estimate, the detected class and the speed. */
+/** The cursor's time and what is there: Google's estimate (no line without one), the detected class and the speed. */
 @Composable
 internal fun Readout(state: TimelineUiState, data: TimelineData, timeMillis: Long, modifier: Modifier = Modifier) {
     val time = remember(state.zone) { DateTimeFormatter.ofLocalizedTime(FormatStyle.MEDIUM).withZone(state.zone) }
@@ -71,8 +71,9 @@ internal fun Readout(state: TimelineUiState, data: TimelineData, timeMillis: Lon
     Card(modifier) {
         Column(Modifier.padding(12.dp)) {
             Text(time.format(Instant.ofEpochMilli(readout.timeMillis)), style = MaterialTheme.typography.titleSmall)
-            val estimate = readout.estimate?.mostLikelyText() ?: stringResource(R.string.timeline_nothing)
-            Text(stringResource(R.string.timeline_readout_estimate, estimate), style = MaterialTheme.typography.bodySmall)
+            readout.estimate?.mostLikelyText()?.let {
+                Text(stringResource(R.string.timeline_readout_estimate, it), style = MaterialTheme.typography.bodySmall)
+            }
             val detected = when (val found = readout.detected) {
                 null -> stringResource(R.string.timeline_nothing)
                 else -> stringResource(found.label())
