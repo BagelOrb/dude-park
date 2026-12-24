@@ -66,4 +66,5 @@ fun aLoc(
     bearingDegrees = null,
     time = time,
     provider = "gps",
+    extra = null,
 )

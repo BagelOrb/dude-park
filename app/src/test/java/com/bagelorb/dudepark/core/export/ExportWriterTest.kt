@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.core.export
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.Loc
+import com.bagelorb.dudepark.core.model.LocExtra
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
@@ -14,6 +15,7 @@ import java.time.Instant
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ExportWriterTest {
@@ -28,7 +30,7 @@ class ExportWriterTest {
 
     private fun loc(time: String, lat: Double = 52.0, lon: Double = 5.0, accuracy: Float? = null, provider: String = "gps") = Loc(
         latitude = lat, longitude = lon, accuracyMeters = accuracy, altitudeMeters = null, speedMetersPerSecond = null,
-        bearingDegrees = null, time = Instant.parse(time), provider = provider,
+        bearingDegrees = null, time = Instant.parse(time), provider = provider, extra = null,
     )
 
     @Test
@@ -37,6 +39,7 @@ class ExportWriterTest {
             Loc(
                 latitude = 52.2297001, longitude = 21.0122002, accuracyMeters = 12.0f, altitudeMeters = 110.5,
                 speedMetersPerSecond = 1.25f, bearingDegrees = 270.0f, time = Instant.parse("2026-03-29T00:59:59.999Z"), provider = "fused",
+                extra = null,
             ),
         )
         locs.save(loc("2026-03-29T01:00:00Z"))
@@ -63,6 +66,13 @@ class ExportWriterTest {
         locs.save(loc("2026-03-29T01:00:00Z"))
 
         assertEquals(true, write().contains("\n  \"fixes\": [\n    {\"t\": \"2026-03-29T03:00:00.000+02:00\", \"lat\": 52.0, \"lon\": 5.0, \"prov\": \"gps\"}\n  ],"))
+    }
+
+    @Test
+    fun theSpeedAccuracyOfALocIsWrittenUnderItsOwnKey() = runTest {
+        locs.save(loc("2026-03-29T01:00:00Z").copy(speedMetersPerSecond = 1.5f, extra = LocExtra(0.5f)))
+
+        assertTrue(write(), write().contains(""""spd": 1.5, "speedAccuracy": 0.5, "prov": "gps"}"""))
     }
 
     @Test

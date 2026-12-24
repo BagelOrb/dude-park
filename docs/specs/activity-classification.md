@@ -1,6 +1,6 @@
 # Spec: Activity classification
 
-**Status:** being built (T41 built) · **Tickets:** T41 (remove labels, [#122](https://github.com/BagelOrb/dude-park/issues/122)),
+**Status:** being built (T41 and T42 built) · **Tickets:** T41 (remove labels, [#122](https://github.com/BagelOrb/dude-park/issues/122)),
 T42 (optional extra info of a loc, [#123](https://github.com/BagelOrb/dude-park/issues/123)), T43 (the classifier,
 [#124](https://github.com/BagelOrb/dude-park/issues/124)), T44 (one look on the
 Map and the Timeline, [#125](https://github.com/BagelOrb/dude-park/issues/125))

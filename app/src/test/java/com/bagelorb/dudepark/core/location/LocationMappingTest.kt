@@ -1,12 +1,14 @@
 package com.bagelorb.dudepark.core.location
 
 import android.location.Location
+import com.bagelorb.dudepark.core.model.LocExtra
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** `Location.toLoc()` on the Android `Location` class (Robolectric supplies it). */
 @RunWith(RobolectricTestRunner::class)
@@ -20,6 +22,7 @@ class LocationMappingTest {
             altitude = 12.25
             speed = 1.5f
             bearing = 270f
+            speedAccuracyMetersPerSecond = 0.5f
             time = 1_767_261_967_089L
         }
 
@@ -33,6 +36,19 @@ class LocationMappingTest {
         assertEquals(270f, loc.bearingDegrees)
         assertEquals(Instant.parse("2026-01-01T10:06:07.089Z"), loc.time)
         assertEquals("gps", loc.provider)
+        assertEquals(LocExtra(0.5f), loc.extra)
+    }
+
+    /** Android knows a speed's accuracy from 8.0 on; asking an older one would crash. */
+    @Test
+    @Config(sdk = [25])
+    fun beforeAndroid8ALocHasNoExtraInfo() {
+        val location = Location("gps").apply {
+            speed = 1.5f
+            time = 1_000L
+        }
+
+        assertNull(location.toLoc().extra)
     }
 
     @Test
@@ -49,6 +65,7 @@ class LocationMappingTest {
         assertNull(loc.altitudeMeters)
         assertNull(loc.speedMetersPerSecond)
         assertNull(loc.bearingDegrees)
+        assertNull(loc.extra)
         assertEquals("fused", loc.provider)
     }
 }

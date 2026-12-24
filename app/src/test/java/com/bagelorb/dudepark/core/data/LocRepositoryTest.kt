@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.model.Loc
+import com.bagelorb.dudepark.core.model.LocExtra
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.testing.aLoc
 import java.time.Instant
@@ -48,6 +49,7 @@ class LocRepositoryTest {
             bearingDegrees = 90f,
             time = Instant.parse("2026-03-04T05:06:07.089Z"),
             provider = "fused",
+            extra = LocExtra(0.4f),
         )
         repository.save(loc)
 
@@ -64,6 +66,7 @@ class LocRepositoryTest {
         assertNull(stored.altitudeMeters)
         assertNull(stored.speedMetersPerSecond)
         assertNull(stored.bearingDegrees)
+        assertNull(stored.extra)
     }
 
     @Test

@@ -138,10 +138,17 @@ private fun locLines(loc: Loc, none: String): List<String> {
         stringResource(R.string.map_inspect_position, String.format(Locale.ROOT, "%.6f, %.6f", loc.latitude, loc.longitude)),
         stringResource(R.string.map_inspect_accuracy, accuracy),
         stringResource(R.string.map_inspect_altitude, measure("%.1f m", loc.altitudeMeters, none)),
-        stringResource(R.string.map_inspect_speed, measure("%.1f m/s", loc.speedMetersPerSecond, none)),
+        stringResource(R.string.map_inspect_speed, speed(loc, none)),
         stringResource(R.string.map_inspect_bearing, measure("%.0f°", loc.bearingDegrees, none)),
         stringResource(R.string.map_inspect_provider, loc.provider),
     )
+}
+
+/** The speed, with how far it can be off when the loc says so. */
+private fun speed(loc: Loc, none: String): String {
+    val speed = measure("%.1f m/s", loc.speedMetersPerSecond, none)
+    val accuracy = loc.extra?.speedAccuracyMetersPerSecond
+    return if (loc.speedMetersPerSecond == null || accuracy == null) speed else "$speed (± ${measure("%.1f m/s", accuracy, none)})"
 }
 
 private fun measure(format: String, value: Number?, none: String): String = value?.let { String.format(Locale.ROOT, format, it) } ?: none

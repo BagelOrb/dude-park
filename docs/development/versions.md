@@ -16,6 +16,7 @@ uses (see [data](../design/data.md)). Newest first.
 
 | Date | Version code | Commit | DB version | Change |
 |------|-------------:|--------|-----------:|--------|
+| 2026-12-24 | 1040353 | `7057844` | 6 | feat: optional extra info of a loc (T42) (#127) |
 | 2026-12-24 | 1040336 | `328ce75` | 5 | feat: remove labels, agreement and disagreement (T41) (#126) |
 | 2026-12-24 | 1040297 | `0db9538` | 5 | docs: CLAUDE.md no longer mentions the removed detekt baseline (#121) |
 | 2026-12-23 | 1039544 | `2c0d206` | 5 | chore: no long lines, warnings are errors, no lint baseline (#120) |
