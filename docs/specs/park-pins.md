@@ -31,25 +31,34 @@ log and reads **trips** from the track, for Vehicle and Bicycle apart. So a ride
 - A trip that lies within a trip of the other class doesn't count (a bicycle taken for a car for a minute).
 - **Start and end place.** The class can lag a minute or two behind, in which a car covers a kilometre. So the start moves back,
   and the end on, over pieces classed Still, or classed On foot without really being so, up to the stop they lead to, by at most
-  `pins.minStopMinutes`. A single piece between a ride and a walk belongs to the ride. A piece classed On foot is really on foot at
-  a pace of at most `pins.walkMetersPerMinute`; faster, only when the estimate at its end says On foot too, as a run does and a slow
-  ride doesn't; above `pins.runMetersPerMinute` (300: faster than anyone runs) never.
-- A walk to or from the transport can end up in one Move with the ride. So up to `pins.minStopMinutes` at a pace of at most
-  `pins.walkMetersPerMinute` (120) at either end of a trip isn't part of it, when an estimate in it says On foot: without one it is slow
-  driving or parking. A trip that begins slowly takes the pins near every place along that part, as it can have begun at each. It also
-  takes those along the last steps of the walk to it (up to `pins.minStopMinutes`, on foot, into the Move it began in, counted back from when it left): a walk that was
-  taken for the ride before can have left the pin beside it.
-  At the end the walk or run starts at the first On foot estimate that no Vehicle or Bicycle estimate follows: a single wrong
-  estimate within a ride is ordinary noise. What comes before it is slow driving or parking. There a run is left out too: the pace
-  can be up to `pins.runMetersPerMinute`, or the walking pace if that is set higher.
+  `pins.minStopMinutes`. A piece classed On foot is really on foot at a pace of at most `pins.walkMetersPerMinute` (120); faster,
+  only when the estimate at its end says On foot too, as a run does and a slow ride doesn't; above `pins.runMetersPerMinute` (300:
+  faster than anyone runs) never.
+- A walk to or from the transport can end up in one Move with the ride. So up to `pins.minStopMinutes` at a walking pace at either
+  end of a trip isn't part of it, when an estimate in it says On foot: without one it is slow driving or parking. A trip that begins
+  slowly takes the pins near every place along that part, as it can have begun at each. At the end the walk or run starts at the
+  first On foot estimate that no Vehicle or Bicycle estimate follows: a single wrong estimate within a ride is ordinary noise. What
+  comes before it is slow driving or parking. There a run is left out too: the pace can be up to `pins.runMetersPerMinute`, or the
+  walking pace if that is set higher.
+- **A late start.** Google often notices a ride a minute or two late, and the class follows. When the ride left is then not known,
+  and class, pace and Move there are those of the minutes before. So riding off also takes the pins near every place passed up to
+  `pins.estimateLagMinutes` (3) before the trip's beginning, back to a stop. Of that time only `pins.lateStartWalkMinutes` (1) can
+  have been at a walking pace or slower, counted to the nearest loc: more would take the pin of a parked car that one walks past on
+  the way to a bus. This widens only which pins are taken, not the trip's time, length or start.
 - **Known limit:** the class can lag behind, as Google's does, on a short walk from the car. The pin is then off by the part of the walk that was still
   classed Vehicle, some 80 m per minute. When the class turns to *On foot* only near the end of the walk, or not at all, the pin is up to
-  about 300 m from the car, and driving off leaves it there until it is deleted. So it can be with a walk of two minutes after minutes of
-  slow parking, about 150 m off. The log
-  looks the same as that of slow parking.
+  about 300 m from the car. So it can be with a walk of two minutes after minutes of slow parking, about 150 m off. The log looks the
+  same as that of slow parking. With estimates two minutes late the pin is often about 160 m from the car. Riding off takes such a pin
+  only when the way back passes within `pins.nearMeters` of it within the late start above.
 - **Known limit:** a wrong On foot estimate in the very last minute of a ride, at cycling pace, looks like the start of a run. The
   pin is then one minute's travel early, up to about 300 m (`pins.runMetersPerMinute`; 250 m at 15 km/h), and riding off leaves it there
   until it is deleted.
+- **Known limit:** without any estimate speed is all there is. A car crawling at 150–280 m/min (9–17 km/h) can leave the car pin
+  750–1400 m short and a bicycle pin at the parking place. A bicycle ridden off at 150 m/min is taken to have been walked, and its
+  old pin stays, 1.5 km back in that test.
+- **Known limit:** a car that covers its whole way at about 200 m/min (12 km/h), with speeds in the locs, can be classed Bicycle
+  although Google says Vehicle: its pin is then a bicycle pin, and the car's earlier one stays.
+- **Known limit:** boarding a bus within about two minutes of walking past a parked car takes the car's pin.
 - A trip has **ended** once `pins.minStopMinutes` have passed since its last leg, or when tracking stops.
 
 ## Pins

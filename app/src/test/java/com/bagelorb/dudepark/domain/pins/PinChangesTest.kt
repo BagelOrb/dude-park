@@ -12,6 +12,7 @@ class PinChangesTest {
     private val rules = ParkPinRules(
         minTripMeters = 300.0, nearMeters = 100.0, minStop = Duration.ofMinutes(5),
         maxGap = Duration.ofMinutes(5), maxBridgeGap = Duration.ofMinutes(30), walkMetersPerMinute = 120.0, runMetersPerMinute = 300.0,
+        estimateLag = Duration.ofMinutes(3), lateStartWalk = Duration.ofMinutes(1),
     )
 
     private fun place(north: Int) = Place(52.0 + north / 111_195.0, 5.0)

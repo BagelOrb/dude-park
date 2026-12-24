@@ -407,6 +407,71 @@ class ParkPinKeeperTest {
         }
     }
 
+    /** One minute of a journey: how far it goes, and what Google would say at once. */
+    private data class Minute(val east: Double, val north: Double, val type: ActivityType)
+
+    private fun minutes(count: Int, east: Double, north: Double, type: ActivityType) = List(count) { Minute(east, north, type) }
+
+    /** Records [journey] with each estimate [lateBy] minutes behind what the phone did. */
+    private suspend fun ParkPinKeeperTest.recordLate(journey: List<Minute>, lateBy: Int) = record {
+        journey.forEachIndexed { index, minute -> go(1, minute.east, minute.north, journey[maxOf(0, index - lateBy)].type) }
+    }
+
+    /** Ride east, walk north and stay, walk back, ride home. */
+    private fun thereAndBack(ride: ActivityType, pace: Double): List<Minute> {
+        val still = ActivityType.STILL
+        val walking = ActivityType.WALKING
+        return minutes(20, 0.0, 0.0, still) + minutes(10, pace, 0.0, ride) + minutes(6, 0.0, 80.0, walking) +
+            minutes(40, 0.0, 0.0, still) + minutes(6, 0.0, -80.0, walking) + minutes(10, -pace, 0.0, ride) + minutes(60, 0.0, 0.0, still)
+    }
+
+    private suspend fun assertOnePinAtHomeAfterThereAndBack(lateBy: Int) {
+        val rides = listOf(
+            ActivityType.IN_VEHICLE to 200.0,
+            ActivityType.IN_VEHICLE to 600.0,
+            ActivityType.ON_BICYCLE to 150.0,
+            ActivityType.ON_BICYCLE to 200.0,
+            ActivityType.ON_BICYCLE to 250.0,
+        )
+        for ((ride, pace) in rides) {
+            val day = ParkPinKeeperTest()
+
+            day.recordLate(thereAndBack(ride, pace), lateBy)
+
+            val name = "$ride at $pace, $lateBy min late: ${day.pins.parked}"
+            assertEquals(name, 1, day.pins.parked.size)
+            assertTrue(name, day.metersFromHere(day.pins.parked.single()) < 100)
+        }
+    }
+
+    @Test
+    fun ridingOffTakesThePinWhenEveryEstimateIsOneMinuteLate() = runTest { assertOnePinAtHomeAfterThereAndBack(lateBy = 1) }
+
+    @Test
+    fun ridingOffTakesThePinWhenEveryEstimateIsTwoMinutesLate() = runTest { assertOnePinAtHomeAfterThereAndBack(lateBy = 2) }
+
+    /** Park the car, walk off, come back past it to a stop [minutesPast] minutes on, and ride a bus from there. */
+    private suspend fun ParkPinKeeperTest.boardABusPastTheCar(minutesPast: Int) = record {
+        stay(20).drive(10).walk(8).stay(30)
+        walk(8 + minutesPast, -80.0).drive(10, 500.0).stay(30)
+    }
+
+    @Test
+    fun boardingABusThreeMinutesPastTheCarKeepsItsPin() = runTest {
+        boardABusPastTheCar(minutesPast = 3)
+
+        assertTrue("${pins.parked}", pins.parked.any { it.metersFrom(6000.0) < 100 })
+        assertEquals("${pins.parked}", 2, pins.parked.size)
+    }
+
+    /** The bus can have been the car, its class coming in late: riding off from there takes the pin. */
+    @Test
+    fun boardingABusOneMinutePastTheCarTakesItsPin() = runTest {
+        boardABusPastTheCar(minutesPast = 1)
+
+        assertEquals("${pins.parked}", 1, pins.parked.size)
+    }
+
     @Test
     fun aRestartNeitherRepeatsNorForgetsPins() = runTest {
         record { stay(20).drive(10).stay(20) }

@@ -294,6 +294,10 @@
     <string name="setting_pins_walkMetersPerMinute_summary">A first or last part of a trip up to this pace, where Google also saw walking, is a walk to or from the pin and not part of the trip.</string>
     <string name="setting_pins_runMetersPerMinute_title">Running pace up to</string>
     <string name="setting_pins_runMetersPerMinute_summary">Anything faster than this is not on foot, even if it is taken for walking: it is part of the drive or ride beside it. When set below the walking pace, the walking pace counts.</string>
+    <string name="setting_pins_estimateLagMinutes_title">Activity can be late by</string>
+    <string name="setting_pins_estimateLagMinutes_summary">Google can notice a drive or ride late. Starting one also takes the pins near where you were up to this long before it was noticed.</string>
+    <string name="setting_pins_lateStartWalkMinutes_title">Walking before that</string>
+    <string name="setting_pins_lateStartWalkMinutes_summary">How much of that time may have been walking or waiting. More finds more old pins, and risks the pin of a car you walk past on the way to a bus.</string>
     <string name="setting_pins_catchUpHours_title">Catch up over</string>
     <string name="setting_pins_catchUpHours_summary">When the app starts, how far back it looks for trips that still need a pin.</string>
     <string name="setting_map_showParkPins_title">Show park pins</string>

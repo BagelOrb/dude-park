@@ -29,6 +29,8 @@
     {"key": "pins.minStopMinutes", "type": "int", "unit": "min", "default": 5, "min": 1, "max": 60, "group": "pins"},
     {"key": "pins.walkMetersPerMinute", "type": "int", "unit": "m/min", "default": 120, "min": 20, "max": 300, "group": "pins"},
     {"key": "pins.runMetersPerMinute", "type": "int", "unit": "m/min", "default": 300, "min": 120, "max": 600, "group": "pins"},
+    {"key": "pins.estimateLagMinutes", "type": "int", "unit": "min", "default": 3, "min": 0, "max": 5, "group": "pins"},
+    {"key": "pins.lateStartWalkMinutes", "type": "int", "unit": "min", "default": 1, "min": 0, "max": 5, "group": "pins"},
     {"key": "pins.catchUpHours", "type": "int", "unit": "h", "default": 24, "min": 1, "max": 168, "group": "pins"},
 
     {"key": "detection.accuracyLimitMeters", "type": "int", "unit": "m", "default": 50, "min": 5, "max": 500, "group": "detection"},

@@ -39,6 +39,8 @@ object SettingKeys {
     val PINS_MIN_STOP_MINUTES = SettingKey<Int>("pins.minStopMinutes")
     val PINS_WALK_METERS_PER_MINUTE = SettingKey<Int>("pins.walkMetersPerMinute")
     val PINS_RUN_METERS_PER_MINUTE = SettingKey<Int>("pins.runMetersPerMinute")
+    val PINS_ESTIMATE_LAG_MINUTES = SettingKey<Int>("pins.estimateLagMinutes")
+    val PINS_LATE_START_WALK_MINUTES = SettingKey<Int>("pins.lateStartWalkMinutes")
     val PINS_CATCH_UP_HOURS = SettingKey<Int>("pins.catchUpHours")
 
     val ACCURACY_LIMIT_METERS = SettingKey<Int>("detection.accuracyLimitMeters")
