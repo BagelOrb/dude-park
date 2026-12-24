@@ -7,7 +7,7 @@ import androidx.room.PrimaryKey
 
 /**
  * Row of the `labels` table. The app no longer shows labels; the table stays so that an update and a restore lose nothing.
- * The class is stored by name and not read.
+ * The class is stored by name; only a restore reads it, to compare rows.
  */
 @Entity(tableName = "labels", indices = [Index("start_millis")])
 data class LabelEntity(

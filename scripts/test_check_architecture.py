@@ -27,12 +27,12 @@ class PackageRules(unittest.TestCase):
     # Rule 1: core.model <- domain <- core <- feature <- app.
     def test_a_layer_may_use_itself_and_those_to_its_left(self):
         self.assert_allowed("app", arch.BASE + "feature.map.X", arch.BASE + "core.database.X")
-        self.assert_allowed("feature.map", arch.BASE + "core.data.X", arch.BASE + "domain.labels.X", arch.BASE + "core.model.X")
-        self.assert_allowed("core.data", arch.BASE + "domain.labels.X", arch.BASE + "core.settings.X")
-        self.assert_allowed("domain.labels", arch.BASE + "domain.detection.X", arch.BASE + "core.model.X")
+        self.assert_allowed("feature.map", arch.BASE + "core.data.X", arch.BASE + "domain.pins.X", arch.BASE + "core.model.X")
+        self.assert_allowed("core.data", arch.BASE + "domain.pins.X", arch.BASE + "core.settings.X")
+        self.assert_allowed("domain.pins", arch.BASE + "domain.detection.X", arch.BASE + "core.model.X")
 
     def test_a_layer_may_not_use_one_to_its_right(self):
-        self.assert_refused("core.model", arch.BASE + "domain.labels.X")
+        self.assert_refused("core.model", arch.BASE + "domain.pins.X")
         self.assert_refused("domain.detection", arch.BASE + "core.settings.X")
         self.assert_refused("core.data", arch.BASE + "feature.map.X")
         self.assert_refused("feature.tracking", arch.BASE + "app.X")
@@ -47,13 +47,13 @@ class PackageRules(unittest.TestCase):
 
     # Rule 3: core.model and domain are pure Kotlin.
     def test_pure_packages_may_use_kotlin_and_java(self):
-        self.assert_allowed("domain.labels", "java.time.Instant")
+        self.assert_allowed("domain.pins", "java.time.Instant")
         self.assert_allowed("feature.map", "android.net.Uri", arch.BASE + "R")
 
     def test_pure_packages_may_not_use_the_platform(self):
         self.assert_refused("core.model", "android.net.Uri")
-        self.assert_refused("domain.labels", "android.net.Uri")
-        self.assert_refused("domain.labels", arch.BASE + "R")
+        self.assert_refused("domain.pins", "android.net.Uri")
+        self.assert_refused("domain.pins", arch.BASE + "R")
         self.assert_refused("core.model", arch.BASE + "BuildConfig")
 
     # Rule 4: in core, Compose only in packages with "ui" in their name.

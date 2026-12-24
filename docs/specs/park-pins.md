@@ -20,8 +20,8 @@ one starts there.
 6. An update of the app changes none of my pins, logos or other data.
 
 ## Trips
-The keeper runs the detection of the Map (always with merging) over the recent log and reads **trips** from the track, for Vehicle
-and Bicycle apart:
+The keeper runs the analysis of the Map (detection, always with merging, and [classification](activity-classification.md)) over the recent
+log and reads **trips** from the track, for Vehicle and Bicycle apart. So a ride without any estimate counts too.
 
 - A **leg** is a line piece of that class. Standing still is never part of a trip, whatever Google says.
 - Legs with less than `pins.minStopMinutes` (5) between them are one trip, so a traffic light or a jam doesn't end it.
@@ -29,14 +29,16 @@ and Bicycle apart:
   more than `pins.nearMeters` over the gap: the ride went on unrecorded (a tunnel).
 - A trip counts when it got at least `pins.minTripMeters` (300) away from its start: one wrong estimate at a desk makes no pin.
 - A trip that lies within a trip of the other class doesn't count (a bicycle taken for a car for a minute).
-- **Start and end place.** Google's class lags a minute or two behind, in which a car covers a kilometre. So the start moves back,
-  and the end on, over pieces classed Still or Unknown, up to the stop they lead to, by at most `pins.minStopMinutes`. A
+- **Start and end place.** The class can lag a minute or two behind, in which a car covers a kilometre. So the start moves back,
+  and the end on, over pieces classed Still, or On foot at more than `pins.walkMetersPerMinute`, up to the stop they lead to, by at most `pins.minStopMinutes`. A
   single piece between a ride and a walk belongs to the ride.
 - A walk to or from the transport can end up in one Move with the ride. So up to `pins.minStopMinutes` at a pace of at most
   `pins.walkMetersPerMinute` (120) at either end of a trip isn't part of it, when an estimate in it says On foot: without one it is slow
-  driving or parking. A trip that begins slowly takes the pins near every place along that part, as it can have begun at each.
+  driving or parking. A trip that begins slowly takes the pins near every place along that part, as it can have begun at each. It also
+  takes those along the last steps of the walk to it (up to `pins.minStopMinutes`, on foot, into the Move it began in): a walk that was
+  taken for the ride before can have left the pin beside it.
   At the end only the part from the first such estimate on is a walk; what comes before it is slow parking.
-- **Known limit:** Google's class can lag behind on a short walk from the car. The pin is then off by the part of the walk that was still
+- **Known limit:** the class can lag behind, as Google's does, on a short walk from the car. The pin is then off by the part of the walk that was still
   classed Vehicle, some 80 m per minute. When the class turns to *On foot* only near the end of the walk, or not at all, the pin is up to
   about 300 m from the car, and driving off leaves it there until it is deleted. So it can be with a walk of two minutes after minutes of
   slow parking, about 150 m off. The log
@@ -61,7 +63,8 @@ and Bicycle apart:
 - Pins are shown whatever the time range is: a car parked last week is still there.
 - **When:** after each saved loc, when tracking stops, and at app start. A look covers the open decisions and the 40 minutes
   before them; the first one after a start covers `pins.catchUpHours` (24), and so does the one after a restore. A
-  trip in the first 40 minutes of a log that is cut there does nothing: its beginning may be missing. A look reads no locs when no estimate in it says Vehicle or Bicycle. Looks run beside the recording, one at a time, so a slow one
+  trip in the first 40 minutes of a log that is cut there does nothing: its beginning may be missing. A look analyses nothing when all its locs are within half of `pins.minTripMeters` of the first, as
+  no trip can be in them. Looks run beside the recording, one at a time, so a slow one
   holds up no loc; when tracking stops, a running one is abandoned for the last. A failure is logged and never stops tracking.
 - `pins.automatic` (on) switches it off; the pins that exist stay until deleted.
 
