@@ -88,20 +88,14 @@ private fun Modifier.tapGestures(source: GestureSource) = pointerInput(Unit) {
             val height = source.heightPx()
             val lanes = source.layout()
             val state = source.state()
-            val label = if (tap.x in lanes.labels) {
-                val time = state.viewport.timeAt(tap.y, height)
-                state.labels.firstOrNull { time >= it.startMillis && time < it.endMillis }
-            } else {
-                null
-            }
             val data = source.data()
             val hit = hitTest(tap.x, tap.y, TimelineGeometry(lanes, state.viewport, height), data.bars, data.marks, HIT_RADIUS.toPx())
-            source.actions().onTap(hit, label)
+            source.actions().onTap(hit)
         },
     )
 }
 
-/** The drags that change the selection, a label or the cursor. Scrolling and tapping get everything else. */
+/** The drags that change the selection or the cursor. Scrolling and tapping get everything else. */
 private suspend fun PointerInputScope.editGestures(
     layout: () -> TimelineLayout,
     state: () -> TimelineUiState,
@@ -119,19 +113,14 @@ private suspend fun PointerInputScope.editGestures(
         actions().onCursor(null)
         return@awaitEachGesture
     }
-    val labels = state().labels
     val selection = state().selection
     val viewport = state().viewport
     val geometry = TimelineGeometry(layout(), viewport, height)
-    val target = dragTargetAt(down.position.x, down.position.y, geometry, selection, labels, SNAP_REACH.toPx(), state().readOnly)
+    val target = dragTargetAt(down.position.x, down.position.y, geometry, selection, SNAP_REACH.toPx())
     val tolerance = reachMillis(SNAP_REACH.toPx(), viewport, height)
-    // Built only once a drag or long press is claimed: most touches are scrolls and taps.
-    val candidates by lazy(LazyThreadSafetyMode.NONE) { snapCandidates(data().snapTimes, labels, target) }
+    val candidates = data().snapTimes
 
-    fun dragAt(anchor: Long, y: Float): DragState {
-        val snapped = snapTime(timeAt(y), candidates, tolerance)
-        return DragState(target, anchor, target?.clamp(snapped) ?: snapped)
-    }
+    fun dragAt(anchor: Long, y: Float): DragState = DragState(target, anchor, snapTime(timeAt(y), candidates, tolerance))
 
     var latest: DragState
     if (target != null) {
@@ -175,12 +164,7 @@ private suspend fun AwaitPointerEventScope.follow(down: PointerInputChange, onMo
 }
 
 private fun commit(drag: DragState, selection: Selection?, actions: CanvasActions) {
-    when (val target = drag.target) {
-        null, DragTarget.SelectionStart, DragTarget.SelectionEnd ->
-            drag.selectionSpan(selection)?.takeIf { it.second > it.first }?.let { actions.onRangeSelected(it.first, it.second) }
-        is DragTarget.LabelEdge -> actions.onResize(target.label, drag.startOf(target.label), drag.endOf(target.label))
-        is DragTarget.Boundary -> actions.onMoveBoundary(target.before, target.after, drag.timeMillis)
-    }
+    drag.selectionSpan(selection)?.takeIf { it.second > it.first }?.let { actions.onRangeSelected(it.first, it.second) }
 }
 
 private const val DOUBLE_TAP_ZOOM = 2f

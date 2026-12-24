@@ -9,8 +9,8 @@ import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.selection.SelectionKind
 import com.bagelorb.dudepark.core.selection.SelectionStore
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
-import com.bagelorb.dudepark.core.testing.FakeLabelActions
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
+import com.bagelorb.dudepark.core.testing.FakeMarkerActions
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.core.testing.testTrackAnalysis
@@ -117,7 +117,7 @@ class MapViewModelCameraTest {
             vm.movePlayhead(t0Millis)
             vm.follow()
 
-            assertTrue(vm.navigate(NavTarget.STOP, forward = true))
+            assertTrue(vm.navigate(forward = true))
 
             assertFalse(vm.controls.value.following) // already before the camera has answered
 
@@ -181,7 +181,7 @@ class MapViewModelCameraTest {
             override val current = current
         }
         val vm = MapViewModel(
-            testTrackAnalysis(data, clock), settings, selections, FakeLabelActions(), flowOf(false), tracking, clock, Dispatchers.Unconfined,
+            testTrackAnalysis(data, clock), settings, selections, FakeMarkerActions(), flowOf(false), tracking, clock, Dispatchers.Unconfined,
         )
 
         vm.uiState.test {

@@ -3,7 +3,6 @@ package com.bagelorb.dudepark.core.export
 import com.bagelorb.dudepark.core.settings.ImportResult
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
-import com.bagelorb.dudepark.core.testing.FakeLabelRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.FakeSettingsDocuments
@@ -27,7 +26,7 @@ class ExportSettingsLoadTest {
     private suspend fun senderExport(): String {
         val sender = checkNotNull(exportTestSettings().withValues(mapOf("map.timeRange" to "last7d")))
         return StringBuilder().also {
-            ExportWriter(FakeLocRepository(), FakeActivityEstimateRepository(), FakeLabelRepository(), FakeParkingMarkRepository()).write(it, anExportHeader(), sender, Duration.ZERO)
+            ExportWriter(FakeLocRepository(), FakeActivityEstimateRepository(), FakeParkingMarkRepository()).write(it, anExportHeader(), sender, Duration.ZERO)
         }.toString()
     }
 

@@ -11,8 +11,8 @@ import com.bagelorb.dudepark.core.selection.SelectionStore
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.set
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
-import com.bagelorb.dudepark.core.testing.FakeLabelActions
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
+import com.bagelorb.dudepark.core.testing.FakeMarkerActions
 import com.bagelorb.dudepark.core.testing.FakeParkPinRepository
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.aLoc
@@ -43,7 +43,7 @@ class MapViewModelOverlaysTest {
     private val locs = FakeLocRepository()
     private val settings = testSettingsRepository()
     private val selections = SelectionStore()
-    private val actions = FakeLabelActions()
+    private val actions = FakeMarkerActions()
     private val car = ParkPin(1, 1000, 52.0, 4.0, Transport.VEHICLE, 0)
     private val pins = FakeParkPinRepository().apply { addPin(car) }
 
@@ -170,6 +170,6 @@ class MapViewModelOverlaysTest {
     fun deletingAPinGoesThroughTheActions() = runTest {
         viewModel().editing.deleteParkPin(car)
 
-        assertEquals(listOf(FakeLabelActions.Call.DeleteParkPin(1, 1000)), actions.calls)
+        assertEquals(listOf(FakeMarkerActions.Call.DeleteParkPin(1, 1000)), actions.calls)
     }
 }

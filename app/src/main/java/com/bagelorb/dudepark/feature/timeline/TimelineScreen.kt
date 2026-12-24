@@ -32,11 +32,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.bagelorb.dudepark.R
-import com.bagelorb.dudepark.core.labels.ui.EditSnackbar
-import com.bagelorb.dudepark.core.model.Label
+import com.bagelorb.dudepark.core.actions.ui.EditSnackbar
 import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.selection.SelectionKind
-import com.bagelorb.dudepark.core.ui.label
 import kotlinx.coroutines.delay
 
 /**
@@ -122,9 +120,9 @@ private fun rememberCanvasActions(viewModel: TimelineViewModel, onTapped: (Timel
             onGesture = viewModel::setGesture,
             onScroll = viewModel::scrollBy,
             onZoom = viewModel::zoomBy,
-            onTap = { hit, label ->
-                onTapped(if (label == null) hit else null)
-                if (label != null) viewModel.select(selectionOf(label)) else viewModel.clearSelection()
+            onTap = { hit ->
+                onTapped(hit)
+                viewModel.clearSelection()
                 hit?.let { viewModel.movePlayhead(it.timeMillis) }
             },
             onCursor = {
@@ -135,8 +133,6 @@ private fun rememberCanvasActions(viewModel: TimelineViewModel, onTapped: (Timel
                 onTapped(null)
                 viewModel.select(Selection(from, to, SelectionKind.RANGE))
             },
-            onResize = viewModel.editing::resize,
-            onMoveBoundary = viewModel.editing::moveBoundary,
         )
     }
 
@@ -155,7 +151,7 @@ private fun LanesWithCards(
         val data = state.data
         if (data != null) {
             TimelineCanvas(state, data, dark, actions)
-            if (data.bars.isEmpty() && data.marks.isEmpty() && state.labels.isEmpty()) {
+            if (data.bars.isEmpty() && data.marks.isEmpty()) {
                 Card(Modifier.align(Alignment.Center).padding(16.dp)) {
                     Text(
                         stringResource(R.string.timeline_empty),
@@ -172,8 +168,6 @@ private fun LanesWithCards(
         }
     }
 }
-
-private fun selectionOf(label: Label) = Selection(label.startMillis, label.endMillis, SelectionKind.RANGE)
 
 private const val NOW_TICK_MILLIS = 60_000L
 /** The lanes get at least this height where the screen has it; the header above them scrolls instead. */

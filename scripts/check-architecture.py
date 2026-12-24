@@ -6,7 +6,7 @@ The rules, for main code under `com.bagelorb.dudepark`:
 2. A feature imports no other feature and not `core.database` (go through `core.data`).
 3. `core.model` and `domain` don't use Android, nor the app's own `R` and `BuildConfig`.
 4. In `core`, only packages with `ui` in their name use Compose.
-5. Areas (`core.labels` and `core.labels.ui` are one) don't depend on each other in a cycle.
+5. Areas (`core.actions` and `core.actions.ui` are one) don't depend on each other in a cycle.
 6. Only `feature.map.maplibre` uses MapLibre.
 """
 
@@ -24,7 +24,7 @@ MAPLIBRE_PACKAGE = "feature.map.maplibre"
 
 
 def module(name):
-    """Return the package area of an app name: `core.labels` for `core.labels.ui.X`, `app` for `app.X`."""
+    """Return the package area of an app name: `core.actions` for `core.actions.ui.X`, `app` for `app.X`."""
     parts = name.split(".")
     return parts[0] if parts[0] == "app" else ".".join(parts[:2])
 

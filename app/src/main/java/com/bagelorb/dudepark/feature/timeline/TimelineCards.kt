@@ -15,9 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
-import com.bagelorb.dudepark.core.labels.ui.SelectionActionSheet
-import com.bagelorb.dudepark.core.labels.ui.selectionTitle
-import com.bagelorb.dudepark.core.labels.ui.sheetCallbacks
+import com.bagelorb.dudepark.core.actions.ui.SelectionActionSheet
+import com.bagelorb.dudepark.core.actions.ui.selectionTitle
+import com.bagelorb.dudepark.core.actions.ui.sheetCallbacks
 import com.bagelorb.dudepark.core.selection.MapFocus
 import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.selection.SelectionKind
@@ -54,7 +54,6 @@ internal fun SelectionSheet(
             },
         ),
         modifier = modifier,
-        selectionKey = selection,
     )
 }
 
@@ -64,11 +63,11 @@ private fun selectionOf(mark: TrackMark): Selection = when (val point = mark.poi
     is TrackPoint.Stationary -> Selection(mark.startMillis, mark.endMillis, SelectionKind.STOP, point.latitude, point.longitude)
 }
 
-/** The cursor's time and what is there: Google's estimate, the detected class, the label and the speed. */
+/** The cursor's time and what is there: Google's estimate, the detected class and the speed. */
 @Composable
 internal fun Readout(state: TimelineUiState, data: TimelineData, timeMillis: Long, modifier: Modifier = Modifier) {
     val time = remember(state.zone) { DateTimeFormatter.ofLocalizedTime(FormatStyle.MEDIUM).withZone(state.zone) }
-    val readout = cursorReadout(timeMillis, data.bars, data.spans, state.labels, data.speeds, data.maxGap.toMillis())
+    val readout = cursorReadout(timeMillis, data.bars, data.spans, data.speeds, data.maxGap.toMillis())
     Card(modifier) {
         Column(Modifier.padding(12.dp)) {
             Text(time.format(Instant.ofEpochMilli(readout.timeMillis)), style = MaterialTheme.typography.titleSmall)
@@ -79,9 +78,6 @@ internal fun Readout(state: TimelineUiState, data: TimelineData, timeMillis: Lon
                 else -> stringResource(found.label())
             }
             Text(stringResource(R.string.timeline_readout_detected, detected), style = MaterialTheme.typography.bodySmall)
-            val label = readout.label?.let { stringResource(it.labelClass.activityClass.label()) }
-                ?: stringResource(R.string.timeline_nothing)
-            Text(stringResource(R.string.timeline_readout_label, label), style = MaterialTheme.typography.bodySmall)
             readout.metersPerSecond?.let {
                 Text(
                     stringResource(R.string.timeline_readout_speed, formatNumber((it * KMH_PER_MPS * 10).roundToInt() / 10.0)),

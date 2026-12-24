@@ -2,13 +2,10 @@ package com.bagelorb.dudepark.core.export
 
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
-import com.bagelorb.dudepark.core.model.Label
-import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
-import com.bagelorb.dudepark.core.testing.FakeLabelRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.anExportHeader
@@ -35,15 +32,13 @@ class ExportReaderTest {
     private suspend fun export(
         locs: List<Loc>,
         estimates: List<ActivityEstimate> = emptyList(),
-        labels: List<Label> = emptyList(),
         marks: List<ParkingMark> = emptyList(),
         header: ExportHeader = anExportHeader(range = ExportRange(null, null, "all")),
     ): String {
         val locLog = FakeLocRepository().also { log -> locs.forEach { log.save(it) } }
         val estimateLog = FakeActivityEstimateRepository().also { log -> estimates.forEach { log.save(it) } }
-        val labelLog = FakeLabelRepository().also { log -> labels.forEach { log.add(it) } }
         val markLog = FakeParkingMarkRepository().also { log -> marks.forEach { log.addMark(it) } }
-        return StringBuilder().also { ExportWriter(locLog, estimateLog, labelLog, markLog).write(it, header, exportTestSettings(), Duration.ZERO) }.toString()
+        return StringBuilder().also { ExportWriter(locLog, estimateLog, markLog).write(it, header, exportTestSettings(), Duration.ZERO) }.toString()
     }
 
     private fun ok(text: String): ExportFile = (reader.read(text) as ExportReadResult.Ok).file
@@ -124,12 +119,11 @@ class ExportReaderTest {
     }
 
     @Test
-    fun aVersion1FileHasNoLabelsOrParkingMarks() {
+    fun aVersion1FileHasNoParkingMarks() {
         val text = checkNotNull(javaClass.getResourceAsStream("/export/golden-v1.json")).use { it.readBytes().toString(Charsets.UTF_8) }
 
         val file = ok(text)
 
-        assertEquals(emptyList<Label>(), file.labels)
         assertEquals(emptyList<ParkingMark>(), file.parkingMarks)
     }
 
@@ -141,43 +135,31 @@ class ExportReaderTest {
 
         assertEquals(3, file.locs.size)
         assertEquals(
-            listOf(
-                Label(
-                    0, Instant.parse("2026-03-28T23:00:00Z").toEpochMilli(), Instant.parse("2026-03-29T00:30:00Z").toEpochMilli(), LabelClass.VEHICLE, null,
-                    Instant.parse("2026-03-28T22:00:00Z").toEpochMilli(), Instant.parse("2026-03-28T22:00:00Z").toEpochMilli(),
-                ),
-                Label(
-                    0, Instant.parse("2026-03-29T00:30:00Z").toEpochMilli(), Instant.parse("2026-03-29T01:30:00Z").toEpochMilli(), LabelClass.ON_FOOT, "to \"work\"",
-                    Instant.parse("2026-03-29T00:00:00Z").toEpochMilli(), Instant.parse("2026-03-29T00:10:00Z").toEpochMilli(),
-                ),
-            ),
-            file.labels,
-        )
-        assertEquals(
             listOf(ParkingMark(0, Instant.parse("2026-03-29T01:00:00Z").toEpochMilli(), 52.0, 5.0, "garage", Instant.parse("2026-03-29T01:05:00Z").toEpochMilli())),
             file.parkingMarks,
         )
     }
 
     @Test
-    fun labelsAndParkingMarksSurviveTheRoundTrip() = runTest {
-        val labels = listOf(
-            Label(1, 1_767_225_600_123, 1_767_225_660_456, LabelClass.BICYCLE, "né \u00e9", 1_767_225_000_000, 1_767_225_100_000),
-            Label(2, 1_767_226_000_000, 1_767_226_100_000, LabelClass.STILL, null, 5, 6),
-        )
+    fun parkingMarksSurviveTheRoundTrip() = runTest {
         val marks = listOf(ParkingMark(1, 1_767_225_700_000, 52.1234567, 4.7654321, "level 2", 1_767_225_800_000))
 
-        val file = ok(export(emptyList(), labels = labels, marks = marks))
+        val file = ok(export(emptyList(), marks = marks))
 
-        assertEquals(labels.map { it.copy(id = 0) }, file.labels)
         assertEquals(marks.map { it.copy(id = 0) }, file.parkingMarks)
     }
 
+    /** Files from before the labels went still open: the key is ignored, whatever it holds. */
     @Test
-    fun aLabelWithAnUnknownClassRefusesTheWholeFile() {
-        val text = checkNotNull(javaClass.getResourceAsStream("/export/golden-v2.json")).use { it.readBytes().toString(Charsets.UTF_8) }.replace("\"VEHICLE\"", "\"HOVERCRAFT\"")
+    fun theLabelsOfAnOlderFileAreIgnored() {
+        val old = checkNotNull(javaClass.getResourceAsStream("/export/golden-v2-with-labels.json")).use { it.readBytes().toString(Charsets.UTF_8) }
+        val current = checkNotNull(javaClass.getResourceAsStream("/export/golden-v2.json")).use { it.readBytes().toString(Charsets.UTF_8) }
 
-        assertEquals(true, reader.read(text) is ExportReadResult.Invalid)
+        val file = ok(old.replace("\"VEHICLE\"", "\"HOVERCRAFT\""))
+
+        assertEquals(ok(current).locs, file.locs)
+        assertEquals(ok(current).parkingMarks, file.parkingMarks)
+        assertEquals(1, file.parkingMarks.size)
     }
 
     @Test

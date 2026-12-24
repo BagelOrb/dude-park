@@ -64,9 +64,7 @@ fun FiltersSheet(
             SwitchRow(R.string.map_filter_hide_inaccurate, filters.hideInaccurate, actions.onHideInaccurateChange)
             SwitchRow(R.string.map_filter_merge_stationary, filters.mergeStationary, actions.onMergeStationaryChange)
             Heading(R.string.map_layers_title)
-            SwitchRow(R.string.map_layer_labels, MapLayer.LABELS in layers) { actions.onLayerChange(MapLayer.LABELS, it) }
             SwitchRow(R.string.map_layer_detection, MapLayer.DETECTION in layers) { actions.onLayerChange(MapLayer.DETECTION, it) }
-            SwitchRow(R.string.map_layer_disagreement, MapLayer.DISAGREEMENT in layers) { actions.onLayerChange(MapLayer.DISAGREEMENT, it) }
             SwitchRow(R.string.map_layer_parking, MapLayer.PARKING in layers) { actions.onLayerChange(MapLayer.PARKING, it) }
             SwitchRow(R.string.map_layer_segments, MapLayer.SEGMENTS in layers) { actions.onLayerChange(MapLayer.SEGMENTS, it) }
             TextButton(onClick = { showAdvanced = !showAdvanced }) {

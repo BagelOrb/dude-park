@@ -1,4 +1,4 @@
-package com.bagelorb.dudepark.core.labels.ui
+package com.bagelorb.dudepark.core.actions.ui
 
 import android.content.Context
 import androidx.compose.material3.SnackbarDuration
@@ -8,11 +8,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import com.bagelorb.dudepark.R
-import com.bagelorb.dudepark.core.labels.EditKind
-import com.bagelorb.dudepark.core.labels.EditOutcome
-import com.bagelorb.dudepark.core.labels.Undo
+import com.bagelorb.dudepark.core.actions.EditKind
+import com.bagelorb.dudepark.core.actions.EditOutcome
+import com.bagelorb.dudepark.core.actions.Undo
 import com.bagelorb.dudepark.core.selection.Selection
-import com.bagelorb.dudepark.core.ui.label
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -20,7 +19,7 @@ import java.time.format.FormatStyle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 
-/** "Labelled 14:02–14:31 as Vehicle · Undo" after each edit of the action sheet or the Timeline's drags. */
+/** "Parking mark added at 14:02 · Undo" after each edit of the action sheet or of a card on the map. */
 @Composable
 fun EditSnackbar(edits: Flow<EditOutcome>, host: SnackbarHostState, onUndo: (Undo) -> Unit) {
     val context = LocalContext.current
@@ -38,19 +37,9 @@ fun EditSnackbar(edits: Flow<EditOutcome>, host: SnackbarHostState, onUndo: (Und
 }
 
 private fun messageOf(context: Context, outcome: EditOutcome, at: (Long) -> String): String = when (outcome) {
-    EditOutcome.Unchanged -> context.getString(R.string.map_edit_unchanged)
     EditOutcome.Refused -> context.getString(R.string.map_edit_refused)
     is EditOutcome.Edited -> when (outcome.kind) {
-        EditKind.ASSIGNED -> context.getString(
-            R.string.map_edit_assigned, at(outcome.startMillis), at(outcome.endMillis),
-            outcome.labelClass?.let { context.getString(it.activityClass.label()) }.orEmpty(),
-        )
-        EditKind.CLEARED -> context.getString(R.string.map_edit_cleared, at(outcome.startMillis), at(outcome.endMillis))
-        EditKind.SPLIT -> context.getString(R.string.map_edit_split, at(outcome.startMillis))
-        EditKind.MERGED -> context.getString(R.string.map_edit_merged, at(outcome.startMillis), at(outcome.endMillis))
-        EditKind.RESIZED -> context.getString(R.string.map_edit_resized, at(outcome.startMillis), at(outcome.endMillis))
-        EditKind.MOVED -> context.getString(R.string.map_edit_moved, at(outcome.startMillis))
-        EditKind.PARKING_ADDED -> context.getString(R.string.map_edit_parking_added, at(outcome.startMillis))
+        EditKind.PARKING_ADDED -> context.getString(R.string.map_edit_parking_added, at(outcome.timeMillis))
         EditKind.PARKING_DELETED -> context.getString(R.string.map_edit_parking_deleted)
         EditKind.PIN_DELETED -> context.getString(R.string.map_edit_pin_deleted)
     }

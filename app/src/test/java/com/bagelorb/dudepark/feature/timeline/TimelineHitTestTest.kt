@@ -15,7 +15,7 @@ import org.junit.Test
 
 /**
  * Taps on the Timeline. The screen is 720 px tall and shows 2 hours up to [now], so 1 px is 10 s and 1 minute is 6 px.
- * The lanes of a 400 px wide screen: gutter 0–48, Activity 48–184, Detection 192–216, then Labels and Speed. A tap counts within 24 px.
+ * The lanes of a 400 px wide screen: gutter 0–48, Activity 48–304, Detection 312–336, then Speed. A tap counts within 24 px.
  */
 class TimelineHitTestTest {
     private val now = Instant.parse("2026-03-10T12:00:00Z")

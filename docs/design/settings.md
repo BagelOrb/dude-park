@@ -135,7 +135,7 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `map.hideInaccurate` | bool | true | | |
 | `map.mergeStationary` | bool | true | | |
 | `map.showLegend` | bool | true | | |
-| `map.showLabels`, `map.showDetection`, `map.showDisagreement`, `map.showParking`, `map.showSegments` | bool | true | | |
+| `map.showDetection`, `map.showParking`, `map.showSegments` | bool | true | | |
 | `map.showParkPins`, `map.showRawData` | bool | true | | |
 | `pins.automatic` | bool | true | | |
 | `pins.nearMeters` | int | 100 | 10–1000 | m |

@@ -23,8 +23,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
-import com.bagelorb.dudepark.core.model.ActivityClass
-import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.ui.formatNumber
 import com.bagelorb.dudepark.core.ui.label
 import java.time.Instant
@@ -38,13 +36,11 @@ class CanvasActions(
     val onGesture: (active: Boolean) -> Unit,
     val onScroll: (dyPx: Float, heightPx: Float) -> Unit,
     val onZoom: (factor: Float, focalY: Float, heightPx: Float) -> Unit,
-    /** A tap right of the gutter; [label] is the label block tapped in the Labels lane, else [hit] is what was found. */
-    val onTap: (hit: TimelineHit?, label: Label?) -> Unit,
+    /** A tap right of the gutter; [hit] is what was found. */
+    val onTap: (hit: TimelineHit?) -> Unit,
     /** The finger in the gutter, or dragging a handle: the cursor is at [timeMillis]; null when it lifts. */
     val onCursor: (timeMillis: Long?) -> Unit,
     val onRangeSelected: (fromMillis: Long, toMillis: Long) -> Unit,
-    val onResize: (label: Label, startMillis: Long, endMillis: Long) -> Unit,
-    val onMoveBoundary: (before: Label, after: Label, atMillis: Long) -> Unit,
 )
 
 internal val GUTTER_WIDTH = 48.dp
@@ -57,8 +53,8 @@ internal fun Density.lanesFor(widthPx: Float) =
 
 /**
  * The single Canvas: the time gutter and the lanes, drawn only for the visible span. `scrollable` moves it, `transformable` (pinch
- * only) zooms it around the fingers' middle, a double tap zooms in; a drag from the gutter scrubs the cursor, a drag from a handle or a
- * label edge moves it and a long press selects a range.
+ * only) zooms it around the fingers' middle, a double tap zooms in; a drag from the gutter scrubs the cursor, a drag from a handle
+ * moves it and a long press selects a range.
  */
 @Composable
 internal fun TimelineCanvas(
@@ -97,9 +93,8 @@ internal fun TimelineCanvas(
     // The description only changes when the span's minutes or its class do, not on every scroll frame.
     val summary = timelineSummary(viewport, data, timeFormat)
     val texts = remember(measurer, colors, timeFormat, dateFormat) { TextCache(measurer, colors, timeFormat, dateFormat) }
-    val classNames = ActivityClass.entries.associateWith { stringResource(it.label()) }
     val maxSpeedText = stringResource(R.string.timeline_speed_max, formatNumber((data.maxSpeed * KMH_PER_MPS).roundToInt().toDouble()))
-    val strokes = remember(density) { with(density) { Strokes(Stroke(1.dp.toPx()), Stroke(2.dp.toPx()), Stroke(1.5.dp.toPx())) } }
+    val strokes = remember(density) { with(density) { Strokes(Stroke(1.dp.toPx()), Stroke(1.5.dp.toPx())) } }
 
     // Leaving the screen with a finger down ends the gesture too.
     DisposableEffect(Unit) { onDispose { currentActions.onGesture(false) } }
@@ -114,7 +109,7 @@ internal fun TimelineCanvas(
             .timelineGestures(gestures, motion),
     ) {
         // Built here, so that the drag is still read while drawing only.
-        val frame = TimelineFrame(viewport, layout, dark, colors, texts, strokes, classNames, maxSpeedText)
+        val frame = TimelineFrame(viewport, layout, dark, colors, texts, strokes, maxSpeedText)
         drawTimeline(frame, state, data, drag)
     }
 }

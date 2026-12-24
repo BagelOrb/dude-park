@@ -1,16 +1,7 @@
 package com.bagelorb.dudepark.feature.timeline
 
-import android.content.Context
-import androidx.room.Room
-import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
-import com.bagelorb.dudepark.core.data.RoomLabelRepository
-import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
-import com.bagelorb.dudepark.core.database.DudeParkDatabase
-import com.bagelorb.dudepark.core.labels.LabelActions
-import com.bagelorb.dudepark.core.labels.StoredLabelActions
-import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.selection.MapFocus
 import com.bagelorb.dudepark.core.selection.MapRequest
@@ -21,12 +12,9 @@ import com.bagelorb.dudepark.core.settings.toSettingValues
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationPrerequisites
-import com.bagelorb.dudepark.core.testing.FakeParkPinRepository
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.aLoc
-import com.bagelorb.dudepark.core.testing.testLabelEditor
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
-import com.bagelorb.dudepark.domain.labels.Stretch
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -45,12 +33,9 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
-/** Selecting, editing and navigating on the Timeline, on the real label editor and an in-memory database. The clock is at 15:00 UTC. */
+/** Selecting and navigating on the Timeline, on fake logs. The clock is at 15:00 UTC. */
 @OptIn(ExperimentalCoroutinesApi::class)
-@RunWith(RobolectricTestRunner::class)
 class TimelineViewModelEditsTest {
     private val clock = TestClock(Instant.parse("2026-03-10T15:00:00Z"))
     private val now = clock.instant()
@@ -59,57 +44,29 @@ class TimelineViewModelEditsTest {
     private val settings = testSettingsRepository()
     private val selections = SelectionStore()
     private val hour = 3_600_000L
-    private lateinit var database: DudeParkDatabase
-    private lateinit var labelLog: RoomLabelRepository
-    private lateinit var actions: LabelActions
 
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        database = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), DudeParkDatabase::class.java).allowMainThreadQueries().build()
-        val editor = testLabelEditor(database, clock)
-        actions = StoredLabelActions(editor, RoomParkingMarkRepository(database.parkingMarkDao(), clock), FakeParkPinRepository()) {}
-        labelLog = RoomLabelRepository(database.labelDao())
         settings.update(TimeFilter.All.toSettingValues())
     }
 
     @After
     fun tearDown() {
-        database.close()
         Dispatchers.resetMain()
     }
 
     private fun viewModel(readOnly: Flow<Boolean> = flowOf(false)) =
-        testTimelineViewModel(locs, estimates, settings, FakeLocationPrerequisites(), clock, selections, labelLog, readOnly, actions)
+        testTimelineViewModel(locs, estimates, settings, FakeLocationPrerequisites(), clock, selections, readOnly)
 
     private fun ago(minutes: Long) = now.minusSeconds(minutes * 60).toEpochMilli()
 
     private fun range(from: Long, to: Long) = Selection(from, to, SelectionKind.RANGE)
 
-    private suspend fun labels() = database.labelDao().getAll().sortedBy { it.startMillis }
-
     private suspend fun ReceiveTurbine<TimelineUiState>.awaitState(accept: (TimelineUiState) -> Boolean): TimelineUiState {
         while (true) {
             val state = awaitItem()
             if (state.data != null && accept(state)) return state
-        }
-    }
-
-    @Test
-    fun assigningTheSelectionShowsTheLabelAndTheSheetOffersSplit() = runTest {
-        val vm = viewModel()
-
-        vm.uiState.test {
-            awaitState { true }
-            vm.select(range(ago(60), ago(30)))
-            vm.editing.assign(LabelClass.VEHICLE, "bus")
-            val state = awaitState { it.labels.isNotEmpty() }
-
-            assertEquals("bus", state.labels.single().note)
-            vm.movePlayhead(ago(45))
-            val actions = vm.actionsFor(awaitState { it.playheadMillis != null }, range(ago(60), ago(30)))
-            assertEquals(ago(45), actions.splitAtMillis)
-            cancelAndIgnoreRemainingEvents()
         }
     }
 
@@ -192,32 +149,6 @@ class TimelineViewModelEditsTest {
             vm.setSpan(6 * hour)
 
             assertEquals(6 * hour, awaitState { it.viewport.spanMillis == 6 * hour }.viewport.spanMillis)
-            cancelAndIgnoreRemainingEvents()
-        }
-    }
-
-    @Test
-    fun theArrowsJumpBetweenDisagreements() = runTest {
-        // Google says walking around both locs, but the labels say vehicle.
-        listOf(200L, 199L, 100L, 99L).forEach {
-            locs.save(aLoc(time = Instant.ofEpochMilli(ago(it))))
-            estimates.save(com.bagelorb.dudepark.core.model.ActivityEstimate(Instant.ofEpochMilli(ago(it)), mapOf(com.bagelorb.dudepark.core.model.ActivityType.WALKING to 90)))
-        }
-        val vm = viewModel()
-        vm.select(range(ago(210), ago(90)))
-        vm.editing.assign(LabelClass.VEHICLE, null)
-        vm.clearSelection()
-
-        vm.uiState.test {
-            val loaded = awaitState { it.disagreements.size >= 2 }
-            val starts = loaded.disagreements.map { it.startMillis }
-
-            vm.jumpToDisagreement(older = true)
-            assertEquals(starts.last(), awaitState { it.playheadMillis != null }.playheadMillis)
-            vm.jumpToDisagreement(older = true)
-            assertEquals(starts[starts.size - 2], awaitState { it.playheadMillis != starts.last() }.playheadMillis)
-            vm.jumpToDisagreement(older = false)
-            assertEquals(starts.last(), awaitState { it.playheadMillis == starts.last() }.playheadMillis)
             cancelAndIgnoreRemainingEvents()
         }
     }

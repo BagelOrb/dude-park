@@ -16,6 +16,7 @@ uses (see [data](../design/data.md)). Newest first.
 
 | Date | Version code | Commit | DB version | Change |
 |------|-------------:|--------|-----------:|--------|
+| 2026-12-24 | 1040297 | `0db9538` | 5 | docs: CLAUDE.md no longer mentions the removed detekt baseline (#121) |
 | 2026-12-23 | 1039544 | `2c0d206` | 5 | chore: no long lines, warnings are errors, no lint baseline (#120) |
 | 2026-12-23 | 1039517 | `4aac1ac` | 5 | fix: keep a damaged settings file and the backup copy of the settings (#114) |
 | 2026-12-23 | 1039511 | `023334a` | 5 | fix: keep the report of a refused resume when the app is swiped away (#117) |

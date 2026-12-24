@@ -1,17 +1,8 @@
 package com.bagelorb.dudepark.feature.map
 
-import com.bagelorb.dudepark.core.model.Label
-import com.bagelorb.dudepark.core.model.LabelClass
-import com.bagelorb.dudepark.domain.labels.Stretch
 import java.time.Duration
 import kotlin.math.atan2
 import kotlin.math.cos
-
-/** How many stops and Move segments the window has. */
-data class TrackCounts(val stops: Int, val moves: Int)
-
-fun trackCounts(points: List<MapPoint>): TrackCounts =
-    TrackCounts(points.count { it.period != null }, points.mapNotNull { it.move }.distinct().size)
 
 private fun isGap(a: MapPoint, b: MapPoint, maxGap: Duration) = b.startMillis - a.endMillis > maxGap.toMillis()
 
@@ -53,15 +44,3 @@ private fun bearing(from: GeoPoint, to: GeoPoint): Float {
     val north = to.latitude - from.latitude
     return ((Math.toDegrees(atan2(east, north)) + 360) % 360).toFloat()
 }
-
-/** The piece of track under one label, in the label's class colour. One position when the label lies inside a stop. */
-data class LabelBand(val path: List<GeoPoint>, val labelClass: LabelClass)
-
-fun labelBands(points: List<MapPoint>, labels: List<Label>): List<LabelBand> =
-    labels.mapNotNull { label ->
-        trackSlice(points, label.startMillis, label.endMillis).takeIf { it.isNotEmpty() }?.let { LabelBand(it, label.labelClass) }
-    }
-
-/** The paths of the [stretches], for the dashed disagreement border. */
-fun stretchPaths(points: List<MapPoint>, stretches: List<Stretch>): List<List<GeoPoint>> =
-    stretches.map { trackSlice(points, it.startMillis, it.endMillis) }.filter { it.isNotEmpty() }

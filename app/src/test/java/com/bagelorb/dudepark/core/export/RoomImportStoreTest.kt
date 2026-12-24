@@ -6,8 +6,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
-import com.bagelorb.dudepark.core.model.Label
-import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
@@ -47,8 +45,8 @@ class RoomImportStoreTest {
     @After
     fun tearDown() = opened.forEach { it.close() }
 
-    private suspend fun import(locs: List<Loc>, estimates: List<ActivityEstimate> = emptyList(), labels: List<Label> = emptyList(), marks: List<ParkingMark> = emptyList()) =
-        store.import(locs, estimates, labels, marks).also { opened += it }
+    private suspend fun import(locs: List<Loc>, estimates: List<ActivityEstimate> = emptyList(), marks: List<ParkingMark> = emptyList()) =
+        store.import(locs, estimates, marks).also { opened += it }
 
     private fun locs(count: Int, firstLatitude: Double = 10.0) = List(count) { aLoc(latitude = firstLatitude + it, time = Instant.ofEpochSecond(1_000L + it)) }
 
@@ -56,13 +54,11 @@ class RoomImportStoreTest {
     private val temp get() = File(directory, "imported.db.tmp")
 
     @Test
-    fun theImportedLabelsAndParkingMarksAreReadableThroughTheLog() = runTest {
-        val label = Label(0, 1_000_000, 1_060_000, LabelClass.BICYCLE, "n", 5, 6)
+    fun theImportedParkingMarksAreReadableThroughTheLog() = runTest {
         val mark = ParkingMark(0, 1_030_000, 52.5, 4.5, "p", 7)
 
-        val log = import(emptyList(), labels = listOf(label), marks = listOf(mark))
+        val log = import(emptyList(), marks = listOf(mark))
 
-        assertEquals(listOf(label.copy(id = 1)), log.labels.observeBetween(TimeWindow(null, null)).first())
         assertEquals(listOf(mark.copy(id = 1)), log.parkingMarks.observeBetween(TimeWindow(null, null)).first())
     }
 
@@ -118,7 +114,7 @@ class RoomImportStoreTest {
             override fun get(index: Int): Loc = if (index == 1700) error("boom") else aLoc(latitude = 99.0)
         }
 
-        val failure = runCatching { store.import(failing, emptyList(), emptyList(), emptyList()) }
+        val failure = runCatching { store.import(failing, emptyList(), emptyList()) }
 
         assertTrue(failure.exceptionOrNull() is IllegalStateException)
         assertArrayEquals(before, imported.readBytes())
@@ -134,7 +130,7 @@ class RoomImportStoreTest {
             override fun get(index: Int): Loc = error("boom")
         }
 
-        runCatching { store.import(failing, emptyList(), emptyList(), emptyList()) }
+        runCatching { store.import(failing, emptyList(), emptyList()) }
 
         assertEquals(3, previous.locs.observeCount().first())
     }
@@ -146,7 +142,7 @@ class RoomImportStoreTest {
             override fun get(index: Int): Loc = error("boom")
         }
 
-        runCatching { store.import(failing, emptyList(), emptyList(), emptyList()) }
+        runCatching { store.import(failing, emptyList(), emptyList()) }
 
         assertFalse(imported.exists())
         assertFalse(temp.exists())

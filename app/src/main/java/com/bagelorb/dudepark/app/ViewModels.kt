@@ -28,7 +28,7 @@ fun AppContainer.mapViewModel() = MapViewModel(
     trackAnalysis,
     dataSource.settings,
     selectionStore,
-    labelActions,
+    markerActions,
     dataSource.readOnly,
     trackingState.isTracking,
     SystemZoneClock,
@@ -41,7 +41,7 @@ fun AppContainer.timelineViewModel() = TimelineViewModel(
     locationPrerequisites,
     SystemZoneClock,
     selectionStore,
-    labelActions,
+    markerActions,
     dataSource.readOnly,
     compute = Dispatchers.Default,
 )
@@ -56,7 +56,6 @@ fun AppContainer.dataViewModel() =
 fun AppContainer.aboutViewModel() = AboutViewModel(
     locRepository,
     activityEstimateRepository,
-    labelRepository,
     parkingMarkRepository,
     locationPrerequisites,
     appVersion,

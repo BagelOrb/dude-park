@@ -9,15 +9,13 @@ import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.feature.map.GeoPoint
 import com.bagelorb.dudepark.feature.map.MapUiState
 import com.bagelorb.dudepark.feature.map.ShownOverlays
-import com.bagelorb.dudepark.feature.map.labelBands
 import com.bagelorb.dudepark.feature.map.segmentTicks
 import com.bagelorb.dudepark.feature.map.shownLayers
-import com.bagelorb.dudepark.feature.map.stretchPaths
 import com.bagelorb.dudepark.feature.map.trackSlice
 
 /**
- * The raw data as drawn: the track, the labels, disagreements, parking marks and ticks, the layer switches, [selection] and
- * [cursor]. Nothing without [rawData].
+ * The raw data as drawn: the track, the parking marks and ticks, the layer switches, [selection] and [cursor]. Nothing without
+ * [rawData].
  */
 @Composable
 fun MapLayerEffects(host: MapHost, ui: State<MapUiState>, rawData: Boolean, selection: Selection?, cursor: GeoPoint?) {
@@ -29,11 +27,10 @@ fun MapLayerEffects(host: MapHost, ui: State<MapUiState>, rawData: Boolean, sele
         val readyStyle = host.style ?: return@LaunchedEffect
         if (features != null) MapLibreAdapter.update(readyStyle, features)
     }
-    LaunchedEffect(style, features, state.labels, state.disagreements, state.parkingMarks, state.detection) {
+    LaunchedEffect(style, features, state.parkingMarks, state.detection) {
         val readyStyle = host.style ?: return@LaunchedEffect
         val points = features?.points ?: return@LaunchedEffect
-        val bands = labelBands(points, state.labels)
-        MapLibreAdapter.updateTruth(readyStyle, bands, stretchPaths(points, state.disagreements), state.parkingMarks)
+        MapLibreAdapter.updateParkingMarks(readyStyle, state.parkingMarks)
         MapLibreAdapter.updateTicks(readyStyle, state.detection?.let { segmentTicks(points, it.maxGap) }.orEmpty())
     }
     val layers = shownLayers(state.layers, rawData)

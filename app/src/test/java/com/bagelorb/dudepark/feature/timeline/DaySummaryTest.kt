@@ -1,9 +1,6 @@
 package com.bagelorb.dudepark.feature.timeline
 
 import com.bagelorb.dudepark.core.model.ActivityClass
-import com.bagelorb.dudepark.core.model.Label
-import com.bagelorb.dudepark.core.model.LabelClass
-import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.domain.detection.DetectedSpan
 import com.bagelorb.dudepark.domain.detection.TrackPoint
@@ -35,7 +32,7 @@ class DaySummaryTest {
         val stop = TrackPoint.Stationary(52.0, 5.0, at(29, 10), at(29, 10, 20), 3, 10f)
         val points = listOf(stop, single(at(29, 10, 10), 52.01), single(at(29, 10, 22), 52.001))
 
-        val summary = daySummary(day, zone, points, emptyList(), emptyList(), maxGap)
+        val summary = daySummary(day, zone, points, emptyList(), maxGap)
 
         assertEquals(distanceMeters(52.0, 5.0, 52.001, 5.0), summary.distanceMeters, 1e-6)
     }
@@ -45,7 +42,7 @@ class DaySummaryTest {
         val stop = TrackPoint.Stationary(52.0, 5.0, at(29, 10), at(29, 10, 20), 3, 10f)
         val points = listOf(stop, single(at(29, 10, 20), 52.01), single(at(29, 10, 22), 52.001))
 
-        val summary = daySummary(day, zone, points, emptyList(), emptyList(), maxGap)
+        val summary = daySummary(day, zone, points, emptyList(), maxGap)
 
         assertEquals(distanceMeters(52.0, 5.0, 52.001, 5.0), summary.distanceMeters, 1e-6)
     }
@@ -54,24 +51,22 @@ class DaySummaryTest {
     fun aDayThatLosesAnHourHas23Hours() {
         val spans = listOf(DetectedSpan(ms(28, 23), ms(30, 1), ActivityClass.STILL))
 
-        val summary = daySummary(day, zone, emptyList(), spans, emptyList(), maxGap)
+        val summary = daySummary(day, zone, emptyList(), spans, maxGap)
 
         assertEquals(23 * hour, summary.detected[ActivityClass.STILL])
     }
 
     @Test
-    fun detectedAndLabelledTimeIsClippedToTheDayPerClass() {
+    fun detectedTimeIsClippedToTheDayPerClass() {
         val spans = listOf(
             DetectedSpan(ms(28, 23), ms(29, 1), ActivityClass.VEHICLE),
             DetectedSpan(ms(29, 12), ms(29, 14), ActivityClass.VEHICLE),
             DetectedSpan(ms(29, 14), ms(29, 15), ActivityClass.UNKNOWN),
         )
-        val labels = listOf(Label(1, ms(29, 22), ms(30, 2), LabelClass.BICYCLE, null, 0, 0))
 
-        val summary = daySummary(day, zone, emptyList(), spans, labels, maxGap)
+        val summary = daySummary(day, zone, emptyList(), spans, maxGap)
 
         assertEquals(mapOf(ActivityClass.VEHICLE to 3 * hour, ActivityClass.UNKNOWN to hour), summary.detected)
-        assertEquals(mapOf(LabelClass.BICYCLE to 2 * hour), summary.labelled)
     }
 
     @Test
@@ -86,7 +81,7 @@ class DaySummaryTest {
             single(at(29, 13), 52.5),
         )
 
-        val summary = daySummary(day, zone, points, emptyList(), emptyList(), maxGap)
+        val summary = daySummary(day, zone, points, emptyList(), maxGap)
 
         val expected = distanceMeters(52.0, 5.0, 52.001, 5.0) + distanceMeters(52.001, 5.0, 52.002, 5.0) + distanceMeters(52.002, 5.0, 52.003, 5.0)
         assertEquals(expected, summary.distanceMeters, 0.01)
@@ -106,19 +101,10 @@ class DaySummaryTest {
     }
 
     @Test
-    fun labelledTimeIsCutToTheTimeRange() {
-        val labels = listOf(Label(1, ms(29, 8), ms(29, 12), LabelClass.STILL, null, 0, 0))
-
-        val summary = daySummary(day, zone, emptyList(), emptyList(), labels, maxGap, TimeWindow(ms(29, 11), null))
-
-        assertEquals(mapOf(LabelClass.STILL to hour), summary.labelled)
-    }
-
-    @Test
     fun aStepBelongsToTheDayItStartsOn() {
         val points = listOf(single(at(28, 23, 59), 52.0), single(at(29, 0, 1), 52.001), single(at(29, 23, 59), 52.1), single(at(30, 0, 1), 52.102))
 
-        val summary = daySummary(day, zone, points, emptyList(), emptyList(), maxGap)
+        val summary = daySummary(day, zone, points, emptyList(), maxGap)
 
         assertEquals(distanceMeters(52.1, 5.0, 52.102, 5.0), summary.distanceMeters, 1e-6)
     }
@@ -127,7 +113,7 @@ class DaySummaryTest {
     fun aStepLeavingAtMidnightBelongsToTheDayThatStarts() {
         val points = listOf(single(at(29, 0), 52.0), single(at(29, 0, 1), 52.001), single(at(30, 0), 52.1), single(at(30, 0, 1), 52.102))
 
-        val summary = daySummary(day, zone, points, emptyList(), emptyList(), maxGap)
+        val summary = daySummary(day, zone, points, emptyList(), maxGap)
 
         assertEquals(distanceMeters(52.0, 5.0, 52.001, 5.0), summary.distanceMeters, 1e-6)
     }
@@ -136,7 +122,7 @@ class DaySummaryTest {
     fun theWayIntoAStopThatStartsAsTheLastLocWasTakenCounts() {
         val stop = TrackPoint.Stationary(52.001, 5.0, at(29, 10), at(29, 10, 20), 3, 10f)
 
-        val summary = daySummary(day, zone, listOf(single(at(29, 10), 52.0), stop), emptyList(), emptyList(), maxGap)
+        val summary = daySummary(day, zone, listOf(single(at(29, 10), 52.0), stop), emptyList(), maxGap)
 
         assertEquals(distanceMeters(52.0, 5.0, 52.001, 5.0), summary.distanceMeters, 1e-6)
     }
@@ -145,7 +131,7 @@ class DaySummaryTest {
     fun aStepOfExactlyTheMaximumGapCounts() {
         val points = listOf(single(at(29, 10), 52.0), single(at(29, 10, 5), 52.001))
 
-        val summary = daySummary(day, zone, points, emptyList(), emptyList(), maxGap)
+        val summary = daySummary(day, zone, points, emptyList(), maxGap)
 
         assertEquals(distanceMeters(52.0, 5.0, 52.001, 5.0), summary.distanceMeters, 1e-6)
     }
@@ -153,11 +139,10 @@ class DaySummaryTest {
     @Test
     fun classesWithoutTimeInTheDayAreLeftOut() {
         val spans = listOf(DetectedSpan(ms(28, 22), ms(29, 0), ActivityClass.STILL))
-        val labels = listOf(Label(1, ms(29, 10), ms(29, 12), LabelClass.STILL, null, 0, 0))
 
-        val summary = daySummary(day, zone, emptyList(), spans, labels, maxGap, TimeWindow(null, ms(29, 10)))
+        val summary = daySummary(day, zone, emptyList(), spans, maxGap)
 
-        assertEquals(emptyMap<ActivityClass, Long>() to emptyMap<LabelClass, Long>(), summary.detected to summary.labelled)
+        assertEquals(emptyMap<ActivityClass, Long>(), summary.detected)
     }
 
     @Test
@@ -170,7 +155,7 @@ class DaySummaryTest {
             stop(at(30, 0), at(30, 2)),
         )
 
-        val summary = daySummary(day, zone, points, emptyList(), emptyList(), maxGap)
+        val summary = daySummary(day, zone, points, emptyList(), maxGap)
 
         assertEquals(2, summary.stops)
     }

@@ -3,15 +3,12 @@ package com.bagelorb.dudepark.core.track
 import com.bagelorb.dudepark.core.data.ParkedPins
 import com.bagelorb.dudepark.core.datasource.Current
 import com.bagelorb.dudepark.core.datasource.ViewedData
-import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.settings.Settings
 import com.bagelorb.dudepark.core.settings.detectionSettingsOf
 import com.bagelorb.dudepark.core.settings.timeFilterOf
-import com.bagelorb.dudepark.domain.labels.Stretch
-import com.bagelorb.dudepark.domain.labels.disagreements
 import java.time.Clock
 import java.time.Duration
 import kotlinx.coroutines.CoroutineScope
@@ -36,11 +33,8 @@ import kotlinx.coroutines.yield
 data class TrackView(
     val track: AnalysedTrack,
     val settings: Settings,
-    /** The labels and parking marks of the track's window. */
-    val labels: List<Label>,
+    /** The parking marks of the track's window. */
     val parkingMarks: List<ParkingMark>,
-    /** The labelled stretches where detection says another class, oldest first. */
-    val disagreements: List<Stretch>,
     /** Whether there is no loc at all, in any window. */
     val logIsEmpty: Boolean,
 )
@@ -48,7 +42,7 @@ data class TrackView(
 /**
  * The one route from the viewed log to the screens: the analysed track of the chosen time range, following the log, the settings and
  * an opened export. It runs on [scope] only while someone collects [view], once for all of them, and forgets everything after the
- * last one has left. A newer input cancels a run that is still going; a change of the labels, parking marks or other settings runs
+ * last one has left. A newer input cancels a run that is still going; a change of the parking marks or other settings runs
  * nothing again. The window of a time range is fixed when it is chosen (or when the first collector arrives), not every minute.
  */
 class TrackAnalysis(
@@ -61,9 +55,8 @@ class TrackAnalysis(
     /** What decides which part of which log is read. */
     private data class Query(val source: Any?, val time: TimeFilter, val estimateMaxAge: Duration)
 
-    private data class Truth(val labels: List<Label>, val parkingMarks: List<ParkingMark>, val logIsEmpty: Boolean)
-
-    private data class Judged(val track: AnalysedTrack, val truth: Truth, val disagreements: List<Stretch>)
+    /** What goes with a track besides its run. */
+    private data class Known(val parkingMarks: List<ParkingMark>, val logIsEmpty: Boolean)
 
     /** Whose log is viewed now (null: my own); [view] can still be of the one before. */
     val currentLog: Any? get() = data.current.value.logKey
@@ -100,19 +93,17 @@ class TrackAnalysis(
             val context = currentCoroutineContext()
             analyse(log, tuning) { context.ensureActive() }
         }
-        val truth = combine(
-            data.labels.observeBetween(window),
+        val known = combine(
             data.parkingMarks.observeBetween(window),
             data.locs.observeCount().map { it == 0 },
-            ::Truth,
+            ::Known,
         ).distinctUntilChanged()
         // Outside mapLatest, so an edit cancels no run.
-        val judged = combine(track, truth) { analysed, known -> Judged(analysed, known, disagreements(known.labels, analysed.spans)) }
-        return combine(judged, data.current, ::Pair)
-            .filter { (made, current) -> isConsistent(made.track, current) }
+        return combine(combine(track, known, ::Pair), data.current, ::Pair)
+            .filter { (made, current) -> isConsistent(made.first, current) }
             .map { (made, current) ->
-                val (analysed, known, disagreeing) = made
-                TrackView(analysed, current.settings, known.labels, known.parkingMarks, disagreeing, known.logIsEmpty)
+                val (analysed, marks) = made
+                TrackView(analysed, current.settings, marks.parkingMarks, marks.logIsEmpty)
             }
     }
 
@@ -129,7 +120,7 @@ class TrackAnalysis(
 
 /**
  * A screen's own data per track, built by [build] once for each new track (cancelling a build that a newer track overtakes) and
- * reused while only labels or settings change. A result is only paired with views of the track it was built from.
+ * reused while only marks or settings change. A result is only paired with views of the track it was built from.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 fun <T> Flow<TrackView>.withTrackData(build: suspend (AnalysedTrack) -> T): Flow<Pair<TrackView, T>> = channelFlow {
