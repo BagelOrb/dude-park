@@ -108,15 +108,16 @@ D = `typicalPeriodMinutes`:
 
 `P(j | k) = e^(−Δt/D) · [j = k] + (1 − e^(−Δt/D)) · Q(k, j)`
 
-Q(k, ·) is even over the four classes, except that Vehicle ↔ Bicycle directly is `directRideChangePercent` as likely as another change
-(one walks between them), scaled to add up to 1. So an untracked hour makes any change free, a minute hardly.
+Q(k, k) is a quarter for every class, so that without evidence no class is likelier to last than another. The other three quarters are
+even over the three other classes, except that Vehicle ↔ Bicycle directly is `directRideChangePercent` as likely as another change (one
+walks between them), scaled to add up to 1. So an untracked hour makes any change free, a minute hardly.
 
 The Viterbi path gives the class of each unit. Equal scores go to Still, then On foot, Bicycle, Vehicle: without evidence nothing moved.
 Untracked pieces only pass time on.
 
 ### 4. Periods
 Successive units of one class, with no untracked piece between, are one **activity period** `[start, end)`. A period shorter than
-`minPeriodMinutes` with a neighbour on a tracked side is absorbed, the shortest first: it gets the class of the neighbour that explains
+`minPeriodMinutes`, or of no length, with a neighbour on a tracked side is absorbed, the shortest first: it gets the class of the neighbour that explains
 its evidence best. Then the neighbours are joined, until none is left. A period with no tracked neighbour stays, however short.
 
 Each dot, stop and piece has the class of its period, so a dot and its line never differ within one. At a change of class the
