@@ -1,0 +1,156 @@
+package com.bagelorb.dudepark.scenario
+
+import com.bagelorb.dudepark.core.model.ActivityClass
+import com.bagelorb.dudepark.core.model.ActivityEstimate
+import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.model.Loc
+import com.bagelorb.dudepark.core.model.LocExtra
+import com.bagelorb.dudepark.core.testing.SimulatedLog
+import java.time.Instant
+import java.util.Random
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.max
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+/** What a phone wrote down: what the app would have in its database. */
+class Recording(val locs: List<Loc>, val estimates: List<ActivityEstimate>)
+
+/** What Google's Activity Recognition makes of the truth. */
+enum class Google {
+    /** Right each time, with some doubt. */
+    RIGHT,
+
+    /** Like in real logs: half of the time no idea, sometimes only *Tilting*, else right. */
+    VAGUE,
+
+    /** No idea at all: 10 for every type and 40 for *Unknown*. */
+    CLUELESS,
+
+    /** As [VAGUE], but two minutes behind. */
+    LATE,
+
+    /** Takes a vehicle for walking, as when one walks through a train. */
+    ON_FOOT,
+
+    /** No estimates: the permission is missing. */
+    SILENT,
+}
+
+/**
+ * A phone that records a [TrueDay]. Successive errors of the locs are alike, as real ones are. Indoors the locs come from the network:
+ * no speed, less accurate, now and then hundreds of metres off, and honest about it. A share [wildShare] of all locs is far off while
+ * claiming to be accurate.
+ */
+class Phone(
+    private val google: Google = Google.VAGUE,
+    private val hasSpeeds: Boolean = true,
+    private val wildShare: Double = 0.0,
+    private val secondsPerLoc: Int = 20,
+) {
+    fun record(day: TrueDay, start: Instant, seed: Long): Recording =
+        Recording(locs(day, start, Random(seed)), google.estimates(start, day.moments.size, seed + 1) { second -> day.moments[second].activityClass })
+
+    private fun locs(day: TrueDay, start: Instant, random: Random): List<Loc> {
+        val locs = ArrayList<Loc>()
+        var east = random.nextGaussian()
+        var north = random.nextGaussian()
+        var second = 0
+        while (second < day.moments.size) {
+            val moment = day.moments[second]
+            if (moment.reception != Reception.NONE) locs += loc(moment, start.plusSeconds(second.toLong()), Spot(east, north), random)
+            val step = secondsPerLoc + random.nextInt(3)
+            val alike = exp(-step / ERROR_SECONDS)
+            east = alike * east + sqrt(1 - alike * alike) * random.nextGaussian()
+            north = alike * north + sqrt(1 - alike * alike) * random.nextGaussian()
+            second += step
+        }
+        return locs
+    }
+
+    /** [error] is in standard deviations. */
+    private fun loc(moment: Moment, time: Instant, error: Spot, random: Random): Loc {
+        val isIndoors = moment.reception == Reception.INDOORS
+        val chance = random.nextDouble()
+        var sigma = if (isIndoors) 8 + 15 * random.nextDouble() else 3 + 5 * random.nextDouble()
+        var claimed = sigma * RADIUS_68
+        var off = Spot(error.east * sigma, error.north * sigma)
+        if (chance < wildShare) {
+            off = farOff(500 + 4500 * random.nextDouble(), random)
+            claimed = 20.0
+        } else if (isIndoors && chance > 1 - COARSE_SHARE) {
+            sigma = 80 + 500 * random.nextDouble()
+            claimed = sigma * RADIUS_68
+            off = farOff(sigma * RADIUS_68 * random.nextDouble(), random)
+        }
+        val speed = max(0.0, moment.metersPerSecond + 0.3 * random.nextGaussian()).takeIf { hasSpeeds && !isIndoors && chance >= wildShare }
+        return Loc(
+            latitude = SimulatedLog.latitudeOf(moment.spot.north + off.north),
+            longitude = SimulatedLog.longitudeOf(moment.spot.east + off.east),
+            accuracyMeters = claimed.toFloat(),
+            altitudeMeters = null,
+            speedMetersPerSecond = speed?.toFloat(),
+            bearingDegrees = null,
+            time = time,
+            provider = "fused",
+            extra = speed?.let { LocExtra(speedAccuracyMetersPerSecond = 0.5f) },
+        )
+    }
+
+    private fun farOff(meters: Double, random: Random): Spot {
+        val angle = 2 * PI * random.nextDouble()
+        return Spot(meters * cos(angle), meters * sin(angle))
+    }
+
+    private companion object {
+        /** After this long, successive errors have mostly forgotten each other. */
+        const val ERROR_SECONDS = 60.0
+        const val COARSE_SHARE = 0.05
+
+        /** The radius that holds 68 % of a round normal error, in standard deviations. */
+        const val RADIUS_68 = 1.51
+    }
+}
+
+private const val LATE_SECONDS = 120
+private val NO_IDEA = ActivityType.entries.filter { it != ActivityType.TILTING }.associateWith { if (it == ActivityType.UNKNOWN) 40 else 10 }
+
+/** The estimates of so many [seconds] from [start], one every 40 to 100 s; none where [truth] doesn't know what happens. */
+fun Google.estimates(start: Instant, seconds: Int, seed: Long, truth: (second: Int) -> ActivityClass?): List<ActivityEstimate> {
+    val estimates = ArrayList<ActivityEstimate>()
+    if (this == Google.SILENT) return estimates
+    val random = Random(seed)
+    var second = 5
+    while (second < seconds) {
+        val seen = if (this == Google.LATE) max(0, second - LATE_SECONDS) else second
+        truth(seen)?.let { estimates += ActivityEstimate(start.plusSeconds(second.toLong()), confidences(it, random)) }
+        second += 40 + random.nextInt(60)
+    }
+    return estimates
+}
+
+private fun Google.confidences(truth: ActivityClass, random: Random): Map<ActivityType, Int> {
+    val mood = random.nextDouble()
+    val isVague = this == Google.VAGUE || this == Google.LATE
+    return when {
+        this == Google.CLUELESS || (isVague && mood < 0.5) -> NO_IDEA
+        isVague && mood < 0.6 -> mapOf(ActivityType.TILTING to 100)
+        this == Google.ON_FOOT && truth == ActivityClass.VEHICLE -> sure(ActivityClass.ON_FOOT, random)
+        else -> sure(truth, random)
+    }
+}
+
+private fun sure(activityClass: ActivityClass, random: Random): Map<ActivityType, Int> {
+    val sure = 70 + random.nextInt(28)
+    val doubt = (100 - sure) / 3
+    fun of(other: ActivityClass) = if (other == activityClass) sure else doubt
+    return mapOf(
+        ActivityType.IN_VEHICLE to of(ActivityClass.VEHICLE),
+        ActivityType.ON_BICYCLE to of(ActivityClass.BICYCLE),
+        ActivityType.ON_FOOT to of(ActivityClass.ON_FOOT),
+        ActivityType.WALKING to of(ActivityClass.ON_FOOT),
+        ActivityType.STILL to of(ActivityClass.STILL),
+    )
+}

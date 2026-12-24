@@ -38,6 +38,7 @@ current: docs change in the same PR as the code they describe.
 ## Development
 - [Workflow](development/workflow.md): specs, tickets, PRs, review, squash-merge
 - [Testing](development/testing.md): test-driven development rules
+- [Test journeys](development/test-journeys.md): made-up and real days with a known truth, scored; files to open in the app
 - [Coding standards](development/coding-standards.md)
 - [Code review](development/code-review.md)
 - [Working with coding agents](development/agents.md)
