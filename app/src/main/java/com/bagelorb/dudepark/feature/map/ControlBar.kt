@@ -43,7 +43,8 @@ class ControlActions(
     val onTogglePlay: () -> Unit,
     val onSpeed: (PlaybackSpeed) -> Unit,
     val onFollow: () -> Unit,
-    val onNavigate: (NavTarget, forward: Boolean) -> Unit,
+    /** To the next or previous stop. */
+    val onNavigate: (forward: Boolean) -> Unit,
     val onPlayhead: (Long) -> Unit,
     val onSelect: (Selection) -> Unit,
 )
@@ -65,8 +66,8 @@ fun PlaybackTicker(playing: Boolean, endMillis: Long?, onAdvance: (elapsedMillis
 }
 
 /**
- * The bar under the map: play and speed, *Follow* (while tracking and panned away), previous and next stop, disagreement and
- * label, and the scrubber over [startMillis] to [endMillis] with the playhead and the selection's handles.
+ * The bar under the map: play and speed, *Follow* (while tracking and panned away), previous and next stop, and the scrubber over
+ * [startMillis] to [endMillis] with the playhead and the selection's handles.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -101,9 +102,7 @@ fun ControlBar(
                     enabled = canFollow,
                     modifier = if (canFollow) Modifier else Modifier.alpha(0f).clearAndSetSemantics {},
                 ) { Text(stringResource(R.string.map_follow)) }
-                NavButtons(NavTarget.STOP, R.string.map_nav_stop, actions.onNavigate)
-                NavButtons(NavTarget.DISAGREEMENT, R.string.map_nav_disagreement, actions.onNavigate)
-                NavButtons(NavTarget.LABEL, R.string.map_nav_label, actions.onNavigate)
+                StopButtons(actions.onNavigate)
             }
             Text(timeText(controls.playheadMillis ?: endMillis), style = MaterialTheme.typography.labelMedium)
             Scrubber(startMillis, endMillis, controls, actions, Modifier.fillMaxWidth().height(40.dp))
@@ -112,14 +111,14 @@ fun ControlBar(
 }
 
 @Composable
-private fun NavButtons(target: NavTarget, name: Int, onNavigate: (NavTarget, Boolean) -> Unit) {
-    val label = stringResource(name)
+private fun StopButtons(onNavigate: (forward: Boolean) -> Unit) {
+    val label = stringResource(R.string.map_nav_stop)
     val previous = stringResource(R.string.map_nav_previous, label)
     val next = stringResource(R.string.map_nav_next, label)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = { onNavigate(target, false) }, modifier = Modifier.semantics { contentDescription = previous }) { Text("‹") }
+        TextButton(onClick = { onNavigate(false) }, modifier = Modifier.semantics { contentDescription = previous }) { Text("‹") }
         Text(label, style = MaterialTheme.typography.labelMedium)
-        TextButton(onClick = { onNavigate(target, true) }, modifier = Modifier.semantics { contentDescription = next }) { Text("›") }
+        TextButton(onClick = { onNavigate(true) }, modifier = Modifier.semantics { contentDescription = next }) { Text("›") }
     }
 }
 

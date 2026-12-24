@@ -1,53 +1,14 @@
 package com.bagelorb.dudepark.core.data
 
-import com.bagelorb.dudepark.core.database.LabelDao
-import com.bagelorb.dudepark.core.database.LabelEntity
 import com.bagelorb.dudepark.core.database.ParkingMarkDao
 import com.bagelorb.dudepark.core.database.ParkingMarkEntity
 import com.bagelorb.dudepark.core.database.toEntity
 import com.bagelorb.dudepark.core.database.toModel
-import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
 import java.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-
-/** The labels, to read. They are changed only through the `LabelEditor`, which keeps them non-overlapping. */
-interface LabelRepository {
-    /** The labels overlapping [window] (not clipped to it), oldest first; emits again on each change. */
-    fun observeBetween(window: TimeWindow): Flow<List<Label>>
-
-    fun observeCount(): Flow<Int>
-
-    /** The total length of all labels in millis. */
-    fun observeLabelledMillis(): Flow<Long>
-
-    /** How many labels overlap [window]. */
-    suspend fun count(window: TimeWindow): Int
-
-    /** Hands the labels overlapping [window] to [consume] in chunks of at most [chunkSize], in id order. */
-    suspend fun readInChunks(window: TimeWindow, chunkSize: Int, consume: suspend (List<Label>) -> Unit)
-}
-
-class RoomLabelRepository(private val dao: LabelDao) : LabelRepository {
-    override fun observeBetween(window: TimeWindow): Flow<List<Label>> =
-        dao.observeOverlapping(window.fromMillis ?: Long.MIN_VALUE, window.toMillis ?: Long.MAX_VALUE)
-            .map { rows -> rows.map(LabelEntity::toModel) }
-
-    override fun observeCount(): Flow<Int> = dao.observeCount()
-
-    override fun observeLabelledMillis(): Flow<Long> = dao.observeLabelledMillis()
-
-    override suspend fun count(window: TimeWindow): Int =
-        dao.countOverlapping(window.fromMillis ?: Long.MIN_VALUE, window.toMillis ?: Long.MAX_VALUE)
-
-    override suspend fun readInChunks(window: TimeWindow, chunkSize: Int, consume: suspend (List<Label>) -> Unit) = readKeysetChunks(
-        chunkSize, LabelEntity::id,
-        { afterId, limit -> dao.page(afterId, window.fromMillis ?: Long.MIN_VALUE, window.toMillis ?: Long.MAX_VALUE, limit) },
-        LabelEntity::toModel, consume,
-    )
-}
 
 /** The parking marks: add, move, set the note, delete, and read by time. */
 interface ParkingMarkRepository {

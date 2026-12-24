@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
@@ -14,7 +13,6 @@ import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.ui.ActivityColors
 import com.bagelorb.dudepark.feature.map.GeoPoint
-import com.bagelorb.dudepark.feature.map.LabelBand
 import com.bagelorb.dudepark.feature.map.MapFeatures
 import com.bagelorb.dudepark.feature.map.MapLayer
 import com.bagelorb.dudepark.feature.map.MapLayers
@@ -46,7 +44,6 @@ import org.maplibre.android.style.layers.PropertyFactory.iconRotationAlignment
 import org.maplibre.android.style.layers.PropertyFactory.lineCap
 import org.maplibre.android.style.layers.PropertyFactory.lineColor
 import org.maplibre.android.style.layers.PropertyFactory.lineDasharray
-import org.maplibre.android.style.layers.PropertyFactory.lineGapWidth
 import org.maplibre.android.style.layers.PropertyFactory.lineJoin
 import org.maplibre.android.style.layers.PropertyFactory.lineOpacity
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
@@ -76,35 +73,25 @@ internal object MapLibreAdapter {
     private val TRACK_LAYERS = listOf(LINE_CASING_LAYER, LINE_DASHED_CASING_LAYER, LINE_LAYER, LINE_DASHED_LAYER)
     private const val HIGHLIGHT_SOURCE = "dudepark-selection-source"
     private const val HIGHLIGHT_LAYER = "dudepark-selection"
-    private const val BAND_SOURCE = "dudepark-labels-source"
-    private const val BAND_LAYER = "dudepark-labels"
-    private const val DISAGREEMENT_SOURCE = "dudepark-disagreement-source"
-    private const val DISAGREEMENT_LAYER = "dudepark-disagreement"
-    private const val DISAGREEMENT_POINT_LAYER = "dudepark-disagreement-point"
     private const val PARKING_SOURCE = "dudepark-parking-source"
     private const val TICK_SOURCE = "dudepark-segment-ticks-source"
     private const val TICK_LAYER = "dudepark-segment-ticks"
     private const val CURSOR_SOURCE = "dudepark-cursor-source"
     const val CURSOR_LAYER = "dudepark-cursor"
-    private val OVERLAY_SOURCES = listOf(HIGHLIGHT_SOURCE, BAND_SOURCE, DISAGREEMENT_SOURCE, PARKING_SOURCE, TICK_SOURCE, CURSOR_SOURCE)
+    private val OVERLAY_SOURCES = listOf(HIGHLIGHT_SOURCE, PARKING_SOURCE, TICK_SOURCE, CURSOR_SOURCE)
     private const val TICK_IMAGE = "dudepark-segment-tick"
     private const val PIN_IMAGE = "dudepark-parking-pin"
-    private const val RING_IMAGE = "dudepark-dashed-ring"
     private const val END_PROPERTY = "tEnd"
     private const val BEARING_PROPERTY = "bearing"
     const val ID_PROPERTY = "id"
-    /** The dark ink of the selection, the disagreement border and the marks: no status colour. */
+    /** The dark ink of the selection and the marks: no status colour. */
     private const val MARK_COLOR = "#1f1f1f"
     private const val HIGHLIGHT_WIDTH = 18f
     private const val HIGHLIGHT_OPACITY = 0.25f
-    private const val BAND_WIDTH = 10f
-    /** The discs of a label or selection that lies inside one stop: wider than the stop's dot and halo, which cover its middle. */
-    const val LABEL_DISC_RADIUS = 18f
+    /** The disc of a selection that lies inside one stop: wider than the stop's dot and halo, which cover its middle. */
     const val SELECTION_DISC_RADIUS = 24f
     private const val TICK_OFFSET = 17f
     private const val DIMMED_OPACITY = 0.25f
-    private const val BAND_OPACITY = 0.35f
-    private const val DISAGREEMENT_WIDTH = 2f
     private const val CLASS_PROPERTY = "class"
     private const val COLOR_PROPERTY = "color"
     private const val LINE_WIDTH = 3f
@@ -176,33 +163,23 @@ internal object MapLibreAdapter {
         addOverlays(style)
     }
 
-    /** What lies under the track: the selection's wide band, the label bands and the dashed disagreement border. */
+    /** What lies under the track: the selection's wide band. */
     private fun addTrackUnderlays(style: Style) {
-        fun band(id: String, source: String, width: Float, discRadius: Float, color: Expression, opacity: Float) {
-            style.addLayer(
-                LineLayer(id, source).withProperties(
-                    lineColor(color), lineWidth(width), lineOpacity(opacity),
-                    lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND),
-                ),
-            )
-            // A selection or label inside a stop is one place: a disc instead of a line (a circle layer would mark every line vertex too).
-            style.addLayer(
-                CircleLayer("$id-point", source).withFilter(POINT_FILTER)
-                    .withProperties(circleColor(color), circleRadius(discRadius), circleOpacity(opacity)),
-            )
-        }
         val dark = Expression.toColor(Expression.literal(MARK_COLOR))
-        band(HIGHLIGHT_LAYER, HIGHLIGHT_SOURCE, HIGHLIGHT_WIDTH, SELECTION_DISC_RADIUS, dark, HIGHLIGHT_OPACITY)
-        band(BAND_LAYER, BAND_SOURCE, BAND_WIDTH, LABEL_DISC_RADIUS, Expression.toColor(Expression.get(COLOR_PROPERTY)), BAND_OPACITY)
         style.addLayer(
-            LineLayer(DISAGREEMENT_LAYER, DISAGREEMENT_SOURCE).withProperties(
-                lineColor(dark), lineWidth(DISAGREEMENT_WIDTH), lineGapWidth(BAND_WIDTH), lineDasharray(CASING_DASH),
-                lineCap(Property.LINE_CAP_BUTT), lineJoin(Property.LINE_JOIN_ROUND),
+            LineLayer(HIGHLIGHT_LAYER, HIGHLIGHT_SOURCE).withProperties(
+                lineColor(dark), lineWidth(HIGHLIGHT_WIDTH), lineOpacity(HIGHLIGHT_OPACITY),
+                lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND),
             ),
+        )
+        // A selection inside a stop is one place: a disc instead of a line (a circle layer would mark every line vertex too).
+        style.addLayer(
+            CircleLayer("$HIGHLIGHT_LAYER-point", HIGHLIGHT_SOURCE).withFilter(POINT_FILTER)
+                .withProperties(circleColor(dark), circleRadius(SELECTION_DISC_RADIUS), circleOpacity(HIGHLIGHT_OPACITY)),
         )
     }
 
-    /** What lies over the track: segment ticks, disagreement rings, parking pins and the playhead's cursor. */
+    /** What lies over the track: segment ticks, parking pins and the playhead's cursor. */
     private fun addOverlays(style: Style) {
         style.addLayer(
             SymbolLayer(TICK_LAYER, TICK_SOURCE).withProperties(
@@ -212,10 +189,6 @@ internal object MapLibreAdapter {
                 // "Up" of the turned icon is away from the stop: off its dot and halo.
                 iconOffset(arrayOf(0f, -TICK_OFFSET)), iconAllowOverlap(true), iconIgnorePlacement(true),
             ),
-        )
-        style.addLayer(
-            SymbolLayer(DISAGREEMENT_POINT_LAYER, DISAGREEMENT_SOURCE).withFilter(POINT_FILTER)
-                .withProperties(iconImage(RING_IMAGE), iconAllowOverlap(true), iconIgnorePlacement(true)),
         )
         style.addLayer(
             SymbolLayer(PARKING_LAYER, PARKING_SOURCE).withProperties(
@@ -229,7 +202,7 @@ internal object MapLibreAdapter {
         )
     }
 
-    /** The icons drawn in code: a bar across the line, a "P" pin and a dashed ring. */
+    /** The icons drawn in code: a bar across the line and a "P" pin. */
     private fun addImages(style: Style, context: Context) {
         val metrics = context.resources.displayMetrics
         val density = metrics.density
@@ -264,14 +237,6 @@ internal object MapLibreAdapter {
             paint.typeface = Typeface.DEFAULT_BOLD
             drawText("P", 13f, 19.5f, paint)
         }
-        image(RING_IMAGE, 34f, 34f) {
-            paint.style = Paint.Style.STROKE
-            paint.strokeWidth = 2f
-            paint.color = dark
-            paint.pathEffect = DashPathEffect(floatArrayOf(4f, 3f), 0f)
-            drawCircle(17f, 17f, 15.5f, paint)
-        }
-        paint.pathEffect = null
     }
 
     /**
@@ -316,19 +281,7 @@ internal object MapLibreAdapter {
 
     private fun seconds(millis: Long, base: Long): Float = (millis - base) / 1000f
 
-    /** The bands of the labels, the disagreement stretches and the parking marks. */
-    fun updateTruth(style: Style, bands: List<LabelBand>, disagreements: List<List<GeoPoint>>, marks: List<ParkingMark>) {
-        style.getSourceAs<GeoJsonSource>(BAND_SOURCE)?.setGeoJson(
-            FeatureCollection.fromFeatures(
-                bands.map { band ->
-                    pathFeature(band.path).also {
-                        val color = ActivityColors.lineColor(band.labelClass.activityClass, dark = false)
-                        it.addStringProperty(COLOR_PROPERTY, color)
-                    }
-                },
-            ),
-        )
-        style.getSourceAs<GeoJsonSource>(DISAGREEMENT_SOURCE)?.setGeoJson(FeatureCollection.fromFeatures(disagreements.map(::pathFeature)))
+    fun updateParkingMarks(style: Style, marks: List<ParkingMark>) {
         style.getSourceAs<GeoJsonSource>(PARKING_SOURCE)?.setGeoJson(
             FeatureCollection.fromFeatures(
                 marks.map { mark ->
@@ -392,9 +345,7 @@ internal object MapLibreAdapter {
         fun show(ids: List<String>, shown: Boolean) = ids.forEach {
             style.getLayer(it)?.setProperties(visibility(if (shown) Property.VISIBLE else Property.NONE))
         }
-        show(listOf(BAND_LAYER, "$BAND_LAYER-point"), MapLayer.LABELS in layers)
         show(TRACK_LAYERS + listOf(CIRCLES_LAYER, HALO_LAYER, DOTS_LAYER), MapLayer.DETECTION in layers)
-        show(listOf(DISAGREEMENT_LAYER, DISAGREEMENT_POINT_LAYER), MapLayer.DISAGREEMENT in layers)
         show(listOf(PARKING_LAYER), MapLayer.PARKING in layers)
         show(listOf(TICK_LAYER), layers.ticks)
     }

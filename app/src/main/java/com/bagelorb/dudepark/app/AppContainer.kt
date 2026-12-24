@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.core.net.toUri
 import androidx.room.Room
 import com.bagelorb.dudepark.BuildConfig
+import com.bagelorb.dudepark.core.actions.StoredMarkerActions
 import com.bagelorb.dudepark.core.activity.ActivityUpdates
 import com.bagelorb.dudepark.core.activity.GoogleActivityUpdates
 import com.bagelorb.dudepark.core.backup.BackupRefresher
@@ -21,13 +22,11 @@ import com.bagelorb.dudepark.core.backup.NoBackupTarget
 import com.bagelorb.dudepark.core.backup.SharedPreferencesBackupState
 import com.bagelorb.dudepark.core.backup.SnapshotBackup
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
-import com.bagelorb.dudepark.core.data.LabelRepository
 import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.data.ParkPinRepository
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
-import com.bagelorb.dudepark.core.data.RoomLabelRepository
 import com.bagelorb.dudepark.core.data.RoomLocRepository
 import com.bagelorb.dudepark.core.data.RoomParkPinRepository
 import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
@@ -44,8 +43,6 @@ import com.bagelorb.dudepark.core.export.ExportDevice
 import com.bagelorb.dudepark.core.export.ExportReader
 import com.bagelorb.dudepark.core.export.RoomImportStore
 import com.bagelorb.dudepark.core.export.displayNameOf
-import com.bagelorb.dudepark.core.labels.LabelEditor
-import com.bagelorb.dudepark.core.labels.StoredLabelActions
 import com.bagelorb.dudepark.core.location.AndroidLocationPrerequisites
 import com.bagelorb.dudepark.core.location.FusedLocationSource
 import com.bagelorb.dudepark.core.location.LocationPrerequisites
@@ -108,14 +105,7 @@ class AppContainer(context: Context) {
 
     val activityEstimateRepository: ActivityEstimateRepository = RoomActivityEstimateRepository(database.activityEstimateDao())
 
-    /** My own labels and parking marks (ground truth, apart from the log). Labels change only through [labelEditor]. */
-    val labelRepository: LabelRepository = RoomLabelRepository(database.labelDao())
     val parkingMarkRepository: ParkingMarkRepository = RoomParkingMarkRepository(database.parkingMarkDao(), clock)
-
-    /** Label edits with undo and redo. Restore and opening or closing an import clear its history. */
-    val labelEditor = LabelEditor(database, clock, readOnly = ::viewingImport) {
-        detectionSettingsOf(settingsRepository.settings.value).maxGap
-    }
     private val activityUpdates: ActivityUpdates = GoogleActivityUpdates(appContext, ActivityEstimateReceiver::class.java)
 
     // Backup copy in Documents/DudePark/, and restoring from it by merging. Android 11+ only: the snapshot uses
@@ -138,10 +128,7 @@ class AppContainer(context: Context) {
     val databaseRestore: DatabaseRestore = BackupRestorer(
         appContext, database, ContentResolverBackupFileOpener(appContext.contentResolver), File(appContext.cacheDir, "restore"),
         log = { message, error -> Log.w("Backup", message, error) },
-        replacing = { block ->
-            labelEditor.replaceData(block)
-            parkPinKeeper.startOver() // a restored pin may be one that a trip in my log has left from
-        },
+        onRestored = { parkPinKeeper.startOver() }, // a restored pin may be one that a trip in my log has left from
     )
 
     val parkPinRepository: ParkPinRepository = RoomParkPinRepository(database.parkPinDao(), clock)
@@ -170,7 +157,7 @@ class AppContainer(context: Context) {
         appContext, DudeParkDatabase.FILE_NAME, BuildConfig.MAPLIBRE_VERSION, URI(MapLibreAdapter.STYLE_URL).host,
     )
 
-    private val ownData = OwnData(locRepository, activityEstimateRepository, labelRepository, parkingMarkRepository, settingsRepository)
+    private val ownData = OwnData(locRepository, activityEstimateRepository, parkingMarkRepository, settingsRepository)
 
     /**
      * Own data or an opened export (the Map reads [DataSource.locs], [DataSource.estimates] and [DataSource.settings]). The import
@@ -182,19 +169,16 @@ class AppContainer(context: Context) {
         ExportReader(settingsSpec) { message -> Log.w("Export", message) }, documents,
         displayName = { uri -> appContext.contentResolver.displayNameOf(uri) { Log.w("Export", it) } },
         log = { message -> Log.w("Export", message) },
-        scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), onViewChanged = labelEditor::clearHistory,
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
     )
 
     private val viewedParkPins = ViewedParkPins(parkPinRepository, dataSource.current)
 
-    /** The edits of labels (through [labelEditor]), parking marks and park pins; all refuse while an export is open. */
-    val labelActions = StoredLabelActions(labelEditor, dataSource.parkingMarks, viewedParkPins, editBackup::onDataEdited)
+    /** The edits of parking marks and park pins; all refuse while an export is open. */
+    val markerActions = StoredMarkerActions(dataSource.parkingMarks, viewedParkPins, editBackup::onDataEdited)
 
     /** The analysed track of the viewed data, one for both tabs, computed off the main thread while either is watched. */
     val trackAnalysis = TrackAnalysis(dataSource, SystemZoneClock, CoroutineScope(SupervisorJob() + Dispatchers.Default), viewedParkPins)
-
-    /** While an import is open, the labels on screen are the sender's: nothing may be edited. */
-    private fun viewingImport(): Boolean = dataSource.view.value is DataView.Imported
 
     /** The file name of the export being viewed, or null (the About overview shows it). */
     val importedFileName: Flow<String?> = dataSource.view.map { (it as? DataView.Imported)?.info?.fileName }

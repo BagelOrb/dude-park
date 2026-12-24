@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,9 +33,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
-import com.bagelorb.dudepark.core.labels.ui.SelectionActionSheet
-import com.bagelorb.dudepark.core.labels.ui.selectionTitle
-import com.bagelorb.dudepark.core.labels.ui.sheetCallbacks
+import com.bagelorb.dudepark.core.actions.ui.SelectionActionSheet
+import com.bagelorb.dudepark.core.actions.ui.selectionTitle
+import com.bagelorb.dudepark.core.actions.ui.sheetCallbacks
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.selection.Selection
@@ -89,7 +88,6 @@ internal fun BoxWithConstraintsScope.MapOverlays(
             expanded = state.filters.showLegend,
             onToggle = { viewModel.setShowLegend(!state.filters.showLegend) },
             mapHeight = maxHeight,
-            layers = state.layers,
             modifier = Modifier.align(Alignment.BottomStart),
         )
     }
@@ -98,7 +96,7 @@ internal fun BoxWithConstraintsScope.MapOverlays(
             val size = with(LocalDensity.current) {
                 Modifier.padding(bottom = cover.gap.toDp()).heightIn(max = cover.sheetHeight.toDp())
             }
-            MapSelectionSheet(viewModel, state, selection, controls.playheadMillis, sheetActions, size)
+            MapSelectionSheet(viewModel, state, selection, sheetActions, size)
         }
     }
 }
@@ -128,7 +126,7 @@ private class TopCardActions(
 private class TappedPlace(val point: MapPoint?, val mark: ParkingMark?, val pin: ParkPin?)
 
 /**
- * Filters button, agreement card, overlay switches and the card of what was tapped share one column at the top, so they never
+ * Filters button, overlay switches and the card of what was tapped share one column at the top, so they never
  * overlap; the end padding keeps the compass free. [onBottomChanged] gets how far down the column reaches, in pixels.
  */
 @Composable
@@ -144,12 +142,8 @@ private fun TopCards(
         modifier.safeDrawingPadding().padding(start = 16.dp, top = 16.dp, end = 72.dp).fillMaxWidth()
             .onGloballyPositioned { onBottomChanged(it.positionInParent().y + it.size.height) },
     ) {
-        Row(Modifier.fillMaxWidth()) {
-            FilledTonalButton(onClick = actions.onFilters) {
-                Text(stringResource(R.string.map_filters, timeFilterShortLabel(state.filters.time)))
-            }
-            Spacer(Modifier.weight(1f))
-            state.agreement?.takeIf { overlays.rawData }?.let { AgreementCard(it) }
+        FilledTonalButton(onClick = actions.onFilters) {
+            Text(stringResource(R.string.map_filters, timeFilterShortLabel(state.filters.time)))
         }
         OverlaySwitches(overlays, hasPins = !state.readOnly, actions.onShowParkPins, actions.onShowRawData)
         tapped.point?.let { point -> TapCard(point, { actions.onInspect(point) }, Modifier.padding(top = 8.dp).fillMaxWidth()) }
@@ -198,7 +192,7 @@ private fun OverlaySwitches(
 
 /** The legend, in the bottom left of a map [mapHeight] high. */
 @Composable
-private fun LegendOverlay(expanded: Boolean, onToggle: () -> Unit, mapHeight: Dp, layers: MapLayers, modifier: Modifier = Modifier) {
+private fun LegendOverlay(expanded: Boolean, onToggle: () -> Unit, mapHeight: Dp, modifier: Modifier = Modifier) {
     MapLegend(
         expanded = expanded,
         onToggle = onToggle,
@@ -207,7 +201,6 @@ private fun LegendOverlay(expanded: Boolean, onToggle: () -> Unit, mapHeight: Dp
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
             .padding(start = 16.dp, bottom = LEGEND_BOTTOM_MARGIN)
             .heightIn(max = (mapHeight - LEGEND_BOTTOM_MARGIN - TOP_COLUMN_RESERVE).coerceAtLeast(LEGEND_MIN_HEIGHT)),
-        layers = layers,
     )
 }
 
@@ -232,13 +225,12 @@ private fun MapSelectionSheet(
     viewModel: MapViewModel,
     state: MapUiState,
     selection: Selection,
-    playheadMillis: Long?,
     actions: SheetActions,
     modifier: Modifier = Modifier,
 ) {
     SelectionActionSheet(
         title = selectionTitle(selection),
-        actions = viewModel.actionsFor(selection, state, playheadMillis),
+        actions = viewModel.actionsFor(selection, state),
         callbacks = sheetCallbacks(
             viewModel.editing,
             onClose = actions.onClose,
@@ -246,7 +238,6 @@ private fun MapSelectionSheet(
             onShowInTimeline = actions.onShowInTimeline,
         ),
         modifier = modifier,
-        selectionKey = selection,
     )
 }
 

@@ -1,7 +1,6 @@
 package com.bagelorb.dudepark.core.datasource
 
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
-import com.bagelorb.dudepark.core.data.LabelRepository
 import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.settings.Settings
@@ -17,8 +16,6 @@ interface ViewedData {
     val locs: LocRepository
     val estimates: ActivityEstimateRepository
 
-    /** The labels of the view: mine, or the sender's (to read only: edits go through the label editor, which works on my own). */
-    val labels: LabelRepository
     val parkingMarks: ParkingMarkRepository
     val settings: SettingsAccess
 

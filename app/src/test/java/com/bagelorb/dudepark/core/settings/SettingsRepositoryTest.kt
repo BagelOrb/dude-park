@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.bagelorb.dudepark.core.testing.FakeSettingsDocuments
 import com.bagelorb.dudepark.core.testing.InMemorySettingsStore
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
+import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import java.time.LocalDate
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -24,6 +25,16 @@ class SettingsRepositoryTest {
         store.text = """{"version":1,"values":{"detection.maxGapMinutes":9}}"""
 
         assertEquals(9, repository().settings.value[SettingKeys.MAX_GAP_MINUTES])
+    }
+
+    @Test
+    fun aSavedFileWithSettingsThatNoLongerExistStillLoads() {
+        store.text = """{"version":1,"values":{"map.showLabels":false,"map.showDisagreement":false,"map.showLegend":false}}"""
+
+        val repository = testSettingsRepository(store, documents, spec = testSettingsSpec)
+
+        assertEquals(false, repository.settings.value[SettingKeys.MAP_SHOW_LEGEND])
+        assertTrue(store.aside.isEmpty())
     }
 
     @Test

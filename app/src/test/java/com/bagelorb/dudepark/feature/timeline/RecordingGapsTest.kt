@@ -1,6 +1,5 @@
 package com.bagelorb.dudepark.feature.timeline
 
-import com.bagelorb.dudepark.domain.labels.Stretch
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

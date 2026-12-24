@@ -10,18 +10,17 @@ current: docs change in the same PR as the code they describe.
 - [Spec: Map time filter](specs/map-time-filter.md): show one time range on the map
 - [Spec: Accuracy filter and statistical stationary merging](specs/stationary-statistics.md): hide inaccurate locs; χ² tests at one significance level; bridging an outlier
 - [Spec: Combined stop accuracy and bridging gaps](specs/still-period-gaps.md): stop accuracy shrinks with more locs; stops at one spot merge across gaps
-- [Spec: Labels and dashboard](specs/labels-and-dashboard.md): ground-truth labels, map workbench controls, Timeline ease of use
 - [Spec: Settings](specs/settings.md): settings file with defaults in the repo; Settings screen
 - [Spec: Settings carry over](specs/settings-carry-over.md): settings travel in the backup and come back with Restore
 - [Spec: Export and import](specs/data-export.md): share a time range as a JSON file; view someone else's file
 - [Spec: About overview](specs/about-overview.md): About as plain rows of versions and environment
-- [Spec: Activity colours and Timeline](specs/timeline-and-activity-colors.md): dots coloured by activity; Timeline tab
 - [Spec: Track segmentation](specs/track-segmentation.md): stops vs movement by statistics; short pauses
 - [Spec: Bottom tabs and accuracy circles](specs/tabs-and-accuracy.md): Status/Map/Account tabs; accuracy circle per loc
 - [Spec: Durable data and activity estimates](specs/durable-data.md): data survives updates and uninstalls; versions; activity estimates
 - [Spec: Architecture refactor](specs/architecture-refactor.md): layers, one track analysis, one camera owner; tickets T26–T37
 - [Spec: Park pins](specs/park-pins.md): a pin where the car or bicycle was left, set and removed by itself; map overlays
 - [Spec: Keep tracking in the background](specs/keep-tracking.md): tracking resumes after Android ended the app; the notification stays
+- [Spec: Activity classification](specs/activity-classification.md): one class per moment from speed, distance and estimates; labels removed; one look on the Map and the Timeline
 - [Glossary](glossary.md): the words we use
 
 ## Design
