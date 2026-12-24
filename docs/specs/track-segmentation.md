@@ -241,7 +241,7 @@ Full-day figures are from `day.py` (100 days); the others from `rates.py`.
 
   `mergeStationaryPeriods` keeps its parameters: it sets the hidden locs
   apart, segments the rest and runs T12 bridging.
-  The Timeline's Track column ([T17](timeline-and-activity-colors.md)) draws
+  The Timeline's Track column (T17) draws
   the segments.
 
 ### Bridging the segments
@@ -548,7 +548,7 @@ Choices made where the text above was open:
 
 ## Short pauses (T19)
 - **Transport class of a Move:** `intervalClass`
-  ([T16](timeline-and-activity-colors.md)) over the Move with `exclude = {Still,
+  (T16) over the Move with `exclude = {Still,
   Unknown}`; if nothing else remains, the class is Unknown.
 - **Neighbours:** the nearest Move before and after the stop (on the bridged
   sequence), skipping Lone locs, with no other Stop between, and each gap at
@@ -598,14 +598,14 @@ T12's n_eff, and T13 (#36) for the settings.
     block gap by 1 or 2 locs at the same spot does not.
 - **Required** simulation and full-day tests: replaced by those of the
   [Less merging](#ticket-t25-less-merging--73) ticket.
-- Move colouring ([T20](timeline-and-activity-colors.md)): a Move's class is
+- Move colouring (T20): a Move's class is
   `intervalClass` over its span with `exclude = {Unknown}`, and its locs are
   drawn in that class; test a Move whose majority is Still and one with
   only Unknown estimates.
 - Performance test: 1 440 locs (one day, one block) segment in under 1 s
   on the JVM test machine.
 - The map and timeline use segments, including the map's segment ticks and
-  Move count ([T23](labels-and-dashboard.md)). The segmentation calls
+  Move count (T23). The segmentation calls
   `checkCancelled` as the merge does now.
 - T12's bridging and n_eff tests are kept where their premise holds. Cases
   that depend on the old greedy join are re-derived under the new criterion, among them

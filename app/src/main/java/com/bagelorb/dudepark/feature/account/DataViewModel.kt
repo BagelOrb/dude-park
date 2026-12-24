@@ -152,7 +152,8 @@ class DataViewModel(
         viewModelScope.launch {
             val saved = exporter.writeToDocument(filter, uri)
             local.update {
-                it.copy(exportBusy = false, exportDialog = null, exportMessage = if (saved) ExportMessage.Saved else ExportMessage.SaveFailed)
+                val message = if (saved) ExportMessage.Saved else ExportMessage.SaveFailed
+                it.copy(exportBusy = false, exportDialog = null, exportMessage = message)
             }
         }
     }
@@ -163,7 +164,9 @@ class DataViewModel(
         counting?.cancel()
         counting = viewModelScope.launch {
             val counts = exporter.counts(filter)
-            local.update { state -> if (state.exportDialog?.filter == filter) state.copy(exportDialog = ExportDialog(filter, counts)) else state }
+            local.update { state ->
+                if (state.exportDialog?.filter == filter) state.copy(exportDialog = ExportDialog(filter, counts)) else state
+            }
         }
     }
 

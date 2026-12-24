@@ -2,7 +2,6 @@ package com.bagelorb.dudepark.core.export
 
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
-import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
@@ -24,7 +23,10 @@ data class ExportApp(val versionName: String, val versionCode: Int, val commit: 
 
 data class ExportDevice(val model: String, val androidApi: Int)
 
-/** The part of the log the file holds, `[from, to)`; a null bound is open. [choice] names the time filter that was chosen (`last24h`, `custom`, …). */
+/**
+ * The part of the log the file holds, `[from, to)`; a null bound is open. [choice] names the time filter that was chosen (`last24h`,
+ * `custom`, …).
+ */
 data class ExportRange(val from: Instant?, val to: Instant?, val choice: String) {
     fun window() = TimeWindow(from?.toEpochMilli(), to?.toEpochMilli())
 }
@@ -48,7 +50,6 @@ class ExportFile(
     val locs: List<Loc>,
     val estimates: List<ActivityEstimate>,
     /** Version 2 and later; empty for a version 1 file. The ids are not in the file: they are 0. */
-    val labels: List<Label> = emptyList(),
     val parkingMarks: List<ParkingMark> = emptyList(),
 )
 

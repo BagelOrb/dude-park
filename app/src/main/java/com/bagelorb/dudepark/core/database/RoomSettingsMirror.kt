@@ -32,6 +32,8 @@ class RoomSettingsMirror(
         scope.launch { drain() }
     }
 
+    override suspend fun read(): String? = dao.get()?.json
+
     override suspend fun flush() = drain()
 
     @Suppress("TooGenericExceptionCaught") // whatever the database throws, the copy never fails its caller; logged

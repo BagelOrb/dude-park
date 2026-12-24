@@ -6,9 +6,9 @@ how we use them; the short rules they must follow are in
 
 ## Roles
 - **Orchestrator**: turns a request into a spec and tickets, starts an
-  implementer per ticket, starts a reviewer per PR, merges after approval.
+  implementer per ticket, starts a reviewer per PR (none for a docs-only PR), merges after approval and green CI.
 - **Implementer**: one ticket, one branch, one PR. Works test-first, keeps
-  docs current, runs the checks, opens the PR.
+  docs current, runs the fast checks, opens the PR and gets CI green.
 - **Reviewer**: a *fresh* agent that hasn't seen the implementer's reasoning
   (that's the point). Reviews along the two axes in [code review](code-review.md)
   and posts the verdict on the PR. Does not edit code.
@@ -37,7 +37,8 @@ and Matt Pocock's [skills](https://github.com/mattpocock/skills):
 - **Specs before code**, broken into vertical-slice tickets that each fit in
   one fresh context.
 - **TDD at agreed seams** ([testing](testing.md)).
-- **Fresh-context review** before every merge, reporting correctness gaps and
+- **Full checks once per push, in CI.** Agents run lint and the affected tests, so they don't queue for the machine.
+- **Fresh-context review** before every merge (except docs-only), reporting correctness gaps and
   skipping style nits.
 - **Keep `CLAUDE.md` short**: only what an agent can't learn from the repo
   (commands, rules, pointers). Architecture and rationale live in `docs/`.

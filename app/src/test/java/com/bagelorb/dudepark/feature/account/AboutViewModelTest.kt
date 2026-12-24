@@ -4,12 +4,9 @@ import com.bagelorb.dudepark.core.location.LocationAccess
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.AppVersion
-import com.bagelorb.dudepark.core.model.Label
-import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeBackupState
 import com.bagelorb.dudepark.core.testing.FakeDeviceEnvironment
-import com.bagelorb.dudepark.core.testing.FakeLabelRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationPrerequisites
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
@@ -37,7 +34,6 @@ import org.junit.Test
 class AboutViewModelTest {
     private val locs = FakeLocRepository()
     private val estimates = FakeActivityEstimateRepository()
-    private val labels = FakeLabelRepository()
     private val marks = FakeParkingMarkRepository()
     private val prerequisites = FakeLocationPrerequisites()
     private val importedFile = MutableStateFlow<String?>(null)
@@ -52,7 +48,7 @@ class AboutViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = AboutViewModel(locs, estimates, labels, marks, prerequisites, version, settings, backupState, environment, importedFile)
+    private fun viewModel() = AboutViewModel(locs, estimates, marks, prerequisites, version, settings, backupState, environment, importedFile)
 
     @Test
     fun stateCarriesTheVersion() = runTest {
@@ -63,18 +59,14 @@ class AboutViewModelTest {
     }
 
     @Test
-    fun labelAndParkingMarkCountsAndLabelledTimeFollowTheirRepositories() = runTest {
+    fun theParkingMarkCountFollowsItsRepository() = runTest {
         val vm = viewModel()
         runCurrent()
-        assertEquals(0, vm.uiState.value.data.labelCount)
+        assertEquals(0, vm.uiState.value.data.parkingMarkCount)
 
-        labels.add(Label(1, 0, 1_800_000, LabelClass.VEHICLE, null, 0, 0))
-        labels.add(Label(2, 3_600_000, 5_400_000, LabelClass.STILL, null, 0, 0))
         marks.add(0, 52.0, 4.0, null)
         runCurrent()
 
-        assertEquals(2, vm.uiState.value.data.labelCount)
-        assertEquals(3_600_000L, vm.uiState.value.data.labelledMillis)
         assertEquals(1, vm.uiState.value.data.parkingMarkCount)
     }
 

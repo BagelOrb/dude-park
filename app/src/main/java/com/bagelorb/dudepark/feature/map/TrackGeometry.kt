@@ -9,7 +9,10 @@ val MapPoint.endMillis: Long get() = (period?.endTime ?: time).toEpochMilli()
 /** When the track ends: the latest end of any point, which is the last point's unless a Lone loc lies within the stop before it. */
 fun List<MapPoint>.reachMillis(): Long = maxOf { it.endMillis }
 
-/** Where the track is at [time]: at a stop or loc, else between two of them in proportion to the time; clamped to the ends. [points] are oldest first. */
+/**
+ * Where the track is at [time]: at a stop or loc, else between two of them in proportion to the time; clamped to the ends. [points] are
+ * oldest first.
+ */
 fun cursorAt(points: List<MapPoint>, time: Long): GeoPoint? = if (points.isEmpty()) null else positionAt(points, time)
 
 /** [cursorAt] for [points] that aren't empty. */
@@ -39,7 +42,10 @@ private fun positionAt(points: List<MapPoint>, time: Long): GeoPoint {
 /** Whether this is a single loc, part of no stop or Move, that lies before [time]. */
 private fun MapPoint.isLoneLocBefore(time: Long): Boolean = period == null && move == null && time > endMillis
 
-/** The track from [start] to [end] (the positions at both ends and every point between); one position when they are the same place; empty without overlap. */
+/**
+ * The track from [start] to [end] (the positions at both ends and every point between); one position when they are the same place; empty
+ * without overlap.
+ */
 fun trackSlice(points: List<MapPoint>, start: Long, end: Long): List<GeoPoint> {
     if (points.isEmpty() || end < points.first().startMillis || start > points.reachMillis()) return emptyList()
     val path = mutableListOf(positionAt(points, start))

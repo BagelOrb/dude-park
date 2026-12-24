@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.feature.timeline
 
-import com.bagelorb.dudepark.domain.labels.Stretch
+/** A stretch of time `[startMillis, endMillis)`. */
+data class Stretch(val startMillis: Long, val endMillis: Long)
 
 /** The times with nothing recorded for longer than [maxGapMillis], from the sorted times of everything that was recorded. */
 fun recordingGaps(sortedTimes: LongArray, maxGapMillis: Long): List<Stretch> {

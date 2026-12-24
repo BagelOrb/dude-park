@@ -7,7 +7,7 @@ plugins {
 
 // App version from git: the version code is the HEAD commit's committer time in whole
 // minutes since 2025-01-01T00:00Z, so every later commit builds a higher version
-// (docs/development/versions.md). providers.exec keeps the configuration cache valid.
+// (docs/development/build.md, Versions). providers.exec keeps the configuration cache valid.
 fun gitOutput(vararg args: String): String? = try {
     providers.exec {
         commandLine("git", *args)
@@ -78,6 +78,19 @@ android {
         unitTests.isIncludeAndroidResources = true
     }
 
+    lint {
+        warningsAsErrors = true
+        // These change by themselves when something new is released: reported, never failing.
+        informational += listOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable", "OldTargetApi")
+        // Google's Play SDK Index judges dependency versions too.
+        informational += listOf("OutdatedLibrary", "RiskyLibrary", "PlaySdkIndexDeprecated", "PlaySdkIndexNonCompliant")
+        informational += listOf("PlaySdkIndexVulnerability", "PlaySdkIndexGenericIssues")
+        // Only the owner's arm64 phone is supported (see abiFilters above).
+        disable += "ChromeOsAbiSupport"
+        // A check that a dependency ships for the Timber logger, which the app doesn't use.
+        disable += "LogNotTimber"
+    }
+
     // Robolectric unit tests only see the assets of the main variant, so the exported Room schemas that
     // MigrationTestHelper reads are packaged into the debug build (a few KB); release builds don't get them.
     sourceSets["debug"].assets.srcDir("$projectDir/schemas")
@@ -90,6 +103,8 @@ ksp {
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        // Main and test code: a new compiler warning fails the build.
+        allWarningsAsErrors.set(true)
     }
 }
 

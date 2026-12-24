@@ -41,8 +41,8 @@ mode changes, a release signing key.
   uncommitted changes). `BuildConfig` exposes the commit sha. Committer
   time can go backwards (clock skew, rebases): the version table script
   flags any decrease along `main`.
-- **Version table:** `scripts/version-table.py` writes
-  [versions](../development/versions.md) from `main`'s first-parent history
+- **Version table:** `scripts/version-table.py` prints
+  [the versions](../development/build.md#versions) from `main`'s first-parent history
   (date, version code, commit, PR title, database version). It reads the
   database version from `DudeParkDatabase.kt` at each commit; a commit whose
   `app/build.gradle.kts` sets a literal `versionCode` shows that number.
@@ -92,7 +92,7 @@ mode changes, a release signing key.
 - `hasFragileUserData="true"`.
 - Home screen footer: `v<name> · db <version>`.
 - `scripts/version-table.py` (+ a small Python test of the version-code
-  formula) and the generated [versions](../development/versions.md).
+  formula) and the generated [versions](../development/build.md#versions).
 - Docs: [build](../development/build.md) (signing, versions), CLAUDE.md rule
   to regenerate the version table in every PR.
 
@@ -126,4 +126,4 @@ mode changes, a release signing key.
 ## Done when
 T4–T6 are merged with green checks, a newer APK installs over an older one
 on the owner's phone keeping the data, and the docs (including the
-[versions](../development/versions.md) table) describe what was built.
+[versions](../development/build.md#versions) table) describe what was built.

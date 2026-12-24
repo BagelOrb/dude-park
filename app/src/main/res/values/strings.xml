@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Dude Park</string>
     <string name="tab_status">Status</string>
     <string name="tab_map">Map</string>
@@ -62,7 +62,6 @@
     <string name="about_permission_activity">Physical activity</string>
     <string name="about_locs">Locs</string>
     <string name="about_activity_estimates">Activity estimates</string>
-    <string name="about_labels">Labels</string>
     <string name="about_parking_marks">Parking marks</string>
     <string name="about_oldest_loc">Oldest loc</string>
     <string name="about_database_size">Database size</string>
@@ -81,7 +80,7 @@
     <string name="about_copy_all">Copy all</string>
     <string name="data_restore">Restore from backup</string>
     <string name="data_restore_in_progress">Restoring…</string>
-    <string name="data_restore_done">Restored %1$d locs, %2$d activity estimates, %3$d labels, %4$d parking marks and %5$d park pins (%6$d already present)</string>
+    <string name="data_restore_done" tools:ignore="PluralsCandidate">Restored %1$d locs, %2$d activity estimates, %3$d parking marks and %4$d park pins (%5$d already present)</string>
     <string name="data_restore_too_new">This backup is from a newer version of the app (database version %1$d; this app knows up to %2$d). Update the app and try again.</string>
     <string name="data_restore_unreadable">This file couldn\'t be read as a Dude Park backup.</string>
     <string name="data_restore_failed">Restoring failed while adding the backup to the app\'s data; nothing was changed. Try again.</string>
@@ -92,7 +91,7 @@
 
     <string name="map_loc_activity">Activity: %1$s</string>
     <string name="map_period_time">Still from %1$s to %2$s</string>
-    <string name="map_period_locs">%1$d locs merged</string>
+    <string name="map_period_locs" tools:ignore="PluralsCandidate">%1$d locs merged</string>
     <string name="map_period_activity">Activity at start: %1$s</string>
     <string name="map_empty_range">No locs in this time range</string>
     <string name="map_filters">Filters · %1$s</string>
@@ -134,7 +133,6 @@
     <string name="map_activity_class">Class: %1$s</string>
     <string name="timeline_column_activity">Activity (Google)</string>
     <string name="timeline_column_detection">Detected</string>
-    <string name="timeline_column_labels">Labels</string>
     <string name="timeline_column_speed">Speed</string>
     <string name="timeline_select">Select</string>
     <string name="timeline_now">Now</string>
@@ -142,8 +140,6 @@
     <string name="timeline_next_day">Day ›</string>
     <string name="timeline_date">Date…</string>
     <string name="timeline_zoom">%1$d h</string>
-    <string name="timeline_newer_difference">↑ Differs</string>
-    <string name="timeline_older_difference">↓ Differs</string>
     <string name="timeline_day_title">%1$s · %2$s · %3$s</string>
     <plurals name="timeline_stops">
         <item quantity="one">%1$d stop</item>
@@ -152,13 +148,11 @@
     <string name="timeline_distance_m">%1$d m</string>
     <string name="timeline_distance_km">%1$s km</string>
     <string name="timeline_detected">Detected: %1$s</string>
-    <string name="timeline_labelled">Labelled: %1$s</string>
     <string name="timeline_class_hours">%1$s %2$s h</string>
     <string name="timeline_nothing">none</string>
     <string name="timeline_speed_max">%1$s km/h</string>
     <string name="timeline_readout_estimate">Google: %1$s</string>
     <string name="timeline_readout_detected">Detected: %1$s</string>
-    <string name="timeline_readout_label">Label: %1$s</string>
     <string name="timeline_readout_speed">Speed: %1$s km/h</string>
     <string name="timeline_summary">Timeline %1$s–%2$s, mostly %3$s</string>
     <string name="timeline_summary_empty">Timeline %1$s–%2$s, no activity data</string>
@@ -212,16 +206,12 @@
     <string name="setting_tracking_backupIntervalMinutes_title">Backup interval</string>
     <string name="setting_tracking_backupIntervalMinutes_summary">The backup copy is refreshed at most this often while tracking.</string>
     <string name="setting_tracking_backupAfterEditSeconds_title">Backup delay after an edit</string>
-    <string name="setting_tracking_backupAfterEditSeconds_summary">After a label or parking mark change while not tracking, the backup copy is refreshed once you pause this long.</string>
+    <string name="setting_tracking_backupAfterEditSeconds_summary">After a parking mark or park pin change while not tracking, the backup copy is refreshed once you pause this long.</string>
     <string name="setting_tracking_gpsSearchTimeoutSeconds_title">GPS search timeout</string>
     <string name="setting_tracking_gpsSearchTimeoutSeconds_summary">How long the GPS check waits for a location before giving up.</string>
 
-    <string name="setting_map_showLabels_title">Show labels on the map</string>
-    <string name="setting_map_showLabels_summary">Draw your labels as a band in the class colour under the track.</string>
     <string name="setting_map_showDetection_title">Show detection on the map</string>
     <string name="setting_map_showDetection_summary">Draw the dots, the line and the accuracy circles.</string>
-    <string name="setting_map_showDisagreement_title">Show disagreements on the map</string>
-    <string name="setting_map_showDisagreement_summary">Outline labelled stretches where detection says something else.</string>
     <string name="setting_map_showParking_title">Show parking marks on the map</string>
     <string name="setting_map_showParking_summary">Draw a P pin at each parking mark.</string>
     <string name="setting_map_showSegments_title">Show segment boundaries on the map</string>
@@ -358,7 +348,7 @@
     <string name="export_dialog_title">Export data</string>
     <string name="export_dialog_range">Time range</string>
     <string name="export_dialog_counting">Counting…</string>
-    <string name="export_dialog_counts">%1$d locs and %2$d activity estimates</string>
+    <string name="export_dialog_counts" tools:ignore="PluralsCandidate">%1$d locs and %2$d activity estimates</string>
     <string name="export_dialog_warning">The file contains your location history, with times, and your settings. Share it only with people you trust.</string>
     <string name="export_share">Share</string>
     <string name="export_save">Save…</string>
@@ -379,44 +369,24 @@
     <string name="import_range_all">all</string>
     <string name="selection_close">Close</string>
     <string name="selection_read_only">Viewing an export: editing is off.</string>
-    <string name="selection_note">Note (optional)</string>
-    <string name="selection_split">Split here</string>
-    <string name="selection_merge_previous">Merge with previous</string>
-    <string name="selection_merge_next">Merge with next</string>
-    <string name="selection_clear_label">Clear label</string>
     <string name="selection_parking_mark">Parking mark here</string>
     <string name="selection_zoom">Zoom to selection</string>
     <string name="selection_show_in_timeline">Show in Timeline</string>
     <string name="map_overlay_pins">Park pins</string>
     <string name="map_overlay_raw">Raw data</string>
     <string name="map_layers_title">Layers</string>
-    <string name="map_layer_labels">Labels</string>
     <string name="map_layer_detection">Detection</string>
-    <string name="map_layer_disagreement">Disagreements</string>
     <string name="map_layer_parking">Parking marks</string>
     <string name="map_layer_segments">Segment boundaries</string>
     <string name="map_reset_detection">Reset detection</string>
-    <string name="map_legend_labels">Label (my own)</string>
-    <string name="map_legend_disagreement">Label and detection differ</string>
     <string name="map_play">Play</string>
     <string name="map_pause">Pause</string>
     <string name="map_speed">%1$d×</string>
     <string name="map_follow">Follow</string>
     <string name="map_nav_stop">Stop</string>
-    <string name="map_nav_disagreement">Differs</string>
-    <string name="map_nav_label">Label</string>
     <string name="map_nav_previous">Previous: %1$s</string>
     <string name="map_nav_next">Next: %1$s</string>
     <string name="map_scrubber_description">Time scrubber</string>
-    <string name="map_agreement_none">No labelled time</string>
-    <string name="map_agreement_percent">Agreement %1$d %%</string>
-    <string name="map_agreement_change">Agreement %1$d %% → %2$d %%</string>
-    <string name="map_agreement_labelled">Labelled: %1$s h</string>
-    <string name="map_agreement_unknown">Unknown: %1$s h</string>
-    <string name="map_agreement_counts">Stops: %1$d · Moves: %2$d</string>
-    <string name="map_agreement_matrix_title">Label by detection (minutes)</string>
-    <string name="map_agreement_matrix_corner">Label</string>
-    <string name="map_agreement_not_covered">Not covered</string>
     <string name="map_pin_vehicle">Car parked: %1$s</string>
     <string name="map_pin_bicycle">Bicycle parked: %1$s</string>
     <string name="map_pin_delete">Delete pin</string>
@@ -437,16 +407,9 @@
     <string name="map_inspect_previous">Previous loc: %1$s</string>
     <string name="map_inspect_next">Next loc: %1$s</string>
     <string name="map_inspect_neighbour">%1$.1f m, %2$d s</string>
-    <string name="map_edit_assigned">Labelled %1$s–%2$s as %3$s</string>
-    <string name="map_edit_cleared">Cleared labels %1$s–%2$s</string>
-    <string name="map_edit_split">Split the label at %1$s</string>
-    <string name="map_edit_merged">Merged into %1$s–%2$s</string>
-    <string name="map_edit_resized">Label is now %1$s–%2$s</string>
-    <string name="map_edit_moved">Boundary moved to %1$s</string>
     <string name="map_edit_pin_deleted">Park pin deleted</string>
     <string name="map_edit_parking_added">Parking mark added at %1$s</string>
     <string name="map_edit_parking_deleted">Parking mark deleted</string>
-    <string name="map_edit_unchanged">Nothing changed</string>
     <string name="map_edit_refused">That edit isn\'t possible</string>
     <string name="map_edit_undo">Undo</string>
 </resources>

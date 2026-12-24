@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.core.settings
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -35,6 +36,17 @@ class SettingsStringsTest {
         val names = testSettingsSpec.defs.map { "settings_section_${it.group}" }.distinct()
 
         assertEquals(emptyList<String>(), missing(names))
+    }
+
+    @Test
+    fun noSettingTextIsLeftOver() {
+        val used = testSettingsSpec.defs.flatMap { def ->
+            listOf(settingStringName(def.key, "title"), settingStringName(def.key, "summary"), "settings_section_${def.group}") +
+                def.options.map { settingOptionStringName(def.key, it) }
+        }
+        val present = R.string::class.java.fields.map { it.name }.filter { Regex("(setting|settings_section)_.*").matches(it) }
+
+        assertEquals(emptyList<String>(), present - used.toSet())
     }
 
     @Test

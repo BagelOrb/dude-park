@@ -1,9 +1,9 @@
 package com.bagelorb.dudepark.feature.account
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.res.Resources
-import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.backup.RestoreResult
@@ -59,9 +60,13 @@ import java.time.format.FormatStyle
 fun DataScreen(viewModel: DataViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val openLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { viewModel.onOpenExportPicked(it?.toString()) }
+    val openLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
+        viewModel.onOpenExportPicked(it?.toString())
+    }
     val restoreLauncher = rememberLauncherForActivityResult(OpenBackupFile()) { viewModel.onBackupFilePicked(it?.toString()) }
-    val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { viewModel.onSaveTargetPicked(it?.toString()) }
+    val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {
+        viewModel.onSaveTargetPicked(it?.toString())
+    }
 
     LaunchedEffect(state.pendingShare) {
         state.pendingShare?.let { file ->
@@ -152,7 +157,9 @@ fun DataContent(state: DataUiState, actions: DataActions, modifier: Modifier = M
             DataEntry(R.string.data_restore, R.string.data_restore_summary, actions.onRestore, enabled = !state.restoreInProgress)
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (state.opening) Text(stringResource(R.string.data_opening))
-                state.openFailure?.let { failure -> openFailureText(context, failure)?.let { Text(it, color = MaterialTheme.colorScheme.error) } }
+                state.openFailure?.let { failure ->
+                    openFailureText(context, failure)?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
                 if (state.restoreInProgress) Text(stringResource(R.string.data_restore_in_progress))
                 state.restoreResult?.let { RestoreMessage(it) }
                 state.settingsOutcome?.let { Text(stringResource(it.textRes())) }
@@ -197,7 +204,6 @@ private fun DataEntry(title: Int, summary: Int, onClick: () -> Unit, enabled: Bo
 }
 
 /** The export dialog: the range (the same choices as the map's time filter), what the file will hold, the warning, then Share or Save. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ExportDialog(
     filter: TimeFilter,
@@ -212,20 +218,7 @@ private fun ExportDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.export_dialog_range), style = MaterialTheme.typography.titleSmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TIME_PRESETS.forEach { (preset, label) ->
-                        FilterChip(
-                            selected = filter == preset,
-                            onClick = { actions.onRangeChosen(preset) },
-                            label = { Text(stringResource(label)) },
-                        )
-                    }
-                    FilterChip(
-                        selected = filter is TimeFilter.Custom,
-                        onClick = { customOpen = true },
-                        label = { Text(if (filter is TimeFilter.Custom) "${filter.first} – ${filter.last}" else stringResource(R.string.map_time_custom)) },
-                    )
-                }
+                RangeChips(filter, onChosen = actions.onRangeChosen, onCustom = { customOpen = true })
                 Text(
                     if (counts == null) {
                         stringResource(R.string.export_dialog_counting)
@@ -257,6 +250,30 @@ private fun ExportDialog(
     }
 }
 
+/** The presets of the time filter and *Custom*, which shows its two days once chosen. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RangeChips(filter: TimeFilter, onChosen: (TimeFilter) -> Unit, onCustom: () -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TIME_PRESETS.forEach { (preset, label) ->
+            FilterChip(selected = filter == preset, onClick = { onChosen(preset) }, label = { Text(stringResource(label)) })
+        }
+        FilterChip(
+            selected = filter is TimeFilter.Custom,
+            onClick = onCustom,
+            label = {
+                Text(
+                    if (filter is TimeFilter.Custom) {
+                        "${filter.first} – ${filter.last}"
+                    } else {
+                        stringResource(R.string.map_time_custom)
+                    },
+                )
+            },
+        )
+    }
+}
+
 private fun ExportMessage.textRes() = when (this) {
     ExportMessage.Saved -> R.string.export_saved
     ExportMessage.SaveFailed -> R.string.export_save_failed
@@ -275,7 +292,10 @@ private fun RestoreMessage(result: RestoreResult) {
     when (result) {
         is RestoreResult.Restored -> Text(restoreSummary(LocalContext.current.resources, result))
         is RestoreResult.TooNew ->
-            Text(stringResource(R.string.data_restore_too_new, result.fileVersion, result.appVersion), color = MaterialTheme.colorScheme.error)
+            Text(
+                stringResource(R.string.data_restore_too_new, result.fileVersion, result.appVersion),
+                color = MaterialTheme.colorScheme.error,
+            )
         RestoreResult.Failed -> Text(stringResource(R.string.data_restore_failed), color = MaterialTheme.colorScheme.error)
         RestoreResult.Unreadable -> Text(stringResource(R.string.data_restore_unreadable), color = MaterialTheme.colorScheme.error)
     }
@@ -284,8 +304,8 @@ private fun RestoreMessage(result: RestoreResult) {
 /** What a finished restore says: what was added, and how much the phone already had. */
 internal fun restoreSummary(resources: Resources, result: RestoreResult.Restored): String =
     resources.getString(
-        R.string.data_restore_done, result.locsAdded, result.estimatesAdded, result.labelsAdded, result.marksAdded, result.pinsAdded,
-        result.locsSkipped + result.estimatesSkipped + result.labelsSkipped + result.marksSkipped + result.pinsSkipped,
+        R.string.data_restore_done, result.locsAdded, result.estimatesAdded, result.marksAdded, result.pinsAdded,
+        result.locsSkipped + result.estimatesSkipped + result.marksSkipped + result.pinsSkipped,
     )
 
 /** What a data export may be delivered as: `.json` files often arrive as one of the last two (see the intent filters). */
@@ -295,12 +315,13 @@ private val BACKUP_MIME_TYPES = arrayOf("application/octet-stream", "*/*")
 
 /** The system file picker, opened in `Documents/DudePark/` where the backup copies are. */
 private class OpenBackupFile : ActivityResultContracts.OpenDocument() {
+    @SuppressLint("InlinedApi") // EXTRA_INITIAL_URI is only a string; versions before Android 8 ignore the extra
     override fun createIntent(context: Context, input: Array<String>): Intent {
         val intent = super.createIntent(context, input)
         // The document id of the folder on the primary storage; the picker falls back to its default if it can't use it.
         intent.putExtra(
             DocumentsContract.EXTRA_INITIAL_URI,
-            Uri.parse("content://com.android.externalstorage.documents/document/primary%3ADocuments%2FDudePark"),
+            "content://com.android.externalstorage.documents/document/primary%3ADocuments%2FDudePark".toUri(),
         )
         return intent
     }

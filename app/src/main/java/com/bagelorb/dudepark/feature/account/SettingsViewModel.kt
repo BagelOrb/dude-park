@@ -32,7 +32,10 @@ data class SettingsUiState(
     val message: SettingsMessage? = null,
 )
 
-/** State and events of the Settings screen (Account › Settings): every setting of the defaults file, grouped, over the [SettingsRepository]. */
+/**
+ * State and events of the Settings screen (Account › Settings): every setting of the defaults file, grouped, over the
+ * [SettingsRepository].
+ */
 class SettingsViewModel(
     private val settings: SettingsRepository,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,

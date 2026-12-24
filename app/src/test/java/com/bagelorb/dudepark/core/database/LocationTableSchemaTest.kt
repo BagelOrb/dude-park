@@ -29,7 +29,7 @@ class LocationTableSchemaTest {
     @Test
     fun theColumnsOfTheLocationLogKeepTheirNames() {
         assertEquals(
-            listOf("id", "latitude", "longitude", "accuracy_meters", "altitude_meters", "speed_mps", "bearing_degrees", "time_millis", "provider"),
+            listOf("id", "latitude", "longitude", "accuracy_meters", "altitude_meters", "speed_mps", "bearing_degrees", "time_millis", "provider", "extra"),
             names("PRAGMA table_info(location_fix)"),
         )
     }

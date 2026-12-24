@@ -24,7 +24,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.bagelorb.dudepark.core.labels.ui.EditSnackbar
+import com.bagelorb.dudepark.core.actions.ui.EditSnackbar
 import com.bagelorb.dudepark.feature.map.maplibre.MapGestures
 import com.bagelorb.dudepark.feature.map.maplibre.MapHostEffects
 import com.bagelorb.dudepark.feature.map.maplibre.MapHostView
@@ -137,7 +137,7 @@ private fun MapControlBar(viewModel: MapViewModel, range: Pair<Long, Long>, cont
             onTogglePlay = { viewModel.togglePlay(range.first, range.second) },
             onSpeed = viewModel::setSpeed,
             onFollow = viewModel::follow,
-            onNavigate = { target, forward -> viewModel.navigate(target, forward) },
+            onNavigate = { viewModel.navigate(it) },
             onPlayhead = viewModel::movePlayhead,
             onSelect = viewModel::select,
         ),

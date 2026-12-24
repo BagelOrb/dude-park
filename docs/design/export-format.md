@@ -1,12 +1,12 @@
 # Export file format (`dudepark-export`, version 2)
 
-One plain UTF-8 JSON file holds a time range of the recorded data (with the labels and parking marks), the settings that were in force and the app version, so
+One plain UTF-8 JSON file holds a time range of the recorded data (with the parking marks), the settings that were in force and the app version, so
 another phone can open it ([spec](../specs/data-export.md)) and a person or Claude can read it in a chat. Code: `ExportWriter`
 (writes), `ExportReader` (reads), both in `core.export`; the byte-exact example is
 `app/src/test/resources/export/golden-v2.json`.
 
-Version 2 added the optional `labels` and `parkingMarks` arrays. The reader accepts 1 and 2; `golden-v1.json` stays as the
-version 1 example.
+Version 2 added the optional `parkingMarks` array, and a `labels` array that newer apps no longer write: the reader ignores it in an
+older file. The reader accepts 1 and 2; `golden-v1.json` stays as the version 1 example.
 
 ## Example
 ```json
@@ -30,9 +30,6 @@ version 1 example.
   ],
   "activityEstimates": [
     {"t": "2026-12-21T17:28:01.000+01:00", "in_vehicle": 0, "still": 100}
-  ],
-  "labels": [
-    {"start": "2026-12-21T08:02:00.000+01:00", "end": "2026-12-21T08:31:00.000+01:00", "class": "VEHICLE", "note": "to work", "created": "2026-12-21T12:00:00.000+01:00", "updated": "2026-12-21T12:00:00.000+01:00"}
   ],
   "parkingMarks": [
     {"t": "2026-12-21T08:31:00.000+01:00", "lat": 52.2297001, "lon": 21.0122002, "created": "2026-12-21T12:00:00.000+01:00"}
@@ -64,24 +61,21 @@ version 1 example.
 | `spd` | `speed_mps` | m/s | no |
 | `brg` | `bearing_degrees` | degrees | no |
 | `prov` | `provider` | text, e.g. `fused` | yes |
+| `speedAccuracy` | `extra`, key `speedAccuracy` | m/s (one σ) | no |
 
 A key whose value is unknown is **omitted**, never `null`. The database `id` is not exported.
+
+Of the column `extra` ([data](data.md#the-extra-column-of-the-location-log)) each known fact has its own key; unknown ones are not
+exported. Extra info never fails a file: a `speedAccuracy` that isn't a usable number (text, `true`, an object or list, `null`, negative,
+not finite) is read as absent.
 
 ### Activity estimate record
 `t` plus one confidence (0–100) per reported type, named like the stored columns: `in_vehicle`, `on_bicycle`, `on_foot`,
 `walking`, `running`, `still`, `tilting`, `unknown`. A type that was not reported is omitted.
 
-### Label record (version 2)
-| Key | Meaning | Always there |
-|-----|---------|--------------|
-| `start`, `end` | The period `[start, end)`; a label overlapping the range is written clipped to it (a clipped piece can be shorter than 10 s) | yes |
-| `class` | `VEHICLE`, `BICYCLE`, `ON_FOOT` or `STILL` | yes |
-| `note` | The user's text | no |
-| `created`, `updated` | When the label was made and last changed | written; a reader falls back to `start` |
-
 ### Parking mark record (version 2)
 `t` (the moment), `lat`, `lon`, `note` (optional) and `created` (falls back to `t`). Marks with `t` inside the range are written.
-Database ids are not exported. A label with an unknown class refuses the whole file.
+Database ids are not exported.
 
 ## Times
 Every time is ISO-8601 to the millisecond (`range` and the records) or the second (`exportedAt`) with a UTC offset. The database
@@ -91,9 +85,10 @@ the clock of the exporting phone's zone, not necessarily where the person was. E
 
 ## Compatibility
 - New columns and settings arrive as new optional keys. A reader ignores keys it doesn't know.
+- Leaving out an optional array needs no new version: readers of version 2 take a missing `labels` as none, so they open newer files.
 - `formatVersion` is bumped when a field changes meaning. The reader keeps a test per accepted version (today:
   `ExportReaderTest.theCommittedFormatVersion1FileIsRead`).
-- A file with anything unreadable in a record (a missing `lat`, a time that isn't ISO or doesn't fit in epoch milliseconds) is refused as a whole, because a partly shown
+- A file with anything unreadable in a record (other than the extra info of a loc, above; a missing `lat`, a time that isn't ISO or doesn't fit in epoch milliseconds) is refused as a whole, because a partly shown
   track would pass for the sender's.
 
 ## Reading it by hand

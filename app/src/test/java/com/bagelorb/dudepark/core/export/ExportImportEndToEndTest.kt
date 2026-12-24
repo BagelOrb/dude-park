@@ -5,7 +5,6 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
-import com.bagelorb.dudepark.core.data.RoomLabelRepository
 import com.bagelorb.dudepark.core.data.RoomLocRepository
 import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
@@ -13,17 +12,15 @@ import com.bagelorb.dudepark.core.datasource.DataSource
 import com.bagelorb.dudepark.core.datasource.OpenResult
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
-import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.Loc
+import com.bagelorb.dudepark.core.model.LocExtra
 import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
-import com.bagelorb.dudepark.core.testing.FakeLabelRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.FakeSettingsDocuments
-import com.bagelorb.dudepark.core.testing.testLabelEditor
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import java.io.ByteArrayOutputStream
@@ -70,12 +67,12 @@ class ExportImportEndToEndTest {
 
     private fun loc(minutesAgo: Long, latitude: Double) = Loc(
         latitude = latitude, longitude = 4.8951679, accuracyMeters = 3.5f, altitudeMeters = 12.25, speedMetersPerSecond = 1.5f,
-        bearingDegrees = 90f, time = clock.instant().minusSeconds(minutesAgo * 60).plusMillis(123), provider = "fused",
+        bearingDegrees = 90f, time = clock.instant().minusSeconds(minutesAgo * 60).plusMillis(123), provider = "fused", extra = null,
     )
 
     private fun exporter(locs: RoomLocRepository, estimates: RoomActivityEstimateRepository, settings: SettingsRepository, out: ByteArrayOutputStream) =
         DataExporter(
-            OwnData(locs, estimates, RoomLabelRepository(senderDatabase.labelDao()), RoomParkingMarkRepository(senderDatabase.parkingMarkDao(), clock), settings), ExportApp("0.2-abc", 1, "abc", 2), ExportDevice("Pixel 9", 35), clock, folder.newFolder(),
+            OwnData(locs, estimates, RoomParkingMarkRepository(senderDatabase.parkingMarkDao(), clock), settings), ExportApp("0.2-abc", 1, "abc", 2), ExportDevice("Pixel 9", 35), clock, folder.newFolder(),
             { Duration.ofMinutes(2) }, openOutput = { out }, log = { }, dispatcher = Dispatchers.Unconfined,
         )
 
@@ -83,16 +80,12 @@ class ExportImportEndToEndTest {
     fun aFileExportedByOnePhoneOpensOnAnotherWithTheSameRows() = runTest {
         val locs = RoomLocRepository(senderDatabase.locDao())
         val estimates = RoomActivityEstimateRepository(senderDatabase.activityEstimateDao())
-        val sentLocs = listOf(loc(120, 52.1), loc(60, 52.2), loc(1, 52.3))
+        val sentLocs = listOf(loc(120, 52.1).copy(extra = LocExtra(0.3f)), loc(60, 52.2), loc(1, 52.3))
         sentLocs.forEach { locs.save(it) }
         locs.save(loc(60 * 48, 1.0)) // outside the range
         val sentEstimate = ActivityEstimate(clock.instant().minusSeconds(3600), mapOf(ActivityType.WALKING to 80, ActivityType.ON_FOOT to 85))
         estimates.save(sentEstimate)
-        // A label that began 26 h ago and ended 22 h ago (the range starts 24 h ago), a label inside it, and a parking mark.
-        val editor = testLabelEditor(senderDatabase, clock)
         val hour = 3_600_000L
-        editor.assign(clock.millis() - 26 * hour, clock.millis() - 22 * hour, LabelClass.VEHICLE, "commute")
-        editor.assign(clock.millis() - 2 * hour, clock.millis() - hour, LabelClass.ON_FOOT)
         RoomParkingMarkRepository(senderDatabase.parkingMarkDao(), clock).add(clock.millis() - hour, 52.5, 4.5, "garage")
         val out = ByteArrayOutputStream()
         val senderSettings = testSettingsRepository()
@@ -102,10 +95,9 @@ class ExportImportEndToEndTest {
         val documents = FakeSettingsDocuments().also { it.files["content://in/dudepark.json"] = out.toString(Charsets.UTF_8) }
         val receiverSettings = testSettingsRepository(documents = documents)
         val source = DataSource(
-            own = OwnData(FakeLocRepository(), FakeActivityEstimateRepository(), FakeLabelRepository(), FakeParkingMarkRepository(), receiverSettings),
+            own = OwnData(FakeLocRepository(), FakeActivityEstimateRepository(), FakeParkingMarkRepository(), receiverSettings),
             store = RoomImportStore(context, directory), reader = ExportReader(testSettingsSpec) { }, documents = documents,
             displayName = { "dudepark.json" }, log = { }, scope = CoroutineScope(Dispatchers.Unconfined), dispatcher = Dispatchers.Unconfined,
-            onViewChanged = {},
         )
 
         assertEquals(OpenResult.Opened, source.open("content://in/dudepark.json"))
@@ -113,9 +105,6 @@ class ExportImportEndToEndTest {
         assertEquals(sentLocs, source.locs.observeAll().first())
         assertEquals(listOf(sentEstimate), source.estimates.observeAll().first())
         assertTrue(File(directory, "imported.db").isFile)
-        val importedLabels = source.labels.observeBetween(TimeWindow(null, null)).first()
-        assertEquals(listOf(clock.millis() - 24 * hour, clock.millis() - 2 * hour), importedLabels.map { it.startMillis }) // the first one clipped to the range
-        assertEquals(listOf("commute", null), importedLabels.map { it.note })
         assertEquals(listOf("garage"), source.parkingMarks.observeBetween(TimeWindow(null, null)).first().map { it.note })
 
         source.close()

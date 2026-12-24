@@ -42,7 +42,9 @@ object ActivityColors {
             DotStyle(css(fill(activityClass, dark)), css(outline(dark)), OUTLINE_DP, css(surface(dark)), SURFACE_RING_DP)
         }
 
-    /** The colour of a piece of track in [activityClass] as a CSS string: the class fill, with grey for Unknown (whose dot fill is white). */
+    /**
+     * The colour of a piece of track in [activityClass] as a CSS string: the class fill, with grey for Unknown (whose dot fill is white).
+     */
     fun lineColor(activityClass: ActivityClass, dark: Boolean): String =
         css(if (activityClass == ActivityClass.UNKNOWN) GREY else fill(activityClass, dark))
 
@@ -58,6 +60,8 @@ object ActivityColors {
         val red = (argb shr 16) and 0xFF
         val green = (argb shr 8) and 0xFF
         val blue = argb and 0xFF
-        return if (alpha == 0xFF) "#%02x%02x%02x".format(red, green, blue) else "rgba($red,$green,$blue,${"%.1f".format(java.util.Locale.ROOT, alpha / 255f)})"
+        if (alpha == 0xFF) return "#%02x%02x%02x".format(red, green, blue)
+        val opacity = "%.1f".format(java.util.Locale.ROOT, alpha / 255f)
+        return "rgba($red,$green,$blue,$opacity)"
     }
 }

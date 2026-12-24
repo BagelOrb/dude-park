@@ -53,15 +53,19 @@ import java.time.format.FormatStyle
 import java.util.Locale
 
 /**
- * The day at the top of the screen: its date, stops and distance, and the detected and labelled time per class. Always one line each and
- * both bars, so that its height, and with it the lanes', doesn't change while scrolling across days. [day] is null until known.
+ * The day at the top of the screen: its date, stops and distance, and the detected time per class. Always one line each and the bar, so
+ * that its height, and with it the lanes', doesn't change while scrolling across days. [day] is null until known.
  */
 @Composable
 internal fun DayHeader(day: DaySummary?, dark: Boolean, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth()) {
-        Text(day?.let { dayTitle(it) }.orEmpty(), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        ClassBar(R.string.timeline_detected, day?.detected, dark)
-        ClassBar(R.string.timeline_labelled, day?.labelled?.mapKeys { it.key.activityClass }, dark)
+        Text(
+            day?.let { dayTitle(it) }.orEmpty(),
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        ClassBar(day?.detected, dark)
     }
 }
 
@@ -78,22 +82,24 @@ private fun dayTitle(day: DaySummary): String {
 
 /** A thin stacked bar of the time per class, in the classes' order, and under it the hours of each. */
 @Composable
-private fun ClassBar(title: Int, known: Map<ActivityClass, Long>?, dark: Boolean) {
+private fun ClassBar(known: Map<ActivityClass, Long>?, dark: Boolean) {
     val millis = known.orEmpty()
     val shown = ActivityClass.entries.filter { (millis[it] ?: 0L) > 0L }
     Row(Modifier.fillMaxWidth().padding(top = 4.dp).height(8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         shown.forEach { activityClass ->
-            val color = if (activityClass == ActivityClass.UNKNOWN) ActivityColors.unknownRing() else ActivityColors.fill(activityClass, dark)
+            val color =
+                if (activityClass == ActivityClass.UNKNOWN) ActivityColors.unknownRing() else ActivityColors.fill(activityClass, dark)
             val alpha = if (activityClass == ActivityClass.UNKNOWN) UNKNOWN_ALPHA else 1f
             Box(Modifier.weight(millis.getValue(activityClass).toFloat()).fillMaxHeight().background(Color(color).copy(alpha = alpha)))
         }
     }
     val parts = shown.map {
-        stringResource(R.string.timeline_class_hours, stringResource(it.label()), String.format(Locale.getDefault(), "%.1f", millis.getValue(it) / MILLIS_PER_HOUR))
+        val hours = String.format(Locale.getDefault(), "%.1f", millis.getValue(it) / MILLIS_PER_HOUR)
+        stringResource(R.string.timeline_class_hours, stringResource(it.label()), hours)
     }
     val text = if (parts.isEmpty()) stringResource(R.string.timeline_nothing) else parts.joinToString(" · ")
     Text(
-        if (known == null) "" else stringResource(title, text),
+        if (known == null) "" else stringResource(R.string.timeline_detected, text),
         style = MaterialTheme.typography.labelSmall,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -113,7 +119,6 @@ internal fun TimelineHeader(state: TimelineUiState, viewModel: TimelineViewModel
             onNextDay = viewModel::nextDay,
             onDay = viewModel::goToDay,
             onSpan = viewModel::setSpan,
-            onDisagreement = viewModel::jumpToDisagreement,
         )
     }
     Column(modifier.verticalScroll(rememberScrollState())) {
@@ -140,17 +145,24 @@ internal class NavigationActions(
     val onNextDay: () -> Unit,
     val onDay: (LocalDate) -> Unit,
     val onSpan: (Long) -> Unit,
-    val onDisagreement: (older: Boolean) -> Unit,
 )
 
-/** Now, the previous and next day, a date; the zoom levels; and the jumps between disagreements. */
+/** Now, the previous and next day, a date; and the zoom levels. */
 @Composable
 internal fun NavigationChips(state: TimelineUiState, today: () -> LocalDate, actions: NavigationActions, modifier: Modifier = Modifier) {
     var picking by remember { mutableStateOf(false) }
     Row(modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AssistChip(onClick = actions.onNow, label = { Text(stringResource(R.string.timeline_now)) })
-        AssistChip(onClick = actions.onPreviousDay, enabled = state.canGoToPreviousDay, label = { Text(stringResource(R.string.timeline_previous_day)) })
-        AssistChip(onClick = actions.onNextDay, enabled = state.canGoToNextDay, label = { Text(stringResource(R.string.timeline_next_day)) })
+        AssistChip(
+            onClick = actions.onPreviousDay,
+            enabled = state.canGoToPreviousDay,
+            label = { Text(stringResource(R.string.timeline_previous_day)) },
+        )
+        AssistChip(
+            onClick = actions.onNextDay,
+            enabled = state.canGoToNextDay,
+            label = { Text(stringResource(R.string.timeline_next_day)) },
+        )
         AssistChip(onClick = { picking = true }, label = { Text(stringResource(R.string.timeline_date)) })
         ZOOM_HOURS.forEach { hours ->
             val span = hours * MILLIS_PER_HOUR.toLong()
@@ -160,9 +172,6 @@ internal fun NavigationChips(state: TimelineUiState, today: () -> LocalDate, act
                 label = { Text(stringResource(R.string.timeline_zoom, hours)) },
             )
         }
-        val any = state.disagreements.isNotEmpty()
-        AssistChip(onClick = { actions.onDisagreement(false) }, enabled = any, label = { Text(stringResource(R.string.timeline_newer_difference)) })
-        AssistChip(onClick = { actions.onDisagreement(true) }, enabled = any, label = { Text(stringResource(R.string.timeline_older_difference)) })
     }
     if (picking) {
         val first = state.data?.oldestMillis?.let { Instant.ofEpochMilli(it).atZone(state.zone).toLocalDate() } ?: today()
@@ -212,7 +221,6 @@ internal fun LaneHeadings(modifier: Modifier = Modifier) {
         listOf(
             layout.activity to R.string.timeline_column_activity,
             layout.detection to R.string.timeline_column_detection,
-            layout.labels to R.string.timeline_column_labels,
             layout.speed to R.string.timeline_column_speed,
         ).forEach { (lane, name) ->
             with(density) {

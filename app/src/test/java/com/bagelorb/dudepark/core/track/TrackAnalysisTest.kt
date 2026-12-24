@@ -14,8 +14,6 @@ import com.bagelorb.dudepark.core.export.ExportWriter
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
-import com.bagelorb.dudepark.core.model.Label
-import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.model.TimeWindow
@@ -26,7 +24,6 @@ import com.bagelorb.dudepark.core.settings.timeFilterOf
 import com.bagelorb.dudepark.core.settings.toSettingValues
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeImportStore
-import com.bagelorb.dudepark.core.testing.FakeLabelRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.FakeSettingsDocuments
@@ -76,10 +73,9 @@ class TrackAnalysisTest {
     private val clock = Clock.fixed(Instant.parse("2026-01-10T12:00:00Z"), ZoneOffset.UTC)
     private val locs = FakeLocRepository()
     private val estimates = FakeActivityEstimateRepository()
-    private val labels = FakeLabelRepository()
     private val marks = FakeParkingMarkRepository()
     private val settings = testSettingsRepository(overrides = TimeFilter.All.toSettingValues())
-    private val data = testViewedData(locs, estimates, settings, labels, marks)
+    private val data = testViewedData(locs, estimates, settings, marks)
 
     /** The logs and tunings of the runs, in order. */
     private val runs = CopyOnWriteArrayList<Pair<TrackLog, Tuning>>()
@@ -94,15 +90,11 @@ class TrackAnalysisTest {
 
     private suspend fun saveLocs(vararg times: Instant) = times.forEach { locs.save(aLoc(time = it)) }
 
-    private fun label(from: Instant, minutes: Long, cls: LabelClass = LabelClass.VEHICLE) =
-        Label(1, from.toEpochMilli(), from.toEpochMilli() + minutes * 60_000, cls, null, 0, 0)
-
     private val TrackView.times get() = track.log.locs.map { it.time }
 
     @Test
-    fun aViewHoldsTheTrackOfTheTimeRangeWithItsLabelsAndMarks() = runTest {
+    fun aViewHoldsTheTrackOfTheTimeRangeWithItsMarks() = runTest {
         saveLocs(lastWeek, today, today.plusSeconds(60))
-        labels.add(label(today, 1))
         marks.addMark(ParkingMark(1, today.toEpochMilli(), 52.0, 5.0, null, 0))
         settings.update(TimeFilter.Today.toSettingValues())
 
@@ -110,7 +102,6 @@ class TrackAnalysisTest {
 
         assertEquals(listOf(today, today.plusSeconds(60)), view.times)
         assertEquals(TimeFilter.Today, view.track.log.time)
-        assertEquals(1, view.labels.size)
         assertEquals(1, view.parkingMarks.size)
         assertEquals(false, view.logIsEmpty)
     }
@@ -153,37 +144,20 @@ class TrackAnalysisTest {
     }
 
     @Test
-    fun aLabelOrLayerChangeKeepsTheTrack() = runTest {
+    fun aMarkOrLayerChangeKeepsTheTrack() = runTest {
         saveLocs(today, today.plusSeconds(60))
         analysis().view.test {
             val first = awaitView()
 
-            labels.add(label(today, 1))
-            val labelled = awaitView()
-            settings.set(SettingKeys.MAP_SHOW_LABELS, false)
+            settings.set(SettingKeys.MAP_SHOW_PARKING, false)
             val hidden = awaitView()
             marks.add(today.toEpochMilli(), 52.0, 5.0, null)
             val marked = awaitView()
 
-            assertSame(first.track, labelled.track)
             assertSame(first.track, hidden.track)
             assertSame(first.track, marked.track)
-            assertEquals(1, marked.labels.size)
             assertEquals(1, marked.parkingMarks.size)
             assertEquals(1, runs.size)
-        }
-    }
-
-    @Test
-    fun theDisagreementsFollowTheLabels() = runTest {
-        saveLocs(today, today.plusSeconds(60))
-        estimates.save(com.bagelorb.dudepark.core.model.ActivityEstimate(today, mapOf(com.bagelorb.dudepark.core.model.ActivityType.STILL to 90)))
-        analysis().view.test {
-            assertEquals(0, awaitView().disagreements.size)
-
-            labels.add(label(today, 1, LabelClass.VEHICLE))
-
-            assertEquals(1, awaitView().disagreements.size)
         }
     }
 
@@ -297,19 +271,19 @@ class TrackAnalysisTest {
     }
 
     @Test
-    fun aLabelEditDuringARunDoesNotRestartIt() = runTest {
+    fun aMarkAddedDuringARunDoesNotRestartIt() = runTest {
         saveLocs(today, today.plusSeconds(60))
         val heldUp = HeldUp()
         heldUpAnalysis(heldUp).view.test {
             assertNull(awaitItem())
             assertTrue(heldUp.running.await(5, TimeUnit.SECONDS))
 
-            labels.add(label(today, 1))
+            marks.add(today.toEpochMilli(), 52.0, 5.0, null)
             Thread.sleep(SETTLE_MILLIS)
             heldUp.release.countDown()
 
             var view = awaitItem()!!
-            while (view.labels.isEmpty()) view = awaitItem()!!
+            while (view.parkingMarks.isEmpty()) view = awaitItem()!!
             assertEquals(listOf("done"), heldUp.endings.toList())
         }
     }
@@ -332,7 +306,7 @@ class TrackAnalysisTest {
 
             settings.update(TimeFilter.Today.toSettingValues())
             assertTrue(running.await(5, TimeUnit.SECONDS))
-            settings.set(SettingKeys.MAP_SHOW_LABELS, false)
+            settings.set(SettingKeys.MAP_SHOW_PARKING, false)
             Thread.sleep(SETTLE_MILLIS)
 
             expectNoEvents()
@@ -340,7 +314,7 @@ class TrackAnalysisTest {
             val next = awaitItem()!!
             assertEquals(TimeFilter.Today, next.track.log.time)
             assertEquals(listOf(today), next.times)
-            assertEquals(false, next.settings[SettingKeys.MAP_SHOW_LABELS])
+            assertEquals(false, next.settings[SettingKeys.MAP_SHOW_PARKING])
         }
     }
 
@@ -439,9 +413,8 @@ class TrackAnalysisTest {
         saveLocs(today)
         documents.files["content://x/a.json"] = exportText(aLoc(latitude = 10.0, time = lastWeek))
         val source = DataSource(
-            OwnData(locs, estimates, labels, marks, mine), FakeImportStore(), ExportReader(testSettingsSpec) {}, documents,
+            OwnData(locs, estimates, marks, mine), FakeImportStore(), ExportReader(testSettingsSpec) {}, documents,
             displayName = { it }, log = {}, scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
-            onViewChanged = {},
         )
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val analysis = testTrackAnalysis(source, clock, scope)
@@ -487,15 +460,15 @@ class TrackAnalysisTest {
     }
 
     private fun TestScope.dataSource(documents: FakeSettingsDocuments, mine: com.bagelorb.dudepark.core.settings.SettingsRepository) = DataSource(
-        OwnData(locs, estimates, labels, marks, mine), FakeImportStore(), ExportReader(testSettingsSpec) {}, documents,
+        OwnData(locs, estimates, marks, mine), FakeImportStore(), ExportReader(testSettingsSpec) {}, documents,
         displayName = { it }, log = {}, scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
-        dispatcher = UnconfinedTestDispatcher(testScheduler), onViewChanged = {},
+        dispatcher = UnconfinedTestDispatcher(testScheduler),
     )
 
     private suspend fun exportText(vararg theirs: com.bagelorb.dudepark.core.model.Loc): String {
         val log = FakeLocRepository().also { repo -> theirs.forEach { repo.save(it) } }
         return StringBuilder().also {
-            ExportWriter(log, FakeActivityEstimateRepository(), FakeLabelRepository(), FakeParkingMarkRepository())
+            ExportWriter(log, FakeActivityEstimateRepository(), FakeParkingMarkRepository())
                 .write(it, anExportHeader(range = ExportRange(null, null, "all")), Settings.defaults(testSettingsSpec), Duration.ZERO)
         }.toString()
     }
@@ -512,10 +485,10 @@ class TrackAnalysisTest {
 
         views.test {
             assertEquals(1, awaitItem().second)
-            labels.add(label(today, 1))
-            val labelled = awaitItem()
-            assertEquals(1, labelled.second)
-            assertEquals(1, labelled.first.labels.size)
+            marks.add(today.toEpochMilli(), 52.0, 5.0, null)
+            val marked = awaitItem()
+            assertEquals(1, marked.second)
+            assertEquals(1, marked.first.parkingMarks.size)
             saveLocs(today.plusSeconds(60))
             assertEquals(2, awaitItem().second)
         }

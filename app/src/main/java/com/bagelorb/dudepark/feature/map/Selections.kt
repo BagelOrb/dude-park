@@ -56,7 +56,10 @@ fun tapResult(features: MapFeatures?, pin: Long?, mark: Long?, dot: () -> Int?, 
     return TapResult(selection = if (piece == null || features == null) null else selectionOfPiece(features, piece))
 }
 
-/** The selection of the line piece [index] (between points [index] and [index] + 1): the Move's span within one, else the first one's end to the second one's start. */
+/**
+ * The selection of the line piece [index] (between points [index] and [index] + 1): the Move's span within one, else the first one's end
+ * to the second one's start.
+ */
 fun selectionOfPiece(features: MapFeatures, index: Int): Selection? {
     val piece = features.line.getOrNull(index) ?: return null
     piece.move?.let { return Selection(it.startTime.toEpochMilli(), it.endTime.toEpochMilli(), SelectionKind.MOVE) }

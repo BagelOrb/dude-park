@@ -37,7 +37,9 @@ data class MapPoint(
     val move: TrackMove? = null,
 )
 
-/** The piece of track between two successive map points, drawn in the colour of [activityClass]; [move] is set when it lies within a Move. */
+/**
+ * The piece of track between two successive map points, drawn in the colour of [activityClass]; [move] is set when it lies within a Move.
+ */
 data class LinePiece(val from: GeoPoint, val to: GeoPoint, val activityClass: ActivityClass, val move: TrackMove? = null)
 
 /** Where the camera should look once the map has data. */
@@ -56,7 +58,10 @@ sealed interface CameraTarget {
 data class MapFeatures(
     /** One per track point, oldest first. */
     val points: List<MapPoint>,
-    /** The track through all points in time order, one piece between each two successive points (points − 1 pieces); empty with fewer than two points. */
+    /**
+     * The track through all points in time order, one piece between each two successive points (points − 1 pieces); empty with fewer than
+     * two points.
+     */
     val line: List<LinePiece>,
     /** One closed accuracy ring per loc with a known, positive accuracy, oldest first. */
     val circles: List<List<GeoPoint>> = emptyList(),

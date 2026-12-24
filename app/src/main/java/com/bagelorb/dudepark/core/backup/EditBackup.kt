@@ -6,7 +6,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
- * Refreshes the backup copy a short while after the last label or parking mark edit, so edits made while not tracking aren't lost
+ * Refreshes the backup copy a short while after the last parking mark or park pin edit, so edits made while not tracking aren't lost
  * with an uninstall. While tracking, the recorder's own backups cover them. A later edit restarts the wait, but never cancels a
  * backup that has started; [backUp] must not run two at once ([BackupRefresher] sees to that).
  */

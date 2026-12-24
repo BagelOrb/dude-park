@@ -25,7 +25,7 @@ class ParkPinOverlayTest {
 
     @Test
     fun withoutTheRawDataNoLayerIsDrawnAndWithItTheChosenOnes() {
-        val chosen = MapLayers(setOf(MapLayer.LABELS))
+        val chosen = MapLayers(setOf(MapLayer.PARKING))
 
         assertEquals(emptySet<MapLayer>(), shownLayers(chosen, rawData = false).shown)
         assertEquals(chosen, shownLayers(chosen, rawData = true))

@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.toColorInt
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.ui.ActivityColors
 import com.bagelorb.dudepark.core.ui.ActivitySwatch
@@ -35,7 +36,7 @@ import com.bagelorb.dudepark.core.ui.legendLines
  * styles. Tapping it calls [onToggle]. Always the light palette, like the map (the basemap is light in both app themes).
  */
 @Composable
-fun MapLegend(expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier, layers: MapLayers = MapLayers()) {
+fun MapLegend(expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     val description = stringResource(if (expanded) R.string.map_legend_hide_description else R.string.map_legend_chip_description)
     Surface(
         modifier = modifier.clickable(onClickLabel = description, role = Role.Button, onClick = onToggle),
@@ -45,7 +46,11 @@ fun MapLegend(expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modi
         shadowElevation = 2.dp,
     ) {
         if (!expanded) {
-            Text(stringResource(R.string.map_legend_chip), Modifier.padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.labelLarge)
+            Text(
+                stringResource(R.string.map_legend_chip),
+                Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                style = MaterialTheme.typography.labelLarge,
+            )
         } else {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp)) {
                 legendClasses().forEach { activityClass ->
@@ -54,8 +59,6 @@ fun MapLegend(expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modi
                 legendLines().forEach { line ->
                     LegendRow(stringResource(line.label())) { LineSample(line) }
                 }
-                if (MapLayer.LABELS in layers) LegendRow(stringResource(R.string.map_legend_labels)) { BandSample() }
-                if (MapLayer.DISAGREEMENT in layers) LegendRow(stringResource(R.string.map_legend_disagreement)) { DisagreementSample() }
             }
         }
     }
@@ -77,7 +80,7 @@ private fun LegendLine.label(): Int = when (this) {
 /** A short sample of the track line: solid in a class colour, or dashed grey, each on its dark casing like on the map. */
 @Composable
 private fun LineSample(line: LegendLine) {
-    val color = ActivityColors.lineColor(line.sampleClass, dark = false).let { Color(android.graphics.Color.parseColor(it)) }
+    val color = ActivityColors.lineColor(line.sampleClass, dark = false).let { Color(it.toColorInt()) }
     val casing = Color(ActivityColors.outline(dark = false))
     val dashed = line == LegendLine.DASHED
     Canvas(Modifier.size(width = 28.dp, height = 16.dp)) {
@@ -86,25 +89,5 @@ private fun LineSample(line: LegendLine) {
         val cap = if (dashed) StrokeCap.Butt else StrokeCap.Round
         drawLine(casing, Offset(2.dp.toPx(), y), Offset(size.width - 2.dp.toPx(), y), 5.dp.toPx(), cap, dash)
         drawLine(color, Offset(2.dp.toPx(), y), Offset(size.width - 2.dp.toPx(), y), 3.dp.toPx(), cap, dash)
-    }
-}
-
-/** The translucent band of a label, in a class colour. */
-@Composable
-private fun BandSample() {
-    val color = Color(android.graphics.Color.parseColor(ActivityColors.lineColor(LegendLine.SOLID.sampleClass, dark = false))).copy(alpha = 0.35f)
-    Canvas(Modifier.size(width = 28.dp, height = 16.dp)) {
-        drawLine(color, Offset(5.dp.toPx(), size.height / 2), Offset(size.width - 5.dp.toPx(), size.height / 2), 10.dp.toPx(), StrokeCap.Round)
-    }
-}
-
-/** The dashed border of a disagreement: two dashed lines. */
-@Composable
-private fun DisagreementSample() {
-    Canvas(Modifier.size(width = 28.dp, height = 16.dp)) {
-        val dash = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))
-        listOf(2.dp.toPx(), size.height - 2.dp.toPx()).forEach { y ->
-            drawLine(Color(0xFF1F1F1F), Offset(2.dp.toPx(), y), Offset(size.width - 2.dp.toPx(), y), 2.dp.toPx(), pathEffect = dash)
-        }
     }
 }

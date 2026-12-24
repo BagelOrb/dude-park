@@ -38,11 +38,14 @@ every PR. The hook checks exactly what is being committed and never changes file
 when it refuses, run `scripts/lint.sh --fix`, stage and commit again. The hook is switched on by
 `git config core.hooksPath .githooks`; Claude Code sessions do that at the start.
 
-**The baseline only shrinks.** `config/detekt/baseline.xml` lists the findings from
-before detekt. A new finding fails: fix it, or `@Suppress` it with a comment that says
-why. After fixing old ones, run `scripts/lint.sh --baseline` and check that the
-diff only removes lines. A function in the baseline can still grow unnoticed, so
-reviewers look at the large ones.
+**No baseline.** Every finding fails: fix it, or `@Suppress` it with a comment that says why.
+
+**Compiler and Android lint warnings fail the build.** `scripts/lint.sh` doesn't compile, so it can't see them;
+`./gradlew testDebugUnitTest lintDebug assembleDebug` (the `checks` job) does:
+- Kotlin compiler warnings, in main and test code (`allWarningsAsErrors`). A deprecated API with no replacement for our
+  `minSdk` gets a `@Suppress` with the reason.
+- Android lint warnings (`warningsAsErrors`). The checks that change when something new is released (dependency, plugin
+  and target versions) are only reported. What is switched off, and why, is in `app/build.gradle.kts` and `app/lint.xml`.
 
 ## KDoc
 The style the code already uses, which is also the one in the Kotlin conventions:

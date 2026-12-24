@@ -4,7 +4,7 @@ import androidx.annotation.DrawableRes
 import com.bagelorb.dudepark.R
 
 /** The logos a park pin can have; [option] is the stored value of the `pins.*Icon` settings. */
-enum class PinIcon(val option: String, @DrawableRes val drawable: Int) {
+enum class PinIcon(val option: String, @param:DrawableRes val drawable: Int) {
     CAR("car", R.drawable.ic_pin_car),
     ELECTRIC_CAR("electricCar", R.drawable.ic_pin_electric_car),
     VAN("van", R.drawable.ic_pin_van),

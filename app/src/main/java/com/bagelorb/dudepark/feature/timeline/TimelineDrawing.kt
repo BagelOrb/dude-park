@@ -11,15 +11,11 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bagelorb.dudepark.core.model.ActivityClass
-import com.bagelorb.dudepark.core.model.Label
 import com.bagelorb.dudepark.core.ui.ActivityColors
 import com.bagelorb.dudepark.domain.detection.TrackPoint
-import com.bagelorb.dudepark.domain.labels.Stretch
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -32,7 +28,6 @@ internal class TimelineFrame(
     val colors: ColorScheme,
     val texts: TextCache,
     val strokes: Strokes,
-    val classNames: Map<ActivityClass, String>,
     val maxSpeedText: String,
 )
 
@@ -50,18 +45,16 @@ internal fun DrawScope.drawTimeline(frame: TimelineFrame, state: TimelineUiState
     data.bars.visibleIn(from, to).forEach { drawBar(it, frame, surface) }
     data.moves.filter { it.endMillis >= from && it.startMillis <= to }.forEach { drawMove(it, frame) }
     data.marks.visibleMarks(from, to).forEach { drawMark(it, frame) }
-    drawLabels(frame, state, drag)
     drawSpeed(data, frame)
     val span = drag?.selectionSpan(state.selection) ?: state.selection?.let { it.startMillis to it.endMillis }
     if (span != null) drawSelection(span.first, span.second, frame)
-    state.disagreements.visibleStretches(from, to).forEach { drawDisagreement(it, frame) }
     state.playheadMillis?.let {
         val y = viewport.yOf(it, height)
         drawLine(colors.primary, Offset(layout.gutterPx, y), Offset(layout.widthPx, y), strokeWidth = 1.dp.toPx())
     }
 }
 
-internal class Strokes(val thin: Stroke, val thick: Stroke, val ring: Stroke)
+internal class Strokes(val thin: Stroke, val ring: Stroke)
 
 /** The measured texts, so the draw path measures each one once. */
 internal class TextCache(
@@ -72,7 +65,6 @@ internal class TextCache(
 ) {
     private val ticks = HashMap<Long, TextLayoutResult>()
     private val days = HashMap<Long, TextLayoutResult>()
-    private val labels = HashMap<Long, Pair<Label, TextLayoutResult>>()
     private var speed: Pair<String, TextLayoutResult>? = null
 
     fun tick(tick: Tick): TextLayoutResult {
@@ -85,19 +77,6 @@ internal class TextCache(
 
     fun day(boundary: DayBoundary): TextLayoutResult = days.getOrPut(boundary.timeMillis) {
         measurer.measure(dateFormat.format(boundary.date), TextStyle(fontSize = 10.sp, color = colors.primary))
-    }
-
-    fun label(label: Label, className: String, widthPx: Int): TextLayoutResult {
-        labels[label.id]?.let { (measured, text) -> if (measured == label && text.layoutInput.constraints.maxWidth == widthPx) return text }
-        val text = measurer.measure(
-            label.note?.let { "$className\n$it" } ?: className,
-            TextStyle(fontSize = 10.sp, color = LABEL_TEXT),
-            overflow = TextOverflow.Ellipsis,
-            maxLines = 3,
-            constraints = Constraints(maxWidth = widthPx),
-        )
-        labels[label.id] = label to text
-        return text
     }
 
     fun speed(text: String): TextLayoutResult = speed?.takeIf { it.first == text }?.second
@@ -227,40 +206,6 @@ private fun DrawScope.drawMark(mark: TrackMark, frame: TimelineFrame) {
     }
 }
 
-private fun DrawScope.drawLabels(frame: TimelineFrame, state: TimelineUiState, drag: DragState?) {
-    val to = frame.viewport.topMillis
-    state.labels.forEachVisible(to - frame.viewport.spanMillis, to) { label ->
-        val selected = state.selection?.let { it.startMillis >= label.startMillis && it.startMillis < label.endMillis } == true
-        drawLabel(frame, label, drag?.startOf(label) ?: label.startMillis, drag?.endOf(label) ?: label.endMillis, selected)
-    }
-}
-
-/** A label block in its class colour, with its class and note when the block is tall enough; the [selected] one is outlined. */
-private fun DrawScope.drawLabel(frame: TimelineFrame, label: Label, startMillis: Long, endMillis: Long, selected: Boolean) {
-    val viewport = frame.viewport
-    val lane = frame.layout.labels
-    val dark = frame.dark
-    val strokes = frame.strokes
-    val outline = if (selected) frame.colors.onSurface else null
-    val top = viewport.yOf(endMillis, size.height)
-    val height = maxOf(viewport.yOf(startMillis, size.height) - top, 1f)
-    val activityClass = label.labelClass.activityClass
-    val origin = Offset(lane.startPx, top)
-    val extent = Size(lane.widthPx, height)
-    drawRect(Color(ActivityColors.fill(activityClass, dark)), origin, extent)
-    drawRect(outline ?: Color(ActivityColors.outline(dark)), origin, extent, style = if (outline != null) strokes.thick else strokes.thin)
-    val pad = 4.dp.toPx()
-    val width = (lane.widthPx - 2 * pad).toInt()
-    // The text stays on screen while a tall block is scrolled partly past the top.
-    val visibleTop = maxOf(top, 0f)
-    val room = top + height - visibleTop
-    if (width <= 0 || room < MIN_TEXT_HEIGHT.toPx()) return
-    val text = frame.texts.label(label, frame.classNames.getValue(activityClass), width)
-    clipRect(lane.startPx, visibleTop, lane.endPx, top + height) {
-        drawText(text, topLeft = Offset(lane.startPx + pad, visibleTop + pad / 2))
-    }
-}
-
 /** The speed sparkline, 0 at the lane's left and the range's maximum at its right; broken across recording gaps. */
 private fun DrawScope.drawSpeed(data: TimelineData, frame: TimelineFrame) {
     val viewport = frame.viewport
@@ -306,31 +251,8 @@ private fun DrawScope.drawHandle(y: Float, layout: TimelineLayout, color: Color)
     drawCircle(color, HANDLE_RADIUS.toPx(), Offset(layout.gutterPx + HANDLE_RADIUS.toPx(), y))
 }
 
-/** A dark mark at the gutter's edge beside a labelled stretch where detection differs. */
-private fun DrawScope.drawDisagreement(stretch: Stretch, frame: TimelineFrame) {
-    val viewport = frame.viewport
-    val layout = frame.layout
-    val color = frame.colors.onSurface
-    val top = viewport.yOf(stretch.endMillis, size.height)
-    val height = maxOf(viewport.yOf(stretch.startMillis, size.height) - top, MIN_BAND.toPx())
-    drawRect(color, Offset(layout.gutterPx - DISAGREEMENT_WIDTH.toPx(), top), Size(DISAGREEMENT_WIDTH.toPx(), height))
-}
-
-/** Calls [action] for each label (in time order, not overlapping) that overlaps `(fromMillis, toMillis)`. */
-private inline fun List<Label>.forEachVisible(fromMillis: Long, toMillis: Long, action: (Label) -> Unit) {
-    var low = 0
-    var high = size
-    while (low < high) {
-        val mid = (low + high) ushr 1
-        if (this[mid].endMillis > fromMillis) high = mid else low = mid + 1
-    }
-    var index = low
-    while (index < size && this[index].startMillis < toMillis) action(this[index++])
-}
-
 private const val MAX_CACHED = 500
 private const val SELECTION_ALPHA = 0.18f
-private val LABEL_TEXT = Color(0xFF111111)
 private val TICK_MIN_GAP = 40.dp
 private val MOVE_WIDTH = 4.dp
 /** The surface-coloured gap between the segments of a bar: 2 px, whatever the density. */
@@ -341,5 +263,3 @@ private val BAND_INSET = 4.dp
 private val TICK_HALF_WIDTH = 7.dp
 private val TICK_RING_RADIUS = 4.dp
 private val HANDLE_RADIUS = 6.dp
-private val DISAGREEMENT_WIDTH = 4.dp
-private val MIN_TEXT_HEIGHT = 16.dp

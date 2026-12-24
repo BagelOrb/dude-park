@@ -17,4 +17,4 @@ Rules: `docs/development/testing.md` (read it first). Adapted from Matt Pocock's
 3. Fakes for boundaries live in `app/src/test/java/com/bagelorb/dudepark/core/testing/`.
    Don't mock your own classes; use real Room in-memory via Robolectric.
 4. Don't refactor inside the loop; tidy up after all tests are green, then rerun.
-5. Finish with the full checks: `./gradlew testDebugUnitTest lintDebug assembleDebug`.
+5. Finish with `scripts/lint.sh` and all test classes the change affects. CI runs the full checks.

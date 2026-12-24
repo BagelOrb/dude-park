@@ -52,11 +52,9 @@ class TimelineCanvasScrollTest {
                         viewport = viewport.scrolledBy(dy, heightPx, oldestMillis = now - 20 * hour, nowMillis = now)
                     },
                     onZoom = { _, _, _ -> },
-                    onTap = { _, _ -> },
+                    onTap = {},
                     onCursor = {},
                     onRangeSelected = { _, _ -> },
-                    onResize = { _, _, _ -> },
-                    onMoveBoundary = { _, _, _ -> },
                 ),
             )
         }

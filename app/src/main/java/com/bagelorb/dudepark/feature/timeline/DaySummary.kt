@@ -1,9 +1,6 @@
 package com.bagelorb.dudepark.feature.timeline
 
 import com.bagelorb.dudepark.core.model.ActivityClass
-import com.bagelorb.dudepark.core.model.Label
-import com.bagelorb.dudepark.core.model.LabelClass
-import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.domain.detection.DetectedSpan
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.detection.distanceMeters
@@ -13,7 +10,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * What the header says about local day [date]: time per detected and per labelled class (classes without time are left out),
+ * What the header says about local day [date]: time per detected class (classes without time are left out),
  * the distance and the number of stops touching the day. The distance is the straight lines from each track point to the next that
  * start that day, leaving a stop from its position: a Lone loc inside a stop or at its end adds nothing, nor does a step over more
  * than `maxGap` without a loc.
@@ -21,7 +18,6 @@ import java.time.ZoneId
 data class DaySummary(
     val date: LocalDate,
     val detected: Map<ActivityClass, Long>,
-    val labelled: Map<LabelClass, Long>,
     val distanceMeters: Double,
     val stops: Int,
 )
@@ -32,10 +28,7 @@ fun daySummary(
     zone: ZoneId,
     points: List<TrackPoint>,
     spans: List<DetectedSpan>,
-    labels: List<Label>,
     maxGap: Duration,
-    /** The time range the data is of: labels reach past it, so they are cut to it. */
-    window: TimeWindow = TimeWindow(null, null),
 ): DaySummary {
     val start = startOfDay(date, zone)
     val end = startOfDay(date.plusDays(1), zone)
@@ -47,14 +40,8 @@ fun daySummary(
         val millis = overlap(span.startMillis, span.endMillis)
         if (millis > 0) detected.merge(span.activityClass, millis, Long::plus)
     }
-    val labelled = mutableMapOf<LabelClass, Long>()
-    labels.forEach { label ->
-        val from = maxOf(label.startMillis, window.fromMillis ?: Long.MIN_VALUE)
-        val millis = overlap(from, minOf(label.endMillis, window.toMillis ?: Long.MAX_VALUE))
-        if (millis > 0) labelled.merge(label.labelClass, millis, Long::plus)
-    }
     val stops = points.count { it is TrackPoint.Stationary && it.time.toEpochMilli() < end && it.endTime.toEpochMilli() > start }
-    return DaySummary(date, detected, labelled, distanceFrom(points, start, end, maxGap), stops)
+    return DaySummary(date, detected, distanceFrom(points, start, end, maxGap), stops)
 }
 
 /** The distance of the steps from each of [points] to the next that leave within `[start, end)`. */

@@ -7,17 +7,15 @@ import androidx.room.testing.MigrationTestHelper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
-import com.bagelorb.dudepark.core.data.RoomLabelRepository
 import com.bagelorb.dudepark.core.data.RoomLocRepository
 import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
+import com.bagelorb.dudepark.core.database.LabelEntity
 import com.bagelorb.dudepark.core.database.SettingsSnapshotEntity
 import com.bagelorb.dudepark.core.database.toEntity
 import com.bagelorb.dudepark.core.database.toModel
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
-import com.bagelorb.dudepark.core.model.Label
-import com.bagelorb.dudepark.core.model.LabelClass
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.PinRemoval
@@ -27,7 +25,6 @@ import com.bagelorb.dudepark.core.settings.SettingsSnapshot
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testBackupRestorer
-import com.bagelorb.dudepark.core.testing.testLabelEditor
 import java.io.File
 import java.time.Instant
 import kotlinx.coroutines.flow.first
@@ -113,6 +110,19 @@ class BackupRestorerTest {
     }
 
     @Test
+    fun theExtraTextOfALocIsRestoredAsItIsKeysOfANewerAppIncluded() = runBlocking {
+        val text = """{"speedAccuracy":0.5,"of a newer app":[1, 2]}"""
+        val name = backupFile("extra", locTimes = emptyList())
+        val db = Room.databaseBuilder(context, DudeParkDatabase::class.java, files.getValue(name).absolutePath).build()
+        db.locDao().insert(aLoc(time = time(1)).toEntity().copy(extra = text))
+        db.close()
+
+        restorer.restore(name)
+
+        assertEquals(text, live.locDao().getAll().single().extra)
+    }
+
+    @Test
     fun aVersion1BackupIsMigratedAndItsLocsAreAdded() = runBlocking {
         val name = "v1-backup"
         helper.createDatabase(name, 1).use { db ->
@@ -190,8 +200,8 @@ class BackupRestorerTest {
         assertEquals(RestoreResult.Unreadable, testBackupRestorer(context, live, { error("gone") }, File(context.cacheDir, "r")).restore("x"))
     }
 
-    private fun label(from: Int, to: Int, cls: LabelClass = LabelClass.VEHICLE) =
-        Label(0, time(from).toEpochMilli(), time(to).toEpochMilli(), cls, "n", 11, 22)
+    private fun label(from: Int, to: Int, cls: String = "VEHICLE", note: String? = "n") =
+        LabelEntity(0, time(from).toEpochMilli(), time(to).toEpochMilli(), cls, note, 11, 22)
 
     private fun mark(minute: Int, lat: Double) = ParkingMark(0, time(minute).toEpochMilli(), lat, 4.0, null, 33)
 
@@ -199,10 +209,10 @@ class BackupRestorerTest {
         ParkPin(0, time(minute).toEpochMilli(), 50.0, 4.0, transport, 44, removedMillis?.let { PinRemoval(it, PinRemoval.By.TRIP) })
 
     /** A backup file with labels, parking marks and park pins, written the way the app would (so ids start at 1). */
-    private fun backupWith(name: String, labels: List<Label>, marks: List<ParkingMark>, pins: List<ParkPin> = emptyList()): String = runBlocking {
+    private fun backupWith(name: String, labels: List<LabelEntity>, marks: List<ParkingMark>, pins: List<ParkPin> = emptyList()): String = runBlocking {
         val file = context.getDatabasePath(name)
         val db = Room.databaseBuilder(context, DudeParkDatabase::class.java, file.absolutePath).build()
-        db.labelDao().insertAll(labels.mapIndexed { index, label -> label.copy(id = index + 1L).toEntity() })
+        db.labelDao().insertAll(labels.mapIndexed { index, label -> label.copy(id = index + 1L) })
         db.parkingMarkDao().insertAll(marks.map { it.toEntity() })
         db.parkPinDao().insertAll(pins.map { it.toEntity() })
         db.close()
@@ -210,48 +220,48 @@ class BackupRestorerTest {
         name
     }
 
-    private val liveLabels get() = runBlocking { RoomLabelRepository(live.labelDao()).observeBetween(TimeWindow(null, null)).first() }
+    private val liveLabels get() = runBlocking { live.labelDao().getAll() }
 
     @Test
-    fun backupLabelsAreAddedWithFreshIdsAndParkingMarksToo() = runBlocking {
-        val result = restorer.restore(backupWith("b", listOf(label(0, 10), label(20, 30, LabelClass.STILL)), listOf(mark(5, 50.0))))
+    fun theLabelsOfTheBackupAreKeptAsTheyAreAndParkingMarksAreAdded() = runBlocking {
+        val labels = listOf(label(0, 10), label(20, 30, "STILL", note = null))
 
-        assertEquals(RestoreResult.Restored(0, 0, 0, 0, labelsAdded = 2, labelsSkipped = 0, marksAdded = 1, marksSkipped = 0), result)
-        assertEquals(listOf(LabelClass.VEHICLE, LabelClass.STILL), liveLabels.map { it.labelClass })
+        val result = restorer.restore(backupWith("b", labels, listOf(mark(5, 50.0))))
+
+        assertEquals(RestoreResult.Restored(0, 0, 0, 0, marksAdded = 1, marksSkipped = 0), result)
+        assertEquals(labels, liveLabels.map { it.copy(id = 0) })
         assertEquals(listOf(50.0), RoomParkingMarkRepository(live.parkingMarkDao(), TestClock()).observeBetween(TimeWindow(null, null)).first().map { it.latitude })
     }
 
     @Test
-    fun aBackupLabelOverlappingALiveOneIsClippedAndLiveWins() = runBlocking {
-        testLabelEditor(live, TestClock()).assign(time(10).toEpochMilli(), time(20).toEpochMilli(), LabelClass.STILL)
+    fun aLabelOverlappingALiveOneIsAddedUnclipped() = runBlocking {
+        live.labelDao().insertAll(listOf(label(10, 20, "STILL")))
 
-        val result = restorer.restore(backupWith("b", listOf(label(0, 15), label(30, 40)), emptyList())) as RestoreResult.Restored
+        restorer.restore(backupWith("b", listOf(label(0, 15), label(10, 20, "VEHICLE")), emptyList()))
 
-        assertEquals(2, result.labelsAdded)
         assertEquals(
-            listOf(time(0) to time(10), time(10) to time(20), time(30) to time(40)),
-            liveLabels.map { Instant.ofEpochMilli(it.startMillis) to Instant.ofEpochMilli(it.endMillis) },
+            listOf(Triple(0, 15, "VEHICLE"), Triple(10, 20, "STILL"), Triple(10, 20, "VEHICLE")).map { (from, to, cls) -> label(from, to, cls) },
+            liveLabels.map { it.copy(id = 0) }.sortedWith(compareBy({ it.startMillis }, { it.labelClass })),
         )
-        assertEquals(LabelClass.STILL, liveLabels[1].labelClass)
     }
 
     @Test
-    fun aBackupLabelCoveredByLiveOnesIsSkipped() = runBlocking {
-        testLabelEditor(live, TestClock()).assign(time(0).toEpochMilli(), time(30).toEpochMilli(), LabelClass.STILL)
+    fun aLabelWithTheSameStartEndAndClassIsAlreadyThere() = runBlocking {
+        live.labelDao().insertAll(listOf(label(10, 20, "STILL", note = "mine")))
 
-        val result = restorer.restore(backupWith("b", listOf(label(5, 10)), emptyList()))
+        restorer.restore(backupWith("b", listOf(label(10, 20, "STILL", note = "old")), emptyList()))
 
-        assertEquals(RestoreResult.Restored(0, 0, 0, 0, labelsAdded = 0, labelsSkipped = 1), result)
+        assertEquals(listOf("mine"), liveLabels.map { it.note })
     }
 
     @Test
     fun restoringTheSameBackupTwiceAddsNoLabelsOrMarksTheSecondTime() = runBlocking {
-        val uri = backupWith("b", listOf(label(0, 10)), listOf(mark(5, 50.0)))
+        val uri = backupWith("b", listOf(label(0, 10), label(0, 10)), listOf(mark(5, 50.0)))
         restorer.restore(uri)
 
         val second = restorer.restore(uri)
 
-        assertEquals(RestoreResult.Restored(0, 0, 0, 0, labelsAdded = 0, labelsSkipped = 1, marksAdded = 0, marksSkipped = 1), second)
+        assertEquals(RestoreResult.Restored(0, 0, 0, 0, marksAdded = 0, marksSkipped = 1), second)
         assertEquals(1, liveLabels.size)
     }
 
@@ -277,29 +287,15 @@ class BackupRestorerTest {
     }
 
     @Test
-    fun restoringClearsTheUndoAndRedoStacks() = runBlocking {
-        val editor = testLabelEditor(live, TestClock())
-        editor.assign(time(0).toEpochMilli(), time(5).toEpochMilli(), LabelClass.STILL)
-        editor.assign(time(10).toEpochMilli(), time(15).toEpochMilli(), LabelClass.STILL)
-        editor.undo()
-        val withHistory = testBackupRestorer(context, live, { uri -> files.getValue(uri).inputStream() }, cacheDir, replacing = editor::replaceData)
-
-        withHistory.restore(backupFile("b", locTimes = listOf(1)))
-
-        assertEquals(0, editor.undoDepth)
-        assertEquals(0, editor.redoDepth)
-    }
-
-    @Test
-    fun aRefusedRestoreKeepsTheUndoStack() = runBlocking {
-        val editor = testLabelEditor(live, TestClock())
-        editor.assign(time(0).toEpochMilli(), time(5).toEpochMilli(), LabelClass.STILL)
+    fun onlyASuccessfulRestoreIsAnnounced() = runBlocking {
+        var announced = 0
+        val announcing = testBackupRestorer(context, live, { uri -> files.getValue(uri).inputStream() }, cacheDir, onRestored = { announced++ })
         files["text"] = File(context.cacheDir, "not-a-db.txt").apply { writeText("not a database ".repeat(50)) }
-        val withHistory = testBackupRestorer(context, live, { uri -> files.getValue(uri).inputStream() }, cacheDir, replacing = editor::replaceData)
 
-        withHistory.restore("text")
-
-        assertEquals(1, editor.undoDepth)
+        announcing.restore("text")
+        assertEquals(0, announced)
+        announcing.restore(backupFile("b", locTimes = listOf(1)))
+        assertEquals(1, announced)
     }
 
     @Test

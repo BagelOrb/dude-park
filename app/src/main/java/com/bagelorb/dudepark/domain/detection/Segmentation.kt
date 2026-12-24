@@ -14,7 +14,9 @@ import kotlin.math.sqrt
  * `ln1p`.
  */
 
-/** The values of ρ (correlation between successive locs at the median interval) that are tried. Numerical resolution, not a tuned penalty. */
+/**
+ * The values of ρ (correlation between successive locs at the median interval) that are tried. Numerical resolution, not a tuned penalty.
+ */
 internal val RHO_GRID = listOf(0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.93)
 
 /**
@@ -54,7 +56,8 @@ internal fun correlations(minutes: DoubleArray, rho: Double): DoubleArray {
 
 /**
  * The whitened rows of a block as prefix sums, so a segment's cost takes constant time. The first loc is not whitened; every other row is
- * (value/σ − ρ_i · previous value/σ) / √(1 − ρ_i²), for the positions and for the regressors 1 and t (minutes, centred on the block's mean).
+ * (value/σ − ρ_i · previous value/σ) / √(1 − ρ_i²), for the positions and for the regressors 1 and t (minutes, centred on the block's
+ * mean).
  */
 internal class WhitenedBlock(
     east: DoubleArray,

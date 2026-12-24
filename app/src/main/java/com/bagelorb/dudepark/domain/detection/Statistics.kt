@@ -9,7 +9,8 @@ import kotlin.math.sqrt
 
 /**
  * The standard deviation per axis (metres) of a loc with the given accuracy. Android's accuracy is the radius of 68 % confidence;
- * with a 2-D isotropic normal error the distance to the true position is Rayleigh distributed, P(r <= a) = 1 - exp(-a^2 / 2 sigma^2) = 0.68.
+ * with a 2-D isotropic normal error the distance to the true position is Rayleigh distributed, P(r <= a) = 1 - exp(-a^2 / 2 sigma^2) =
+ * 0.68.
  */
 fun sigmaFromAccuracy(accuracyMeters: Double): Double = accuracyMeters / RADIUS_PER_SIGMA
 

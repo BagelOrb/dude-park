@@ -52,7 +52,7 @@ and Bicycle apart:
 | *Delete* on a pin | It is removed and doesn't come back; *Undo* brings it back. |
 
 - Only the class of the trip counts: cycling away leaves the car's pin.
-- [Parking marks](labels-and-dashboard.md) are the user's own ground truth: never added, moved or removed by this.
+- [Parking marks](../design/data.md#parking-marks) are the user's own ground truth: never added, moved or removed by this.
 - **Decisions stay open for a while.** The class of a ride can turn as it goes on (a bicycle ride whose first minutes look like a drive). So what
   trips did in the last 40 minutes (`detection.maxBridgeGapMinutes` + 2 × `pins.minStopMinutes`), or since the start of a trip that went on in
   that time, is decided anew at each look: a pin comes back when the trip that took it is no longer in the track, and a pin goes when its own
@@ -68,8 +68,8 @@ and Bicycle apart:
 ## Map overlays
 Two chips on the map, each a setting:
 - **Park pins** (`map.showParkPins`): the pins.
-- **Raw data** (`map.showRawData`): everything recorded or derived from it: locs, track, stops, labels, disagreements, parking marks,
-  ticks. The layer switches in *Filters* choose within it. Off also hides the legend, the agreement card, the
+- **Raw data** (`map.showRawData`): everything recorded or derived from it: locs, track, stops, parking marks,
+  ticks. The layer switches in *Filters* choose within it. Off also hides the legend, the
   control bar and the action sheet; the selection stays for the Timeline, whatever is tapped. An export opens with it on.
 
 Tapping a pin opens a card with its class, time and *Delete*. Just under its tip a tap is for the stop where the trip ended.

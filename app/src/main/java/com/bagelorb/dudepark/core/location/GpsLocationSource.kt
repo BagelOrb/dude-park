@@ -13,6 +13,7 @@ import android.os.CancellationSignal
 import android.os.Looper
 import androidx.core.content.ContextCompat
 import com.bagelorb.dudepark.core.model.Loc
+import com.bagelorb.dudepark.core.model.LocExtra
 import java.time.Instant
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -89,4 +90,5 @@ internal fun Location.toLoc() = Loc(
     bearingDegrees = if (hasBearing()) bearing else null,
     time = Instant.ofEpochMilli(time),
     provider = provider ?: "unknown",
+    extra = LocExtra.of(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && hasSpeedAccuracy()) speedAccuracyMetersPerSecond else null),
 )

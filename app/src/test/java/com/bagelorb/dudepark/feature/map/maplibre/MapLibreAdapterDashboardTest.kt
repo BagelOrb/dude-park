@@ -68,10 +68,9 @@ class MapLibreAdapterDashboardTest {
     }
 
     @Test
-    fun aDiscForALabelOrSelectionInsideAStopShowsAroundTheStopsDot() {
+    fun aDiscForASelectionInsideAStopShowsAroundTheStopsDot() {
         val halo = dots.first().getNumberProperty("haloRadius").toFloat()
 
-        assertTrue(MapLibreAdapter.LABEL_DISC_RADIUS > halo + 3)
-        assertTrue(MapLibreAdapter.SELECTION_DISC_RADIUS > MapLibreAdapter.LABEL_DISC_RADIUS)
+        assertTrue(MapLibreAdapter.SELECTION_DISC_RADIUS > halo + 3)
     }
 }

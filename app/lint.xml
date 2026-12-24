@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What differs from the defaults for single resources; whole checks are set in build.gradle.kts. -->
+<lint>
+    <issue id="UnusedResources">
+        <!-- The setting texts are looked up by a name made from the key (stringByName); SettingsStringsTest checks that none is missing or left over. -->
+        <ignore regexp="R\.string\.(setting|settings_section)_" />
+    </issue>
+</lint>

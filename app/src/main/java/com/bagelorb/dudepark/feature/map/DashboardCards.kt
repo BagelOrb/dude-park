@@ -73,7 +73,14 @@ fun TapCard(point: MapPoint, onInspect: () -> Unit, modifier: Modifier = Modifie
 
 /** The card for a tapped parking pin, with *Delete* unless the data is read-only. */
 @Composable
-fun ParkingCard(mark: ParkingMark, time: String, readOnly: Boolean, onDelete: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
+fun ParkingCard(
+    mark: ParkingMark,
+    time: String,
+    readOnly: Boolean,
+    onDelete: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Card(modifier) {
         Column(Modifier.padding(16.dp)) {
             Text(stringResource(R.string.map_parking_title, time), style = MaterialTheme.typography.bodyLarge)
@@ -113,7 +120,11 @@ fun InspectDialog(inspection: LocInspection, onClose: () -> Unit) {
         onDismissRequest = onClose,
         confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.selection_close)) } },
         title = { Text(stringResource(R.string.map_inspect)) },
-        text = { Column(Modifier.verticalScroll(rememberScrollState())) { lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall) } } },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
     )
 }
 
@@ -127,10 +138,17 @@ private fun locLines(loc: Loc, none: String): List<String> {
         stringResource(R.string.map_inspect_position, String.format(Locale.ROOT, "%.6f, %.6f", loc.latitude, loc.longitude)),
         stringResource(R.string.map_inspect_accuracy, accuracy),
         stringResource(R.string.map_inspect_altitude, measure("%.1f m", loc.altitudeMeters, none)),
-        stringResource(R.string.map_inspect_speed, measure("%.1f m/s", loc.speedMetersPerSecond, none)),
+        stringResource(R.string.map_inspect_speed, speed(loc, none)),
         stringResource(R.string.map_inspect_bearing, measure("%.0f°", loc.bearingDegrees, none)),
         stringResource(R.string.map_inspect_provider, loc.provider),
     )
+}
+
+/** The speed, with how far it can be off when the loc says so. */
+private fun speed(loc: Loc, none: String): String {
+    val speed = measure("%.1f m/s", loc.speedMetersPerSecond, none)
+    val accuracy = loc.extra?.speedAccuracyMetersPerSecond
+    return if (loc.speedMetersPerSecond == null || accuracy == null) speed else "$speed (± ${measure("%.1f m/s", accuracy, none)})"
 }
 
 private fun measure(format: String, value: Number?, none: String): String = value?.let { String.format(Locale.ROOT, format, it) } ?: none
@@ -152,8 +170,11 @@ private fun neighbourLines(inspection: LocInspection, none: String): List<String
 )
 
 @Composable
-private fun neighbourLine(title: Int, meters: Double?, duration: Duration?, none: String): String =
-    stringResource(title, if (meters == null || duration == null) none else stringResource(R.string.map_inspect_neighbour, meters, seconds(duration)))
+private fun neighbourLine(title: Int, meters: Double?, duration: Duration?, none: String): String {
+    val detail =
+        if (meters == null || duration == null) none else stringResource(R.string.map_inspect_neighbour, meters, seconds(duration))
+    return stringResource(title, detail)
+}
 
 private fun seconds(duration: Duration): Long = duration.seconds
 

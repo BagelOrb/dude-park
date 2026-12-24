@@ -10,7 +10,13 @@
 
 ## CI
 **PR checks**: `.github/workflows/checks.yml` runs on every pull request (and
-on `main`): unit tests, lint, a debug build and the version-table script's unit test. `main` requires it to be green.
+on `main`). The `lint` job runs `scripts/lint.sh` and the scripts' unit tests; the `checks` job runs the full Gradle
+checks: unit tests, Android lint and a debug build. In a [docs-only PR](workflow.md#docs-only-prs) `checks` skips
+Gradle and passes in seconds. On `main` everything always runs. A PR is merged only when both are green.
+
+**Speed**: `gradle.properties` switches on Gradle's build cache and configuration cache. The unit tests run in one
+process on purpose: 2 or 4 (`maxParallelForks`) made the full checks no faster on CI's 4 cores (median 223 s with one,
+232–283 s with more, 3 runs each) and brought `SegmentationPerformanceTest` from about 220 ms to 910 ms, close to its limit of 1 s.
 
 **Debug APK**: `.github/workflows/build-debug-apk.yml` runs only when started by hand
 (`workflow_dispatch`): **Actions → Build debug APK → Run workflow**. It builds
@@ -40,10 +46,9 @@ with the configuration cache and in CI's shallow clone):
   (`unknown` without git). `BuildConfig.GIT_SHA` holds the sha.
 - The About screen shows `v<versionName> · commit <sha> · database version <n>`.
 
-[versions](versions.md) lists every commit on `main` with its code and database
-version. Regenerate it in every PR with `python3 scripts/version-table.py`
-(`--check` verifies it; it needs the full git history, so CI only runs the
-script's unit test). It flags a version code that isn't higher than the one
+`python3 scripts/version-table.py` prints every commit on `main` with its code and database
+version. The table isn't committed: run the script when you need it. It needs the full git
+history, so CI only runs its unit test. It flags a version code that isn't higher than the one
 before it.
 
 ## Git workflow

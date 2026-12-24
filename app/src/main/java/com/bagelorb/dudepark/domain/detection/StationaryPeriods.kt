@@ -5,8 +5,8 @@ import com.bagelorb.dudepark.core.model.Loc
 
 /**
  * Merges periods of standing still into one [TrackPoint.Stationary] each; the other locs stay [TrackPoint.Single], those of a Move with its
- * [TrackMove]. The shown locs are segmented into Stops and Moves ([segmentTrack], docs/specs/track-segmentation.md) and then the Stops at one
- * spot are bridged across gaps of up to [DetectionSettings.maxBridgeGap] (see [bridgePeriods], docs/specs/still-period-gaps.md).
+ * [TrackMove]. The shown locs are segmented into Stops and Moves ([segmentTrack], docs/specs/track-segmentation.md) and then the Stops at
+ * one spot are bridged across gaps of up to [DetectionSettings.maxBridgeGap] (see [bridgePeriods], docs/specs/still-period-gaps.md).
  *
  * With an [accuracyLimit] (null: nothing is hidden), locs without accuracy or with a worse one are not segmented and not shown,
  * but they count as evidence of movement between periods, like the [estimates] (the window's activity estimates).
