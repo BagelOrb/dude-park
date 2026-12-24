@@ -143,7 +143,7 @@ Saving the settings across app restarts, which comes with preferences.
   - a note in the [map explore spec](map-explore.md) that the 2× gate was
     replaced;
   - TODO: phone verification;
-  - [versions](../development/versions.md).
+  - [versions](../development/build.md#versions).
 
 ## Done when
 T11 is merged with green checks and the docs describe what was built.

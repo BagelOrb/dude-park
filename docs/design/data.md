@@ -104,8 +104,7 @@ trip can be taken back by a later look, one by the user only by *Undo*.
   in the same PR, and a case in the migration test that creates the old
   version with sample rows and checks them after migrating to the newest
   version.
-- Add a row to the table below and regenerate
-  [versions](../development/versions.md).
+- Add a row to the table below.
 - A backup file from an older version is migrated when it is restored.
 
 ## Migration tests
@@ -132,4 +131,4 @@ KB, are also packaged in the debug APK).
 | 6 | nullable column `extra` on `location_fix` (JSON text with optional facts about a loc) | `AutoMigration(5, 6)` |
 
 Which app versions and commits use which database version:
-[versions](../development/versions.md).
+[versions](../development/build.md#versions).

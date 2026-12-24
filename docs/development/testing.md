@@ -62,3 +62,6 @@ Keep logic out of composables, so that plain tests reach it. Where a gesture or 
 ## Commands
 - All unit tests: `./gradlew testDebugUnitTest`
 - One class: `./gradlew testDebugUnitTest --tests '*LocationRecorderTest'`
+
+Locally, run the classes a change affects; CI runs them all ([workflow](workflow.md#from-ticket-to-main)). Test classes run in
+several processes at once, so a test must not share files or ports with another class.

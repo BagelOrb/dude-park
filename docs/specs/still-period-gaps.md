@@ -138,7 +138,7 @@ transitions, which comes with the battery loc.
   - decisions;
   - TODO: phone verification, plus the follow-up "estimate τ from the
     user's still periods";
-  - [versions](../development/versions.md).
+  - [versions](../development/build.md#versions).
 
 ## Done when
 T12 is merged with green checks and the docs describe what was built.

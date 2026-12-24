@@ -1,7 +1,7 @@
 # Code review
 
 Every PR is reviewed before merging by someone (or an agent with fresh
-context) who did not write it. Adapted from Matt Pocock's
+context) who did not write it, except a [docs-only PR](workflow.md#docs-only-prs). Adapted from Matt Pocock's
 [`code-review` skill](https://github.com/mattpocock/skills/tree/main/skills/engineering/code-review).
 
 ## Two axes, reported separately
@@ -22,6 +22,11 @@ Don't merge the two lists: a change can pass one and fail the other.
 - Report what affects correctness, architecture or maintainability; skip
   pure style: `scripts/lint.sh` checks that.
 - No new `@Suppress`, `tools:ignore` or disabled check without a reason.
+
+## What to run
+Read the code first. Run only targeted tests: a class you doubt, or a throwaway test or deliberate break that proves a
+finding. Don't repeat the full checks: CI runs them on the same commit. Note the state of CI in the review; it may still be
+running, as the merge waits for it anyway. If CI is red because of the change, that is a blocking finding.
 
 ## Verdict
 End the review with `Verdict: APPROVE` or `Verdict: REQUEST CHANGES`, and list

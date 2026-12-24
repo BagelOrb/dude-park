@@ -16,8 +16,10 @@ Process: `docs/development/workflow.md`.
 3. Build it with the `tdd` skill. Commit in small steps with clear messages.
 4. Update the docs in the same branch (architecture, decisions, glossary,
    TODO, spec status, `docs/README.md` links). Run `python3 scripts/check-doc-links.py`.
-5. Run `scripts/lint.sh --fix` and `./gradlew testDebugUnitTest lintDebug assembleDebug`; it must pass.
+5. Run `scripts/lint.sh --fix` and the affected test classes (`./gradlew testDebugUnitTest --tests '*NameOfTest'`);
+   they must pass. CI runs the full checks.
 6. `git push -u origin <branch>` and open the PR with
    `gh api repos/BagelOrb/dude-park/pulls -f title='<conventional title>' -f head=<branch> -f base=main -F body=@pr.md`, following
    `.github/pull_request_template.md` and including `Closes #<issue>`.
-7. Don't merge: a separate reviewer reviews it, then it is squash-merged.
+7. Watch CI and fix what is red.
+8. Don't merge: a separate reviewer reviews it, then it is squash-merged. A PR with only `.md` files needs no reviewer.
