@@ -5,7 +5,7 @@ import com.bagelorb.dudepark.domain.detection.TrackMove
 import java.time.Instant
 
 /** A loc at [second] seconds, [latitude] north; of the Move [move] if given. */
-internal fun loc(second: Long, latitude: Double = 52.0, cls: ActivityClass = ActivityClass.UNKNOWN, move: TrackMove? = null) =
+internal fun loc(second: Long, latitude: Double = 52.0, cls: ActivityClass = ActivityClass.STILL, move: TrackMove? = null) =
     MapPoint(GeoPoint(latitude, 5.0), Instant.ofEpochSecond(second), 5f, activityClass = cls, move = move)
 
 /** A Move segment from [from] to [to] seconds. */
@@ -15,6 +15,6 @@ internal fun move(from: Long, to: Long) = TrackMove(Instant.ofEpochSecond(from),
 internal fun stop(from: Long, to: Long, latitude: Double = 52.0, cls: ActivityClass = ActivityClass.STILL) =
     MapPoint(GeoPoint(latitude, 5.0), Instant.ofEpochSecond(from), 5f, period = StationaryPeriod(Instant.ofEpochSecond(to), 3), activityClass = cls)
 
-internal fun features(points: List<MapPoint>, vararg pieces: ActivityClass) = MapFeatures(
+internal fun features(points: List<MapPoint>, vararg pieces: ActivityClass?) = MapFeatures(
     points, pieces.mapIndexed { i, c -> LinePiece(points[i].position, points[i + 1].position, c) }, camera = CameraTarget.Default,
 )

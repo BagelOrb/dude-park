@@ -87,10 +87,8 @@ private fun ClassBar(known: Map<ActivityClass, Long>?, dark: Boolean) {
     val shown = ActivityClass.entries.filter { (millis[it] ?: 0L) > 0L }
     Row(Modifier.fillMaxWidth().padding(top = 4.dp).height(8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         shown.forEach { activityClass ->
-            val color =
-                if (activityClass == ActivityClass.UNKNOWN) ActivityColors.unknownRing() else ActivityColors.fill(activityClass, dark)
-            val alpha = if (activityClass == ActivityClass.UNKNOWN) UNKNOWN_ALPHA else 1f
-            Box(Modifier.weight(millis.getValue(activityClass).toFloat()).fillMaxHeight().background(Color(color).copy(alpha = alpha)))
+            val color = Color(ActivityColors.fill(activityClass, dark))
+            Box(Modifier.weight(millis.getValue(activityClass).toFloat()).fillMaxHeight().background(color))
         }
     }
     val parts = shown.map {
@@ -243,5 +241,4 @@ internal fun LaneHeadings(modifier: Modifier = Modifier) {
 private val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
 private val ZOOM_HOURS = listOf(1, 6, 24)
 private const val MILLIS_PER_HOUR = 3_600_000.0
-private const val UNKNOWN_ALPHA = 0.4f
 private val MIN_HEADING_WIDTH = 56.dp

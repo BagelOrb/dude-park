@@ -1,6 +1,5 @@
 package com.bagelorb.dudepark.domain.pins
 
-import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.model.TimeWindow
@@ -10,6 +9,7 @@ import com.bagelorb.dudepark.core.testing.testDetection
 import com.bagelorb.dudepark.core.track.TrackLog
 import com.bagelorb.dudepark.core.track.Tuning
 import com.bagelorb.dudepark.core.track.analyseTrack
+import com.bagelorb.dudepark.domain.classification.testClassification
 import com.bagelorb.dudepark.domain.detection.activityClass
 import com.bagelorb.dudepark.domain.detection.distanceMeters
 import java.time.Duration
@@ -27,9 +27,9 @@ class TripsTest {
     private fun trips(log: SimulatedLog, closed: Boolean = false, cutAtStart: Boolean = false): List<Trip> {
         val track = analyseTrack(
             TrackLog(null, TimeFilter.All, TimeWindow(null, null), log.locs, log.estimates),
-            Tuning(testDetection, mergeStationary = true),
+            Tuning(testDetection, mergeStationary = true, testClassification),
         )
-        val estimates = track.points.map { it.estimate?.activityClass() ?: ActivityClass.UNKNOWN }
+        val estimates = track.points.map { it.estimate?.activityClass() }
         return tripsOf(RiddenTrack(track.points.map { it.point }, track.pieces, estimates), rules, log.now, closed, cutAtStart)
     }
 

@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.core.model.ActivityClass
 
 /**
- * One row of the five activity classes, each a swatch drawn like its map dot plus its name: colour is never the only cue.
+ * One row of the four activity classes, each a swatch drawn like its map dot plus its name: colour is never the only cue.
  * [dark] picks the palette: the map is always light, so its legend overlay keeps the default; the Timeline follows the app theme.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -34,19 +34,14 @@ fun ActivityLegend(modifier: Modifier = Modifier, dark: Boolean = false) {
     }
 }
 
-/** A 16 dp swatch drawn like the map dot of [activityClass]: fill, relief outline (grey ring for Unknown) and surface ring. */
+/** A 16 dp swatch drawn like the map dot of [activityClass]: fill, relief outline and surface ring. */
 @Composable
 fun ActivitySwatch(activityClass: ActivityClass, dark: Boolean, modifier: Modifier = Modifier) {
     Canvas(modifier.size(16.dp)) {
-        val unknown = activityClass == ActivityClass.UNKNOWN
-        val ring = (if (unknown) 1.5.dp else 1.dp).toPx()
+        val ring = 1.dp.toPx()
         val radius = size.minDimension / 2 - 2.dp.toPx() - ring
         drawCircle(Color(ActivityColors.surface(dark)), size.minDimension / 2)
         drawCircle(Color(ActivityColors.fill(activityClass, dark)), radius)
-        drawCircle(
-            Color(if (unknown) ActivityColors.unknownRing() else ActivityColors.outline(dark)),
-            radius + ring / 2,
-            style = Stroke(ring),
-        )
+        drawCircle(Color(ActivityColors.outline(dark)), radius + ring / 2, style = Stroke(ring))
     }
 }

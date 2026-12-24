@@ -13,13 +13,13 @@ import org.robolectric.RobolectricTestRunner
 /** The line source and layer filters of [MapLibreAdapter]; the native layers themselves are checked on a phone. */
 @RunWith(RobolectricTestRunner::class)
 class MapLibreAdapterLineTest {
-    private fun featuresOf(vararg classes: ActivityClass) = MapFeatures(
+    private fun featuresOf(vararg classes: ActivityClass?) = MapFeatures(
         points = emptyList(),
         line = classes.mapIndexed { i, c -> LinePiece(GeoPoint(i.toDouble(), 5.0), GeoPoint(i + 1.0, 5.0), c) },
         camera = CameraTarget.Default,
     )
 
-    private val pieces get() = MapLibreAdapter.line(featuresOf(ActivityClass.VEHICLE, ActivityClass.UNKNOWN, ActivityClass.STILL)).features().orEmpty()
+    private val pieces get() = MapLibreAdapter.line(featuresOf(ActivityClass.VEHICLE, ActivityClass.BICYCLE, ActivityClass.STILL)).features().orEmpty()
 
     @Test
     fun theLineHasOneFeatureForEachPiece() {
@@ -34,25 +34,19 @@ class MapLibreAdapterLineTest {
     }
 
     @Test
-    fun eachFeatureCarriesItsClassAndTheLightPaletteColourOfThatClass() {
-        assertEquals(
-            listOf("VEHICLE" to "#257de0", "UNKNOWN" to "#8a8a8a", "STILL" to "#8a8a8a"),
-            pieces.map { it.getStringProperty("class") to it.getStringProperty("color") },
-        )
+    fun eachFeatureCarriesTheLightPaletteColourOfItsClass() {
+        assertEquals(listOf("#257de0", "#00b894", "#8a8a8a"), pieces.map { it.getStringProperty("color") })
+    }
+
+    @Test
+    fun anUntrackedPieceHasNoFeatureAndTheOthersKeepTheirPlace() {
+        val drawn = MapLibreAdapter.line(featuresOf(ActivityClass.VEHICLE, null, ActivityClass.STILL)).features().orEmpty()
+
+        assertEquals(listOf(0, 2), drawn.map { it.getNumberProperty("index").toInt() })
     }
 
     @Test
     fun noPiecesGiveAnEmptyCollection() {
         assertEquals(0, MapLibreAdapter.line(featuresOf()).features().orEmpty().size)
-    }
-
-    @Test
-    fun onlyUnknownPiecesPassTheDashedFilter() {
-        assertEquals("""["==",["get","class"],"UNKNOWN"]""", MapLibreAdapter.DASHED_FILTER.toString().replace(" ", ""))
-    }
-
-    @Test
-    fun everyPieceButUnknownPassesTheSolidFilter() {
-        assertEquals("""["!=",["get","class"],"UNKNOWN"]""", MapLibreAdapter.SOLID_FILTER.toString().replace(" ", ""))
     }
 }

@@ -319,9 +319,9 @@ class TimelineViewModelTest {
         val release = CountDownLatch(1)
         saveEstimateAgo(5)
         settings.update(TimeFilter.All.toSettingValues())
-        val analysis = testTrackAnalysis(testViewedData(locs, estimates, settings), clock, CoroutineScope(SupervisorJob() + Dispatchers.Default)) { log, tuning, check ->
+        val analysis = testTrackAnalysis(testViewedData(locs, estimates, settings), clock, CoroutineScope(SupervisorJob() + Dispatchers.Default)) { log, tuning, previous, check ->
             if (log.time == TimeFilter.Today) release.await(5, TimeUnit.SECONDS)
-            analyseTrack(log, tuning, check)
+            analyseTrack(log, tuning, previous, check)
         }
         val viewModel = TimelineViewModel(
             analysis, settings, prerequisites, clock, SelectionStore(), FakeMarkerActions(), flowOf(false), Dispatchers.Unconfined,

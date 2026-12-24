@@ -8,7 +8,6 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
 import androidx.core.graphics.toColorInt
-import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.ui.ActivityColors
@@ -43,7 +42,6 @@ import org.maplibre.android.style.layers.PropertyFactory.iconRotate
 import org.maplibre.android.style.layers.PropertyFactory.iconRotationAlignment
 import org.maplibre.android.style.layers.PropertyFactory.lineCap
 import org.maplibre.android.style.layers.PropertyFactory.lineColor
-import org.maplibre.android.style.layers.PropertyFactory.lineDasharray
 import org.maplibre.android.style.layers.PropertyFactory.lineJoin
 import org.maplibre.android.style.layers.PropertyFactory.lineOpacity
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
@@ -64,13 +62,11 @@ internal object MapLibreAdapter {
     private const val DOTS_SOURCE = "loc-dots-source"
     private const val LINE_SOURCE = "loc-line-source"
     private const val LINE_CASING_LAYER = "loc-line-casing"
-    private const val LINE_DASHED_CASING_LAYER = "loc-line-dashed-casing"
     private const val LINE_LAYER = "loc-line"
-    private const val LINE_DASHED_LAYER = "loc-line-dashed"
     const val PARKING_LAYER = "dudepark-parking-marks"
     /** The layers a tap on the track is looked up in. */
-    val TAPPABLE_LINE_LAYERS = arrayOf(LINE_LAYER, LINE_DASHED_LAYER)
-    private val TRACK_LAYERS = listOf(LINE_CASING_LAYER, LINE_DASHED_CASING_LAYER, LINE_LAYER, LINE_DASHED_LAYER)
+    val TAPPABLE_LINE_LAYERS = arrayOf(LINE_LAYER)
+    private val TRACK_LAYERS = listOf(LINE_CASING_LAYER, LINE_LAYER)
     private const val HIGHLIGHT_SOURCE = "dudepark-selection-source"
     private const val HIGHLIGHT_LAYER = "dudepark-selection"
     private const val PARKING_SOURCE = "dudepark-parking-source"
@@ -92,26 +88,15 @@ internal object MapLibreAdapter {
     const val SELECTION_DISC_RADIUS = 24f
     private const val TICK_OFFSET = 17f
     private const val DIMMED_OPACITY = 0.25f
-    private const val CLASS_PROPERTY = "class"
     private const val COLOR_PROPERTY = "color"
     private const val LINE_WIDTH = 3f
     private const val CASING_WIDTH = 5f
-    /** MapLibre measures a dash pattern in line widths: 2 × 3 = 6 on, 6 off for the line, and the same lengths for the 5-wide casing. */
-    private val LINE_DASH = arrayOf(2f, 2f)
-    private val CASING_DASH = arrayOf(1.2f, 1.2f)
     private const val CIRCLES_SOURCE = "loc-circles-source"
     private const val CIRCLES_LAYER = "loc-circles"
     /** The accuracy circles stay neutral: colour means only activity. */
     private const val NEUTRAL_COLOR = "#757575"
 
     private val POINT_FILTER: Expression get() = Expression.eq(Expression.geometryType(), Expression.literal("Point"))
-
-    /**
-     * Which features the solid and the dashed (Unknown) line layers draw: the dash pattern is not data-driven in MapLibre, so two layers
-     * split on the class.
-     */
-    val SOLID_FILTER: Expression = Expression.neq(Expression.get(CLASS_PROPERTY), Expression.literal(ActivityClass.UNKNOWN.name))
-    val DASHED_FILTER: Expression = Expression.eq(Expression.get(CLASS_PROPERTY), Expression.literal(ActivityClass.UNKNOWN.name))
 
     /** Feature property holding the position of the loc in [MapFeatures.points]. */
     const val INDEX_PROPERTY = "index"
@@ -144,7 +129,7 @@ internal object MapLibreAdapter {
         addTrackUnderlays(style)
         addLineLayers(style)
         // The surface ring is a bigger disc below the dots (MapLibre centres a stroke on the radius, so the disc reaches
-        // radius + ringWidth / 2 + surfaceWidth); the dot has its relief outline (or the Unknown grey ring) as stroke.
+        // radius + ringWidth / 2 + surfaceWidth); the dot has its relief outline as stroke.
         style.addLayer(
             CircleLayer(HALO_LAYER, DOTS_SOURCE).withProperties(
                 circleRadius(Expression.get(HALO_RADIUS_PROPERTY)),
@@ -239,40 +224,19 @@ internal object MapLibreAdapter {
         }
     }
 
-    /**
-     * The track: a casing in the outline colour under the coloured line, so the colour reads on the light basemap. Unknown pieces are
-     * dashed; MapLibre's dash pattern is not data-driven, so the solid and the dashed pieces each get a line layer and a casing layer,
-     * split by the class filters. The dashed casing is dashed too, so the gaps show the basemap instead of a dark bar. Dashes have
-     * butt caps (round caps would eat the gaps); solid pieces have round caps and joins.
-     */
+    /** The track: a casing in the outline colour under the coloured line, so the colour reads on the light basemap. */
     private fun addLineLayers(style: Style) {
         val casingColor = Expression.toColor(Expression.literal(ActivityColors.lineCasing(dark = false)))
         val lineColor = Expression.toColor(Expression.get(COLOR_PROPERTY))
         style.addLayer(
-            LineLayer(LINE_CASING_LAYER, LINE_SOURCE).withFilter(SOLID_FILTER)
-                .withProperties(
-                    lineColor(casingColor), lineWidth(CASING_WIDTH), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND),
-                ),
+            LineLayer(LINE_CASING_LAYER, LINE_SOURCE).withProperties(
+                lineColor(casingColor), lineWidth(CASING_WIDTH), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND),
+            ),
         )
         style.addLayer(
-            LineLayer(LINE_DASHED_CASING_LAYER, LINE_SOURCE).withFilter(DASHED_FILTER)
-                .withProperties(
-                    lineColor(casingColor), lineWidth(CASING_WIDTH),
-                    lineCap(Property.LINE_CAP_BUTT), lineJoin(Property.LINE_JOIN_ROUND), lineDasharray(CASING_DASH),
-                ),
-        )
-        style.addLayer(
-            LineLayer(LINE_LAYER, LINE_SOURCE).withFilter(SOLID_FILTER)
-                .withProperties(
-                    lineColor(lineColor), lineWidth(LINE_WIDTH), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND),
-                ),
-        )
-        style.addLayer(
-            LineLayer(LINE_DASHED_LAYER, LINE_SOURCE).withFilter(DASHED_FILTER)
-                .withProperties(
-                    lineColor(lineColor), lineWidth(LINE_WIDTH),
-                    lineCap(Property.LINE_CAP_BUTT), lineJoin(Property.LINE_JOIN_ROUND), lineDasharray(LINE_DASH),
-                ),
+            LineLayer(LINE_LAYER, LINE_SOURCE).withProperties(
+                lineColor(lineColor), lineWidth(LINE_WIDTH), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND),
+            ),
         )
     }
 
@@ -303,11 +267,9 @@ internal object MapLibreAdapter {
         )
     }
 
-    /** Highlights [path] and dims what is outside [selection] ([selectionOpacity]). */
-    fun updateSelection(style: Style, features: MapFeatures, selection: Selection?, path: List<GeoPoint>) {
-        style.getSourceAs<GeoJsonSource>(HIGHLIGHT_SOURCE)?.setGeoJson(
-            FeatureCollection.fromFeatures(if (path.isEmpty()) emptyList() else listOf(pathFeature(path))),
-        )
+    /** Highlights the [paths] and dims what is outside [selection] ([selectionOpacity]). */
+    fun updateSelection(style: Style, features: MapFeatures, selection: Selection?, paths: List<List<GeoPoint>>) {
+        style.getSourceAs<GeoJsonSource>(HIGHLIGHT_SOURCE)?.setGeoJson(FeatureCollection.fromFeatures(paths.map(::pathFeature)))
         fun opacity(dot: Boolean) = selectionOpacity(features, selection, dot)
         style.getLayer(DOTS_LAYER)?.setProperties(circleOpacity(opacity(dot = true)), circleStrokeOpacity(opacity(dot = true)))
         style.getLayer(HALO_LAYER)?.setProperties(circleOpacity(opacity(dot = true)))
@@ -387,15 +349,18 @@ internal object MapLibreAdapter {
         },
     )
 
-    /** One feature per [LinePiece], with its class and the CSS colour of that class, so the layers need no per-class code. */
+    /**
+     * One feature per tracked [LinePiece] with the CSS colour of its class, so the layers need no per-class code; an untracked piece has
+     * none. [INDEX_PROPERTY] is the piece's place in [MapFeatures.line].
+     */
     fun line(features: MapFeatures): FeatureCollection = FeatureCollection.fromFeatures(
-        features.line.mapIndexed { index, piece ->
+        features.line.mapIndexedNotNull { index, piece ->
+            val activityClass = piece.activityClass ?: return@mapIndexedNotNull null
             Feature.fromGeometry(
                 LineString.fromLngLats(listOf(piece.from, piece.to).map { Point.fromLngLat(it.longitude, it.latitude) }),
             ).also { feature ->
-                feature.addStringProperty(CLASS_PROPERTY, piece.activityClass.name)
                 // the basemap is always light
-                feature.addStringProperty(COLOR_PROPERTY, ActivityColors.lineColor(piece.activityClass, dark = false))
+                feature.addStringProperty(COLOR_PROPERTY, ActivityColors.lineColor(activityClass, dark = false))
                 feature.addNumberProperty(INDEX_PROPERTY, index)
                 val from = features.points.getOrNull(index)
                 val to = features.points.getOrNull(index + 1)

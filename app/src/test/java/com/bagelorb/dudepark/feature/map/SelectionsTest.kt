@@ -63,7 +63,7 @@ class SelectionsTest {
 
     @Test
     fun aTappedLinePieceSelectsFromTheFirstPointsEndToTheSecondsStart() {
-        val drawn = features(points, ActivityClass.UNKNOWN, ActivityClass.UNKNOWN)
+        val drawn = features(points, ActivityClass.STILL, ActivityClass.STILL)
 
         assertEquals(Selection(100_000, 200_000, SelectionKind.LINE), selectionOfPiece(drawn, 0))
         assertNull(selectionOfPiece(drawn, 2))
@@ -104,7 +104,7 @@ class SelectionsTest {
 
     @Test
     fun aTappedParkingMarkWinsOverADotAndALine() {
-        val hit = tapResult(features(points, ActivityClass.UNKNOWN, ActivityClass.UNKNOWN), pin = null, mark = 7, dot = { 1 }, line = { 0 })
+        val hit = tapResult(features(points, ActivityClass.STILL, ActivityClass.STILL), pin = null, mark = 7, dot = { 1 }, line = { 0 })
 
         assertEquals(TapResult(mark = 7), hit)
         assertTrue(hit.consumed)
@@ -112,14 +112,14 @@ class SelectionsTest {
 
     @Test
     fun aTappedDotWinsOverALine() {
-        val drawn = features(points, ActivityClass.UNKNOWN, ActivityClass.UNKNOWN)
+        val drawn = features(points, ActivityClass.STILL, ActivityClass.STILL)
 
         assertEquals(TapResult(point = points[1], selection = selectionOf(points[1])), tapResult(drawn, null, null, { 1 }, { 0 }))
     }
 
     @Test
     fun aTappedLineSelectsItsPiece() {
-        val drawn = features(points, ActivityClass.UNKNOWN, ActivityClass.UNKNOWN)
+        val drawn = features(points, ActivityClass.STILL, ActivityClass.STILL)
 
         assertEquals(TapResult(selection = selectionOfPiece(drawn, 0)), tapResult(drawn, null, null, { null }, { 0 }))
     }
@@ -134,7 +134,7 @@ class SelectionsTest {
     }
 
     private fun piece(track: List<MapPoint>, i: Int, move: TrackMove? = null) =
-        LinePiece(track[i].position, track[i + 1].position, ActivityClass.UNKNOWN, move)
+        LinePiece(track[i].position, track[i + 1].position, ActivityClass.STILL, move)
 
     @Test
     fun theHandlesSelectInEitherOrder() {

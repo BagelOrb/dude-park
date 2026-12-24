@@ -6,7 +6,6 @@ import com.bagelorb.dudepark.core.track.AnalysedPoint
 import com.bagelorb.dudepark.core.track.AnalysedTrack
 import com.bagelorb.dudepark.domain.detection.TrackMove
 import com.bagelorb.dudepark.domain.detection.TrackPoint
-import com.bagelorb.dudepark.domain.detection.activityClass
 import java.time.Instant
 import kotlin.math.asin
 import kotlin.math.atan2
@@ -28,19 +27,19 @@ data class MapPoint(
     val activity: ActivityEstimate? = null,
     /** Set for a stationary point, null for a single loc. */
     val period: StationaryPeriod? = null,
-    /**
-     * The colouring class: [intervalClass] over the period for a stationary point and over the [move] for a loc of one,
-     * else the class of [activity]; Unknown without one.
-     */
-    val activityClass: ActivityClass = activity?.activityClass() ?: ActivityClass.UNKNOWN,
+    /** The colouring class: that of the point's activity period. */
+    val activityClass: ActivityClass,
     /** The Move segment the loc belongs to; null for a stationary point and for a loc of no Move. */
     val move: TrackMove? = null,
+    /** Whether the piece to the next point is untracked: no line leads on from here. */
+    val untrackedAfter: Boolean = false,
 )
 
 /**
- * The piece of track between two successive map points, drawn in the colour of [activityClass]; [move] is set when it lies within a Move.
+ * The piece of track between two successive map points, drawn in the colour of [activityClass], and not at all when it is untracked
+ * (null); [move] is set when it lies within a Move.
  */
-data class LinePiece(val from: GeoPoint, val to: GeoPoint, val activityClass: ActivityClass, val move: TrackMove? = null)
+data class LinePiece(val from: GeoPoint, val to: GeoPoint, val activityClass: ActivityClass?, val move: TrackMove? = null)
 
 /** Where the camera should look once the map has data. */
 sealed interface CameraTarget {
@@ -70,9 +69,9 @@ data class MapFeatures(
 
 /** Turns the analysed track into what the map draws and where to look: only geometry, the classes are the analysis's. */
 fun buildMapFeatures(track: AnalysedTrack, checkCancelled: () -> Unit = {}): MapFeatures {
-    val points = track.points.map {
+    val points = track.points.mapIndexed { i, point ->
         checkCancelled()
-        it.toMapPoint()
+        point.toMapPoint(untrackedAfter = i < track.pieces.size && track.pieces[i].activityClass == null)
     }
     return MapFeatures(
         points = points,
@@ -86,14 +85,14 @@ fun buildMapFeatures(track: AnalysedTrack, checkCancelled: () -> Unit = {}): Map
     )
 }
 
-private fun AnalysedPoint.toMapPoint(): MapPoint = when (point) {
+private fun AnalysedPoint.toMapPoint(untrackedAfter: Boolean): MapPoint = when (point) {
     is TrackPoint.Single -> MapPoint(
         GeoPoint(point.loc.latitude, point.loc.longitude), point.loc.time, point.loc.accuracyMeters, estimate,
-        activityClass = activityClass, move = point.move,
+        activityClass = activityClass, move = point.move, untrackedAfter = untrackedAfter,
     )
     is TrackPoint.Stationary -> MapPoint(
         GeoPoint(point.latitude, point.longitude), point.time, point.accuracyMeters, estimate,
-        StationaryPeriod(point.endTime, point.locCount, point.outlierCount), activityClass = activityClass,
+        StationaryPeriod(point.endTime, point.locCount, point.outlierCount), activityClass = activityClass, untrackedAfter = untrackedAfter,
     )
 }
 

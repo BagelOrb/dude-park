@@ -7,17 +7,18 @@ import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.domain.detection.classConfidences
 
+/** Null for Tilting and Unknown, which no text shows. */
 @StringRes
-private fun ActivityType.label(): Int = when (this) {
+private fun ActivityType.label(): Int? = when (this) {
     ActivityType.IN_VEHICLE -> R.string.activity_type_in_vehicle
     ActivityType.ON_BICYCLE -> R.string.activity_type_on_bicycle
     ActivityType.ON_FOOT -> R.string.activity_type_on_foot
     ActivityType.WALKING -> R.string.activity_type_walking
     ActivityType.RUNNING -> R.string.activity_type_running
     ActivityType.STILL -> R.string.activity_type_still
-    ActivityType.TILTING -> R.string.activity_type_tilting
-    ActivityType.UNKNOWN -> R.string.activity_type_unknown
+    ActivityType.TILTING, ActivityType.UNKNOWN -> null
 }
 
 @StringRes
@@ -26,17 +27,14 @@ fun ActivityClass.label(): Int = when (this) {
     ActivityClass.BICYCLE -> R.string.activity_class_bicycle
     ActivityClass.ON_FOOT -> R.string.activity_class_on_foot
     ActivityClass.STILL -> R.string.activity_class_still
-    ActivityClass.UNKNOWN -> R.string.activity_class_unknown
 }
 
-/** The most likely type and its confidence, e.g. "Walking (80%)"; null if the estimate reports nothing. */
+/** The most likely type and its confidence, e.g. "Walking (80%)"; null if the estimate says nothing about a class. */
 @Composable
-fun ActivityEstimate.mostLikelyText(): String? = mostLikely()?.let { (type, confidence) ->
-    stringResource(R.string.activity_estimate, stringResource(type.label()), confidence)
-}
+fun ActivityEstimate.mostLikelyText(): String? = confidenceTexts().firstOrNull()
 
-/** Every reported type with its confidence, most confident first, e.g. "Walking (80%)"; types with no confidence are left out. */
+/** Every type of [classConfidences] with its confidence, most confident first, e.g. "Walking (80%)". */
 @Composable
-fun ActivityEstimate.confidenceTexts(): List<String> =
-    confidences.entries.filter { it.value > 0 }.sortedByDescending { it.value }
-        .map { (type, confidence) -> stringResource(R.string.activity_estimate, stringResource(type.label()), confidence) }
+fun ActivityEstimate.confidenceTexts(): List<String> = classConfidences().mapNotNull { (type, confidence) ->
+    type.label()?.let { stringResource(R.string.activity_estimate, stringResource(it), confidence) }
+}

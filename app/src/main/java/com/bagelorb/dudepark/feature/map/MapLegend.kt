@@ -17,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -26,14 +25,13 @@ import androidx.core.graphics.toColorInt
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.ui.ActivityColors
 import com.bagelorb.dudepark.core.ui.ActivitySwatch
-import com.bagelorb.dudepark.core.ui.LegendLine
+import com.bagelorb.dudepark.core.ui.LEGEND_LINE_CLASS
 import com.bagelorb.dudepark.core.ui.label
 import com.bagelorb.dudepark.core.ui.legendClasses
-import com.bagelorb.dudepark.core.ui.legendLines
 
 /**
- * The legend as a card over the map: a "Legend" chip when collapsed; when [expanded], the five class swatches and the two line
- * styles. Tapping it calls [onToggle]. Always the light palette, like the map (the basemap is light in both app themes).
+ * The legend as a card over the map: a "Legend" chip when collapsed; when [expanded], the four class swatches and a sample of the
+ * track line. Tapping it calls [onToggle]. Always the light palette, like the map (the basemap is light in both app themes).
  */
 @Composable
 fun MapLegend(expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
@@ -56,9 +54,7 @@ fun MapLegend(expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modi
                 legendClasses().forEach { activityClass ->
                     LegendRow(stringResource(activityClass.label())) { ActivitySwatch(activityClass, dark = false) }
                 }
-                legendLines().forEach { line ->
-                    LegendRow(stringResource(line.label())) { LineSample(line) }
-                }
+                LegendRow(stringResource(R.string.map_legend_line_solid)) { LineSample() }
             }
         }
     }
@@ -72,22 +68,14 @@ private fun LegendRow(text: String, sample: @Composable () -> Unit) {
     }
 }
 
-private fun LegendLine.label(): Int = when (this) {
-    LegendLine.SOLID -> R.string.map_legend_line_solid
-    LegendLine.DASHED -> R.string.map_legend_line_dashed
-}
-
-/** A short sample of the track line: solid in a class colour, or dashed grey, each on its dark casing like on the map. */
+/** A short sample of the track line: a class colour on its dark casing, like on the map. */
 @Composable
-private fun LineSample(line: LegendLine) {
-    val color = ActivityColors.lineColor(line.sampleClass, dark = false).let { Color(it.toColorInt()) }
+private fun LineSample() {
+    val color = Color(ActivityColors.lineColor(LEGEND_LINE_CLASS, dark = false).toColorInt())
     val casing = Color(ActivityColors.outline(dark = false))
-    val dashed = line == LegendLine.DASHED
     Canvas(Modifier.size(width = 28.dp, height = 16.dp)) {
         val y = size.height / 2
-        val dash = if (dashed) PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx() * 0.5f, 6.dp.toPx() * 0.5f)) else null
-        val cap = if (dashed) StrokeCap.Butt else StrokeCap.Round
-        drawLine(casing, Offset(2.dp.toPx(), y), Offset(size.width - 2.dp.toPx(), y), 5.dp.toPx(), cap, dash)
-        drawLine(color, Offset(2.dp.toPx(), y), Offset(size.width - 2.dp.toPx(), y), 3.dp.toPx(), cap, dash)
+        drawLine(casing, Offset(2.dp.toPx(), y), Offset(size.width - 2.dp.toPx(), y), 5.dp.toPx(), StrokeCap.Round)
+        drawLine(color, Offset(2.dp.toPx(), y), Offset(size.width - 2.dp.toPx(), y), 3.dp.toPx(), StrokeCap.Round)
     }
 }

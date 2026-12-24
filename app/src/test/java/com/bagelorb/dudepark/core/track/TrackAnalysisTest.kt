@@ -80,9 +80,9 @@ class TrackAnalysisTest {
     /** The logs and tunings of the runs, in order. */
     private val runs = CopyOnWriteArrayList<Pair<TrackLog, Tuning>>()
 
-    private fun analysis(source: ViewedData = data, at: Clock = clock) = testTrackAnalysis(source, at) { log, tuning, check ->
+    private fun analysis(source: ViewedData = data, at: Clock = clock) = testTrackAnalysis(source, at) { log, tuning, previous, check ->
         runs += log to tuning
-        analyseTrack(log, tuning, check)
+        analyseTrack(log, tuning, previous, check)
     }
 
     private val today = Instant.parse("2026-01-10T10:00:00Z")
@@ -194,6 +194,20 @@ class TrackAnalysisTest {
     }
 
     @Test
+    fun aChangeOfAClassificationSettingClassifiesTheSameDetectedTrackAgain() = runTest {
+        saveLocs(today)
+        analysis().view.test {
+            val first = awaitView()
+
+            settings.set(SettingKeys.ESTIMATE_WEIGHT_PERCENT, 0)
+            val second = awaitView()
+
+            assertEquals(0.0, second.track.tuning.classification.estimateWeight, 0.0)
+            assertSame(first.track.points.single().point, second.track.points.single().point)
+        }
+    }
+
+    @Test
     fun timeSettingsAndLogAreNeverMispaired() = runTest {
         saveLocs(lastWeek, today)
         val seen = mutableListOf<TrackView>()
@@ -231,11 +245,11 @@ class TrackAnalysisTest {
         /** How each run ended: "done" or "cancelled". */
         val endings = CopyOnWriteArrayList<String>()
 
-        val analyse: (TrackLog, Tuning, () -> Unit) -> AnalysedTrack = { log, tuning, check ->
+        val analyse: (TrackLog, Tuning, AnalysedTrack?, () -> Unit) -> AnalysedTrack = { log, tuning, previous, check ->
             runs += log to tuning
             val first = runs.size == 1
             try {
-                analyseTrack(log, tuning) {
+                analyseTrack(log, tuning, previous) {
                     if (first && running.count > 0) {
                         running.countDown()
                         release.await(5, TimeUnit.SECONDS)
@@ -293,12 +307,12 @@ class TrackAnalysisTest {
         saveLocs(lastWeek, today)
         val running = CountDownLatch(1)
         val release = CountDownLatch(1)
-        val analysis = testTrackAnalysis(data, clock, CoroutineScope(SupervisorJob() + Dispatchers.Default)) { log, tuning, check ->
+        val analysis = testTrackAnalysis(data, clock, CoroutineScope(SupervisorJob() + Dispatchers.Default)) { log, tuning, previous, check ->
             if (log.time == TimeFilter.Today) {
                 running.countDown()
                 release.await(5, TimeUnit.SECONDS)
             }
-            analyseTrack(log, tuning, check)
+            analyseTrack(log, tuning, previous, check)
         }
         analysis.view.test {
             var old = awaitItem()

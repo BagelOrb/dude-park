@@ -4,10 +4,10 @@ import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.selection.MapFocus
 import com.bagelorb.dudepark.core.track.AnalysedPoint
+import com.bagelorb.dudepark.domain.classification.ActivityPeriod
+import com.bagelorb.dudepark.domain.detection.TrackMove
+import com.bagelorb.dudepark.domain.detection.TrackPiece
 import com.bagelorb.dudepark.domain.detection.TrackPoint
-import com.bagelorb.dudepark.domain.detection.intervalClass
-import java.time.Duration
-import java.time.Instant
 
 /**
  * One thing in the Detection lane: a loc (start = end) or a stationary period, with its class. [reachMillis] is the latest end of this and
@@ -21,13 +21,32 @@ data class TrackMark(
     val reachMillis: Long = endMillis,
 )
 
-/** The stretch of one Move segment, with its class. */
+/** A stretch of one Move segment in one class. */
 data class MoveSpan(val startMillis: Long, val endMillis: Long, val activityClass: ActivityClass)
 
-/** The Moves among the [marks], oldest first: what the Detection lane draws as a spine behind their locs. */
-fun moveSpans(marks: List<TrackMark>): List<MoveSpan> = marks.mapNotNull { mark ->
-    (mark.point as? TrackPoint.Single)?.move?.let { MoveSpan(it.startTime.toEpochMilli(), it.endTime.toEpochMilli(), mark.activityClass) }
-}.distinct()
+/**
+ * The Moves of the track, oldest first and cut where their class changes: what the Detection lane draws as a spine behind their locs.
+ * [pieces] are those between the [points].
+ */
+fun moveSpans(points: List<AnalysedPoint>, pieces: List<TrackPiece>): List<MoveSpan> {
+    val spans = mutableListOf<MoveSpan>()
+    var previous: TrackMove? = null
+    pieces.forEachIndexed { i, piece ->
+        val move = piece.move
+        val activityClass = piece.activityClass
+        if (move != null && activityClass != null) {
+            val end = points[i + 1].point.time.toEpochMilli()
+            val last = spans.lastOrNull()?.takeIf { previous == move && it.activityClass == activityClass }
+            if (last != null) {
+                spans[spans.lastIndex] = last.copy(endMillis = end)
+            } else {
+                spans += MoveSpan(points[i].point.time.toEpochMilli(), end, activityClass)
+            }
+        }
+        previous = move
+    }
+    return spans
+}
 
 /** The Detection lane's marks of the analysed [points], which are in time order. */
 fun trackMarks(points: List<AnalysedPoint>): List<TrackMark> {
@@ -113,10 +132,13 @@ private fun distancePx(y: Float, mark: TrackMark, viewport: TimelineViewport, he
     }
 }
 
-/** The class most of the visible span is in (`intervalClass` over it), or null when no estimate covers any of it. */
-fun visibleSummary(viewport: TimelineViewport, bars: List<EstimateBar>, maxAge: Duration): ActivityClass? {
+/** The class most of the visible span is in, by the time of the [periods] in it, or null when none is in it. */
+fun visibleSummary(viewport: TimelineViewport, periods: List<ActivityPeriod>): ActivityClass? {
     val from = viewport.topMillis - viewport.spanMillis
-    val visible = bars.visibleIn(from, viewport.topMillis)
-    if (visible.isEmpty()) return null
-    return intervalClass(Instant.ofEpochMilli(from), Instant.ofEpochMilli(viewport.topMillis), visible.map { it.estimate }, maxAge)
+    val millis = mutableMapOf<ActivityClass, Long>()
+    periods.forEach {
+        val shared = minOf(it.endMillis, viewport.topMillis) - maxOf(it.startMillis, from)
+        if (shared > 0) millis.merge(it.activityClass, shared, Long::plus)
+    }
+    return ActivityClass.entries.filter { it in millis }.maxByOrNull { millis.getValue(it) }
 }

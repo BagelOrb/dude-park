@@ -3,45 +3,30 @@ package com.bagelorb.dudepark.domain.detection
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
-import java.time.Duration
-import java.time.Instant
 
-fun ActivityType.activityClass(): ActivityClass = when (this) {
+/** The class of the type; null for Tilting and Unknown, which say nothing about how one moves. */
+fun ActivityType.activityClass(): ActivityClass? = when (this) {
     ActivityType.IN_VEHICLE -> ActivityClass.VEHICLE
     ActivityType.ON_BICYCLE -> ActivityClass.BICYCLE
     ActivityType.ON_FOOT, ActivityType.WALKING, ActivityType.RUNNING -> ActivityClass.ON_FOOT
     ActivityType.STILL -> ActivityClass.STILL
-    ActivityType.TILTING, ActivityType.UNKNOWN -> ActivityClass.UNKNOWN
+    ActivityType.TILTING, ActivityType.UNKNOWN -> null
 }
-
-/** The class with the highest total in [scores]; ties go to the earlier class, and no score above zero is [ActivityClass.UNKNOWN]. */
-private fun <T : Number> Map<ActivityClass, T>.argmaxClass(): ActivityClass =
-    entries.filter { it.value.toDouble() > 0 }
-        .minWithOrNull(compareBy({ -it.value.toDouble() }, { it.key.ordinal }))?.key ?: ActivityClass.UNKNOWN
-
-/** The one-class rule: sum the confidence per class and take the argmax. An empty or all-zero estimate is Unknown. */
-fun ActivityEstimate.activityClass(): ActivityClass =
-    confidences.entries.groupingBy { it.key.activityClass() }.fold(0) { sum, entry -> sum + entry.value }.argmaxClass()
 
 /**
- * The class of the interval from [start] to [end]: the class with the most estimate time inside it.
- * Each estimate is valid from its time until the next estimate or [maxAge], whichever is earlier.
- * Classes in [exclude] are dropped before the argmax; with nothing left the result is Unknown.
+ * The one-class rule: sum the confidence per class and take the highest, ties going to the class declared first. Null when the estimate
+ * says nothing about any class.
  */
-fun intervalClass(
-    start: Instant,
-    end: Instant,
-    estimates: List<ActivityEstimate>,
-    maxAge: Duration,
-    exclude: Set<ActivityClass> = emptySet(),
-): ActivityClass {
-    val sorted = estimates.sortedBy { it.time }
-    val millis = mutableMapOf<ActivityClass, Long>()
-    sorted.forEachIndexed { index, estimate ->
-        val validUntil = minOf(estimate.time.plus(maxAge), sorted.getOrNull(index + 1)?.time ?: Instant.MAX)
-        val from = maxOf(estimate.time, start)
-        val to = minOf(validUntil, end)
-        if (to > from) millis.merge(estimate.activityClass(), Duration.between(from, to).toMillis(), Long::plus)
-    }
-    return millis.filterKeys { it !in exclude }.argmaxClass()
+fun ActivityEstimate.activityClass(): ActivityClass? {
+    val sums = classConfidences().groupingBy { it.first.activityClass() }.fold(0) { sum, entry -> sum + entry.second }
+    return sums.entries.minWithOrNull(compareBy({ -it.value }, { it.key?.ordinal }))?.key
 }
+
+/**
+ * The reported types that have a class and some confidence, the most confident first (ties in the order of [ActivityType]): all that an
+ * estimate says to the user.
+ */
+fun ActivityEstimate.classConfidences(): List<Pair<ActivityType, Int>> = ActivityType.entries
+    .filter { it.activityClass() != null }
+    .mapNotNull { type -> confidences[type]?.takeIf { it > 0 }?.let { type to it } }
+    .sortedByDescending { it.second }

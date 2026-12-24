@@ -5,7 +5,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -27,7 +26,6 @@ internal class TimelineFrame(
     val dark: Boolean,
     val colors: ColorScheme,
     val texts: TextCache,
-    val strokes: Strokes,
     val maxSpeedText: String,
 )
 
@@ -41,8 +39,7 @@ internal fun DrawScope.drawTimeline(frame: TimelineFrame, state: TimelineUiState
     val from = to - viewport.spanMillis
     drawGutter(frame, state.zone)
     data.gaps.visibleStretches(from, to).forEach { drawGap(it, frame) }
-    val surface = Color(ActivityColors.surface(frame.dark))
-    data.bars.visibleIn(from, to).forEach { drawBar(it, frame, surface) }
+    data.bars.visibleIn(from, to).forEach { drawBar(it, frame) }
     data.moves.filter { it.endMillis >= from && it.startMillis <= to }.forEach { drawMove(it, frame) }
     data.marks.visibleMarks(from, to).forEach { drawMark(it, frame) }
     drawSpeed(data, frame)
@@ -53,8 +50,6 @@ internal fun DrawScope.drawTimeline(frame: TimelineFrame, state: TimelineUiState
         drawLine(colors.primary, Offset(layout.gutterPx, y), Offset(layout.widthPx, y), strokeWidth = 1.dp.toPx())
     }
 }
-
-internal class Strokes(val thin: Stroke, val ring: Stroke)
 
 /** The measured texts, so the draw path measures each one once. */
 internal class TextCache(
@@ -124,11 +119,8 @@ private fun DrawScope.hatch(left: Float, top: Float, right: Float, bottom: Float
     }
 }
 
-/**
- * One estimate's stacked bar; Unknown is a surface fill with a grey outline and a 45° hatch, since white would vanish on a light
- * surface.
- */
-private fun DrawScope.drawBar(bar: EstimateBar, frame: TimelineFrame, surface: Color) {
+/** One estimate's stacked bar. */
+private fun DrawScope.drawBar(bar: EstimateBar, frame: TimelineFrame) {
     val viewport = frame.viewport
     val layout = frame.layout
     val top = viewport.yOf(bar.endMillis, size.height)
@@ -140,69 +132,44 @@ private fun DrawScope.drawBar(bar: EstimateBar, frame: TimelineFrame, surface: C
         val x0 = left + segment.from * width
         val x1 = left + segment.to * width - if (segment.to < 1f) SEGMENT_GAP_PX else 0f
         if (x1 <= x0) return@forEach
-        val origin = Offset(x0, top)
-        val extent = Size(x1 - x0, barHeight)
-        if (segment.activityClass == ActivityClass.UNKNOWN) {
-            val grey = Color(ActivityColors.unknownRing())
-            drawRect(surface, origin, extent)
-            hatch(x0, top, x1, top + barHeight, grey)
-            drawRect(grey, origin, extent, style = frame.strokes.thin)
-        } else {
-            drawRect(Color(ActivityColors.fill(segment.activityClass, frame.dark)), origin, extent)
-        }
+        drawRect(Color(ActivityColors.fill(segment.activityClass, frame.dark)), Offset(x0, top), Size(x1 - x0, barHeight))
     }
 }
 
-/** A Move is a thin spine from its first loc to its last, in its class colour (the grey of Unknown rings without one). */
+/** A Move is a thin spine from its first loc to its last, in its class colour. */
 private fun DrawScope.drawMove(move: MoveSpan, frame: TimelineFrame) {
     val viewport = frame.viewport
     val lane = frame.layout.detection
     val centerX = lane.startPx + lane.widthPx / 2
-    val color = if (move.activityClass == ActivityClass.UNKNOWN) {
-        ActivityColors.unknownRing()
-    } else {
-        ActivityColors.fill(move.activityClass, frame.dark)
-    }
     drawLine(
-        Color(color),
+        Color(ActivityColors.fill(move.activityClass, frame.dark)),
         Offset(centerX, viewport.yOf(move.startMillis, size.height)),
         Offset(centerX, viewport.yOf(move.endMillis, size.height)),
         strokeWidth = MOVE_WIDTH.toPx(),
     )
 }
 
-/** A stationary period is a grey band; a loc is a thin tick in its class colour, or a hollow ring when its class is Unknown. */
+/** A stationary period is a band in its class colour; a loc is a thin tick in its class colour. */
 private fun DrawScope.drawMark(mark: TrackMark, frame: TimelineFrame) {
     val viewport = frame.viewport
     val lane = frame.layout.detection
     val centerX = lane.startPx + lane.widthPx / 2
     val bottom = viewport.yOf(mark.startMillis, size.height)
+    val color = Color(ActivityColors.fill(mark.activityClass, frame.dark))
     when (mark.point) {
         is TrackPoint.Stationary -> {
             val top = viewport.yOf(mark.endMillis, size.height)
             val bandHeight = maxOf(bottom - top, MIN_BAND.toPx())
-            drawRect(
-                Color(ActivityColors.fill(ActivityClass.STILL, frame.dark)),
-                Offset(lane.startPx + BAND_INSET.toPx(), bottom - bandHeight),
-                Size(lane.widthPx - 2 * BAND_INSET.toPx(), bandHeight),
-            )
+            val inset = BAND_INSET.toPx()
+            drawRect(color, Offset(lane.startPx + inset, bottom - bandHeight), Size(lane.widthPx - 2 * inset, bandHeight))
         }
         is TrackPoint.Single ->
-            if (mark.activityClass == ActivityClass.UNKNOWN) {
-                drawCircle(
-                    Color(ActivityColors.unknownRing()),
-                    TICK_RING_RADIUS.toPx(),
-                    Offset(centerX, bottom),
-                    style = frame.strokes.ring,
-                )
-            } else {
-                drawLine(
-                    Color(ActivityColors.fill(mark.activityClass, frame.dark)),
-                    Offset(centerX - TICK_HALF_WIDTH.toPx(), bottom),
-                    Offset(centerX + TICK_HALF_WIDTH.toPx(), bottom),
-                    strokeWidth = 2.dp.toPx(),
-                )
-            }
+            drawLine(
+                color,
+                Offset(centerX - TICK_HALF_WIDTH.toPx(), bottom),
+                Offset(centerX + TICK_HALF_WIDTH.toPx(), bottom),
+                strokeWidth = 2.dp.toPx(),
+            )
     }
 }
 
@@ -261,5 +228,4 @@ private val HATCH_STEP = 6.dp
 private val MIN_BAND = 3.dp
 private val BAND_INSET = 4.dp
 private val TICK_HALF_WIDTH = 7.dp
-private val TICK_RING_RADIUS = 4.dp
 private val HANDLE_RADIUS = 6.dp

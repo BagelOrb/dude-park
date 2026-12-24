@@ -20,6 +20,7 @@ import com.bagelorb.dudepark.core.settings.SettingsAccess
 import com.bagelorb.dudepark.core.settings.set
 import com.bagelorb.dudepark.core.settings.timeFilterOf
 import com.bagelorb.dudepark.core.settings.toSettingValues
+import com.bagelorb.dudepark.core.track.AnalysedTrack
 import com.bagelorb.dudepark.core.track.TrackAnalysis
 import com.bagelorb.dudepark.core.track.TrackView
 import com.bagelorb.dudepark.core.track.withTrackData
@@ -113,6 +114,8 @@ data class MapUiState(
     /** The window's recorded locs and estimates, for the loc inspector. */
     val locs: List<Loc> = emptyList(),
     val estimates: List<ActivityEstimate> = emptyList(),
+    /** The analysed track [features] are of. */
+    val track: AnalysedTrack? = null,
     val readOnly: Boolean = false,
     val tracking: Boolean = false,
     /** The newest recorded loc, for *Follow live*. */
@@ -331,7 +334,7 @@ class MapViewModel(
         val state = uiState.value
         val detection = state.detection ?: return null
         if (point.period != null) return null
-        return inspectLoc(state.locs, point.time, state.estimates, detection.estimateMaxAge)
+        return inspectLoc(state.locs, point.time, state.estimates, detection.estimateMaxAge, state.track)
     }
 
     /** What the action sheet offers for the selection. */
@@ -370,6 +373,7 @@ private fun mapUiState(view: TrackView, features: MapFeatures): MapUiState {
         detection = track.tuning.detection,
         locs = locs,
         estimates = track.log.estimates,
+        track = track,
         newestLoc = locs.lastOrNull()?.let { GeoPoint(it.latitude, it.longitude) },
     )
 }

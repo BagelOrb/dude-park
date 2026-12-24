@@ -13,7 +13,8 @@ private const val MILLIS_PER_SECOND = 1000.0
 
 /**
  * The evidence about each unit of a track, per kind: the speed of a loc, the distance covered (or standing at a stop) and Google's
- * [estimates], sorted by time. Each is weighted by its setting and the evidence time, and null when there is none or it counts for nothing.
+ * [estimates], sorted by time. For the chain each is weighted by its setting and the evidence time, and null when there is none or it
+ * counts for nothing; the `…Likelihoods` functions give what a kind says by itself, unweighted.
  */
 internal class Evidence(
     private val units: Units,
@@ -32,20 +33,29 @@ internal class Evidence(
         into.add(estimate(unit))
     }
 
-    /** The speed the loc of a dot reported. */
+    /** The speed the loc of a dot reported, weighted. */
     fun speed(unit: Int): DoubleArray? {
-        val loc = (points.getOrNull(unit / 2) as? TrackPoint.Single)?.loc?.takeIf { unit % 2 == 0 } ?: return null
-        val speed = loc.speedMetersPerSecond?.toDouble()?.takeIf { it >= 0 && it.isFinite() } ?: return null
-        val sigma = speedAccuracyMetersPerSecond(loc)?.takeIf { it > 0 } ?: settings.defaultSpeedAccuracyMetersPerSecond
-        return weighted(settings.speedWeight * dotTime(unit / 2)) { logSpeedLikelihoods(speed, sigma, settings) }
+        if (unit % 2 != 0 || points[unit / 2] !is TrackPoint.Single) return null
+        return weighted(settings.speedWeight * dotTime(unit / 2)) { speedLikelihoods(unit / 2) }
     }
 
-    /** The distance over the window of a piece, or the standing still of a stop. */
-    fun way(unit: Int): DoubleArray? {
-        val weight = settings.distanceWeight * units.duration(unit) / evidenceMillis
+    /** The likelihoods of the speed that point [i] reported, if it is a loc with one. */
+    fun speedLikelihoods(i: Int): DoubleArray? {
+        val loc = (points[i] as? TrackPoint.Single)?.loc ?: return null
+        val speed = loc.speedMetersPerSecond?.toDouble()?.takeIf { it >= 0 && it.isFinite() } ?: return null
+        val sigma = speedAccuracyMetersPerSecond(loc)?.takeIf { it > 0 } ?: settings.defaultSpeedAccuracyMetersPerSecond
+        return logSpeedLikelihoods(speed, sigma, settings)
+    }
+
+    /** The distance over the window of a piece, or the standing still of a stop, weighted. */
+    fun way(unit: Int): DoubleArray? =
+        weighted(settings.distanceWeight * units.duration(unit) / evidenceMillis) { wayLikelihoods(unit) }
+
+    /** The likelihoods of the speed over the window of a piece, or of standing still for a stop; null for a dot. */
+    fun wayLikelihoods(unit: Int): DoubleArray? {
         if (unit % 2 == 0) {
             if (points[unit / 2] !is TrackPoint.Stationary) return null
-            return weighted(weight) { logSpeedLikelihoods(0.0, 0.0, settings) }
+            return logSpeedLikelihoods(0.0, 0.0, settings)
         }
         val from = positionOf(points[windows.first[unit / 2]], leaving = true)
         val to = positionOf(points[windows.last[unit / 2]], leaving = false)
@@ -53,7 +63,7 @@ internal class Evidence(
         if (seconds <= 0) return null
         val meters = distanceMeters(from.latitude, from.longitude, to.latitude, to.longitude)
         val sigma = sqrt(from.sigma * from.sigma + to.sigma * to.sigma)
-        return weighted(weight) { logSpeedLikelihoods(meters / seconds, sigma / seconds, settings) }
+        return logSpeedLikelihoods(meters / seconds, sigma / seconds, settings)
     }
 
     /**
@@ -80,10 +90,13 @@ internal class Evidence(
     }
 
     /** The estimate matched to the loc of point [i], with the weight of that loc. */
-    fun matchedEstimate(i: Int): DoubleArray? {
+    private fun matchedEstimate(i: Int): DoubleArray? = weighted(settings.estimateWeight * dotTime(i)) { estimateLikelihoods(i) }
+
+    /** The likelihoods of the estimate matched to point [i], if there is one that says something. */
+    fun estimateLikelihoods(i: Int): DoubleArray? {
         val time: Instant = points[i].time
         val estimate = estimates.matchedAt(time, settings.estimateMaxAge) ?: return null
-        return weighted(settings.estimateWeight * dotTime(i)) { logEstimateLikelihoods(estimate, settings.estimateFloor) }
+        return logEstimateLikelihoods(estimate, settings.estimateFloor)
     }
 
     /** w of a dot: half of each tracked piece beside it, at most the evidence time, and 1 for a dot with no tracked piece. */

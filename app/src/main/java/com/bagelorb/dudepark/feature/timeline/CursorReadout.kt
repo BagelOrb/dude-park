@@ -2,7 +2,7 @@ package com.bagelorb.dudepark.feature.timeline
 
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
-import com.bagelorb.dudepark.domain.detection.DetectedSpan
+import com.bagelorb.dudepark.domain.classification.ActivityPeriod
 import kotlin.math.abs
 
 /** What is at the cursor; each part null when there is nothing there. */
@@ -13,11 +13,11 @@ data class CursorReadout(
     val metersPerSecond: Float?,
 )
 
-/** [spans] and [speeds] in time order. The speed is that of the nearest loc within [maxGapMillis]. */
+/** [periods] and [speeds] in time order. The speed is that of the nearest loc within [maxGapMillis]. */
 fun cursorReadout(
     timeMillis: Long,
     bars: List<EstimateBar>,
-    spans: List<DetectedSpan>,
+    periods: List<ActivityPeriod>,
     speeds: List<SpeedPoint>,
     maxGapMillis: Long,
 ): CursorReadout {
@@ -26,12 +26,12 @@ fun cursorReadout(
     return CursorReadout(
         timeMillis,
         bars.visibleIn(timeMillis, timeMillis + 1).firstOrNull()?.estimate,
-        spans.spanAt(timeMillis)?.activityClass,
+        periods.periodAt(timeMillis)?.activityClass,
         nearest?.takeIf { abs(it.timeMillis - timeMillis) <= maxGapMillis }?.metersPerSecond,
     )
 }
 
-private fun List<DetectedSpan>.spanAt(timeMillis: Long): DetectedSpan? {
+private fun List<ActivityPeriod>.periodAt(timeMillis: Long): ActivityPeriod? {
     var low = 0
     var high = size
     while (low < high) {

@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.domain.pins
 
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.domain.detection.TrackMove
 import com.bagelorb.dudepark.domain.detection.TrackPiece
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.detection.distanceMeters
@@ -43,7 +44,7 @@ data class Trip(
  * What trips are read from: the [points] of a track in time order, the [pieces] between them, and at each point the class of the
  * [estimates] there by itself, which can differ from that of the piece.
  */
-class RiddenTrack(val points: List<TrackPoint>, val pieces: List<TrackPiece>, val estimates: List<ActivityClass>)
+class RiddenTrack(val points: List<TrackPoint>, val pieces: List<TrackPiece>, val estimates: List<ActivityClass?>)
 
 /**
  * The trips in [ridden], oldest first. [now] ends a trip that has gone on for no
@@ -133,11 +134,26 @@ private class TripTrack(private val ridden: RiddenTrack, private val rules: Park
         return if (slow.any { it != slow.last && points[it] is TrackPoint.Single && isOnFoot(it) }) slow.last else slow.first
     }
 
-    /** The places the [run] can have left from: a slow beginning can be a walk that no estimate tells of. */
+    /**
+     * The places the [run] can have left from: a slow beginning can be a walk that no estimate tells of, and the end of a walk to the
+     * transport can have been taken for the ride before, which leaves a pin beside that walk.
+     */
     fun startsOf(run: IntRange): List<Place> {
         val start = startOf(run)
-        return (listOf(start) + (slowStart(run) - start)).map(::place)
+        val slow = slowStart(run)
+        return (listOf(start) + (slow - start) + walkedTo(slow.first, run)).distinct().map(::place)
     }
+
+    /** The points before [from] that were walked over on the way into the Move of the [run]'s first leg. */
+    private fun walkedTo(from: Int, run: IntRange): IntRange {
+        val move = pieces[run.first].move
+        var first = from
+        while (first > 0 && walksInto(move, first - 1) && isShort(first - 1, run.first)) first--
+        return first until from
+    }
+
+    private fun walksInto(move: TrackMove?, piece: Int): Boolean =
+        pieces[piece].activityClass == ActivityClass.ON_FOOT && isSlow(piece) && pieces[piece].move.let { it == null || it == move }
 
     /** From the earliest point the [run] can have left from, on over what can be a walk to the transport. */
     private fun slowStart(run: IntRange): IntRange {
@@ -174,9 +190,13 @@ private class TripTrack(private val ridden: RiddenTrack, private val rules: Park
         length(piece) <= rules.maxGap &&
             meters(piece, piece + 1) <= rules.walkMetersPerMinute * length(piece).toMillis() / 60_000
 
-    /** Whether [piece] can belong to the trip beside it: moving, but classed Still or Unknown, or the step between the trip and a Move. */
+    /**
+     * Whether [piece] can belong to the trip beside it: moving, but classed Still, or On foot at more than a walking pace, or the step
+     * between the trip and a Move.
+     */
     private fun lags(piece: Int, isNext: Boolean): Boolean {
-        val unclear = pieces[piece].activityClass == ActivityClass.STILL || pieces[piece].activityClass == ActivityClass.UNKNOWN
+        val activityClass = pieces[piece].activityClass
+        val unclear = activityClass == ActivityClass.STILL || (activityClass == ActivityClass.ON_FOOT && !isSlow(piece))
         return length(piece) <= rules.maxGap && (unclear || (isNext && pieces[piece].move == null))
     }
 

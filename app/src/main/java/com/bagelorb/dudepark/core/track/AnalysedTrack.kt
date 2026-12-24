@@ -7,29 +7,29 @@ import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.Settings
+import com.bagelorb.dudepark.core.settings.classificationSettingsOf
 import com.bagelorb.dudepark.core.settings.detectionSettingsOf
-import com.bagelorb.dudepark.domain.detection.DetectedSpan
+import com.bagelorb.dudepark.domain.classification.ActivityPeriod
+import com.bagelorb.dudepark.domain.classification.Classification
+import com.bagelorb.dudepark.domain.classification.ClassificationSettings
+import com.bagelorb.dudepark.domain.classification.PointEvidence
+import com.bagelorb.dudepark.domain.classification.classifyActivity
 import com.bagelorb.dudepark.domain.detection.DetectionSettings
 import com.bagelorb.dudepark.domain.detection.TrackPiece
 import com.bagelorb.dudepark.domain.detection.TrackPoint
-import com.bagelorb.dudepark.domain.detection.activityClass
 import com.bagelorb.dudepark.domain.detection.detectTrack
 import com.bagelorb.dudepark.domain.detection.matchedAt
-import com.bagelorb.dudepark.domain.detection.spansOfTrack
-import com.bagelorb.dudepark.domain.detection.stopClass
 import com.bagelorb.dudepark.domain.detection.trackPieces
 import com.bagelorb.dudepark.domain.detection.undetectedTrack
 
-/**
- * A track point with its class and the estimate matched to its start. A stationary period is in the class of its span, a loc of a
- * Move in the Move's (both `stopClass`, where Unknown never votes), any other loc in the class of its [estimate], Unknown without one.
- */
+/** A track point with its class, as the classification gives it, and the estimate matched to its start. */
 data class AnalysedPoint(val point: TrackPoint, val activityClass: ActivityClass, val estimate: ActivityEstimate?)
 
-/** The settings the detection depends on: a change of any other setting analyses nothing again. */
-data class Tuning(val detection: DetectionSettings, val mergeStationary: Boolean)
+/** The settings the analysis depends on: a change of any other setting analyses nothing again. */
+data class Tuning(val detection: DetectionSettings, val mergeStationary: Boolean, val classification: ClassificationSettings)
 
-fun tuningOf(settings: Settings) = Tuning(detectionSettingsOf(settings), settings[SettingKeys.MAP_MERGE_STATIONARY])
+fun tuningOf(settings: Settings) =
+    Tuning(detectionSettingsOf(settings), settings[SettingKeys.MAP_MERGE_STATIONARY], classificationSettingsOf(settings))
 
 /**
  * The part of the log that is analysed: the [locs] and [estimates] of [window], both sorted by time. [time] is the filter the window
@@ -44,51 +44,44 @@ data class TrackLog(
 )
 
 /**
- * What detection makes of a [log] with a [tuning]: the track [points] in time order, the [pieces] between each two of them and what
- * it says over time ([spans]). Compared by identity, so a new instance is a new detection run.
+ * What the analysis makes of a [log] with a [tuning]: the track [points] in time order, the [pieces] between each two of them and the
+ * activity [periods] in time order. Compared by identity, so a new instance is a new analysis run.
  */
 class AnalysedTrack(
     val log: TrackLog,
     val tuning: Tuning,
     val points: List<AnalysedPoint>,
     val pieces: List<TrackPiece>,
-    val spans: List<DetectedSpan>,
-)
+    private val classification: Classification,
+) {
+    val periods: List<ActivityPeriod> get() = classification.periods
 
-/** Runs the detection over [log]; [checkCancelled] throws to abandon a run that a newer one has overtaken. */
-fun analyseTrack(log: TrackLog, tuning: Tuning, checkCancelled: () -> Unit = {}): AnalysedTrack {
-    val track = if (tuning.mergeStationary) {
-        detectTrack(log.locs, log.estimates, tuning.detection, checkCancelled)
-    } else {
-        undetectedTrack(log.locs, tuning.detection, checkCancelled)
+    /** What each kind of evidence says about point [index] by itself. */
+    fun evidenceOf(index: Int): PointEvidence = classification.evidenceOf(index)
+}
+
+/**
+ * Runs the detection and the classification over [log]; [checkCancelled] throws to abandon a run that a newer one has overtaken.
+ * The track that [previous] found is taken over, and only classified again, when it is of the same log and detection settings.
+ */
+fun analyseTrack(log: TrackLog, tuning: Tuning, previous: AnalysedTrack? = null, checkCancelled: () -> Unit = {}): AnalysedTrack {
+    val found = previous?.takeIf {
+        it.log === log && it.tuning.detection == tuning.detection && it.tuning.mergeStationary == tuning.mergeStationary
+    }
+    val track = when {
+        found != null -> found.points.map { it.point }
+        tuning.mergeStationary -> detectTrack(log.locs, log.estimates, tuning.detection, checkCancelled)
+        else -> undetectedTrack(log.locs, tuning.detection, checkCancelled)
     }
     return classifyTrack(log, tuning, track, checkCancelled)
 }
 
-/** The classes, pieces and spans of the track points a detection found in [log]. */
+/** The classes, pieces and periods of the track points a detection found in [log]. */
 fun classifyTrack(log: TrackLog, tuning: Tuning, track: List<TrackPoint>, checkCancelled: () -> Unit = {}): AnalysedTrack {
-    val maxAge = tuning.detection.estimateMaxAge
-    val moveClasses = track.mapNotNull { (it as? TrackPoint.Single)?.move }.distinct()
-        .associateWith { stopClass(it.startTime, it.endTime, log.estimates, maxAge) }
-    val points = track.sortedBy { it.time }.map { point ->
-        checkCancelled()
-        val estimate = log.estimates.matchedAt(point.time, maxAge)
-        val activityClass = when (point) {
-            is TrackPoint.Stationary -> stopClass(point.time, point.endTime, log.estimates, maxAge)
-            is TrackPoint.Single -> point.move?.let(moveClasses::getValue) ?: estimate?.activityClass() ?: ActivityClass.UNKNOWN
-        }
-        AnalysedPoint(point, activityClass, estimate)
+    val inOrder = track.sortedBy { it.time }
+    val classification = classifyActivity(inOrder, log.estimates, tuning.classification, checkCancelled)
+    val points = inOrder.mapIndexed { i, point ->
+        AnalysedPoint(point, classification.pointClasses[i], log.estimates.matchedAt(point.time, tuning.detection.estimateMaxAge))
     }
-    val pieces = trackPieces(
-        points.size, { points[it].point.time }, { points[it].point.endTime }, { (points[it].point as? TrackPoint.Single)?.move },
-        log.estimates, maxAge, tuning.detection.maxGap,
-    )
-    val spans = spansOfTrack(
-        points.size,
-        startMillis = { points[it].point.time.toEpochMilli() },
-        endMillis = { points[it].point.endTime.toEpochMilli() },
-        stopClass = { i -> points[i].takeIf { it.point is TrackPoint.Stationary }?.activityClass },
-        pieceClass = { pieces[it].activityClass },
-    )
-    return AnalysedTrack(log, tuning, points, pieces, spans)
+    return AnalysedTrack(log, tuning, points, trackPieces(inOrder, classification.pieceClasses), classification)
 }

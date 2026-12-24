@@ -50,7 +50,7 @@ class TrackAnalysis(
     private val clock: Clock,
     scope: CoroutineScope,
     private val pins: ParkedPins,
-    private val analyse: (TrackLog, Tuning, () -> Unit) -> AnalysedTrack = ::analyseTrack,
+    private val analyse: (TrackLog, Tuning, AnalysedTrack?, () -> Unit) -> AnalysedTrack = ::analyseTrack,
 ) {
     /** What decides which part of which log is read. */
     private data class Query(val source: Any?, val time: TimeFilter, val estimateMaxAge: Duration)
@@ -87,11 +87,12 @@ class TrackAnalysis(
             .filter { queryOf(it) == query }
             .map { tuningOf(it.settings) }
             .distinctUntilChanged()
+        var previous: AnalysedTrack? = null // for a change of the classification settings alone
         val track = combine(log, tuning, ::Pair).mapLatest { (log, tuning) ->
             // mapLatest starts this on the thread that brings the next input: let go of it, or nothing could overtake the run.
             yield()
             val context = currentCoroutineContext()
-            analyse(log, tuning) { context.ensureActive() }
+            analyse(log, tuning, previous) { context.ensureActive() }.also { previous = it }
         }
         val known = combine(
             data.parkingMarks.observeBetween(window),

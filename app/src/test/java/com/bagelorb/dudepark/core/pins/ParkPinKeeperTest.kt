@@ -78,6 +78,33 @@ class ParkPinKeeperTest {
     }
 
     @Test
+    fun aRideWithoutAnyEstimateLeavesAPin() = runTest {
+        record { stay(20, type = null).go(10, 600.0, type = null).stay(60, type = null) }
+
+        assertParked(Transport.VEHICLE to 6000.0)
+    }
+
+    @Test
+    fun aDriveAndAWalkWithoutAnyEstimateLeaveThePinAtTheCar() = runTest {
+        record { stay(20, type = null).go(10, 600.0, type = null).go(5, 0.0, 80.0, type = null).stay(60, type = null) }
+
+        assertParked(Transport.VEHICLE to 6000.0)
+    }
+
+    @Test
+    fun aLogThatStaysNearOnePlaceIsNotAnalysed() = runTest {
+        // Counting the locs before the window is the first thing a look does after deciding to analyse.
+        val notCounting = object : LocRepository by locs {
+            override suspend fun count(window: TimeWindow): Int = error("analysed")
+        }
+        keeper = keeper(notCounting)
+
+        record { stay(20).go(1, 100.0, type = ActivityType.IN_VEHICLE).stay(20) }
+
+        assertParked()
+    }
+
+    @Test
     fun drivingOffRemovesThePinWithinMinutes() = runTest {
         record { stay(20).drive(10).stay(60).drive(4) }
 

@@ -123,13 +123,10 @@
     <string name="activity_type_walking">Walking</string>
     <string name="activity_type_running">Running</string>
     <string name="activity_type_still">Still</string>
-    <string name="activity_type_tilting">Tilting</string>
-    <string name="activity_type_unknown">Unknown</string>
     <string name="activity_class_vehicle">Vehicle</string>
     <string name="activity_class_bicycle">Bicycle</string>
     <string name="activity_class_on_foot">On foot</string>
     <string name="activity_class_still">Still</string>
-    <string name="activity_class_unknown">Unknown</string>
     <string name="map_activity_class">Class: %1$s</string>
     <string name="timeline_column_activity">Activity (Google)</string>
     <string name="timeline_column_detection">Detected</string>
@@ -164,7 +161,6 @@
     <string name="map_legend_chip_description">Show the legend</string>
     <string name="map_legend_hide_description">Hide the legend</string>
     <string name="map_legend_line_solid">Track, coloured by activity</string>
-    <string name="map_legend_line_dashed">Track, Unknown or gap</string>
     <string name="home_activity_no_permission">Activity not recorded: allow Physical activity in Settings › Apps › Dude Park › Permissions.</string>
 
     <string name="tracking_channel_name">Tracking</string>
@@ -451,6 +447,11 @@
     <string name="map_inspect_provider">Provider: %1$s</string>
     <string name="map_inspect_estimate">Activity estimate: %1$s</string>
     <string name="map_inspect_estimate_age">Estimate age: %1$d s</string>
+    <string name="map_inspect_period">Activity period: %1$s, %2$s – %3$s</string>
+    <string name="map_inspect_by_speed">By its speed: %1$s</string>
+    <string name="map_inspect_by_way">By the way to and from it: %1$s</string>
+    <string name="map_inspect_by_estimate">By Google\'s estimate: %1$s</string>
+    <string name="map_inspect_share">%1$s %2$d %%</string>
     <string name="map_inspect_previous">Previous loc: %1$s</string>
     <string name="map_inspect_next">Next loc: %1$s</string>
     <string name="map_inspect_neighbour">%1$.1f m, %2$d s</string>

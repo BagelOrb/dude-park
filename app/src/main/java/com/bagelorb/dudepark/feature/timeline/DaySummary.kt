@@ -1,7 +1,7 @@
 package com.bagelorb.dudepark.feature.timeline
 
 import com.bagelorb.dudepark.core.model.ActivityClass
-import com.bagelorb.dudepark.domain.detection.DetectedSpan
+import com.bagelorb.dudepark.domain.classification.ActivityPeriod
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.detection.distanceMeters
 import java.time.Duration
@@ -10,7 +10,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * What the header says about local day [date]: time per detected class (classes without time are left out),
+ * What the header says about local day [date]: time per class of the activity periods (classes without time are left out),
  * the distance and the number of stops touching the day. The distance is the straight lines from each track point to the next that
  * start that day, leaving a stop from its position: a Lone loc inside a stop or at its end adds nothing, nor does a step over more
  * than `maxGap` without a loc.
@@ -27,7 +27,7 @@ fun daySummary(
     date: LocalDate,
     zone: ZoneId,
     points: List<TrackPoint>,
-    spans: List<DetectedSpan>,
+    periods: List<ActivityPeriod>,
     maxGap: Duration,
 ): DaySummary {
     val start = startOfDay(date, zone)
@@ -36,9 +36,9 @@ fun daySummary(
     fun overlap(from: Long, to: Long) = maxOf(0L, minOf(to, end) - maxOf(from, start))
 
     val detected = mutableMapOf<ActivityClass, Long>()
-    spans.forEach { span ->
-        val millis = overlap(span.startMillis, span.endMillis)
-        if (millis > 0) detected.merge(span.activityClass, millis, Long::plus)
+    periods.forEach { period ->
+        val millis = overlap(period.startMillis, period.endMillis)
+        if (millis > 0) detected.merge(period.activityClass, millis, Long::plus)
     }
     val stops = points.count { it is TrackPoint.Stationary && it.time.toEpochMilli() < end && it.endTime.toEpochMilli() > start }
     return DaySummary(date, detected, distanceFrom(points, start, end, maxGap), stops)

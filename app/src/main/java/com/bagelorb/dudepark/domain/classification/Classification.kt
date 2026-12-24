@@ -7,8 +7,9 @@ import com.bagelorb.dudepark.domain.detection.TrackPoint
 data class ActivityPeriod(val startMillis: Long, val endMillis: Long, val activityClass: ActivityClass)
 
 /**
- * What each kind of evidence says about one point of the track by itself, for the loc inspector; null for a kind that says nothing.
- * [speed] is the loc's own, [way] that of the way to and from it (and, for a stop, of standing there), [estimate] Google's.
+ * What each kind of evidence says about one point of the track by itself, unweighted, for the loc inspector; null for a kind that says
+ * nothing. [speed] is the loc's own, [way] that of the way to and from it (and, for a stop, of standing there), [estimate] that of the
+ * Google estimate matched to it.
  */
 data class PointEvidence(val speed: ClassScores?, val way: ClassScores?, val estimate: ClassScores?)
 
@@ -25,13 +26,12 @@ class Classification internal constructor(
 ) {
     /** The evidence about point [index] of the track. */
     fun evidenceOf(index: Int): PointEvidence {
-        val unit = 2 * index
-        val stop = units.points[index] is TrackPoint.Stationary
-        val way = listOfNotNull(index - 1, index).filter(units::isTrackedPiece).map { 2 * it + 1 } + listOfNotNull(unit.takeIf { stop })
+        val pieces = listOf(index - 1, index).filter(units::isTrackedPiece).map { 2 * it + 1 }
+        val stop = listOfNotNull((2 * index).takeIf { units.points[index] is TrackPoint.Stationary })
         return PointEvidence(
-            speed = evidence.speed(unit)?.let(::ClassScores),
-            way = added(way.mapNotNull(evidence::way)),
-            estimate = (if (stop) evidence.estimate(unit) else evidence.matchedEstimate(index))?.let(::ClassScores),
+            speed = evidence.speedLikelihoods(index)?.let(::ClassScores),
+            way = added((pieces + stop).mapNotNull(evidence::wayLikelihoods)),
+            estimate = evidence.estimateLikelihoods(index)?.let(::ClassScores),
         )
     }
 

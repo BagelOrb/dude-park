@@ -16,17 +16,22 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.ui.label
 import com.bagelorb.dudepark.core.ui.mostLikelyText
+import com.bagelorb.dudepark.domain.classification.ClassScores
+import com.bagelorb.dudepark.domain.detection.classConfidences
 import java.time.Duration
+import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * The card for a tapped point: a loc's time, or a stationary period's span and loc count; accuracy and the activity estimate
@@ -111,11 +116,12 @@ fun ParkPinCard(pin: ParkPin, time: String, onDelete: () -> Unit, onClose: () ->
     }
 }
 
-/** Every stored column of a loc, its activity estimate and its neighbours. */
+/** Every stored column of a loc, its activity estimate, what the classification makes of it and its neighbours. */
 @Composable
 fun InspectDialog(inspection: LocInspection, onClose: () -> Unit) {
     val none = stringResource(R.string.map_inspect_none)
-    val lines = locLines(inspection.loc, none) + estimateLines(inspection, none) + neighbourLines(inspection, none)
+    val lines = locLines(inspection.loc, none) + estimateLines(inspection, none) +
+        inspection.activity?.let { activityLines(it) }.orEmpty() + neighbourLines(inspection, none)
     AlertDialog(
         onDismissRequest = onClose,
         confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.selection_close)) } },
@@ -148,13 +154,45 @@ private fun measure(format: String, value: Number?, none: String): String = valu
 
 @Composable
 private fun estimateLines(inspection: LocInspection, none: String): List<String> {
-    val estimate = inspection.estimate ?: return listOf(stringResource(R.string.map_inspect_estimate, none))
-    val confidences = estimate.confidences.entries.sortedByDescending { it.value }.joinToString { "${it.key} ${it.value} %" }
+    val shown = inspection.estimate?.classConfidences().orEmpty()
+    if (shown.isEmpty()) return listOf(stringResource(R.string.map_inspect_estimate, none))
     return listOf(
-        stringResource(R.string.map_inspect_estimate, confidences),
+        stringResource(R.string.map_inspect_estimate, shown.joinToString { "${it.first} ${it.second} %" }),
         stringResource(R.string.map_inspect_estimate_age, seconds(inspection.estimateAge ?: Duration.ZERO)),
     )
 }
+
+/** The loc's class, its activity period and the shares each kind of evidence gives by itself; a kind without evidence is left out. */
+@Composable
+private fun activityLines(activity: LocActivity): List<String> {
+    val period = activity.period?.let {
+        stringResource(
+            R.string.map_inspect_period,
+            stringResource(it.activityClass.label()),
+            TIME_FORMAT.format(Instant.ofEpochMilli(it.startMillis)),
+            TIME_FORMAT.format(Instant.ofEpochMilli(it.endMillis)),
+        )
+    }
+    return listOfNotNull(
+        stringResource(R.string.map_activity_class, stringResource(activity.activityClass.label())),
+        period,
+        activity.evidence.speed?.let { stringResource(R.string.map_inspect_by_speed, shares(it)) },
+        activity.evidence.way?.let { stringResource(R.string.map_inspect_by_way, shares(it)) },
+        activity.evidence.estimate?.let { stringResource(R.string.map_inspect_by_estimate, shares(it)) },
+    )
+}
+
+/** "Vehicle 3 % · Bicycle 90 % · …", a share per class. */
+@Composable
+private fun shares(scores: ClassScores): String {
+    val shares = scores.shares()
+    val parts = ActivityClass.entries.map {
+        stringResource(R.string.map_inspect_share, stringResource(it.label()), (shares.getValue(it) * PERCENT).roundToInt())
+    }
+    return parts.joinToString(" · ")
+}
+
+private const val PERCENT = 100
 
 @Composable
 private fun neighbourLines(inspection: LocInspection, none: String): List<String> = listOf(

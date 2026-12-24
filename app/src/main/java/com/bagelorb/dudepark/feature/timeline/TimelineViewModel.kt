@@ -22,7 +22,7 @@ import com.bagelorb.dudepark.core.track.AnalysedTrack
 import com.bagelorb.dudepark.core.track.TrackAnalysis
 import com.bagelorb.dudepark.core.track.TrackView
 import com.bagelorb.dudepark.core.track.withTrackData
-import com.bagelorb.dudepark.domain.detection.DetectedSpan
+import com.bagelorb.dudepark.domain.classification.ActivityPeriod
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.detection.filterInaccurate
 import java.time.Clock
@@ -47,8 +47,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * What the Timeline draws, in the time range: the Activity lane's bars, the Detection lane's marks and spans, the recording gaps and
- * the speeds, and where the oldest data starts.
+ * What the Timeline draws, in the time range: the Activity lane's bars, the Detection lane's marks, the activity periods,
+ * the recording gaps and the speeds, and where the oldest data starts.
  */
 data class TimelineData(
     val bars: List<EstimateBar>,
@@ -60,7 +60,7 @@ data class TimelineData(
     val oldestMillis: Long?,
     val estimateMaxAge: Duration,
     val points: List<TrackPoint> = emptyList(),
-    val spans: List<DetectedSpan> = emptyList(),
+    val periods: List<ActivityPeriod> = emptyList(),
     val gaps: List<Stretch> = emptyList(),
     val speeds: List<SpeedPoint> = emptyList(),
     /** The fastest speed of the range: the Speed lane's axis. */
@@ -70,7 +70,7 @@ data class TimelineData(
     val moves: List<MoveSpan> = emptyList(),
     /** The time range the data is of. */
     val window: TimeWindow = TimeWindow(null, null),
-    /** The sorted times of the locs and of the edges of the detected spans, which a dragged handle snaps to. */
+    /** The sorted times of the locs and of the edges of the track points, which a dragged handle snaps to. */
     val snapTimes: LongArray = LongArray(0),
 )
 
@@ -164,7 +164,7 @@ class TimelineViewModel(
         .map { (day, shown) ->
             val data = shown?.second
             val summary = daySummary(
-                day, clock.zone, data?.points.orEmpty(), data?.spans.orEmpty(), data?.maxGap ?: Duration.ZERO,
+                day, clock.zone, data?.points.orEmpty(), data?.periods.orEmpty(), data?.maxGap ?: Duration.ZERO,
             )
             Content(shown?.first?.track?.log?.time, data, summary)
         }
@@ -331,12 +331,12 @@ private fun timelineData(track: AnalysedTrack): TimelineData {
         oldestMillis(locList, estimates, track.log.window.fromMillis),
         detection.estimateMaxAge,
         points = points,
-        spans = track.spans,
+        periods = track.periods,
         gaps = recordingGaps(recorded, detection.maxGap.toMillis()),
         speeds = speeds,
         maxSpeed = speeds.maxOfOrNull { it.metersPerSecond } ?: 0f,
         maxGap = detection.maxGap,
-        moves = moveSpans(marks),
+        moves = moveSpans(track.points, track.pieces),
         window = track.log.window,
         snapTimes = snap,
     )
