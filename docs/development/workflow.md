@@ -35,6 +35,12 @@ How a change gets from idea to `main`. Applies to humans and coding agents.
    reviewed commit).
    The squash commit title is the PR title (Conventional Commits style:
    `feat: record a loc every minute`). Delete the branch.
+9. **After a big new feature**, an agent builds the APK from the merged, clean `main`
+   (`./gradlew assembleDebug`), checks its signing key ([build](build.md#signing)) and
+   sends the file to the owner in the chat, without being asked. The same goes for whenever the owner asks for the
+   APK: send the `.apk` itself, not a link to a GitHub artifact or a zip. If Maven Central refuses downloads (429, or
+   404 for files that exist), build with the mirror `https://gcp.mirrors.maven.org/maven2`, which the `dude-park` cloud
+   environment allows.
 
 ### Docs-only PRs
 A PR that changes only `.md` files needs no reviewer: squash-merge it when the `checks` workflow is green. CI
