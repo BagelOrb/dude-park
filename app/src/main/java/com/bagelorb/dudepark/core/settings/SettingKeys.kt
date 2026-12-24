@@ -54,6 +54,30 @@ object SettingKeys {
     val POSITION_REACH_MINUTES = SettingKey<Int>("detection.positionReachMinutes")
     val MIN_STOP_LOCS = SettingKey<Int>("detection.minStopLocs")
 
+    val STILL_SPEED_SPREAD_KMH = SettingKey<Double>("classification.stillSpeedSpreadKmh")
+    val ON_FOOT_SPEED_KMH = SettingKey<Double>("classification.onFootSpeedKmh")
+    val ON_FOOT_SPEED_SPREAD_KMH = SettingKey<Double>("classification.onFootSpeedSpreadKmh")
+    val BICYCLE_SPEED_KMH = SettingKey<Double>("classification.bicycleSpeedKmh")
+    val BICYCLE_SPEED_SPREAD_KMH = SettingKey<Double>("classification.bicycleSpeedSpreadKmh")
+    val VEHICLE_SPEED_KMH = SettingKey<Double>("classification.vehicleSpeedKmh")
+    val VEHICLE_SPEED_SPREAD_KMH = SettingKey<Double>("classification.vehicleSpeedSpreadKmh")
+    val ON_FOOT_STANDSTILL_PERCENT = SettingKey<Int>("classification.onFootStandstillPercent")
+    val BICYCLE_STANDSTILL_PERCENT = SettingKey<Int>("classification.bicycleStandstillPercent")
+    val VEHICLE_STANDSTILL_PERCENT = SettingKey<Int>("classification.vehicleStandstillPercent")
+    val SPEED_OUTLIER_PERCENT = SettingKey<Double>("classification.speedOutlierPercent")
+    val MAX_SPEED_KMH = SettingKey<Double>("classification.maxSpeedKmh")
+    val DEFAULT_SPEED_ACCURACY_KMH = SettingKey<Double>("classification.defaultSpeedAccuracyKmh")
+    val DEFAULT_ACCURACY_METERS = SettingKey<Int>("classification.defaultAccuracyMeters")
+    val SPEED_WEIGHT_PERCENT = SettingKey<Int>("classification.speedWeightPercent")
+    val DISTANCE_WEIGHT_PERCENT = SettingKey<Int>("classification.distanceWeightPercent")
+    val ESTIMATE_WEIGHT_PERCENT = SettingKey<Int>("classification.estimateWeightPercent")
+    val ESTIMATE_FLOOR_PERCENT = SettingKey<Double>("classification.estimateFloorPercent")
+    val EVIDENCE_MINUTES = SettingKey<Double>("classification.evidenceMinutes")
+    val DISTANCE_WINDOW_MINUTES = SettingKey<Double>("classification.distanceWindowMinutes")
+    val TYPICAL_PERIOD_MINUTES = SettingKey<Int>("classification.typicalPeriodMinutes")
+    val DIRECT_RIDE_CHANGE_PERCENT = SettingKey<Double>("classification.directRideChangePercent")
+    val MIN_PERIOD_MINUTES = SettingKey<Double>("classification.minPeriodMinutes")
+
     /** The keys of the map filters: view state of this phone, which an import from another phone never changes. */
     const val MAP_PREFIX = "map."
 }

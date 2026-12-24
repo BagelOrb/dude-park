@@ -109,7 +109,7 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions, modifier: 
         }
     }
     var editing by remember { mutableStateOf<SettingRow?>(null) }
-    var advancedOpen by remember { mutableStateOf(false) }
+    var openGroups by remember { mutableStateOf(emptySet<String>()) }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -119,11 +119,14 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions, modifier: 
     ) { padding ->
         LazyColumn(Modifier.padding(padding).fillMaxSize()) {
             state.sections.forEach { section ->
-                val collapsible = section.group == ADVANCED_GROUP
+                val collapsible = section.group in ADVANCED_GROUPS
+                val open = section.group in openGroups
                 item(key = "header-${section.group}") {
-                    SectionHeader(section.group, collapsible, advancedOpen) { advancedOpen = !advancedOpen }
+                    SectionHeader(section.group, collapsible, open) {
+                        openGroups = if (open) openGroups - section.group else openGroups + section.group
+                    }
                 }
-                if (!collapsible || advancedOpen) {
+                if (!collapsible || open) {
                     items(section.rows, key = { it.def.key }) { row ->
                         SettingItem(row, onClick = { editing = row }, onSwitch = { actions.onSetValue(row.def.key, it) })
                         HorizontalDivider()
@@ -186,8 +189,8 @@ private fun EditDialog(row: SettingRow, actions: SettingsActions, onClose: () ->
     }
 }
 
-/** The detection section is advanced and starts collapsed. */
-private const val ADVANCED_GROUP = "detection"
+/** The sections that are advanced and start collapsed. */
+private val ADVANCED_GROUPS = setOf("detection", "classification")
 
 private fun SettingsMessage.textRes() = when (this) {
     SettingsMessage.Saved -> R.string.settings_saved
