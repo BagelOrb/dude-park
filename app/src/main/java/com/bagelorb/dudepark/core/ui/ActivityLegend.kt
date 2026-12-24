@@ -11,37 +11,54 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.core.model.ActivityClass
 
 /**
- * One row of the four activity classes, each a swatch drawn like its map dot plus its name: colour is never the only cue.
+ * One row of the four activity classes, each an [ActivitySample] plus its name: colour is never the only cue.
  * [dark] picks the palette: the map is always light, so its legend overlay keeps the default; the Timeline follows the app theme.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ActivityLegend(modifier: Modifier = Modifier, dark: Boolean = false) {
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ActivityClass.entries.forEach { activityClass ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                ActivitySwatch(activityClass, dark)
+                ActivitySample(activityClass, dark)
                 Text(stringResource(activityClass.label()), style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
 }
 
-/** A 16 dp swatch drawn like the map dot of [activityClass]: fill, relief outline and surface ring. */
+/**
+ * The sample of [activityClass] in a legend: a dot on a piece of its line, drawn like both on the map. The line has its casing, the dot
+ * its relief outline and surface ring; line and dot have the one colour of the class.
+ */
 @Composable
-fun ActivitySwatch(activityClass: ActivityClass, dark: Boolean, modifier: Modifier = Modifier) {
-    Canvas(modifier.size(16.dp)) {
+fun ActivitySample(activityClass: ActivityClass, dark: Boolean, modifier: Modifier = Modifier) {
+    Canvas(modifier.size(width = SAMPLE_WIDTH, height = SAMPLE_HEIGHT)) {
+        val color = Color(ActivityColors.fill(activityClass, dark))
+        val casing = Color(ActivityColors.outline(dark))
+        val casingWidth = 5.dp.toPx()
+        val start = Offset(casingWidth / 2, center.y)
+        val end = Offset(size.width - casingWidth / 2, center.y)
+        drawLine(casing, start, end, casingWidth, StrokeCap.Round)
+        drawLine(color, start, end, 3.dp.toPx(), StrokeCap.Round)
         val ring = 1.dp.toPx()
-        val radius = size.minDimension / 2 - 2.dp.toPx() - ring
-        drawCircle(Color(ActivityColors.surface(dark)), size.minDimension / 2)
-        drawCircle(Color(ActivityColors.fill(activityClass, dark)), radius)
-        drawCircle(Color(ActivityColors.outline(dark)), radius + ring / 2, style = Stroke(ring))
+        val outer = size.height / 2
+        val radius = outer - 2.dp.toPx() - ring
+        drawCircle(Color(ActivityColors.surface(dark)), outer)
+        drawCircle(color, radius)
+        drawCircle(casing, radius + ring / 2, style = Stroke(ring))
     }
 }
+
+/** The room [ActivitySample] takes. */
+val SAMPLE_WIDTH = 28.dp
+private val SAMPLE_HEIGHT = 16.dp
