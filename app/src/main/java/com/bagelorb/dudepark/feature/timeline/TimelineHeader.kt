@@ -95,9 +95,10 @@ private fun ClassBar(known: Map<ActivityClass, Long>?, dark: Boolean) {
         val hours = String.format(Locale.getDefault(), "%.1f", millis.getValue(it) / MILLIS_PER_HOUR)
         stringResource(R.string.timeline_class_hours, stringResource(it.label()), hours)
     }
-    val text = if (parts.isEmpty()) stringResource(R.string.timeline_nothing) else parts.joinToString(" · ")
+    // No word before the hours: with one, the four classes don't fit a narrow phone.
+    val text = if (parts.isEmpty()) stringResource(R.string.timeline_day_nothing) else parts.joinToString(" · ")
     Text(
-        if (known == null) "" else stringResource(R.string.timeline_detected, text),
+        if (known == null) "" else text,
         style = MaterialTheme.typography.labelSmall,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,

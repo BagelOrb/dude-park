@@ -144,9 +144,9 @@
     </plurals>
     <string name="timeline_distance_m">%1$d m</string>
     <string name="timeline_distance_km">%1$s km</string>
-    <string name="timeline_detected">Detected: %1$s</string>
     <string name="timeline_class_hours">%1$s %2$s h</string>
     <string name="timeline_nothing">none</string>
+    <string name="timeline_day_nothing">No activity detected</string>
     <string name="timeline_speed_max">%1$s km/h</string>
     <string name="timeline_readout_estimate">Google: %1$s</string>
     <string name="timeline_readout_detected">Detected: %1$s</string>
