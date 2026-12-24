@@ -360,7 +360,7 @@ internal object MapLibreAdapter {
                 LineString.fromLngLats(listOf(piece.from, piece.to).map { Point.fromLngLat(it.longitude, it.latitude) }),
             ).also { feature ->
                 // the basemap is always light
-                feature.addStringProperty(COLOR_PROPERTY, ActivityColors.lineColor(activityClass, dark = false))
+                feature.addStringProperty(COLOR_PROPERTY, ActivityColors.dotStyle(activityClass, dark = false).fill)
                 feature.addNumberProperty(INDEX_PROPERTY, index)
                 val from = features.points.getOrNull(index)
                 val to = features.points.getOrNull(index + 1)

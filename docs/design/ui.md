@@ -131,8 +131,9 @@ and the map carries a legend. Google's types *Tilting* and *Unknown* belong to n
 
 **Legend overlay** (`MapLegend`). A compact card in the map's bottom-left corner, 64 dp above the map's bottom edge so it clears the
 logo and attribution button, and at the opposite side and end of the screen from the Filters column, the tap card and the compass.
-Collapsed it is a small "Legend" chip; expanded it lists the four classes (`ActivitySwatch`, the same swatch as the dots, plus the
-name) and a sample of the track line, from the pure `legendClasses()`. Tapping the card toggles it (it consumes the tap, so the map
+Collapsed it is a small "Legend" chip; expanded it has one row per activity class and no other: a sample and the name. The sample
+(`ActivitySample`) is one dot on a piece of its line, both in the class colour, with the map's casing, outline and surface ring; the
+Timeline's legend uses the same. Tapping the card toggles it (it consumes the tap, so the map
 doesn't see it). The state is the setting `map.showLegend` (default on, so it survives a restart and can be changed in Account ›
 Settings); `MapViewModel.setShowLegend` writes it. Always the light palette on a translucent white card, like the dots. The Filters sheet
 has no legend.
@@ -173,7 +174,7 @@ the selection and playhead live in `core.selection.SelectionStore`, shared with 
   (`detection.significancePercent` on a log scale). The map recomputes on release, and a newer value
   cancels a recompute still running. *Reset detection* restores the defaults.
 - **Inspect:** the tap card of a single loc opens every stored column (the speed with its accuracy when known), the matched activity estimate
-  with its age, the loc's class and activity period (class, start–end), what each kind of evidence says about the loc by itself (the share
+  with its age (no line when it only says *Tilting* or *Unknown*), the loc's class and activity period (class, start–end), what each kind of evidence says about the loc by itself (the share
   per class of its own speed, of the way to and from it, and of Google's estimate, unweighted; a kind without evidence is left out) and the
   distance and time to the previous and next loc.
 
@@ -199,8 +200,9 @@ DST days are 23 or 25 hours):
 - **Activity (Google):** one stacked bar per estimate, classes in the fixed order Vehicle, Bicycle, On foot,
   Still, normalised to the lane's width over those four with a 2 px surface gap, cut at
   `detection.estimateMaxAgeMinutes`; an estimate that says nothing about them has no bar;
-- **Detected** (24 dp): stops as a band, moves as a thin spine, locs as thin ticks, each in the colour of its activity class, from the same
-  analysed track as the map, so with its merge and hide-inaccurate settings;
+- **Detected** (24 dp): the activity periods as bands in their class colour, with the stops and locs on them in the colour of the
+  period they are in: a stop as a wider block with the dots' outline, a loc as a thin tick that reaches past the band. Untracked
+  time has no band. From the same analysed track as the map, so with its merge and hide-inaccurate settings;
 - **Speed** (56 dp): GPS speed, else distance over time between locs, from 0 to the range's maximum, which
   is printed; broken across recording gaps, and thinned to the fastest point per pixel row.
 
@@ -212,7 +214,7 @@ Recording gaps (nothing recorded for more than `detection.maxGapMinutes`) are ha
   which moves once a minute and on new data, never while a finger is on the lanes. Zoom and scroll live in
   `TimelineViewModel`;
 - a drag in the gutter scrubs the **cursor** (the shared playhead): a line across the lanes and a card with
-  the time, Google's estimate, the activity class and the speed;
+  the time, Google's estimate (no line without one), the activity class and the speed;
 - long-press and drag selects a time range; the ends snap within 12 dp to locs and the edges of stops, and can be
   dragged afterwards;
 - a tap clears the selection, sets the cursor and shows the card: every confidence of the estimate there, the loc or stop within

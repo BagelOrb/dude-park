@@ -161,8 +161,9 @@ private fun measure(format: String, value: Number?, none: String): String = valu
 
 @Composable
 private fun estimateLines(inspection: LocInspection, none: String): List<String> {
-    val shown = inspection.estimate?.classConfidences().orEmpty()
-    if (shown.isEmpty()) return listOf(stringResource(R.string.map_inspect_estimate, none))
+    val estimate = inspection.estimate ?: return listOf(stringResource(R.string.map_inspect_estimate, none))
+    val shown = estimate.classConfidences()
+    if (shown.isEmpty()) return emptyList()
     return listOf(
         stringResource(R.string.map_inspect_estimate, shown.joinToString { "${it.first} ${it.second} %" }),
         stringResource(R.string.map_inspect_estimate_age, seconds(inspection.estimateAge ?: Duration.ZERO)),

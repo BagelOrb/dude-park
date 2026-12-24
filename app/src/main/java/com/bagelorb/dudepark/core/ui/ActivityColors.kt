@@ -13,7 +13,10 @@ data class DotStyle(
     val surfaceWidth: Float,
 )
 
-/** The colours of the four [ActivityClass]es for light and dark mode, as 0xAARRGGBB. Used by the map, the legend and the timeline. */
+/**
+ * The colours of the four [ActivityClass]es, one per class for its dots and lines alike, for light and dark mode, as 0xAARRGGBB.
+ * Used by the map, the legend and the timeline.
+ */
 object ActivityColors {
     private const val GREY = 0xFF8A8A8A.toInt()
     private const val WHITE = 0xFFFFFFFF.toInt()
@@ -33,9 +36,6 @@ object ActivityColors {
 
     fun dotStyle(activityClass: ActivityClass, dark: Boolean): DotStyle =
         DotStyle(css(fill(activityClass, dark)), css(outline(dark)), OUTLINE_DP, css(surface(dark)), SURFACE_RING_DP)
-
-    /** The colour of a piece of track in [activityClass] as a CSS string: the class fill. */
-    fun lineColor(activityClass: ActivityClass, dark: Boolean): String = css(fill(activityClass, dark))
 
     /** The casing under the track: the dot's relief outline colour, as a CSS string. */
     fun lineCasing(dark: Boolean): String = css(outline(dark))

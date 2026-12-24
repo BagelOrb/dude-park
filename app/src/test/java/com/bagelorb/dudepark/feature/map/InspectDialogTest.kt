@@ -123,12 +123,11 @@ class InspectDialogTest {
     }
 
     @Test
-    fun tiltingAndUnknownAreNotNamed() {
+    fun anEstimateOfOnlyTiltingAndUnknownHasNoLine() {
         val estimate = ActivityEstimate(time, mapOf(ActivityType.TILTING to 90, ActivityType.UNKNOWN to 10))
 
         val lines = lines(LocInspection(aLoc(time = time), estimate, Duration.ofSeconds(7), null, null, null, null))
 
-        assertTrue("Activity estimate: —" in lines)
-        assertTrue(lines.none { it.startsWith("Estimate age") })
+        assertTrue(lines.toString(), lines.none { it.startsWith("Activity estimate") || it.startsWith("Estimate age") })
     }
 }

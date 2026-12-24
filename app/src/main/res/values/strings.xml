@@ -144,9 +144,9 @@
     </plurals>
     <string name="timeline_distance_m">%1$d m</string>
     <string name="timeline_distance_km">%1$s km</string>
-    <string name="timeline_detected">Detected: %1$s</string>
     <string name="timeline_class_hours">%1$s %2$s h</string>
     <string name="timeline_nothing">none</string>
+    <string name="timeline_day_nothing">No activity detected</string>
     <string name="timeline_speed_max">%1$s km/h</string>
     <string name="timeline_readout_estimate">Google: %1$s</string>
     <string name="timeline_readout_detected">Detected: %1$s</string>
@@ -160,7 +160,6 @@
     <string name="map_legend_chip">Legend</string>
     <string name="map_legend_chip_description">Show the legend</string>
     <string name="map_legend_hide_description">Hide the legend</string>
-    <string name="map_legend_line_solid">Track, coloured by activity</string>
     <string name="home_activity_no_permission">Activity not recorded: allow Physical activity in Settings › Apps › Dude Park › Permissions.</string>
 
     <string name="tracking_channel_name">Tracking</string>
@@ -305,7 +304,7 @@
     <string name="setting_map_showRawData_title">Show raw data</string>
     <string name="setting_map_showRawData_summary">Show the recorded track on the map with all that belongs to it; the layers in Filters choose what.</string>
     <string name="setting_map_showLegend_title">Show map legend</string>
-    <string name="setting_map_showLegend_summary">Show the legend of activity colours and line styles on the map; tap it there to collapse it.</string>
+    <string name="setting_map_showLegend_summary">Show the legend of activity colours on the map; tap it there to collapse it.</string>
 
     <string name="setting_detection_accuracyLimitMeters_title">Accuracy limit</string>
     <string name="setting_detection_accuracyLimitMeters_summary">Locs with a worse accuracy are hidden while hiding inaccurate locs is on.</string>
