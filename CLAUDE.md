@@ -30,7 +30,7 @@ Where is what: `docs/design/code-map.md`. Start there; read other docs only when
   never destructive fallback (`docs/design/data.md`).
 - Follow `docs/development/coding-standards.md` and the package/dependency rules
   in `docs/design/architecture.md` (`feature` → `core`, never `feature` → `feature`).
-- KDoc: prose with `[references]`, no `@param` lists, no ticket numbers. Never add to the detekt baseline.
+- KDoc: prose with `[references]`, no `@param` lists, no ticket numbers. Fix lint findings; a `@Suppress` needs a reason.
 - Use the words in `docs/glossary.md`.
 - A GPS position reading is a *loc* (plural *locs*), never a "fix". User-facing sentences may say "location".
 - Tunable numbers are settings in `assets/settings/defaults.json`, never constants in code
