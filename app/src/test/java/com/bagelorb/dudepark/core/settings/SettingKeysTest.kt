@@ -39,6 +39,7 @@ class SettingKeysTest {
         pin(SettingKeys.PINS_MIN_TRIP_METERS, "pins.minTripMeters"),
         pin(SettingKeys.PINS_MIN_STOP_MINUTES, "pins.minStopMinutes"),
         pin(SettingKeys.PINS_WALK_METERS_PER_MINUTE, "pins.walkMetersPerMinute"),
+        pin(SettingKeys.PINS_RUN_METERS_PER_MINUTE, "pins.runMetersPerMinute"),
         pin(SettingKeys.PINS_CATCH_UP_HOURS, "pins.catchUpHours"),
         pin(SettingKeys.ACCURACY_LIMIT_METERS, "detection.accuracyLimitMeters"),
         pin(SettingKeys.SIGNIFICANCE_PERCENT, "detection.significancePercent"),

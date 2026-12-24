@@ -8,8 +8,8 @@ data class ActivityPeriod(val startMillis: Long, val endMillis: Long, val activi
 
 /**
  * What each kind of evidence says about one point of the track by itself, unweighted, for the loc inspector; null for a kind that says
- * nothing. [speed] is the loc's own, [way] that of the way to and from it (and, for a stop, of standing there), [estimate] that of the
- * Google estimate matched to it.
+ * nothing. [speed] is the loc's own, [way] the mean of those of the way to and from it (and, for a stop, of standing there), and
+ * [estimate] that of the Google estimate matched to it.
  */
 data class PointEvidence(val speed: ClassScores?, val way: ClassScores?, val estimate: ClassScores?)
 
@@ -30,11 +30,15 @@ class Classification internal constructor(
         val stop = listOfNotNull((2 * index).takeIf { units.points[index] is TrackPoint.Stationary })
         return PointEvidence(
             speed = evidence.speedLikelihoods(index)?.let(::ClassScores),
-            way = added((pieces + stop).mapNotNull(evidence::wayLikelihoods)),
+            way = mean((pieces + stop).mapNotNull(evidence::wayLikelihoods)),
             estimate = evidence.estimateLikelihoods(index)?.let(::ClassScores),
         )
     }
 
-    private fun added(scores: List<DoubleArray>): ClassScores? =
-        if (scores.isEmpty()) null else ClassScores(DoubleArray(CLASSES.size).also { sum -> scores.forEach(sum::add) })
+    /** The mean of the [scores], so that a loc with two neighbours counts no more than one with a single one. */
+    private fun mean(scores: List<DoubleArray>): ClassScores? {
+        if (scores.isEmpty()) return null
+        val sum = DoubleArray(CLASSES.size).also { total -> scores.forEach(total::add) }
+        return ClassScores(DoubleArray(sum.size) { sum[it] / scores.size })
+    }
 }

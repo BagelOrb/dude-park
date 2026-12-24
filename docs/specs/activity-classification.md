@@ -174,8 +174,9 @@ Each is a test on made-up locs with noise from a fixed seed, at 60 s between loc
 - **Park pins** ([spec](park-pins.md)) read the same classes, so a ride without estimates leaves a pin too. The keeper skips a look when the
   locs span less than half of `pins.minTripMeters` from the first one, as no trip can be in them; it no longer needs an estimate for that.
 - The loc inspector shows the evidence of a loc by itself, unweighted (w = 1, weights 100 %, as weighted shares of locs 10 s apart look
-  flat): the share per class (likelihoods → softmax) of its speed, of the way to and from it, and of Google's estimate, and then the
-  period it is in.
+  flat): the share per class (likelihoods → softmax) of its speed, of the way to and from it (the mean of the
+  log-likelihoods of the pieces beside it, and of standing at a stop: the chain scores each piece by itself and never adds two), and of Google's
+  estimate, and then the period it is in.
 
 ## One look (T44)
 - **Map:** a line piece has the colour of its period, always solid; an untracked piece is not drawn, not even dashed. The dot of a stop has

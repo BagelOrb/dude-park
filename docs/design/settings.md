@@ -142,6 +142,7 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `pins.minTripMeters` | int | 300 | 50–5000 | m |
 | `pins.minStopMinutes` | int | 5 | 1–60 | min |
 | `pins.walkMetersPerMinute` | int | 120 | 20–300 | m/min |
+| `pins.runMetersPerMinute` | int | 300 | 120–600 | m/min |
 | `pins.catchUpHours` | int | 24 | 1–168 | h |
 | `pins.vehicleIcon`, `pins.bicycleIcon` | enum | `car`, `bicycle` | the logos of `PinIcon` | |
 | `pins.vehicleColor`, `pins.bicycleColor` | enum | `blue`, `green` | the colours of `PinColor` | |

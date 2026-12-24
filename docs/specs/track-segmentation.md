@@ -598,10 +598,9 @@ T12's n_eff, and T13 (#36) for the settings.
     block gap by 1 or 2 locs at the same spot does not.
 - **Required** simulation and full-day tests: replaced by those of the
   [Less merging](#ticket-t25-less-merging--73) ticket.
-- Move colouring (T20): a Move's class is
-  `intervalClass` over its span with `exclude = {Unknown}`, and its locs are
-  drawn in that class; test a Move whose majority is Still and one with
-  only Unknown estimates.
+- Move colouring (T20): replaced by the
+  [activity classification](activity-classification.md), which gives each loc
+  and line piece of a Move the class of its activity period.
 - Performance test: 1 440 locs (one day, one block) segment in under 1 s
   on the JVM test machine.
 - The map and timeline use segments, including the map's segment ticks and

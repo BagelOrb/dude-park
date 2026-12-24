@@ -21,7 +21,7 @@ import org.junit.Test
 class TripsTest {
     private val rules = ParkPinRules(
         minTripMeters = 300.0, nearMeters = 100.0, minStop = Duration.ofMinutes(5),
-        maxGap = Duration.ofMinutes(5), maxBridgeGap = Duration.ofMinutes(30), walkMetersPerMinute = 120.0,
+        maxGap = Duration.ofMinutes(5), maxBridgeGap = Duration.ofMinutes(30), walkMetersPerMinute = 120.0, runMetersPerMinute = 300.0,
     )
 
     private fun trips(log: SimulatedLog, closed: Boolean = false, cutAtStart: Boolean = false): List<Trip> {

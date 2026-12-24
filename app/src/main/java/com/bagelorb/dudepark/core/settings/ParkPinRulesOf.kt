@@ -11,4 +11,5 @@ fun parkPinRulesOf(settings: Settings) = ParkPinRules(
     maxGap = Duration.ofMinutes(settings[SettingKeys.MAX_GAP_MINUTES].toLong()),
     maxBridgeGap = Duration.ofMinutes(settings[SettingKeys.MAX_BRIDGE_GAP_MINUTES].toLong()),
     walkMetersPerMinute = settings[SettingKeys.PINS_WALK_METERS_PER_MINUTE].toDouble(),
+    runMetersPerMinute = settings[SettingKeys.PINS_RUN_METERS_PER_MINUTE].toDouble(),
 )

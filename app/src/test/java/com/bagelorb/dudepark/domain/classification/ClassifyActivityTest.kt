@@ -9,6 +9,7 @@ import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.domain.detection.TrackPoint
+import java.time.Duration
 import java.time.Instant
 import kotlin.coroutines.cancellation.CancellationException
 import org.junit.Assert.assertEquals
@@ -193,6 +194,17 @@ class ClassifyActivityTest {
         assertEquals(VEHICLE, evidence.speed!!.best())
         assertEquals(ON_FOOT, evidence.way!!.best())
         assertEquals(BICYCLE, evidence.estimate!!.best())
+    }
+
+    @Test
+    fun theWayToAndFromALocCountsOnceNotOncePerNeighbour() {
+        val points = listOf(dot(0), dot(60, 78.0), dot(120, 156.0))
+        val result = classify(points, settings = testClassification.copy(distanceWindow = Duration.ZERO))
+
+        val one = result.evidenceOf(0).way!!.shares()
+        val both = result.evidenceOf(1).way!!.shares()
+
+        CLASSES.forEach { assertEquals(one.getValue(it), both.getValue(it), 1e-3) }
     }
 
     @Test

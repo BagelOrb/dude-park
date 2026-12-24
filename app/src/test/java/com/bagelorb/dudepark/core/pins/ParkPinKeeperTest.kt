@@ -289,6 +289,44 @@ class ParkPinKeeperTest {
         }
     }
 
+    /** Minutes of running and the pace in metres a minute. */
+    private val runs = listOf(4 to 130.0, 5 to 170.0, 8 to 170.0)
+
+    @Test
+    fun aRunAfterParkingLeavesThePinAtTheCar() = runTest {
+        for ((minutes, pace) in runs) {
+            val day = ParkPinKeeperTest()
+            day.record { stay(20).drive(10).go(minutes, 0.0, pace, ActivityType.RUNNING).stay(60) }
+
+            val pin = day.pins.parked.single()
+            assertTrue("$minutes min at $pace: ${pin.metersFrom(6000.0)} m", pin.metersFrom(6000.0) < 100)
+        }
+    }
+
+    @Test
+    fun drivingOffAfterARunThereAndBackLeavesNoPinAlongTheRoute() = runTest {
+        for ((minutes, pace) in runs) {
+            val day = ParkPinKeeperTest()
+            fun SimulatedLog.run(north: Double) = go(minutes, 0.0, north, ActivityType.RUNNING)
+            day.record { stay(20).drive(10).run(pace).run(-pace).drive(10).stay(60) }
+
+            val name = "$minutes min at $pace: ${day.pins.parked}"
+            assertEquals(name, 1, day.pins.parked.size)
+            assertTrue(name, day.pins.parked.single().metersFrom(12_000.0) < 100)
+        }
+    }
+
+    @Test
+    fun walkingPastTheCarToRideFromSomewhereElseAfterAWaitKeepsItsPin() = runTest {
+        for (wait in listOf(10, 30)) {
+            val day = ParkPinKeeperTest()
+            // Two minutes past the car, a wait, then a bus.
+            day.record { stay(20).drive(10).walk(3).stay(60).walk(5, -80.0).stay(wait).drive(10).stay(60) }
+
+            assertTrue("$wait: ${day.pins.parked}", day.pins.parked.any { it.metersFrom(6000.0) < 100 })
+        }
+    }
+
     @Test
     fun aRestartNeitherRepeatsNorForgetsPins() = runTest {
         record { stay(20).drive(10).stay(20) }
