@@ -37,6 +37,12 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
 
 ## 5. Next features (see [brainstorm](docs/product/brainstorm.md))
 - [ ] Mode-of-transport change detection (activity estimates + transitions + GPS track)
+- [ ] [Data levels](docs/specs/data-levels.md) (draft spec, not scheduled): answer its open questions with the owner, then make tickets of:
+  - [ ] Store periods as level 2, nothing deleted (after T43, #124)
+  - [ ] Read long time ranges from level 2
+  - [ ] Delete raw data older than a set age (say 2 months)
+- [ ] Maybe, from the same spec: one loc per period of standing still; approximated tracks; drop uninteresting periods; a space limit that
+  degrades data step by step; keep only the park locs of old periods
 
 ## 6. Before other devices or a public release
 - [ ] Release signing: a secret release key instead of the committed debug key (anyone can sign with the committed one).
