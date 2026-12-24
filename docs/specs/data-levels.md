@@ -1,6 +1,6 @@
 # Spec: Data levels
 
-**Status:** draft, incomplete; nothing is built or scheduled · **Tickets:** none yet, see [Possible split](#possible-split)
+**Status:** draft, incomplete on purpose: it only takes effect later, so nothing is built or scheduled · **Tickets:** none yet, see [Possible split](#possible-split)
 
 *Direction* is what the owner asked for. *Proposal* parts are a first elaboration, not decided. What is missing is in
 [Open questions](#open-questions).
