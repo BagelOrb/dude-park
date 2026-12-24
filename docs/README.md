@@ -21,6 +21,7 @@ current: docs change in the same PR as the code they describe.
 - [Spec: Park pins](specs/park-pins.md): a pin where the car or bicycle was left, set and removed by itself; map overlays
 - [Spec: Keep tracking in the background](specs/keep-tracking.md): tracking resumes after Android ended the app; the notification stays
 - [Spec: Activity classification](specs/activity-classification.md): one class per moment from speed, distance and estimates; labels removed; one look on the Map and the Timeline
+- [Spec: Data levels](specs/data-levels.md) (draft): raw data becomes periods, then only park locs, then nothing; which data goes first
 - [Glossary](glossary.md): the words we use
 
 ## Design

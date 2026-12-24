@@ -50,6 +50,7 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Mode change** | The moment the user switches mode of transport, e.g. from driving to walking. *Planned.* |
 | **Candidate** | A loc or place that the filters think may be a mode change. *Planned.* |
 | **Filter** | A rule that keeps or drops candidates. *Planned.* |
-| **Pruning** | Deleting locs that are unlikely to matter once the log gets too big. *Planned.* |
+| **Pruning** | Deleting locs that are unlikely to matter once the log gets too big; the draft spec [data levels](specs/data-levels.md) works it out. *Planned.* |
+| **Data level** | How coarse stored data is: 1 raw (locs and estimates), 2 periods, 3 park locs. *Planned.* |
 | **Vehicle** | Something the user travels in and leaves somewhere (car, bike). *Planned.* |
 | **Parking spot** | Where a vehicle was left: the place of a mode change away from that vehicle. *Planned.* |
