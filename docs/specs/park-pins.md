@@ -48,7 +48,8 @@ log and reads **trips** from the track, for Vehicle and Bicycle apart. So a ride
   slow parking, about 150 m off. The log
   looks the same as that of slow parking.
 - **Known limit:** a wrong On foot estimate in the very last minute of a ride, at cycling pace, looks like the start of a run. The
-  pin is then one minute's travel early, up to about 250 m, and riding off leaves it there until it is deleted.
+  pin is then one minute's travel early, up to about 300 m (`pins.runMetersPerMinute`; 250 m at 15 km/h), and riding off leaves it there
+  until it is deleted.
 - A trip has **ended** once `pins.minStopMinutes` have passed since its last leg, or when tracking stops.
 
 ## Pins
