@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.feature.timeline
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.domain.detection.activityClass
+import com.bagelorb.dudepark.domain.detection.classConfidences
 import java.time.Duration
 import java.time.Instant
 
@@ -14,21 +15,21 @@ data class EstimateBar(val estimate: ActivityEstimate, val startMillis: Long, va
 
 /**
  * One bar per estimate, oldest first. A bar runs from its estimate's time until the next estimate, but at most [maxAge]: beyond that the
- * column stays empty, so recording gaps show. The segments are the five classes in their fixed order (Vehicle, Bicycle, On foot, Still,
- * Unknown), each the summed confidence of its types, normalised to the bar's width; an empty or all-zero estimate is one Unknown segment.
+ * column stays empty, so recording gaps show. The segments are the four classes in their fixed order (Vehicle, Bicycle, On foot, Still),
+ * each the summed confidence of its types, normalised to the sum over the four; an estimate that says nothing about them has no bar.
  */
 fun estimateBars(estimates: List<ActivityEstimate>, maxAge: Duration): List<EstimateBar> {
     val sorted = estimates.sortedBy { it.time }
-    return sorted.mapIndexed { index, estimate ->
+    return sorted.mapIndexedNotNull { index, estimate ->
         val end = minOf(estimate.time.plus(maxAge), sorted.getOrNull(index + 1)?.time ?: Instant.MAX)
-        EstimateBar(estimate, estimate.time.toEpochMilli(), end.toEpochMilli(), segmentsOf(estimate))
+        val segments = segmentsOf(estimate).takeIf { it.isNotEmpty() } ?: return@mapIndexedNotNull null
+        EstimateBar(estimate, estimate.time.toEpochMilli(), end.toEpochMilli(), segments)
     }
 }
 
 private fun segmentsOf(estimate: ActivityEstimate): List<BarSegment> {
-    val perClass = estimate.confidences.entries.groupingBy { it.key.activityClass() }.fold(0) { sum, entry -> sum + entry.value }
+    val perClass = estimate.classConfidences().groupingBy { it.first.activityClass() }.fold(0) { sum, entry -> sum + entry.second }
     val total = perClass.values.sum()
-    if (total <= 0) return listOf(BarSegment(ActivityClass.UNKNOWN, 0f, 1f))
     var cumulative = 0
     return ActivityClass.entries.mapNotNull { activityClass ->
         val share = perClass[activityClass]?.takeIf { it > 0 } ?: return@mapNotNull null

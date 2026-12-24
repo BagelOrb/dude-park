@@ -2,7 +2,7 @@ package com.bagelorb.dudepark.feature.timeline
 
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.testing.aLoc
-import com.bagelorb.dudepark.domain.detection.DetectedSpan
+import com.bagelorb.dudepark.domain.classification.ActivityPeriod
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.detection.distanceMeters
 import java.time.Duration
@@ -49,24 +49,24 @@ class DaySummaryTest {
 
     @Test
     fun aDayThatLosesAnHourHas23Hours() {
-        val spans = listOf(DetectedSpan(ms(28, 23), ms(30, 1), ActivityClass.STILL))
+        val periods = listOf(ActivityPeriod(ms(28, 23), ms(30, 1), ActivityClass.STILL))
 
-        val summary = daySummary(day, zone, emptyList(), spans, maxGap)
+        val summary = daySummary(day, zone, emptyList(), periods, maxGap)
 
         assertEquals(23 * hour, summary.detected[ActivityClass.STILL])
     }
 
     @Test
     fun detectedTimeIsClippedToTheDayPerClass() {
-        val spans = listOf(
-            DetectedSpan(ms(28, 23), ms(29, 1), ActivityClass.VEHICLE),
-            DetectedSpan(ms(29, 12), ms(29, 14), ActivityClass.VEHICLE),
-            DetectedSpan(ms(29, 14), ms(29, 15), ActivityClass.UNKNOWN),
+        val periods = listOf(
+            ActivityPeriod(ms(28, 23), ms(29, 1), ActivityClass.VEHICLE),
+            ActivityPeriod(ms(29, 12), ms(29, 14), ActivityClass.VEHICLE),
+            ActivityPeriod(ms(29, 14), ms(29, 15), ActivityClass.STILL),
         )
 
-        val summary = daySummary(day, zone, emptyList(), spans, maxGap)
+        val summary = daySummary(day, zone, emptyList(), periods, maxGap)
 
-        assertEquals(mapOf(ActivityClass.VEHICLE to 3 * hour, ActivityClass.UNKNOWN to hour), summary.detected)
+        assertEquals(mapOf(ActivityClass.VEHICLE to 3 * hour, ActivityClass.STILL to hour), summary.detected)
     }
 
     @Test
@@ -138,9 +138,9 @@ class DaySummaryTest {
 
     @Test
     fun classesWithoutTimeInTheDayAreLeftOut() {
-        val spans = listOf(DetectedSpan(ms(28, 22), ms(29, 0), ActivityClass.STILL))
+        val periods = listOf(ActivityPeriod(ms(28, 22), ms(29, 0), ActivityClass.STILL))
 
-        val summary = daySummary(day, zone, emptyList(), spans, maxGap)
+        val summary = daySummary(day, zone, emptyList(), periods, maxGap)
 
         assertEquals(emptyMap<ActivityClass, Long>(), summary.detected)
     }

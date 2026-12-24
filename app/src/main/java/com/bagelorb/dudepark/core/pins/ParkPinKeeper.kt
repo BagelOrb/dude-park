@@ -3,10 +3,8 @@ package com.bagelorb.dudepark.core.pins
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.data.ParkPinRepository
-import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.model.TimeWindow
-import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.Settings
 import com.bagelorb.dudepark.core.settings.SettingsAccess
@@ -16,6 +14,7 @@ import com.bagelorb.dudepark.core.track.TrackLog
 import com.bagelorb.dudepark.core.track.analyseTrack
 import com.bagelorb.dudepark.core.track.tuningOf
 import com.bagelorb.dudepark.domain.detection.activityClass
+import com.bagelorb.dudepark.domain.detection.distanceMeters
 import com.bagelorb.dudepark.domain.pins.OpenPeriod
 import com.bagelorb.dudepark.domain.pins.ParkPinRules
 import com.bagelorb.dudepark.domain.pins.RiddenTrack
@@ -122,7 +121,7 @@ class ParkPinKeeper(
         val ridden = RiddenTrack(
             points = track.points.map { it.point },
             pieces = track.pieces,
-            estimates = track.points.map { it.estimate?.activityClass() ?: ActivityClass.UNKNOWN },
+            estimates = track.points.map { it.estimate?.activityClass() },
         )
         val unsettled = unsettledSince(ridden, rules, recent)
         // The first part of the log read may miss the beginning of what it shows.
@@ -138,15 +137,21 @@ class ParkPinKeeper(
     /** How long something can still turn out otherwise, and how much of the log before a trip its start needs. */
     private fun lookback(rules: ParkPinRules): Duration = rules.maxBridgeGap + rules.minStop.multipliedBy(2)
 
-    /** The track since [from] and whether the log goes on before it; null when no estimate says that anything was ridden. */
+    /**
+     * The track since [from] and whether the log goes on before it; null when it can hold no trip: every loc is within half of
+     * `pins.minTripMeters` of the first, so no two places in it are a trip apart, and the analysis is spared.
+     */
     private suspend fun trackSince(from: Instant, current: Settings, rules: ParkPinRules): Pair<AnalysedTrack, Boolean>? {
         val tuning = tuningOf(current).copy(mergeStationary = true)
         val window = TimeWindow(from.toEpochMilli(), null)
         val since = estimates.observeBetween(window, tuning.detection.estimateMaxAge).first().sortedBy { it.time }
-        if (since.none { estimate -> Transport.entries.any { it.activityClass == estimate.activityClass() } }) return null
+        val recorded = locs.observeBetween(window).first().sortedBy { it.time }
+        val first = recorded.firstOrNull() ?: return null
+        val reach = rules.minTripMeters / 2
+        if (recorded.all { distanceMeters(first.latitude, first.longitude, it.latitude, it.longitude) < reach }) return null
         val before = TimeWindow((from - rules.maxGap).toEpochMilli(), from.toEpochMilli())
-        val log = TrackLog(null, TimeFilter.All, window, locs.observeBetween(window).first().sortedBy { it.time }, since)
+        val log = TrackLog(null, TimeFilter.All, window, recorded, since)
         val context = currentCoroutineContext()
-        return analyseTrack(log, tuning) { context.ensureActive() } to (locs.count(before) > 0)
+        return analyseTrack(log, tuning, checkCancelled = { context.ensureActive() }) to (locs.count(before) > 0)
     }
 }

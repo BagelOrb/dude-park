@@ -547,14 +547,14 @@ Choices made where the text above was open:
   required table's measured ones (4 000 seeds each).
 
 ## Short pauses (T19)
-- **Transport class of a Move:** `intervalClass`
-  (T16) over the Move with `exclude = {Still,
-  Unknown}`; if nothing else remains, the class is Unknown.
+- **Transport class of a Move:** the class that occurs most over it by the
+  [activity classification](activity-classification.md), Still left out; if
+  nothing else remains, it has none.
 - **Neighbours:** the nearest Move before and after the stop (on the bridged
   sequence), skipping Lone locs, with no other Stop between, and each gap at
   most `detection.maxGapMinutes`. The same key serves for the block cut and
   for this adjacency. A Lone loc is never a pause.
-- **Pause:** a Stop between two Moves of the same class (not Unknown) is a
+- **Pause:** a Stop between two Moves of the same class is a
   pause when either:
   - it is shorter than `detection.minStopMinutes` (default 3), for any
     class (since [T25](#less-merging-t25) a Stop has at least
@@ -598,10 +598,9 @@ T12's n_eff, and T13 (#36) for the settings.
     block gap by 1 or 2 locs at the same spot does not.
 - **Required** simulation and full-day tests: replaced by those of the
   [Less merging](#ticket-t25-less-merging--73) ticket.
-- Move colouring (T20): a Move's class is
-  `intervalClass` over its span with `exclude = {Unknown}`, and its locs are
-  drawn in that class; test a Move whose majority is Still and one with
-  only Unknown estimates.
+- Move colouring (T20): replaced by the
+  [activity classification](activity-classification.md), which gives each loc
+  and line piece of a Move the class of its activity period.
 - Performance test: 1 440 locs (one day, one block) segment in under 1 s
   on the JVM test machine.
 - The map and timeline use segments, including the map's segment ticks and
@@ -641,7 +640,7 @@ T12's n_eff, and T13 (#36) for the settings.
     same;
   - On foot – 2-minute stop – On foot is a pause;
   - Vehicle before and On foot after is not a pause;
-  - an Unknown class on both sides is not a pause;
+  - no transport class on both sides is not a pause;
   - a Lone loc between two Vehicle moves is not a pause;
   - the chain runs through bridging: a stop that swallowed a short Move is
     classified from the bridged sequence.

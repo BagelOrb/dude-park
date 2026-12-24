@@ -60,26 +60,26 @@ class EstimateBarsTest {
         val estimate = at(0, ActivityType.UNKNOWN to 10, ActivityType.STILL to 20, ActivityType.ON_FOOT to 30, ActivityType.ON_BICYCLE to 20, ActivityType.IN_VEHICLE to 20)
 
         assertEquals(
-            listOf(ActivityClass.VEHICLE, ActivityClass.BICYCLE, ActivityClass.ON_FOOT, ActivityClass.STILL, ActivityClass.UNKNOWN),
+            listOf(ActivityClass.VEHICLE, ActivityClass.BICYCLE, ActivityClass.ON_FOOT, ActivityClass.STILL),
             segments(estimate).map { it.first },
         )
     }
 
     @Test
-    fun tiltingAndUnknownShareTheUnknownSegment() {
-        val estimate = at(0, ActivityType.STILL to 50, ActivityType.TILTING to 25, ActivityType.UNKNOWN to 25)
+    fun tiltingAndUnknownHaveNoSegmentAndTheBarScalesToTheFourClasses() {
+        val estimate = at(0, ActivityType.STILL to 40, ActivityType.IN_VEHICLE to 10, ActivityType.TILTING to 25, ActivityType.UNKNOWN to 25)
 
-        assertEquals(listOf(Triple(ActivityClass.STILL, 0f, 0.5f), Triple(ActivityClass.UNKNOWN, 0.5f, 1f)), segments(estimate))
+        assertEquals(listOf(Triple(ActivityClass.VEHICLE, 0f, 0.2f), Triple(ActivityClass.STILL, 0.2f, 1f)), segments(estimate))
     }
 
     @Test
-    fun anEmptyEstimateIsOneFullWidthUnknownSegment() {
-        assertEquals(listOf(Triple(ActivityClass.UNKNOWN, 0f, 1f)), segments(at(0)))
-    }
+    fun anEstimateWithoutAnyOfTheFourClassesHasNoBarButStillEndsTheOneBefore() {
+        val bars = estimateBars(
+            listOf(at(0, ActivityType.STILL to 90), at(1, ActivityType.TILTING to 90), at(2), at(3, ActivityType.STILL to 0)),
+            maxAge,
+        )
 
-    @Test
-    fun anAllZeroEstimateIsOneFullWidthUnknownSegment() {
-        assertEquals(listOf(Triple(ActivityClass.UNKNOWN, 0f, 1f)), segments(at(0, ActivityType.STILL to 0, ActivityType.WALKING to 0)))
+        assertEquals(listOf(millis(0) to millis(1)), bars.map { it.startMillis to it.endMillis })
     }
 
     @Test

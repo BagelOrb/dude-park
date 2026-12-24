@@ -21,7 +21,7 @@ Kept compact, with no explanatory text and no restated setting values: whether
 tracking is on, a Start/Stop button, the number of stored locs, the latest loc
 (time and accuracy; coordinates are on the GPS check screen), the latest
 **activity estimate** (most likely type and confidence, e.g. "Walking (80%)";
-no line when there is none) and a **GPS check** button that opens the screen
+no line when there is none, or when it only says *Tilting* or *Unknown*) and a **GPS check** button that opens the screen
 below. Messages appear only when something needs action: precise location
 denied or only approximate, location switched off in the system (re-checked
 each time the screen resumes), tracking stopped by itself, the activity
@@ -63,7 +63,7 @@ default. With it on,
 stationary point: a larger dot (10 px against 6 px) at the weighted mean position, with an accuracy circle of the period's
 combined accuracy: the 68 % radius of σ_period, which shrinks as the stop gets
 more locs spread over more time (`StillPeriod`, [spec](../specs/still-period-gaps.md)).
-The locs of a move stay single dots, in the move's activity class. Stops at one spot are bridged across gaps of up to 30 minutes when no loc and
+The locs of a move stay single dots, each in the class of its activity period. Stops at one spot are bridged across gaps of up to 30 minutes when no loc and
 no moving activity estimate in the gap shows movement (`bridgePeriods`). The
 pipeline is time window, then merging (it sees the hidden inaccurate locs as
 evidence), then hiding for the display. Its tap card shows start and end time, the number of merged
@@ -84,7 +84,7 @@ pure) in a `FillLayer` below the line and dots, neutral grey at 15 % opacity wit
 a thin outline (colour on the map means only activity); overlapping circles darken where many locs agree. Android
 reports one accuracy radius (68 % confidence), so it is a circle, not an
 ellipse. The camera fit ignores the circles. Tapping a dot (24 dp tolerance) shows a card with its
-time, accuracy, the activity class (Unknown without an estimate) and the activity estimate that belongs to the loc (if any); it
+time, accuracy, the activity class and the activity estimate that belongs to the loc (if any); it
 sits at the top, so it never covers the attribution at the bottom. The compass
 margin follows the status bar inset (the map is edge-to-edge at the top; the
 bottom bar covers the navigation bar). With no locs the map shows the default
@@ -113,50 +113,35 @@ Two chips under the *Filters* button switch the two overlays, each by itself; bo
   control bar and the action sheet, and a long press selects nothing. The selection is kept (a tap doesn't clear it), for the Timeline and for when it is
   switched on again. *Show on map* from the Timeline still moves the camera, but doesn't switch the overlay on. An export opens with it on, whatever its settings say.
 
-**Activity colours.**
-Each dot is filled with the colour of its activity class (`core.model.ActivityClass`,
-`ActivityColors`; light and dark values pinned by `ActivityColorsTest`):
-Vehicle blue, On foot orange, Bicycle aqua, Still grey, Unknown white with a
-1.5 dp grey ring in place of every other ring. A coloured dot has a 1 dp outline
+**Activity classes and colours.**
+Every tracked moment has one of four activity classes (`core.model.ActivityClass`), which the
+[classification](../specs/activity-classification.md) takes from speed, distance and Google's estimates together, in steady *activity
+periods*. Each dot and stop is filled with the colour of its class, and each line piece has that colour too (`ActivityColors`; light and
+dark values pinned by `ActivityColorsTest`): Vehicle blue, On foot orange, Bicycle aqua, Still grey. A dot has a 1 dp outline
 (`#1f1f1f` at 70 % alpha in the light palette the map uses; white in the dark one) and, outside it, a 2 dp
 surface ring; the ring is a second circle layer below the dots. The colours
 reach the layer as per-feature properties (`fill`, `ring`, `ringWidth`, `surface`,
 `haloRadius`), so one layer styles all dots. The map always uses the
 light-mode colours, outline and surface ring, because the OpenFreeMap liberty
 basemap is light in both app themes (the dark palette stays in `ActivityColors`
-for the Timeline). Google's eight activity types fold into five classes because a map with more than three categorical hues can't be
-told apart by everyone: blue, orange and aqua are a set validated for colour-vision deficiency, Still and Unknown are neutrals. The hues
+for the Timeline). Blue, orange and aqua are a set validated for colour-vision deficiency, Still is a neutral. The hues
 don't reach 3:1 contrast everywhere (against the light basemap: orange 2.63, aqua 2.32, blue 3.77), hence the second cues: the outline,
-the legend and the class name on the card. An estimate's class sums the confidence per class over its types and takes the largest, ties
-going Vehicle, Bicycle, On foot, Still, Unknown; an empty one is Unknown. The class of an interval (`intervalClass`) weighs each estimate
-by the time it is valid inside it: from its own time to the next estimate, at most `detection.estimateMaxAgeMinutes`. The class of a
-single loc is the class of its matched
-estimate, Unknown when none matches; a stationary point is coloured by
-`intervalClass` over its whole period, so a stray first estimate doesn't decide
-it. The tap card's "Class: …" line shows the same class as the dot. Colour is never the
-only cue: the tap card has a "Class: …" line and the map carries a legend (below).
+the legend and the class name on the card. Colour is never the only cue: the tap card has a "Class: …" line, the same class as the dot,
+and the map carries a legend. Google's types *Tilting* and *Unknown* belong to no class and no text names them.
 
 **Legend overlay** (`MapLegend`). A compact card in the map's bottom-left corner, 64 dp above the map's bottom edge so it clears the
 logo and attribution button, and at the opposite side and end of the screen from the Filters column, the tap card and the compass.
-Collapsed it is a small "Legend" chip; expanded it lists the five classes (`ActivitySwatch`, the same swatch as the dots, plus the
-name) and the two line styles of the track (a solid line in a class colour, and a dashed grey line for Unknown or a gap), from the pure
-`legendClasses()` and `legendLines()`. Tapping the card toggles it (it consumes the tap, so the map doesn't see it). The state is the
-setting `map.showLegend` (default on, so it survives a restart and can be changed in Account › Settings); `MapViewModel.setShowLegend`
-writes it. Always the light palette on a translucent white card, like the dots. The Filters sheet no longer has a legend.
+Collapsed it is a small "Legend" chip; expanded it lists the four classes (`ActivitySwatch`, the same swatch as the dots, plus the
+name) and a sample of the track line, from the pure `legendClasses()`. Tapping the card toggles it (it consumes the tap, so the map
+doesn't see it). The state is the setting `map.showLegend` (default on, so it survives a restart and can be changed in Account ›
+Settings); `MapViewModel.setShowLegend` writes it. Always the light palette on a translucent white card, like the dots. The Filters sheet
+has no legend.
 
-**Coloured track and regions** (`buildMapFeatures` and `MapLibreAdapter`). A region takes the class
-that occurs most in it by estimate time, Unknown never voting (`intervalClass` with `exclude = {Unknown}`;
-Still counts). A stationary point's class uses this rule, so a stop of Still and Unknown estimates is
-Still. The line is one `LinePiece` between each two successive visible points (hidden inaccurate locs
-are not endpoints, so there are points − 1 pieces): its class is that of the interval from the first
-point's end to the second's start; an empty interval takes the class of the estimate matched to the
-second point; a piece across more than `detection.maxGapMinutes` is Unknown. A Move of the
-[segmentation](../specs/track-segmentation.md) is a region too: its locs and the pieces within its span take
-the class that occurs most over it. Locs in no stop or move keep their matched estimate's class. The source has one feature per piece with `class` and `color` properties. Four
-layers split on `class`: a 5 dp casing (`#1f1f1f` at 70 %) under a 3 dp line, for solid pieces with round
-caps and joins, and the same pair for Unknown pieces with a dash pattern (dash lengths are in line
-widths: 6 dp on, 6 dp off) and butt caps. The dashed casing is dashed too, so the gaps show the basemap.
-Unknown pieces are grey `#8a8a8a` and dashed, Still pieces solid grey.
+**The coloured track** (`buildMapFeatures` and `MapLibreAdapter`). The line is one `LinePiece` between each two successive visible points
+(hidden inaccurate locs are not endpoints, so there are points − 1 pieces), in the class of its activity period. A piece across more than
+`detection.maxGapMinutes` is *untracked*: it is not drawn at all, and neither the selection highlight nor the playback cursor crosses it
+(the cursor waits where the track stopped). The source has one feature per drawn piece with a `color` property, in two layers: a 5 dp
+casing (`#1f1f1f` at 70 %) under a 3 dp line, with round caps and joins.
 
 ### Dashboard controls
 The screen is the map with the **control bar** under it. While something is selected the **action sheet**
@@ -188,17 +173,19 @@ the selection and playhead live in `core.selection.SelectionStore`, shared with 
   (`detection.significancePercent` on a log scale). The map recomputes on release, and a newer value
   cancels a recompute still running. *Reset detection* restores the defaults.
 - **Inspect:** the tap card of a single loc opens every stored column (the speed with its accuracy when known), the matched activity estimate
-  with its age, and the distance and time to the previous and next loc.
+  with its age, the loc's class and activity period (class, start–end), what each kind of evidence says about the loc by itself (the share
+  per class of its own speed, of the way to and from it, and of Google's estimate, unweighted; a kind without evidence is left out) and the
+  distance and time to the previous and next loc.
 
 ## Timeline (`feature.timeline`)
 The third tab draws what happened along the long axis: time runs top to bottom,
 newest at the top. Above the lanes:
 - the time-range chips of the map's Filters sheet (`TimeRangeChips`, the shared `map.timeRange` setting, so
-  the two tabs always show the same range; the chip changes together with its data; one scrolling row), the five-class legend and a note when activity
+  the two tabs always show the same range; the chip changes together with its data; one scrolling row), the four-class legend and a note when activity
   recognition isn't allowed;
-- the **day header** of the day at the top edge, always the same height (one line each and both bars, so
+- the **day header** of the day at the top edge, always the same height (one line each and the bar, so
   scrolling across days doesn't resize the lanes): date, number of stops, distance and a thin stacked bar of the
-  detected time per class with the hours under it. Distance is the straight lines from each stop or loc to the next, leaving a stop from
+  time per activity class (from the activity periods) with the hours under it. Distance is the straight lines from each stop or loc to the next, leaving a stop from
   its position: a lone loc inside a stop or at its end adds nothing, nor does a step over more than `detection.maxGapMinutes`; a step
   counts on the day it starts. It counts the data of the time range, so a day the range cuts is counted in part;
 - one scrolling row of chips: *Now*, previous and next day, *Date…* (only days with data) and 1 h / 6 h / 24 h;
@@ -210,11 +197,10 @@ On a short screen (landscape) everything above the lane headings scrolls, so the
 **Lanes** (one `Canvas`, after a 48 dp *time gutter* with ticks and a dated rule at each local midnight, so
 DST days are 23 or 25 hours):
 - **Activity (Google):** one stacked bar per estimate, classes in the fixed order Vehicle, Bicycle, On foot,
-  Still, Unknown, normalised to the lane's width with a 2 px surface gap, cut at
-  `detection.estimateMaxAgeMinutes`; Unknown is a surface fill with a grey outline and 45° hatch;
-- **Detected** (24 dp): stops as a grey band, moves as a thin spine in their class colour, locs as thin
-  ticks in their class colour (a move's locs in the move's; a hollow ring when Unknown), from the same analysed track as the map, so with
-  its merge and hide-inaccurate settings; a stop has the same class as on the map, Unknown never voting;
+  Still, normalised to the lane's width over those four with a 2 px surface gap, cut at
+  `detection.estimateMaxAgeMinutes`; an estimate that says nothing about them has no bar;
+- **Detected** (24 dp): stops as a band, moves as a thin spine, locs as thin ticks, each in the colour of its activity class, from the same
+  analysed track as the map, so with its merge and hide-inaccurate settings;
 - **Speed** (56 dp): GPS speed, else distance over time between locs, from 0 to the range's maximum, which
   is printed; broken across recording gaps, and thinned to the fastest point per pixel row.
 
@@ -226,11 +212,12 @@ Recording gaps (nothing recorded for more than `detection.maxGapMinutes`) are ha
   which moves once a minute and on new data, never while a finger is on the lanes. Zoom and scroll live in
   `TimelineViewModel`;
 - a drag in the gutter scrubs the **cursor** (the shared playhead): a line across the lanes and a card with
-  the time, Google's estimate, the detected class and the speed;
-- long-press and drag selects a time range; the ends snap within 12 dp to locs and the edges of detected stretches, and can be
+  the time, Google's estimate, the activity class and the speed;
+- long-press and drag selects a time range; the ends snap within 12 dp to locs and the edges of stops, and can be
   dragged afterwards;
 - a tap clears the selection, sets the cursor and shows the card: every confidence of the estimate there, the loc or stop within
-  24 dp, *Show on map* (selects it and centres the map there) and *Select* (opens the sheet for it, so a parking mark can be added).
+  24 dp, *Show on map* (selects it and centres the map there) and *Select* (opens the sheet for it, so a parking mark can be added). A tap that
+  hits neither an estimate that says something nor a loc or stop shows "No data", with *Show on map* disabled.
 
 A selection opens the Map's action sheet (`core.actions.ui.SelectionActionSheet`, at most 45 % of the lanes,
 over them) with *Zoom to selection* and *Show on map* in place of *Show in Timeline*, and each edit shows the

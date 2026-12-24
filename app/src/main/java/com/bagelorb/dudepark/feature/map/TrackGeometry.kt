@@ -10,8 +10,8 @@ val MapPoint.endMillis: Long get() = (period?.endTime ?: time).toEpochMilli()
 fun List<MapPoint>.reachMillis(): Long = maxOf { it.endMillis }
 
 /**
- * Where the track is at [time]: at a stop or loc, else between two of them in proportion to the time; clamped to the ends. [points] are
- * oldest first.
+ * Where the track is at [time]: at a stop or loc, else between two of them in proportion to the time; clamped to the ends. Over an
+ * untracked piece it stays where the track stopped. [points] are oldest first.
  */
 fun cursorAt(points: List<MapPoint>, time: Long): GeoPoint? = if (points.isEmpty()) null else positionAt(points, time)
 
@@ -30,7 +30,7 @@ private fun positionAt(points: List<MapPoint>, time: Long): GeoPoint {
     while (earlier > 0 && points[earlier].isLoneLocBefore(time)) earlier--
     if (points[earlier].period != null && time <= points[earlier].endMillis) return points[earlier].position
     val from = points[low - 1]
-    if (time <= from.endMillis || low == points.size) return from.position
+    if (time <= from.endMillis || low == points.size || from.untrackedAfter) return from.position
     val to = points[low]
     val share = (time - from.endMillis).toDouble() / (to.startMillis - from.endMillis)
     return GeoPoint(
@@ -43,17 +43,27 @@ private fun positionAt(points: List<MapPoint>, time: Long): GeoPoint {
 private fun MapPoint.isLoneLocBefore(time: Long): Boolean = period == null && move == null && time > endMillis
 
 /**
- * The track from [start] to [end] (the positions at both ends and every point between); one position when they are the same place; empty
- * without overlap.
+ * The track from [start] to [end], one path per tracked stretch it shares time with, so that nothing is drawn over an untracked piece:
+ * the positions at both ends and every point between; one position when they are the same place.
  */
-fun trackSlice(points: List<MapPoint>, start: Long, end: Long): List<GeoPoint> {
-    if (points.isEmpty() || end < points.first().startMillis || start > points.reachMillis()) return emptyList()
-    val path = mutableListOf(positionAt(points, start))
-    points.filter { it.startMillis > start && it.startMillis < end }.forEach { path += it.position }
-    path += positionAt(points, end)
+fun trackSlice(points: List<MapPoint>, start: Long, end: Long): List<List<GeoPoint>> =
+    trackedStretches(points).mapNotNull { stretchSlice(it, start, end) }
+
+/** [points] cut after each untracked piece. */
+private fun trackedStretches(points: List<MapPoint>): List<List<MapPoint>> {
+    val cuts = points.indices.filter { points[it].untrackedAfter }.map { it + 1 }
+    return (listOf(0) + cuts).zip(cuts + points.size).map { (from, to) -> points.subList(from, to) }.filter { it.isNotEmpty() }
+}
+
+/** The path of the part of [stretch] from [start] to [end]; null without overlap. */
+private fun stretchSlice(stretch: List<MapPoint>, start: Long, end: Long): List<GeoPoint>? {
+    if (end < stretch.first().startMillis || start > stretch.reachMillis()) return null
+    val path = mutableListOf(positionAt(stretch, start))
+    stretch.filter { it.startMillis > start && it.startMillis < end }.forEach { path += it.position }
+    path += positionAt(stretch, end)
     return path.filterIndexed { i, point -> i == 0 || point != path[i - 1] }
 }
 
 /** Where *Zoom to selection* puts the camera; null when the selection has no track. */
 fun selectionCamera(points: List<MapPoint>, selection: Selection): CameraTarget? =
-    trackSlice(points, selection.startMillis, selection.endMillis).takeIf { it.isNotEmpty() }?.let(::cameraFor)
+    trackSlice(points, selection.startMillis, selection.endMillis).flatten().takeIf { it.isNotEmpty() }?.let(::cameraFor)

@@ -5,6 +5,7 @@ import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.testing.aLoc
+import com.bagelorb.dudepark.core.testing.analysedTrackOf
 import com.bagelorb.dudepark.core.testing.testDetection
 import com.bagelorb.dudepark.domain.detection.TrackMove
 import com.bagelorb.dudepark.domain.detection.TrackPoint
@@ -35,7 +36,7 @@ class MapFeaturesTest {
         )
 
         assertEquals(
-            listOf(MapPoint(GeoPoint(52.37, 4.89), Instant.parse("2026-01-01T10:00:00Z"), 5f)),
+            listOf(MapPoint(GeoPoint(52.37, 4.89), Instant.parse("2026-01-01T10:00:00Z"), 5f, activityClass = ActivityClass.STILL)),
             features.points,
         )
         assertTrue(features.line.isEmpty())
@@ -148,219 +149,56 @@ class MapFeaturesTest {
         assertNull(points.single().activity)
     }
 
-    @Test
-    fun eachPointGetsTheClassOfItsEstimateOrUnknown() {
-        val estimate = ActivityEstimate(
-            Instant.parse("2026-01-01T10:00:30Z"),
-            mapOf(ActivityType.WALKING to 40, ActivityType.RUNNING to 30, ActivityType.STILL to 45),
-        )
+    private fun at(time: String) = Instant.parse("2026-01-01T$time:00Z")
 
-        val points = featuresOf(
-            listOf(aLoc(time = Instant.parse("2026-01-01T10:01:00Z")), aLoc(time = Instant.parse("2026-01-01T10:05:00Z"))),
-            listOf(estimate),
-        ).points
-
-        assertEquals(listOf(ActivityClass.ON_FOOT, ActivityClass.UNKNOWN), points.map { it.activityClass })
-    }
-
-    private fun periodClass(vararg estimates: ActivityEstimate) =
-        buildMapFeatures(listOf(stationary), estimates.toList(), Duration.ofMinutes(30), testDetection.maxGap).points.single().activityClass
+    private fun single(time: String, latitude: Double = 52.0, move: TrackMove? = null) =
+        TrackPoint.Single(aLoc(latitude = latitude, time = at(time)), move)
 
     @Test
-    fun aStationaryPointIsColouredByTheClassOfItsWholePeriodNotItsFirstEstimate() {
-        val stray = ActivityEstimate(Instant.parse("2026-01-01T10:00:00Z"), mapOf(ActivityType.TILTING to 90))
-        val still = ActivityEstimate(Instant.parse("2026-01-01T10:01:00Z"), mapOf(ActivityType.STILL to 90))
+    fun pointsAndPiecesTakeTheClassTheClassificationGivesThem() {
+        val points = listOf(single("10:00"), single("10:01", 52.001), single("10:02", 52.002))
+        val estimates = listOf(ActivityEstimate(at("10:00"), mapOf(ActivityType.WALKING to 90)))
 
-        assertEquals(ActivityClass.STILL, periodClass(stray, still))
+        val track = analysedTrackOf(points, estimates)
+        val features = buildMapFeatures(track)
+
+        assertEquals(track.points.map { it.activityClass }, features.points.map { it.activityClass })
+        assertEquals(track.pieces.map { it.activityClass }, features.line.map { it.activityClass })
+        assertEquals(List(2) { ActivityClass.ON_FOOT }, features.line.map { it.activityClass })
     }
 
     @Test
-    fun aStationaryPointWithoutEstimateCoverageIsUnknown() {
-        val before = ActivityEstimate(Instant.parse("2026-01-01T08:00:00Z"), mapOf(ActivityType.STILL to 90))
+    fun aPieceAcrossMoreThanTheMaxGapIsUntrackedAndMarkedOnThePointBeforeIt() {
+        val features = buildMapFeatures(analysedTrackOf(listOf(single("10:00"), single("10:06", 52.1))))
 
-        assertEquals(ActivityClass.UNKNOWN, periodClass(before))
-    }
-
-    private fun at(time: String, vararg confidences: Pair<ActivityType, Int>) = ActivityEstimate(Instant.parse("2026-01-01T$time:00Z"), mapOf(*confidences))
-
-    @Test
-    fun aStopOfStillAndUnknownEstimatesIsStillBecauseUnknownNeverVotes() {
-        // Unknown for 20 minutes, Still for the last 10.
-        assertEquals(ActivityClass.STILL, periodClass(at("10:00", ActivityType.TILTING to 90), at("10:20", ActivityType.STILL to 90)))
+        assertNull(features.line.single().activityClass)
+        assertEquals(listOf(true, false), features.points.map { it.untrackedAfter })
     }
 
     @Test
-    fun aStopOfUnknownEstimatesOnlyIsUnknown() {
-        assertEquals(ActivityClass.UNKNOWN, periodClass(at("10:00", ActivityType.TILTING to 90), at("10:20", ActivityType.UNKNOWN to 90)))
+    fun aPieceAcrossExactlyTheMaxGapIsTracked() {
+        val features = buildMapFeatures(analysedTrackOf(listOf(single("10:00"), single("10:05", 52.1))))
+
+        assertEquals(listOf(false, false), features.points.map { it.untrackedAfter })
     }
 
     @Test
-    fun oneWalkingEstimateAmongUnknownOnesMakesTheStopOnFoot() {
-        val estimates = arrayOf(at("10:00", ActivityType.TILTING to 90), at("10:25", ActivityType.WALKING to 90), at("10:27", ActivityType.TILTING to 90))
+    fun thePiecesOfAMoveCarryItAndAPieceLeavingItDoesNot() {
+        val walk = TrackMove(at("10:00"), at("10:01"), 0.0, 80.0)
 
-        assertEquals(ActivityClass.ON_FOOT, periodClass(*estimates))
-    }
+        val features = buildMapFeatures(analysedTrackOf(listOf(single("10:00", move = walk), single("10:01", move = walk), single("10:02"))))
 
-    @Test
-    fun equalTimeInTwoClassesFollowsTheTieOrder() {
-        // Still first, then Vehicle, 15 minutes each: Vehicle wins the tie.
-        assertEquals(ActivityClass.VEHICLE, periodClass(at("10:00", ActivityType.STILL to 90), at("10:15", ActivityType.IN_VEHICLE to 90)))
-    }
-
-    @Test
-    fun theMajorityOfAStopIsByTimeNotByCountOfEstimates() {
-        // One Walking estimate worth 60 s against three Still estimates worth 10 s each.
-        val estimates = arrayOf(
-            at("10:00", ActivityType.WALKING to 90),
-            at("10:01", ActivityType.STILL to 90),
-            ActivityEstimate(Instant.parse("2026-01-01T10:01:10Z"), mapOf(ActivityType.STILL to 90)),
-            ActivityEstimate(Instant.parse("2026-01-01T10:01:20Z"), mapOf(ActivityType.STILL to 90)),
-            ActivityEstimate(Instant.parse("2026-01-01T10:01:30Z"), mapOf(ActivityType.TILTING to 90)),
-        )
-
-        val features = buildMapFeatures(listOf(stationary), estimates.toList(), Duration.ofSeconds(60), testDetection.maxGap)
-
-        assertEquals(ActivityClass.ON_FOOT, features.points.single().activityClass)
-    }
-
-    private val walk = TrackMove(Instant.parse("2026-01-01T10:00:00Z"), Instant.parse("2026-01-01T10:02:00Z"), 0.0, 80.0)
-
-    private fun walking(time: String, latitude: Double) =
-        TrackPoint.Single(aLoc(latitude = latitude, time = Instant.parse("2026-01-01T$time:00Z")), walk)
-
-    private fun moveFeatures(vararg estimates: ActivityEstimate, extra: List<TrackPoint> = emptyList()) = buildMapFeatures(
-        listOf(walking("10:00", 52.0), walking("10:01", 52.001), walking("10:02", 52.002)) + extra,
-        estimates.toList(), testDetection.estimateMaxAge, testDetection.maxGap,
-    )
-
-    @Test
-    fun theLocsAndPiecesOfAMoveAreDrawnInTheClassThatOccursMostOverItsSpan() {
-        // Still for all but the last half minute: the Move is Still, even the loc whose own estimate says On foot.
-        val features = moveFeatures(at("10:00", ActivityType.STILL to 90), ActivityEstimate(Instant.parse("2026-01-01T10:01:30Z"), mapOf(ActivityType.WALKING to 90)))
-
-        assertEquals(List(3) { ActivityClass.STILL }, features.points.map { it.activityClass })
-        assertEquals(List(2) { ActivityClass.STILL }, features.line.map { it.activityClass })
-        assertEquals(listOf(walk, walk), features.line.map { it.move })
-        assertEquals(ActivityType.WALKING, features.points.last().activity?.mostLikely()?.first)
-    }
-
-    @Test
-    fun aMoveWithOnlyUnknownEstimatesIsUnknown() {
-        val features = moveFeatures(at("10:00", ActivityType.TILTING to 90), at("10:01", ActivityType.UNKNOWN to 90))
-
-        assertEquals(List(3) { ActivityClass.UNKNOWN }, features.points.map { it.activityClass })
-        assertEquals(List(2) { ActivityClass.UNKNOWN }, features.line.map { it.activityClass })
-    }
-
-    @Test
-    fun aLoneLocWithinAMoveKeepsItsOwnClassWhileThePiecesAroundItAreTheMoves() {
-        val lone = TrackPoint.Single(aLoc(latitude = 52.0015, time = Instant.parse("2026-01-01T10:01:30Z")))
-
-        val features = moveFeatures(at("10:00", ActivityType.WALKING to 90), ActivityEstimate(Instant.parse("2026-01-01T10:01:30Z"), mapOf(ActivityType.STILL to 90)), extra = listOf(lone))
-
-        assertEquals(listOf(ActivityClass.ON_FOOT, ActivityClass.ON_FOOT, ActivityClass.STILL, ActivityClass.ON_FOOT), features.points.map { it.activityClass })
-        assertEquals(List(3) { ActivityClass.ON_FOOT }, features.line.map { it.activityClass })
-    }
-
-    @Test
-    fun aPieceLeavingAMoveIsNotPartOfIt() {
-        val features = moveFeatures(at("10:00", ActivityType.WALKING to 90), extra = listOf(single("10:03", latitude = 52.01)))
-
-        assertNull(features.line.last().move)
-    }
-
-    private fun single(time: String, latitude: Double = 52.0) =
-        TrackPoint.Single(aLoc(latitude = latitude, time = Instant.parse("2026-01-01T$time:00Z")))
-
-    private fun pieceClasses(points: List<TrackPoint>, vararg estimates: ActivityEstimate) =
-        buildMapFeatures(points, estimates.toList(), testDetection.estimateMaxAge, testDetection.maxGap).line.map { it.activityClass }
-
-    @Test
-    fun aLinePieceTakesTheClassOfTheTimeBetweenThePreviousPointsEndAndTheNextPointsStart() {
-        // The stop ends at 10:30, the next loc is at 10:32: Vehicle covers 1:50 of the 2 minutes,.
-        val classes = pieceClasses(
-            listOf(stationary, single("10:32")),
-            at("10:00", ActivityType.STILL to 90),
-            ActivityEstimate(Instant.parse("2026-01-01T10:30:10Z"), mapOf(ActivityType.IN_VEHICLE to 90)),
-        )
-
-        assertEquals(listOf(ActivityClass.VEHICLE), classes)
-    }
-
-    @Test
-    fun anUnknownEstimateInAPieceNeverVotes() {
-        val classes = pieceClasses(
-            listOf(single("10:00"), single("10:02", latitude = 52.1)),
-            at("10:00", ActivityType.TILTING to 90),
-            ActivityEstimate(Instant.parse("2026-01-01T10:01:30Z"), mapOf(ActivityType.WALKING to 90)),
-        )
-
-        assertEquals(listOf(ActivityClass.ON_FOOT), classes)
-    }
-
-    @Test
-    fun aPieceWithoutAnyEstimateInItIsUnknown() {
-        assertEquals(listOf(ActivityClass.UNKNOWN), pieceClasses(listOf(single("10:00"), single("10:02", latitude = 52.1))))
-    }
-
-    @Test
-    fun aPieceAcrossMoreThanTheMaxGapIsUnknownWhateverTheEstimatesSay() {
-        val vehicle = (0..6).map { at("10:0$it", ActivityType.IN_VEHICLE to 90) }.toTypedArray()
-
-        // 6 minutes between the points, the max gap is 5.
-        assertEquals(listOf(ActivityClass.UNKNOWN), pieceClasses(listOf(single("10:00"), single("10:06", latitude = 52.1)), *vehicle))
-    }
-
-    @Test
-    fun aPieceAcrossExactlyTheMaxGapIsStillColoured() {
-        val vehicle = (0..5).map { at("10:0$it", ActivityType.IN_VEHICLE to 90) }.toTypedArray()
-
-        assertEquals(listOf(ActivityClass.VEHICLE), pieceClasses(listOf(single("10:00"), single("10:05", latitude = 52.1)), *vehicle))
-    }
-
-    @Test
-    fun aPieceWhoseIntervalIsEmptyTakesTheClassOfTheEstimateMatchedToTheNextPoint() {
-        // The stop ends at 10:30 but the next loc is already at 10:29: no time between them.
-        val classes = pieceClasses(listOf(stationary, single("10:29")), at("10:28", ActivityType.ON_BICYCLE to 90))
-
-        assertEquals(listOf(ActivityClass.BICYCLE), classes)
-    }
-
-    @Test
-    fun anEmptyIntervalWithoutAMatchedEstimateIsUnknown() {
-        assertEquals(listOf(ActivityClass.UNKNOWN), pieceClasses(listOf(stationary, single("10:29"))))
-    }
-
-    @Test
-    fun aMatchedUnknownEstimateOnAnEmptyIntervalIsUnknown() {
-        assertEquals(listOf(ActivityClass.UNKNOWN), pieceClasses(listOf(stationary, single("10:29")), at("10:28", ActivityType.TILTING to 90)))
+        assertEquals(listOf(walk, null), features.line.map { it.move })
     }
 
     @Test
     fun thereIsOnePieceLessThanThereArePointsAndEachJoinsSuccessivePoints() {
-        val features = buildMapFeatures(
-            listOf(single("10:00", 1.0), single("10:01", 2.0), single("10:02", 3.0)),
-            emptyList(),
-            testDetection.estimateMaxAge,
-            testDetection.maxGap,
-        )
+        val features = buildMapFeatures(analysedTrackOf(listOf(single("10:00", 1.0), single("10:01", 2.0), single("10:02", 3.0))))
 
         assertEquals(
             listOf(GeoPoint(1.0, 5.0) to GeoPoint(2.0, 5.0), GeoPoint(2.0, 5.0) to GeoPoint(3.0, 5.0)),
             features.line.map { it.from to it.to },
         )
-    }
-
-    @Test
-    fun theClassOfALoneLocIsItsOwnMatchedEstimateNotTheClassOfTheLinePieces() {
-        val features = buildMapFeatures(
-            listOf(single("10:00"), single("10:01", 52.1), single("10:02", 52.2)),
-            listOf(at("10:00", ActivityType.IN_VEHICLE to 90), at("10:01", ActivityType.STILL to 90)),
-            testDetection.estimateMaxAge,
-            testDetection.maxGap,
-        )
-
-        assertEquals(listOf(ActivityClass.VEHICLE, ActivityClass.STILL, ActivityClass.STILL), features.points.map { it.activityClass })
     }
 
     private val stationary = TrackPoint.Stationary(
@@ -382,6 +220,7 @@ class MapFeaturesTest {
                 Instant.parse("2026-01-01T10:00:00Z"),
                 6f,
                 period = StationaryPeriod(Instant.parse("2026-01-01T10:30:00Z"), 31),
+                activityClass = ActivityClass.STILL,
             ),
             point,
         )

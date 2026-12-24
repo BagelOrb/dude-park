@@ -12,7 +12,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -94,7 +93,6 @@ internal fun TimelineCanvas(
     val summary = timelineSummary(viewport, data, timeFormat)
     val texts = remember(measurer, colors, timeFormat, dateFormat) { TextCache(measurer, colors, timeFormat, dateFormat) }
     val maxSpeedText = stringResource(R.string.timeline_speed_max, formatNumber((data.maxSpeed * KMH_PER_MPS).roundToInt().toDouble()))
-    val strokes = remember(density) { with(density) { Strokes(Stroke(1.dp.toPx()), Stroke(1.5.dp.toPx())) } }
 
     // Leaving the screen with a finger down ends the gesture too.
     DisposableEffect(Unit) { onDispose { currentActions.onGesture(false) } }
@@ -109,7 +107,7 @@ internal fun TimelineCanvas(
             .timelineGestures(gestures, motion),
     ) {
         // Built here, so that the drag is still read while drawing only.
-        val frame = TimelineFrame(viewport, layout, dark, colors, texts, strokes, maxSpeedText)
+        val frame = TimelineFrame(viewport, layout, dark, colors, texts, maxSpeedText)
         drawTimeline(frame, state, data, drag)
     }
 }
@@ -125,7 +123,7 @@ private fun timelineSummary(viewport: TimelineViewport, data: TimelineData, time
     val (span, activityClass) = remember(data, startMinute, topMinute, viewport.spanMillis, time) {
         val start = time.format(Instant.ofEpochMilli(viewport.topMillis - viewport.spanMillis))
         val range = start to time.format(Instant.ofEpochMilli(viewport.topMillis))
-        range to visibleSummary(viewport, data.bars, data.estimateMaxAge)
+        range to visibleSummary(viewport, data.periods)
     }
     return if (activityClass == null) {
         stringResource(R.string.timeline_summary_empty, span.first, span.second)

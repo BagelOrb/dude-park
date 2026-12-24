@@ -59,5 +59,5 @@ fun testTrackAnalysis(
     clock: Clock,
     scope: CoroutineScope = CoroutineScope(Dispatchers.Unconfined),
     parkPins: ParkedPins = FakeParkPinRepository(),
-    analyse: (TrackLog, Tuning, () -> Unit) -> AnalysedTrack = ::analyseTrack,
+    analyse: (TrackLog, Tuning, AnalysedTrack?, () -> Unit) -> AnalysedTrack = ::analyseTrack,
 ) = TrackAnalysis(data, clock, scope, parkPins, analyse)

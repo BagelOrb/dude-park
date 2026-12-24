@@ -5,94 +5,26 @@ import com.bagelorb.dudepark.core.model.ActivityEstimate
 import java.time.Duration
 import java.time.Instant
 
-/*
- * The class detection gives the parts of a track, as the screens draw and count them. Every list of estimates here
- * must be sorted by time; only the estimates that can reach the interval are looked at, so a long log stays cheap.
- */
-
-/** A stretch `[startMillis, endMillis)` that detection gives [activityClass]: the class the map draws for it. */
-data class DetectedSpan(val startMillis: Long, val endMillis: Long, val activityClass: ActivityClass)
-
-/** The class of a stationary period or a Move's span: Unknown is never a vote in a region. */
-fun stopClass(start: Instant, end: Instant, estimates: List<ActivityEstimate>, maxAge: Duration): ActivityClass =
-    intervalClass(start, end, estimates.reaching(start, end, maxAge), maxAge, exclude = REGION_EXCLUDE)
-
-/**
- * The class of the line piece from [from] (the first point's end) to [to] (the second one's start): Unknown across more than
- * [maxGap]; the estimate matched to [to] for an empty interval; else the region class.
- */
-fun pieceClass(from: Instant, to: Instant, estimates: List<ActivityEstimate>, maxAge: Duration, maxGap: Duration): ActivityClass = when {
-    Duration.between(from, to) > maxGap -> ActivityClass.UNKNOWN
-    to <= from -> estimates.matchedAt(to, maxAge)?.activityClass() ?: ActivityClass.UNKNOWN
-    else -> intervalClass(from, to, estimates.reaching(from, to, maxAge), maxAge, exclude = REGION_EXCLUDE)
-}
-
-/** The latest estimate at or before [time], at most [maxAge] earlier, by binary search. */
+/** The latest estimate at or before [time], at most [maxAge] earlier, by binary search. The list must be sorted by time. */
 fun List<ActivityEstimate>.matchedAt(time: Instant, maxAge: Duration): ActivityEstimate? =
     getOrNull(firstIndexAfter(time) - 1)?.takeIf { it.time >= time.minus(maxAge) }
 
-/** One piece of track between two successive points: the Move it lies in, if any, and its class. */
-data class TrackPiece(val move: TrackMove?, val activityClass: ActivityClass)
-
 /**
- * The piece after each of [size] points in time order but the last, as the Map draws it and the Timeline counts it. A piece within a
- * Move's span has the Move's class ([stopClass] over it). Any other is [pieceClass] from the latest end so far (a Lone loc can lie within
- * the stop before it) to the next point's start.
+ * One piece of track between two successive points: the Move it lies in, if any, and its class. The class is null exactly for an
+ * untracked piece: one across a longer time without a loc than detection bridges, which is drawn and counted nowhere.
  */
-inline fun trackPieces(
-    size: Int,
-    time: (Int) -> Instant,
-    endTime: (Int) -> Instant,
-    moveAt: (Int) -> TrackMove?,
-    estimates: List<ActivityEstimate>,
-    maxAge: Duration,
-    maxGap: Duration,
-): List<TrackPiece> {
-    val moves = LinkedHashMap<TrackMove, ActivityClass>()
-    for (i in 0 until size) {
-        val move = moveAt(i) ?: continue
-        if (move !in moves) moves[move] = stopClass(move.startTime, move.endTime, estimates, maxAge)
-    }
-    // The points are in time order, so the Moves were met in the order of their starts.
-    val inOrder = moves.keys.toList()
-    var reach = Instant.MIN
+data class TrackPiece(val move: TrackMove?, val activityClass: ActivityClass?)
+
+/** The piece after each of [points] (in time order) but the last, with its class from [classes] and the Move whose span it lies in. */
+fun trackPieces(points: List<TrackPoint>, classes: List<ActivityClass?>): List<TrackPiece> {
+    // The points are in time order, so the Moves are met in the order of their starts.
+    val moves = points.mapNotNull { (it as? TrackPoint.Single)?.move }.distinct()
     var next = 0 // the first Move that has not started by the piece's start
-    return List(maxOf(0, size - 1)) { i ->
-        reach = maxOf(reach, endTime(i))
-        while (next < inOrder.size && inOrder[next].startTime <= time(i)) next++
-        val move = inOrder.getOrNull(next - 1)?.takeIf { time(i + 1) <= it.endTime }
-        TrackPiece(move, if (move != null) moves.getValue(move) else pieceClass(reach, time(i + 1), estimates, maxAge, maxGap))
+    return classes.mapIndexed { i, activityClass ->
+        while (next < moves.size && moves[next].startTime <= points[i].time) next++
+        val move = moves.getOrNull(next - 1)?.takeIf { points[i + 1].time <= it.endTime }
+        TrackPiece(move, activityClass)
     }
-}
-
-/**
- * What detection says over time, for [size] points in time order: each stop with its class ([stopClass] is null for a loc) and each
- * piece to the next point with its class; time before the first or after the last point is in no span, and spans don't overlap (a Lone
- * loc can lie within the stop before it).
- */
-inline fun spansOfTrack(
-    size: Int,
-    startMillis: (Int) -> Long,
-    endMillis: (Int) -> Long,
-    stopClass: (Int) -> ActivityClass?,
-    pieceClass: (Int) -> ActivityClass,
-): List<DetectedSpan> {
-    val spans = ArrayList<DetectedSpan>(size * 2)
-    var reach = Long.MIN_VALUE
-    for (i in 0 until size) {
-        val end = endMillis(i)
-        if (end > startMillis(i)) stopClass(i)?.let { spans += DetectedSpan(startMillis(i), end, it) }
-        reach = maxOf(reach, end)
-        if (i + 1 < size && startMillis(i + 1) > reach) spans += DetectedSpan(reach, startMillis(i + 1), pieceClass(i))
-    }
-    return spans
-}
-
-/** The estimates that can count in `[start, end)`: those no more than [maxAge] before [start] and before [end]. */
-private fun List<ActivityEstimate>.reaching(start: Instant, end: Instant, maxAge: Duration): List<ActivityEstimate> {
-    val first = firstIndexAfter(start.minus(maxAge).minusNanos(1))
-    val last = firstIndexAfter(end)
-    return if (first < last) subList(first, last) else emptyList()
 }
 
 private fun List<ActivityEstimate>.firstIndexAfter(time: Instant): Int {
@@ -104,5 +36,3 @@ private fun List<ActivityEstimate>.firstIndexAfter(time: Instant): Int {
     }
     return low
 }
-
-private val REGION_EXCLUDE = setOf(ActivityClass.UNKNOWN)

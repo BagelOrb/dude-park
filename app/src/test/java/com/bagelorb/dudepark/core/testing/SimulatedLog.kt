@@ -6,13 +6,18 @@ import com.bagelorb.dudepark.core.model.Loc
 import java.time.Duration
 import java.time.Instant
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.sin
 
 /**
  * Writes a log minute by minute, a loc and an estimate each, as tracking does. Positions are metres east and north of a fixed point.
  * The error of a loc is a few metres, the same in every run.
  */
-class SimulatedLog(start: Instant = Instant.parse("2026-01-01T10:00:00Z")) {
+class SimulatedLog(
+    start: Instant = Instant.parse("2026-01-01T10:00:00Z"),
+    /** Whether each loc carries the speed moved at. */
+    private val recordsSpeeds: Boolean = false,
+) {
     val locs = mutableListOf<Loc>()
     val estimates = mutableListOf<ActivityEstimate>()
 
@@ -32,7 +37,7 @@ class SimulatedLog(start: Instant = Instant.parse("2026-01-01T10:00:00Z")) {
             now += Duration.ofMinutes(1)
             east += eastPerMinute
             north += northPerMinute
-            locs += loc()
+            locs += loc((hypot(eastPerMinute, northPerMinute) / 60).toFloat().takeIf { recordsSpeeds })
             if (type != null) estimates += ActivityEstimate(now, mapOf(type to 90))
         }
     }
@@ -49,14 +54,14 @@ class SimulatedLog(start: Instant = Instant.parse("2026-01-01T10:00:00Z")) {
         east += eastMeters
     }
 
-    private fun loc(): Loc {
+    private fun loc(speed: Float?): Loc {
         val n = locs.size
         return Loc(
             latitude = latitudeOf(north + 4 * sin(2.4 * n)),
             longitude = longitudeOf(east + 4 * cos(1.7 * n)),
             accuracyMeters = 8f,
             altitudeMeters = null,
-            speedMetersPerSecond = null,
+            speedMetersPerSecond = speed,
             bearingDegrees = null,
             time = now,
             provider = "fused",

@@ -29,7 +29,7 @@ class ParkPinKeeperTest {
     private val estimates = FakeActivityEstimateRepository()
     private val pins = FakeParkPinRepository()
     private val settings = testSettingsRepository()
-    private val log = SimulatedLog()
+    private var log = SimulatedLog()
     private val clock = TestClock(log.now)
     private var keeper = keeper()
 
@@ -75,6 +75,33 @@ class ParkPinKeeperTest {
         record { stay(20).drive(10).stay(60) }
 
         assertParked(Transport.VEHICLE to 6000.0)
+    }
+
+    @Test
+    fun aRideWithoutAnyEstimateLeavesAPin() = runTest {
+        record { stay(20, type = null).go(10, 600.0, type = null).stay(60, type = null) }
+
+        assertParked(Transport.VEHICLE to 6000.0)
+    }
+
+    @Test
+    fun aDriveAndAWalkWithoutAnyEstimateLeaveThePinAtTheCar() = runTest {
+        record { stay(20, type = null).go(10, 600.0, type = null).go(5, 0.0, 80.0, type = null).stay(60, type = null) }
+
+        assertParked(Transport.VEHICLE to 6000.0)
+    }
+
+    @Test
+    fun aLogThatStaysNearOnePlaceIsNotAnalysed() = runTest {
+        // Counting the locs before the window is the first thing a look does after deciding to analyse.
+        val notCounting = object : LocRepository by locs {
+            override suspend fun count(window: TimeWindow): Int = error("analysed")
+        }
+        keeper = keeper(notCounting)
+
+        record { stay(20).go(1, 100.0, type = ActivityType.IN_VEHICLE).stay(20) }
+
+        assertParked()
     }
 
     @Test
@@ -260,6 +287,189 @@ class ParkPinKeeperTest {
                 assertEquals(name, 1, day.pins.parked.size)
             }
         }
+    }
+
+    /** Minutes of running and the pace in metres a minute. */
+    private val runs = listOf(4 to 130.0, 5 to 170.0, 8 to 170.0)
+
+    @Test
+    fun aRunAfterParkingLeavesThePinAtTheCar() = runTest {
+        for ((minutes, pace) in runs) {
+            val day = ParkPinKeeperTest()
+            day.record { stay(20).drive(10).go(minutes, 0.0, pace, ActivityType.RUNNING).stay(60) }
+
+            val pin = day.pins.parked.single()
+            assertTrue("$minutes min at $pace: ${pin.metersFrom(6000.0)} m", pin.metersFrom(6000.0) < 100)
+        }
+    }
+
+    @Test
+    fun drivingOffAfterARunThereAndBackLeavesNoPinAlongTheRoute() = runTest {
+        for ((minutes, pace) in runs) {
+            val day = ParkPinKeeperTest()
+            fun SimulatedLog.run(north: Double) = go(minutes, 0.0, north, ActivityType.RUNNING)
+            day.record { stay(20).drive(10).run(pace).run(-pace).drive(10).stay(60) }
+
+            val name = "$minutes min at $pace: ${day.pins.parked}"
+            assertEquals(name, 1, day.pins.parked.size)
+            assertTrue(name, day.pins.parked.single().metersFrom(12_000.0) < 100)
+        }
+    }
+
+    @Test
+    fun walkingPastTheCarToRideFromSomewhereElseAfterAWaitKeepsItsPin() = runTest {
+        for (wait in listOf(10, 30)) {
+            val day = ParkPinKeeperTest()
+            // Two minutes past the car, a wait, then a bus.
+            day.record { stay(20).drive(10).walk(3).stay(60).walk(5, -80.0).stay(wait).drive(10).stay(60) }
+
+            assertTrue("$wait: ${day.pins.parked}", day.pins.parked.any { it.metersFrom(6000.0) < 100 })
+        }
+    }
+
+    /** A day of its own, whose locs carry speeds if [speeds]. */
+    private fun day(speeds: Boolean) = ParkPinKeeperTest().also { it.log = SimulatedLog(recordsSpeeds = speeds) }
+
+    private fun ParkPinKeeperTest.metersFromHere(pin: ParkPin) = pin.metersFrom(log.east, log.north)
+
+    /** How the log of a ride can look: with Google's estimates or without, and with recorded speeds or without. */
+    private enum class Recorded(val estimates: Boolean, val speeds: Boolean) {
+        ESTIMATES(true, false),
+        SPEEDS_TOO(true, true),
+        NO_ESTIMATES(false, false),
+        SPEEDS_ONLY(false, true),
+    }
+
+    /** A vehicle arriving slowly: what takes it there, what Google says, and its pace in metres a minute. */
+    private data class Arrival(val name: String, val lead: SimulatedLog.() -> Unit, val type: ActivityType, val pace: Double)
+
+    private val arrivals = listOf(
+        Arrival("bicycle", {}, ActivityType.ON_BICYCLE, 250.0),
+        Arrival("crawling car", { drive(10) }, ActivityType.IN_VEHICLE, 200.0),
+    )
+
+    /**
+     * The pin of what arrived is at where it is now, and it is the only one. Without estimates a car at bicycle speed is taken for a
+     * bicycle (the known limit in docs/specs/activity-classification.md): a pin is there then, beside the car's earlier one.
+     */
+    private fun ParkPinKeeperTest.assertParkedHere(name: String, arrival: Arrival, recorded: Recorded) {
+        val here = pins.parked.filter { metersFromHere(it) < 50 }
+        assertEquals("$name: ${pins.parked}", 1, here.size)
+        if (recorded.estimates || arrival.type == ActivityType.ON_BICYCLE) assertEquals("$name: ${pins.parked}", 1, pins.parked.size)
+    }
+
+    @Test
+    fun oneWrongWalkingEstimateShortlyBeforeParkingLeavesThePinAtTheParkingPlace() = runTest {
+        for (arrival in arrivals) {
+            for (before in listOf(1, 2, 4)) {
+                for (recorded in Recorded.entries) {
+                    val day = day(recorded.speeds)
+                    val still = ActivityType.STILL.takeIf { recorded.estimates }
+                    val type = arrival.type.takeIf { recorded.estimates }
+                    // Without estimates there is no wrong one either: the ride alone.
+                    val wrong = ActivityType.WALKING.takeIf { recorded.estimates }
+                    day.record {
+                        stay(20, still)
+                        arrival.lead(this)
+                        go(9 - before, arrival.pace, type = type).go(1, arrival.pace, type = wrong).go(before, arrival.pace, type = type)
+                        stay(60, still)
+                    }
+                    val name = "${arrival.name}, wrong $before min before, $recorded"
+                    day.assertParkedHere(name, arrival, recorded)
+
+                    day.record { go(10, arrival.pace, type = type).stay(60, still) }
+
+                    day.assertParkedHere("$name, then on", arrival, recorded)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun ridingOffSlowlyAfterWalkingBackLeavesOneBicyclePin() = runTest {
+        for (pace in listOf(150.0, 180.0, 200.0)) {
+            for (recorded in Recorded.entries) {
+                val day = day(recorded.speeds)
+                fun type(type: ActivityType) = type.takeIf { recorded.estimates }
+                day.record {
+                    stay(20, type(ActivityType.STILL)).go(10, 250.0, type = type(ActivityType.ON_BICYCLE))
+                    go(6, 0.0, 80.0, type(ActivityType.WALKING)).stay(30, type(ActivityType.STILL))
+                    go(6, 0.0, -80.0, type(ActivityType.WALKING)).go(10, pace, type = type(ActivityType.ON_BICYCLE))
+                    stay(60, type(ActivityType.STILL))
+                }
+                val name = "$pace, $recorded: ${day.pins.parked}"
+
+                assertEquals(name, 1, day.pins.parked.size)
+                // At 9 km/h only Google tells a ride from a run: without it the bicycle was walked, and its pin stays where it was.
+                val isSeen = recorded.estimates || pace > 150
+                if (isSeen) assertTrue(name, day.metersFromHere(day.pins.parked.single()) < 50)
+            }
+        }
+    }
+
+    /** One minute of a journey: how far it goes, and what Google would say at once. */
+    private data class Minute(val east: Double, val north: Double, val type: ActivityType)
+
+    private fun minutes(count: Int, east: Double, north: Double, type: ActivityType) = List(count) { Minute(east, north, type) }
+
+    /** Records [journey] with each estimate [lateBy] minutes behind what the phone did. */
+    private suspend fun ParkPinKeeperTest.recordLate(journey: List<Minute>, lateBy: Int) = record {
+        journey.forEachIndexed { index, minute -> go(1, minute.east, minute.north, journey[maxOf(0, index - lateBy)].type) }
+    }
+
+    /** Ride east, walk north and stay, walk back, ride home. */
+    private fun thereAndBack(ride: ActivityType, pace: Double): List<Minute> {
+        val still = ActivityType.STILL
+        val walking = ActivityType.WALKING
+        return minutes(20, 0.0, 0.0, still) + minutes(10, pace, 0.0, ride) + minutes(6, 0.0, 80.0, walking) +
+            minutes(40, 0.0, 0.0, still) + minutes(6, 0.0, -80.0, walking) + minutes(10, -pace, 0.0, ride) + minutes(60, 0.0, 0.0, still)
+    }
+
+    private suspend fun assertOnePinAtHomeAfterThereAndBack(lateBy: Int) {
+        val rides = listOf(
+            ActivityType.IN_VEHICLE to 200.0,
+            ActivityType.IN_VEHICLE to 600.0,
+            ActivityType.ON_BICYCLE to 150.0,
+            ActivityType.ON_BICYCLE to 200.0,
+            ActivityType.ON_BICYCLE to 250.0,
+        )
+        for ((ride, pace) in rides) {
+            val day = ParkPinKeeperTest()
+
+            day.recordLate(thereAndBack(ride, pace), lateBy)
+
+            val name = "$ride at $pace, $lateBy min late: ${day.pins.parked}"
+            assertEquals(name, 1, day.pins.parked.size)
+            assertTrue(name, day.metersFromHere(day.pins.parked.single()) < 100)
+        }
+    }
+
+    @Test
+    fun ridingOffTakesThePinWhenEveryEstimateIsOneMinuteLate() = runTest { assertOnePinAtHomeAfterThereAndBack(lateBy = 1) }
+
+    @Test
+    fun ridingOffTakesThePinWhenEveryEstimateIsTwoMinutesLate() = runTest { assertOnePinAtHomeAfterThereAndBack(lateBy = 2) }
+
+    /** Park the car, walk off, come back past it to a stop [minutesPast] minutes on, and ride a bus from there. */
+    private suspend fun ParkPinKeeperTest.boardABusPastTheCar(minutesPast: Int) = record {
+        stay(20).drive(10).walk(8).stay(30)
+        walk(8 + minutesPast, -80.0).drive(10, 500.0).stay(30)
+    }
+
+    @Test
+    fun boardingABusThreeMinutesPastTheCarKeepsItsPin() = runTest {
+        boardABusPastTheCar(minutesPast = 3)
+
+        assertTrue("${pins.parked}", pins.parked.any { it.metersFrom(6000.0) < 100 })
+        assertEquals("${pins.parked}", 2, pins.parked.size)
+    }
+
+    /** The bus can have been the car, its class coming in late: riding off from there takes the pin. */
+    @Test
+    fun boardingABusOneMinutePastTheCarTakesItsPin() = runTest {
+        boardABusPastTheCar(minutesPast = 1)
+
+        assertEquals("${pins.parked}", 1, pins.parked.size)
     }
 
     @Test

@@ -3,6 +3,8 @@ package com.bagelorb.dudepark.feature.map
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.testing.aLoc
+import com.bagelorb.dudepark.core.testing.analysedTrackOf
+import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals
@@ -36,5 +38,24 @@ class LocInspectionTest {
         assertNull(inspectLoc(locs, t0, emptyList(), Duration.ofMinutes(2))!!.previousMeters)
         assertNull(inspectLoc(locs, t0.plusSeconds(180), emptyList(), Duration.ofMinutes(2))!!.untilNext)
         assertNull(inspectLoc(locs, t0.plusSeconds(1), emptyList(), Duration.ofMinutes(2)))
+    }
+
+    @Test
+    fun aLocShowsItsClassItsPeriodAndItsEvidence() {
+        val track = analysedTrackOf(locs.map { TrackPoint.Single(it) }, listOf(estimate))
+
+        val activity = inspectLoc(locs, t0.plusSeconds(60), listOf(estimate), Duration.ofMinutes(2), track)!!.activity!!
+
+        assertEquals(track.points[1].activityClass, activity.activityClass)
+        assertEquals(track.periods.single(), activity.period)
+        assertEquals(track.evidenceOf(1).way!!.shares(), activity.evidence.way!!.shares())
+        assertNull(activity.evidence.speed)
+    }
+
+    @Test
+    fun aLocThatIsNoPointOfTheTrackHasNoActivity() {
+        val track = analysedTrackOf(listOf(TrackPoint.Single(locs[0])))
+
+        assertNull(inspectLoc(locs, t0.plusSeconds(60), emptyList(), Duration.ofMinutes(2), track)!!.activity)
     }
 }

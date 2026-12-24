@@ -3,11 +3,14 @@ package com.bagelorb.dudepark.feature.map
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.LocExtra
 import com.bagelorb.dudepark.core.testing.ComposeHost
 import com.bagelorb.dudepark.core.testing.aLoc
+import com.bagelorb.dudepark.core.testing.analysedTrackOf
+import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Duration
 import java.time.Instant
 import java.util.TimeZone
@@ -103,5 +106,29 @@ class InspectDialogTest {
             ),
             lines,
         )
+    }
+
+    @Test
+    fun theClassThePeriodAndTheSharesOfEachKindOfEvidenceHaveTheirLines() {
+        val track = analysedTrackOf(listOf(TrackPoint.Single(aLoc(time = time)), TrackPoint.Single(aLoc(time = time.plusSeconds(60)))))
+        val activity = LocActivity(ActivityClass.STILL, track.periods.single(), track.evidenceOf(0))
+
+        val lines = lines(LocInspection(aLoc(time = time), null, null, null, null, null, null, activity))
+
+        val period = lines.single { it.startsWith("Activity period: Still, ") }
+        assertTrue(period, "3:00:00" in period && "3:01:00" in period)
+        assertTrue("Class: Still" in lines)
+        assertTrue(lines.single { it.startsWith("By the way to and from it: ") }.contains("Still "))
+        assertTrue(lines.none { it.startsWith("By its speed") || it.startsWith("By Google") })
+    }
+
+    @Test
+    fun tiltingAndUnknownAreNotNamed() {
+        val estimate = ActivityEstimate(time, mapOf(ActivityType.TILTING to 90, ActivityType.UNKNOWN to 10))
+
+        val lines = lines(LocInspection(aLoc(time = time), estimate, Duration.ofSeconds(7), null, null, null, null))
+
+        assertTrue("Activity estimate: —" in lines)
+        assertTrue(lines.none { it.startsWith("Estimate age") })
     }
 }

@@ -18,7 +18,8 @@ One Gradle module (`:app`), sources under `app/src/main/java/com/bagelorb/dudepa
 | Package | Holds |
 |---------|-------|
 | `app` | Application, `AppContainer`, `ViewModels.kt`, the activity, the activity-estimate receiver, one navigation graph per tab, the bottom bar |
-| `domain.detection` | the track from locs and estimates: segmentation, bridging, activity classes, spans |
+| `domain.detection` | the track from locs and estimates: segmentation, bridging, the pieces between points, the class of an estimate |
+| `domain.classification` | the activity class of each point and piece of a track, and the activity periods |
 | `domain.pins` | trips read from the track, and which park pins they add and remove |
 | `core.model` | the data types everything speaks: `Loc` (with its optional `LocExtra`), `ActivityEstimate`, `ActivityClass`, `ParkingMark`, `ParkPin`, `TimeFilter` |
 | `core.data`, `core.database` | repositories (`OwnData`: my own ones together with the settings); Room entities and DAOs behind them |

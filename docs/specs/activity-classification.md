@@ -1,6 +1,6 @@
 # Spec: Activity classification
 
-**Status:** being built (T41 and T42 built) · **Tickets:** T41 (remove labels, [#122](https://github.com/BagelOrb/dude-park/issues/122)),
+**Status:** being built (T41, T42 and T43 built) · **Tickets:** T41 (remove labels, [#122](https://github.com/BagelOrb/dude-park/issues/122)),
 T42 (optional extra info of a loc, [#123](https://github.com/BagelOrb/dude-park/issues/123)), T43 (the classifier,
 [#124](https://github.com/BagelOrb/dude-park/issues/124)), T44 (one look on the
 Map and the Timeline, [#125](https://github.com/BagelOrb/dude-park/issues/125))
@@ -108,15 +108,16 @@ D = `typicalPeriodMinutes`:
 
 `P(j | k) = e^(−Δt/D) · [j = k] + (1 − e^(−Δt/D)) · Q(k, j)`
 
-Q(k, ·) is even over the four classes, except that Vehicle ↔ Bicycle directly is `directRideChangePercent` as likely as another change
-(one walks between them), scaled to add up to 1. So an untracked hour makes any change free, a minute hardly.
+Q(k, k) is a quarter for every class, so that without evidence no class is likelier to last than another. The other three quarters are
+even over the three other classes, except that Vehicle ↔ Bicycle directly is `directRideChangePercent` as likely as another change (one
+walks between them), scaled to add up to 1. So an untracked hour makes any change free, a minute hardly.
 
 The Viterbi path gives the class of each unit. Equal scores go to Still, then On foot, Bicycle, Vehicle: without evidence nothing moved.
 Untracked pieces only pass time on.
 
 ### 4. Periods
 Successive units of one class, with no untracked piece between, are one **activity period** `[start, end)`. A period shorter than
-`minPeriodMinutes` with a neighbour on a tracked side is absorbed, the shortest first: it gets the class of the neighbour that explains
+`minPeriodMinutes`, or of no length, with a neighbour on a tracked side is absorbed, the shortest first: it gets the class of the neighbour that explains
 its evidence best. Then the neighbours are joined, until none is left. A period with no tracked neighbour stays, however short.
 
 Each dot, stop and piece has the class of its period, so a dot and its line never differ within one. At a change of class the
@@ -172,8 +173,10 @@ Each is a test on made-up locs with noise from a fixed seed, at 60 s between loc
 - `AnalysedTrack.periods` replaces `spans`. The day summary and the cursor read it.
 - **Park pins** ([spec](park-pins.md)) read the same classes, so a ride without estimates leaves a pin too. The keeper skips a look when the
   locs span less than half of `pins.minTripMeters` from the first one, as no trip can be in them; it no longer needs an estimate for that.
-- The loc inspector shows the evidence of a loc by itself: the share per class (scores → softmax) of its speed, of the way to and from
-  it, and of Google's estimate, and then the period it is in.
+- The loc inspector shows the evidence of a loc by itself, unweighted (w = 1, weights 100 %, as weighted shares of locs 10 s apart look
+  flat): the share per class (likelihoods → softmax) of its speed, of the way to and from it (the mean of the
+  log-likelihoods of the pieces beside it, and of standing at a stop: the chain scores each piece by itself and never adds two), and of Google's
+  estimate, and then the period it is in.
 
 ## One look (T44)
 - **Map:** a line piece has the colour of its period, always solid; an untracked piece is not drawn, not even dashed. The dot of a stop has

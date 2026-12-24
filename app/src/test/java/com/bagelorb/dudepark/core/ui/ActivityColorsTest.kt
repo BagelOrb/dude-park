@@ -14,7 +14,6 @@ class ActivityColorsTest {
             Triple(ActivityClass.ON_FOOT, "#f47230", "#e76624"),
             Triple(ActivityClass.BICYCLE, "#00b894", "#00a888"),
             Triple(ActivityClass.STILL, "#8a8a8a", "#9c9c9c"),
-            Triple(ActivityClass.UNKNOWN, "#ffffff", "#ffffff"),
         )
 
         expected.forEach { (cls, light, dark) ->
@@ -38,17 +37,14 @@ class ActivityColorsTest {
     }
 
     @Test
-    fun aColouredDotHasAOneDpOutlineAndAnUnknownDotAOnePointFiveDpGreyRing() {
+    fun aDotHasAOneDpOutlineInsideATwoDpSurfaceRing() {
         val vehicle = ActivityColors.dotStyle(ActivityClass.VEHICLE, dark = false)
-        val unknown = ActivityColors.dotStyle(ActivityClass.UNKNOWN, dark = false)
 
         assertEquals(DotStyle("#257de0", "rgba(31,31,31,0.7)", 1f, surface = "#ffffff", surfaceWidth = 2f), vehicle)
-        assertEquals(DotStyle("#ffffff", "#8a8a8a", 1.5f, surface = "#ffffff", surfaceWidth = 0f), unknown)
     }
 
     @Test
-    fun unknownDotsKeepTheGreyRingInDarkMode() {
-        assertEquals("#8a8a8a", ActivityColors.dotStyle(ActivityClass.UNKNOWN, dark = true).ring)
+    fun theRingsOfADotFollowTheMode() {
         assertEquals("#1c1b1f", ActivityColors.dotStyle(ActivityClass.VEHICLE, dark = true).surface)
         assertEquals("rgba(255,255,255,0.7)", ActivityColors.dotStyle(ActivityClass.STILL, dark = true).ring)
     }

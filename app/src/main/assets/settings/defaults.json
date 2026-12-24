@@ -28,6 +28,9 @@
     {"key": "pins.minTripMeters", "type": "int", "unit": "m", "default": 300, "min": 50, "max": 5000, "group": "pins"},
     {"key": "pins.minStopMinutes", "type": "int", "unit": "min", "default": 5, "min": 1, "max": 60, "group": "pins"},
     {"key": "pins.walkMetersPerMinute", "type": "int", "unit": "m/min", "default": 120, "min": 20, "max": 300, "group": "pins"},
+    {"key": "pins.runMetersPerMinute", "type": "int", "unit": "m/min", "default": 300, "min": 120, "max": 600, "group": "pins"},
+    {"key": "pins.estimateLagMinutes", "type": "int", "unit": "min", "default": 3, "min": 0, "max": 5, "group": "pins"},
+    {"key": "pins.lateStartWalkMinutes", "type": "int", "unit": "min", "default": 1, "min": 0, "max": 5, "group": "pins"},
     {"key": "pins.catchUpHours", "type": "int", "unit": "h", "default": 24, "min": 1, "max": 168, "group": "pins"},
 
     {"key": "detection.accuracyLimitMeters", "type": "int", "unit": "m", "default": 50, "min": 5, "max": 500, "group": "detection"},
@@ -40,6 +43,30 @@
     {"key": "detection.movingConfidencePercent", "type": "int", "unit": "%", "default": 50, "min": 1, "max": 100, "group": "detection"},
     {"key": "detection.walkingSpeedMetersPerMinute", "type": "int", "unit": "m/min", "default": 80, "min": 20, "max": 200, "group": "detection"},
     {"key": "detection.positionReachMinutes", "type": "int", "unit": "min", "default": 30, "min": 10, "max": 120, "group": "detection"},
-    {"key": "detection.minStopLocs", "type": "int", "unit": "locs", "default": 5, "min": 3, "max": 30, "group": "detection"}
+    {"key": "detection.minStopLocs", "type": "int", "unit": "locs", "default": 5, "min": 3, "max": 30, "group": "detection"},
+
+    {"key": "classification.stillSpeedSpreadKmh", "type": "double", "unit": "km/h", "default": 1.0, "min": 0.1, "max": 10, "group": "classification"},
+    {"key": "classification.onFootSpeedKmh", "type": "double", "unit": "km/h", "default": 4.8, "min": 1, "max": 15, "group": "classification"},
+    {"key": "classification.onFootSpeedSpreadKmh", "type": "double", "unit": "km/h", "default": 2.0, "min": 0.5, "max": 10, "group": "classification"},
+    {"key": "classification.bicycleSpeedKmh", "type": "double", "unit": "km/h", "default": 16.0, "min": 5, "max": 45, "group": "classification"},
+    {"key": "classification.bicycleSpeedSpreadKmh", "type": "double", "unit": "km/h", "default": 6.0, "min": 1, "max": 20, "group": "classification"},
+    {"key": "classification.vehicleSpeedKmh", "type": "double", "unit": "km/h", "default": 45.0, "min": 10, "max": 200, "group": "classification"},
+    {"key": "classification.vehicleSpeedSpreadKmh", "type": "double", "unit": "km/h", "default": 28.0, "min": 5, "max": 100, "group": "classification"},
+    {"key": "classification.onFootStandstillPercent", "type": "int", "unit": "%", "default": 10, "min": 0, "max": 90, "group": "classification"},
+    {"key": "classification.bicycleStandstillPercent", "type": "int", "unit": "%", "default": 10, "min": 0, "max": 90, "group": "classification"},
+    {"key": "classification.vehicleStandstillPercent", "type": "int", "unit": "%", "default": 15, "min": 0, "max": 90, "group": "classification"},
+    {"key": "classification.speedOutlierPercent", "type": "double", "unit": "%", "default": 5.0, "min": 0.1, "max": 50, "group": "classification"},
+    {"key": "classification.maxSpeedKmh", "type": "double", "unit": "km/h", "default": 200.0, "min": 50, "max": 1000, "group": "classification"},
+    {"key": "classification.defaultSpeedAccuracyKmh", "type": "double", "unit": "km/h", "default": 2.0, "min": 0.1, "max": 30, "group": "classification"},
+    {"key": "classification.defaultAccuracyMeters", "type": "int", "unit": "m", "default": 50, "min": 5, "max": 1000, "group": "classification"},
+    {"key": "classification.speedWeightPercent", "type": "int", "unit": "%", "default": 100, "min": 0, "max": 500, "group": "classification"},
+    {"key": "classification.distanceWeightPercent", "type": "int", "unit": "%", "default": 100, "min": 0, "max": 500, "group": "classification"},
+    {"key": "classification.estimateWeightPercent", "type": "int", "unit": "%", "default": 150, "min": 0, "max": 500, "group": "classification"},
+    {"key": "classification.estimateFloorPercent", "type": "double", "unit": "%", "default": 5.0, "min": 0.1, "max": 50, "group": "classification"},
+    {"key": "classification.evidenceMinutes", "type": "double", "unit": "min", "default": 1.0, "min": 0.1, "max": 30, "group": "classification"},
+    {"key": "classification.distanceWindowMinutes", "type": "double", "unit": "min", "default": 2.0, "min": 0, "max": 30, "group": "classification"},
+    {"key": "classification.typicalPeriodMinutes", "type": "int", "unit": "min", "default": 20, "min": 1, "max": 240, "group": "classification"},
+    {"key": "classification.directRideChangePercent", "type": "double", "unit": "%", "default": 10.0, "min": 0.1, "max": 100, "group": "classification"},
+    {"key": "classification.minPeriodMinutes", "type": "double", "unit": "min", "default": 2.0, "min": 0, "max": 30, "group": "classification"}
   ]
 }

@@ -38,8 +38,8 @@ fun MapLayerEffects(host: MapHost, ui: State<MapUiState>, rawData: Boolean, sele
     LaunchedEffect(style, features, selection) {
         val readyStyle = host.style ?: return@LaunchedEffect
         val shown = features ?: return@LaunchedEffect
-        val path = selection?.let { trackSlice(shown.points, it.startMillis, it.endMillis) }.orEmpty()
-        MapLibreAdapter.updateSelection(readyStyle, shown, selection, path)
+        val paths = selection?.let { trackSlice(shown.points, it.startMillis, it.endMillis) }.orEmpty()
+        MapLibreAdapter.updateSelection(readyStyle, shown, selection, paths)
     }
     LaunchedEffect(style, cursor) { host.style?.let { MapLibreAdapter.setCursor(it, cursor) } }
 }

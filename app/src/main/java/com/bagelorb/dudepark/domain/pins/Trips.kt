@@ -22,13 +22,19 @@ data class ParkPinRules(
     val maxBridgeGap: Duration,
     /** Up to this pace it can be a walk. */
     val walkMetersPerMinute: Double,
+    /** Faster than this, nobody is on foot. */
+    val runMetersPerMinute: Double,
+    /** How late an estimate, and with it the class of a ride, can come. */
+    val estimateLag: Duration,
+    /** How much of [estimateLag] before a ride can have been spent at a walking pace or slower. */
+    val lateStartWalk: Duration,
 )
 
 data class Place(val latitude: Double, val longitude: Double)
 
 /**
- * One drive or ride. [starts] is where it can have begun, the likeliest first: more than one place when it began slowly, and none when
- * the log was cut on the way. [ended] is false while it may go on.
+ * One drive or ride. [starts] is where it can have begun, the likeliest first: the places a little before it as well, as its class can
+ * have come late, and none when the log was cut on the way. [ended] is false while it may go on.
  */
 data class Trip(
     val transport: Transport,
@@ -43,7 +49,7 @@ data class Trip(
  * What trips are read from: the [points] of a track in time order, the [pieces] between them, and at each point the class of the
  * [estimates] there by itself, which can differ from that of the piece.
  */
-class RiddenTrack(val points: List<TrackPoint>, val pieces: List<TrackPiece>, val estimates: List<ActivityClass>)
+class RiddenTrack(val points: List<TrackPoint>, val pieces: List<TrackPiece>, val estimates: List<ActivityClass?>)
 
 /**
  * The trips in [ridden], oldest first. [now] ends a trip that has gone on for no
@@ -133,16 +139,40 @@ private class TripTrack(private val ridden: RiddenTrack, private val rules: Park
         return if (slow.any { it != slow.last && points[it] is TrackPoint.Single && isOnFoot(it) }) slow.last else slow.first
     }
 
-    /** The places the [run] can have left from: a slow beginning can be a walk that no estimate tells of. */
+    /**
+     * The places the [run] can have left from, which take the pins near them. More than the trip began at: its time, length and start
+     * stay what they are.
+     */
     fun startsOf(run: IntRange): List<Place> {
         val start = startOf(run)
-        return (listOf(start) + (slowStart(run) - start)).map(::place)
+        val slow = slowStart(run)
+        return (listOf(start) + (slow - start) + beforeClass(slow.first)).distinct().map(::place)
+    }
+
+    /**
+     * The points before [from] the ride can already have left from, its class coming late. When it left is not known better than by
+     * [ParkPinRules.estimateLag], so class, pace and Move there tell nothing: they are those of the minutes before. Back to a stop, which
+     * one can have left from. Of the way there only [ParkPinRules.lateStartWalk] can be at a walking pace or slower: more would take the
+     * pin of a parked car that one walks past on the way to a bus. The loc nearest to that limit ends it.
+     */
+    private fun beforeClass(from: Int): IntRange {
+        val left = points[from].endTime
+        var first = from
+        var slow = Duration.ZERO
+        while (first > 0 && points[first] is TrackPoint.Single && length(first - 1) <= rules.maxGap) {
+            val slowPart = if (isSlow(first - 1)) length(first - 1) else Duration.ZERO
+            val isTooSlow = slow + slowPart.dividedBy(2) > rules.lateStartWalk
+            if (isTooSlow || Duration.between(points[first - 1].endTime, left) > rules.estimateLag) break
+            slow += slowPart
+            first--
+        }
+        return first until from
     }
 
     /** From the earliest point the [run] can have left from, on over what can be a walk to the transport. */
     private fun slowStart(run: IntRange): IntRange {
         var first = run.first
-        while (first > 0 && points[first] is TrackPoint.Single && lags(first - 1, isNext = first == run.first)) {
+        while (first > 0 && points[first] is TrackPoint.Single && lags(first - 1)) {
             if (Duration.between(points[first - 1].endTime, points[run.first].endTime) > rules.minStop) break
             first--
         }
@@ -151,17 +181,24 @@ private class TripTrack(private val ridden: RiddenTrack, private val rules: Park
         return first..last
     }
 
-    /** The point the [run] arrived at: on over the pieces after its last leg that have no class of their own yet, or back over a walk. */
+    /**
+     * The point the [run] arrived at: on over the pieces after its last leg that have no class of their own yet, or back over a walk
+     * or run.
+     */
     fun endOf(run: IntRange): Int {
         var last = run.last
-        while (last < pieces.size && points[last] is TrackPoint.Single && lags(last, isNext = last == run.last)) {
+        while (last < pieces.size && points[last] is TrackPoint.Single && lags(last)) {
             if (Duration.between(points[run.last].time, points[last + 1].time) > rules.minStop) break
             last++
         }
         var first = last
-        while (first - 1 > run.first && isSlow(first - 1) && isShort(first - 1, last)) first--
-        // The part before the first estimate that says so is slow parking.
-        return (first + 1..last).firstOrNull(::isOnFoot)?.minus(1) ?: last
+        while (first - 1 > run.first && isUpTo(rules.runMetersPerMinute, first - 1) && isShort(first - 1, last)) first--
+        // A single On foot estimate within a ride is ordinary noise: the walk or run has begun only where no ride estimate follows.
+        val onFoot = (first + 1..last).firstOrNull { point ->
+            isOnFoot(point) && (point..last).none { later -> Transport.entries.any { it.activityClass == ridden.estimates[later] } }
+        }
+        // What comes before it is slow driving or parking.
+        return onFoot?.minus(1) ?: last
     }
 
     private fun isShort(from: Int, to: Int): Boolean = Duration.between(points[from].endTime, points[to].time) <= rules.minStop
@@ -170,14 +207,23 @@ private class TripTrack(private val ridden: RiddenTrack, private val rules: Park
     private fun isOnFoot(point: Int): Boolean = ridden.estimates[point] == ActivityClass.ON_FOOT
 
     /** Whether [piece] can be a walk: one to or from the transport can be in one Move with the ride, and so in its class. */
-    private fun isSlow(piece: Int): Boolean =
-        length(piece) <= rules.maxGap &&
-            meters(piece, piece + 1) <= rules.walkMetersPerMinute * length(piece).toMillis() / 60_000
+    private fun isSlow(piece: Int): Boolean = isUpTo(rules.walkMetersPerMinute, piece)
 
-    /** Whether [piece] can belong to the trip beside it: moving, but classed Still or Unknown, or the step between the trip and a Move. */
-    private fun lags(piece: Int, isNext: Boolean): Boolean {
-        val unclear = pieces[piece].activityClass == ActivityClass.STILL || pieces[piece].activityClass == ActivityClass.UNKNOWN
-        return length(piece) <= rules.maxGap && (unclear || (isNext && pieces[piece].move == null))
+    /** Whether [piece] is no longer than a recording gap and at most at this pace. */
+    private fun isUpTo(metersPerMinute: Double, piece: Int): Boolean =
+        length(piece) <= rules.maxGap && meters(piece, piece + 1) <= metersPerMinute * length(piece).toMillis() / 60_000
+
+    /**
+     * Whether [piece] can belong to the trip beside it: moving, but classed Still, or classed On foot without really being so. At a
+     * walking pace On foot can be taken at its word. Faster, it can be a run or a slow ride, so the estimate at its end has to say On
+     * foot too; faster than anyone runs, it is not on foot whatever Google says.
+     */
+    private fun lags(piece: Int): Boolean {
+        val activityClass = pieces[piece].activityClass
+        val isRun = isUpTo(rules.runMetersPerMinute, piece) && isOnFoot(piece + 1)
+        val tooFast = activityClass == ActivityClass.ON_FOOT && !isSlow(piece) && !isRun
+        val unclear = activityClass == ActivityClass.STILL || tooFast
+        return length(piece) <= rules.maxGap && unclear
     }
 
     fun place(point: Int): Place = when (val at = points[point]) {

@@ -4,7 +4,7 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
 [decision log](docs/decisions.md) keep the history.
 
 ## 1. Follow-ups
-- [ ] Later (owner's call): T19 [short pauses](docs/specs/track-segmentation.md) (#42), filtering traffic-light stops between stretches of the same transport; specced, not scheduled
+- [ ] Later (owner's call): T19 [short pauses](docs/specs/track-segmentation.md) (#42), filtering traffic-light stops between stretches of the same transport; specced, not scheduled. Since T43 such a stop mostly has the class of the ride around it; what is left is not drawing it as a stop
 - [ ] Follow-up: estimate τ (`detection.errorCorrelationMinutes`) from the user's still periods; check that long stops' shrunk σ doesn't keep separate visits to one spot apart too often
 - [ ] Segmentation speed for long blocks: a week recorded without a 5-minute gap takes several seconds on a 4-core JVM (estimated from a day, 50 times; longer on the phone), and a new loc restarts it, so *Last 7 days* or *All* may never finish while tracking. Keeping the last result per block (exact) first; a bounded segment length or cutting blocks needs the owner's approval
 - [ ] Timeline accessibility: per-item semantics for the Canvas (it only has a summary contentDescription now)

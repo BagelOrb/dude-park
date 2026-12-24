@@ -67,7 +67,7 @@ private fun selectionOf(mark: TrackMark): Selection = when (val point = mark.poi
 @Composable
 internal fun Readout(state: TimelineUiState, data: TimelineData, timeMillis: Long, modifier: Modifier = Modifier) {
     val time = remember(state.zone) { DateTimeFormatter.ofLocalizedTime(FormatStyle.MEDIUM).withZone(state.zone) }
-    val readout = cursorReadout(timeMillis, data.bars, data.spans, data.speeds, data.maxGap.toMillis())
+    val readout = cursorReadout(timeMillis, data.bars, data.periods, data.speeds, data.maxGap.toMillis())
     Card(modifier) {
         Column(Modifier.padding(12.dp)) {
             Text(time.format(Instant.ofEpochMilli(readout.timeMillis)), style = MaterialTheme.typography.titleSmall)
@@ -102,16 +102,17 @@ internal fun HitCard(
             val mark = hit.mark
             val time = Instant.ofEpochMilli(mark?.startMillis ?: hit.timeMillis)
             Text(dateTime.format(time), style = MaterialTheme.typography.bodyLarge)
-            if (hit.estimate == null && mark == null) {
+            val confidences = hit.estimate?.confidenceTexts().orEmpty()
+            if (confidences.isEmpty() && mark == null) {
                 Text(stringResource(R.string.timeline_card_no_data), style = MaterialTheme.typography.bodyMedium)
             }
-            hit.estimate?.let { estimate ->
+            if (confidences.isNotEmpty()) {
                 Text(
                     stringResource(R.string.timeline_card_activity),
                     Modifier.padding(top = 8.dp),
                     style = MaterialTheme.typography.labelMedium,
                 )
-                estimate.confidenceTexts().ifEmpty { listOf(stringResource(R.string.activity_class_unknown)) }.forEach {
+                confidences.forEach {
                     Text(it, style = MaterialTheme.typography.bodyMedium)
                 }
             }
