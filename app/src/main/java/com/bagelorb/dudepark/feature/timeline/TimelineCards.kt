@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -67,7 +69,7 @@ private fun selectionOf(mark: TrackMark): Selection = when (val point = mark.poi
 @Composable
 internal fun Readout(state: TimelineUiState, data: TimelineData, timeMillis: Long, modifier: Modifier = Modifier) {
     val time = remember(state.zone) { DateTimeFormatter.ofLocalizedTime(FormatStyle.MEDIUM).withZone(state.zone) }
-    val readout = cursorReadout(timeMillis, data.bars, data.periods, data.speeds, data.maxGap.toMillis())
+    val readout = cursorReadout(timeMillis, data.estimates, data.periods, data.speeds, data.maxGap.toMillis(), state.nowMillis)
     Card(modifier) {
         Column(Modifier.padding(12.dp)) {
             Text(time.format(Instant.ofEpochMilli(readout.timeMillis)), style = MaterialTheme.typography.titleSmall)
@@ -89,7 +91,10 @@ internal fun Readout(state: TimelineUiState, data: TimelineData, timeMillis: Lon
     }
 }
 
-/** What the tap found: the time, Google's estimate there with every confidence, and the stop or loc; *Show on map* needs a stop or loc. */
+/**
+ * What the tap found: the event, the time, Google's estimate there with every confidence, and the stop or loc;
+ * *Show on map* needs a stop or loc. Where [modifier] limits the height the texts scroll, so the buttons stay.
+ */
 @Composable
 internal fun HitCard(
     hit: TimelineHit,
@@ -97,46 +102,9 @@ internal fun HitCard(
     onSelect: (Selection) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val dateTime = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault())
     Card(modifier) {
         Column(Modifier.padding(16.dp)) {
-            val mark = hit.mark
-            val time = Instant.ofEpochMilli(mark?.startMillis ?: hit.timeMillis)
-            Text(dateTime.format(time), style = MaterialTheme.typography.bodyLarge)
-            val confidences = hit.estimate?.confidenceTexts().orEmpty()
-            if (confidences.isEmpty() && mark == null) {
-                Text(stringResource(R.string.timeline_card_no_data), style = MaterialTheme.typography.bodyMedium)
-            }
-            if (confidences.isNotEmpty()) {
-                Text(
-                    stringResource(R.string.timeline_card_activity),
-                    Modifier.padding(top = 8.dp),
-                    style = MaterialTheme.typography.labelMedium,
-                )
-                confidences.forEach {
-                    Text(it, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-            mark?.let {
-                when (val point = it.point) {
-                    is TrackPoint.Single ->
-                        Text(
-                            stringResource(R.string.map_loc_time, dateTime.format(point.time)),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    is TrackPoint.Stationary -> {
-                        Text(
-                            stringResource(R.string.map_period_time, dateTime.format(point.time), dateTime.format(point.endTime)),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        Text(stringResource(R.string.map_period_locs, point.locCount), style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-                Text(
-                    stringResource(R.string.map_activity_class, stringResource(it.activityClass.label())),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { HitTexts(hit) }
             val focus = hit.mapFocus()
             val selection = hit.mark?.let(::selectionOf)
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -146,6 +114,55 @@ internal fun HitCard(
                 selection?.let { TextButton(onClick = { onSelect(it) }) { Text(stringResource(R.string.timeline_select)) } }
             }
         }
+    }
+}
+
+/** The texts of the card, one under the other. */
+@Composable
+private fun HitTexts(hit: TimelineHit) {
+    val dateTime = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault())
+    val mark = hit.mark
+    hit.event?.let {
+        Text(stringResource(it.activityClass.label()), style = MaterialTheme.typography.titleMedium)
+        val start = dateTime.format(Instant.ofEpochMilli(it.startMillis))
+        val end = dateTime.format(Instant.ofEpochMilli(it.endMillis))
+        Text("$start – $end", Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyMedium)
+    }
+    val time = Instant.ofEpochMilli(mark?.startMillis ?: hit.timeMillis)
+    Text(dateTime.format(time), style = MaterialTheme.typography.bodyLarge)
+    val confidences = hit.estimate?.confidenceTexts().orEmpty()
+    if (confidences.isEmpty() && mark == null && hit.event == null) {
+        Text(stringResource(R.string.timeline_card_no_data), style = MaterialTheme.typography.bodyMedium)
+    }
+    if (confidences.isNotEmpty()) {
+        Text(
+            stringResource(R.string.timeline_card_activity),
+            Modifier.padding(top = 8.dp),
+            style = MaterialTheme.typography.labelMedium,
+        )
+        confidences.forEach {
+            Text(it, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+    mark?.let {
+        when (val point = it.point) {
+            is TrackPoint.Single ->
+                Text(
+                    stringResource(R.string.map_loc_time, dateTime.format(point.time)),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            is TrackPoint.Stationary -> {
+                Text(
+                    stringResource(R.string.map_period_time, dateTime.format(point.time), dateTime.format(point.endTime)),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(stringResource(R.string.map_period_locs, point.locCount), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        Text(
+            stringResource(R.string.map_activity_class, stringResource(it.activityClass.label())),
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
 }
 

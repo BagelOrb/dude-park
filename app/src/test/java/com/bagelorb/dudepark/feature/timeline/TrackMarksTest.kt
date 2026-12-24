@@ -13,7 +13,7 @@ import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** The Detected lane's marks, the cull of its periods and the Canvas's summary. */
+/** The marks a tap can find, the cull of the events and the Canvas's summary. */
 class TrackMarksTest {
     private val base = Instant.parse("2026-03-10T12:00:00Z")
     private val maxAge = Duration.ofMinutes(2)
@@ -83,20 +83,7 @@ class TrackMarksTest {
         assertEquals(List(4) { ActivityClass.ON_FOOT }, marks.map { it.activityClass })
     }
 
-    @Test
-    fun aStopThatContainsALoneLocStaysVisibleAfterThatLoc() {
-        val points = listOf(
-            TrackPoint.Stationary(52.0, 5.0, at(0), at(10), 10, 8f),
-            TrackPoint.Single(aLoc(time = at(1))),
-            TrackPoint.Single(aLoc(time = at(12))),
-        )
-
-        val visible = marksOf(points, emptyList(), maxAge).visibleMarks(at(5).toEpochMilli(), at(8).toEpochMilli())
-
-        assertEquals(at(0).toEpochMilli(), visible.first().startMillis)
-    }
-
-    private val viewport = TimelineViewport(at(0).toEpochMilli(), 10 * 60_000L)
+    private val viewport = TimelineViewport(at(-10).toEpochMilli(), 10 * 60_000L)
 
     private fun period(from: Long, to: Long, activityClass: ActivityClass) =
         ActivityPeriod(at(from).toEpochMilli(), at(to).toEpochMilli(), activityClass)
@@ -112,21 +99,6 @@ class TrackMarksTest {
     @Test
     fun theSummaryIsNullWhenNoPeriodIsInTheSpan() {
         assertEquals(null, visibleSummary(viewport, listOf(period(-60, -10, ActivityClass.STILL))))
-    }
-
-    @Test
-    fun theVisibleCullOfMarksKeepsOnlyThoseOverlappingTheSpan() {
-        val points = listOf(
-            TrackPoint.Single(aLoc(time = at(0))),
-            TrackPoint.Stationary(52.0, 5.0, at(2), at(5), 4, 8f),
-            TrackPoint.Single(aLoc(time = at(7))),
-            TrackPoint.Single(aLoc(time = at(9))),
-        )
-        val marks = marksOf(points, emptyList(), maxAge)
-
-        val visible = marks.visibleMarks(at(4).toEpochMilli(), at(8).toEpochMilli())
-
-        assertEquals(listOf(at(2).toEpochMilli(), at(7).toEpochMilli()), visible.map { it.startMillis })
     }
 
     @Test

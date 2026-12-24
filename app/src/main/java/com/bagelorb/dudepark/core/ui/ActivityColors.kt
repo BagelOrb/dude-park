@@ -21,6 +21,9 @@ object ActivityColors {
     private const val GREY = 0xFF8A8A8A.toInt()
     private const val WHITE = 0xFFFFFFFF.toInt()
 
+    /** Text on any [fill], light or dark mode: black reads better than white on all of them. */
+    const val ON_FILL = 0xFF000000.toInt()
+
     fun fill(activityClass: ActivityClass, dark: Boolean): Int = when (activityClass) {
         ActivityClass.VEHICLE -> if (dark) 0xFF338CED.toInt() else 0xFF257DE0.toInt()
         ActivityClass.ON_FOOT -> if (dark) 0xFFE76624.toInt() else 0xFFF47230.toInt()

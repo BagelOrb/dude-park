@@ -179,50 +179,46 @@ the selection and playhead live in `core.selection.SelectionStore`, shared with 
   distance and time to the previous and next loc.
 
 ## Timeline (`feature.timeline`)
-The third tab draws what happened along the long axis: time runs top to bottom,
-newest at the top. Above the lanes:
+The third tab is the day view of an agenda: time runs top to bottom, earliest at the top. Above the agenda:
 - the time-range chips of the map's Filters sheet (`TimeRangeChips`, the shared `map.timeRange` setting, so
   the two tabs always show the same range; the chip changes together with its data; one scrolling row), the four-class legend and a note when activity
   recognition isn't allowed;
 - the **day header** of the day at the top edge, always the same height (one line each and the bar, so
-  scrolling across days doesn't resize the lanes): date, number of stops, distance and a thin stacked bar of the
+  scrolling across days doesn't resize the agenda): date, number of stops, distance and a thin stacked bar of the
   time per activity class (from the activity periods) with the hours under it. Distance is the straight lines from each stop or loc to the next, leaving a stop from
   its position: a lone loc inside a stop or at its end adds nothing, nor does a step over more than `detection.maxGapMinutes`; a step
   counts on the day it starts. It counts the data of the time range, so a day the range cuts is counted in part;
-- one scrolling row of chips: *Now*, previous and next day, *Date…* (only days with data) and 1 h / 6 h / 24 h;
-- the lane headings.
+- one scrolling row of chips: *Now*, previous and next day, *Date…* (only days with data) and 1 h / 6 h / 24 h.
 
-On a short screen (landscape) everything above the lane headings scrolls, so the lanes keep 240 dp, or
+On a short screen (landscape) everything above the agenda scrolls, so the agenda keeps 240 dp, or
 70 % of the screen when it is shorter than that allows.
 
-**Lanes** (one `Canvas`, after a 48 dp *time gutter* with ticks and a dated rule at each local midnight, so
-DST days are 23 or 25 hours):
-- **Activity (Google):** one stacked bar per estimate, classes in the fixed order Vehicle, Bicycle, On foot,
-  Still, normalised to the lane's width over those four with a 2 px surface gap, cut at
-  `detection.estimateMaxAgeMinutes`; an estimate that says nothing about them has no bar;
-- **Detected** (24 dp): the activity periods as bands in their class colour, with the stops and locs on them in the colour of the
-  period they are in: a stop as a wider block with the dots' outline, a loc as a thin tick that reaches past the band. Untracked
-  time has no band. From the same analysed track as the map, so with its merge and hide-inaccurate settings;
-- **Speed** (56 dp): GPS speed, else distance over time between locs, from 0 to the range's maximum, which
-  is printed; broken across recording gaps, and thinned to the fastest point per pixel row.
+**Agenda** (one `Canvas`):
+- the **hours**: a *time gutter* (48 dp, wider when the times need it) with the time of every hour (fewer when the lines of text would touch, more when zoomed in)
+  and a line across the screen at each. Each local midnight has a line with the date, so DST days are 23 or 25 hours;
+- the **events**: every activity period is a rounded block in its class colour, with the class and its start and end times in it: on two
+  lines, on one, or none when the block is too low. While the top of a long event is scrolled away its text stays at the top of the
+  screen. Untracked time is empty. From the same analysed track as the map, so with its merge and hide-inaccurate settings. The text is black, which reads
+  better than white on all four colours;
+- the **now line**: red, with a dot at the gutter; the rest of today is empty below it.
 
-Recording gaps (nothing recorded for more than `detection.maxGapMinutes`) are hatched across the lanes.
 **Gestures:**
 - dragging scrolls; pinch zooms from 10 minutes to 24 hours per screen height around the fingers, and a
-  double tap zooms in ×2 around the tap. The top is clamped to `[oldest data + one screen, now]`, but never
-  above the end of the data's first day, so that day can always be shown. A view at the top follows "now",
-  which moves once a minute and on new data, never while a finger is on the lanes. Zoom and scroll live in
+  double tap zooms in ×2 around the tap. Whole days can be shown: from midnight of the day the data starts on to the end of today;
+- the view starts at 6 hours with now three quarters down, or at today's midnight when that is later, so the 24 h chip shows
+  today. It follows the clock, once a minute and on new data, never while a finger is on the agenda, until it is
+  scrolled, pinched or sent to a day; *Now* makes it follow again. Previous and next day and *Date…* show the day from midnight on. Zoom and scroll live in
   `TimelineViewModel`;
-- a drag in the gutter scrubs the **cursor** (the shared playhead): a line across the lanes and a card with
+- a drag in the gutter scrubs the **cursor** (the shared playhead): a line across the events and a card with
   the time, Google's estimate (no line without one), the activity class and the speed;
 - long-press and drag selects a time range; the ends snap within 12 dp to locs and the edges of stops, and can be
   dragged afterwards;
-- a tap clears the selection, sets the cursor and shows the card: every confidence of the estimate there, the loc or stop within
-  24 dp, *Show on map* (selects it and centres the map there) and *Select* (opens the sheet for it, so a parking mark can be added). A tap that
-  hits neither an estimate that says something nor a loc or stop shows "No data", with *Show on map* disabled.
+- a tap clears the selection, sets the cursor and shows the card: the event (its class, start and end) and the loc or stop within 24 dp, every
+  confidence of the estimate there, *Show on map* (selects it and centres the map there) and *Select* (opens the sheet for it, so a parking mark can be added). A tap that
+  hits no event, no estimate that says something and no loc or stop shows "No data", with *Show on map* disabled.
 
-A selection opens the Map's action sheet (`core.actions.ui.SelectionActionSheet`, at most 45 % of the lanes,
-over them) with *Zoom to selection* and *Show on map* in place of *Show in Timeline*, and each edit shows the
+A selection opens the Map's action sheet (`core.actions.ui.SelectionActionSheet`, at most 45 % of the agenda,
+over it) with *Zoom to selection* and *Show on map* in place of *Show in Timeline*, and each edit shows the
 same *Undo* snackbar. The selection and playhead are `core.selection.SelectionStore`, so both tabs show the
 same ones: *Show in Timeline* brings the selection on screen (zooming out if it doesn't fit), *Show on map*
 moves the camera to it.

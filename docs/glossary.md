@@ -20,7 +20,7 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Selection** | The period picked on the Map or the Timeline that the action sheet acts on: a loc's moment, a stop, a Move, a line piece or a dragged range. Code: `core.selection.Selection`, `SelectionStore`. |
 | **Playhead** | The moment the scrubber (Map) or the cursor line (Timeline) points at; its place on the track is the cursor dot. |
 | **Map request** | What the Map is asked to move its camera to: a place or the selection from the Timeline, the playhead after previous/next, the selection for *Zoom to selection*. Code: `core.selection.MapRequest`. |
-| **Recording gap** | A time with nothing recorded (no loc, no estimate) for more than `detection.maxGapMinutes`; hatched on the Timeline. Code: `recordingGaps`. |
+| **Recording gap** | A time with nothing recorded (no loc, no estimate) for more than `detection.maxGapMinutes`. |
 | **Backup copy** | A copy of the whole database in `Documents/DudePark/dudepark-backup-<install id>.db` (Android 11+), refreshed when tracking stops and at most every 30 minutes while tracking. It survives an uninstall. Code: `core.backup`, `BackupRefresher`. Avoid: export, cloud backup (the data never leaves the phone). |
 | **Restore** | Merging a picked backup copy into the live database, from Account › Data: rows whose time already exists are skipped, nothing is deleted. Code: `BackupRestorer`. |
 | **Export** | One JSON file (`dudepark-export`) with a time range of the location log, activity estimates and parking marks, the effective settings and the app version, for sharing a failure case. Written by *Export…* in Account › Data. Not the same as a backup copy (the whole database, for the same phone). Code: `ExportWriter`, `DataExporter`; format: [export-format](design/export-format.md). |
@@ -45,7 +45,8 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Stationary point** | The one point a stationary period (at least `detection.minStopLocs` locs, default 5) becomes on the map: weighted mean position, start time, end time, loc count (outliers included), outlier count and the combined accuracy of its locs (the 68 % radius of the period's σ). Code: `TrackPoint.Stationary`. |
 | **Track point** | One point of the track the map draws: a single loc (`TrackPoint.Single`) or a stationary point. |
 | **Time filter** | The map filter that shows only locs inside a time window: Today, Last 24 hours (default), Last 7 days, All, or Custom (whole local days). Code: `core.model.TimeFilter`; its `window(clock)` is a `TimeWindow` `[from, to)` in epoch millis with null for an open bound. |
-| **Timeline** | The tab that draws what happened over time, newest at the top: a time gutter and the lanes *Activity* (one stacked bar per Google estimate, four classes), *Detected* (activity periods, with stationary periods and locs on them) and *Speed*. Code: `feature.timeline`. |
+| **Timeline** | The tab that shows what happened over time as the day view of an agenda, earliest at the top: the hours in a gutter, the *events* and a line at now. Code: `feature.timeline`. |
+| **Event** | An activity period as it is drawn on the Timeline: a block in its class colour with its class and times in it. |
 | **Explore mode** | The map mode that shows any data in the database through filters (time filter, hide inaccurate locs, merge stationary periods). The other modes (default, candidates) come later. |
 | **Tracking** | The app is recording locs in the background (foreground service running; `TrackingState`). It goes on until the user stops it. |
 | **Resume** | Android ended the app's process while tracking and recreates the tracking service, which records again without the user's *Start*. |

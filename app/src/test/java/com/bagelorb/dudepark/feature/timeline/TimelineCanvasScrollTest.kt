@@ -5,7 +5,6 @@ import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import com.bagelorb.dudepark.core.model.TimeFilter
-import java.time.Duration
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -13,7 +12,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
-/** A real finger drag on the lanes: the drawn content moves the way the finger does, like any list. */
+/** A real finger drag on the agenda: the drawn content moves the way the finger does, like any list. */
 @RunWith(RobolectricTestRunner::class)
 class TimelineCanvasScrollTest {
     private val hour = 3_600_000L
@@ -36,20 +35,20 @@ class TimelineCanvasScrollTest {
 
     /** Where [time] is drawn before and after a finger drags from [fromY] to [toY], right of the time gutter. */
     private fun yBeforeAndAfterDrag(fromY: Float, toY: Float): Pair<Float, Float> {
-        val start = TimelineViewport(now - 5 * hour, 2 * hour)
+        val start = TimelineViewport(now - 7 * hour, 2 * hour)
         var viewport = start
         var height = 0f
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         activity.setContent {
             TimelineCanvas(
-                state = TimelineUiState(TimeFilter.All, data(), start, activityPermissionGranted = true),
+                state = TimelineUiState(TimeFilter.All, data(), start, nowMillis = now, activityPermissionGranted = true),
                 data = data(),
                 dark = false,
                 actions = CanvasActions(
                     onGesture = {},
                     onScroll = { dy, heightPx ->
                         height = heightPx
-                        viewport = viewport.scrolledBy(dy, heightPx, oldestMillis = now - 20 * hour, nowMillis = now)
+                        viewport = viewport.scrolledBy(dy, heightPx, TimelineDays(now - 20 * hour, now - 10 * hour, now + 14 * hour))
                     },
                     onZoom = { _, _, _ -> },
                     onTap = {},
@@ -76,5 +75,5 @@ class TimelineCanvasScrollTest {
         return start.yOf(time, height) to viewport.yOf(time, height)
     }
 
-    private fun data() = TimelineData(emptyList(), emptyList(), oldestMillis = now - 20 * hour, estimateMaxAge = Duration.ofMinutes(10))
+    private fun data() = TimelineData(emptyList(), emptyList(), oldestMillis = now - 20 * hour)
 }

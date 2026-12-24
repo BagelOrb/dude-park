@@ -128,9 +128,6 @@
     <string name="activity_class_on_foot">On foot</string>
     <string name="activity_class_still">Still</string>
     <string name="map_activity_class">Class: %1$s</string>
-    <string name="timeline_column_activity">Activity (Google)</string>
-    <string name="timeline_column_detection">Detected</string>
-    <string name="timeline_column_speed">Speed</string>
     <string name="timeline_select">Select</string>
     <string name="timeline_now">Now</string>
     <string name="timeline_previous_day">‹ Day</string>
@@ -147,7 +144,6 @@
     <string name="timeline_class_hours">%1$s %2$s h</string>
     <string name="timeline_nothing">none</string>
     <string name="timeline_day_nothing">No activity detected</string>
-    <string name="timeline_speed_max">%1$s km/h</string>
     <string name="timeline_readout_estimate">Google: %1$s</string>
     <string name="timeline_readout_detected">Detected: %1$s</string>
     <string name="timeline_readout_speed">Speed: %1$s km/h</string>

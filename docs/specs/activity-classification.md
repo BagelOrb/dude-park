@@ -3,7 +3,8 @@
 **Status:** built (T41–T44) · **Tickets:** T41 (remove labels, [#122](https://github.com/BagelOrb/dude-park/issues/122)),
 T42 (optional extra info of a loc, [#123](https://github.com/BagelOrb/dude-park/issues/123)), T43 (the classifier,
 [#124](https://github.com/BagelOrb/dude-park/issues/124)), T44 (one look on the
-Map and the Timeline, [#125](https://github.com/BagelOrb/dude-park/issues/125))
+Map and the Timeline, [#125](https://github.com/BagelOrb/dude-park/issues/125)).
+The Timeline's lanes have since made way for an agenda ([#133](https://github.com/BagelOrb/dude-park/issues/133), [ui](../design/ui.md#timeline-featuretimeline)).
 
 ## Goal
 Every tracked moment gets one of four **activity classes**: Vehicle, Bicycle, On foot or Still. The class comes from all the evidence

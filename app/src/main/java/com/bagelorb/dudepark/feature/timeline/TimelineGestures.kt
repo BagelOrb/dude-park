@@ -31,7 +31,7 @@ internal class GestureSource(
     val state: () -> TimelineUiState,
     val data: () -> TimelineData,
     val actions: () -> CanvasActions,
-    val layout: () -> TimelineLayout,
+    val gutterPx: () -> Float,
     /** The Canvas's height. */
     val heightPx: () -> Float,
     val onDrag: (DragState?) -> Unit,
@@ -63,7 +63,7 @@ internal fun Modifier.timelineGestures(source: GestureSource, motion: CanvasMoti
     .tapGestures(source)
     // Last, so it gets the events first and can claim a drag before scrolling does.
     .pointerInput(Unit) {
-        editGestures(source.layout, source.state, source.data, source.actions, source.onDrag)
+        editGestures(source.gutterPx, source.state, source.data, source.actions, source.onDrag)
     }
 
 /** Remembers where the fingers are, so a pinch can zoom around them, and whether any is down, without consuming anything. */
@@ -85,11 +85,8 @@ private fun Modifier.tapGestures(source: GestureSource) = pointerInput(Unit) {
     detectTapGestures(
         onDoubleTap = { source.actions().onZoom(DOUBLE_TAP_ZOOM, it.y, source.heightPx()) },
         onTap = { tap ->
-            val height = source.heightPx()
-            val lanes = source.layout()
-            val state = source.state()
-            val data = source.data()
-            val hit = hitTest(tap.x, tap.y, TimelineGeometry(lanes, state.viewport, height), data.bars, data.marks, HIT_RADIUS.toPx())
+            val geometry = TimelineGeometry(source.gutterPx(), source.state().viewport, source.heightPx())
+            val hit = hitTest(tap.x, tap.y, geometry, source.data(), source.state().nowMillis, HIT_RADIUS.toPx())
             source.actions().onTap(hit)
         },
     )
@@ -97,7 +94,7 @@ private fun Modifier.tapGestures(source: GestureSource) = pointerInput(Unit) {
 
 /** The drags that change the selection or the cursor. Scrolling and tapping get everything else. */
 private suspend fun PointerInputScope.editGestures(
-    layout: () -> TimelineLayout,
+    gutterPx: () -> Float,
     state: () -> TimelineUiState,
     data: () -> TimelineData,
     actions: () -> CanvasActions,
@@ -106,7 +103,7 @@ private suspend fun PointerInputScope.editGestures(
     val down = awaitFirstDown(requireUnconsumed = false)
     val height = size.height.toFloat()
     val timeAt = { y: Float -> state().viewport.timeAt(y, height) }
-    if (down.position.x < layout().gutterPx) {
+    if (down.position.x < gutterPx()) {
         down.consume()
         actions().onCursor(timeAt(down.position.y))
         follow(down) { actions().onCursor(timeAt(it.position.y)) }
@@ -115,7 +112,7 @@ private suspend fun PointerInputScope.editGestures(
     }
     val selection = state().selection
     val viewport = state().viewport
-    val geometry = TimelineGeometry(layout(), viewport, height)
+    val geometry = TimelineGeometry(gutterPx(), viewport, height)
     val target = dragTargetAt(down.position.x, down.position.y, geometry, selection, SNAP_REACH.toPx())
     val tolerance = reachMillis(SNAP_REACH.toPx(), viewport, height)
     val candidates = data().snapTimes

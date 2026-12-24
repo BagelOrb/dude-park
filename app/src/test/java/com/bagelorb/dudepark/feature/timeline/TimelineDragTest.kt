@@ -9,16 +9,16 @@ import org.junit.Test
 class TimelineDragTest {
     private val minute = 60_000L
     private val height = 1000f
-    private val viewport = TimelineViewport(topMillis = 100 * minute, spanMillis = 100 * minute) // 10 px per minute
-    private val layout = timelineLayout(400f, 48f, 24f, 56f, 8f)
-    private val inActivity = layout.activity.startPx + 2
+    private val viewport = TimelineViewport(topMillis = 0, spanMillis = 100 * minute) // 10 px per minute
+    private val gutter = 48f
+    private val inEvents = gutter + 2
 
     private fun y(minute: Long) = viewport.yOf(minute * this.minute, height)
 
     private fun selection(from: Long, to: Long) = Selection(from * minute, to * minute, SelectionKind.RANGE)
 
     private fun target(x: Float, y: Float, selection: Selection?) =
-        dragTargetAt(x, y, TimelineGeometry(layout, viewport, height), selection, reachPx = 12f)
+        dragTargetAt(x, y, TimelineGeometry(gutter, viewport, height), selection, reachPx = 12f)
 
     @Test
     fun snappingTakesTheNearestCandidateWithinTheReachOnly() {
@@ -41,10 +41,10 @@ class TimelineDragTest {
     fun aSelectionHandleIsGrabbedNearItsEnd() {
         val selection = selection(20, 40)
 
-        assertEquals(DragTarget.SelectionEnd, target(inActivity, y(40) + 8, selection))
-        assertEquals(DragTarget.SelectionStart, target(inActivity, y(20) - 8, selection))
-        assertNull(target(inActivity, y(30), selection))
-        assertNull(target(inActivity, y(30), null))
+        assertEquals(DragTarget.SelectionEnd, target(inEvents, y(40) + 8, selection))
+        assertEquals(DragTarget.SelectionStart, target(inEvents, y(20) - 8, selection))
+        assertNull(target(inEvents, y(30), selection))
+        assertNull(target(inEvents, y(30), null))
     }
 
     @Test
@@ -56,18 +56,18 @@ class TimelineDragTest {
 
     @Test
     fun nothingIsGrabbedInTheGutter() {
-        assertNull(target(layout.gutterPx - 1, y(40), selection(20, 40)))
+        assertNull(target(gutter - 1, y(40), selection(20, 40)))
     }
 
     @Test
     fun halfwayBetweenTwoEndsTheLaterOneIsGrabbed() {
-        // 790 px is exactly between the ends; y(21) is not, in float.
-        assertEquals(DragTarget.SelectionEnd, target(inActivity, 790f, selection(20, 22)))
+        // 210 px is exactly between the ends.
+        assertEquals(DragTarget.SelectionEnd, target(inEvents, 210f, selection(20, 22)))
     }
 
     @Test
     fun anEndExactlyWithinReachIsGrabbed() {
-        assertEquals(DragTarget.SelectionEnd, target(inActivity, y(40) - 12, selection(20, 40)))
-        assertNull(target(inActivity, y(40) - 13, selection(20, 40)))
+        assertEquals(DragTarget.SelectionEnd, target(inEvents, y(40) - 12, selection(20, 40)))
+        assertNull(target(inEvents, y(40) - 13, selection(20, 40)))
     }
 }
