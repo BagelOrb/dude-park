@@ -8,7 +8,7 @@ with. They show how well the app does, also where it does badly. Code: `app/src/
 - `Phone` records it, with the faults of real phones: errors that last, coarse network locs indoors, no locs in a tunnel, locs without
   a speed, a loc that is kilometres off but claims to be accurate; and a `Google` that is right, vague, late, wrong or silent.
 - `Scenarios` lists the days, each with the least the app must reach.
-- `ScenarioTest` runs each ten times with fixed seeds and fails when one gets worse. **The minimums say what the app does now, not what it
+- `ScenarioTest` runs each ten times with fixed seeds and fails when one gets worse, or when less of the day gets a class. **The minimums say what the app does now, not what it
   should do**: a low one is a known weakness. An improvement tightens them.
 
 A new day is one entry in `Scenarios`. Never copy a real log of a user into the repo: rebuild what was odd about it.
@@ -23,23 +23,39 @@ The scores are in `app/build/test-results/testDebugUnitTest/TEST-*ScenarioTest.x
 
 ## Real tracks
 [GeoLife](https://www.microsoft.com/en-us/research/publication/geolife-gps-trajectory-dataset-user-guide/) (Microsoft Research) holds
-GPS tracks from 2007–2012, mostly in Beijing, of which 69 people wrote down how they travelled.
-Its licence allows any non-commercial use but no passing on, also of what is made from them: **never commit them**, or put them or their report in a PR.
+GPS tracks from 2007–2012, mostly in Beijing, of which 69 people wrote down how they travelled: on foot, by bus, by car and so on.
+Its licence allows any non-commercial use but no passing on, also of what is made from them: **never commit them**, put them or their
+report in a PR, or let CI upload or cache them.
 
-1. Download [the zip](https://download.microsoft.com/download/F/4/8/F4894AA5-FDBC-481E-9285-D5F8C4C4F039/Geolife%20Trajectories%201.3.zip)
-   (300 MB) to a folder outside the repo.
-2. `scripts/geolife.py <the zip>` writes 275 days to `app/build/real-tracks/`, a loc every 20 s (`--files`, `--seconds`, `--no-speeds`).
-3. The same Gradle command scores them and writes `app/build/real-tracks/report.html` with the 60 worst days.
+**In CI** the job `real-tracks` downloads them from Microsoft on every PR, scores 841 days, and fails when a way of travelling, the park
+pins or the covered time gets worse than the minimums in `RealTracksTest`. The table is in the summary of the run. If only the download
+fails, run the job again.
 
-What to keep in mind: GeoLife has no accuracy (a guess of 15 m), no speed (worked out from the neighbouring locs) and no Google estimates;
-its labels are rough at the edges, and a rest during a walk is labelled as walking, so *Still* always counts as wrong.
+**Locally**, or in an agent session (the network must allow `download.microsoft.com`):
+```
+scripts/geolife.py
+./gradlew testDebugUnitTest --rerun --tests '*RealTracksTest'
+```
+The first downloads 300 MB once, to `~/.cache/dude-park-geolife/`, and writes the days to `app/build/real-tracks/`. The second writes
+`scores.md` there, and `report.html` with the 60 worst days.
 
-First result (December 2026, 275 days, 373 hours, no estimates):
+What is real and what isn't: the locs, their times and the way of travelling are real. GeoLife has no accuracy (a guess of 15 m), no speed
+(worked out from the neighbouring locs) and no estimates of Google; those are made up, as vague as in real logs. Each day is also scored
+without them. The labels are rough at the edges, and a rest during a walk is labelled as walking, so *Still* always counts as wrong.
 
-| Really | Vehicle | Bicycle | On foot | Still |
-|--------|---------|---------|---------|-------|
-| Vehicle (198 h) | **49 %** | 29 % | 14 % | 8 % |
-| Bicycle (71 h) | 1 % | **68 %** | 19 % | 11 % |
-| On foot (105 h) | 1 % | 3 % | **61 %** | 34 % |
+First result (December 2026):
+
+| Really | Hours | Right | Right without Google | Most often taken for |
+|---|--:|--:|--:|---|
+| walk | 369.5 | 74.8 % | 59.1 % | still |
+| bus | 283.5 | 59.3 % | 22.6 % | bicycle |
+| car | 209.5 | 84.6 % | 66.8 % | bicycle |
+| bike | 171.2 | 81.2 % | 68.3 % | on foot |
+| train | 122.0 | 95.3 % | 92.4 % | still |
+| subway | 60.0 | 69.3 % | 62.8 % | on foot |
+| taxi | 46.8 | 76.6 % | 58.3 % | on foot |
+| airplane | 6.4 | 90.3 % | 86.3 % | bicycle |
+
+Of the cars left behind 12 of 16 have a pin within 150 m, of the bicycles 9 of 11.
 
 City traffic is slower than the settings assume: over two minutes the vehicles do 22 km/h in the middle case, and the bicycles 11 km/h.

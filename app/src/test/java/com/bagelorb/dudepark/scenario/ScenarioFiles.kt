@@ -30,12 +30,12 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
-/** A recording with what really happened. */
-class TrueRecording(val recording: Recording, val truth: List<TruePeriod>)
+/** A recording with what really happened. [by] says of each period of [truth] how it was travelled ("bus"); empty when nobody noted it. */
+class TrueRecording(val recording: Recording, val truth: List<TruePeriod>, val by: List<String> = emptyList())
 
 /**
  * An export file that the app opens, with one key more that it ignores: `truth`, a list of `{"from", "to", "class"}`. Real tracks with
- * known classes come in the same form (scripts/geolife.py).
+ * known classes come in the same form, with a `by` in each period (scripts/geolife.py).
  */
 suspend fun exportText(track: TrueRecording): String {
     val locs = FakeLocRepository().also { log -> track.recording.locs.forEach { log.save(it) } }
@@ -58,11 +58,12 @@ suspend fun exportText(track: TrueRecording): String {
 /** Reads what [exportText] or the converter of real tracks wrote, through the reader of the app. */
 fun readTrueRecording(text: String): TrueRecording {
     val file = (ExportReader(testSettingsSpec) { }.read(text) as? ExportReadResult.Ok)?.file ?: error("Not an export file")
-    val truth = Json.parseToJsonElement(text).jsonObject.getValue("truth").jsonArray.map { it.jsonObject }.map {
+    val periods = Json.parseToJsonElement(text).jsonObject.getValue("truth").jsonArray.map { it.jsonObject }
+    val truth = periods.map {
         fun millis(key: String) = Instant.parse(it.getValue(key).jsonPrimitive.content).toEpochMilli()
         TruePeriod(millis("from"), millis("to"), ActivityClass.valueOf(it.getValue("class").jsonPrimitive.content))
     }
-    return TrueRecording(Recording(file.locs, file.estimates), truth)
+    return TrueRecording(Recording(file.locs, file.estimates), truth, periods.mapNotNull { it["by"]?.jsonPrimitive?.content })
 }
 
 /** One day in the report. */

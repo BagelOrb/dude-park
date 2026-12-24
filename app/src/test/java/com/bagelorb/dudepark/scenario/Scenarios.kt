@@ -2,10 +2,10 @@ package com.bagelorb.dudepark.scenario
 
 /**
  * What the app reaches now in ten runs of a scenario, with a little room: at least [rightPercent] of the tracked time gets its true
- * class, [pins] own cars and bicycles have a pin where they stand, and at most [extraPins] pins stand elsewhere. Poor numbers mark a
+ * class, [coveredPercent] of the true time gets a class at all, [pins] own cars and bicycles have a pin where they stand, and at most [extraPins] pins stand elsewhere. Poor numbers mark a
  * known weakness, not a wish: tighten them when the app gets better, and don't loosen them without a reason in the decision log.
  */
-class Least(val rightPercent: Int, val pins: Int, val extraPins: Int)
+class Least(val rightPercent: Int, val pins: Int, val extraPins: Int, val coveredPercent: Int = 99)
 
 /** A day to try the app's algorithms on: what happens in [day], and the [phone] that records it. */
 class Scenario(val name: String, val about: String, val least: Least, val phone: Phone = Phone(), val day: TrueDay.() -> Unit)
@@ -58,7 +58,7 @@ private val journeys = listOf(
     Scenario("fast-train", "A train at 160 km/h while Google has no idea", Least(97, 0, 10), Phone(Google.CLUELESS)) { trainTrip(160.0) },
     Scenario("walking-in-the-train", "The same train, but Google says On foot all the way", Least(97, 0, 10), Phone(Google.ON_FOOT)) { trainTrip(160.0) },
     Scenario("train-without-speeds", "A local train; the locs have no speed", Least(97, 0, 10), Phone(hasSpeeds = false)) { trainTrip(90.0, 6.0) },
-    Scenario("metro", "The metro: no locs in the tunnel", Least(97, 0, 0)) {
+    Scenario("metro", "The metro: no locs in the tunnel", Least(97, 0, 0, coveredPercent = 79)) {
         stay(20)
         walk(km(0.6, 0.0))
         ride(km(7.0, 4.0), 45.0, 1.2, 25..40, Reception.NONE)

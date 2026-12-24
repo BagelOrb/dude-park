@@ -20,7 +20,6 @@ import com.bagelorb.dudepark.core.track.tuningOf
 import com.bagelorb.dudepark.domain.classification.ActivityPeriod
 import com.bagelorb.dudepark.domain.detection.distanceMeters
 import java.time.Instant
-import java.util.Locale
 
 /** A stretch of the truth. */
 typealias TruePeriod = ActivityPeriod
@@ -29,9 +28,14 @@ typealias TruePeriod = ActivityPeriod
 fun analyse(recording: Recording): AnalysedTrack =
     analyseTrack(TrackLog(null, TimeFilter.All, TimeWindow(null, null), recording.locs, recording.estimates), tuningOf(Settings.defaults(testSettingsSpec)))
 
-/** How the found periods compare with the truth: the milliseconds that each true class was given each class. */
-class Confusion(private val millis: Map<Pair<ActivityClass, ActivityClass>, Long>) {
+/** How the found periods compare with the truth: the milliseconds that each true class was given each class, of [trueMillis] in all. */
+class Confusion(private val millis: Map<Pair<ActivityClass, ActivityClass>, Long>, private val trueMillis: Long) {
     private val total = millis.values.sum()
+
+    /** The share of the true time that was given a class at all, right or wrong. Without it, leaving out the hard parts would pay. */
+    val coveredPercent: Double get() = if (trueMillis == 0L) 0.0 else 100.0 * total / trueMillis
+
+    val hours: Double get() = total / 3_600_000.0
 
     /** 0 to 100; null when nothing was tracked. */
     val rightPercent: Double? get() = if (total == 0L) null else 100.0 * millis.filterKeys { (truth, found) -> truth == found }.values.sum() / total
@@ -40,19 +44,11 @@ class Confusion(private val millis: Map<Pair<ActivityClass, ActivityClass>, Long
     val worst: Pair<ActivityClass, ActivityClass>?
         get() = millis.filterKeys { (truth, found) -> truth != found }.maxByOrNull { it.value }?.takeIf { it.value * 100 >= total }?.key
 
-    /** A line per true class: how much time it took, and the share of it that was given each class. */
-    fun table(): String = ActivityClass.entries.joinToString("\n") { truth ->
-        val given = ActivityClass.entries.associateWith { millis[truth to it] ?: 0L }
-        val hours = given.values.sum() / 3_600_000.0
-        String.format(Locale.ROOT, "%-8s %7.1f h: ", truth, hours) +
-            given.entries.joinToString("  ") { (found, time) -> String.format(Locale.ROOT, "%s %.0f %%", found, time / 36_000.0 / maxOf(hours, 1e-9)) }
-    }
-
     operator fun plus(other: Confusion) =
-        Confusion((millis.keys + other.millis.keys).associateWith { (millis[it] ?: 0) + (other.millis[it] ?: 0) })
+        Confusion((millis.keys + other.millis.keys).associateWith { (millis[it] ?: 0) + (other.millis[it] ?: 0) }, trueMillis + other.trueMillis)
 }
 
-/** Compares the overlaps of [truth] and [found], both in time order; time that only one of them covers doesn't count. */
+/** Compares the overlaps of [truth] and [found], both in time order; time that only one of them covers is neither right nor wrong. */
 fun compare(truth: List<TruePeriod>, found: List<ActivityPeriod>): Confusion {
     val millis = HashMap<Pair<ActivityClass, ActivityClass>, Long>()
     var i = 0
@@ -62,7 +58,7 @@ fun compare(truth: List<TruePeriod>, found: List<ActivityPeriod>): Confusion {
         if (overlap > 0) millis.merge(truth[i].activityClass to found[j].activityClass, overlap, Long::plus)
         if (truth[i].endMillis <= found[j].endMillis) i++ else j++
     }
-    return Confusion(millis)
+    return Confusion(millis, truth.sumOf { it.endMillis - it.startMillis })
 }
 
 /** The true periods of a day that began at [start]. */

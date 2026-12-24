@@ -51,7 +51,7 @@ class Phone(
     private val secondsPerLoc: Int = 20,
 ) {
     fun record(day: TrueDay, start: Instant, seed: Long): Recording =
-        Recording(locs(day, start, Random(seed)), if (google == Google.SILENT) emptyList() else estimates(day, start, Random(seed + 1)))
+        Recording(locs(day, start, Random(seed)), google.estimates(start, day.moments.size, seed + 1) { second -> day.moments[second].activityClass })
 
     private fun locs(day: TrueDay, start: Instant, random: Random): List<Loc> {
         val locs = ArrayList<Loc>()
@@ -104,49 +104,53 @@ class Phone(
         return Spot(meters * cos(angle), meters * sin(angle))
     }
 
-    private fun estimates(day: TrueDay, start: Instant, random: Random): List<ActivityEstimate> {
-        val estimates = ArrayList<ActivityEstimate>()
-        var second = 5
-        while (second < day.moments.size) {
-            val seen = if (google == Google.LATE) max(0, second - LATE_SECONDS) else second
-            estimates += ActivityEstimate(start.plusSeconds(second.toLong()), confidences(day.moments[seen].activityClass, random))
-            second += 40 + random.nextInt(60)
-        }
-        return estimates
-    }
-
-    private fun confidences(truth: ActivityClass, random: Random): Map<ActivityType, Int> {
-        val mood = random.nextDouble()
-        val isVague = google == Google.VAGUE || google == Google.LATE
-        return when {
-            google == Google.CLUELESS || (isVague && mood < 0.5) -> NO_IDEA
-            isVague && mood < 0.6 -> mapOf(ActivityType.TILTING to 100)
-            google == Google.ON_FOOT && truth == ActivityClass.VEHICLE -> sure(ActivityClass.ON_FOOT, random)
-            else -> sure(truth, random)
-        }
-    }
-
-    private fun sure(activityClass: ActivityClass, random: Random): Map<ActivityType, Int> {
-        val sure = 70 + random.nextInt(28)
-        val doubt = (100 - sure) / 3
-        fun of(other: ActivityClass) = if (other == activityClass) sure else doubt
-        return mapOf(
-            ActivityType.IN_VEHICLE to of(ActivityClass.VEHICLE),
-            ActivityType.ON_BICYCLE to of(ActivityClass.BICYCLE),
-            ActivityType.ON_FOOT to of(ActivityClass.ON_FOOT),
-            ActivityType.WALKING to of(ActivityClass.ON_FOOT),
-            ActivityType.STILL to of(ActivityClass.STILL),
-        )
-    }
-
     private companion object {
         /** After this long, successive errors have mostly forgotten each other. */
         const val ERROR_SECONDS = 60.0
-        const val LATE_SECONDS = 120
         const val COARSE_SHARE = 0.05
 
         /** The radius that holds 68 % of a round normal error, in standard deviations. */
         const val RADIUS_68 = 1.51
-        val NO_IDEA = ActivityType.entries.filter { it != ActivityType.TILTING }.associateWith { if (it == ActivityType.UNKNOWN) 40 else 10 }
     }
+}
+
+private const val LATE_SECONDS = 120
+private val NO_IDEA = ActivityType.entries.filter { it != ActivityType.TILTING }.associateWith { if (it == ActivityType.UNKNOWN) 40 else 10 }
+
+/** The estimates of so many [seconds] from [start], one every 40 to 100 s; none where [truth] doesn't know what happens. */
+fun Google.estimates(start: Instant, seconds: Int, seed: Long, truth: (second: Int) -> ActivityClass?): List<ActivityEstimate> {
+    val estimates = ArrayList<ActivityEstimate>()
+    if (this == Google.SILENT) return estimates
+    val random = Random(seed)
+    var second = 5
+    while (second < seconds) {
+        val seen = if (this == Google.LATE) max(0, second - LATE_SECONDS) else second
+        truth(seen)?.let { estimates += ActivityEstimate(start.plusSeconds(second.toLong()), confidences(it, random)) }
+        second += 40 + random.nextInt(60)
+    }
+    return estimates
+}
+
+private fun Google.confidences(truth: ActivityClass, random: Random): Map<ActivityType, Int> {
+    val mood = random.nextDouble()
+    val isVague = this == Google.VAGUE || this == Google.LATE
+    return when {
+        this == Google.CLUELESS || (isVague && mood < 0.5) -> NO_IDEA
+        isVague && mood < 0.6 -> mapOf(ActivityType.TILTING to 100)
+        this == Google.ON_FOOT && truth == ActivityClass.VEHICLE -> sure(ActivityClass.ON_FOOT, random)
+        else -> sure(truth, random)
+    }
+}
+
+private fun sure(activityClass: ActivityClass, random: Random): Map<ActivityType, Int> {
+    val sure = 70 + random.nextInt(28)
+    val doubt = (100 - sure) / 3
+    fun of(other: ActivityClass) = if (other == activityClass) sure else doubt
+    return mapOf(
+        ActivityType.IN_VEHICLE to of(ActivityClass.VEHICLE),
+        ActivityType.ON_BICYCLE to of(ActivityClass.BICYCLE),
+        ActivityType.ON_FOOT to of(ActivityClass.ON_FOOT),
+        ActivityType.WALKING to of(ActivityClass.ON_FOOT),
+        ActivityType.STILL to of(ActivityClass.STILL),
+    )
 }

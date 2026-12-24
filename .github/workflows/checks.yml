@@ -73,3 +73,41 @@ jobs:
         with:
           name: reports
           path: app/build/reports/
+
+  # Microsoft's GeoLife may not be passed on: never upload or cache the tracks or their report here. Only the scores are shown.
+  real-tracks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+
+      - name: See whether only Markdown changed
+        id: changes
+        run: |
+          docs_only=false
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && ! git diff --name-only --no-renames HEAD^1 HEAD | grep -qv '\.md$'; then
+            docs_only=true
+          fi
+          echo "docs_only=$docs_only" | tee -a "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v5
+        if: steps.changes.outputs.docs_only != 'true'
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.changes.outputs.docs_only != 'true'
+
+      - name: Download and convert the real tracks
+        if: steps.changes.outputs.docs_only != 'true'
+        run: python3 scripts/geolife.py || (sleep 30 && python3 scripts/geolife.py)
+
+      - name: Score the app on them
+        if: steps.changes.outputs.docs_only != 'true'
+        run: ./gradlew testDebugUnitTest --tests '*RealTracksTest' --no-daemon
+
+      - name: Show the scores
+        if: always() && steps.changes.outputs.docs_only != 'true'
+        run: if [ -f app/build/real-tracks/scores.md ]; then tee -a "$GITHUB_STEP_SUMMARY" < app/build/real-tracks/scores.md; fi

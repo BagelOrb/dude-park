@@ -90,8 +90,10 @@ class TrueDay(seed: Long) {
             val braking = sqrt(2 * motion.metersPerSecondSquared * (min(haltAt, length) - done))
             speed = max(0.3, min(min(speed + motion.metersPerSecondSquared, cruising), braking))
             done = min(done + speed, length)
-            spot = onTheWay(from, to, bend, done / length)
-            moments += Moment(spot, speed, motion.activityClass, reception)
+            val next = onTheWay(from, to, bend, done / length)
+            val metersPerSecond = spot.metersTo(next) // a bit more than [speed] in a bend
+            spot = next
+            moments += Moment(spot, metersPerSecond, motion.activityClass, reception)
             if (done >= haltAt && done < length) {
                 still(motion.haltSeconds.first + random.nextInt(motion.haltSeconds.last - motion.haltSeconds.first + 1), motion.activityClass, reception)
                 speed = 0.0

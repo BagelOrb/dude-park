@@ -4,10 +4,9 @@ import java.io.File
 import java.time.Instant
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 
-/** The files to look at: every scenario as an export the app opens, and reports of the made-up days and of real tracks. */
+/** The files to look at: every scenario as an export the app opens, and a report of them all. */
 class ScenarioFilesTest {
     @Test
     fun everyScenarioIsAFileThatReadsBackTheSame() = runTest {
@@ -27,27 +26,8 @@ class ScenarioFilesTest {
         writeReport(File(folder, "report.html"), "Made-up days", items)
     }
 
-    /** Only where `app/build/real-tracks` holds files; the tracks themselves may not be in the repo. */
-    @Test
-    fun realTracksAreScored() {
-        val files = File("build/real-tracks").listFiles { file -> file.extension == "json" }.orEmpty().sortedBy { it.name }
-        assumeTrue("No real tracks", files.isNotEmpty())
-        val items = files.toList().parallelStream().map { file ->
-            val track = readTrueRecording(file.readText())
-            ReportItem(file.nameWithoutExtension, "", track, analyse(track.recording).periods)
-        }.toList()
-
-        val all = items.map { compare(it.track.truth, it.found) }.reduce { a, b -> a + b }
-
-        println("${items.size} real tracks\n${all.table()}")
-        writeReport(File("build/real-tracks/report.html"), "Real tracks", items.sortedBy { compare(it.track.truth, it.found).rightPercent ?: 0.0 }.take(REPORTED))
-    }
-
     private companion object {
         const val SEED = 1000L
-
-        /** How many real tracks the report shows, the worst first. */
-        const val REPORTED = 60
         val START: Instant = Instant.parse("2026-03-02T07:00:00Z")
     }
 }

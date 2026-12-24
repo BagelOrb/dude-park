@@ -19,6 +19,7 @@ class ScoringTest {
 
         assertEquals(100.0 * 100 / 110, score.rightPercent!!, 1e-9)
         assertEquals(VEHICLE to ON_FOOT, score.worst)
+        assertEquals(100.0 * 110 / 200, score.coveredPercent, 1e-9)
     }
 
     @Test

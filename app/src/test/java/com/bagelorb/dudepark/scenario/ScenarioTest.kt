@@ -27,11 +27,13 @@ class ScenarioTest {
             }
             val percent = checkNotNull(all.rightPercent)
             val result = String.format(
-                Locale.ROOT, "%-24s right %5.1f %%  worst %-24s pins %d of %d, %d extra", scenario.name, percent, all.worst, right, parked, extra,
+                Locale.ROOT, "%-24s right %5.1f %%  covered %5.1f %%  worst %-24s pins %d of %d, %d extra", scenario.name, percent, all.coveredPercent, all.worst, right, parked, extra,
             )
             println(result)
             val least = scenario.least
-            if (percent < least.rightPercent || right < least.pins || extra > least.extraPins) failures += result
+            val isClassWorse = percent < least.rightPercent || all.coveredPercent < least.coveredPercent
+            val isPinWorse = right < least.pins || extra > least.extraPins
+            if (isClassWorse || isPinWorse) failures += result
         }
         assertEquals("", failures.joinToString("\n"))
     }
