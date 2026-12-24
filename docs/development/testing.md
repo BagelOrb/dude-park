@@ -46,6 +46,8 @@ spec (`SegmentationSimulationTest`, `SegmentationDayTest`); the measured rates
 are printed into the test report. The full-day test has the JUnit category
 `SlowTest`; it runs with the others, in CI too.
 
+The detection, classification and park pins together are scored on whole [test journeys](test-journeys.md), made up and real.
+
 ## Robolectric
 Used for tests that need real Android classes: the repository on in-memory
 Room (`LocRepositoryTest`) and `Location.toLoc()`
