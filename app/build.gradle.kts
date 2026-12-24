@@ -7,7 +7,7 @@ plugins {
 
 // App version from git: the version code is the HEAD commit's committer time in whole
 // minutes since 2025-01-01T00:00Z, so every later commit builds a higher version
-// (docs/development/versions.md). providers.exec keeps the configuration cache valid.
+// (docs/development/build.md, Versions). providers.exec keeps the configuration cache valid.
 fun gitOutput(vararg args: String): String? = try {
     providers.exec {
         commandLine("git", *args)
