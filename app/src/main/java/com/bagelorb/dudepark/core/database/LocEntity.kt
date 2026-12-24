@@ -19,6 +19,8 @@ data class LocEntity(
     @ColumnInfo(name = "bearing_degrees") val bearingDegrees: Float?,
     @ColumnInfo(name = "time_millis") val timeMillis: Long,
     val provider: String,
+    /** The JSON text of the loc's [com.bagelorb.dudepark.core.model.LocExtra] ([LocExtraCodec]), possibly with keys of a newer app. */
+    val extra: String?,
 )
 
 internal fun Loc.toEntity() = LocEntity(
@@ -30,6 +32,7 @@ internal fun Loc.toEntity() = LocEntity(
     bearingDegrees = bearingDegrees,
     timeMillis = time.toEpochMilli(),
     provider = provider,
+    extra = LocExtraCodec.encode(extra),
 )
 
 internal fun LocEntity.toModel() = Loc(
@@ -41,4 +44,5 @@ internal fun LocEntity.toModel() = Loc(
     bearingDegrees = bearingDegrees,
     time = Instant.ofEpochMilli(timeMillis),
     provider = provider,
+    extra = LocExtraCodec.decode(extra),
 )

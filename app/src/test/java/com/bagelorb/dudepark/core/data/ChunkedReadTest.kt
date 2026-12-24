@@ -39,7 +39,7 @@ class ChunkedReadTest {
         List(count) {
             LocEntity(
                 latitude = it.toDouble(), longitude = 5.0, accuracyMeters = null, altitudeMeters = null,
-                speedMetersPerSecond = null, bearingDegrees = null, timeMillis = timeOf(it), provider = "gps",
+                speedMetersPerSecond = null, bearingDegrees = null, timeMillis = timeOf(it), provider = "gps", extra = null,
             )
         },
     )

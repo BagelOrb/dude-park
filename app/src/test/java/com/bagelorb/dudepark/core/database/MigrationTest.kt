@@ -10,6 +10,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+/** The rows of one table, each as column name to text. */
+private typealias Rows = List<Map<String, String?>>
+
 /**
  * Every exported database version is created with sample rows and migrated to the newest version.
  * When the version is raised, add a seeder for the new version to [seeders]; the loop covers the rest.
@@ -26,6 +29,7 @@ class MigrationTest {
         3 to ::seedLocs,
         4 to ::seedLocsLabelsAndMarks,
         5 to ::seedLocsLabelsMarksAndPins,
+        6 to ::seedEverythingWithExtra,
     )
 
     private fun seedLocs(db: SupportSQLiteDatabase) {
@@ -45,6 +49,12 @@ class MigrationTest {
     private fun seedLocsLabelsMarksAndPins(db: SupportSQLiteDatabase) {
         seedLocsLabelsAndMarks(db)
         seedPins(db)
+    }
+
+    /** Version 6 rows: those of before, and one loc that has extra info. */
+    private fun seedEverythingWithExtra(db: SupportSQLiteDatabase) {
+        seedLocsLabelsMarksAndPins(db)
+        db.execSQL("UPDATE location_fix SET extra = '$SAMPLE_EXTRA' WHERE time_millis = ${SAMPLE_LOCS.first().first}")
     }
 
     private fun seedPins(db: SupportSQLiteDatabase) {
@@ -84,6 +94,40 @@ class MigrationTest {
             }
         }
     }
+
+    @Test
+    fun everyRowOfEveryTableSurvivesAndNoOlderLocHasExtraInfo() {
+        for (from in 1..DudeParkDatabase.VERSION) {
+            val name = "all-rows-from-$from"
+            val before = helper.createDatabase(name, from).use { db ->
+                seeders.getValue(from)(db)
+                if (from >= ESTIMATES_VERSION) db.execSQL("INSERT OR IGNORE INTO activity_estimate (id, time_millis, still) VALUES (1, 1000, 90)")
+                if (from >= SNAPSHOT_VERSION) db.execSQL("INSERT OR IGNORE INTO settings_snapshot (id, json, savedAt) VALUES (1, '{}', 7)")
+                rowsByTable(db)
+            }
+
+            helper.runMigrationsAndValidate(name, DudeParkDatabase.VERSION, true).use { db -> assertSameRows(from, before, rowsByTable(db)) }
+        }
+    }
+
+    /** [after] the migration from version [from] holds the rows of [before]; a loc from before the column has a null `extra`. */
+    private fun assertSameRows(from: Int, before: Map<String, Rows>, after: Map<String, Rows>) {
+        for ((table, rows) in before) {
+            val expected = if (table == "location_fix" && from < EXTRA_VERSION) rows.map { it + ("extra" to null) } else rows
+            assertEquals("$table migrated from version $from", expected, after[table])
+        }
+    }
+
+    /** The rows of each table the app made. */
+    private fun rowsByTable(db: SupportSQLiteDatabase): Map<String, Rows> = TABLES
+        .filter { table -> db.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = '$table'").use { it.moveToFirst() } }
+        .associateWith { table ->
+            db.query("SELECT * FROM $table ORDER BY rowid").use { cursor ->
+                buildList {
+                    while (cursor.moveToNext()) add(cursor.columnNames.indices.associate { cursor.columnNames[it] to cursor.getString(it) })
+                }
+            }
+        }
 
     @Test
     fun activityEstimateTableExistsAfterMigratingFromVersion1() {
@@ -162,6 +206,15 @@ class MigrationTest {
 
         /** The version that added the park pins. */
         const val PINS_VERSION = 5
+
+        /** The versions that added the activity estimates, the settings snapshot and the extra info of a loc. */
+        const val ESTIMATES_VERSION = 2
+        const val SNAPSHOT_VERSION = 3
+        const val EXTRA_VERSION = 6
+
+        const val SAMPLE_EXTRA = """{"speedAccuracy":0.5,"of a newer app":1}"""
+
+        val TABLES = listOf("location_fix", "activity_estimate", "settings_snapshot", "labels", "parking_marks", "park_pins")
 
         val SAMPLE_LOCS = listOf(1_767_225_600_000L to 52.1, 1_767_225_660_000L to 52.2, 1_767_225_720_000L to 52.3)
     }

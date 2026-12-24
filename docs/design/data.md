@@ -12,6 +12,12 @@ app's private storage. The location log never goes to cloud backup
 | Uninstall | `hasFragileUserData`: Android 10+ may offer "keep app data". Independently, a backup copy in `Documents/DudePark/` (one file per install, Android 11+ only) survives the uninstall. |
 | Reinstall after uninstall | *Restore from backup* (Account › Data) merges a picked backup file into the database. |
 
+## The `extra` column of the location log
+`location_fix.extra` is nullable text: a JSON object with optional facts about a loc. `null` for every loc of before version 6 and for a
+loc without any. One key is known: `speedAccuracy` (m/s, one σ; recorded on Android 8+). Nothing may require it. In code it is
+`Loc.extra` (`LocExtra`); `LocExtraCodec` reads unknown keys, wrong types, negative numbers and text that isn't JSON as absent, never
+as an error. A restore copies the text as it is, so keys of a newer app survive; the next known fact needs no new database version.
+
 ## Parking marks
 `parking_marks(id, time_millis, lat, lon, note, created_millis)`: where a vehicle was parked, set by the user. Its own table: the
 location log is never edited and detection never reads it. While an export is open, parking mark writes refuse.
@@ -107,7 +113,8 @@ trip can be taken back by a later look, one by the user only by *Undo*.
 Room's `MigrationTestHelper`. For every version from 1 up to
 `DudeParkDatabase.VERSION` it creates that version's database from its
 exported schema, fills it with sample locs, migrates to the newest version
-with schema validation and checks the locs. **When you raise the version, add
+with schema validation and checks the locs, and that every row of every table
+is still the same (with `extra` null for rows from before version 6). **When you raise the version, add
 the new version to the `seeders` map in that test** (a test fails if one is
 missing); the loop then covers the new migration. The schemas reach the test as
 assets: `app/build.gradle.kts` adds `app/schemas` to the `debug` assets,
@@ -122,6 +129,7 @@ KB, are also packaged in the debug APK).
 | 3 | `settings_snapshot` table (one row: the settings file text and when it was saved) | `AutoMigration(2, 3)` |
 | 4 | `labels` and `parking_marks` tables | `AutoMigration(3, 4)` |
 | 5 | `park_pins` table | `AutoMigration(4, 5)` |
+| 6 | nullable column `extra` on `location_fix` (JSON text with optional facts about a loc) | `AutoMigration(5, 6)` |
 
 Which app versions and commits use which database version:
 [versions](../development/versions.md).

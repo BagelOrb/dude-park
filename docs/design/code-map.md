@@ -67,6 +67,8 @@ Where to look first. Open only the row you need; each file starts with KDoc that
 - **A pin logo or colour:** a drawable and an entry in `PinIcon` (or `PinColor`), the option in `defaults.json` for both transports,
   and its two strings. Never remove or rename an option: a stored choice would fall back to the default.
 - **A setting:** the steps in [settings](settings.md#adding-a-setting).
+- **A new optional fact about a loc:** no database change: a field of `LocExtra`, its key in `LocExtraCodec`, `ExportWriter` and
+  `ExportReader` ([data](data.md#the-extra-column-of-the-location-log)).
 - **A database column or table:** [data](data.md#migration-rules): raise the version, add the migration and its test. A new
   table also needs a decision on restore (`BackupRestorer` merges table by table) and on the export
   (`ExportWriter`, `ExportReader`, `ImportStore`).
