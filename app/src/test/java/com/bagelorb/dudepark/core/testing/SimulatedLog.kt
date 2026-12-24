@@ -60,6 +60,7 @@ class SimulatedLog(start: Instant = Instant.parse("2026-01-01T10:00:00Z")) {
             bearingDegrees = null,
             time = now,
             provider = "fused",
+            extra = null,
         )
     }
 

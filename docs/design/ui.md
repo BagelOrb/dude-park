@@ -187,7 +187,7 @@ the selection and playhead live in `core.selection.SelectionStore`, shared with 
 - **Tuning:** the *Advanced* sliders take their ranges from `defaults.json`
   (`detection.significancePercent` on a log scale). The map recomputes on release, and a newer value
   cancels a recompute still running. *Reset detection* restores the defaults.
-- **Inspect:** the tap card of a single loc opens every stored column, the matched activity estimate
+- **Inspect:** the tap card of a single loc opens every stored column (the speed with its accuracy when known), the matched activity estimate
   with its age, and the distance and time to the previous and next loc.
 
 ## Timeline (`feature.timeline`)

@@ -100,6 +100,7 @@ class ExportWriter(
         loc.accuracyMeters?.let { append(", \"acc\": $it") }
         loc.altitudeMeters?.let { append(", \"alt\": $it") }
         loc.speedMetersPerSecond?.let { append(", \"spd\": $it") }
+        loc.extra?.speedAccuracyMetersPerSecond?.let { append(", \"speedAccuracy\": $it") }
         loc.bearingDegrees?.let { append(", \"brg\": $it") }
         append(", \"prov\": ").appendJsonString(loc.provider).append('}')
     }

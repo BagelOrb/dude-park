@@ -110,6 +110,19 @@ class BackupRestorerTest {
     }
 
     @Test
+    fun theExtraTextOfALocIsRestoredAsItIsKeysOfANewerAppIncluded() = runBlocking {
+        val text = """{"speedAccuracy":0.5,"of a newer app":[1, 2]}"""
+        val name = backupFile("extra", locTimes = emptyList())
+        val db = Room.databaseBuilder(context, DudeParkDatabase::class.java, files.getValue(name).absolutePath).build()
+        db.locDao().insert(aLoc(time = time(1)).toEntity().copy(extra = text))
+        db.close()
+
+        restorer.restore(name)
+
+        assertEquals(text, live.locDao().getAll().single().extra)
+    }
+
+    @Test
     fun aVersion1BackupIsMigratedAndItsLocsAreAdded() = runBlocking {
         val name = "v1-backup"
         helper.createDatabase(name, 1).use { db ->

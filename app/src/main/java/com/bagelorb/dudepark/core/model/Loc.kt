@@ -14,4 +14,6 @@ data class Loc(
     val time: Instant,
     /** Provider name, e.g. "gps". */
     val provider: String,
+    /** Optional facts about the loc, or null when there are none. */
+    val extra: LocExtra?,
 )

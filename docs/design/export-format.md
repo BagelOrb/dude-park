@@ -61,8 +61,13 @@ older file. The reader accepts 1 and 2; `golden-v1.json` stays as the version 1 
 | `spd` | `speed_mps` | m/s | no |
 | `brg` | `bearing_degrees` | degrees | no |
 | `prov` | `provider` | text, e.g. `fused` | yes |
+| `speedAccuracy` | `extra`, key `speedAccuracy` | m/s (one σ) | no |
 
 A key whose value is unknown is **omitted**, never `null`. The database `id` is not exported.
+
+Of the column `extra` ([data](data.md#the-extra-column-of-the-location-log)) each known fact has its own key; unknown ones are not
+exported. Extra info never fails a file: a `speedAccuracy` that isn't a usable number (text, `true`, an object or list, `null`, negative,
+not finite) is read as absent.
 
 ### Activity estimate record
 `t` plus one confidence (0–100) per reported type, named like the stored columns: `in_vehicle`, `on_bicycle`, `on_foot`,
@@ -83,7 +88,7 @@ the clock of the exporting phone's zone, not necessarily where the person was. E
 - Leaving out an optional array needs no new version: readers of version 2 take a missing `labels` as none, so they open newer files.
 - `formatVersion` is bumped when a field changes meaning. The reader keeps a test per accepted version (today:
   `ExportReaderTest.theCommittedFormatVersion1FileIsRead`).
-- A file with anything unreadable in a record (a missing `lat`, a time that isn't ISO or doesn't fit in epoch milliseconds) is refused as a whole, because a partly shown
+- A file with anything unreadable in a record (other than the extra info of a loc, above; a missing `lat`, a time that isn't ISO or doesn't fit in epoch milliseconds) is refused as a whole, because a partly shown
   track would pass for the sender's.
 
 ## Reading it by hand
