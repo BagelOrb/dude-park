@@ -41,6 +41,7 @@ class DetectionSettingsTest {
         assertEquals(80, detection.walkingSpeedMetersPerMinute)
         assertEquals(30, detection.positionReachMinutes)
         assertEquals(5, detection.minStopLocs)
+        assertEquals(30, detection.jumpSpeedKmh)
         val minStop = testSettingsSpec.def(SettingKeys.MIN_STOP_LOCS.name)
         assertEquals(3.0 to 30.0, minStop.min to minStop.max)
         val walking = testSettingsSpec.def(SettingKeys.WALKING_SPEED_METERS_PER_MINUTE.name)
@@ -78,6 +79,7 @@ class DetectionSettingsTest {
                 SettingKeys.WALKING_SPEED_METERS_PER_MINUTE.name to 90,
                 SettingKeys.POSITION_REACH_MINUTES.name to 45,
                 SettingKeys.MIN_STOP_LOCS.name to 7,
+                SettingKeys.JUMP_SPEED_KMH.name to 60,
             ),
         )!!
 
@@ -94,5 +96,6 @@ class DetectionSettingsTest {
         assertEquals(90, detection.walkingSpeedMetersPerMinute)
         assertEquals(45, detection.positionReachMinutes)
         assertEquals(7, detection.minStopLocs)
+        assertEquals(60, detection.jumpSpeedKmh)
     }
 }

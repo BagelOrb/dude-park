@@ -22,6 +22,7 @@ fun detectionSettingsOf(settings: Settings) = DetectionSettings(
     walkingSpeedMetersPerMinute = settings[SettingKeys.WALKING_SPEED_METERS_PER_MINUTE],
     positionReachMinutes = settings[SettingKeys.POSITION_REACH_MINUTES],
     minStopLocs = settings[SettingKeys.MIN_STOP_LOCS],
+    jumpSpeedKmh = settings[SettingKeys.JUMP_SPEED_KMH],
 )
 
 /** The settings store the significance as a percent (5.0); this is the only place that turns it into a fraction (0.05). */

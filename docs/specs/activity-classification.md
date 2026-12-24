@@ -96,7 +96,8 @@ piece's middle, and always holds the piece itself. It never crosses an untracked
 next is mostly GPS noise; over two minutes it is movement.
 
 **w, the evidence time.** Locs close together repeat each other's errors, so evidence counts per time, not per loc: w = duration ÷
-`evidenceMinutes`. The duration of a dot is half of each tracked piece beside it, at most `evidenceMinutes`. A dot with no tracked piece
+`evidenceMinutes`. A distance is one measurement, so the pieces in a distance window share it: for a piece w = duration ÷ the length of its
+window, if that is longer than `evidenceMinutes`. (Counting it in every piece made a distance weigh double at 20 s between locs.) The duration of a dot is half of each tracked piece beside it, at most `evidenceMinutes`. A dot with no tracked piece
 beside it has w = 1. So a setting of 10 s between locs doesn't weigh six times as much as one of 60 s.
 
 **Google's estimate.** Each class has one confidence, divided by the sum over the four classes: c_k (0 to 1). Google's *On foot* already

@@ -30,4 +30,6 @@ data class DetectionSettings(
     val positionReachMinutes: Int,
     /** The fewest locs of a Stop of the segmentation. */
     val minStopLocs: Int,
+    /** One loc that would take more than this speed to reach and to come back from is ignored: see [withoutJumps]. */
+    val jumpSpeedKmh: Int,
 )

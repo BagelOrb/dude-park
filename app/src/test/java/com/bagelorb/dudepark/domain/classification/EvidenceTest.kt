@@ -108,12 +108,21 @@ class EvidenceTest {
     }
 
     @Test
-    fun aPieceIsTheDistanceOverItsWindowPerMinute() {
+    fun aPieceIsTheDistanceOverItsWindowOnceHoweverLong() {
         // 300 m in the 180 s of the piece; an accuracy of 15.1 m is a σ of 10 m at each end.
         val evidence = evidence(listOf(dot(0), dot(180, north = 300.0)))
-        val expected = times(3.0, logSpeedLikelihoods(300.0 / 180, Math.hypot(10.0, 10.0) / 180, testClassification))
+        val expected = times(1.0, logSpeedLikelihoods(300.0 / 180, Math.hypot(10.0, 10.0) / 180, testClassification))
 
         assertArrayEquals(expected, evidence.way(1), 1e-5)
+    }
+
+    @Test
+    fun windowsThatOverlapCountTheirDistanceOnce() {
+        // A dot every 20 s: the window of the piece in the middle holds 5 pieces, 100 s, so it counts for a fifth of those.
+        val evidence = evidence((0..10).map { dot(20 * it, north = 100.0 * it) })
+        val expected = times(20.0 / 100, logSpeedLikelihoods(5.0, Math.hypot(10.0, 10.0) / 100, testClassification))
+
+        assertArrayEquals(expected, evidence.way(11), 1e-5)
     }
 
     @Test

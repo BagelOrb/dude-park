@@ -54,6 +54,7 @@ class SettingKeysTest {
         pin(SettingKeys.WALKING_SPEED_METERS_PER_MINUTE, "detection.walkingSpeedMetersPerMinute"),
         pin(SettingKeys.POSITION_REACH_MINUTES, "detection.positionReachMinutes"),
         pin(SettingKeys.MIN_STOP_LOCS, "detection.minStopLocs"),
+        pin(SettingKeys.JUMP_SPEED_KMH, "detection.jumpSpeedKmh"),
         pin(SettingKeys.STILL_SPEED_SPREAD_KMH, "classification.stillSpeedSpreadKmh"),
         pin(SettingKeys.ON_FOOT_SPEED_KMH, "classification.onFootSpeedKmh"),
         pin(SettingKeys.ON_FOOT_SPEED_SPREAD_KMH, "classification.onFootSpeedSpreadKmh"),

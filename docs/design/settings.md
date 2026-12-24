@@ -159,6 +159,7 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `detection.walkingSpeedMetersPerMinute` | int | 80 | 20–200 | m/min |
 | `detection.positionReachMinutes` | int | 30 | 10–120 | min |
 | `detection.minStopLocs` | int | 5 | 3–30 | locs |
+| `detection.jumpSpeedKmh` | int | 30 | 10–1000 | km/h |
 | `classification.stillSpeedSpreadKmh` | double | 1.0 | 0.1–10 | km/h |
 | `classification.onFootSpeedKmh` | double | 4.8 | 1–15 | km/h |
 | `classification.onFootSpeedSpreadKmh` | double | 2.0 | 0.5–10 | km/h |

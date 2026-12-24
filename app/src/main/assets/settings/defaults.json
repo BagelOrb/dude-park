@@ -44,6 +44,7 @@
     {"key": "detection.walkingSpeedMetersPerMinute", "type": "int", "unit": "m/min", "default": 80, "min": 20, "max": 200, "group": "detection"},
     {"key": "detection.positionReachMinutes", "type": "int", "unit": "min", "default": 30, "min": 10, "max": 120, "group": "detection"},
     {"key": "detection.minStopLocs", "type": "int", "unit": "locs", "default": 5, "min": 3, "max": 30, "group": "detection"},
+    {"key": "detection.jumpSpeedKmh", "type": "int", "unit": "km/h", "default": 30, "min": 10, "max": 1000, "group": "detection"},
 
     {"key": "classification.stillSpeedSpreadKmh", "type": "double", "unit": "km/h", "default": 1.0, "min": 0.1, "max": 10, "group": "classification"},
     {"key": "classification.onFootSpeedKmh", "type": "double", "unit": "km/h", "default": 4.8, "min": 1, "max": 15, "group": "classification"},
