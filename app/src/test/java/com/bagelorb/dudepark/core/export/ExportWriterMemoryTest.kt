@@ -42,7 +42,7 @@ class ExportWriterMemoryTest {
 
         private fun aLocAt(index: Int) = Loc(
             latitude = 52.0 + index * 1e-6, longitude = 5.0, accuracyMeters = 5f, altitudeMeters = null,
-            speedMetersPerSecond = null, bearingDegrees = null, time = Instant.ofEpochSecond(1_700_000_000L + index), provider = "gps",
+            speedMetersPerSecond = null, bearingDegrees = null, time = Instant.ofEpochSecond(1_700_000_000L + index), provider = "gps", extra = null,
         )
 
         override suspend fun count(window: TimeWindow) = total

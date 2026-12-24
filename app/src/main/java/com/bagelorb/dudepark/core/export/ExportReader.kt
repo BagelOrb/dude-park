@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.core.export
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.Loc
+import com.bagelorb.dudepark.core.model.LocExtra
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.settings.Settings
 import com.bagelorb.dudepark.core.settings.SettingsFormat
@@ -123,6 +124,7 @@ class ExportReader(private val spec: SettingsSpec, private val log: (String) -> 
         bearingDegrees = record.float("brg", where),
         time = record.time("t", where) ?: fail("$where has no \"t\""),
         provider = record.text("prov") ?: UNKNOWN,
+        extra = LocExtra.of(record.float("speedAccuracy", where)),
     )
 
     private fun estimateOf(where: String, record: JsonObject) = ActivityEstimate(

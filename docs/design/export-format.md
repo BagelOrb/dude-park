@@ -61,8 +61,12 @@ older file. The reader accepts 1 and 2; `golden-v1.json` stays as the version 1 
 | `spd` | `speed_mps` | m/s | no |
 | `brg` | `bearing_degrees` | degrees | no |
 | `prov` | `provider` | text, e.g. `fused` | yes |
+| `speedAccuracy` | `extra`, key `speedAccuracy` | m/s (one σ) | no |
 
 A key whose value is unknown is **omitted**, never `null`. The database `id` is not exported.
+
+Of the column `extra` ([data](data.md#the-extra-column-of-the-location-log)) each known fact has its own key; unknown ones are not
+exported. A negative `speedAccuracy` is read as absent; one that isn't a readable number refuses the file, like `spd`.
 
 ### Activity estimate record
 `t` plus one confidence (0–100) per reported type, named like the stored columns: `in_vehicle`, `on_bicycle`, `on_foot`,

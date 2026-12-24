@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.model.LocExtra
 import com.bagelorb.dudepark.core.testing.ComposeHost
 import com.bagelorb.dudepark.core.testing.aLoc
 import java.time.Duration
@@ -12,6 +13,7 @@ import java.time.Instant
 import java.util.TimeZone
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -64,6 +66,15 @@ class InspectDialogTest {
             ),
             lines,
         )
+    }
+
+    @Test
+    fun theAccuracyOfTheSpeedIsBesideIt() {
+        val loc = aLoc(time = time).copy(speedMetersPerSecond = 1.5f, extra = LocExtra(0.44f))
+
+        val lines = lines(LocInspection(loc, null, null, null, null, null, null))
+
+        assertTrue(lines.toString(), "Speed: 1.5 m/s (± 0.4 m/s)" in lines)
     }
 
     @Test

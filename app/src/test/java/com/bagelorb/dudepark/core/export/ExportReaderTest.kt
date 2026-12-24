@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.core.export
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.Loc
+import com.bagelorb.dudepark.core.model.LocExtra
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
@@ -26,7 +27,7 @@ class ExportReaderTest {
 
     private fun loc(time: String, accuracy: Float? = 5f, altitude: Double? = null, speed: Float? = null, bearing: Float? = null) = Loc(
         latitude = 52.2297001, longitude = 21.0122002, accuracyMeters = accuracy, altitudeMeters = altitude,
-        speedMetersPerSecond = speed, bearingDegrees = bearing, time = Instant.parse(time), provider = "fused",
+        speedMetersPerSecond = speed, bearingDegrees = bearing, time = Instant.parse(time), provider = "fused", extra = null,
     )
 
     private suspend fun export(
@@ -55,6 +56,28 @@ class ExportReaderTest {
         val locs = listOf(loc("2026-12-21T17:28:32Z", accuracy = null))
 
         assertEquals(locs, ok(export(locs)).locs)
+    }
+
+    @Test
+    fun theSpeedAccuracySurvivesTheRoundTrip() = runTest {
+        val locs = listOf(loc("2026-12-21T17:28:32Z").copy(extra = LocExtra(0.37f)), loc("2026-12-21T17:29:32Z"))
+
+        assertEquals(locs, ok(export(locs)).locs)
+    }
+
+    private suspend fun readWithSpeedAccuracy(value: String): ExportReadResult =
+        reader.read(export(listOf(loc("2026-12-21T17:28:32Z"))).replace("\"prov\"", "\"speedAccuracy\": $value, \"prov\""))
+
+    @Test
+    fun aSpeedAccuracyThatSaysNothingIsAbsent() = runTest {
+        for (value in listOf("null", "\"0.5\"", "-1.0")) {
+            assertNull(value, (readWithSpeedAccuracy(value) as ExportReadResult.Ok).file.locs.single().extra)
+        }
+    }
+
+    @Test
+    fun aSpeedAccuracyThatIsNotANumberRefusesTheFileLikeASpeed() = runTest {
+        assertTrue(readWithSpeedAccuracy("1e99") is ExportReadResult.Invalid)
     }
 
     @Test
@@ -113,7 +136,7 @@ class ExportReaderTest {
             "fixes": [{"t": "2026-03-29T01:00:00.007Z", "lat": 52.5, "lon": 5.25, "acc": 3.5, "alt": 110.5, "spd": 1.25, "brg": 270.0, "prov": "fused"}]}"""
 
         assertEquals(
-            listOf(Loc(52.5, 5.25, 3.5f, 110.5, 1.25f, 270.0f, Instant.parse("2026-03-29T01:00:00.007Z"), "fused")),
+            listOf(Loc(52.5, 5.25, 3.5f, 110.5, 1.25f, 270.0f, Instant.parse("2026-03-29T01:00:00.007Z"), "fused", extra = null)),
             ok(text).locs,
         )
     }

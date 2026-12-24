@@ -13,6 +13,7 @@ import com.bagelorb.dudepark.core.datasource.OpenResult
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.Loc
+import com.bagelorb.dudepark.core.model.LocExtra
 import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.settings.SettingsRepository
@@ -66,7 +67,7 @@ class ExportImportEndToEndTest {
 
     private fun loc(minutesAgo: Long, latitude: Double) = Loc(
         latitude = latitude, longitude = 4.8951679, accuracyMeters = 3.5f, altitudeMeters = 12.25, speedMetersPerSecond = 1.5f,
-        bearingDegrees = 90f, time = clock.instant().minusSeconds(minutesAgo * 60).plusMillis(123), provider = "fused",
+        bearingDegrees = 90f, time = clock.instant().minusSeconds(minutesAgo * 60).plusMillis(123), provider = "fused", extra = null,
     )
 
     private fun exporter(locs: RoomLocRepository, estimates: RoomActivityEstimateRepository, settings: SettingsRepository, out: ByteArrayOutputStream) =
@@ -79,7 +80,7 @@ class ExportImportEndToEndTest {
     fun aFileExportedByOnePhoneOpensOnAnotherWithTheSameRows() = runTest {
         val locs = RoomLocRepository(senderDatabase.locDao())
         val estimates = RoomActivityEstimateRepository(senderDatabase.activityEstimateDao())
-        val sentLocs = listOf(loc(120, 52.1), loc(60, 52.2), loc(1, 52.3))
+        val sentLocs = listOf(loc(120, 52.1).copy(extra = LocExtra(0.3f)), loc(60, 52.2), loc(1, 52.3))
         sentLocs.forEach { locs.save(it) }
         locs.save(loc(60 * 48, 1.0)) // outside the range
         val sentEstimate = ActivityEstimate(clock.instant().minusSeconds(3600), mapOf(ActivityType.WALKING to 80, ActivityType.ON_FOOT to 85))
