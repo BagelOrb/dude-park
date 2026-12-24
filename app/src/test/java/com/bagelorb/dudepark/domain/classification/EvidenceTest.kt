@@ -111,14 +111,14 @@ class EvidenceTest {
     fun aPieceIsTheDistanceOverItsWindowPerMinute() {
         // 300 m in the 180 s of the piece; an accuracy of 15.1 m is a σ of 10 m at each end.
         val evidence = evidence(listOf(dot(0), dot(180, north = 300.0)))
-        val expected = times(3.0, logSpeedLikelihoods(300.0 / 180, Math.hypot(10.0, 10.0) / 180, testClassification))
+        val expected = times(3.0 * testClassification.distanceWeight, logSpeedLikelihoods(300.0 / 180, Math.hypot(10.0, 10.0) / 180, testClassification))
 
         assertArrayEquals(expected, evidence.way(1), 1e-5)
     }
 
     @Test
     fun aStopStandsStillForItsDuration() {
-        val expected = times(10.0, logSpeedLikelihoods(0.0, 0.0, testClassification))
+        val expected = times(10.0 * testClassification.distanceWeight, logSpeedLikelihoods(0.0, 0.0, testClassification))
 
         assertArrayEquals(expected, evidence(listOf(stop(0, 600))).way(0), 1e-9)
     }

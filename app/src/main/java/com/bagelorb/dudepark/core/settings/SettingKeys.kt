@@ -54,6 +54,7 @@ object SettingKeys {
     val WALKING_SPEED_METERS_PER_MINUTE = SettingKey<Int>("detection.walkingSpeedMetersPerMinute")
     val POSITION_REACH_MINUTES = SettingKey<Int>("detection.positionReachMinutes")
     val MIN_STOP_LOCS = SettingKey<Int>("detection.minStopLocs")
+    val JUMP_SPEED_KMH = SettingKey<Int>("detection.jumpSpeedKmh")
 
     val STILL_SPEED_SPREAD_KMH = SettingKey<Double>("classification.stillSpeedSpreadKmh")
     val ON_FOOT_SPEED_KMH = SettingKey<Double>("classification.onFootSpeedKmh")

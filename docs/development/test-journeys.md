@@ -44,19 +44,27 @@ What is real and what isn't: the locs, their times and the way of travelling are
 wrong, so the scores with them are probably a little too good. Each day is also scored without them. Stretches of more than 5 minutes
 without a loc are left out of the truth. The labels are rough at the edges, and a rest during a walk is labelled as walking, so *Still* always counts as wrong.
 
-First result (December 2026):
+Result (December 2026):
 
 | Really | Hours | Right | Right without Google | Most often taken for |
 |---|--:|--:|--:|---|
-| walk | 369.5 | 74.8 % | 59.1 % | still |
-| bus | 283.5 | 59.3 % | 22.6 % | bicycle |
-| car | 209.5 | 84.6 % | 66.8 % | bicycle |
-| bike | 171.2 | 81.2 % | 68.3 % | on foot |
-| train | 122.0 | 95.3 % | 92.4 % | still |
-| subway | 60.0 | 69.3 % | 62.8 % | on foot |
-| taxi | 46.8 | 76.6 % | 58.3 % | on foot |
-| airplane | 6.4 | 90.3 % | 86.3 % | bicycle |
+| walk | 369.5 | 89.5 % | 62.0 % | still |
+| bus | 283.5 | 85.7 % | 34.0 % | on foot |
+| car | 209.5 | 95.8 % | 77.0 % | on foot |
+| bike | 171.2 | 90.6 % | 74.2 % | on foot |
+| train | 122.0 | 98.7 % | 94.7 % | – |
+| subway | 60.0 | 76.0 % | 64.9 % | on foot |
+| taxi | 46.8 | 89.6 % | 66.0 % | on foot |
+| airplane | 6.4 | 92.4 % | 87.2 % | bicycle |
+| boat | 1.6 | 20.4 % | 0.0 % | still |
 
 Of the cars left behind 12 of 16 have a pin within 150 m, of the bicycles 9 of 11.
 
-City traffic is slower than the settings assume: over two minutes the vehicles do 22 km/h in the middle case, and the bicycles 11 km/h.
+## Don't overfit
+A better score is not the goal; a better app is. So when tuning on these days:
+- change few settings, to round values, each with a reason that would hold without the data;
+- choose on half of the people (the first three digits of a file's name are the person) and check on the others;
+- look at the scores without Google first: the made-up Google is never wrong, so trusting it more always scores better;
+- remember that Beijing has slow bicycles and slow traffic: `racing-bicycle`, `fast-bicycle` and `ParkPinKeeperTest` guard the other side.
+
+Some mistakes can't be fixed from the recording alone: a bus is no different from one's own car, and a car in a jam moves like a bicycle.

@@ -48,7 +48,7 @@ private val journeys = listOf(
         walk(km(60.1, 22.0))
         stay(30)
     },
-    Scenario("traffic-jam", "An hour of stop and go", Least(39, 0, 10)) {
+    Scenario("traffic-jam", "An hour of stop and go", Least(39, 1, 12)) {
         stay(20)
         walk(km(0.1, 0.0))
         driveInAJam(km(8.0, 3.0))
@@ -65,7 +65,7 @@ private val journeys = listOf(
         walk(km(7.5, 4.2))
         stay(30)
     },
-    Scenario("city-bus", "A bus that stops every 400 m; Google has no idea", Least(73, 0, 10), Phone(Google.CLUELESS)) {
+    Scenario("city-bus", "A bus that stops every 400 m; Google has no idea", Least(90, 0, 10), Phone(Google.CLUELESS)) {
         stay(20)
         walk(km(0.3, 0.0))
         stay(6, Reception.SKY)
@@ -99,7 +99,7 @@ private val journeys = listOf(
 )
 
 private val onFootAndStill = listOf(
-    Scenario("run", "A run in the park, from the front door and back", Least(56, 0, 10)) {
+    Scenario("run", "A run in the park, from the front door and back", Least(60, 0, 10)) {
         stay(30)
         run(km(3.0, 2.0))
         run(HOME)
@@ -119,8 +119,15 @@ private val onFootAndStill = listOf(
         cycle(HOME, kmh = 25.0)
         stay(20)
     },
+    Scenario("racing-bicycle", "A racing bicycle, as fast as a car in town, without Google's estimates", Least(90, 9, 1), Phone(Google.SILENT)) {
+        stay(20)
+        cycle(km(12.0, 6.0), kmh = 27.0)
+        stay(40)
+        cycle(HOME, kmh = 27.0)
+        stay(20)
+    },
     Scenario("at-home", "Six hours indoors, with coarse network locs", Least(99, 0, 0), Phone(Google.CLUELESS)) { stay(360) },
-    Scenario("wild-locs", "Three hours at home, a loc a minute; 1 in 50 is kilometres off but claims to be accurate", Least(95, 0, 9), Phone(wildShare = 0.02, secondsPerLoc = 60)) {
+    Scenario("wild-locs", "Three hours at home, a loc a minute; 1 in 50 is kilometres off but claims to be accurate", Least(97, 0, 3), Phone(wildShare = 0.02, secondsPerLoc = 60)) {
         stay(180)
     },
     Scenario("late-google", "By bicycle and on foot, with Google two minutes behind", Least(97, 10, 0), Phone(Google.LATE)) {

@@ -138,7 +138,7 @@ constant in code.
 | `stillSpeedSpreadKmh` | 1 | 0.1–10 |
 | `onFootSpeedKmh` / `onFootSpeedSpreadKmh` | 4.8 / 2 | 1–15 / 0.5–10 |
 | `bicycleSpeedKmh` / `bicycleSpeedSpreadKmh` | 16 / 6 | 5–45 / 1–20 |
-| `vehicleSpeedKmh` / `vehicleSpeedSpreadKmh` | 45 / 28 | 10–200 / 5–100 |
+| `vehicleSpeedKmh` / `vehicleSpeedSpreadKmh` | 40 / 28 | 10–200 / 5–100 |
 | `onFootStandstillPercent` | 10 | 0–90 |
 | `bicycleStandstillPercent` | 10 | 0–90 |
 | `vehicleStandstillPercent` | 15 | 0–90 |
@@ -147,7 +147,7 @@ constant in code.
 | `defaultSpeedAccuracyKmh` | 2 | 0.1–30 |
 | `defaultAccuracyMeters` | 50 | 5–1000 |
 | `speedWeightPercent` | 100 | 0–500 |
-| `distanceWeightPercent` | 100 | 0–500 |
+| `distanceWeightPercent` | 50 | 0–500 |
 | `estimateWeightPercent` | 150 | 0–500 |
 | `estimateFloorPercent` | 5 | 0.1–50 |
 | `evidenceMinutes` | 1 | 0.1–30 |
@@ -157,7 +157,10 @@ constant in code.
 | `minPeriodMinutes` | 2 | 0–30 |
 
 The defaults are reasoned from typical speeds and tested on made-up journeys (a throwaway Python model, 40 random seeds each), not fitted to a
-recorded log. **Known limit:** without any estimate a car that crawls through a city at bicycle speed can be taken for a bicycle.
+recorded log. Two were changed after scoring real tracks ([test journeys](../development/test-journeys.md)), each to a round number with a reason of its own:
+distances weigh half, as each is measured over two minutes but counted in every one of them; and a vehicle's typical speed is 40 km/h
+instead of 45, for city traffic. Lower fitted the tracks of Beijing better still, but took fast cyclists for cars, and a bicycle ride that
+Google first calls a vehicle took the parked car's pin along. **Known limit:** without any estimate a car that crawls through a city at bicycle speed can be taken for a bicycle.
 
 ### Journeys it must get right
 Each is a test on made-up locs with noise from a fixed seed, at 60 s between locs unless said otherwise, and with the default settings:

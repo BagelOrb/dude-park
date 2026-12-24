@@ -324,6 +324,8 @@
     <string name="setting_detection_positionReachMinutes_summary">How far you can plausibly be from where a stop or move is centred, in minutes of walking.</string>
     <string name="setting_detection_minStopLocs_title">Fewest locations in a stop</string>
     <string name="setting_detection_minStopLocs_summary">A stop needs at least this many locations. A shorter pause is usually counted as moving.</string>
+    <string name="setting_detection_jumpSpeedKmh_title">Speed of an impossible jump</string>
+    <string name="setting_detection_jumpSpeedKmh_summary">A single location far away is ignored when going there and straight back would both need more than this speed.</string>
     <string name="setting_classification_stillSpeedSpreadKmh_title">Speed noise when standing still</string>
     <string name="setting_classification_stillSpeedSpreadKmh_summary">Speed a loc typically reports while you stand still. Raise it to let higher speeds still count as standing still.</string>
     <string name="setting_classification_onFootSpeedKmh_title">Typical speed on foot</string>
@@ -337,7 +339,7 @@
     <string name="setting_classification_vehicleSpeedKmh_title">Typical speed in a vehicle</string>
     <string name="setting_classification_vehicleSpeedKmh_summary">Raising it makes slow movement less likely to count as a vehicle.</string>
     <string name="setting_classification_vehicleSpeedSpreadKmh_title">Spread of speed in a vehicle</string>
-    <string name="setting_classification_vehicleSpeedSpreadKmh_summary">Raising it lets slower movement count as a vehicle, but each speed less strongly. Fast movement always does.</string>
+    <string name="setting_classification_vehicleSpeedSpreadKmh_summary">Raising it lets slower movement count as a vehicle, but each speed less strongly. Anything faster than the typical speed always does.</string>
     <string name="setting_classification_onFootStandstillPercent_title">Standing still on foot</string>
     <string name="setting_classification_onFootStandstillPercent_summary">Share of a walk spent standing. Raise it so that pauses stay part of a walk.</string>
     <string name="setting_classification_bicycleStandstillPercent_title">Standing still by bicycle</string>

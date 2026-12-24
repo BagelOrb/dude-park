@@ -109,14 +109,14 @@ class RealTracksTest {
 
         /** The least percentage right, with and without Google; a way of travelling with hardly any time has none. As in [Least]. */
         val LEAST = mapOf(
-            "walk" to (73 to 58),
-            "bus" to (58 to 21),
-            "car" to (83 to 65),
-            "bike" to (80 to 67),
-            "train" to (94 to 91),
-            "subway" to (68 to 61),
-            "taxi" to (75 to 57),
-            "airplane" to (89 to 85),
+            "walk" to (86 to 60),
+            "bus" to (82 to 31),
+            "car" to (92 to 74),
+            "bike" to (87 to 71),
+            "train" to (95 to 92),
+            "subway" to (73 to 62),
+            "taxi" to (86 to 63),
+            "airplane" to (89 to 84),
         )
         /** Of each way of travelling, with and without Google. */
         const val LEAST_COVERED = 98
