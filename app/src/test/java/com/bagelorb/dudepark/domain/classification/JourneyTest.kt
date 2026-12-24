@@ -132,6 +132,23 @@ class JourneyTest {
     fun journey11TheCommuteAtTenSecondsWithoutEstimates() =
         assertPeriods(Journey(commute, secondsPerLoc = 10), commuteClasses, commuteEdges)
 
+    @Test
+    fun journey12AFastTrainIsAVehicleWhenGoogleHasNoIdea() {
+        for (kmh in listOf(120.0, 160.0, 220.0, 300.0)) {
+            val train = listOf(drive(kmh, 15))
+
+            assertPeriods(Journey(train, secondsPerLoc = 20, estimates = { _, _, _ -> CLUELESS }), listOf(VEHICLE))
+            assertPeriods(Journey(train, secondsPerLoc = 20), listOf(VEHICLE))
+        }
+    }
+
+    @Test
+    fun journey13WalkingThroughAFastTrainIsStillAVehicle() {
+        val walking = EstimateModel { _, _, _ -> confidencesFor(ON_FOOT, sure = 95, doubt = 1) }
+
+        assertPeriods(Journey(listOf(drive(160.0, 15)), secondsPerLoc = 20, estimates = walking), listOf(VEHICLE))
+    }
+
     private companion object {
         val SEEDS = 0 until 40
     }
