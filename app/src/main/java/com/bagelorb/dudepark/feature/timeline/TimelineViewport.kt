@@ -62,10 +62,19 @@ data class TimelineViewport(val topMillis: Long, val spanMillis: Long) {
         return TimelineViewport(topMillis + spanMillis / 2 - span / 2, span).clamped(days)
     }
 
-    /** Shows `[fromMillis, toMillis]` in the middle, zooming out only when it doesn't fit with room around it. */
+    /** Shows `[fromMillis, toMillis]` in the middle, zooming out only when it doesn't fit with room around it; see [around]. */
     fun showing(fromMillis: Long, toMillis: Long, days: TimelineDays): TimelineViewport {
         val length = toMillis - fromMillis
         val span = maxOf(spanMillis, length + length / 2).coerceAtMost(TimelineSpan.MAX_MILLIS)
-        return TimelineViewport((fromMillis + toMillis) / 2 - span / 2, span).clamped(days)
+        return around(fromMillis, toMillis, span).clamped(days)
+    }
+
+    companion object {
+        /** [spanMillis] with `[fromMillis, toMillis]` in the middle, or, when that is longer, from a little before its start on. */
+        fun around(fromMillis: Long, toMillis: Long, spanMillis: Long): TimelineViewport {
+            val length = toMillis - fromMillis
+            val before = if (length < spanMillis) (spanMillis - length) / 2 else spanMillis / 20
+            return TimelineViewport(fromMillis - before, spanMillis)
+        }
     }
 }

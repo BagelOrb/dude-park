@@ -31,21 +31,22 @@ data class TimelineHit(val timeMillis: Long, val estimate: ActivityEstimate?, va
 }
 
 /**
- * The tap at ([x], [y]): null in the gutter, else the estimate covering that time, and the nearest event and the nearest loc or stop
- * within [hitRadiusPx], measured along the time axis.
+ * The tap at ([x], [y]): null in the gutter, else the estimate covering that time (none after [nowMillis]), and the nearest event and
+ * the nearest loc or stop within [hitRadiusPx], measured along the time axis.
  */
 fun hitTest(
     x: Float,
     y: Float,
     geometry: TimelineGeometry,
     data: TimelineData,
+    nowMillis: Long,
     hitRadiusPx: Float,
 ): TimelineHit? {
     if (x < geometry.gutterPx) return null
     val time = geometry.viewport.timeAt(y, geometry.heightPx)
     return TimelineHit(
         time,
-        data.estimates.estimateAt(time),
+        data.estimates.estimateAt(time).takeIf { time <= nowMillis },
         data.marks.nearest(hitRadiusPx) { geometry.distancePx(y, it.startMillis, it.endMillis) },
         data.periods.nearest(hitRadiusPx) { geometry.distancePx(y, it.startMillis, it.endMillis) },
     )

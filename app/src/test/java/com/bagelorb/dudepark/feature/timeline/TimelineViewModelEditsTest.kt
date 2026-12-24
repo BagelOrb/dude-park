@@ -158,6 +158,22 @@ class TimelineViewModelEditsTest {
     }
 
     @Test
+    fun zoomingToASelectionLongerThanADayShowsWhereItStarts() = runTest {
+        locs.save(aLoc(time = now.minus(Duration.ofDays(4))))
+        val vm = viewModel()
+
+        vm.uiState.test {
+            awaitState { it.data?.oldestMillis != null }
+            vm.select(range(ago(72 * 60), ago(24 * 60)))
+            vm.zoomToSelection()
+
+            val viewport = awaitState { it.viewport.spanMillis == 24 * hour }.viewport
+            assertTrue(ago(72 * 60) in viewport.topMillis..viewport.topMillis + 2 * hour)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun theSpeedsComeFromTheRecordedLocs() = runTest {
         locs.save(aLoc(time = now.minusSeconds(3600)))
         locs.save(aLoc(time = now.minusSeconds(60)).copy(speedMetersPerSecond = 4f))

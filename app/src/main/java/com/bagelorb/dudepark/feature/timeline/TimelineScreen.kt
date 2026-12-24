@@ -87,6 +87,7 @@ private fun TimelineContent(
                     val sheetHeight = with(LocalDensity.current) { Modifier.heightIn(max = (heightPx() * SHEET_SHARE).toDp()) }
                     SelectionSheet(state, selection, viewModel, onShowOnMap, sheetHeight)
                 } else {
+                    val cardHeight = with(LocalDensity.current) { Modifier.heightIn(max = heightPx().toDp()) }
                     tapped?.let { hit ->
                         HitCard(
                             hit,
@@ -102,7 +103,7 @@ private fun TimelineContent(
                                 viewModel.select(it)
                                 tapped = null
                             },
-                            modifier = Modifier.padding(8.dp).fillMaxWidth(),
+                            modifier = cardHeight.padding(8.dp).fillMaxWidth(),
                         )
                     }
                 }

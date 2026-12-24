@@ -194,7 +194,7 @@ On a short screen (landscape) everything above the agenda scrolls, so the agenda
 70 % of the screen when it is shorter than that allows.
 
 **Agenda** (one `Canvas`):
-- the **hours**: a 48 dp *time gutter* with the time of every hour (fewer when the lines of text would touch, more when zoomed in)
+- the **hours**: a *time gutter* (48 dp, wider when the times need it) with the time of every hour (fewer when the lines of text would touch, more when zoomed in)
   and a line across the screen at each. Each local midnight has a line with the date, so DST days are 23 or 25 hours;
 - the **events**: every activity period is a rounded block in its class colour, with the class and its start and end times in it: on two
   lines, on one, or none when the block is too low. While the top of a long event is scrolled away its text stays at the top of the

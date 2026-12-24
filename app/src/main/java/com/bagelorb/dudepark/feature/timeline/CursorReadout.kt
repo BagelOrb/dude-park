@@ -13,14 +13,16 @@ data class CursorReadout(
     val metersPerSecond: Float?,
 )
 
-/** [periods] and [speeds] in time order. The speed is that of the nearest loc within [maxGapMillis]. */
+/** [periods] and [speeds] in time order. The speed is that of the nearest loc within [maxGapMillis]. After [nowMillis] there is nothing. */
 fun cursorReadout(
     timeMillis: Long,
     estimates: List<EstimateSpan>,
     periods: List<ActivityPeriod>,
     speeds: List<SpeedPoint>,
     maxGapMillis: Long,
+    nowMillis: Long,
 ): CursorReadout {
+    if (timeMillis > nowMillis) return CursorReadout(timeMillis, null, null, null)
     val after = speeds.firstIndexFrom(timeMillis)
     val nearest = listOfNotNull(speeds.getOrNull(after - 1), speeds.getOrNull(after)).minByOrNull { abs(it.timeMillis - timeMillis) }
     return CursorReadout(

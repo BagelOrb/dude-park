@@ -39,10 +39,11 @@ class TimelineHitTestTest {
         estimates: List<ActivityEstimate> = emptyList(),
         points: List<TrackPoint> = emptyList(),
         periods: List<ActivityPeriod> = emptyList(),
+        nowMillis: Long = now.toEpochMilli(),
     ): TimelineHit? {
         val marks = trackMarks(analysedTrackOf(points, estimates, maxAge).points)
         val data = TimelineData(estimateSpans(estimates, maxAge), marks, oldestMillis = null, periods = periods)
-        return hitTest(x, y, TimelineGeometry(48f, viewport, 720f), data, hitRadiusPx = 24f)
+        return hitTest(x, y, TimelineGeometry(48f, viewport, 720f), data, nowMillis, hitRadiusPx = 24f)
     }
 
     private fun period(startMinutesAgo: Long, endMinutesAgo: Long) =
@@ -169,5 +170,11 @@ class TimelineHitTestTest {
         val stop = stationary(startMinutesAgo = 60, endMinutesAgo = 40)
 
         assertEquals(MapFocus(52.0, 5.0, ago(60)), hit(x, 420f, points = listOf(stop))?.mapFocus())
+    }
+
+    @Test
+    fun aTapAfterNowFindsNoEstimateHoweverRecentTheLastOneIs() {
+        // The estimate counts from y 660 to 672.
+        assertNull(hit(x, 666f, listOf(estimate(10)), nowMillis = ago(10).toEpochMilli() + 1)?.estimate)
     }
 }

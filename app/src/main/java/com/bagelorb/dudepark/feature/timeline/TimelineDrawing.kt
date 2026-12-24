@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bagelorb.dudepark.core.model.ActivityClass
@@ -64,6 +65,16 @@ internal class TextCache(
     val tickLinePx: Int = measurer.measure("0", TextStyle(fontSize = TICK_SIZE)).size.height
     val eventLinePx: Int = measurer.measure("0", EVENT_STYLE).size.height
 
+    /** The widest time of a whole hour. */
+    private val tickWidthPx: Int = (0L until HOURS_PER_DAY).maxOf {
+        measurer.measure(timeOf(it * MILLIS_PER_HOUR), TextStyle(fontSize = TICK_SIZE)).size.width
+    }
+
+    /** The gutter's width: wider than usual when the times need it (12-hour times in large text). */
+    fun gutterPx(density: Density): Float = with(density) {
+        maxOf(GUTTER_MIN_WIDTH.toPx(), tickWidthPx + (TICK_START * 2 + TICK_LENGTH).toPx())
+    }
+
     fun tick(tick: Tick): TextLayoutResult = ticks.cached(tick.timeMillis) {
         measurer.measure(timeOf(tick.timeMillis), TextStyle(fontSize = TICK_SIZE, color = colors.onSurfaceVariant))
     }
@@ -105,11 +116,15 @@ private fun DrawScope.drawHours(frame: TimelineFrame, zone: ZoneId) {
         val left = frame.gutterPx - TICK_LENGTH.toPx()
         drawLineAt(y, frame.colors.outlineVariant, from = left, to = if (tick.isHour) size.width else frame.gutterPx)
     }
+    var free = 0f
     ticks(viewport.topMillis, viewport.bottomMillis, step, zone).forEach { tick ->
         val text = frame.texts.tick(tick)
         // Beside its line, but whole when that is at the top edge: a day starts there.
         val top = (viewport.yOf(tick.timeMillis, size.height) - text.size.height / 2f).coerceAtLeast(0f)
-        drawText(text, topLeft = Offset(2.dp.toPx(), top))
+        // That one is lower than its line, so the next can be in its way.
+        if (top < free) return@forEach
+        drawText(text, topLeft = Offset(TICK_START.toPx(), top))
+        free = top + text.size.height
     }
 }
 
@@ -174,9 +189,13 @@ private fun DrawScope.drawLineAt(y: Float, color: Color, from: Float, to: Float 
 
 private const val MAX_CACHED = 500
 private const val MINUTES_PER_HOUR = 60
+private const val HOURS_PER_DAY = 24L
+private const val MILLIS_PER_HOUR = 3_600_000L
 private const val SELECTION_ALPHA = 0.18f
 private val TICK_MIN_GAP = 40.dp
 private val TICK_LENGTH = 4.dp
+private val TICK_START = 2.dp
+private val GUTTER_MIN_WIDTH = 48.dp
 private val TICK_SIZE = 10.sp
 private val EVENT_STYLE = TextStyle(fontSize = 12.sp, color = Color(ActivityColors.ON_FILL))
 private val EVENT_START = 6.dp

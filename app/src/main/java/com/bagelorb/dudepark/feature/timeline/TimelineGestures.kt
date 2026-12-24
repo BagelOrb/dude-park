@@ -86,7 +86,7 @@ private fun Modifier.tapGestures(source: GestureSource) = pointerInput(Unit) {
         onDoubleTap = { source.actions().onZoom(DOUBLE_TAP_ZOOM, it.y, source.heightPx()) },
         onTap = { tap ->
             val geometry = TimelineGeometry(source.gutterPx(), source.state().viewport, source.heightPx())
-            val hit = hitTest(tap.x, tap.y, geometry, source.data(), HIT_RADIUS.toPx())
+            val hit = hitTest(tap.x, tap.y, geometry, source.data(), source.state().nowMillis, HIT_RADIUS.toPx())
             source.actions().onTap(hit)
         },
     )

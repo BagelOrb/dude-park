@@ -17,20 +17,27 @@ class CursorReadoutTest {
 
     @Test
     fun itNamesWhatIsAtTheCursor() {
-        val readout = cursorReadout(2_000, estimates, periods, speeds, maxGapMillis = 5_000)
+        val readout = cursorReadout(2_000, estimates, periods, speeds, maxGapMillis = 5_000, nowMillis = 1_000_000)
 
         assertEquals(CursorReadout(2_000, estimate, ActivityClass.ON_FOOT, 1f), readout)
     }
 
     @Test
     fun whereThereIsNothingThereIsNothing() {
-        val readout = cursorReadout(200_000, estimates, periods, speeds, maxGapMillis = 5_000)
+        val readout = cursorReadout(200_000, estimates, periods, speeds, maxGapMillis = 5_000, nowMillis = 1_000_000)
 
         assertEquals(CursorReadout(200_000, null, null, null), readout)
     }
 
     @Test
     fun theSpeedIsThatOfTheNearestLoc() {
-        assertEquals(2f, cursorReadout(8_000, estimates, periods, speeds, maxGapMillis = 5_000).metersPerSecond)
+        assertEquals(2f, cursorReadout(8_000, estimates, periods, speeds, maxGapMillis = 5_000, nowMillis = 1_000_000).metersPerSecond)
+    }
+
+    @Test
+    fun afterNowThereIsNothingHoweverRecentTheLastDataIs() {
+        val readout = cursorReadout(9_500, estimates, periods, speeds, maxGapMillis = 5_000, nowMillis = 9_400)
+
+        assertEquals(CursorReadout(9_500, null, null, null), readout)
     }
 }

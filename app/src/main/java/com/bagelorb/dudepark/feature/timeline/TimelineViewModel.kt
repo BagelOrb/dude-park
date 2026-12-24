@@ -283,10 +283,7 @@ class TimelineViewModel(
     fun zoomToSelection() {
         val selection = selections.selection.value ?: return
         val span = (selection.lengthMillis + selection.lengthMillis / 4).coerceIn(TimelineSpan.MIN_MILLIS, TimelineSpan.MAX_MILLIS)
-        change {
-            val middle = selection.startMillis + selection.lengthMillis / 2
-            TimelineViewport(middle - span / 2, span).clamped(days())
-        }
+        change { TimelineViewport.around(selection.startMillis, selection.endMillis, span).clamped(days()) }
     }
 
     /** Asks the Map to show the selection or playhead; the caller switches tabs. */

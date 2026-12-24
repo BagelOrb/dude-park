@@ -19,7 +19,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.ui.label
@@ -40,8 +39,6 @@ class CanvasActions(
     val onRangeSelected: (fromMillis: Long, toMillis: Long) -> Unit,
 )
 
-private val GUTTER_WIDTH = 48.dp
-
 /**
  * The single Canvas, the day view of an agenda: the hours in the gutter and the events, drawn only for the visible span. `scrollable`
  * moves it, `transformable` (pinch only) zooms it around the fingers' middle, a double tap zooms in; a drag from the gutter scrubs the
@@ -55,7 +52,6 @@ internal fun TimelineCanvas(
     actions: CanvasActions,
 ) {
     val viewport = state.viewport
-    val gutterPx = with(LocalDensity.current) { GUTTER_WIDTH.toPx() }
     val measurer = rememberTextMeasurer()
     val colors = MaterialTheme.colorScheme
     var size by remember { mutableStateOf(IntSize.Zero) }
@@ -64,6 +60,13 @@ internal fun TimelineCanvas(
     val currentData by rememberUpdatedState(data)
     val currentActions by rememberUpdatedState(actions)
     val zone = state.zone
+    val timeFormat = remember(zone) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(zone) }
+    val dateFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
+    val classNames = ActivityClass.entries.associateWith { stringResource(it.label()) }
+    val texts = remember(measurer, colors, timeFormat, dateFormat, classNames) {
+        TextCache(measurer, colors, timeFormat, dateFormat, classNames)
+    }
+    val gutterPx = texts.gutterPx(LocalDensity.current)
     val currentGutter by rememberUpdatedState(gutterPx)
 
     val gestures = remember {
@@ -78,14 +81,8 @@ internal fun TimelineCanvas(
     }
     val motion = rememberCanvasMotion(gestures)
 
-    val timeFormat = remember(zone) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(zone) }
-    val dateFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
     // The description only changes when the span's minutes or its class do, not on every scroll frame.
     val summary = timelineSummary(viewport, data, timeFormat)
-    val classNames = ActivityClass.entries.associateWith { stringResource(it.label()) }
-    val texts = remember(measurer, colors, timeFormat, dateFormat, classNames) {
-        TextCache(measurer, colors, timeFormat, dateFormat, classNames)
-    }
 
     // Leaving the screen with a finger down ends the gesture too.
     DisposableEffect(Unit) { onDispose { currentActions.onGesture(false) } }
