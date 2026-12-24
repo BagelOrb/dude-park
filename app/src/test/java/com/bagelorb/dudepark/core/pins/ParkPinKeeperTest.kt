@@ -29,7 +29,7 @@ class ParkPinKeeperTest {
     private val estimates = FakeActivityEstimateRepository()
     private val pins = FakeParkPinRepository()
     private val settings = testSettingsRepository()
-    private val log = SimulatedLog()
+    private var log = SimulatedLog()
     private val clock = TestClock(log.now)
     private var keeper = keeper()
 
@@ -324,6 +324,86 @@ class ParkPinKeeperTest {
             day.record { stay(20).drive(10).walk(3).stay(60).walk(5, -80.0).stay(wait).drive(10).stay(60) }
 
             assertTrue("$wait: ${day.pins.parked}", day.pins.parked.any { it.metersFrom(6000.0) < 100 })
+        }
+    }
+
+    /** A day of its own, whose locs carry speeds if [speeds]. */
+    private fun day(speeds: Boolean) = ParkPinKeeperTest().also { it.log = SimulatedLog(recordsSpeeds = speeds) }
+
+    private fun ParkPinKeeperTest.metersFromHere(pin: ParkPin) = pin.metersFrom(log.east, log.north)
+
+    /** How the log of a ride can look: with Google's estimates or without, and with recorded speeds or without. */
+    private enum class Recorded(val estimates: Boolean, val speeds: Boolean) {
+        ESTIMATES(true, false),
+        SPEEDS_TOO(true, true),
+        NO_ESTIMATES(false, false),
+        SPEEDS_ONLY(false, true),
+    }
+
+    /** A vehicle arriving slowly: what takes it there, what Google says, and its pace in metres a minute. */
+    private data class Arrival(val name: String, val lead: SimulatedLog.() -> Unit, val type: ActivityType, val pace: Double)
+
+    private val arrivals = listOf(
+        Arrival("bicycle", {}, ActivityType.ON_BICYCLE, 250.0),
+        Arrival("crawling car", { drive(10) }, ActivityType.IN_VEHICLE, 200.0),
+    )
+
+    /**
+     * The pin of what arrived is at where it is now, and it is the only one. Without estimates a car at bicycle speed is taken for a
+     * bicycle (the known limit in docs/specs/activity-classification.md): a pin is there then, beside the car's earlier one.
+     */
+    private fun ParkPinKeeperTest.assertParkedHere(name: String, arrival: Arrival, recorded: Recorded) {
+        val here = pins.parked.filter { metersFromHere(it) < 50 }
+        assertEquals("$name: ${pins.parked}", 1, here.size)
+        if (recorded.estimates || arrival.type == ActivityType.ON_BICYCLE) assertEquals("$name: ${pins.parked}", 1, pins.parked.size)
+    }
+
+    @Test
+    fun oneWrongWalkingEstimateShortlyBeforeParkingLeavesThePinAtTheParkingPlace() = runTest {
+        for (arrival in arrivals) {
+            for (before in listOf(1, 2, 4)) {
+                for (recorded in Recorded.entries) {
+                    val day = day(recorded.speeds)
+                    val still = ActivityType.STILL.takeIf { recorded.estimates }
+                    val type = arrival.type.takeIf { recorded.estimates }
+                    // Without estimates there is no wrong one either: the ride alone.
+                    val wrong = ActivityType.WALKING.takeIf { recorded.estimates }
+                    day.record {
+                        stay(20, still)
+                        arrival.lead(this)
+                        go(9 - before, arrival.pace, type = type).go(1, arrival.pace, type = wrong).go(before, arrival.pace, type = type)
+                        stay(60, still)
+                    }
+                    val name = "${arrival.name}, wrong $before min before, $recorded"
+                    day.assertParkedHere(name, arrival, recorded)
+
+                    day.record { go(10, arrival.pace, type = type).stay(60, still) }
+
+                    day.assertParkedHere("$name, then on", arrival, recorded)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun ridingOffSlowlyAfterWalkingBackLeavesOneBicyclePin() = runTest {
+        for (pace in listOf(150.0, 180.0, 200.0)) {
+            for (recorded in Recorded.entries) {
+                val day = day(recorded.speeds)
+                fun type(type: ActivityType) = type.takeIf { recorded.estimates }
+                day.record {
+                    stay(20, type(ActivityType.STILL)).go(10, 250.0, type = type(ActivityType.ON_BICYCLE))
+                    go(6, 0.0, 80.0, type(ActivityType.WALKING)).stay(30, type(ActivityType.STILL))
+                    go(6, 0.0, -80.0, type(ActivityType.WALKING)).go(10, pace, type = type(ActivityType.ON_BICYCLE))
+                    stay(60, type(ActivityType.STILL))
+                }
+                val name = "$pace, $recorded: ${day.pins.parked}"
+
+                assertEquals(name, 1, day.pins.parked.size)
+                // At 9 km/h only Google tells a ride from a run: without it the bicycle was walked, and its pin stays where it was.
+                val isSeen = recorded.estimates || pace > 150
+                if (isSeen) assertTrue(name, day.metersFromHere(day.pins.parked.single()) < 50)
+            }
         }
     }
 

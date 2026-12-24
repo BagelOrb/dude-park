@@ -184,8 +184,12 @@ private class TripTrack(private val ridden: RiddenTrack, private val rules: Park
         }
         var first = last
         while (first - 1 > run.first && isUpTo(rules.runMetersPerMinute, first - 1) && isShort(first - 1, last)) first--
-        // The part before the first estimate that says so is slow parking.
-        return (first + 1..last).firstOrNull(::isOnFoot)?.minus(1) ?: last
+        // A single On foot estimate within a ride is ordinary noise: the walk or run has begun only where no ride estimate follows.
+        val onFoot = (first + 1..last).firstOrNull { point ->
+            isOnFoot(point) && (point..last).none { later -> Transport.entries.any { it.activityClass == ridden.estimates[later] } }
+        }
+        // What comes before it is slow driving or parking.
+        return onFoot?.minus(1) ?: last
     }
 
     private fun isShort(from: Int, to: Int): Boolean = Duration.between(points[from].endTime, points[to].time) <= rules.minStop
@@ -201,12 +205,14 @@ private class TripTrack(private val ridden: RiddenTrack, private val rules: Park
         length(piece) <= rules.maxGap && meters(piece, piece + 1) <= metersPerMinute * length(piece).toMillis() / 60_000
 
     /**
-     * Whether [piece] can belong to the trip beside it: moving, but classed Still, or On foot at more than a running pace, or the step
-     * between the trip and a Move.
+     * Whether [piece] can belong to the trip beside it: moving, but classed Still, or classed On foot without really being so, or the step
+     * between the trip and a Move. At a walking pace On foot can be taken at its word. Faster, it can be a run or a slow ride, so the
+     * estimate at its end has to say On foot too; faster than anyone runs, it is not on foot whatever Google says.
      */
     private fun lags(piece: Int, isNext: Boolean): Boolean {
         val activityClass = pieces[piece].activityClass
-        val tooFast = activityClass == ActivityClass.ON_FOOT && !isUpTo(rules.runMetersPerMinute, piece)
+        val isRun = isUpTo(rules.runMetersPerMinute, piece) && isOnFoot(piece + 1)
+        val tooFast = activityClass == ActivityClass.ON_FOOT && !isSlow(piece) && !isRun
         val unclear = activityClass == ActivityClass.STILL || tooFast
         return length(piece) <= rules.maxGap && (unclear || (isNext && pieces[piece].move == null))
     }
