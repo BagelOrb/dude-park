@@ -69,15 +69,15 @@ class ExportReaderTest {
         reader.read(export(listOf(loc("2026-12-21T17:28:32Z"))).replace("\"prov\"", "\"speedAccuracy\": $value, \"prov\""))
 
     @Test
-    fun aSpeedAccuracyThatSaysNothingIsAbsent() = runTest {
-        for (value in listOf("null", "\"0.5\"", "-1.0")) {
-            assertNull(value, (readWithSpeedAccuracy(value) as ExportReadResult.Ok).file.locs.single().extra)
-        }
-    }
+    fun anUnusableSpeedAccuracyIsAbsentAndTheFileIsStillRead() = runTest {
+        val values = listOf("null", "\"0.5\"", "-1.0", "true", "false", "NaN", "abc", "1e99", "{}", "{\"a\": 1}", "[]", "[0.5]")
 
-    @Test
-    fun aSpeedAccuracyThatIsNotANumberRefusesTheFileLikeASpeed() = runTest {
-        assertTrue(readWithSpeedAccuracy("1e99") is ExportReadResult.Invalid)
+        for (value in values) {
+            val result = readWithSpeedAccuracy(value)
+
+            assertTrue("$value: $result", result is ExportReadResult.Ok)
+            assertNull(value, (result as ExportReadResult.Ok).file.locs.single().extra)
+        }
     }
 
     @Test

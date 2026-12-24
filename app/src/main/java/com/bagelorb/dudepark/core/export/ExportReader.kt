@@ -124,7 +124,8 @@ class ExportReader(private val spec: SettingsSpec, private val log: (String) -> 
         bearingDegrees = record.float("brg", where),
         time = record.time("t", where) ?: fail("$where has no \"t\""),
         provider = record.text("prov") ?: UNKNOWN,
-        extra = LocExtra.of(record.float("speedAccuracy", where)),
+        // Extra info never fails a file: whatever is not a usable number is absent.
+        extra = LocExtra.of(record.number("speedAccuracy")?.content?.toFloatOrNull()),
     )
 
     private fun estimateOf(where: String, record: JsonObject) = ActivityEstimate(
