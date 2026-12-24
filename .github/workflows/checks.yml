@@ -39,15 +39,32 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2 # a PR's merge commit and its parents, to see what the PR changes
+
+      # The job itself always runs, so it can be a required check. On main nothing is skipped.
+      - name: See whether only Markdown changed
+        id: changes
+        run: |
+          docs_only=false
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            files="$(git diff --name-only --no-renames HEAD^1 HEAD)"
+            echo "$files"
+            if ! grep -qv '\.md$' <<<"$files"; then docs_only=true; fi
+          fi
+          echo "docs_only=$docs_only" | tee -a "$GITHUB_OUTPUT"
 
       - uses: actions/setup-java@v5
+        if: steps.changes.outputs.docs_only != 'true'
         with:
           distribution: temurin
           java-version: "17"
 
       - uses: gradle/actions/setup-gradle@v4
+        if: steps.changes.outputs.docs_only != 'true'
 
       - name: Unit tests, lint, debug build
+        if: steps.changes.outputs.docs_only != 'true'
         run: ./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon
 
       - name: Upload reports

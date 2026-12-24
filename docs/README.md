@@ -42,7 +42,6 @@ current: docs change in the same PR as the code they describe.
 - [Code review](development/code-review.md)
 - [Working with coding agents](development/agents.md)
 - [Build and delivery](development/build.md): toolchain, CI, getting the APK
-- [Versions](development/versions.md): app version, commit and DB version of every `main` commit
 
 ## History
 - [Decision log](decisions.md): dated list of every decision
