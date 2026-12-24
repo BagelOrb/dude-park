@@ -36,10 +36,13 @@ class RealTracksTest {
         val found = scores.associateBy { it.by }
         val tooLow = LEAST.filter { (by, least) ->
             val score = found[by]
-            (score?.vague?.rightPercent ?: 0.0) < least.first || (score?.silent?.rightPercent ?: 0.0) < least.second
-        }.keys + listOfNotNull("covered".takeIf { covered < LEAST_COVERED }) + LEAST_PINS.filter { (transport, least) -> pins[transport].orEmpty().count { it } < least }.keys
+            score == null || score.vague.isBelow(least.first) || score.silent.isBelow(least.second)
+        }.keys + LEAST_PINS.filter { (transport, least) -> pins[transport].orEmpty().count { it } < least }.keys
         assertEquals("Worse than before; see the table above", emptySet<Any>(), tooLow)
     }
+
+    /** Too little time right, or too little of it given a class at all. */
+    private fun Confusion.isBelow(leastRight: Int) = (rightPercent ?: 0.0) < leastRight || coveredPercent < LEAST_COVERED
 
     private class Leg(val by: String, val vague: Confusion, val silent: Confusion)
 
@@ -115,6 +118,7 @@ class RealTracksTest {
             "taxi" to (75 to 57),
             "airplane" to (89 to 85),
         )
+        /** Of each way of travelling, with and without Google. */
         const val LEAST_COVERED = 98
         val LEAST_PINS = mapOf(Transport.VEHICLE to 12, Transport.BICYCLE to 9)
     }

@@ -106,8 +106,9 @@ jobs:
 
       - name: Score the app on them
         if: steps.changes.outputs.docs_only != 'true'
-        run: ./gradlew testDebugUnitTest --tests '*RealTracksTest' --no-daemon
+        # Gradle doesn't know that the test reads the tracks, so without --rerun it could reuse an older result.
+        run: ./gradlew testDebugUnitTest --rerun --tests '*RealTracksTest' --no-daemon
 
       - name: Show the scores
         if: always() && steps.changes.outputs.docs_only != 'true'
-        run: if [ -f app/build/real-tracks/scores.md ]; then tee -a "$GITHUB_STEP_SUMMARY" < app/build/real-tracks/scores.md; fi
+        run: tee -a "$GITHUB_STEP_SUMMARY" < app/build/real-tracks/scores.md # fails when nothing was scored

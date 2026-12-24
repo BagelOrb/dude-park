@@ -40,8 +40,9 @@ The first downloads 300 MB once, to `~/.cache/dude-park-geolife/`, and writes th
 `scores.md` there, and `report.html` with the 60 worst days.
 
 What is real and what isn't: the locs, their times and the way of travelling are real. GeoLife has no accuracy (a guess of 15 m), no speed
-(worked out from the neighbouring locs) and no estimates of Google; those are made up, as vague as in real logs. Each day is also scored
-without them. The labels are rough at the edges, and a rest during a walk is labelled as walking, so *Still* always counts as wrong.
+(worked out from the neighbouring locs) and no estimates of Google; those are made up: often without an idea, but never
+wrong, so the scores with them are probably a little too good. Each day is also scored without them. Stretches of more than 5 minutes
+without a loc are left out of the truth. The labels are rough at the edges, and a rest during a walk is labelled as walking, so *Still* always counts as wrong.
 
 First result (December 2026):
 
