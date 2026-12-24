@@ -79,8 +79,5 @@ private val TrackPoint.longitude: Double get() = when (this) {
 
 fun startOfDay(date: LocalDate, zone: ZoneId): Long = date.atStartOfDay(zone).toInstant().toEpochMilli()
 
-/** The day of the header: that of the time at the top edge; midnight itself still belongs to the day that ends there. */
-fun headerDay(topMillis: Long, zone: ZoneId): LocalDate = Instant.ofEpochMilli(topMillis - 1).atZone(zone).toLocalDate()
-
-/** The top edge that shows [date]: its end. */
-fun topForDay(date: LocalDate, zone: ZoneId): Long = startOfDay(date.plusDays(1), zone)
+/** The day of the header: that of the time at the top edge. */
+fun headerDay(topMillis: Long, zone: ZoneId): LocalDate = Instant.ofEpochMilli(topMillis).atZone(zone).toLocalDate()

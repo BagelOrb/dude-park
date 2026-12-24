@@ -18,16 +18,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
-import com.bagelorb.dudepark.core.ui.formatNumber
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.ui.label
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import kotlin.math.roundToInt
 
 /** What happens on the Canvas, apart from drawing. */
 class CanvasActions(
@@ -42,18 +40,12 @@ class CanvasActions(
     val onRangeSelected: (fromMillis: Long, toMillis: Long) -> Unit,
 )
 
-internal val GUTTER_WIDTH = 48.dp
-internal val DETECTION_WIDTH = 24.dp
-internal val SPEED_WIDTH = 56.dp
-internal val LANE_GAP = 6.dp
-
-internal fun Density.lanesFor(widthPx: Float) =
-    timelineLayout(widthPx, GUTTER_WIDTH.toPx(), DETECTION_WIDTH.toPx(), SPEED_WIDTH.toPx(), LANE_GAP.toPx())
+private val GUTTER_WIDTH = 48.dp
 
 /**
- * The single Canvas: the time gutter and the lanes, drawn only for the visible span. `scrollable` moves it, `transformable` (pinch
- * only) zooms it around the fingers' middle, a double tap zooms in; a drag from the gutter scrubs the cursor, a drag from a handle
- * moves it and a long press selects a range.
+ * The single Canvas, the day view of an agenda: the hours in the gutter and the events, drawn only for the visible span. `scrollable`
+ * moves it, `transformable` (pinch only) zooms it around the fingers' middle, a double tap zooms in; a drag from the gutter scrubs the
+ * cursor, a drag from a handle moves it and a long press selects a range.
  */
 @Composable
 internal fun TimelineCanvas(
@@ -63,7 +55,7 @@ internal fun TimelineCanvas(
     actions: CanvasActions,
 ) {
     val viewport = state.viewport
-    val density = LocalDensity.current
+    val gutterPx = with(LocalDensity.current) { GUTTER_WIDTH.toPx() }
     val measurer = rememberTextMeasurer()
     val colors = MaterialTheme.colorScheme
     var size by remember { mutableStateOf(IntSize.Zero) }
@@ -72,15 +64,14 @@ internal fun TimelineCanvas(
     val currentData by rememberUpdatedState(data)
     val currentActions by rememberUpdatedState(actions)
     val zone = state.zone
-    val layout = with(density) { lanesFor(size.width.toFloat()) }
-    val currentLayout by rememberUpdatedState(layout)
+    val currentGutter by rememberUpdatedState(gutterPx)
 
     val gestures = remember {
         GestureSource(
             state = { current },
             data = { currentData },
             actions = { currentActions },
-            layout = { currentLayout },
+            gutterPx = { currentGutter },
             heightPx = { size.height.toFloat() },
             onDrag = { drag = it },
         )
@@ -91,8 +82,10 @@ internal fun TimelineCanvas(
     val dateFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
     // The description only changes when the span's minutes or its class do, not on every scroll frame.
     val summary = timelineSummary(viewport, data, timeFormat)
-    val texts = remember(measurer, colors, timeFormat, dateFormat) { TextCache(measurer, colors, timeFormat, dateFormat) }
-    val maxSpeedText = stringResource(R.string.timeline_speed_max, formatNumber((data.maxSpeed * KMH_PER_MPS).roundToInt().toDouble()))
+    val classNames = ActivityClass.entries.associateWith { stringResource(it.label()) }
+    val texts = remember(measurer, colors, timeFormat, dateFormat, classNames) {
+        TextCache(measurer, colors, timeFormat, dateFormat, classNames)
+    }
 
     // Leaving the screen with a finger down ends the gesture too.
     DisposableEffect(Unit) { onDispose { currentActions.onGesture(false) } }
@@ -100,14 +93,14 @@ internal fun TimelineCanvas(
     Canvas(
         Modifier
             .fillMaxSize()
-            // Bars and stops reach past the visible span; keep them off the headings and chips.
+            // Events reach past the visible span; keep them off the header.
             .clipToBounds()
             .onSizeChanged { size = it }
             .semantics { contentDescription = summary }
             .timelineGestures(gestures, motion),
     ) {
         // Built here, so that the drag is still read while drawing only.
-        val frame = TimelineFrame(viewport, layout, dark, colors, texts, maxSpeedText)
+        val frame = TimelineFrame(viewport, gutterPx, dark, colors, texts)
         drawTimeline(frame, state, data, drag)
     }
 }
@@ -119,10 +112,9 @@ internal fun TimelineCanvas(
 @Composable
 private fun timelineSummary(viewport: TimelineViewport, data: TimelineData, time: DateTimeFormatter): String {
     val topMinute = viewport.topMillis / MILLIS_PER_MINUTE
-    val startMinute = (viewport.topMillis - viewport.spanMillis) / MILLIS_PER_MINUTE
-    val (span, activityClass) = remember(data, startMinute, topMinute, viewport.spanMillis, time) {
-        val start = time.format(Instant.ofEpochMilli(viewport.topMillis - viewport.spanMillis))
-        val range = start to time.format(Instant.ofEpochMilli(viewport.topMillis))
+    val (span, activityClass) = remember(data, topMinute, viewport.spanMillis, time) {
+        val start = time.format(Instant.ofEpochMilli(viewport.topMillis))
+        val range = start to time.format(Instant.ofEpochMilli(viewport.bottomMillis))
         range to visibleSummary(viewport, data.periods)
     }
     return if (activityClass == null) {
@@ -133,4 +125,3 @@ private fun timelineSummary(viewport: TimelineViewport, data: TimelineData, time
 }
 
 private const val MILLIS_PER_MINUTE = 60_000L
-private const val KMH_PER_MPS = 3.6f

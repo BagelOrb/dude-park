@@ -57,6 +57,9 @@ class TimelineViewModelTest {
     private val now = clock.instant()
     private val hour = 3_600_000L
 
+    /** Now three quarters down six hours: from 10:30 to 16:30. */
+    private val nowView = TimelineViewport(Instant.parse("2026-03-10T10:30:00Z").toEpochMilli(), 6 * hour)
+
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -90,14 +93,14 @@ class TimelineViewModelTest {
         val vm = testTimelineViewModel(locs, estimates, settings, prerequisites, clock, selections)
 
         vm.uiState.test {
-            awaitLoaded { it.bars.isNotEmpty() }
+            awaitLoaded { it.estimates.isNotEmpty() }
             selections.select(Selection(ago(600).toEpochMilli(), ago(590).toEpochMilli(), SelectionKind.RANGE))
 
             selections.requestTimeline()
 
             var viewport = awaitItem().viewport
-            while (viewport.topMillis == now.toEpochMilli()) viewport = awaitItem().viewport
-            assertEquals(ago(595).toEpochMilli() + viewport.spanMillis / 2, viewport.topMillis)
+            while (viewport.topMillis == nowView.topMillis) viewport = awaitItem().viewport
+            assertEquals(ago(595).toEpochMilli() - viewport.spanMillis / 2, viewport.topMillis)
             assertNull(selections.timelineRequest.value)
             cancelAndIgnoreRemainingEvents()
         }
@@ -109,25 +112,25 @@ class TimelineViewModelTest {
     }
 
     @Test
-    fun anEmptyLogIsLoadedWithoutBarsOrMarks() = runTest {
+    fun anEmptyLogIsLoadedWithoutEstimatesOrMarks() = runTest {
         viewModel().uiState.test {
             val data = awaitLoaded().data
 
-            assertEquals(emptyList<EstimateBar>(), data?.bars)
+            assertEquals(emptyList<EstimateSpan>(), data?.estimates)
             assertEquals(emptyList<TrackMark>(), data?.marks)
             assertNull(data?.oldestMillis)
         }
     }
 
     @Test
-    fun estimatesInTheTimeRangeBecomeBarsAndOlderOnesDoNot() = runTest {
+    fun estimatesInTheTimeRangeAreShownAndOlderOnesAreNot() = runTest {
         saveEstimateAgo(26 * 60)
         saveEstimateAgo(60, ActivityType.IN_VEHICLE)
 
         viewModel().uiState.test {
             val data = awaitLoaded().data
 
-            assertEquals(listOf(ago(60).toEpochMilli()), data?.bars?.map { it.startMillis })
+            assertEquals(listOf(ago(60).toEpochMilli()), data?.estimates?.map { it.startMillis })
         }
     }
 
@@ -140,7 +143,7 @@ class TimelineViewModelTest {
             val state = awaitLoaded()
 
             assertEquals(TimeFilter.Last7Days, state.filter)
-            assertEquals(1, state.data?.bars?.size)
+            assertEquals(1, state.data?.estimates?.size)
         }
     }
 
@@ -156,16 +159,16 @@ class TimelineViewModelTest {
         saveEstimateAgo(3 * 24 * 60)
         val viewModel = viewModel()
         viewModel.uiState.test {
-            assertEquals(0, awaitLoaded().data?.bars?.size)
+            assertEquals(0, awaitLoaded().data?.estimates?.size)
 
             viewModel.setTimeFilter(TimeFilter.Last7Days)
 
-            assertEquals(1, awaitLoaded { it.bars.size == 1 }.data?.bars?.size)
+            assertEquals(1, awaitLoaded { it.estimates.size == 1 }.data?.estimates?.size)
         }
     }
 
     @Test
-    fun theTrackColumnUsesTheDetectionPipelineSoAStillStretchIsOneStationaryMark() = runTest {
+    fun theMarksComeFromTheDetectionPipelineSoAStillStretchIsOneStationaryMark() = runTest {
         (0L until 5L).forEach { locs.save(aLoc(time = ago(30 - it))) }
 
         viewModel().uiState.test {
@@ -231,22 +234,27 @@ class TimelineViewModelTest {
     }
 
     @Test
-    fun theViewStartsAtNowWithTwoHoursOnScreen() = runTest {
+    fun theViewStartsAroundNowWithSixHoursOnScreen() = runTest {
         viewModel().uiState.test {
-            assertEquals(TimelineViewport(now.toEpochMilli(), 2 * hour), awaitLoaded().viewport)
+            val state = awaitLoaded()
+
+            assertEquals(nowView, state.viewport)
+            assertEquals(now.toEpochMilli(), state.nowMillis)
         }
     }
 
     @Test
-    fun scrollingMovesTheViewportAndStopsAtTheOldestData() = runTest {
+    fun scrollingStopsAtTheStartOfTheFirstDayAndTheEndOfToday() = runTest {
         saveEstimateAgo(5 * 60)
         val viewModel = viewModel()
         viewModel.uiState.test {
             awaitLoaded { it.oldestMillis != null }
 
-            viewModel.scrollBy(-100_000f, heightPx = 720f)
+            viewModel.scrollBy(100_000f, heightPx = 720f)
+            assertEquals(Instant.parse("2026-03-10T00:00:00Z").toEpochMilli(), awaitLoaded().viewport.topMillis)
 
-            assertEquals(ago(5 * 60).toEpochMilli() + 2 * hour, awaitLoaded().viewport.topMillis)
+            viewModel.scrollBy(-100_000f, heightPx = 720f)
+            assertEquals(Instant.parse("2026-03-11T00:00:00Z").toEpochMilli(), awaitLoaded().viewport.bottomMillis)
         }
     }
 
@@ -264,13 +272,13 @@ class TimelineViewModelTest {
         viewModel.uiState.test {
             val viewport = awaitLoaded().viewport
 
-            assertEquals(hour, viewport.spanMillis)
-            assertEquals(now.toEpochMilli() - hour / 2, viewport.topMillis)
+            // Zoomed in on the top edge, then half a screen later.
+            assertEquals(TimelineViewport(nowView.topMillis + 3 * hour / 2, 3 * hour), viewport)
         }
     }
 
     @Test
-    fun aViewportAtNowFollowsTheClockWhenNewDataArrives() = runTest {
+    fun aViewAroundNowFollowsTheClockWhenNewDataArrives() = runTest {
         val viewModel = viewModel()
         viewModel.uiState.test {
             awaitLoaded()
@@ -278,12 +286,12 @@ class TimelineViewModelTest {
             clock.advance(Duration.ofMinutes(10))
             saveEstimateAgo(0)
 
-            assertEquals(clock.millis(), awaitLoaded { it.bars.isNotEmpty() }.viewport.topMillis)
+            assertEquals(nowView.topMillis + 10 * 60_000, awaitLoaded { it.estimates.isNotEmpty() }.viewport.topMillis)
         }
     }
 
     @Test
-    fun aViewportScrolledIntoThePastStaysWhereItIsWhenNewDataArrives() = runTest {
+    fun aViewThatWasScrolledStaysWhereItIsWhenNewDataArrives() = runTest {
         saveEstimateAgo(5 * 60)
         val viewModel = viewModel()
         viewModel.uiState.test {
@@ -294,7 +302,7 @@ class TimelineViewModelTest {
             clock.advance(Duration.ofMinutes(10))
             saveEstimateAgo(0)
 
-            assertEquals(scrolled, awaitLoaded { it.bars.size == 2 }.viewport)
+            assertEquals(scrolled, awaitLoaded { it.estimates.size == 2 }.viewport)
         }
     }
 
@@ -304,13 +312,6 @@ class TimelineViewModelTest {
 
         viewModel().uiState.test {
             assertFalse(awaitLoaded().activityPermissionGranted)
-        }
-    }
-
-    @Test
-    fun theStateCarriesTheEstimateMaxAgeForTheBarsAndSummary() = runTest {
-        viewModel().uiState.test {
-            assertNotNull(awaitLoaded().data?.estimateMaxAge)
         }
     }
 

@@ -1,22 +1,26 @@
 package com.bagelorb.dudepark.feature.timeline
 
 import androidx.compose.material3.ColorScheme
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.ui.ActivityColors
 import com.bagelorb.dudepark.domain.classification.ActivityPeriod
-import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -24,33 +28,22 @@ import java.time.format.DateTimeFormatter
 /** What one frame is drawn with: where things are and how they look. */
 internal class TimelineFrame(
     val viewport: TimelineViewport,
-    val layout: TimelineLayout,
+    val gutterPx: Float,
     val dark: Boolean,
     val colors: ColorScheme,
     val texts: TextCache,
-    val maxSpeedText: String,
 )
 
 /** The whole Canvas, back to front; [drag] is the drag in progress, shown before it is stored. */
 internal fun DrawScope.drawTimeline(frame: TimelineFrame, state: TimelineUiState, data: TimelineData, drag: DragState?) {
-    val height = size.height
     val viewport = frame.viewport
-    val layout = frame.layout
-    val colors = frame.colors
-    val to = viewport.topMillis
-    val from = to - viewport.spanMillis
-    drawGutter(frame, state.zone)
-    data.gaps.visibleStretches(from, to).forEach { drawGap(it, frame) }
-    data.bars.visibleIn(from, to).forEach { drawBar(it, frame) }
-    data.periods.visiblePeriods(from, to).forEach { drawPeriod(it, frame) }
-    data.marks.visibleMarks(from, to).forEach { drawMark(it, frame) }
-    drawSpeed(data, frame)
+    drawHours(frame, state.zone)
+    data.periods.visiblePeriods(viewport.topMillis, viewport.bottomMillis).forEach { drawEvent(it, frame) }
+    drawDays(frame, state.zone)
+    drawNow(state.nowMillis, frame)
     val span = drag?.selectionSpan(state.selection) ?: state.selection?.let { it.startMillis to it.endMillis }
     if (span != null) drawSelection(span.first, span.second, frame)
-    state.playheadMillis?.let {
-        val y = viewport.yOf(it, height)
-        drawLine(colors.primary, Offset(layout.gutterPx, y), Offset(layout.widthPx, y), strokeWidth = 1.dp.toPx())
-    }
+    state.playheadMillis?.let { drawLineAt(viewport.yOf(it, size.height), frame.colors.primary, from = frame.gutterPx) }
 }
 
 /** The measured texts, so the draw path measures each one once. */
@@ -59,186 +52,139 @@ internal class TextCache(
     private val colors: ColorScheme,
     private val timeFormat: DateTimeFormatter,
     private val dateFormat: DateTimeFormatter,
+    private val classNames: Map<ActivityClass, String>,
 ) {
+    private data class EventKey(val lines: List<String>, val widthPx: Int)
+
     private val ticks = HashMap<Long, TextLayoutResult>()
     private val days = HashMap<Long, TextLayoutResult>()
-    private var speed: Pair<String, TextLayoutResult>? = null
+    private val events = HashMap<EventKey, TextLayoutResult>()
 
-    fun tick(tick: Tick): TextLayoutResult {
-        if (ticks.size > MAX_CACHED) ticks.clear()
-        return ticks.getOrPut(tick.timeMillis) {
-            val style = TextStyle(fontSize = if (tick.isHour) 10.sp else 9.sp, color = colors.onSurfaceVariant)
-            measurer.measure(timeFormat.format(Instant.ofEpochMilli(tick.timeMillis)), style)
+    /** The heights of a line in the gutter and in an event. */
+    val tickLinePx: Int = measurer.measure("0", TextStyle(fontSize = TICK_SIZE)).size.height
+    val eventLinePx: Int = measurer.measure("0", EVENT_STYLE).size.height
+
+    fun tick(tick: Tick): TextLayoutResult = ticks.cached(tick.timeMillis) {
+        measurer.measure(timeOf(tick.timeMillis), TextStyle(fontSize = TICK_SIZE, color = colors.onSurfaceVariant))
+    }
+
+    fun day(boundary: DayBoundary): TextLayoutResult = days.cached(boundary.timeMillis) {
+        measurer.measure(dateFormat.format(boundary.date), TextStyle(fontSize = 11.sp, color = colors.onPrimary))
+    }
+
+    /** The text of [period] in a block [blockPx] high, cut off at [widthPx]; null when not even a line fits. */
+    fun event(period: ActivityPeriod, blockPx: Float, widthPx: Int, paddingPx: Float): TextLayoutResult? {
+        if (blockPx < eventLinePx || widthPx <= 0) return null
+        val times = "${timeOf(period.startMillis)}–${timeOf(period.endMillis)}"
+        val lines = eventText(classNames.getValue(period.activityClass), times, blockPx, eventLinePx.toFloat(), paddingPx)
+        return events.cached(EventKey(lines, widthPx)) {
+            val text = buildAnnotatedString {
+                withStyle(SpanStyle(fontWeight = FontWeight.Medium)) { append(lines.first()) }
+                lines.drop(1).forEach { append("\n$it") }
+            }
+            measurer.measure(
+                text, EVENT_STYLE, TextOverflow.Ellipsis, maxLines = lines.size, constraints = Constraints(maxWidth = widthPx),
+            )
         }
     }
 
-    fun day(boundary: DayBoundary): TextLayoutResult = days.getOrPut(boundary.timeMillis) {
-        measurer.measure(dateFormat.format(boundary.date), TextStyle(fontSize = 10.sp, color = colors.primary))
-    }
+    private fun timeOf(millis: Long) = timeFormat.format(Instant.ofEpochMilli(millis))
 
-    fun speed(text: String): TextLayoutResult = speed?.takeIf { it.first == text }?.second
-        ?: measurer.measure(text, TextStyle(fontSize = 9.sp, color = colors.onSurfaceVariant)).also { speed = text to it }
+    private inline fun <K> HashMap<K, TextLayoutResult>.cached(key: K, measure: () -> TextLayoutResult): TextLayoutResult {
+        if (size > MAX_CACHED) clear()
+        return getOrPut(key, measure)
+    }
 }
 
-private fun DrawScope.drawGutter(frame: TimelineFrame, zone: ZoneId) {
+/** A line across the whole width at every hour, and the times in the gutter: of every hour if they fit, zoomed in also in between. */
+private fun DrawScope.drawHours(frame: TimelineFrame, zone: ZoneId) {
     val viewport = frame.viewport
-    val layout = frame.layout
-    val texts = frame.texts
-    val height = size.height
-    val from = viewport.topMillis - viewport.spanMillis
-    ticks(from, viewport.topMillis, tickStepMinutes(viewport.spanMillis, height, TICK_MIN_GAP.toPx()), zone).forEach { tick ->
-        val y = viewport.yOf(tick.timeMillis, height)
-        val length = (if (tick.isHour) 8.dp else 4.dp).toPx()
-        drawLine(frame.colors.outlineVariant, Offset(layout.gutterPx - length, y), Offset(layout.gutterPx, y), strokeWidth = 1.dp.toPx())
-        val text = texts.tick(tick)
-        drawText(text, topLeft = Offset(2.dp.toPx(), y - text.size.height / 2f))
+    val step = labelStepMinutes(viewport.spanMillis, size.height, TICK_MIN_GAP.toPx(), frame.texts.tickLinePx.toFloat())
+    ticks(viewport.topMillis, viewport.bottomMillis, minOf(step, MINUTES_PER_HOUR), zone).forEach { tick ->
+        val y = viewport.yOf(tick.timeMillis, size.height)
+        val left = frame.gutterPx - TICK_LENGTH.toPx()
+        drawLineAt(y, frame.colors.outlineVariant, from = left, to = if (tick.isHour) size.width else frame.gutterPx)
     }
-    dayBoundaries(from, viewport.topMillis, zone).forEach { day ->
-        val y = viewport.yOf(day.timeMillis, height)
-        drawLine(frame.colors.primary, Offset(0f, y), Offset(layout.widthPx, y), strokeWidth = 1.dp.toPx())
-        drawText(texts.day(day), topLeft = Offset(layout.gutterPx + 4.dp.toPx(), y + 2.dp.toPx()))
+    ticks(viewport.topMillis, viewport.bottomMillis, step, zone).forEach { tick ->
+        val text = frame.texts.tick(tick)
+        // Beside its line, but whole when that is at the top edge: a day starts there.
+        val top = (viewport.yOf(tick.timeMillis, size.height) - text.size.height / 2f).coerceAtLeast(0f)
+        drawText(text, topLeft = Offset(2.dp.toPx(), top))
     }
 }
 
-/** A recording gap: hatched across all lanes, only the part on screen. */
-private fun DrawScope.drawGap(gap: Stretch, frame: TimelineFrame) {
+/** At each midnight a line and, at the right and over the events, the date of the day that starts there. */
+private fun DrawScope.drawDays(frame: TimelineFrame, zone: ZoneId) {
     val viewport = frame.viewport
-    val layout = frame.layout
-    val top = viewport.yOf(gap.endMillis, size.height).coerceAtLeast(0f)
-    val bottom = viewport.yOf(gap.startMillis, size.height).coerceAtMost(size.height)
-    if (bottom <= top) return
-    hatch(layout.gutterPx, top, layout.widthPx, bottom, frame.colors.outlineVariant)
-}
-
-private fun DrawScope.hatch(left: Float, top: Float, right: Float, bottom: Float, color: Color) {
-    clipRect(left, top, right, bottom) {
-        val step = HATCH_STEP.toPx()
-        var x = left - (bottom - top)
-        while (x < right) {
-            drawLine(color, Offset(x, bottom), Offset(x + bottom - top, top), strokeWidth = 1.dp.toPx())
-            x += step
-        }
+    dayBoundaries(viewport.topMillis, viewport.bottomMillis, zone).forEach { day ->
+        val y = viewport.yOf(day.timeMillis, size.height)
+        val text = frame.texts.day(day)
+        val padding = 6.dp.toPx()
+        val box = Size(text.size.width + 2 * padding, text.size.height + padding)
+        val left = size.width - box.width - EVENT_END.toPx()
+        drawLineAt(y, frame.colors.primary, from = frame.gutterPx - TICK_LENGTH.toPx())
+        drawRoundRect(frame.colors.primary, Offset(left, y), box, CornerRadius(EVENT_RADIUS.toPx()))
+        drawText(text, topLeft = Offset(left + padding, y + padding / 2))
     }
 }
 
-/** One estimate's stacked bar. */
-private fun DrawScope.drawBar(bar: EstimateBar, frame: TimelineFrame) {
-    val viewport = frame.viewport
-    val layout = frame.layout
-    val top = viewport.yOf(bar.endMillis, size.height)
-    val bottom = viewport.yOf(bar.startMillis, size.height)
-    val barHeight = maxOf(bottom - top, 1f)
-    val left = layout.activity.startPx
-    val width = layout.activity.widthPx
-    bar.segments.forEach { segment ->
-        val x0 = left + segment.from * width
-        val x1 = left + segment.to * width - if (segment.to < 1f) SEGMENT_GAP_PX else 0f
-        if (x1 <= x0) return@forEach
-        drawRect(Color(ActivityColors.fill(segment.activityClass, frame.dark)), Offset(x0, top), Size(x1 - x0, barHeight))
-    }
-}
-
-/** An activity period is a band down the Detected lane, in its class colour. */
-private fun DrawScope.drawPeriod(period: ActivityPeriod, frame: TimelineFrame) {
-    val viewport = frame.viewport
-    val lane = frame.layout.detection
-    val top = viewport.yOf(period.endMillis, size.height)
-    val bottom = viewport.yOf(period.startMillis, size.height)
-    drawRect(
+/** An activity period is an event: a rounded block in its class colour with the class and its times written in it. */
+private fun DrawScope.drawEvent(period: ActivityPeriod, frame: TimelineFrame) {
+    val top = frame.viewport.yOf(period.startMillis, size.height)
+    val end = frame.viewport.yOf(period.endMillis, size.height)
+    // A sliver of the background between events that touch, where there is room for it.
+    val height = maxOf(end - top - EVENT_GAP.toPx(), EVENT_MIN_HEIGHT.toPx())
+    val left = frame.gutterPx + EVENT_START.toPx()
+    val width = size.width - left - EVENT_END.toPx()
+    if (width <= 0) return
+    drawRoundRect(
         Color(ActivityColors.fill(period.activityClass, frame.dark)),
-        Offset(lane.startPx + (lane.widthPx - PERIOD_WIDTH.toPx()) / 2, top),
-        Size(PERIOD_WIDTH.toPx(), maxOf(bottom - top, 1f)),
+        Offset(left, top),
+        Size(width, height),
+        CornerRadius(minOf(EVENT_RADIUS.toPx(), height / 2)),
     )
+    val indent = EVENT_TEXT_INDENT.toPx()
+    val padding = EVENT_TEXT_PADDING.toPx()
+    val text = frame.texts.event(period, height, (width - 2 * indent).toInt(), padding) ?: return
+    drawText(text, topLeft = Offset(left + indent, eventTextTop(top, top + height, text.size.height.toFloat(), padding)))
 }
 
-/**
- * A stationary period is a block and a loc a thin tick, both wider than the band of the period they lie in and in its colour; the
- * block has the dots' relief outline, so that it shows on the band.
- */
-private fun DrawScope.drawMark(mark: TrackMark, frame: TimelineFrame) {
-    val viewport = frame.viewport
-    val lane = frame.layout.detection
-    val centerX = lane.startPx + lane.widthPx / 2
-    val bottom = viewport.yOf(mark.startMillis, size.height)
-    val color = Color(ActivityColors.fill(mark.activityClass, frame.dark))
-    when (mark.point) {
-        is TrackPoint.Stationary -> {
-            val top = viewport.yOf(mark.endMillis, size.height)
-            val blockHeight = maxOf(bottom - top, MIN_BLOCK.toPx())
-            val inset = BLOCK_INSET.toPx()
-            val width = lane.widthPx - 2 * inset
-            drawRect(color, Offset(lane.startPx + inset, bottom - blockHeight), Size(width, blockHeight))
-            val ring = 1.dp.toPx()
-            drawRect(
-                Color(ActivityColors.outline(frame.dark)),
-                Offset(lane.startPx + inset + ring / 2, bottom - blockHeight + ring / 2),
-                Size(width - ring, blockHeight - ring),
-                style = Stroke(ring),
-            )
-        }
-        is TrackPoint.Single ->
-            drawLine(
-                color,
-                Offset(centerX - TICK_HALF_WIDTH.toPx(), bottom),
-                Offset(centerX + TICK_HALF_WIDTH.toPx(), bottom),
-                strokeWidth = 2.dp.toPx(),
-            )
-    }
+/** The present: a line in a colour of its own, starting with a dot at the gutter. */
+private fun DrawScope.drawNow(nowMillis: Long, frame: TimelineFrame) {
+    val y = frame.viewport.yOf(nowMillis, size.height)
+    if (y < 0 || y > size.height) return
+    drawLineAt(y, frame.colors.error, from = frame.gutterPx, widthPx = 2.dp.toPx())
+    drawCircle(frame.colors.error, NOW_RADIUS.toPx(), Offset(frame.gutterPx, y))
 }
 
-/** The speed sparkline, 0 at the lane's left and the range's maximum at its right; broken across recording gaps. */
-private fun DrawScope.drawSpeed(data: TimelineData, frame: TimelineFrame) {
-    val viewport = frame.viewport
-    val color = frame.colors.onSurface
-    val lane = frame.layout.speed
-    if (data.maxSpeed <= 0f) return
-    val from = viewport.topMillis - viewport.spanMillis
-    val maxGapMillis = data.maxGap.toMillis()
-    var lastX = 0f
-    var lastY = 0f
-    val millisPerPixel = maxOf(1L, reachMillis(1f, viewport, size.height))
-    // One point before the screen, so the line runs off its edge.
-    val first = maxOf(data.speeds.firstIndexFrom(from) - 1, 0)
-    data.speeds.forEachThinned(first, viewport.topMillis, millisPerPixel, maxGapMillis) { time, speed, joined ->
-        val x = lane.startPx + lane.widthPx * speed / data.maxSpeed
-        val y = viewport.yOf(time, size.height)
-        if (joined) {
-            drawLine(color, Offset(lastX, lastY), Offset(x, y), strokeWidth = 1.5.dp.toPx())
-        } else {
-            drawCircle(color, 1.dp.toPx(), Offset(x, y))
-        }
-        lastX = x
-        lastY = y
-    }
-    val text = frame.texts.speed(frame.maxSpeedText)
-    drawText(text, topLeft = Offset(lane.endPx - text.size.width, 2.dp.toPx()))
-}
-
-/** The selected range: a translucent band over the lanes, with a line and a grip at each end. */
+/** The selected range: a translucent band over the events, with a line and a grip at each end. */
 private fun DrawScope.drawSelection(fromMillis: Long, toMillis: Long, frame: TimelineFrame) {
-    val viewport = frame.viewport
-    val layout = frame.layout
     val color = frame.colors.primary
-    val top = viewport.yOf(toMillis, size.height)
-    val bottom = viewport.yOf(fromMillis, size.height)
-    drawRect(color.copy(alpha = SELECTION_ALPHA), Offset(layout.gutterPx, top), Size(layout.widthPx - layout.gutterPx, bottom - top))
-    drawHandle(top, layout, color)
-    drawHandle(bottom, layout, color)
+    val top = frame.viewport.yOf(fromMillis, size.height)
+    val bottom = frame.viewport.yOf(toMillis, size.height)
+    drawRect(color.copy(alpha = SELECTION_ALPHA), Offset(frame.gutterPx, top), Size(size.width - frame.gutterPx, bottom - top))
+    listOf(top, bottom).forEach { y ->
+        drawLineAt(y, color, from = frame.gutterPx, widthPx = 2.dp.toPx())
+        drawCircle(color, HANDLE_RADIUS.toPx(), Offset(frame.gutterPx + HANDLE_RADIUS.toPx(), y))
+    }
 }
 
-private fun DrawScope.drawHandle(y: Float, layout: TimelineLayout, color: Color) {
-    drawLine(color, Offset(layout.gutterPx, y), Offset(layout.widthPx, y), strokeWidth = 2.dp.toPx())
-    drawCircle(color, HANDLE_RADIUS.toPx(), Offset(layout.gutterPx + HANDLE_RADIUS.toPx(), y))
-}
+private fun DrawScope.drawLineAt(y: Float, color: Color, from: Float, to: Float = size.width, widthPx: Float = 1.dp.toPx()) =
+    drawLine(color, Offset(from, y), Offset(to, y), strokeWidth = widthPx)
 
 private const val MAX_CACHED = 500
+private const val MINUTES_PER_HOUR = 60
 private const val SELECTION_ALPHA = 0.18f
 private val TICK_MIN_GAP = 40.dp
-private val PERIOD_WIDTH = 10.dp
-/** The surface-coloured gap between the segments of a bar: 2 px, whatever the density. */
-private const val SEGMENT_GAP_PX = 2f
-private val HATCH_STEP = 6.dp
-private val MIN_BLOCK = 3.dp
-private val BLOCK_INSET = 2.dp
-private val TICK_HALF_WIDTH = 7.dp
+private val TICK_LENGTH = 4.dp
+private val TICK_SIZE = 10.sp
+private val EVENT_STYLE = TextStyle(fontSize = 12.sp, color = Color(ActivityColors.ON_FILL))
+private val EVENT_START = 6.dp
+private val EVENT_END = 8.dp
+private val EVENT_RADIUS = 6.dp
+private val EVENT_GAP = 1.dp
+private val EVENT_MIN_HEIGHT = 1.dp
+private val EVENT_TEXT_INDENT = 8.dp
+private val EVENT_TEXT_PADDING = 4.dp
+private val NOW_RADIUS = 5.dp
 private val HANDLE_RADIUS = 6.dp

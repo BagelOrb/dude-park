@@ -50,7 +50,7 @@ fun TimelineScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     EditSnackbar(viewModel.editing.outcomes, snackbar, viewModel.editing::undo)
-    // "Now" at the top moves once a minute while the tab is on screen.
+    // "Now" moves once a minute while the tab is on screen.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(viewModel, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -63,7 +63,7 @@ fun TimelineScreen(
     TimelineContent(state, viewModel, snackbar, onShowOnMap, modifier)
 }
 
-/** The range chips, legend, day header and navigation on top, the lane headings, and the Canvas with the cards over it. */
+/** The range chips, legend, day header and navigation on top, and the Canvas with the cards over it. */
 @Composable
 private fun TimelineContent(
     state: TimelineUiState,
@@ -80,8 +80,7 @@ private fun TimelineContent(
         val headerMax = with(LocalDensity.current) { headerMaxHeight(constraints.maxHeight.toFloat(), MIN_CANVAS_HEIGHT.toPx()).toDp() }
         Column(Modifier.fillMaxSize()) {
             TimelineHeader(state, viewModel, dark, Modifier.heightIn(max = headerMax))
-            LaneHeadings()
-            LanesWithCards(state, actions, cursor, dark, Modifier.fillMaxWidth().weight(1f)) { heightPx ->
+            AgendaWithCards(state, actions, cursor, dark, Modifier.fillMaxWidth().weight(1f)) { heightPx ->
                 SnackbarHost(snackbar)
                 val selection = state.selection
                 if (selection != null) {
@@ -138,7 +137,7 @@ private fun rememberCanvasActions(viewModel: TimelineViewModel, onTapped: (Timel
 
 /** The Canvas, the cursor's readout over it and [cards] at its bottom edge, which gets the Canvas's height. */
 @Composable
-private fun LanesWithCards(
+private fun AgendaWithCards(
     state: TimelineUiState,
     actions: CanvasActions,
     cursor: Long?,
@@ -151,7 +150,7 @@ private fun LanesWithCards(
         val data = state.data
         if (data != null) {
             TimelineCanvas(state, data, dark, actions)
-            if (data.bars.isEmpty() && data.marks.isEmpty()) {
+            if (data.estimates.isEmpty() && data.marks.isEmpty()) {
                 Card(Modifier.align(Alignment.Center).padding(16.dp)) {
                     Text(
                         stringResource(R.string.timeline_empty),
@@ -170,7 +169,7 @@ private fun LanesWithCards(
 }
 
 private const val NOW_TICK_MILLIS = 60_000L
-/** The lanes get at least this height where the screen has it; the header above them scrolls instead. */
+/** The agenda gets at least this height where the screen has it; the header above it scrolls instead. */
 private val MIN_CANVAS_HEIGHT = 240.dp
 /** The share of the Canvas the action sheet may cover. */
 private const val SHEET_SHARE = 0.45f

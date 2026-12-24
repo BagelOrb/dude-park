@@ -132,4 +132,17 @@ class TimeGridTest {
         assertEquals(120, tickStepMinutes(24 * hour, 720f, 48f))
         assertEquals(1, tickStepMinutes(10 * 60_000L, 720f, 48f))
     }
+
+    @Test
+    fun everyHourHasItsTimeWhileTheLinesOfTextDontTouch() {
+        val hour = 3_600_000L
+        // 24 hours on 480 px are 20 px each, on 240 px 10 px: too little for a line of 14 px.
+        assertEquals(60, labelStepMinutes(24 * hour, 480f, minGapPx = 40f, linePx = 14f))
+        assertEquals(120, labelStepMinutes(24 * hour, 240f, minGapPx = 40f, linePx = 14f))
+    }
+
+    @Test
+    fun zoomedInThereAreTimesBetweenTheHours() {
+        assertEquals(10, labelStepMinutes(2 * 3_600_000L, 480f, minGapPx = 40f, linePx = 14f))
+    }
 }

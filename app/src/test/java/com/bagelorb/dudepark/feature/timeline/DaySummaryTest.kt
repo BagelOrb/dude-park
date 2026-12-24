@@ -89,15 +89,10 @@ class DaySummaryTest {
     }
 
     @Test
-    fun theHeaderDayIsThatOfTheTopEdgeAndMidnightBelongsToTheDayBefore() {
+    fun theHeaderDayIsThatOfTheTopEdgeAndMidnightBelongsToTheDayThatStarts() {
         assertEquals(day, headerDay(ms(29, 12), zone))
-        assertEquals(LocalDate.of(2026, 3, 28), headerDay(ms(29, 0), zone))
-    }
-
-    @Test
-    fun theViewForADayHasItsEndAtTheTop() {
-        assertEquals(ms(30, 0), topForDay(day, zone))
-        assertEquals(day, headerDay(topForDay(day, zone), zone))
+        assertEquals(day, headerDay(ms(29, 0), zone))
+        assertEquals(LocalDate.of(2026, 3, 28), headerDay(ms(29, 0) - 1, zone))
     }
 
     @Test

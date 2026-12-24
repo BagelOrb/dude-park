@@ -45,6 +45,9 @@ class TimelineViewModelEditsTest {
     private val selections = SelectionStore()
     private val hour = 3_600_000L
 
+    /** The top of six hours with now, 15:00, three quarters down. */
+    private val topAroundNow = Instant.parse("2026-03-10T10:30:00Z").toEpochMilli()
+
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -125,36 +128,37 @@ class TimelineViewModelEditsTest {
 
             vm.previousDay()
             val yesterday = awaitState { it.day?.date == LocalDate.of(2026, 3, 9) }
-            assertEquals(Instant.parse("2026-03-10T00:00:00Z").toEpochMilli(), yesterday.viewport.topMillis)
+            assertEquals(Instant.parse("2026-03-09T00:00:00Z").toEpochMilli(), yesterday.viewport.topMillis)
 
             vm.nextDay()
-            assertEquals(now.toEpochMilli(), awaitState { it.day?.date == LocalDate.of(2026, 3, 10) }.viewport.topMillis)
+            assertEquals(Instant.parse("2026-03-10T00:00:00Z").toEpochMilli(), awaitState { it.day?.date == LocalDate.of(2026, 3, 10) }.viewport.topMillis)
 
             vm.goToDay(LocalDate.of(2026, 3, 8))
-            assertEquals(Instant.parse("2026-03-09T00:00:00Z").toEpochMilli(), awaitState { it.day?.date == LocalDate.of(2026, 3, 8) }.viewport.topMillis)
+            assertEquals(Instant.parse("2026-03-08T00:00:00Z").toEpochMilli(), awaitState { it.day?.date == LocalDate.of(2026, 3, 8) }.viewport.topMillis)
 
             vm.goToNow()
-            assertEquals(now.toEpochMilli(), awaitState { it.day?.date == LocalDate.of(2026, 3, 10) }.viewport.topMillis)
+            assertEquals(topAroundNow, awaitState { it.day?.date == LocalDate.of(2026, 3, 10) }.viewport.topMillis)
             cancelAndIgnoreRemainingEvents()
         }
     }
 
     @Test
-    fun aZoomChipSetsTheSpan() = runTest {
+    fun aZoomChipSetsTheSpanAndKeepsNowOnScreen() = runTest {
         locs.save(aLoc(time = now.minus(Duration.ofDays(3))))
         val vm = viewModel()
 
         vm.uiState.test {
             awaitState { it.data?.oldestMillis != null }
-            vm.setSpan(6 * hour)
+            vm.setSpan(hour)
 
-            assertEquals(6 * hour, awaitState { it.viewport.spanMillis == 6 * hour }.viewport.spanMillis)
+            // It keeps following now.
+            assertEquals(TimelineViewport(now.toEpochMilli() - 45 * 60_000, hour), awaitState { it.viewport.spanMillis == hour }.viewport)
             cancelAndIgnoreRemainingEvents()
         }
     }
 
     @Test
-    fun theSpeedAndGapsComeFromTheRecordedLocs() = runTest {
+    fun theSpeedsComeFromTheRecordedLocs() = runTest {
         locs.save(aLoc(time = now.minusSeconds(3600)))
         locs.save(aLoc(time = now.minusSeconds(60)).copy(speedMetersPerSecond = 4f))
         val vm = viewModel()
@@ -162,8 +166,6 @@ class TimelineViewModelEditsTest {
         vm.uiState.test {
             val data = awaitState { it.data?.speeds?.isNotEmpty() == true }.data!!
 
-            assertEquals(4f, data.maxSpeed)
-            assertEquals(listOf(Stretch(ago(60), ago(1))), data.gaps)
             assertEquals(listOf(SpeedPoint(ago(1), 4f)), data.speeds)
             cancelAndIgnoreRemainingEvents()
         }
@@ -179,12 +181,12 @@ class TimelineViewModelEditsTest {
             clock.advance(Duration.ofMinutes(20))
 
             vm.movePlayhead(ago(30))
-            assertEquals(now.toEpochMilli(), awaitState { it.playheadMillis != null }.viewport.topMillis)
+            assertEquals(topAroundNow, awaitState { it.playheadMillis != null }.viewport.topMillis)
             vm.select(range(ago(60), ago(30)))
-            assertEquals(now.toEpochMilli(), awaitState { it.selection != null }.viewport.topMillis)
+            assertEquals(topAroundNow, awaitState { it.selection != null }.viewport.topMillis)
 
             vm.tick()
-            assertEquals(clock.millis(), awaitState { it.viewport.topMillis != now.toEpochMilli() }.viewport.topMillis)
+            assertEquals(topAroundNow + 20 * 60_000, awaitState { it.viewport.topMillis != topAroundNow }.viewport.topMillis)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -201,11 +203,11 @@ class TimelineViewModelEditsTest {
 
             vm.tick()
             locs.save(aLoc(time = clock.instant()))
-            assertEquals(now.toEpochMilli(), awaitState { it.data?.speeds != null && it.data.points.size == 2 }.viewport.topMillis)
+            assertEquals(topAroundNow, awaitState { it.data?.speeds != null && it.data.points.size == 2 }.viewport.topMillis)
 
             vm.setGesture(false)
             vm.tick()
-            assertEquals(clock.millis(), awaitState { it.viewport.topMillis != now.toEpochMilli() }.viewport.topMillis)
+            assertEquals(topAroundNow + 20 * 60_000, awaitState { it.viewport.topMillis != topAroundNow }.viewport.topMillis)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -223,7 +225,7 @@ class TimelineViewModelEditsTest {
                 vm.setSpan(span)
                 vm.previousDay()
                 val shown = awaitState { it.viewport.spanMillis == span && it.day?.date == LocalDate.of(2026, 3, 9) }
-                assertEquals(Instant.parse("2026-03-10T00:00:00Z").toEpochMilli(), shown.viewport.topMillis)
+                assertEquals(Instant.parse("2026-03-09T00:00:00Z").toEpochMilli(), shown.viewport.topMillis)
             }
             cancelAndIgnoreRemainingEvents()
         }

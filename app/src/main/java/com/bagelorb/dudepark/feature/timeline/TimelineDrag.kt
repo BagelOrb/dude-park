@@ -11,7 +11,7 @@ enum class DragTarget { SelectionStart, SelectionEnd }
  * the drag to scrolling.
  */
 fun dragTargetAt(x: Float, y: Float, geometry: TimelineGeometry, selection: Selection?, reachPx: Float): DragTarget? {
-    if (selection == null || x < geometry.layout.gutterPx) return null
+    if (selection == null || x < geometry.gutterPx) return null
     val toStart = abs(geometry.viewport.yOf(selection.startMillis, geometry.heightPx) - y)
     val toEnd = abs(geometry.viewport.yOf(selection.endMillis, geometry.heightPx) - y)
     return when {

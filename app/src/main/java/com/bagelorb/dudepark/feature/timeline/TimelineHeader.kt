@@ -4,15 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
@@ -32,10 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
@@ -54,7 +49,7 @@ import java.util.Locale
 
 /**
  * The day at the top of the screen: its date, stops and distance, and the detected time per class. Always one line each and the bar, so
- * that its height, and with it the lanes', doesn't change while scrolling across days. [day] is null until known.
+ * that its height, and with it the agenda's, doesn't change while scrolling across days. [day] is null until known.
  */
 @Composable
 internal fun DayHeader(day: DaySummary?, dark: Boolean, modifier: Modifier = Modifier) {
@@ -106,8 +101,8 @@ private fun ClassBar(known: Map<ActivityClass, Long>?, dark: Boolean) {
 }
 
 /**
- * Above the lanes: the range chips, the legend, the day and the navigation chips. It scrolls only when [modifier] gives it too
- * little height, on a short screen (landscape), so the lanes keep a usable height.
+ * Above the agenda: the range chips, the legend, the day and the navigation chips. It scrolls only when [modifier] gives it too
+ * little height, on a short screen (landscape), so the agenda keeps a usable height.
  */
 @Composable
 internal fun TimelineHeader(state: TimelineUiState, viewModel: TimelineViewModel, dark: Boolean, modifier: Modifier = Modifier) {
@@ -211,35 +206,6 @@ private fun DayDialog(initial: LocalDate, first: LocalDate, last: LocalDate, onC
     }
 }
 
-/** The names of the lanes, each at its lane's left edge. */
-@Composable
-internal fun LaneHeadings(modifier: Modifier = Modifier) {
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        val density = LocalDensity.current
-        val layout = with(density) { lanesFor(constraints.maxWidth.toFloat()) }
-        listOf(
-            layout.activity to R.string.timeline_column_activity,
-            layout.detection to R.string.timeline_column_detection,
-            layout.speed to R.string.timeline_column_speed,
-        ).forEach { (lane, name) ->
-            with(density) {
-                // The detection lane is narrower than its name, which ends at the lane's right edge and may run into the Activity lane.
-                val alignEnd = lane == layout.detection
-                val width = if (alignEnd) MIN_HEADING_WIDTH else lane.widthPx.toDp()
-                Text(
-                    stringResource(name),
-                    Modifier.offset(x = if (alignEnd) lane.endPx.toDp() - width else lane.startPx.toDp()).width(width),
-                    style = MaterialTheme.typography.labelSmall,
-                    textAlign = if (alignEnd) TextAlign.End else TextAlign.Start,
-                    maxLines = 1,
-                    softWrap = false,
-                )
-            }
-        }
-    }
-}
-
 private val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
 private val ZOOM_HOURS = listOf(1, 6, 24)
 private const val MILLIS_PER_HOUR = 3_600_000.0
-private val MIN_HEADING_WIDTH = 56.dp

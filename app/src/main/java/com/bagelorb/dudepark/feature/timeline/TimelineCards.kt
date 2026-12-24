@@ -67,7 +67,7 @@ private fun selectionOf(mark: TrackMark): Selection = when (val point = mark.poi
 @Composable
 internal fun Readout(state: TimelineUiState, data: TimelineData, timeMillis: Long, modifier: Modifier = Modifier) {
     val time = remember(state.zone) { DateTimeFormatter.ofLocalizedTime(FormatStyle.MEDIUM).withZone(state.zone) }
-    val readout = cursorReadout(timeMillis, data.bars, data.periods, data.speeds, data.maxGap.toMillis())
+    val readout = cursorReadout(timeMillis, data.estimates, data.periods, data.speeds, data.maxGap.toMillis())
     Card(modifier) {
         Column(Modifier.padding(12.dp)) {
             Text(time.format(Instant.ofEpochMilli(readout.timeMillis)), style = MaterialTheme.typography.titleSmall)
@@ -89,7 +89,10 @@ internal fun Readout(state: TimelineUiState, data: TimelineData, timeMillis: Lon
     }
 }
 
-/** What the tap found: the time, Google's estimate there with every confidence, and the stop or loc; *Show on map* needs a stop or loc. */
+/**
+ * What the tap found: the event, the time, Google's estimate there with every confidence, and the stop or loc;
+ * *Show on map* needs a stop or loc.
+ */
 @Composable
 internal fun HitCard(
     hit: TimelineHit,
@@ -101,10 +104,16 @@ internal fun HitCard(
     Card(modifier) {
         Column(Modifier.padding(16.dp)) {
             val mark = hit.mark
+            hit.event?.let {
+                Text(stringResource(it.activityClass.label()), style = MaterialTheme.typography.titleMedium)
+                val start = dateTime.format(Instant.ofEpochMilli(it.startMillis))
+                val end = dateTime.format(Instant.ofEpochMilli(it.endMillis))
+                Text("$start – $end", Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyMedium)
+            }
             val time = Instant.ofEpochMilli(mark?.startMillis ?: hit.timeMillis)
             Text(dateTime.format(time), style = MaterialTheme.typography.bodyLarge)
             val confidences = hit.estimate?.confidenceTexts().orEmpty()
-            if (confidences.isEmpty() && mark == null) {
+            if (confidences.isEmpty() && mark == null && hit.event == null) {
                 Text(stringResource(R.string.timeline_card_no_data), style = MaterialTheme.typography.bodyMedium)
             }
             if (confidences.isNotEmpty()) {

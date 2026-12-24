@@ -86,7 +86,7 @@ The Status tab and About read the own repositories directly, also while an expor
 - It runs only while a tab collects it. The start of *Today* and *Last 24 hours* is taken again only when the
   range, the viewed log or `detection.estimateMaxAgeMinutes` changes, or after both tabs have been left.
 - The park pins only pass through: they wait for no run, so a long one doesn't hold them back.
-- `withTrackData` builds a tab's own data (map features, Timeline lanes) once per track, not on parking mark or layer changes.
+- `withTrackData` builds a tab's own data (map features, Timeline events) once per track, not on parking mark or layer changes.
 
 ## Wiring and state
 - `ViewModels.kt` names what each ViewModel gets. A constructor defaults only what production really

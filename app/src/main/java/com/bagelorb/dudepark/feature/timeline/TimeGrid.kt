@@ -47,6 +47,15 @@ private val TICK_STEPS_MINUTES = listOf(1, 2, 5, 10, 15, 30, 60, 120, 180, 360, 
 fun tickStepMinutes(spanMillis: Long, heightPx: Float, minGapPx: Float): Int =
     TICK_STEPS_MINUTES.firstOrNull { it * MILLIS_PER_MINUTE * heightPx / spanMillis >= minGapPx } ?: TICK_STEPS_MINUTES.last()
 
+/**
+ * How far apart the times in the gutter are, in minutes: under an hour when those are [minGapPx] apart, else every hour, or as many hours
+ * as it takes to keep lines of text [linePx] high from touching.
+ */
+fun labelStepMinutes(spanMillis: Long, heightPx: Float, minGapPx: Float, linePx: Float): Int {
+    val step = tickStepMinutes(spanMillis, heightPx, minGapPx)
+    return if (step < MINUTES_PER_HOUR) step else maxOf(MINUTES_PER_HOUR, tickStepMinutes(spanMillis, heightPx, linePx))
+}
+
 private tailrec fun gcd(a: Int, b: Int): Int = if (b == 0) a else gcd(b, a % b)
 
 private const val GRID_MINUTES = 15
