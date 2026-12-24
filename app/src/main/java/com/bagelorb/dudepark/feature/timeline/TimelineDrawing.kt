@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -14,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.ui.ActivityColors
+import com.bagelorb.dudepark.domain.classification.ActivityPeriod
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Instant
 import java.time.ZoneId
@@ -40,7 +42,7 @@ internal fun DrawScope.drawTimeline(frame: TimelineFrame, state: TimelineUiState
     drawGutter(frame, state.zone)
     data.gaps.visibleStretches(from, to).forEach { drawGap(it, frame) }
     data.bars.visibleIn(from, to).forEach { drawBar(it, frame) }
-    data.moves.filter { it.endMillis >= from && it.startMillis <= to }.forEach { drawMove(it, frame) }
+    data.periods.visiblePeriods(from, to).forEach { drawPeriod(it, frame) }
     data.marks.visibleMarks(from, to).forEach { drawMark(it, frame) }
     drawSpeed(data, frame)
     val span = drag?.selectionSpan(state.selection) ?: state.selection?.let { it.startMillis to it.endMillis }
@@ -136,20 +138,23 @@ private fun DrawScope.drawBar(bar: EstimateBar, frame: TimelineFrame) {
     }
 }
 
-/** A Move is a thin spine from its first loc to its last, in its class colour. */
-private fun DrawScope.drawMove(move: MoveSpan, frame: TimelineFrame) {
+/** An activity period is a band down the Detected lane, in its class colour. */
+private fun DrawScope.drawPeriod(period: ActivityPeriod, frame: TimelineFrame) {
     val viewport = frame.viewport
     val lane = frame.layout.detection
-    val centerX = lane.startPx + lane.widthPx / 2
-    drawLine(
-        Color(ActivityColors.fill(move.activityClass, frame.dark)),
-        Offset(centerX, viewport.yOf(move.startMillis, size.height)),
-        Offset(centerX, viewport.yOf(move.endMillis, size.height)),
-        strokeWidth = MOVE_WIDTH.toPx(),
+    val top = viewport.yOf(period.endMillis, size.height)
+    val bottom = viewport.yOf(period.startMillis, size.height)
+    drawRect(
+        Color(ActivityColors.fill(period.activityClass, frame.dark)),
+        Offset(lane.startPx + (lane.widthPx - PERIOD_WIDTH.toPx()) / 2, top),
+        Size(PERIOD_WIDTH.toPx(), maxOf(bottom - top, 1f)),
     )
 }
 
-/** A stationary period is a band in its class colour; a loc is a thin tick in its class colour. */
+/**
+ * A stationary period is a block and a loc a thin tick, both wider than the band of the period they lie in and in its colour; the
+ * block has the dots' relief outline, so that it shows on the band.
+ */
 private fun DrawScope.drawMark(mark: TrackMark, frame: TimelineFrame) {
     val viewport = frame.viewport
     val lane = frame.layout.detection
@@ -159,9 +164,17 @@ private fun DrawScope.drawMark(mark: TrackMark, frame: TimelineFrame) {
     when (mark.point) {
         is TrackPoint.Stationary -> {
             val top = viewport.yOf(mark.endMillis, size.height)
-            val bandHeight = maxOf(bottom - top, MIN_BAND.toPx())
-            val inset = BAND_INSET.toPx()
-            drawRect(color, Offset(lane.startPx + inset, bottom - bandHeight), Size(lane.widthPx - 2 * inset, bandHeight))
+            val blockHeight = maxOf(bottom - top, MIN_BLOCK.toPx())
+            val inset = BLOCK_INSET.toPx()
+            val width = lane.widthPx - 2 * inset
+            drawRect(color, Offset(lane.startPx + inset, bottom - blockHeight), Size(width, blockHeight))
+            val ring = 1.dp.toPx()
+            drawRect(
+                Color(ActivityColors.outline(frame.dark)),
+                Offset(lane.startPx + inset + ring / 2, bottom - blockHeight + ring / 2),
+                Size(width - ring, blockHeight - ring),
+                style = Stroke(ring),
+            )
         }
         is TrackPoint.Single ->
             drawLine(
@@ -221,11 +234,11 @@ private fun DrawScope.drawHandle(y: Float, layout: TimelineLayout, color: Color)
 private const val MAX_CACHED = 500
 private const val SELECTION_ALPHA = 0.18f
 private val TICK_MIN_GAP = 40.dp
-private val MOVE_WIDTH = 4.dp
+private val PERIOD_WIDTH = 10.dp
 /** The surface-coloured gap between the segments of a bar: 2 px, whatever the density. */
 private const val SEGMENT_GAP_PX = 2f
 private val HATCH_STEP = 6.dp
-private val MIN_BAND = 3.dp
-private val BAND_INSET = 4.dp
+private val MIN_BLOCK = 3.dp
+private val BLOCK_INSET = 2.dp
 private val TICK_HALF_WIDTH = 7.dp
 private val HANDLE_RADIUS = 6.dp

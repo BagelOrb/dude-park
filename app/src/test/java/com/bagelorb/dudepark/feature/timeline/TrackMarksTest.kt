@@ -13,7 +13,7 @@ import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** The Track column's marks and the Canvas's summary. */
+/** The Detected lane's marks, the cull of its periods and the Canvas's summary. */
 class TrackMarksTest {
     private val base = Instant.parse("2026-03-10T12:00:00Z")
     private val maxAge = Duration.ofMinutes(2)
@@ -84,41 +84,6 @@ class TrackMarksTest {
     }
 
     @Test
-    fun eachMoveIsOneSpanInItsClass() {
-        val first = TrackMove(at(0), at(2), 0.0, 80.0)
-        val second = TrackMove(at(5), at(6), 0.0, 80.0)
-        val points = listOf(0L to first, 2L to first, 5L to second, 6L to second).map { (minute, move) -> TrackPoint.Single(aLoc(time = at(minute)), move) } +
-            TrackPoint.Stationary(52.0, 5.0, at(3), at(4), 4, 8f)
-        val track = analysedTrackOf(points, emptyList(), maxAge)
-
-        val spans = moveSpans(track.points, track.pieces)
-
-        assertEquals(
-            listOf(
-                MoveSpan(at(0).toEpochMilli(), at(2).toEpochMilli(), ActivityClass.STILL),
-                MoveSpan(at(5).toEpochMilli(), at(6).toEpochMilli(), ActivityClass.STILL),
-            ),
-            spans,
-        )
-    }
-
-    @Test
-    fun aMoveIsCutWhereTheClassOfItsPiecesChanges() {
-        val move = TrackMove(at(0), at(3), 0.0, 80.0)
-        val track = analysedTrackOf((0L..3L).map { TrackPoint.Single(aLoc(time = at(it)), move) }, emptyList(), maxAge)
-        val classes = listOf(ActivityClass.ON_FOOT, ActivityClass.ON_FOOT, ActivityClass.VEHICLE)
-        val pieces = track.pieces.mapIndexed { i, piece -> piece.copy(activityClass = classes[i]) }
-
-        assertEquals(
-            listOf(
-                MoveSpan(at(0).toEpochMilli(), at(2).toEpochMilli(), ActivityClass.ON_FOOT),
-                MoveSpan(at(2).toEpochMilli(), at(3).toEpochMilli(), ActivityClass.VEHICLE),
-            ),
-            moveSpans(track.points, pieces),
-        )
-    }
-
-    @Test
     fun aStopThatContainsALoneLocStaysVisibleAfterThatLoc() {
         val points = listOf(
             TrackPoint.Stationary(52.0, 5.0, at(0), at(10), 10, 8f),
@@ -162,5 +127,17 @@ class TrackMarksTest {
         val visible = marks.visibleMarks(at(4).toEpochMilli(), at(8).toEpochMilli())
 
         assertEquals(listOf(at(2).toEpochMilli(), at(7).toEpochMilli()), visible.map { it.startMillis })
+    }
+
+    @Test
+    fun theVisibleCullOfPeriodsKeepsOnlyThoseOverlappingTheSpan() {
+        val periods = listOf(
+            period(0, 2, ActivityClass.STILL), period(2, 5, ActivityClass.VEHICLE),
+            period(7, 9, ActivityClass.ON_FOOT), period(9, 12, ActivityClass.STILL),
+        )
+
+        val visible = periods.visiblePeriods(at(2).toEpochMilli(), at(9).toEpochMilli())
+
+        assertEquals(periods.subList(1, 3), visible)
     }
 }

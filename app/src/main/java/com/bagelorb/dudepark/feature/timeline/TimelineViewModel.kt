@@ -47,7 +47,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * What the Timeline draws, in the time range: the Activity lane's bars, the Detection lane's marks, the activity periods,
+ * What the Timeline draws, in the time range: the Activity lane's bars, the Detected lane's activity periods and marks,
  * the recording gaps and the speeds, and where the oldest data starts.
  */
 data class TimelineData(
@@ -66,8 +66,6 @@ data class TimelineData(
     /** The fastest speed of the range: the Speed lane's axis. */
     val maxSpeed: Float = 0f,
     val maxGap: Duration = Duration.ZERO,
-    /** The Moves of the Detection lane, oldest first. */
-    val moves: List<MoveSpan> = emptyList(),
     /** The time range the data is of. */
     val window: TimeWindow = TimeWindow(null, null),
     /** The sorted times of the locs and of the edges of the track points, which a dragged handle snaps to. */
@@ -336,7 +334,6 @@ private fun timelineData(track: AnalysedTrack): TimelineData {
         speeds = speeds,
         maxSpeed = speeds.maxOfOrNull { it.metersPerSecond } ?: 0f,
         maxGap = detection.maxGap,
-        moves = moveSpans(track.points, track.pieces),
         window = track.log.window,
         snapTimes = snap,
     )
