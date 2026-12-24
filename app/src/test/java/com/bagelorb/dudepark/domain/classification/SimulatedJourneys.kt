@@ -39,6 +39,10 @@ internal fun confidencesFor(activityClass: ActivityClass, sure: Int = 75, doubt:
 
 internal val honestEstimates = EstimateModel { truth, _, _ -> confidencesFor(truth) }
 
+/** What Google often reports when it has no idea: the same for every type. */
+internal val CLUELESS: Map<ActivityType, Int> =
+    ActivityType.entries.filter { it != ActivityType.TILTING }.associateWith { if (it == ActivityType.UNKNOWN) 40 else 10 }
+
 internal class Journey(
     val legs: List<Leg>,
     val secondsPerLoc: Int = 60,

@@ -46,6 +46,20 @@ class ActivityClassTest {
     }
 
     @Test
+    fun walkingAndRunningAreCountedOnceWhenOnFootIsReportedToo() {
+        assertEquals(ActivityClass.STILL, estimate(base, ON_FOOT to 30, WALKING to 30, RUNNING to 5, STILL to 45).activityClass())
+    }
+
+    @Test
+    fun anEstimateThatIsTheSameForEveryClassSaysNothing() {
+        val clueless = estimate(
+            base, IN_VEHICLE to 10, ON_BICYCLE to 10, ON_FOOT to 10, WALKING to 10, RUNNING to 10, STILL to 10, ActivityType.UNKNOWN to 40,
+        )
+
+        assertNull(clueless.activityClass())
+    }
+
+    @Test
     fun theClassWithTheHighestSumWins() {
         assertEquals(ActivityClass.STILL, estimate(base, STILL to 60, IN_VEHICLE to 30, ON_BICYCLE to 10).activityClass())
     }
@@ -54,7 +68,7 @@ class ActivityClassTest {
     fun tiesBreakVehicleThenBicycleThenOnFootThenStill() {
         fun tied(vararg types: ActivityType) = estimate(base, *types.map { it to 50 }.toTypedArray()).activityClass()
 
-        assertEquals(ActivityClass.VEHICLE, tied(STILL, IN_VEHICLE, ON_BICYCLE, WALKING, TILTING))
+        assertEquals(ActivityClass.VEHICLE, tied(STILL, IN_VEHICLE, WALKING, TILTING))
         assertEquals(ActivityClass.BICYCLE, tied(STILL, ON_BICYCLE, WALKING, TILTING))
         assertEquals(ActivityClass.ON_FOOT, tied(STILL, WALKING, TILTING))
         assertEquals(ActivityClass.STILL, tied(STILL, TILTING))

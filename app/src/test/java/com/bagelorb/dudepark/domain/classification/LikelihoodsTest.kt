@@ -28,11 +28,21 @@ class LikelihoodsTest {
     }
 
     @Test
-    fun aNonsenseSpeedCostsABoundedAmount() {
+    fun aSpeedTooHighForAClassCostsABoundedAmount() {
         val logs = logSpeedLikelihoods(speed = 1e6, speedSigma = 0.0, settings = settings)
 
         // Nothing but the outlier term o / v_max = 0.01 is left.
-        assertArrayEquals(DoubleArray(4) { -4.605170185988091 }, logs, 1e-9)
+        assertArrayEquals(DoubleArray(3) { -4.605170185988091 }, logs.copyOf(3), 1e-9)
+    }
+
+    @Test
+    fun noSpeedIsTooHighForAVehicle() {
+        fun vehicleAt(speed: Double) = logSpeedLikelihoods(speed, speedSigma = 4.0, settings = settings)[3]
+
+        // ln(0.9 / (5 √(2π)) + 0.01), the height at its typical speed of 12.
+        assertEquals(-2.5033605548386286, vehicleAt(12.0), 1e-9)
+        assertEquals(vehicleAt(12.0), vehicleAt(44.0), 1e-9)
+        assertEquals(vehicleAt(12.0), vehicleAt(1e6), 1e-9)
     }
 
     @Test
@@ -48,8 +58,9 @@ class LikelihoodsTest {
     fun anEstimateIsTheShareOfEachClassOverTheFourWithAFloor() {
         val estimate = estimateOf(
             ActivityType.IN_VEHICLE to 60,
-            ActivityType.ON_FOOT to 10,
-            ActivityType.WALKING to 20,
+            ActivityType.ON_FOOT to 30,
+            ActivityType.WALKING to 25,
+            ActivityType.RUNNING to 5,
             ActivityType.TILTING to 10,
         )
 
@@ -63,6 +74,7 @@ class LikelihoodsTest {
         assertNull(logEstimateLikelihoods(estimateOf(ActivityType.TILTING to 100), floor = 0.05))
         assertNull(logEstimateLikelihoods(estimateOf(ActivityType.UNKNOWN to 40, ActivityType.STILL to 0), floor = 0.05))
         assertNull(logEstimateLikelihoods(estimateOf(), floor = 0.05))
+        assertNull(logEstimateLikelihoods(estimateOf(*CLUELESS.toList().toTypedArray()), floor = 0.05))
     }
 
     @Test

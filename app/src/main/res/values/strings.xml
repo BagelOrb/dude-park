@@ -337,7 +337,7 @@
     <string name="setting_classification_vehicleSpeedKmh_title">Typical speed in a vehicle</string>
     <string name="setting_classification_vehicleSpeedKmh_summary">Raising it makes slow movement less likely to count as a vehicle.</string>
     <string name="setting_classification_vehicleSpeedSpreadKmh_title">Spread of speed in a vehicle</string>
-    <string name="setting_classification_vehicleSpeedSpreadKmh_summary">Raising it lets very slow and very fast movement count as a vehicle, but each speed less strongly.</string>
+    <string name="setting_classification_vehicleSpeedSpreadKmh_summary">Raising it lets slower movement count as a vehicle, but each speed less strongly. Fast movement always does.</string>
     <string name="setting_classification_onFootStandstillPercent_title">Standing still on foot</string>
     <string name="setting_classification_onFootStandstillPercent_summary">Share of a walk spent standing. Raise it so that pauses stay part of a walk.</string>
     <string name="setting_classification_bicycleStandstillPercent_title">Standing still by bicycle</string>

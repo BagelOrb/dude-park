@@ -79,6 +79,9 @@ scores 0 for all, and takes its class from the units around it. This is the *est
 
 - μ_k and σ_k: the typical speed of the class and its spread. H is the half-normal density of standing still, with spread σ_0
   (`stillSpeedSpreadKmh`). s_k is the share of the time a class stands still: at lights, at stations. For Still it is 1.
+- For Vehicle, v in N is at most μ_k: faster than typical is as likely as typical. A train at 160 km/h or an aeroplane is a vehicle, and
+  would otherwise be nonsense for all four classes alike, so that a vague estimate decided. (L is then no longer a density that adds up to
+  1; only the comparison between the classes matters.)
 - o: the share of speeds that are nonsense, spread evenly up to v_max. It bounds what one bad speed can do.
 
 Which speed:
@@ -96,8 +99,10 @@ next is mostly GPS noise; over two minutes it is movement.
 `evidenceMinutes`. The duration of a dot is half of each tracked piece beside it, at most `evidenceMinutes`. A dot with no tracked piece
 beside it has w = 1. So a setting of 10 s between locs doesn't weigh six times as much as one of 60 s.
 
-**Google's estimate.** Confidences are summed per class and divided by the sum over the four classes: c_k (0 to 1). *Tilting* and
-*Unknown* say nothing; an estimate with only those is no evidence. The log-likelihood is ln((c_k + f) / (1 + 4f)), with floor f
+**Google's estimate.** Each class has one confidence, divided by the sum over the four classes: c_k (0 to 1). Google's *On foot* already
+covers *Walking* and *Running*, so those two are added up only when *On foot* is missing. *Tilting* and *Unknown* say nothing; an estimate
+with only those is no evidence, and neither is one with the same confidence in all four classes: Google often reports 10 for every type and
+40 for *Unknown* when it has no idea. The log-likelihood is ln((c_k + f) / (1 + 4f)), with floor f
 (`estimateFloorPercent`), so that a certain but wrong estimate costs a bounded amount. An estimate holds until the next one, but at most
 `detection.estimateMaxAgeMinutes`. It counts in each stop and piece it overlaps, with weight `estimateWeightPercent` × overlap ÷
 `evidenceMinutes`. A dot has no duration, so an estimate counts for it only when no tracked piece is beside it: then the estimate matched
@@ -168,6 +173,8 @@ Each is a test on made-up locs with noise from a fixed seed, at 60 s between loc
 9. One loc alone, with nothing else: Still.
 10. A stroll at 3 km/h, no estimates: On foot.
 11. Journey 1 with 10 s between locs gives the same periods, each edge at most 2 minutes off.
+12. A train at 120 to 300 km/h, 20 s between locs, while Google has no idea or says nothing: one Vehicle period.
+13. The same at 160 km/h while Google is sure of On foot, as when walking through the train: one Vehicle period.
 
 ### What follows from it
 - `ActivityClass` has no Unknown any more: Google's types *Tilting* and *Unknown* have no class (null), and an untracked piece neither.
