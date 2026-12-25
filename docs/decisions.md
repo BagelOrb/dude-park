@@ -4,6 +4,7 @@ Newest first. Link to the article that explains the decision in more detail.
 
 | Date       | Decision | Details |
 |------------|----------|---------|
+| 2026-12-25 | Robolectric gets its Android jar from Google's mirror of Maven Central, and CI caches it (owner's request): Central refused the 200 MB download with a 429. Gradle's own dependencies still come from Central, cached by `setup-gradle` | [testing](development/testing.md#robolectric) |
 | 2026-12-25 | A trip that starts takes the one pin closest to its start (owner's request), instead of all within 100 m: pins and starts can be some 300 m off, which left old pins behind. "Closest" has a limit, `pins.takeMeters` (500), or a bus across town would take the car's pin, and only moving pins would mean nothing. The price: a bus boarded within it takes the car's pin, which before took boarding within a minute or two of passing the car | [park pins](specs/park-pins.md#pins) |
 | 2026-12-25 | `pins.onlyMove` (off; owner's request): a trip that took no pin leaves none, so bus rides leave nothing. A trip from the last parking mark leaves one too, as setting a spot by hand deletes the wrong pin and nothing would be left to move | [park pins](specs/park-pins.md#pins) |
 | 2026-12-25 | The parking spot comes first (owner's request): no tabs, Home is one map with a sheet that gives the best guess; other possible spots, why, and the raw data lie behind it, the last only in developer mode (off by default). Everything the tabs had is still there | [spec](specs/spot-first-ui.md), [ui](design/ui.md) |

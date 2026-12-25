@@ -63,6 +63,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         if: steps.changes.outputs.docs_only != 'true'
 
+      - name: Cache Robolectric's Android jars # downloaded by the tests, so setup-gradle doesn't cache it
+        if: steps.changes.outputs.docs_only != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/resources/robolectric.properties') }}
+          restore-keys: robolectric- # another version of a library mostly means the same jars
+
       - name: Unit tests, lint, debug build
         if: steps.changes.outputs.docs_only != 'true'
         run: ./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon
@@ -99,6 +107,14 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         if: steps.changes.outputs.docs_only != 'true'
+
+      - name: Cache Robolectric's Android jars # downloaded by the tests, so setup-gradle doesn't cache it
+        if: steps.changes.outputs.docs_only != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/resources/robolectric.properties') }}
+          restore-keys: robolectric- # another version of a library mostly means the same jars
 
       - name: Download and convert the real tracks
         if: steps.changes.outputs.docs_only != 'true'

@@ -76,6 +76,14 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // Robolectric downloads its Android jars (200 MB) itself, outside Gradle's repositories. Google's mirror of
+        // Maven Central has them too, and doesn't refuse busy machines with a 429 (docs/development/testing.md).
+        unitTests.all {
+            it.systemProperty(
+                "robolectric.dependency.repo.url",
+                "https://maven-central.storage-download.googleapis.com/maven2",
+            )
+        }
     }
 
     lint {
