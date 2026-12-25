@@ -10,17 +10,21 @@ import com.bagelorb.dudepark.core.track.AnalysedTrack
 import com.bagelorb.dudepark.core.track.analyseTrack
 import com.bagelorb.dudepark.core.track.readTrackLog
 import com.bagelorb.dudepark.core.track.tuningOf
+import com.bagelorb.dudepark.domain.pins.tripsOf
 import com.bagelorb.dudepark.domain.spots.CurrentSpots
+import com.bagelorb.dudepark.domain.spots.LastTrip
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
 import com.bagelorb.dudepark.domain.spots.StoryStep
 import com.bagelorb.dudepark.domain.spots.currentSpots
+import com.bagelorb.dudepark.domain.spots.lastTripTo
 import com.bagelorb.dudepark.domain.spots.otherSpots
 import com.bagelorb.dudepark.domain.spots.rideEnds
 import com.bagelorb.dudepark.domain.spots.spotHistory
 import com.bagelorb.dudepark.domain.spots.spotStory
 import java.time.Clock
 import java.time.Duration
+import java.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -81,6 +85,22 @@ class SpotFinder(
         // Read more than is told: a class is decided with what lies around it.
         val track = analyse(TimeWindow(from - around, to + around), settings)
         spotStory(track.periods, spot.timeMillis, from, to)
+    }
+
+    /**
+     * The trip that ended at [spot], read from the log as the pins are; null when it holds none, as for a spot set by hand. It is looked
+     * for in the `pins.catchUpHours` before the spot.
+     */
+    suspend fun lastTrip(spot: ParkingSpot): LastTrip? = withContext(dispatcher) {
+        if (spot.transport == null) return@withContext null
+        val settings = own.settings.settings.value
+        val rules = parkPinRulesOf(settings)
+        val from = spot.timeMillis - Duration.ofHours(settings[SettingKeys.PINS_CATCH_UP_HOURS].toLong()).toMillis()
+        // On to where the trip is known to have ended, and a stop further, as its end can have moved.
+        val to = spot.timeMillis + rules.minStop.multipliedBy(2).toMillis()
+        val track = analyse(TimeWindow(from, to), settings)
+        val trips = tripsOf(track.ridden(), rules, Instant.ofEpochMilli(to), closed = true)
+        lastTripTo(spot, trips, track.points.map { it.point }, rules.minStop)
     }
 
     private suspend fun analyse(window: TimeWindow, settings: Settings): AnalysedTrack {

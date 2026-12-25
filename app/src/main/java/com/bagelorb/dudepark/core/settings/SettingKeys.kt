@@ -46,6 +46,8 @@ object SettingKeys {
     val PINS_CATCH_UP_HOURS = SettingKey<Int>("pins.catchUpHours")
     val PINS_CANDIDATE_HOURS = SettingKey<Int>("pins.candidateHours")
     val PINS_STORY_MINUTES = SettingKey<Int>("pins.storyMinutes")
+    val PINS_VEHICLE_PICTURE_PIXELS = SettingKey<Int>("pins.vehiclePicturePixels")
+    val PINS_PICTURE_QUALITY = SettingKey<Int>("pins.pictureQuality")
 
     val ACCURACY_LIMIT_METERS = SettingKey<Int>("detection.accuracyLimitMeters")
     val SIGNIFICANCE_PERCENT = SettingKey<Double>("detection.significancePercent")

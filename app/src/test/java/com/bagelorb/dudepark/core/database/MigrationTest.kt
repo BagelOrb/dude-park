@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.core.database
 
+import android.database.Cursor
 import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.platform.app.InstrumentationRegistry
@@ -30,6 +31,7 @@ class MigrationTest {
         4 to ::seedLocsLabelsAndMarks,
         5 to ::seedLocsLabelsMarksAndPins,
         6 to ::seedEverythingWithExtra,
+        7 to ::seedEverythingWithVehicles,
     )
 
     private fun seedLocs(db: SupportSQLiteDatabase) {
@@ -55,6 +57,13 @@ class MigrationTest {
     private fun seedEverythingWithExtra(db: SupportSQLiteDatabase) {
         seedLocsLabelsMarksAndPins(db)
         db.execSQL("UPDATE location_fix SET extra = '$SAMPLE_EXTRA' WHERE time_millis = ${SAMPLE_LOCS.first().first}")
+    }
+
+    /** Version 7 rows: those of before, and a vehicle with a picture that one of the pins is of. */
+    private fun seedEverythingWithVehicles(db: SupportSQLiteDatabase) {
+        seedEverythingWithExtra(db)
+        db.execSQL("INSERT INTO vehicles (id, transport, created_millis, name, icon, color, picture) VALUES (3, 'VEHICLE', 5, 'Volvo', 'van', 'red', x'01FF')")
+        db.execSQL("UPDATE park_pins SET vehicle_id = 3 WHERE transport = 'VEHICLE'")
     }
 
     private fun seedPins(db: SupportSQLiteDatabase) {
@@ -110,13 +119,20 @@ class MigrationTest {
         }
     }
 
-    /** [after] the migration from version [from] holds the rows of [before]; a loc from before the column has a null `extra`. */
+    /** [after] the migration from version [from] holds the rows of [before]; what is from before a column has null in it. */
     private fun assertSameRows(from: Int, before: Map<String, Rows>, after: Map<String, Rows>) {
         for ((table, rows) in before) {
-            val expected = if (table == "location_fix" && from < EXTRA_VERSION) rows.map { it + ("extra" to null) } else rows
+            val expected = when {
+                table == "location_fix" && from < EXTRA_VERSION -> rows.map { it + ("extra" to null) }
+                table == "park_pins" && from < VEHICLES_VERSION -> rows.map { it + ("vehicle_id" to null) }
+                else -> rows
+            }
             assertEquals("$table migrated from version $from", expected, after[table])
         }
     }
+
+    private fun textAt(cursor: Cursor, column: Int): String? =
+        if (cursor.getType(column) == Cursor.FIELD_TYPE_BLOB) cursor.getBlob(column).contentToString() else cursor.getString(column)
 
     /** The rows of each table the app made. */
     private fun rowsByTable(db: SupportSQLiteDatabase): Map<String, Rows> = TABLES
@@ -124,7 +140,7 @@ class MigrationTest {
         .associateWith { table ->
             db.query("SELECT * FROM $table ORDER BY rowid").use { cursor ->
                 buildList {
-                    while (cursor.moveToNext()) add(cursor.columnNames.indices.associate { cursor.columnNames[it] to cursor.getString(it) })
+                    while (cursor.moveToNext()) add(cursor.columnNames.indices.associate { cursor.columnNames[it] to textAt(cursor, it) })
                 }
             }
         }
@@ -212,9 +228,12 @@ class MigrationTest {
         const val SNAPSHOT_VERSION = 3
         const val EXTRA_VERSION = 6
 
+        /** The version that added the vehicles. */
+        const val VEHICLES_VERSION = 7
+
         const val SAMPLE_EXTRA = """{"speedAccuracy":0.5,"of a newer app":1}"""
 
-        val TABLES = listOf("location_fix", "activity_estimate", "settings_snapshot", "labels", "parking_marks", "park_pins")
+        val TABLES = listOf("location_fix", "activity_estimate", "settings_snapshot", "labels", "parking_marks", "park_pins", "vehicles")
 
         val SAMPLE_LOCS = listOf(1_767_225_600_000L to 52.1, 1_767_225_660_000L to 52.2, 1_767_225_720_000L to 52.3)
     }

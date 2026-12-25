@@ -2,11 +2,15 @@ package com.bagelorb.dudepark.feature.map.maplibre
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.Transport
@@ -34,6 +38,7 @@ internal object ParkPinLayer {
     private const val HEIGHT = 44f
     private const val LOGO_SIZE = 20f
     private const val EDGE = 2f
+    private const val PICTURE_EDGE = 4f
     private const val NUMBER_SIZE = 17f
 
     /** Adds the (empty) pins to a style that has the track's layers: over all of them but the playhead's cursor. */
@@ -50,7 +55,8 @@ internal object ParkPinLayer {
 
     fun update(style: Style, context: Context, pins: List<ParkPin>, looks: Map<Transport, PinLook>) {
         // Images first: a pin that names a missing one isn't drawn.
-        looks.values.forEach { if (style.getImage(imageName(it)) == null) style.addImage(imageName(it), image(context, it)) }
+        pins.map { lookOf(it, looks) }.distinct()
+            .forEach { if (style.getImage(imageName(it)) == null) style.addImage(imageName(it), image(context, it)) }
         style.getSourceAs<GeoJsonSource>(SOURCE)?.setGeoJson(features(pins, looks))
     }
 
@@ -58,15 +64,39 @@ internal object ParkPinLayer {
         pins.map { pin ->
             Feature.fromGeometry(Point.fromLngLat(pin.longitude, pin.latitude)).also {
                 it.addNumberProperty(ID_PROPERTY, pin.id)
-                it.addStringProperty(IMAGE_PROPERTY, imageName(looks.getValue(pin.transport)))
+                it.addStringProperty(IMAGE_PROPERTY, imageName(lookOf(pin, looks)))
             }
         },
     )
 
-    fun imageName(look: PinLook): String = "dudepark-park-pin-${look.icon.option}-${look.color.option}"
+    private fun lookOf(pin: ParkPin, looks: Map<Transport, PinLook>) = looks.getValue(pin.transport).of(pin.vehicle)
 
-    /** A drop in the look's colour with a white edge and a white logo; its tip, at the bottom, is the place. */
-    fun image(context: Context, look: PinLook): Bitmap = drop(context, look.color.argb) { density ->
+    fun imageName(look: PinLook): String = listOfNotNull("dudepark-park-pin", look.icon.option, look.color.option, look.picture?.key)
+        .joinToString("-")
+
+    /** A drop in the look's colour with a white edge and its picture or a white logo; its tip, at the bottom, is the place. */
+    fun image(context: Context, look: PinLook): Bitmap {
+        val picture = look.picture?.let { BitmapFactory.decodeByteArray(it.jpeg, 0, it.jpeg.size) }
+        return if (picture == null) logoImage(context, look) else drop(context, look.color.argb) { drawRound(picture) }
+    }
+
+    /** Draws the middle of [picture] as a circle in the head of the drop, with the colour of the drop around it. */
+    private fun Canvas.drawRound(picture: Bitmap) {
+        val radius = WIDTH / 2 - PICTURE_EDGE
+        val scale = 2 * radius / minOf(picture.width, picture.height)
+        val shader = BitmapShader(picture, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        shader.setLocalMatrix(
+            Matrix().apply {
+                setScale(scale, scale)
+                postTranslate((WIDTH - picture.width * scale) / 2, (WIDTH - picture.height * scale) / 2)
+            },
+        )
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        paint.shader = shader
+        drawCircle(WIDTH / 2, WIDTH / 2, radius, paint)
+    }
+
+    private fun logoImage(context: Context, look: PinLook): Bitmap = drop(context, look.color.argb) { density ->
         val logo = checkNotNull(context.getDrawable(look.icon.drawable)).mutate()
         logo.setTint(Color.WHITE)
         val left = (WIDTH - LOGO_SIZE) / 2

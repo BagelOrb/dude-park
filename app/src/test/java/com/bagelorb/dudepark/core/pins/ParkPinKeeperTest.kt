@@ -6,6 +6,7 @@ import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.set
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
@@ -681,6 +682,32 @@ class ParkPinKeeperTest {
         keeper.startOver()
 
         assertParked(Transport.VEHICLE to 6000.0)
+    }
+
+    @Test
+    fun aRestoredPinGivesItsVehicleToTheOneThatWasLeftSince() = runTest {
+        record { stay(20).drive(10).stay(120) }
+        val volvo = Vehicle(1, Transport.VEHICLE, 0, "Volvo")
+        pins.addPin(ParkPin(99, 0, SimulatedLog.latitudeOf(0.0), SimulatedLog.longitudeOf(0.0), Transport.VEHICLE, 0, vehicle = volvo))
+        keeper.startOver()
+
+        assertParked(Transport.VEHICLE to 6000.0)
+        assertEquals(volvo, pins.parked.single().vehicle)
+    }
+
+    @Test
+    fun aRestartLeavesTheCarBesideOneThatLeftAlone() = runTest {
+        for ((id, north) in listOf(98L to 0.0, 99L to 60.0)) {
+            val vehicle = Vehicle(id, Transport.VEHICLE, 0)
+            pins.addPin(ParkPin(id, id, SimulatedLog.latitudeOf(north), SimulatedLog.longitudeOf(6000.0), Transport.VEHICLE, 0, vehicle = vehicle))
+        }
+        record { stay(20).drive(10).stay(40).drive(10).stay(120) }
+        assertEquals(setOf(98L, 99L), pins.parked.map { it.vehicle?.id }.toSet())
+
+        restart()
+        record { stay(5) }
+
+        assertEquals(setOf(98L, 99L), pins.parked.map { it.vehicle?.id }.toSet())
     }
 
     @Test

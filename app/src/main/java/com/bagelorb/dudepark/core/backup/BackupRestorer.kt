@@ -10,6 +10,8 @@ import com.bagelorb.dudepark.core.database.LabelEntity
 import com.bagelorb.dudepark.core.database.LocEntity
 import com.bagelorb.dudepark.core.database.ParkPinEntity
 import com.bagelorb.dudepark.core.database.ParkingMarkEntity
+import com.bagelorb.dudepark.core.database.VehicleEntity
+import com.bagelorb.dudepark.core.database.toEntity
 import com.bagelorb.dudepark.core.database.toModel
 import com.bagelorb.dudepark.core.settings.SettingsSnapshot
 import java.io.File
@@ -107,6 +109,7 @@ class BackupRestorer(
                 labels = backup.labelDao().getAll(),
                 marks = backup.parkingMarkDao().getAll(),
                 pins = backup.parkPinDao().getAll(),
+                vehicles = backup.vehicleDao().getAll(),
                 settings = backup.settingsSnapshotDao().get()?.toModel(),
             )
         } finally {
@@ -129,6 +132,7 @@ class BackupRestorer(
         val labels: List<LabelEntity>,
         val marks: List<ParkingMarkEntity>,
         val pins: List<ParkPinEntity>,
+        val vehicles: List<VehicleEntity>,
         val settings: SettingsSnapshot?,
     )
 
@@ -147,15 +151,33 @@ class BackupRestorer(
         val knownMarks = live.parkingMarkDao().getAll().mapTo(mutableSetOf()) { Triple(it.timeMillis, it.lat, it.lon) }
         val newMarks = rows.marks.filter { knownMarks.add(Triple(it.timeMillis, it.lat, it.lon)) }.map { it.copy(id = 0) }
         live.parkingMarkDao().insertAll(newMarks)
-        // A pin already stored keeps its own state: it may have been removed since the backup.
-        val knownPins = live.parkPinDao().getAll().mapTo(mutableSetOf(), ::identityOf)
-        val newPins = rows.pins.filter { knownPins.add(identityOf(it)) }.map { it.copy(id = 0) }
+        // A pin already stored keeps its own state: it may have been removed since the backup. Only a vehicle it doesn't have is added.
+        val livePins = live.parkPinDao().getAll().associateBy(::identityOf)
+        val knownPins = livePins.keys.toMutableSet()
+        val liveVehicleIds = mergeVehicles(rows.vehicles)
+        rows.pins.forEach { pin ->
+            val vehicleId = pin.vehicleId?.let(liveVehicleIds::get) ?: return@forEach
+            livePins[identityOf(pin)]?.let { live.parkPinDao().setVehicle(it.id, vehicleId) }
+        }
+        val newPins = rows.pins.filter { knownPins.add(identityOf(it)) }
+            .map { it.copy(id = 0, vehicleId = it.vehicleId?.let(liveVehicleIds::get)) }
         live.parkPinDao().insertAll(newPins)
         RestoreResult.Restored(
             newLocs.size, rows.locs.size - newLocs.size, newEstimates.size, rows.estimates.size - newEstimates.size, rows.settings,
             newMarks.size, rows.marks.size - newMarks.size, newPins.size, rows.pins.size - newPins.size,
         )
     }
+
+    /** Adds the vehicles that aren't here yet; one that is keeps its own state. Returns the ids they have here, by those in the backup. */
+    private suspend fun mergeVehicles(vehicles: List<VehicleEntity>): Map<Long, Long> {
+        val known = live.vehicleDao().getAll().associateTo(mutableMapOf()) { identityOf(it) to it.id }
+        return vehicles.associate { vehicle ->
+            vehicle.id to known.getOrPut(identityOf(vehicle)) { live.vehicleDao().insert(vehicle.toModel().copy(id = 0).toEntity()) }
+        }
+    }
+
+    /** What makes a vehicle the same one in two databases. */
+    private fun identityOf(vehicle: VehicleEntity) = listOf(vehicle.transport, vehicle.createdMillis)
 
     /** What makes a label the same one in two databases. */
     private fun identityOf(label: LabelEntity) = listOf(label.startMillis, label.endMillis, label.labelClass)

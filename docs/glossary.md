@@ -14,7 +14,7 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Unit** | A part of the track the classification scores: a dot (single loc), a stop or a piece between two points. |
 | **Evidence** | What one source says about a unit's class: a loc's own speed, the distance covered (the way), or Google's estimate. |
 | **Parking mark** | A user-assigned moment and place where a vehicle was parked (time, lat, lon, optional note). Code: `ParkingMark`. Not a park pin, which the app sets. |
-| **Park pin** | Where the car or the bicycle was left: set by the app where a trip ended, removed when a trip of the same class starts and it is the closest pin within reach. Code: `ParkPin`, `ParkPinKeeper`. Not a parking mark, which the user sets. |
+| **Park pin** | Where the car or the bicycle was left: set by the app where a trip ended, removed when a trip of the same class starts and it is the closest pin within reach. Can be of a **vehicle**. Code: `ParkPin`, `ParkPinKeeper`. Not a parking mark, which the user sets. |
 | **Trip** | One drive or ride, read from the track: line pieces of class Vehicle or Bicycle with less than `pins.minStopMinutes` between them. Code: `domain.pins.Trip`. |
 | **Overlay** | One of the two things the raw data's Map can show over the basemap, each with its own switch: *Park pins* and *Raw data* (all that is recorded or follows from it, chosen further by the layers). Code: `ShownOverlays`. |
 | **Selection** | The period picked on the Map or the Timeline (the two views of the raw data) that the action sheet acts on: a loc's moment, a stop, a Move, a line piece or a dragged range. Code: `core.selection.Selection`, `SelectionStore`. |
@@ -58,7 +58,9 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Filter** | A rule that keeps or drops candidates. *Planned.* |
 | **Pruning** | Deleting locs that are unlikely to matter once the log gets too big; the draft spec [data levels](specs/data-levels.md) works it out. *Planned.* |
 | **Data level** | How coarse stored data is: 1 raw (locs and estimates), 2 periods, 3 park locs. *Planned.* |
-| **Vehicle** | Something the user travels in and leaves somewhere (car, bike). *Planned.* |
+| **Vehicle** | One car or bicycle of the user, with a name, a logo, a colour and possibly a picture. A park pin is of a vehicle once the user has said something about it, and a trip carries the vehicle along to the next pin. Code: `core.model.Vehicle`. Not the activity class *Vehicle*, which is any motor traffic. |
+| **Last trip** | The trip that ended at a park pin, as the details of the spot show it. Code: `domain.spots.LastTrip`. |
+| **Picture** | A small square image that stands for a vehicle in its pin. Code: `core.model.Picture`. |
 | **Parking spot** | Where something was left, as Home, the history and the details show it: a park pin, a parking mark, or the end of a drive or ride that became neither. Code: `domain.spots.ParkingSpot`, `SpotSource`. |
 | **Possible spot** | A parking spot offered after *Not here?*: another end of a drive or ride, or another pin or mark, of the last `pins.candidateHours`. Code: `otherSpots`. Avoid: candidate (a planned filter term). |
 | **Story** | What the app saw around a parking spot: the activity periods before and after it. Code: `SpotStory`. |

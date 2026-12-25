@@ -4,6 +4,12 @@ Android app (Kotlin, single `:app` module). Docs index: `docs/README.md`.
 
 Where is what: `docs/design/code-map.md`. Start there; read other docs only when the change touches them.
 
+**Explore in a subagent.** In every conversation, the first mapping of the functionality and reading of the repo
+happens in a subagent (the owner's standing request, so no need to ask), to keep the main agent's context small. The
+subagent starts at the code map and reports only its conclusions: the relevant files with line numbers, how they work
+together, and the rules that apply; no file dumps. The main agent then opens only the files it needs. If you are a
+subagent yourself, explore directly.
+
 ## Commands
 - Fast checks, no SDK needed: `scripts/lint.sh` (`--fix` formats). The pre-commit hook runs it;
   switch it on with `git config core.hooksPath .githooks`.

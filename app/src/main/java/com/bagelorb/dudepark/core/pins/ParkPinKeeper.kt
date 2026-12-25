@@ -10,11 +10,9 @@ import com.bagelorb.dudepark.core.track.AnalysedTrack
 import com.bagelorb.dudepark.core.track.analyseTrack
 import com.bagelorb.dudepark.core.track.readTrackLog
 import com.bagelorb.dudepark.core.track.tuningOf
-import com.bagelorb.dudepark.domain.detection.activityClass
 import com.bagelorb.dudepark.domain.detection.distanceMeters
 import com.bagelorb.dudepark.domain.pins.OpenPeriod
 import com.bagelorb.dudepark.domain.pins.ParkPinRules
-import com.bagelorb.dudepark.domain.pins.RiddenTrack
 import com.bagelorb.dudepark.domain.pins.pinChanges
 import com.bagelorb.dudepark.domain.pins.tripsOf
 import com.bagelorb.dudepark.domain.pins.unsettledSince
@@ -113,11 +111,7 @@ class ParkPinKeeper(
             settledUntil = recent
             return
         }
-        val ridden = RiddenTrack(
-            points = track.points.map { it.point },
-            pieces = track.pieces,
-            estimates = track.points.map { it.estimate?.activityClass() },
-        )
+        val ridden = track.ridden()
         val unsettled = unsettledSince(ridden, rules, recent)
         // The first part of the log read may miss the beginning of what it shows.
         val decisionsSince = maxOf(if (settled == null) unsettled else minOf(settled, unsettled), from + lookback)

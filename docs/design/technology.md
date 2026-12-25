@@ -33,6 +33,7 @@ map (see [architecture](architecture.md)).
 | Mode-of-transport changes | Activity Recognition Transition API (see [location](location.md)) |
 | Direct GPS reads | Kept as a debug mode |
 | Maps | MapLibre Native Android with OpenFreeMap tiles (open source, no API key, no Google account needed) |
+| Turning photos upright | `androidx.exifinterface`: cameras store the turn beside the picture, and the platform's own reader misses newer formats and has known faults |
 | Dependency injection | Manual: one `AppContainer` (see [architecture](architecture.md)) |
 | Tests | JUnit 4, kotlinx-coroutines-test, Turbine, Robolectric (see [testing](../development/testing.md)) |
 

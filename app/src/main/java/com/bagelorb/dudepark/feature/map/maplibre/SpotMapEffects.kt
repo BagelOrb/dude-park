@@ -11,9 +11,12 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 
-/** The map of the parking spots: [markers], [me] and [onTap] with the index of a tapped marker, which must read what changes. */
+/**
+ * The map of the parking spots: [markers], [me], the [way] of a trip and [onTap] with the index of a tapped marker, which must read what
+ * changes.
+ */
 @Composable
-fun SpotMapEffects(host: MapHost, markers: List<SpotMarker>, me: GeoPoint?, onTap: (Int) -> Unit) {
+fun SpotMapEffects(host: MapHost, markers: List<SpotMarker>, me: GeoPoint?, way: List<GeoPoint>, onTap: (Int) -> Unit) {
     val radiusPx = with(LocalDensity.current) { TAP_RADIUS.toPx() }
     val content = object : MapContent {
         override fun onMapLoaded(view: MapView, map: MapLibreMap) {
@@ -35,5 +38,6 @@ fun SpotMapEffects(host: MapHost, markers: List<SpotMarker>, me: GeoPoint?, onTa
     MapContentEffects(host, content)
     val context = LocalContext.current
     LaunchedEffect(host.style, markers) { host.style?.let { SpotLayer.update(it, context, markers) } }
+    LaunchedEffect(host.style, way) { host.style?.let { SpotLayer.updateWay(it, way) } }
     LaunchedEffect(host.style, me) { host.style?.let { SpotLayer.updateMe(it, me) } }
 }

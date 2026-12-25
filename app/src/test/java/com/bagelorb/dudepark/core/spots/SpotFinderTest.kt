@@ -93,6 +93,31 @@ class SpotFinderTest {
     }
 
     @Test
+    fun theLastTripToASpotTellsWhenItWasAndItsWay() = runTest {
+        record()
+        val finder = finder()
+        val (second, first) = finder.others(emptyList()).first()
+
+        val trip = checkNotNull(finder.lastTrip(second))
+
+        assertEquals(10.0, (trip.endMillis - trip.startMillis) / 60_000.0, 1.0)
+        assertEquals(6_000.0, trip.meters, 700.0)
+        assertTrue(metersBetween(place(6_000.0), trip.way.first()) < 700)
+        assertTrue(metersBetween(place(12_000.0), trip.way.last()) < 100)
+        assertEquals(first.timeMillis, finder.lastTrip(first)?.endMillis)
+    }
+
+    @Test
+    fun aSpotWithoutARecordedTripHasNoLastTrip() = runTest {
+        record()
+        val spot = finder().others(emptyList()).first().first()
+
+        assertNull(finder().lastTrip(spot.copy(transport = Transport.BICYCLE)))
+        assertNull(finder().lastTrip(spot.copy(timeMillis = spot.timeMillis - 86_400_000)))
+        assertNull(finder().lastTrip(spot.copy(transport = null)))
+    }
+
+    @Test
     fun aSpotIsFoundByItsSourceUntilItIsGone() = runTest {
         marks.addMark(ParkingMark(4, 1_000, 52.0, 5.0, null, 1_000))
         val finder = finder()

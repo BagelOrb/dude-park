@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The only files the share sheet may read from this app: the exports DataExporter writes to the cache (DataExporter.EXPORT_DIR). -->
+<!--
+    The only files other apps get to see, each only when handed over: the exports DataExporter writes to the cache
+    (DataExporter.EXPORT_DIR), for the share sheet, and the file the camera app writes a picture to (PicturePicker).
+-->
 <paths>
     <cache-path name="exports" path="exports/" />
+    <cache-path name="camera" path="camera/" />
 </paths>

@@ -21,8 +21,8 @@ One Gradle module (`:app`), sources under `app/src/main/java/com/bagelorb/dudepa
 | `domain.detection` | the track from locs and estimates: segmentation, bridging, the pieces between points, the class of an estimate |
 | `domain.classification` | the activity class of each point and piece of a track, and the activity periods |
 | `domain.pins` | trips read from the track, and which park pins they add and remove |
-| `domain.spots` | the parking spots that pins, marks and rides add up to, and the story of one |
-| `core.model` | the data types everything speaks: `Loc` (with its optional `LocExtra`), `ActivityEstimate`, `ActivityClass`, `ParkingMark`, `ParkPin`, `TimeFilter` |
+| `domain.spots` | the parking spots that pins, marks and rides add up to, the story of one and the trip that ended there |
+| `core.model` | the data types everything speaks: `Loc` (with its optional `LocExtra`), `ActivityEstimate`, `ActivityClass`, `ParkingMark`, `ParkPin`, `Vehicle`, `TimeFilter` |
 | `core.data`, `core.database` | repositories (`OwnData`: my own ones together with the settings); Room entities and DAOs behind them |
 | `core.datasource` | own data or an opened export |
 | `core.track` | the analysed track the Map and the Timeline share |
@@ -30,12 +30,14 @@ One Gradle module (`:app`), sources under `app/src/main/java/com/bagelorb/dudepa
 | `core.actions` | adding and deleting parking marks and deleting park pins, with undo; the action sheet (`core.actions.ui`) |
 | `core.pins` | keeping the park pins up with the own log |
 | `core.spots` | finding the parking spots in my own data, and correcting them |
+| `core.vehicles` | what the user changes about the vehicle of a pin |
+| `core.pictures` | reading a picture the user gave and making it small |
 | `core.settings` | the [settings](settings.md) |
 | `core.export`, `core.backup` | the export file and `imported.db`; the backup copy and restore |
 | `core.location`, `core.activity` | positions and activity estimates from the platform |
 | `core.environment`, `core.ui` | facts about the device; theme and shared composables |
 | `feature.tracking` | the tracking screen and its banner, the GPS check, the recording service |
-| `feature.map` | the raw data's Map; `feature.map.spots`: home, history and the details of a spot; `feature.map.maplibre` is the map view of both |
+| `feature.map` | the raw data's Map; `feature.map.spots`: home, history, the details of a spot and its vehicle; `feature.map.maplibre` is the map view of both |
 | `feature.timeline` | the Timeline |
 | `feature.account` | the settings menu and its pages, Data & storage, About, the banner of an opened export |
 
@@ -68,9 +70,10 @@ The parking spots, on the home screen, the history and the details:
 
 ```text
 own park pins, parking marks ──▶ SpotFinder.current ──▶ HomeViewModel ──▶ HomeScreen
-own log ──▶ readTrackLog ──────▶ SpotFinder.others, .story
+own log ──▶ readTrackLog ──────▶ SpotFinder.others, .story, .lastTrip
 
 screen ──▶ SpotActions ──▶ parking marks, park pins (own data only)
+vehicle screen ──▶ VehicleActions ──▶ vehicles ──▶ own park pins (each carries its vehicle)
 ```
 
 `domain.spots` decides what counts as a spot and which one is current; `SpotFinder` only feeds it. The answer needs no analysis, so it

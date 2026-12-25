@@ -12,6 +12,7 @@ import com.bagelorb.dudepark.feature.map.MapViewModel
 import com.bagelorb.dudepark.feature.map.spots.HistoryViewModel
 import com.bagelorb.dudepark.feature.map.spots.HomeViewModel
 import com.bagelorb.dudepark.feature.map.spots.SpotViewModel
+import com.bagelorb.dudepark.feature.map.spots.VehicleViewModel
 import com.bagelorb.dudepark.feature.timeline.TimelineViewModel
 import com.bagelorb.dudepark.feature.tracking.GpsCheckViewModel
 import com.bagelorb.dudepark.feature.tracking.TrackingViewModel
@@ -28,6 +29,9 @@ fun AppContainer.homeViewModel() = HomeViewModel(spotFinder, spotActions, locRep
 
 fun AppContainer.spotViewModel(source: SpotSource) =
     SpotViewModel(source, spotFinder, spotActions, locRepository.observeLatest(), settingsRepository)
+
+fun AppContainer.vehicleViewModel(pinId: Long) =
+    VehicleViewModel(pinId, spotFinder, vehicleActions, pictureReader, settingsRepository)
 
 fun AppContainer.historyViewModel() = HistoryViewModel(spotFinder, settingsRepository)
 

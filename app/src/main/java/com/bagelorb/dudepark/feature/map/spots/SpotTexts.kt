@@ -23,8 +23,10 @@ import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.ui.formatNumber
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.metersBetween
+import com.bagelorb.dudepark.domain.spots.LastTrip
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
+import java.time.Duration
 import java.util.Locale
 import kotlinx.coroutines.delay
 
@@ -38,8 +40,12 @@ internal fun titleOf(spot: ParkingSpot): Int = when {
     else -> R.string.spot_title_vehicle
 }
 
+/** What is parked there: the name the user gave it, or else its transport. */
+@Composable
+internal fun nameText(spot: ParkingSpot): String = spot.vehicle?.name ?: stringResource(kindOf(spot))
+
 @StringRes
-internal fun kindOf(spot: ParkingSpot): Int = when (spot.transport) {
+private fun kindOf(spot: ParkingSpot): Int = when (spot.transport) {
     Transport.VEHICLE -> R.string.spot_kind_vehicle
     Transport.BICYCLE -> R.string.spot_kind_bicycle
     null -> R.string.spot_kind_mark
@@ -81,12 +87,31 @@ internal fun clockText(timeMillis: Long): String =
 @Composable
 internal fun distanceText(spot: ParkingSpot, last: Loc): String {
     val meters = metersBetween(spot.place, Place(last.latitude, last.longitude))
-    val distance = if (meters < 1000) {
-        stringResource(R.string.timeline_distance_m, meters.toInt())
+    return stringResource(R.string.spot_distance, metersText(meters), momentText(last.time.toEpochMilli()))
+}
+
+@Composable
+private fun metersText(meters: Double): String = if (meters < 1000) {
+    stringResource(R.string.timeline_distance_m, meters.toInt())
+} else {
+    stringResource(R.string.timeline_distance_km, String.format(Locale.getDefault(), "%.1f", meters / 1000))
+}
+
+/** "Tue 14:02 – 14:32". */
+@Composable
+internal fun tripTimesText(trip: LastTrip): String =
+    stringResource(R.string.spot_trip_when, momentText(trip.startMillis), clockText(trip.endMillis))
+
+/** "30 min · 12.3 km". */
+@Composable
+internal fun tripLengthText(trip: LastTrip): String {
+    val took = Duration.ofMillis(trip.endMillis - trip.startMillis)
+    val duration = if (took.toHours() > 0) {
+        stringResource(R.string.spot_hours, took.toHours(), took.toMinutes() % 60)
     } else {
-        stringResource(R.string.timeline_distance_km, String.format(Locale.getDefault(), "%.1f", meters / 1000))
+        stringResource(R.string.spot_minutes, took.toMinutes())
     }
-    return stringResource(R.string.spot_distance, distance, momentText(last.time.toEpochMilli()))
+    return stringResource(R.string.spot_trip_about, duration, metersText(trip.meters))
 }
 
 /** "stayed 6 min", or null when it isn't known. */
