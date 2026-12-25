@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.core.testing
 
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
+import com.bagelorb.dudepark.core.data.ClassCorrectionRepository
 import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.data.ParkPinRepository
@@ -133,5 +134,6 @@ fun testParkPinKeeper(
     settings: SettingsRepository = testSettingsRepository(),
     clock: Clock = TestClock(),
     marks: ParkingMarkRepository = NoParkingMarks,
+    corrections: ClassCorrectionRepository = FakeClassCorrectionRepository(),
     log: (String, Throwable) -> Unit = { message, error -> throw AssertionError(message, error) },
-) = ParkPinKeeper(OwnData(locs, estimates, marks, settings), pins, clock, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), Dispatchers.Unconfined, log)
+) = ParkPinKeeper(OwnData(locs, estimates, marks, settings, corrections), pins, clock, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), Dispatchers.Unconfined, log)

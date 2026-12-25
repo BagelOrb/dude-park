@@ -17,9 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
+import com.bagelorb.dudepark.core.actions.ui.PeriodEditButtons
 import com.bagelorb.dudepark.core.actions.ui.SelectionActionSheet
 import com.bagelorb.dudepark.core.actions.ui.selectionTitle
 import com.bagelorb.dudepark.core.actions.ui.sheetCallbacks
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.selection.MapFocus
 import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.selection.SelectionKind
@@ -27,6 +29,8 @@ import com.bagelorb.dudepark.core.ui.confidenceTexts
 import com.bagelorb.dudepark.core.ui.formatNumber
 import com.bagelorb.dudepark.core.ui.label
 import com.bagelorb.dudepark.core.ui.mostLikelyText
+import com.bagelorb.dudepark.domain.classification.ActivityPeriod
+import com.bagelorb.dudepark.domain.classification.PeriodEdits
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Instant
 import java.time.ZoneId
@@ -93,7 +97,8 @@ internal fun Readout(state: TimelineUiState, data: TimelineData, timeMillis: Lon
 
 /**
  * What the tap found: the event, the time, Google's estimate there with every confidence, and the stop or loc;
- * *Show on map* needs a stop or loc. Where [modifier] limits the height the texts scroll, so the buttons stay.
+ * *Show on map* needs a stop or loc, and [edits] are what can be done to the event. Where [modifier]
+ * limits the height the texts scroll, so the buttons stay.
  */
 @Composable
 internal fun HitCard(
@@ -101,6 +106,9 @@ internal fun HitCard(
     onShowOnMap: (MapFocus, Selection?) -> Unit,
     onSelect: (Selection) -> Unit,
     modifier: Modifier = Modifier,
+    edits: PeriodEdits? = null,
+    onMerge: (ActivityPeriod, ActivityClass) -> Unit = { _, _ -> },
+    onUndoMerges: (ActivityPeriod) -> Unit = {},
 ) {
     Card(modifier) {
         Column(Modifier.padding(16.dp)) {
@@ -113,6 +121,7 @@ internal fun HitCard(
                 }
                 selection?.let { TextButton(onClick = { onSelect(it) }) { Text(stringResource(R.string.timeline_select)) } }
             }
+            edits?.let { PeriodEditButtons(it, onMerge, onUndoMerges) }
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.core.pins
 
 import com.bagelorb.dudepark.core.data.LocRepository
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
@@ -11,6 +12,7 @@ import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.set
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
+import com.bagelorb.dudepark.core.testing.FakeClassCorrectionRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkPinRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
@@ -34,6 +36,7 @@ class ParkPinKeeperTest {
     private val estimates = FakeActivityEstimateRepository()
     private val pins = FakeParkPinRepository()
     private val marks = FakeParkingMarkRepository()
+    private val corrections = FakeClassCorrectionRepository()
     private val settings = testSettingsRepository()
     private var log = SimulatedLog()
     private val clock = TestClock(log.now)
@@ -41,9 +44,9 @@ class ParkPinKeeperTest {
 
     private fun keeper(from: LocRepository = locs, errors: MutableList<Throwable>? = null) =
         if (errors == null) {
-            testParkPinKeeper(from, estimates, pins, settings, clock, marks)
+            testParkPinKeeper(from, estimates, pins, settings, clock, marks, corrections)
         } else {
-            testParkPinKeeper(from, estimates, pins, settings, clock, marks) { _, error -> errors += error }
+            testParkPinKeeper(from, estimates, pins, settings, clock, marks, corrections) { _, error -> errors += error }
         }
 
     /** Records what [block] adds to the log, with a look after each loc. */
@@ -766,5 +769,23 @@ class ParkPinKeeperTest {
         slow.onTrackingStopped()
 
         assertParked(Transport.VEHICLE to 6000.0)
+    }
+
+    @Test
+    fun mergingABicycleRideIntoTheDriveAfterItTakesItsPinAwayAndUndoBringsItBack() = runTest {
+        record { stay(20).drive(10).stay(60).cycle(10).drive(10).stay(60) }
+        val before = pins.parked.map { it.transport to it.timeMillis }
+        assertTrue("$before", before.any { it.first == Transport.BICYCLE })
+        val start = log.locs.first().time.toEpochMilli()
+
+        val correction = corrections.add(start + 89 * 60_000L, start + 100 * 60_000L, ActivityClass.VEHICLE)
+        keeper.onClassesChanged(correction.startMillis)
+
+        assertParked(Transport.VEHICLE to 14_500.0)
+
+        corrections.delete(correction.id)
+        keeper.onClassesChanged(correction.startMillis)
+
+        assertEquals(before, pins.parked.map { it.transport to it.timeMillis })
     }
 }

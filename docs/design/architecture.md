@@ -22,12 +22,12 @@ One Gradle module (`:app`), sources under `app/src/main/java/com/bagelorb/dudepa
 | `domain.classification` | the activity class of each point and piece of a track, and the activity periods |
 | `domain.pins` | trips read from the track, which park pins they add and remove, and which pins are of the same vehicle |
 | `domain.spots` | the parking spots that pins, marks and rides add up to, the story of one and the trip that ended there |
-| `core.model` | the data types everything speaks: `Loc` (with its optional `LocExtra`), `ActivityEstimate`, `ActivityClass`, `ParkingMark`, `ParkPin`, `Vehicle`, `TimeFilter` |
+| `core.model` | the data types everything speaks: `Loc` (with its optional `LocExtra`), `ActivityEstimate`, `ActivityClass`, `ClassCorrection`, `ParkingMark`, `ParkPin`, `Vehicle`, `TimeFilter` |
 | `core.data`, `core.database` | repositories (`OwnData`: my own ones together with the settings); Room entities and DAOs behind them |
 | `core.datasource` | own data or an opened export |
 | `core.track` | the analysed track the Map and the Timeline share |
 | `core.selection` | selection, playhead and camera request the raw data's map and Timeline share |
-| `core.actions` | adding and deleting parking marks and deleting park pins, with undo; the action sheet (`core.actions.ui`) |
+| `core.actions` | adding and deleting parking marks, deleting park pins and merging activity periods, with undo; the action sheet (`core.actions.ui`) |
 | `core.pins` | keeping the park pins up with the own log |
 | `core.spots` | finding the parking spots in my own data, and correcting them |
 | `core.vehicles` | what the user changes about the vehicle of a pin |
@@ -89,7 +89,7 @@ own repositories ─┐
 imported.db ──────┘  (rows, settings)             └──▶ TimelineViewModel ──▶ TimelineScreen
 own park pins ──▶ ViewedParkPins ──▶ TrackAnalysis.parkPins ──▶ MapViewModel.overlays
 
-screen ──▶ MarkerEditing ──▶ MarkerActions ──▶ parking marks, park pins ──▶ own data only
+screen ──▶ MarkerEditing ──▶ MarkerActions ──▶ parking marks, park pins, class corrections ──▶ own data only
 ```
 
 The parking spots, the tracking screen and About read the own repositories directly, also while an export is open.
@@ -98,7 +98,7 @@ The parking spots, the tracking screen and About read the own repositories direc
 `AppContainer` holds one `TrackAnalysis` over the `DataSource`, so the Map and the Timeline always show the same track.
 - A change of the log, the time range, the export or a setting detection depends on (`detection.*`, and the switches
   *Merge stationary periods* and *Hide inaccurate locs*) runs `analyseTrack` again, off the main thread, and cancels a
-  run still going. A parking mark or any other setting runs nothing.
+  run still going. A class correction only classifies the detected track again. A parking mark or any other setting runs nothing.
 - A `TrackView` is consistent: its settings, its log and its track belong together. `ViewedData.current` holds whose log is
   viewed and its settings in one value, and a mismatched pair is held back. So a ViewModel doesn't combine
   `settings.settings` into screen data itself; only the Timeline's range chip uses it, before the first track.
@@ -114,7 +114,7 @@ The parking spots, the tracking screen and About read the own repositories direc
 - What the Map and the Timeline share goes through `SelectionStore`: the selection, the playhead, the `MapRequest` that asks the Map to move and the
   Timeline request behind *Show in Timeline*.
 - The Map's and the Timeline's ViewModels each have their own `MarkerEditing`, so only the screen that edited shows the outcome. While an export is
-  open the parking mark writes refuse.
+  open the writes of parking marks and class corrections refuse.
 - Lasting choices are [settings](settings.md) (the Map's filters too); `ViewedData.settings` is a copy in memory while an
   export is open.
 

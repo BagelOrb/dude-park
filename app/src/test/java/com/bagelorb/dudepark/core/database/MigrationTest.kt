@@ -35,6 +35,7 @@ class MigrationTest {
         8 to ::seedEverythingWithCorrections,
         9 to ::seedEverythingWithDetails,
         10 to ::seedEverythingWithAnUnknownVehicle,
+        11 to ::seedEverythingWithAClassCorrection,
     )
 
     private fun seedLocs(db: SupportSQLiteDatabase) {
@@ -87,6 +88,12 @@ class MigrationTest {
         seedEverythingWithDetails(db)
         db.execSQL("INSERT INTO vehicles (id, transport, created_millis, is_known) VALUES (4, 'BICYCLE', 6, 0)")
         db.execSQL("UPDATE park_pins SET vehicle_id = 4 WHERE transport = 'BICYCLE'")
+    }
+
+    /** Version 11 rows: those of before, and a class correction. */
+    private fun seedEverythingWithAClassCorrection(db: SupportSQLiteDatabase) {
+        seedEverythingWithAnUnknownVehicle(db)
+        db.execSQL("INSERT INTO class_corrections (start_millis, end_millis, activity_class, created_millis) VALUES (1000, 61000, 'VEHICLE', 7)")
     }
 
     private fun seedPins(db: SupportSQLiteDatabase) {

@@ -8,4 +8,5 @@ class OwnData(
     val estimates: ActivityEstimateRepository,
     val parkingMarks: ParkingMarkRepository,
     val settings: SettingsRepository,
+    val classCorrections: ClassCorrectionRepository,
 )

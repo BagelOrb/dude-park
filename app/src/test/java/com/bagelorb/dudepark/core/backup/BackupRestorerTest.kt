@@ -9,6 +9,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.RoomLocRepository
 import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
+import com.bagelorb.dudepark.core.database.ClassCorrectionEntity
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.LabelEntity
 import com.bagelorb.dudepark.core.database.SettingsSnapshotEntity
@@ -439,5 +440,18 @@ class BackupRestorerTest {
         merging.restore(uri)
 
         assertEquals(listOf("Reading the backup file failed", "Adding the backup to the database failed"), logged)
+    }
+
+    @Test
+    fun classCorrectionsAreAddedOnceAndKeepWhenTheyWereMade() = runBlocking {
+        val file = context.getDatabasePath("corrections")
+        val stored = listOf(ClassCorrectionEntity(1, 10, 20, "VEHICLE", 5), ClassCorrectionEntity(2, 30, 40, "ON_FOOT", 6))
+        Room.databaseBuilder(context, DudeParkDatabase::class.java, file.absolutePath).build().apply { classCorrectionDao().insertAll(stored) }.close()
+        files["corrections"] = file
+        live.classCorrectionDao().insert(stored.last().copy(id = 0))
+
+        repeat(2) { restorer.restore("corrections") }
+
+        assertEquals(stored.map { it.copy(id = 0) }, live.classCorrectionDao().getAll().map { it.copy(id = 0) })
     }
 }

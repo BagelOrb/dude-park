@@ -46,7 +46,7 @@ class RoomImportStoreTest {
     fun tearDown() = opened.forEach { it.close() }
 
     private suspend fun import(locs: List<Loc>, estimates: List<ActivityEstimate> = emptyList(), marks: List<ParkingMark> = emptyList()) =
-        store.import(locs, estimates, marks).also { opened += it }
+        store.import(locs, estimates, marks, emptyList()).also { opened += it }
 
     private fun locs(count: Int, firstLatitude: Double = 10.0) = List(count) { aLoc(latitude = firstLatitude + it, time = Instant.ofEpochSecond(1_000L + it)) }
 
@@ -114,7 +114,7 @@ class RoomImportStoreTest {
             override fun get(index: Int): Loc = if (index == 1700) error("boom") else aLoc(latitude = 99.0)
         }
 
-        val failure = runCatching { store.import(failing, emptyList(), emptyList()) }
+        val failure = runCatching { store.import(failing, emptyList(), emptyList(), emptyList()) }
 
         assertTrue(failure.exceptionOrNull() is IllegalStateException)
         assertArrayEquals(before, imported.readBytes())
@@ -130,7 +130,7 @@ class RoomImportStoreTest {
             override fun get(index: Int): Loc = error("boom")
         }
 
-        runCatching { store.import(failing, emptyList(), emptyList()) }
+        runCatching { store.import(failing, emptyList(), emptyList(), emptyList()) }
 
         assertEquals(3, previous.locs.observeCount().first())
     }
@@ -142,7 +142,7 @@ class RoomImportStoreTest {
             override fun get(index: Int): Loc = error("boom")
         }
 
-        runCatching { store.import(failing, emptyList(), emptyList()) }
+        runCatching { store.import(failing, emptyList(), emptyList(), emptyList()) }
 
         assertFalse(imported.exists())
         assertFalse(temp.exists())

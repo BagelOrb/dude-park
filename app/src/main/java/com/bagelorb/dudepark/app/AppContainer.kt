@@ -22,11 +22,13 @@ import com.bagelorb.dudepark.core.backup.NoBackupTarget
 import com.bagelorb.dudepark.core.backup.SharedPreferencesBackupState
 import com.bagelorb.dudepark.core.backup.SnapshotBackup
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
+import com.bagelorb.dudepark.core.data.ClassCorrectionRepository
 import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.data.ParkPinRepository
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
+import com.bagelorb.dudepark.core.data.RoomClassCorrectionRepository
 import com.bagelorb.dudepark.core.data.RoomLocRepository
 import com.bagelorb.dudepark.core.data.RoomParkPinRepository
 import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
@@ -119,6 +121,7 @@ class AppContainer(context: Context) {
     val activityEstimateRepository: ActivityEstimateRepository = RoomActivityEstimateRepository(database.activityEstimateDao())
 
     val parkingMarkRepository: ParkingMarkRepository = RoomParkingMarkRepository(database.parkingMarkDao(), clock)
+    private val classCorrectionRepository: ClassCorrectionRepository = RoomClassCorrectionRepository(database.classCorrectionDao(), clock)
     private val activityUpdates: ActivityUpdates = GoogleActivityUpdates(appContext, ActivityEstimateReceiver::class.java)
 
     // Backup copy in Documents/DudePark/, and restoring from it by merging. Android 11+ only: the snapshot uses
@@ -151,7 +154,9 @@ class AppContainer(context: Context) {
     }
     val parkPinRepository: ParkPinRepository =
         RoomParkPinRepository(database.parkPinDao(), database.pinDetailsDao(), vehicleRepository, spotPhotoRepository, clock)
-    private val ownData = OwnData(locRepository, activityEstimateRepository, parkingMarkRepository, settingsRepository)
+    private val ownData = OwnData(
+        locRepository, activityEstimateRepository, parkingMarkRepository, settingsRepository, classCorrectionRepository,
+    )
     private val parkPinKeeper = ParkPinKeeper(
         ownData, parkPinRepository, clock, CoroutineScope(SupervisorJob() + Dispatchers.Default),
     ) { message, error -> Log.w("ParkPins", message, error) }.also { it.lookSoon() } // a trip may have ended while the app was gone
@@ -191,8 +196,11 @@ class AppContainer(context: Context) {
 
     private val viewedParkPins = ViewedParkPins(parkPinRepository, dataSource.current)
 
-    /** The edits of parking marks and park pins; all refuse while an export is open. */
-    val markerActions = StoredMarkerActions(dataSource.parkingMarks, viewedParkPins, editBackup::onDataEdited)
+    /** The edits of parking marks, park pins and activity periods; all refuse while an export is open. */
+    val markerActions = StoredMarkerActions(
+        dataSource.parkingMarks, viewedParkPins, dataSource.classCorrections,
+        onClassesChanged = parkPinKeeper::onClassesChanged, afterEdit = editBackup::onDataEdited,
+    )
 
     /** The parking spots, always those in my own data. */
     val spotFinder = SpotFinder(ownData, parkPinRepository, clock, Dispatchers.Default)

@@ -1,10 +1,12 @@
 package com.bagelorb.dudepark.core.export
 
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
+import com.bagelorb.dudepark.core.data.ClassCorrectionRepository
 import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.model.ClassCorrection
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
@@ -15,6 +17,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.flow.first
 
 /**
  * Writes the export file ([ExportFormat]) as pretty-printed JSON with one record per line, by hand and streaming: the rows are
@@ -25,6 +28,7 @@ class ExportWriter(
     private val locs: LocRepository,
     private val estimates: ActivityEstimateRepository,
     private val parkingMarks: ParkingMarkRepository,
+    private val classCorrections: ClassCorrectionRepository,
     private val chunkSize: Int = CHUNK_SIZE,
 ) {
     /**
@@ -65,6 +69,7 @@ class ExportWriter(
             }
         }
         out.append(if (first) "],\n" else "\n  ],\n")
+        appendCorrections(out, header)
         out.append("  \"parkingMarks\": [")
         first = true
         parkingMarks.readInChunks(range.window(), chunkSize) { chunk ->
@@ -75,6 +80,18 @@ class ExportWriter(
         }
         out.append(if (first) "]\n" else "\n  ]\n")
         out.append("}\n")
+    }
+
+    /** The corrections of some time in the range; without any the key is left out. */
+    private suspend fun appendCorrections(out: Appendable, header: ExportHeader) {
+        val window = header.range.window()
+        val inRange = classCorrections.observeAll().first().filter {
+            it.startMillis < (window.toMillis ?: Long.MAX_VALUE) && it.endMillis > (window.fromMillis ?: Long.MIN_VALUE)
+        }
+        if (inRange.isEmpty()) return
+        out.append("  \"classCorrections\": [")
+        inRange.forEachIndexed { index, correction -> out.append(record(index == 0, correctionJson(correction, header.zone))) }
+        out.append("\n  ],\n")
     }
 
     private fun appendSettings(out: Appendable, settings: Settings) {
@@ -116,6 +133,13 @@ class ExportWriter(
         append(", \"lat\": ${mark.latitude}, \"lon\": ${mark.longitude}")
         mark.note?.let { append(", \"note\": ").appendJsonString(it) }
         append(", \"created\": ").appendJsonString(millis(mark.createdMillis, zone)).append('}')
+    }
+
+    private fun correctionJson(correction: ClassCorrection, zone: ZoneId): String = buildString {
+        append("{\"from\": ").appendJsonString(millis(correction.startMillis, zone))
+        append(", \"to\": ").appendJsonString(millis(correction.endMillis, zone))
+        append(", \"class\": ").appendJsonString(correction.activityClass.exportKey)
+        append(", \"created\": ").appendJsonString(millis(correction.createdMillis, zone)).append('}')
     }
 
     private fun millis(epochMillis: Long, zone: ZoneId) = MILLIS.format(Instant.ofEpochMilli(epochMillis).atZone(zone))

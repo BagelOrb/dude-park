@@ -8,6 +8,7 @@ import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
+import com.bagelorb.dudepark.core.testing.FakeClassCorrectionRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.aLoc
@@ -45,7 +46,7 @@ class DataExporterTest {
     private val device = ExportDevice("SM-S731B", 35)
 
     private fun exporter(cacheDir: File = folder.newFolder(), estimateLookback: java.time.Duration = java.time.Duration.ofMinutes(2)) = DataExporter(
-        OwnData(locs, estimates, FakeParkingMarkRepository(), settings), app, device, clock, cacheDir, { estimateLookback },
+        OwnData(locs, estimates, FakeParkingMarkRepository(), settings, FakeClassCorrectionRepository()), app, device, clock, cacheDir, { estimateLookback },
         openOutput = { uri ->
             if (openFails) throw IOException("no permission")
             streams.getOrPut(uri) { ByteArrayOutputStream() }
@@ -142,7 +143,7 @@ class DataExporterTest {
             override fun write(b: Int) = throw IOException("disk full")
         }
         val exporter = DataExporter(
-            OwnData(locs, estimates, FakeParkingMarkRepository(), settings), app, device, clock, cache, { java.time.Duration.ZERO },
+            OwnData(locs, estimates, FakeParkingMarkRepository(), settings, FakeClassCorrectionRepository()), app, device, clock, cache, { java.time.Duration.ZERO },
             openOutput = { failing }, log = { }, dispatcher = Dispatchers.Unconfined,
         )
 
@@ -156,7 +157,7 @@ class DataExporterTest {
             override suspend fun readInChunks(window: TimeWindow, chunkSize: Int, consume: suspend (List<Loc>) -> Unit) = error("database closed")
         }
         val exporter = DataExporter(
-            OwnData(failing, estimates, FakeParkingMarkRepository(), settings), app, device, clock, cache,
+            OwnData(failing, estimates, FakeParkingMarkRepository(), settings, FakeClassCorrectionRepository()), app, device, clock, cache,
             { java.time.Duration.ZERO }, openOutput = { error("unused") }, log = { }, dispatcher = Dispatchers.Unconfined,
         )
 

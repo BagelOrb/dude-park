@@ -62,10 +62,13 @@ fun tapResult(features: MapFeatures?, pin: Long?, mark: Long?, dot: () -> Int?, 
  */
 fun selectionOfPiece(features: MapFeatures, index: Int): Selection? {
     val piece = features.line.getOrNull(index) ?: return null
-    piece.move?.let { return Selection(it.startTime.toEpochMilli(), it.endTime.toEpochMilli(), SelectionKind.MOVE) }
-    val from = features.points[index]
-    val to = features.points[index + 1]
-    return Selection(from.endMillis, maxOf(from.endMillis, to.startMillis), SelectionKind.LINE)
+    val start = features.points[index].endMillis
+    val end = maxOf(start, features.points[index + 1].startMillis)
+    val tapped = (start + end) / 2
+    return when (val move = piece.move) {
+        null -> Selection(start, end, SelectionKind.LINE, tappedMillis = tapped)
+        else -> Selection(move.startTime.toEpochMilli(), move.endTime.toEpochMilli(), SelectionKind.MOVE, tappedMillis = tapped)
+    }
 }
 
 /** The index of the point nearest to [at], or null when there is none within [maxMeters]. */

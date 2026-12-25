@@ -7,6 +7,7 @@ import com.bagelorb.dudepark.core.spots.ParkingDetails
 import com.bagelorb.dudepark.core.spots.SpotFinder
 import com.bagelorb.dudepark.core.spots.StoredSpotActions
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
+import com.bagelorb.dudepark.core.testing.FakeClassCorrectionRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkPinRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
@@ -29,7 +30,7 @@ internal class SpotDay(start: java.time.Instant = java.time.Instant.parse("2026-
     val settings = testSettingsRepository()
     val clock = TestClock(log.now)
     val marks = FakeParkingMarkRepository(clock::millis)
-    val finder = SpotFinder(OwnData(locs, estimates, marks, settings), pins, clock, Dispatchers.Unconfined)
+    val finder = SpotFinder(OwnData(locs, estimates, marks, settings, FakeClassCorrectionRepository()), pins, clock, Dispatchers.Unconfined)
     val photos = FakeSpotPhotoRepository()
     val actions = StoredSpotActions(marks, pins, photos) {}
     val details = ParkingDetails(pins, marks, photos) {}

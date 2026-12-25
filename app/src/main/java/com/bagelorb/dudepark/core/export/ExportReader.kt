@@ -1,7 +1,9 @@
 package com.bagelorb.dudepark.core.export
 
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.model.ClassCorrection
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.LocExtra
 import com.bagelorb.dudepark.core.model.ParkingMark
@@ -72,6 +74,7 @@ class ExportReader(private val spec: SettingsSpec, private val log: (String) -> 
                 locs = records(root, "fixes", required = true, ::locOf),
                 estimates = records(root, "activityEstimates", required = false, ::estimateOf),
                 parkingMarks = records(root, "parkingMarks", required = false, ::markOf),
+                classCorrections = records(root, "classCorrections", required = false, ::correctionOf),
             ),
         )
     } catch (e: InvalidExport) {
@@ -141,6 +144,17 @@ class ExportReader(private val spec: SettingsSpec, private val log: (String) -> 
             record.double("lat") ?: fail("$where has no valid \"lat\""),
             record.double("lon") ?: fail("$where has no valid \"lon\""),
             record.text("note"), (record.time("created", where) ?: time).toEpochMilli(),
+        )
+    }
+
+    private fun correctionOf(where: String, record: JsonObject): ClassCorrection {
+        val from = record.time("from", where) ?: fail("$where has no \"from\"")
+        val to = record.time("to", where) ?: fail("$where has no \"to\"")
+        val name = record.text("class")
+        return ClassCorrection(
+            0, from.toEpochMilli(), to.toEpochMilli(),
+            ActivityClass.entries.firstOrNull { it.exportKey == name } ?: fail("$where has no valid \"class\""),
+            (record.time("created", where) ?: to).toEpochMilli(),
         )
     }
 
