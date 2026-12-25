@@ -28,7 +28,7 @@ class FakeParkPinRepository(
     private val clock: Clock = TestClock(),
 ) : ParkPinRepository {
     override suspend fun move(id: Long, place: LatLon) = edit(id) {
-        it.copy(movedTo = place.takeIf { to -> to != LatLon(it.latitude, it.longitude) }, saidMillis = clock.millis())
+        it.copy(movedTo = place.takeIf { to -> to != LatLon(it.latitude, it.longitude) }, saidMillis = if (it.removal == null) clock.millis() else it.saidMillis)
     }
 
     override suspend fun setNote(id: Long, note: String?) = edit(id) { it.copy(note = note?.takeIf(String::isNotBlank)) }

@@ -141,6 +141,16 @@ class ParkPinRepositoryTest {
     }
 
     @Test
+    fun movingAPinThatIsGoneDoesNotSayThatItStandsThere() = runBlocking {
+        add(new(1000))
+        pins.apply(PinChanges(mapOf(1L to 1900L), emptySet(), emptyList()))
+
+        assertTrue(pins.move(1, LatLon(52.6, 4.6)))
+
+        assertEquals(LatLon(52.6, 4.6) to null, pins.observeAll().first().single().let { it.movedTo to it.saidMillis })
+    }
+
+    @Test
     fun replacingPinsStoresTheirNewVehiclesOnceEach() = runBlocking {
         add(new(1000), new(2000), new(3000))
         val volvo = Vehicle(-1, Transport.VEHICLE, 5, "Volvo")

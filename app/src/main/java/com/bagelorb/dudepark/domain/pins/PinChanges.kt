@@ -138,11 +138,13 @@ private class TransportPins(
     private fun leave(trip: Trip): Spot? {
         gone.firstOrNull { isTakenAtStartOf(trip, it) }?.let { return it }
         if (isCorrected(trip)) return null
+        // The trip starts at the last loc before the ride: the user can have said something about the pin after that and then driven off.
+        val leftBy = trip.startMillis + rules.minStop.toMillis()
         val removedSince = gone.filter { spot -> spot.pin?.removal.let { it != null && it.atMillis > trip.startMillis } }
-        val closest = (here.filterNot { it.isSaidAfter(trip.startMillis) } + removedSince)
+        val closest = (here.filterNot { it.isSaidAfter(leftBy) } + removedSince)
             .filter { it.timeMillis <= trip.startMillis && metersToStart(it.standsAt, trip) <= rules.reachMeters }
             .minByOrNull { metersBetween(it.standsAt, trip.starts.first()) }
-        take(trip.startMillis) { it == closest }
+        take(trip.startMillis, saidUntil = leftBy) { it == closest }
         return closest?.takeIf { it !in gone || it.pin?.removal?.by == PinRemoval.By.USER }
     }
 
@@ -204,9 +206,9 @@ private class TransportPins(
     /** An earlier look had [trip] replace the pin. Which vehicle it was may have been said since, but it is still gone. */
     private fun isReplacedBy(trip: Trip, spot: Spot): Boolean = spot.pin?.removal?.let { isAtEndOf(it.atMillis, trip) } == true
 
-    /** Takes the pins that are [taken], and returns them. The user has seen where one stands after this: then it was another one. */
-    private fun take(atMillis: Long, taken: (Spot) -> Boolean): List<Spot> {
-        val going = here.filter { taken(it) && !it.isSaidAfter(atMillis) }
+    /** Takes the pins that are [taken], and returns them. Not one the user said stands there after [saidUntil]: then it was another. */
+    private fun take(atMillis: Long, saidUntil: Long = atMillis, taken: (Spot) -> Boolean): List<Spot> {
+        val going = here.filter { taken(it) && !it.isSaidAfter(saidUntil) }
         here -= going.toSet()
         going.forEach { takenAt[it] = atMillis }
         return going
