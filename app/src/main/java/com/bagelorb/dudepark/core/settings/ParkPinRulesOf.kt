@@ -11,6 +11,8 @@ fun parkPinRulesOf(settings: Settings): ParkPinRules {
     return ParkPinRules(
         minTripMeters = settings[SettingKeys.PINS_MIN_TRIP_METERS].toDouble(),
         nearMeters = settings[SettingKeys.PINS_NEAR_METERS].toDouble(),
+        takeMeters = settings[SettingKeys.PINS_TAKE_METERS].toDouble(),
+        onlyMove = settings[SettingKeys.PINS_ONLY_MOVE],
         minStop = Duration.ofMinutes(settings[SettingKeys.PINS_MIN_STOP_MINUTES].toLong()),
         maxGap = Duration.ofMinutes(settings[SettingKeys.MAX_GAP_MINUTES].toLong()),
         maxBridgeGap = Duration.ofMinutes(settings[SettingKeys.MAX_BRIDGE_GAP_MINUTES].toLong()),

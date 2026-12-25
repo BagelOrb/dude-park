@@ -12,8 +12,12 @@ import java.time.Instant
 data class ParkPinRules(
     /** A trip must get this far from its start to count. */
     val minTripMeters: Double,
-    /** Within this distance a pin and a trip's start are the same place. */
+    /** Within this distance two places are the same. */
     val nearMeters: Double,
+    /** From this far a trip that starts still takes the closest pin. */
+    val takeMeters: Double,
+    /** Whether a trip leaves a pin only when it took one. */
+    val onlyMove: Boolean,
     /** Being without the transport for this long ends a trip. */
     val minStop: Duration,
     /** The longest time between two locs that is not a recording gap. */

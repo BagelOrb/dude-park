@@ -20,10 +20,12 @@
     {"key": "map.showRawData", "type": "bool", "default": true, "group": "map"},
 
     {"key": "pins.automatic", "type": "bool", "default": true, "group": "pins"},
+    {"key": "pins.onlyMove", "type": "bool", "default": false, "group": "pins"},
     {"key": "pins.vehicleIcon", "type": "enum", "default": "car", "options": ["car", "electricCar", "van", "truck", "bus", "train", "motorcycle", "moped", "scooter", "bicycle", "cyclist", "electricBicycle", "parking", "star", "heart"], "group": "pins"},
     {"key": "pins.vehicleColor", "type": "enum", "default": "blue", "options": ["blue", "green", "orange", "red", "purple", "pink", "brown", "grey"], "group": "pins"},
     {"key": "pins.bicycleIcon", "type": "enum", "default": "bicycle", "options": ["car", "electricCar", "van", "truck", "bus", "train", "motorcycle", "moped", "scooter", "bicycle", "cyclist", "electricBicycle", "parking", "star", "heart"], "group": "pins"},
     {"key": "pins.bicycleColor", "type": "enum", "default": "green", "options": ["blue", "green", "orange", "red", "purple", "pink", "brown", "grey"], "group": "pins"},
+    {"key": "pins.takeMeters", "type": "int", "unit": "m", "default": 500, "min": 10, "max": 100000, "group": "pins"},
     {"key": "pins.nearMeters", "type": "int", "unit": "m", "default": 100, "min": 10, "max": 1000, "group": "pins"},
     {"key": "pins.minTripMeters", "type": "int", "unit": "m", "default": 300, "min": 50, "max": 5000, "group": "pins"},
     {"key": "pins.minStopMinutes", "type": "int", "unit": "min", "default": 5, "min": 1, "max": 60, "group": "pins"},

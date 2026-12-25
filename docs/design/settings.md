@@ -138,6 +138,8 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `map.showDetection`, `map.showParking`, `map.showSegments` | bool | true | | |
 | `map.showParkPins`, `map.showRawData` | bool | true | | |
 | `pins.automatic` | bool | true | | |
+| `pins.onlyMove` | bool | false | | |
+| `pins.takeMeters` | int | 500 | 10–100000 | m |
 | `pins.nearMeters` | int | 100 | 10–1000 | m |
 | `pins.minTripMeters` | int | 300 | 50–5000 | m |
 | `pins.minStopMinutes` | int | 5 | 1–60 | min |

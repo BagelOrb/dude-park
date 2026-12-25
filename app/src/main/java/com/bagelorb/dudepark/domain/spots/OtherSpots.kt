@@ -12,14 +12,7 @@ import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.metersBetween
 import java.time.Duration
 
-/**
- * Whether something stood at this pin, as far as is known. Not when the user removed it, as they said so, and not when the keeper took it
- * back because its trip turned out to be none: such a removal is not of a later time than the pin.
- */
-internal val ParkPin.stood: Boolean
-    get() = removal.let { it == null || (it.by == PinRemoval.By.TRIP && it.atMillis > timeMillis) }
-
-/** A stored pin as a spot; none if nothing [stood] there. */
+/** A stored pin as a spot; none if nothing [stood][ParkPin.stood] there. */
 internal fun ParkPin.toSpot(): ParkingSpot? {
     if (!stood) return null
     return ParkingSpot(SpotSource.Pin(id), timeMillis, Place(latitude, longitude), transport, leftMillis = removal?.atMillis)

@@ -2,11 +2,13 @@ package com.bagelorb.dudepark.core.testing
 
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LocRepository
+import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.data.ParkPinRepository
+import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.pins.ParkPinKeeper
-import com.bagelorb.dudepark.core.settings.SettingsAccess
+import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.domain.pins.PinChanges
 import java.time.Clock
 import kotlinx.coroutines.CoroutineScope
@@ -38,7 +40,8 @@ class FakeParkPinRepository : ParkPinRepository {
         changes.removed.forEach { (id, at) -> change(id, from = null, to = PinRemoval(at, PinRemoval.By.TRIP)) }
         changes.restored.forEach { change(it, from = PinRemoval.By.TRIP, to = null) }
         changes.added.forEach { new ->
-            addPin(ParkPin(stored.size + 1L, new.timeMillis, new.place.latitude, new.place.longitude, new.transport, createdMillis = 0))
+            val removal = new.takenMillis?.let { PinRemoval(it, PinRemoval.By.TRIP) }
+            addPin(ParkPin(stored.size + 1L, new.timeMillis, new.place.latitude, new.place.longitude, new.transport, createdMillis = 0, removal))
         }
     }
 
@@ -58,7 +61,8 @@ fun testParkPinKeeper(
     locs: LocRepository = FakeLocRepository(),
     estimates: ActivityEstimateRepository = FakeActivityEstimateRepository(),
     pins: ParkPinRepository = FakeParkPinRepository(),
-    settings: SettingsAccess = testSettingsRepository(),
+    settings: SettingsRepository = testSettingsRepository(),
     clock: Clock = TestClock(),
+    marks: ParkingMarkRepository = NoParkingMarks,
     log: (String, Throwable) -> Unit = { message, error -> throw AssertionError(message, error) },
-) = ParkPinKeeper(locs, estimates, pins, settings, clock, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), Dispatchers.Unconfined, log)
+) = ParkPinKeeper(OwnData(locs, estimates, marks, settings), pins, clock, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), Dispatchers.Unconfined, log)

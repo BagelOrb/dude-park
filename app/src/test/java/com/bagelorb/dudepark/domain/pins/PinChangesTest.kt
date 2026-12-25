@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.domain.pins
 
 import com.bagelorb.dudepark.core.model.ParkPin
+import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
 import java.time.Duration
@@ -10,7 +11,7 @@ import org.junit.Test
 /** What trips do to the pins. Times are minutes; places are metres north of one point. */
 class PinChangesTest {
     private val rules = ParkPinRules(
-        minTripMeters = 300.0, nearMeters = 100.0, minStop = Duration.ofMinutes(5),
+        minTripMeters = 300.0, nearMeters = 100.0, takeMeters = 500.0, onlyMove = false, minStop = Duration.ofMinutes(5),
         maxGap = Duration.ofMinutes(5), maxBridgeGap = Duration.ofMinutes(30), walkMetersPerMinute = 120.0, runMetersPerMinute = 300.0,
         estimateLag = Duration.ofMinutes(3), lateStartWalk = Duration.ofMinutes(1),
     )
@@ -24,10 +25,11 @@ class PinChangesTest {
         ParkPin(id, minute * 60_000L, place(north).latitude, place(north).longitude, transport, 0, removed?.let { PinRemoval(it * 60_000L, by) })
 
     /** [since] is the minute from which decisions are open. */
-    private fun changes(pins: List<ParkPin>, vararg trips: Trip, since: Int = 1000) =
-        pinChanges(pins, trips.toList(), rules, OpenPeriod(0, since * 60_000L))
+    private fun changes(pins: List<ParkPin>, vararg trips: Trip, since: Int = 1000, marks: List<ParkingMark> = emptyList(), rules: ParkPinRules = this.rules) =
+        pinChanges(pins, marks, trips.toList(), rules, OpenPeriod(0, since * 60_000L))
 
-    private fun added(minute: Int, north: Int, transport: Transport = Transport.VEHICLE) = NewPin(transport, minute * 60_000L, place(north))
+    private fun added(minute: Int, north: Int, transport: Transport = Transport.VEHICLE, taken: Int? = null) =
+        NewPin(transport, minute * 60_000L, place(north), taken?.let { it * 60_000L })
 
     @Test
     fun anEndedTripLeavesAPinAtItsEnd() {
@@ -47,8 +49,44 @@ class PinChangesTest {
     }
 
     @Test
+    fun aTripTakesOnlyTheClosestPin() {
+        val pins = listOf(pin(1, 5, -300), pin(2, 6, 200), pin(3, 7, 400))
+
+        assertEquals(setOf(2L), changes(pins, trip(10, 20, 0, 5000, ended = false)).removed.keys)
+    }
+
+    @Test
+    fun ofTwoPinsTheOneClosestToTheLikeliestStartGoes() {
+        val trip = trip(10, 20, 0, 5000, ended = false).let { it.copy(starts = it.starts + place(-200)) }
+
+        assertEquals(setOf(2L), changes(listOf(pin(1, 5, -190), pin(2, 6, 60)), trip).removed.keys)
+    }
+
+    @Test
     fun aPinJustOutsideTheDistanceStays() {
-        assertEquals(emptyMap<Long, Long>(), changes(listOf(pin(1, 5, 130)), trip(10, 20, 0, 5000, ended = false)).removed)
+        assertEquals(emptyMap<Long, Long>(), changes(listOf(pin(1, 5, 530)), trip(10, 20, 0, 5000, ended = false)).removed)
+    }
+
+    @Test
+    fun aTripWhosePinIsGoneForGoodTakesNoOther() {
+        // Looked at again after a restart: what the trip took is final, and the next closest pin is another car's.
+        val pins = listOf(pin(1, 5, 60, removed = 10, by = PinRemoval.By.TRIP), pin(2, 6, 300), pin(3, 20, 5000))
+
+        assertEquals(PinChanges(emptyMap(), emptySet(), emptyList()), changes(pins, trip(10, 20, 0, 5000)))
+    }
+
+    @Test
+    fun aPinTheUserRemovedDuringTheTripWasTheOneToTake() {
+        val pins = listOf(pin(1, 5, 60, removed = 12), pin(2, 6, 300))
+
+        assertEquals(emptyMap<Long, Long>(), changes(pins, trip(10, 20, 0, 5000, ended = false)).removed)
+    }
+
+    @Test
+    fun aPinTheUserRemovedBeforeTheTripDoesNotCount() {
+        val pins = listOf(pin(1, 5, 60, removed = 8), pin(2, 6, 300))
+
+        assertEquals(setOf(2L), changes(pins, trip(10, 20, 0, 5000, ended = false)).removed.keys)
     }
 
     @Test
@@ -77,7 +115,7 @@ class PinChangesTest {
     fun thereAndBackLeavesOnePinAtHome() {
         val changes = changes(listOf(pin(1, 5, 0)), trip(10, 20, 0, 5000), trip(60, 70, 5020, 10))
 
-        assertEquals(PinChanges(mapOf(1L to 10 * 60_000L), emptySet(), listOf(added(70, 10))), changes)
+        assertEquals(PinChanges(mapOf(1L to 10 * 60_000L), emptySet(), listOf(added(20, 5000, taken = 60), added(70, 10))), changes)
     }
 
     @Test
@@ -121,5 +159,64 @@ class PinChangesTest {
         assertEquals(PinChanges(emptyMap(), emptySet(), emptyList()), changes(pins, trip(10, 20, 0, 5000, ended = false), since = 10))
         assertEquals(mapOf(1L to 20 * 60_000L), changes(pins, trip(10, 22, 0, 6000, ended = false), since = 10).removed)
         assertEquals(listOf(added(22, 6000)), changes(pins, trip(10, 22, 0, 6000), since = 10).added)
+    }
+
+    private val onlyMove = rules.copy(onlyMove = true)
+
+    private fun mark(minute: Int, north: Int, made: Int = minute) =
+        ParkingMark(1, minute * 60_000L, place(north).latitude, place(north).longitude, null, made * 60_000L)
+
+    @Test
+    fun onlyMovingATripThatTookNoPinLeavesNoneAndReplacesNoneWhereItEnds() {
+        val pins = listOf(pin(1, 5, 5050))
+
+        assertEquals(PinChanges(emptyMap(), emptySet(), emptyList()), changes(pins, trip(10, 20, 0, 5000), rules = onlyMove))
+    }
+
+    @Test
+    fun onlyMovingATripThatTookAPinLeavesOne() {
+        val changes = changes(listOf(pin(1, 5, 300)), trip(10, 20, 0, 5000), rules = onlyMove)
+
+        assertEquals(PinChanges(mapOf(1L to 10 * 60_000L), emptySet(), listOf(added(20, 5000))), changes)
+    }
+
+    @Test
+    fun onlyMovingATripWhosePinWasTakenForGoodStillLeavesOne() {
+        val pins = listOf(pin(1, 5, 0, removed = 10, by = PinRemoval.By.TRIP))
+
+        assertEquals(listOf(added(20, 5000)), changes(pins, trip(10, 20, 0, 5000), rules = onlyMove).added)
+    }
+
+    @Test
+    fun onlyMovingAPinGoesWhenTheOneItCameFromComesBack() {
+        val pins = listOf(pin(1, 5, 0, removed = 10, by = PinRemoval.By.TRIP), pin(2, 20, 5000))
+
+        // The trip turns out to have begun somewhere else.
+        val changes = changes(pins, trip(10, 20, 2000, 5000), since = 10, rules = onlyMove)
+
+        assertEquals(PinChanges(mapOf(2L to 20 * 60_000L), setOf(1L), emptyList()), changes)
+    }
+
+    @Test
+    fun switchingToOnlyMovingLeavesThePinsThatAreThere() {
+        val changes = changes(listOf(pin(1, 20, 5000)), trip(10, 20, 0, 5000), since = 10, rules = onlyMove)
+
+        assertEquals(PinChanges(emptyMap(), emptySet(), emptyList()), changes)
+    }
+
+    @Test
+    fun onlyMovingATripFromTheLastMarkLeavesAPin() {
+        assertEquals(listOf(added(20, 5000)), changes(emptyList(), trip(10, 20, 0, 5000), marks = listOf(mark(5, 300)), rules = onlyMove).added)
+    }
+
+    @Test
+    fun onlyMovingAMarkThatIsFarOrOutOfDateLeavesNoPin() {
+        val trip = trip(10, 20, 0, 5000)
+
+        assertEquals("far", emptyList<NewPin>(), changes(emptyList(), trip, marks = listOf(mark(5, 600)), rules = onlyMove).added)
+        assertEquals("a later mark", emptyList<NewPin>(), changes(emptyList(), trip, marks = listOf(mark(5, 0), mark(6, 2000)), rules = onlyMove).added)
+        assertEquals("made after", emptyList<NewPin>(), changes(emptyList(), trip, marks = listOf(mark(5, 0, made = 15)), rules = onlyMove).added)
+        val driven = ParkPin(2, 8 * 60_000L, place(3000).latitude, place(3000).longitude, Transport.VEHICLE, 9 * 60_000L)
+        assertEquals("driven on since", emptyList<NewPin>(), changes(listOf(driven), trip, marks = listOf(mark(5, 0)), rules = onlyMove).added)
     }
 }

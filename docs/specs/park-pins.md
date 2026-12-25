@@ -1,6 +1,6 @@
 # Spec: Park pins
 
-**Status:** built · **Tickets:** T38 (recorded and kept, [#104](https://github.com/BagelOrb/dude-park/issues/104)), T39 (map overlays, logos, [#105](https://github.com/BagelOrb/dude-park/issues/105))
+**Status:** built, revised by T45 ([#143](https://github.com/BagelOrb/dude-park/issues/143): the closest pin, only moving pins) · **Tickets:** T38 (recorded and kept, [#104](https://github.com/BagelOrb/dude-park/issues/104)), T39 (map overlays, logos, [#105](https://github.com/BagelOrb/dude-park/issues/105))
 
 ## Goal
 The app remembers by itself where the car and the bicycle are: a pin appears where a drive or a ride ended and goes when the next
@@ -15,9 +15,10 @@ one starts there.
 1. I park, walk off, and find a car pin at the car, also days later.
 2. I drive off from the pin and it disappears.
 3. Cycling away from home leaves the car's pin alone.
-4. I switch the map between the pins, the raw data, both or neither.
-5. I choose the logo and colour of each pin.
-6. An update of the app changes none of my pins, logos or other data.
+4. If I only want the pins I have to move, a bus ride leaves none.
+5. I switch the map between the pins, the raw data, both or neither.
+6. I choose the logo and colour of each pin.
+7. An update of the app changes none of my pins, logos or other data.
 
 ## Trips
 The keeper runs the analysis of the Map (detection, always with merging, and [classification](activity-classification.md)) over the recent
@@ -36,20 +37,20 @@ log and reads **trips** from the track, for Vehicle and Bicycle apart. So a ride
   faster than anyone runs) never.
 - A walk to or from the transport can end up in one Move with the ride. So up to `pins.minStopMinutes` at a walking pace at either
   end of a trip isn't part of it, when an estimate in it says On foot: without one it is slow driving or parking. A trip that begins
-  slowly takes the pins near every place along that part, as it can have begun at each. At the end the walk or run starts at the
+  slowly can have begun at every place along that part. At the end the walk or run starts at the
   first On foot estimate that no Vehicle or Bicycle estimate follows: a single wrong estimate within a ride is ordinary noise. What
   comes before it is slow driving or parking. There a run is left out too: the pace can be up to `pins.runMetersPerMinute`, or the
   walking pace if that is set higher.
 - **A late start.** Google often notices a ride a minute or two late, and the class follows. When the ride left is then not known,
-  and class, pace and Move there are those of the minutes before. So riding off also takes the pins near every place passed up to
+  and class, pace and Move there are those of the minutes before. So the ride can also have begun at every place passed up to
   `pins.estimateLagMinutes` (3) before the trip's beginning, back to a stop. Of that time only `pins.lateStartWalkMinutes` (1) can
   have been at a walking pace or slower, counted to the nearest loc: more would take the pin of a parked car that one walks past on
-  the way to a bus. This widens only which pins are taken, not the trip's time, length or start.
+  the way to a bus. This widens only which pin is taken, not the trip's time, length or start.
 - **Known limit:** the class can lag behind, as Google's does, on a short walk from the car. The pin is then off by the part of the walk that was still
   classed Vehicle, some 80 m per minute. When the class turns to *On foot* only near the end of the walk, or not at all, the pin is up to
   about 300 m from the car. So it can be with a walk of two minutes after minutes of slow parking, about 150 m off. The log looks the
   same as that of slow parking. With estimates two minutes late the pin is often about 160 m from the car. Riding off takes such a pin
-  only when the way back passes within `pins.nearMeters` of it within the late start above.
+  when it is the closest one within `pins.takeMeters` of where the ride can have begun.
 - **Known limit:** a wrong On foot estimate in the very last minute of a ride, at cycling pace, looks like the start of a run. The
   pin is then one minute's travel early, up to about 300 m (`pins.runMetersPerMinute`; 250 m at 15 km/h), and riding off leaves it there
   until it is deleted.
@@ -58,18 +59,22 @@ log and reads **trips** from the track, for Vehicle and Bicycle apart. So a ride
   old pin stays, 1.5 km back in that test.
 - **Known limit:** a car that covers its whole way at about 200 m/min (12 km/h), with speeds in the locs, can be classed Bicycle
   although Google says Vehicle: its pin is then a bicycle pin, and the car's earlier one stays.
-- **Known limit:** boarding a bus soon after passing a parked car takes the car's pin: within about two minutes of walking past it, or
-  about three (`pins.estimateLagMinutes`) of running or cycling past it.
+- **Known limit:** boarding a bus within `pins.takeMeters` of the parked car takes the car's pin, as does boarding one up to about three
+  minutes (`pins.estimateLagMinutes`) after running or cycling past that area. A smaller distance prevents it, but leaves more old pins.
 - A trip has **ended** once `pins.minStopMinutes` have passed since its last leg, or when tracking stops.
 
 ## Pins
 | Event | Effect |
 |-------|--------|
 | A trip ended | A pin of its class at the end place. It replaces pins of that class within `pins.nearMeters` (100). |
-| A trip started within `pins.nearMeters` of a pin of its class | That pin is removed. |
+| A trip started | The pin of its class closest to its likeliest start is removed, among those within `pins.takeMeters` (500) of a place where it can have begun. Only that one. |
 | A trip went on after a pin was set (tracking was stopped and started) | The pin inside the trip is removed. |
 | *Delete* on a pin | It is removed and doesn't come back; *Undo* brings it back. |
 
+- A trip takes one pin, once: when its pin is gone for good, or the user deleted it on the way, it doesn't take the next closest one.
+  So a pin that is set and taken within one look (the app was gone, or the pins were off) is stored too, as removed.
+- The distance is there because pins and starts can be some 300 m off, while a bus boarded across town must leave the car's pin alone.
+  At its highest (100 km) the closest pin practically always goes. It is never less than `pins.nearMeters`.
 - Only the class of the trip counts: cycling away leaves the car's pin.
 - [Parking marks](../design/data.md#parking-marks) are the user's own ground truth: never added, moved or removed by this.
 - **Decisions stay open for a while.** The class of a ride can turn as it goes on (a bicycle ride whose first minutes look like a drive). So what
@@ -83,6 +88,11 @@ log and reads **trips** from the track, for Vehicle and Bicycle apart. So a ride
   trip in the first 40 minutes of a log that is cut there does nothing: its beginning may be missing. A look analyses nothing when all its locs are within half of `pins.minTripMeters` of the first, as
   no trip can be in them. Looks run beside the recording, one at a time, so a slow one
   holds up no loc; when tracking stops, a running one is abandoned for the last. A failure is logged and never stops tracking.
+- **Only moving pins:** with `pins.onlyMove` (off) a trip leaves a pin only when it took one; otherwise it does nothing, also not to
+  the pins where it ends. A trip that starts within `pins.takeMeters` of the last parking mark leaves a pin too, unless a pin of its
+  own class was set after it: correcting a spot by hand deletes the pin, so there would be none left to move. A mark has no transport,
+  so a drive and a ride both can leave from it. Pins that are there when it is switched on stay. When it is switched off, trips of the last
+  `pins.catchUpHours` can still get their pin at the next start of the app.
 - `pins.automatic` (on) switches it off; the pins that exist stay until deleted.
 
 ## Map overlays

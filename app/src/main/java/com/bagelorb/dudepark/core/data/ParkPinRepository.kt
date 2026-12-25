@@ -44,7 +44,10 @@ class RoomParkPinRepository(private val dao: ParkPinDao, private val clock: Cloc
 
     override suspend fun apply(changes: PinChanges) {
         val now = clock.millis()
-        val added = changes.added.map { ParkPin(0, it.timeMillis, it.place.latitude, it.place.longitude, it.transport, now) }
+        val added = changes.added.map { new ->
+            val removal = new.takenMillis?.let { PinRemoval(it, PinRemoval.By.TRIP) }
+            ParkPin(0, new.timeMillis, new.place.latitude, new.place.longitude, new.transport, now, removal)
+        }
         dao.change(changes.removed, changes.restored, added.map(ParkPin::toEntity), PinRemoval.By.TRIP.name)
     }
 
