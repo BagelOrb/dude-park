@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.feature.map.spots
 
 import android.graphics.Bitmap
+import android.view.MotionEvent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.SemanticsActions
@@ -18,6 +19,7 @@ import com.bagelorb.dudepark.core.ui.DudeParkTheme
 import com.bagelorb.dudepark.core.ui.PinColor
 import com.bagelorb.dudepark.core.ui.PinIcon
 import com.bagelorb.dudepark.core.ui.PinLook
+import com.bagelorb.dudepark.core.vehicles.SwapUndo
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.SwapOption
 import com.bagelorb.dudepark.domain.spots.LastTrip
@@ -153,6 +155,31 @@ class SpotContentTest {
             host.click(host.icon())
             assertTrue("$i", host.texts().containsAll(offers))
         }
+    }
+
+    @Test
+    fun theWholePencilIsPartOfTheButtonWhichTellsWhetherItIsOpen() {
+        val host = ComposeHost { DudeParkTheme(darkTheme = false) { Content(SpotUiState(car, story, looks = looks)) } }
+        val corner = checkNotNull(host.icon()).boundsInWindow.bottomRight
+        assertTrue(checkNotNull(host.icon()).config.contains(SemanticsActions.Expand))
+
+        host.touch(MotionEvent.ACTION_DOWN, corner.x - 6, corner.y - 6)
+        host.touch(MotionEvent.ACTION_UP, corner.x - 6, corner.y - 6)
+
+        assertTrue("Colour" in host.texts())
+        assertTrue(checkNotNull(host.icon()).config.contains(SemanticsActions.Collapse))
+    }
+
+    @Test
+    fun undoingASwapClosesTheNameOfTheOneItWas() {
+        val vehicle = Vehicle(1, Transport.VEHICLE, 0, "Volvo")
+        val undo = SwapUndo(emptyList(), emptyList(), listOf(vehicle), emptySet())
+        val host = ComposeHost { DudeParkTheme(darkTheme = false) { Content(SpotUiState(car, story, looks = looks, swap = SwapState(undo = undo))) } }
+        host.click(host.icon())
+
+        host.click("Undo")
+
+        assertTrue("Colour" !in host.texts())
     }
 
     @Test

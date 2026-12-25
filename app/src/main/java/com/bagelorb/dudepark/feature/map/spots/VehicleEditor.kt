@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,7 +37,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -72,11 +75,20 @@ internal fun vehicleEditsOf(viewModel: VehicleViewModel): VehicleEdits? {
 
 /** The pin's icon, which with a pencil on it opens and closes the [VehicleEditor]. */
 @Composable
-internal fun EditablePinBadge(look: PinLook, onClick: () -> Unit) {
+internal fun EditablePinBadge(look: PinLook, isOpen: Boolean, onClick: () -> Unit) {
     val label = stringResource(R.string.vehicle_title)
-    Box {
-        val button = Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label }
-        PinBadge(look, button, size = 56.dp)
+    val button = Modifier.semantics {
+        contentDescription = label
+        val toggle = {
+            onClick()
+            true
+        }
+        if (isOpen) collapse(action = toggle) else expand(action = toggle)
+    }
+    // Not clipped to the circle, as the pencil sticks out of it and is what one aims at.
+    val ripple = ripple(bounded = false, radius = 28.dp)
+    Box(button.clickable(interactionSource = null, indication = ripple, role = Role.Button, onClick = onClick)) {
+        PinBadge(look, size = 56.dp)
         val colors = MaterialTheme.colorScheme
         Box(
             Modifier.align(Alignment.BottomEnd).size(22.dp).background(colors.surface, CircleShape).padding(2.dp)

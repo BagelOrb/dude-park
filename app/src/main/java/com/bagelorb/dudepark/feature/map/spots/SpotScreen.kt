@@ -137,16 +137,8 @@ internal fun SpotContent(
         }
         var isVehicleOpen by rememberSaveable { mutableStateOf(false) }
         val vehicle = edits.vehicle?.takeIf { spot.source is SpotSource.Pin }
-        PinAndName(
-            state, spot,
-            if (vehicle == null) {
-                null
-            } else {
-                fun() {
-                    isVehicleOpen = !isVehicleOpen
-                }
-            },
-        )
+        val onIcon = { isVehicleOpen = !isVehicleOpen }
+        PinAndName(state, spot, isVehicleOpen, onIcon.takeIf { vehicle != null })
         if (vehicle != null && isVehicleOpen) VehicleEditor(vehicle, onClose = { isVehicleOpen = false })
         Parked(state, spot, edits.details.onMove)
         val swaps = SwapEdits(
@@ -172,12 +164,12 @@ internal fun SpotContent(
     }
 }
 
-/** What stands there. Its icon is a button when there is something to do [onIcon]. */
+/** What stands there. Its icon is a button when there is something to do [onIcon], which [isOpen] or not. */
 @Composable
-private fun PinAndName(state: SpotUiState, spot: ParkingSpot, onIcon: (() -> Unit)?) {
+private fun PinAndName(state: SpotUiState, spot: ParkingSpot, isOpen: Boolean, onIcon: (() -> Unit)?) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         val look = spot.look(state.looks)
-        if (onIcon == null) PinBadge(look, size = 56.dp) else EditablePinBadge(look, onIcon)
+        if (onIcon == null) PinBadge(look, size = 56.dp) else EditablePinBadge(look, isOpen, onIcon)
         Column {
             Text(nameText(spot), style = MaterialTheme.typography.titleLarge)
             Text(stringResource(titleOf(spot)), style = MaterialTheme.typography.bodyLarge)
