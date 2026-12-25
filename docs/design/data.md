@@ -76,10 +76,11 @@ app, for *Undo*. No photo is larger than 1.9 MB: Android can't read a row of mor
   `PRAGMA user_version` (newer than `DudeParkDatabase.VERSION` → refused,
   nothing changed), opens it as a separate `DudeParkDatabase` (Room migrates
   older versions) and inserts, in one transaction, every loc and activity
-  estimate whose time doesn't exist in the live database (new ids). Parking marks are added unless an exact duplicate (time and
-  place) exists. Park pins too (class, time and place), whether the stored one was removed or not; the keeper then looks at the log anew.
+  estimate whose time doesn't exist in the live database (new ids). Parking marks are added unless the same one exists (its
+  time, and its place or when it was made, as it can have been moved since). Park pins too (class, time and place), whether the stored one was removed or not; the keeper then looks at the log anew.
   Vehicles are added unless one of the same transport and creation time exists, which then keeps its own name and look; the added pins point to the ids they have here,
-  and a stored pin without a vehicle gets that of the backup. Label rows of the backup that the live
+  and a stored pin without a vehicle gets that of the backup. So does a stored pin or mark get the note, the photo and,
+  for a pin, the user's place if it has none itself. Label rows of the backup that the live
   table lacks (same start, end and class: already there) are copied as they are, and the result message doesn't count them. A file that
   isn't a Dude Park database gives an error message, and a failure while
   writing into the live database (rolled back) gets its own message. Restoring several backups
