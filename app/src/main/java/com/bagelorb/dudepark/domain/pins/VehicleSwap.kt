@@ -123,7 +123,7 @@ private class VehicleSwap(private val pins: List<ParkPin>, private val reachMete
         keptMillis < pin.timeMillis && pins.none { it.stood && it.timeMillis > keptMillis && it.timeMillis < pin.timeMillis }
 
     private fun isWithinReach(one: ParkPin, other: ParkPin): Boolean =
-        metersBetween(Place(one.latitude, one.longitude), Place(other.latitude, other.longitude)) <= reachMeters
+        metersBetween(one.standsAt, other.standsAt) <= reachMeters
 
     /** [pin] still stands there, with the vehicle that [holder] was thought to be of. */
     private fun giveBack(pin: ParkPin, holder: ParkPin): ParkPin =

@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.domain.pins
 
 import com.bagelorb.dudepark.core.model.ActivityClass
+import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.domain.detection.TrackPiece
 import com.bagelorb.dudepark.domain.detection.TrackPoint
@@ -38,6 +39,12 @@ data class ParkPinRules(
 }
 
 data class Place(val latitude: Double, val longitude: Double)
+
+/** Where the pin was found by the app: the end of its trip. */
+val ParkPin.foundAt: Place get() = Place(latitude, longitude)
+
+/** Where the pin stands: where the user put it, or else where it was found. */
+val ParkPin.standsAt: Place get() = movedTo?.let { Place(it.latitude, it.longitude) } ?: foundAt
 
 /**
  * One drive or ride. [starts] is where it can have begun, the likeliest first: the places a little before it as well, as its class can

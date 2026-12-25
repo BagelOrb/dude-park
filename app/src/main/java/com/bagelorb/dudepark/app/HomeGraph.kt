@@ -9,6 +9,7 @@ import androidx.navigation.compose.composable
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.ui.SubScreen
 import com.bagelorb.dudepark.feature.account.SettingsPage
+import com.bagelorb.dudepark.feature.map.spots.DetailsViewModel
 import com.bagelorb.dudepark.feature.map.spots.HistoryScreen
 import com.bagelorb.dudepark.feature.map.spots.HistoryViewModel
 import com.bagelorb.dudepark.feature.map.spots.HomeLinks
@@ -45,6 +46,7 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
         val source = spotSourceOf(checkNotNull(entry.arguments?.getString(Routes.SPOT_ARGUMENT)))
         val scope = rememberCoroutineScope()
         val viewModel: SpotViewModel = viewModel { container.spotViewModel(source) }
+        val details: DetailsViewModel = viewModel { container.detailsViewModel(source) }
         val links = SpotLinks(
             onAdjustDetection = { navController.navigate(Routes.settingsPage(SettingsPage.PARKING)) },
             onVehicle = { navController.navigate(Routes.vehicle(it)) },
@@ -55,7 +57,7 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
                 }
             },
         )
-        SubScreen(stringResource(R.string.spot_details_title), navController::navigateUp) { SpotScreen(viewModel, links) }
+        SubScreen(stringResource(R.string.spot_details_title), navController::navigateUp) { SpotScreen(viewModel, details, links) }
     }
     composable(Routes.VEHICLE) { entry ->
         val pinId = checkNotNull(entry.arguments?.getString(Routes.PIN_ARGUMENT)).toLong()

@@ -5,6 +5,7 @@ import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.data.ParkPinRepository
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Vehicle
@@ -23,6 +24,16 @@ import kotlinx.coroutines.flow.update
 
 /** In-memory [ParkPinRepository] for tests of code that uses the pins (the real one is tested on Room); ids count up from 1. */
 class FakeParkPinRepository(private val vehicles: FakeVehicleRepository = FakeVehicleRepository()) : ParkPinRepository {
+    override suspend fun move(id: Long, place: LatLon) = edit(id) { it.copy(movedTo = place.takeIf { to -> to != LatLon(it.latitude, it.longitude) }) }
+
+    override suspend fun setNote(id: Long, note: String?) = edit(id) { it.copy(note = note?.takeIf(String::isNotBlank)) }
+
+    private fun edit(id: Long, change: (ParkPin) -> ParkPin): Boolean {
+        if (stored.none { it.id == id }) return false
+        pins.update { all -> all.map { if (it.id == id) change(it) else it } }
+        return true
+    }
+
     private val pins = MutableStateFlow<List<ParkPin>>(emptyList())
 
     /** Every pin, the removed ones too. */

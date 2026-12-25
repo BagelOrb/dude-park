@@ -153,6 +153,7 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `pins.candidateHours` | int | 24 | 1–168 | h |
 | `pins.storyMinutes` | int | 60 | 10–720 | min |
 | `pins.vehiclePicturePixels` | int | 256 | 64–1024 | px |
+| `pins.spotPhotoPixels` | int | 1280 | 320–2048 | px |
 | `pins.pictureQuality` | int | 85 | 10–100 | % |
 | `detection.accuracyLimitMeters` | int | 50 | 5–500 | m |
 | `detection.significancePercent` | double | 5.0 | 0.1–20 | % |

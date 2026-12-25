@@ -1,12 +1,15 @@
 package com.bagelorb.dudepark.feature.map.spots
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -21,6 +24,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.ui.ActivityColors
 import com.bagelorb.dudepark.core.ui.PinBadge
+import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
 import com.bagelorb.dudepark.domain.spots.StoryStep
@@ -45,12 +50,16 @@ import com.bagelorb.dudepark.feature.map.cameraFor
 class SpotLinks(val onAdjustDetection: () -> Unit, val onRawData: (ParkingSpot) -> Unit, val onVehicle: (pinId: Long) -> Unit)
 
 /** What can be done to the spot here, and taken back. */
-class SpotEdits(val onRemove: () -> Unit, val onUndo: () -> Unit, val swaps: SwapEdits)
+class SpotEdits(val onRemove: () -> Unit, val onUndo: () -> Unit, val swaps: SwapEdits, val details: DetailsEdits)
 
 /** The details of one spot: what stands there and its last trip, what was done around parking it, and what to do when it is wrong. */
 @Composable
-fun SpotScreen(viewModel: SpotViewModel, links: SpotLinks, modifier: Modifier = Modifier) {
+fun SpotScreen(viewModel: SpotViewModel, detailsViewModel: DetailsViewModel, links: SpotLinks, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val details by detailsViewModel.uiState.collectAsStateWithLifecycle()
+    val map = remember { SpotMapState() }
+    val picker = rememberPicturePicker(detailsViewModel::usePhoto)
+    BackHandler(enabled = details.isMoving, onBack = detailsViewModel::stopMoving)
     var showsTrip by rememberSaveable { mutableStateOf(false) }
     Column(modifier.fillMaxSize()) {
         val spot = state.spot
@@ -58,10 +67,27 @@ fun SpotScreen(viewModel: SpotViewModel, links: SpotLinks, modifier: Modifier = 
             val me = state.latestLoc?.let { GeoPoint(it.latitude, it.longitude) }
             val way = (state.trip as? TripSearch.Done)?.trip?.way.orEmpty().map { it.toGeoPoint() }
             val camera = if (showsTrip) cameraFor(way + spot.place.toGeoPoint()) else CameraTarget.Single(spot.place.toGeoPoint())
-            SpotMap(listOf(pinOf(spot, state.looks)), me, camera, Modifier.fillMaxWidth().weight(MAP_SHARE), way = way)
+            Box(Modifier.fillMaxWidth().weight(if (details.isMoving) 1f else MAP_SHARE)) {
+                SpotMap(listOf(pinOf(spot, state.looks)), me, camera, Modifier.fillMaxSize(), map, way = way)
+                if (details.isMoving) Crosshair(Modifier.align(Alignment.Center))
+            }
+            if (details.isMoving) {
+                val onDone = { map.centre()?.let { detailsViewModel.move(spot, Place(it.latitude, it.longitude)) } ?: Unit }
+                Moving(onDone, detailsViewModel::stopMoving)
+                return@Column
+            }
         }
-        val edits = SpotEdits(viewModel::remove, viewModel::undoRemoval, SwapEdits(viewModel::swap, viewModel::undoSwap))
-        SpotContent(state, edits, links, TripOnMap(showsTrip) { showsTrip = it }, Modifier.weight(1f))
+        val detailsEdits = DetailsEdits(
+            onMove = {
+                showsTrip = false // to look at the spot
+                detailsViewModel.startMoving()
+            },
+            onUndoMove = { spot?.let(detailsViewModel::undoMove) },
+            detailsViewModel::setNote, detailsViewModel::removePhoto, picker,
+        )
+        val swaps = SwapEdits(viewModel::swap, viewModel::undoSwap)
+        val edits = SpotEdits(viewModel::remove, viewModel::undoRemoval, swaps, detailsEdits)
+        SpotContent(state, details, edits, links, TripOnMap(showsTrip) { showsTrip = it }, Modifier.weight(1f))
     }
 }
 
@@ -74,13 +100,14 @@ internal class TripOnMap(val isShown: Boolean, val onChange: (Boolean) -> Unit)
 @Composable
 internal fun SpotContent(
     state: SpotUiState,
+    details: DetailsUiState,
     edits: SpotEdits,
     links: SpotLinks,
     tripOnMap: TripOnMap,
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val spot = state.spot
@@ -91,8 +118,9 @@ internal fun SpotContent(
             }
             return@Column
         }
-        Parked(state, spot, links)
+        Parked(state, spot, edits.details.onMove, links)
         VehicleSwap(state, spot, edits.swaps)
+        if (spot.source !is SpotSource.RideEnd) Details(details, spot, edits.details)
         HorizontalDivider()
         if (spot.transport != null) {
             Trip(state.trip, tripOnMap)
@@ -107,7 +135,7 @@ internal fun SpotContent(
 /** What stands there since when, and what one does with it. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Parked(state: SpotUiState, spot: ParkingSpot, links: SpotLinks) {
+private fun Parked(state: SpotUiState, spot: ParkingSpot, onMove: () -> Unit, links: SpotLinks) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         PinBadge(spot.look(state.looks), size = 48.dp)
         Column {
@@ -121,6 +149,8 @@ private fun Parked(state: SpotUiState, spot: ParkingSpot, links: SpotLinks) {
     val context = LocalContext.current
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = { context.navigateTo(spot) }) { Text(stringResource(R.string.spot_navigate)) }
+        // What isn't there any more, or was never set, has no place to correct.
+        if (state.canRemove) TextButton(onClick = onMove) { Text(stringResource(R.string.details_move)) }
         val pin = spot.source as? SpotSource.Pin
         if (pin != null) TextButton(onClick = { links.onVehicle(pin.id) }) { Text(stringResource(R.string.spot_vehicle_edit)) }
     }

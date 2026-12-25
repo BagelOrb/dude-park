@@ -9,8 +9,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ParkPinDao {
+    /** Returns their ids, in the same order. */
     @Insert
-    suspend fun insertAll(entities: List<ParkPinEntity>)
+    suspend fun insertAll(entities: List<ParkPinEntity>): List<Long>
 
     /** Marks a pin that is still there as removed; how many were. */
     @Query("UPDATE park_pins SET removed_millis = :atMillis, removed_by = :by WHERE id = :id AND removed_millis IS NULL")

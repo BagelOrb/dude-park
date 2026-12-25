@@ -29,7 +29,7 @@ keeps it complete (below).
 
 ## Park pins
 `park_pins(id, time_millis, lat, lon, transport, created_millis, removed_millis, removed_by, vehicle_id,
-kept_millis, said_millis)`: where a drive or ride ended ([spec](../specs/park-pins.md)),
+kept_millis, said_millis, moved_lat, moved_lon, note)`: where a drive or ride ended ([spec](../specs/park-pins.md)),
 `transport` stored by name (`VEHICLE`, `BICYCLE`). `core.pins.ParkPinKeeper` adds and removes them from the log. Removing sets
 `removed_millis` and `removed_by` (`TRIP`, `USER` or `CORRECTION`) and keeps the row, so a second look at the same log doesn't add the pin again; a removal by a
 trip can be taken back by a later look, one by the user only by *Undo*. A `CORRECTION` is a trip that
@@ -38,6 +38,13 @@ said so in `said_millis`: no trip from before that takes it again. `vehicle_id` 
 user has said something about it.
 
 ## Vehicles
+`moved_lat` and `moved_lon` are where the user put the pin, `null` while that is nowhere else: `lat` and `lon` stay where the app found
+it, by which the pin's trip is known. `note` is the user's, about this parking.
+
+`spot_photos(kind, spot_id, photo)`: the photo of one parking as a JPEG file, of a row in `park_pins` (`kind` is `PIN`) or `parking_marks`
+(`MARK`). Its own table, so that reading lists of pins doesn't read photos. The photo of a deleted mark stays until the next start of the
+app, for *Undo*. No photo is larger than 1.9 MB: Android can't read a row of more than 2 MB back.
+
 `vehicles(id, transport, created_millis, name, icon, color, picture)`: my cars and bicycles ([spec](../specs/vehicles.md)). `icon` and
 `color` are options of `pins.carIcon` and the like; `null`, or an option this version doesn't know, means the one in the settings.
 `picture` is a small square JPEG in the table itself, so that the backup copy holds it. A photo that is being taken waits in
@@ -143,6 +150,7 @@ KB, are also packaged in the debug APK).
 | 6 | nullable column `extra` on `location_fix` (JSON text with optional facts about a loc) | `AutoMigration(5, 6)` |
 | 7 | `vehicles` table; nullable column `vehicle_id` on `park_pins` | `AutoMigration(6, 7)` |
 | 8 | nullable columns `kept_millis` and `said_millis` on `park_pins` | `AutoMigration(7, 8)` |
+| 9 | `spot_photos` table; nullable columns `moved_lat`, `moved_lon` and `note` on `park_pins` | `AutoMigration(8, 9)` |
 
 Which app versions and commits use which database version:
 [versions](../development/build.md#versions).

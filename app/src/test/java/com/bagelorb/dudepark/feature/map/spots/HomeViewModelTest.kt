@@ -114,7 +114,7 @@ class HomeViewModelTest {
 
     @Test
     fun aRefusedCorrectionSaysSo() = runTest {
-        val vm = watched(HomeViewModel(day.finder, StoredSpotActions(NoParkingMarks, day.pins) {}, day.locs.observeLatest(), day.settings, day.clock))
+        val vm = watched(HomeViewModel(day.finder, StoredSpotActions(NoParkingMarks, day.pins, day.photos) {}, day.locs.observeLatest(), day.settings, day.clock))
 
         vm.outcomes.test {
             vm.placeAt(Place(52.5, 5.5))

@@ -2,6 +2,8 @@ package com.bagelorb.dudepark.core.spots
 
 import com.bagelorb.dudepark.core.data.ParkedPins
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
+import com.bagelorb.dudepark.core.data.Photographed
+import com.bagelorb.dudepark.core.data.SpotPhotoRepository
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.domain.pins.Place
@@ -34,18 +36,21 @@ interface SpotActions {
 class StoredSpotActions(
     private val parkingMarks: ParkingMarkRepository,
     private val parkPins: ParkedPins,
+    private val photos: SpotPhotoRepository,
     private val afterEdit: () -> Unit,
 ) : SpotActions {
     override suspend fun parkedAt(place: Place, timeMillis: Long, instead: ParkingSpot?): SpotUndo? =
-        mark(place, timeMillis, instead, again = null)
+        mark(place, timeMillis, instead, known = null)
 
     override suspend fun confirm(spot: ParkingSpot, instead: ParkingSpot?): SpotUndo? =
-        mark(spot.place, spot.timeMillis, instead, again = (spot.source as? SpotSource.Mark)?.let { stored(it) })
+        mark(spot.place, spot.timeMillis, instead, known = spot)
 
-    /** Makes a mark in place of the one that is made [again], if any, whose note it keeps. */
-    private suspend fun mark(place: Place, timeMillis: Long, instead: ParkingSpot?, again: ParkingMark?): SpotUndo? {
+    /** Makes a mark, which gets the note and the photo of the spot that was [known] there and goes in place of it if that is a mark. */
+    private suspend fun mark(place: Place, timeMillis: Long, instead: ParkingSpot?, known: ParkingSpot?): SpotUndo? {
+        val again = (known?.source as? SpotSource.Mark)?.let { stored(it) }
         // First the new one: when that fails, the old ones are still there.
-        val added = parkingMarks.add(timeMillis, place.latitude, place.longitude, again?.note) ?: return null
+        val added = parkingMarks.add(timeMillis, place.latitude, place.longitude, again?.note ?: known?.note) ?: return null
+        known?.let { photographed(it.source) }?.let { photos.copy(it, Photographed.Mark(added.id)) }
         val wrongPin = (instead?.source as? SpotSource.Pin)?.id
         val undo = SpotUndo(
             added = added.id,

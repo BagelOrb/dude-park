@@ -53,7 +53,7 @@ class SpotContentTest {
         return host.nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
     }
 
-    private fun detailsOf(state: SpotUiState) = textsOf("spot") { SpotContent(state, SpotEdits({}, {}, SwapEdits({}, {})), SpotLinks({}, {}, {}), TripOnMap(false) {}) }
+    private fun detailsOf(state: SpotUiState, details: DetailsUiState = DetailsUiState()) = textsOf("spot") { SpotContent(state, details, SpotEdits({}, {}, SwapEdits({}, {}), DetailsEdits({}, {}, {}, {}, PicturePicker({}, {}))), SpotLinks({}, {}, {}), TripOnMap(false) {}) }
 
     @Test
     fun theDetailsTellTheStoryInOrderAndOfferTheRawDataInDeveloperModeOnly() {
@@ -63,6 +63,16 @@ class SpotContentTest {
         assertTrue("Show raw data" !in texts)
 
         assertTrue("Show raw data" in detailsOf(SpotUiState(car, story, looks = looks, developerMode = true)))
+    }
+
+    @Test
+    fun onlyWhatIsStoredCanGetANoteAndAPhotoAndOnlyWhatIsThereCanBeMoved() {
+        val offers = listOf("Move the pin", "Take a photo")
+        fun offered(spot: ParkingSpot) = detailsOf(SpotUiState(spot, story, looks = looks)).filter { it in offers }
+
+        assertEquals(offers, offered(car))
+        assertEquals(listOf("Take a photo"), offered(car.copy(leftMillis = parkedAt + 1)))
+        assertEquals(emptyList<String>(), offered(car.copy(source = SpotSource.RideEnd(Transport.VEHICLE, parkedAt, car.place))))
     }
 
     @Test

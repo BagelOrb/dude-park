@@ -166,7 +166,7 @@ private fun MapButton(icon: ImageVector, description: Int, onClick: () -> Unit) 
 
 /** A pin whose tip is the middle of the map. */
 @Composable
-private fun Crosshair(modifier: Modifier = Modifier) {
+internal fun Crosshair(modifier: Modifier = Modifier) {
     // The tip of the icon is at 22 of its 24 units.
     val tipBelowMiddle = CROSSHAIR_SIZE * (22f / 24f - 0.5f)
     Icon(

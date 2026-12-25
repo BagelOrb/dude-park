@@ -12,10 +12,12 @@ import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.LabelEntity
 import com.bagelorb.dudepark.core.database.SettingsSnapshotEntity
+import com.bagelorb.dudepark.core.database.SpotPhotoEntity
 import com.bagelorb.dudepark.core.database.toEntity
 import com.bagelorb.dudepark.core.database.toModel
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.Picture
@@ -211,13 +213,14 @@ class BackupRestorerTest {
         ParkPin(0, time(minute).toEpochMilli(), 50.0, 4.0, transport, 44, removedMillis?.let { PinRemoval(it, PinRemoval.By.TRIP) })
 
     /** A backup file with labels, parking marks and park pins, written the way the app would (so ids start at 1). */
-    private fun backupWith(name: String, labels: List<LabelEntity>, marks: List<ParkingMark>, pins: List<ParkPin> = emptyList(), vehicles: List<Vehicle> = emptyList()): String = runBlocking {
+    private fun backupWith(name: String, labels: List<LabelEntity>, marks: List<ParkingMark>, pins: List<ParkPin> = emptyList(), vehicles: List<Vehicle> = emptyList(), photos: List<SpotPhotoEntity> = emptyList()): String = runBlocking {
         val file = context.getDatabasePath(name)
         val db = Room.databaseBuilder(context, DudeParkDatabase::class.java, file.absolutePath).build()
         db.labelDao().insertAll(labels.mapIndexed { index, label -> label.copy(id = index + 1L) })
         db.parkingMarkDao().insertAll(marks.map { it.toEntity() })
         db.parkPinDao().insertAll(pins.map { it.toEntity() })
         vehicles.forEach { db.vehicleDao().insert(it.toEntity()) }
+        photos.forEach { db.spotPhotoDao().put(it) }
         db.close()
         files[name] = file
         name
@@ -293,6 +296,38 @@ class BackupRestorerTest {
 
         assertEquals(listOf(bike, volvo.copy(id = 2)), liveVehicles)
         assertEquals(listOf("Volvo", null), livePins.map { it.vehicle?.name })
+    }
+
+    private fun livePhoto(kind: String, id: Long) = runBlocking { live.spotPhotoDao().get(kind, id)?.toList() }
+
+    @Test
+    fun placeNoteAndPhotoComeBackAlsoOnAParkingThatIsHereUnderAnotherIdWithoutThem() = runBlocking {
+        live.parkPinDao().insertAll(listOf(pin(9), pin(0)).map { it.toEntity() })
+        live.parkingMarkDao().insertAll(listOf(mark(9, 50.0), mark(5, 50.0)).map { it.toEntity() })
+        val pins = listOf(pin(0).copy(movedTo = LatLon(51.0, 4.0), note = "row C"), pin(3).copy(note = "row D"))
+        val photos = listOf(SpotPhotoEntity("PIN", 1, byteArrayOf(1)), SpotPhotoEntity("PIN", 2, byteArrayOf(2)), SpotPhotoEntity("MARK", 1, byteArrayOf(3)))
+        val name = backupWith("b", emptyList(), listOf(mark(5, 50.0).copy(note = "level 2")), pins, photos = photos)
+
+        restorer.restore(name)
+        restorer.restore(name) // a second time adds nothing
+
+        assertEquals(listOf(null to null, LatLon(51.0, 4.0) to "row C", null to "row D"), livePins.sortedBy { it.id }.map { it.movedTo to it.note })
+        assertEquals(listOf(null, "level 2"), runBlocking { live.parkingMarkDao().getAll() }.sortedBy { it.id }.map { it.note })
+        assertEquals(listOf(null, listOf<Byte>(1), listOf<Byte>(2)), listOf(1L, 2L, 3L).map { livePhoto("PIN", it) })
+        assertEquals(listOf(null, listOf<Byte>(3)), listOf(1L, 2L).map { livePhoto("MARK", it) })
+    }
+
+    @Test
+    fun aParkingKeepsTheNoteThePhotoAndThePlaceItGotSinceTheBackup() = runBlocking {
+        live.parkPinDao().insertAll(listOf(pin(0).copy(note = "new", movedTo = LatLon(52.0, 4.0)).toEntity()))
+        live.parkingMarkDao().insertAll(listOf(mark(5, 51.0).copy(note = "new").toEntity()))
+        live.spotPhotoDao().put(SpotPhotoEntity("PIN", 1, byteArrayOf(9)))
+
+        restorer.restore(backupWith("b", emptyList(), listOf(mark(5, 50.0).copy(note = "old")), listOf(pin(0).copy(note = "old", movedTo = LatLon(51.0, 4.0))), photos = listOf(SpotPhotoEntity("PIN", 1, byteArrayOf(1)))))
+
+        assertEquals("new" to LatLon(52.0, 4.0), livePins.single().let { it.note to it.movedTo })
+        assertEquals("moved since, not another one", "new" to 51.0, runBlocking { live.parkingMarkDao().getAll() }.single().let { it.note to it.lat })
+        assertEquals(listOf<Byte>(9), livePhoto("PIN", 1))
     }
 
     @Test
