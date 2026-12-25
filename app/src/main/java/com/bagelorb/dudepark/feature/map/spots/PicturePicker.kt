@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import com.bagelorb.dudepark.R
+import com.bagelorb.dudepark.core.pictures.fileAuthorityOf
 import java.io.File
 
 /** The two ways to get a picture: from those on the phone, or with the camera app. Neither needs a permission. */
@@ -27,7 +28,9 @@ fun rememberPicturePicker(onPicture: (uri: String) -> Unit): PicturePicker {
         choose = { chooser.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
         take = {
             try {
-                camera.launch(cameraFile(context))
+                val uri = cameraFile(context)
+                context.contentResolver.delete(uri, null, null) // or one that wasn't taken could show the one before
+                camera.launch(uri)
             } catch (_: ActivityNotFoundException) {
                 Toast.makeText(context, R.string.vehicle_no_camera, Toast.LENGTH_LONG).show()
             }
@@ -39,5 +42,5 @@ fun rememberPicturePicker(onPicture: (uri: String) -> Unit): PicturePicker {
 private fun cameraFile(context: Context): Uri {
     val file = File(context.cacheDir, "camera/picture.jpg")
     file.parentFile?.mkdirs()
-    return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    return FileProvider.getUriForFile(context, fileAuthorityOf(context), file)
 }

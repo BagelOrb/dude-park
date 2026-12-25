@@ -27,7 +27,7 @@ class VehicleActions(
         val known = pin.vehicle
         val changed = change(known ?: Vehicle(0, pin.transport, clock.millis()))
         if (changed == known) return@withLock
-        if (known == null) parkPins.setVehicle(pinId, vehicles.add(changed)) else vehicles.update(changed)
-        afterEdit()
+        val isStored = if (known == null) parkPins.giveVehicle(pinId, changed) else vehicles.update(changed)
+        if (isStored) afterEdit()
     }
 }

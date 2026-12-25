@@ -53,6 +53,7 @@ import com.bagelorb.dudepark.core.model.AppVersion
 import com.bagelorb.dudepark.core.model.SystemZoneClock
 import com.bagelorb.dudepark.core.pictures.ContentPictureReader
 import com.bagelorb.dudepark.core.pictures.PictureReader
+import com.bagelorb.dudepark.core.pictures.fileAuthorityOf
 import com.bagelorb.dudepark.core.pins.ParkPinKeeper
 import com.bagelorb.dudepark.core.selection.SelectionStore
 import com.bagelorb.dudepark.core.settings.ContentResolverSettingsDocuments
@@ -193,7 +194,7 @@ class AppContainer(context: Context) {
     /** What the user says about the vehicles; as [spotActions], always about my own. */
     val vehicleActions = VehicleActions(vehicleRepository, parkPinRepository, clock, editBackup::onDataEdited)
 
-    val pictureReader: PictureReader = ContentPictureReader(appContext.contentResolver) { message, error ->
+    val pictureReader: PictureReader = ContentPictureReader(appContext.contentResolver, fileAuthorityOf(appContext)) { message, error ->
         Log.w("Pictures", message, error)
     }
 

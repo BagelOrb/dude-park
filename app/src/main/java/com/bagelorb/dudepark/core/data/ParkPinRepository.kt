@@ -6,6 +6,7 @@ import com.bagelorb.dudepark.core.database.toEntity
 import com.bagelorb.dudepark.core.database.toModel
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.PinRemoval
+import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.domain.pins.PinChanges
 import java.time.Clock
 import kotlinx.coroutines.flow.Flow
@@ -36,8 +37,8 @@ interface ParkPinRepository : ParkedPins {
     /** Stores [changes], all or none. */
     suspend fun apply(changes: PinChanges)
 
-    /** Says which vehicle the pin is of; false if there is no such pin. */
-    suspend fun setVehicle(id: Long, vehicleId: Long): Boolean
+    /** Stores the new [vehicle] as that of the pin; false, and nothing is stored, if there is no such pin or it has one. */
+    suspend fun giveVehicle(id: Long, vehicle: Vehicle): Boolean
 }
 
 class RoomParkPinRepository(
@@ -63,10 +64,10 @@ class RoomParkPinRepository(
             ParkPin(0, new.timeMillis, new.place.latitude, new.place.longitude, new.transport, now, removal)
                 .toEntity().copy(vehicleId = new.vehicleId)
         }
-        dao.change(changes.removed, changes.restored, added, PinRemoval.By.TRIP.name)
+        dao.change(changes.removed, changes.restored, added, changes.vehicles, PinRemoval.By.TRIP.name)
     }
 
-    override suspend fun setVehicle(id: Long, vehicleId: Long): Boolean = dao.setVehicle(id, vehicleId) > 0
+    override suspend fun giveVehicle(id: Long, vehicle: Vehicle): Boolean = dao.giveVehicle(id, vehicle.copy(id = 0).toEntity())
 
     override suspend fun remove(id: Long): Boolean = dao.remove(id, clock.millis(), PinRemoval.By.USER.name) > 0
 

@@ -43,6 +43,7 @@ class FakeParkPinRepository(private val vehicles: FakeVehicleRepository = FakeVe
     override suspend fun parkedOrSince(fromMillis: Long) = stored.filter { pin -> pin.timeMillis >= fromMillis || pin.removal.let { it == null || it.atMillis >= fromMillis } }
 
     override suspend fun apply(changes: PinChanges) {
+        changes.vehicles.forEach { (id, vehicleId) -> setVehicle(id, vehicleId) }
         changes.removed.forEach { (id, at) -> change(id, from = null, to = PinRemoval(at, PinRemoval.By.TRIP)) }
         changes.restored.forEach { change(it, from = PinRemoval.By.TRIP, to = null) }
         changes.added.forEach { new ->
@@ -52,10 +53,15 @@ class FakeParkPinRepository(private val vehicles: FakeVehicleRepository = FakeVe
         }
     }
 
-    override suspend fun setVehicle(id: Long, vehicleId: Long): Boolean {
-        if (stored.none { it.id == id }) return false
-        pins.update { all -> all.map { pin -> if (pin.id == id) pin.copy(vehicle = vehicles.stored.first { it.id == vehicleId }) else pin } }
+    override suspend fun giveVehicle(id: Long, vehicle: Vehicle): Boolean {
+        if (stored.none { it.id == id && it.vehicle == null }) return false
+        setVehicle(id, vehicles.add(vehicle))
         return true
+    }
+
+    private fun setVehicle(id: Long, vehicleId: Long) = pins.update { all ->
+        val vehicle = (vehicles.stored + all.mapNotNull { it.vehicle }).firstOrNull { it.id == vehicleId }
+        all.map { pin -> if (pin.id == id) pin.copy(vehicle = vehicle) else pin }
     }
 
     override suspend fun remove(id: Long) = change(id, from = null, to = PinRemoval(1, PinRemoval.By.USER))

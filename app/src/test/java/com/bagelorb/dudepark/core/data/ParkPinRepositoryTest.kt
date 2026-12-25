@@ -63,6 +63,19 @@ class ParkPinRepositoryTest {
     }
 
     @Test
+    fun aNewVehicleIsStoredWithItsPinOrNotAtAll() = runBlocking {
+        add(new(1000))
+        val volvo = Vehicle(0, Transport.VEHICLE, 5, "Volvo")
+
+        assertTrue(pins.giveVehicle(1, volvo))
+        assertFalse("it has one", pins.giveVehicle(1, volvo))
+        assertFalse("no such pin", pins.giveVehicle(7, volvo))
+
+        assertEquals(listOf(volvo.copy(id = 1)), vehicles.observeAll().first())
+        assertEquals("Volvo", parked().single().vehicle?.name)
+    }
+
+    @Test
     fun aPinHasItsVehicleAsItIsNow() = runBlocking {
         val volvo = Vehicle(0, Transport.VEHICLE, 5, "Volvo", "van", "red", Picture(byteArrayOf(1, 2)))
         val id = vehicles.add(volvo)
@@ -71,10 +84,9 @@ class ParkPinRepositoryTest {
         assertEquals(listOf(volvo.copy(id = id), null), pins.parkedOrSince(0).map { it.vehicle })
 
         assertTrue(vehicles.update(volvo.copy(id = id, name = "V60")))
-        assertTrue(pins.setVehicle(2, id))
+        pins.apply(PinChanges(emptyMap(), emptySet(), emptyList(), vehicles = mapOf(2L to id)))
 
         assertEquals(listOf("V60", "V60"), parked().map { it.vehicle?.name })
-        assertFalse(pins.setVehicle(7, id))
         assertFalse(vehicles.update(volvo.copy(id = 9)))
     }
 

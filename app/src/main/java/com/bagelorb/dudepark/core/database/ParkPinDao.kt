@@ -19,13 +19,30 @@ interface ParkPinDao {
     @Query("UPDATE park_pins SET removed_millis = NULL, removed_by = NULL WHERE id = :id AND removed_by = :by")
     suspend fun putBack(id: Long, by: String): Int
 
-    /** Says which vehicle the pin is of; how many pins there were with that id. */
-    @Query("UPDATE park_pins SET vehicle_id = :vehicleId WHERE id = :id")
+    /** Says which vehicle the pin is of, unless that is known; how many pins it did so for. */
+    @Query("UPDATE park_pins SET vehicle_id = :vehicleId WHERE id = :id AND vehicle_id IS NULL")
     suspend fun setVehicle(id: Long, vehicleId: Long): Int
 
-    /** Applies what trips change: [removed] has the time per id, [restored] the ids whose removal by a trip is taken back. */
+    @Insert
+    suspend fun insertVehicle(entity: VehicleEntity): Long
+
+    @Query("SELECT COUNT(*) FROM park_pins WHERE id = :id AND vehicle_id IS NULL")
+    suspend fun countWithoutVehicle(id: Long): Int
+
+    /** Stores the new [vehicle] as that of the pin, both or neither: neither when the pin is gone or has one. */
     @Transaction
-    suspend fun change(removed: Map<Long, Long>, restored: Set<Long>, added: List<ParkPinEntity>, by: String) {
+    suspend fun giveVehicle(id: Long, vehicle: VehicleEntity): Boolean {
+        if (countWithoutVehicle(id) == 0) return false
+        return setVehicle(id, insertVehicle(vehicle)) > 0
+    }
+
+    /**
+     * Applies what trips change: [removed] has the time per id, [restored] the ids whose removal by a trip is taken back, [vehicles] the
+     * vehicle per id.
+     */
+    @Transaction
+    suspend fun change(removed: Map<Long, Long>, restored: Set<Long>, added: List<ParkPinEntity>, vehicles: Map<Long, Long>, by: String) {
+        vehicles.forEach { (id, vehicleId) -> setVehicle(id, vehicleId) }
         removed.forEach { (id, atMillis) -> remove(id, atMillis, by) }
         restored.forEach { putBack(it, by) }
         insertAll(added)

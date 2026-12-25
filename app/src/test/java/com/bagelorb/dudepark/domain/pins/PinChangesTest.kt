@@ -6,7 +6,9 @@ import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
 import java.time.Duration
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** What trips do to the pins. Times are minutes; places are metres north of one point. */
@@ -212,6 +214,64 @@ class PinChangesTest {
         assertEquals(listOf<Long?>(8), changes.added.map { it.vehicleId })
         val stored = listOf(pins[0], pin(2, 4, 5020, removed = 20, by = PinRemoval.By.TRIP).of(8), pin(3, 20, 5000).of(8))
         assertEquals("a next look", PinChanges(emptyMap(), emptySet(), emptyList()), changes(stored, trip(10, 20, 0, 5000), since = 10))
+    }
+
+    @Test
+    fun aTripWhosePinIsGoneTakesNoOtherVehiclesPinAtALaterLook() {
+        val trips = arrayOf(trip(10, 20, null, 5000), trip(60, 70, 5000, 9000))
+        val volvo = pin(1, 3, 5050).of(7)
+        val byATrip = pin(2, 20, 5000, removed = 60, by = PinRemoval.By.TRIP).of(8)
+
+        assertTrue(changes(listOf(volvo, byATrip, pin(3, 70, 9000).of(8)), *trips).isEmpty)
+        assertTrue(changes(listOf(volvo, pin(2, 20, 5000, removed = 60).of(8)), trips[0]).isEmpty)
+        assertTrue("without a vehicle too", changes(listOf(volvo, pin(2, 20, 5000, removed = 60)), trips[0]).isEmpty)
+    }
+
+    @Test
+    fun aStoredPinGetsTheVehicleThatItsTripTurnsOutToHaveTaken() {
+        val pins = listOf(pin(1, 5, 0).of(7), pin(2, 20, 5000, removed = 60, by = PinRemoval.By.TRIP), pin(3, 70, 9000))
+
+        val changes = changes(pins, trip(10, 20, 0, 5000), trip(60, 70, 5000, 9000))
+
+        assertEquals(PinChanges(mapOf(1L to 10 * 60_000L), emptySet(), emptyList(), mapOf(2L to 7L, 3L to 7L)), changes)
+    }
+
+    @Test
+    fun aVehicleWhosePinWasRemovedOnTheWayIsStillTheOneThatArrives() {
+        val pins = listOf(pin(1, 5, 0, removed = 15).of(7), pin(2, 6, 5050).of(8))
+
+        val changes = changes(pins, trip(10, 20, 0, 5000))
+
+        assertTrue(changes.removed.isEmpty())
+        assertEquals(listOf<Long?>(7), changes.added.map { it.vehicleId })
+    }
+
+    /** As a restart does: everything is final and the log is read anew. */
+    @Test
+    fun aSecondLookAtRandomDaysWithSeveralVehiclesChangesNothing() {
+        val places = listOf(0, 60, 300, 5000, 5070, 9000)
+        val unstable = (1..5000).filter { seed ->
+            val random = Random(seed)
+            val before = List(random.nextInt(4)) { i ->
+                pin(i + 1L, i + 1, places.random(random)).let { if (random.nextInt(4) > 0) it.of(random.nextLong(1, 4)) else it }
+            }
+            val trips = List(random.nextInt(1, 5)) { i -> trip(30 * i + 30, 30 * i + 45, places.random(random), places.random(random)) }
+            val stored = before.after(changes(before, *trips.take(random.nextInt(trips.size + 1)).toTypedArray()))
+            val userRemoved = stored.map { if (it.removal == null && random.nextInt(8) == 0) it.copy(removal = PinRemoval(200 * 60_000L, PinRemoval.By.USER)) else it }
+            val all = userRemoved.after(changes(userRemoved, *trips.toTypedArray()))
+            !changes(all, *trips.toTypedArray()).isEmpty
+        }
+        assertEquals(emptyList<Int>(), unstable)
+    }
+
+    private fun List<ParkPin>.after(changes: PinChanges): List<ParkPin> = map { pin ->
+        val vehicle = changes.vehicles[pin.id]?.let { Vehicle(it, pin.transport, 0) } ?: pin.vehicle
+        val removal = changes.removed[pin.id]?.let { PinRemoval(it, PinRemoval.By.TRIP) } ?: pin.removal.takeIf { pin.id !in changes.restored }
+        pin.copy(vehicle = vehicle, removal = removal)
+    } + changes.added.mapIndexed { i, new ->
+        val removal = new.takenMillis?.let { PinRemoval(it, PinRemoval.By.TRIP) }
+        val vehicle = new.vehicleId?.let { Vehicle(it, new.transport, 0) }
+        ParkPin(size + 1L + i, new.timeMillis, new.place.latitude, new.place.longitude, new.transport, 0, removal, vehicle)
     }
 
     @Test

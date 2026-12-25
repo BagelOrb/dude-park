@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.core.pictures
 
 import android.content.ContentResolver
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
@@ -13,6 +14,9 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** Of the provider that hands this app's own files to other apps, as in the manifest. */
+fun fileAuthorityOf(context: Context): String = "${context.packageName}.fileprovider"
+
 /** How a picture is stored: its longest side is at most [maxPixels], [quality] (1–100) is that of the JPEG file. */
 data class PictureFormat(val maxPixels: Int, val quality: Int, val isSquare: Boolean = false)
 
@@ -22,9 +26,13 @@ fun interface PictureReader {
     suspend fun read(uri: String, format: PictureFormat): Picture?
 }
 
-/** Reads through [resolver] and keeps none of the file's other data, such as where the picture was taken. */
+/**
+ * Reads through [resolver] and keeps none of the file's other data, such as where the picture was taken. What was taken for this app
+ * itself, which [ownAuthority] hands out, is deleted once it is read.
+ */
 class ContentPictureReader(
     private val resolver: ContentResolver,
+    private val ownAuthority: String,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val log: (message: String, error: Throwable) -> Unit,
 ) : PictureReader {
@@ -37,6 +45,8 @@ class ContentPictureReader(
         } catch (e: SecurityException) {
             log("A picture may not be read", e)
             null
+        } finally {
+            if (uri.toUri().authority == ownAuthority) resolver.delete(uri.toUri(), null, null)
         }
     }
 

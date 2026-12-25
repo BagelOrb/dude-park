@@ -296,6 +296,16 @@ class BackupRestorerTest {
     }
 
     @Test
+    fun aNewerBackupTellsTheVehicleOfAPinThatIsHereWithoutOne() = runBlocking {
+        val volvo = Vehicle(1, Transport.VEHICLE, createdMillis = 5, name = "Volvo")
+        restorer.restore(backupWith("old", emptyList(), emptyList(), listOf(pin(0))))
+
+        restorer.restore(backupWith("new", emptyList(), emptyList(), listOf(pin(0).copy(vehicle = volvo)), listOf(volvo)))
+
+        assertEquals(listOf("Volvo"), livePins.map { it.vehicle?.name })
+    }
+
+    @Test
     fun aVehicleThatIsHereAlreadyKeepsWhatWasChosenSinceTheBackup() = runBlocking {
         val volvo = Vehicle(1, Transport.VEHICLE, createdMillis = 5, name = "Volvo")
         live.vehicleDao().insert(volvo.copy(name = "V60").toEntity())

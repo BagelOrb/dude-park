@@ -1,13 +1,16 @@
 package com.bagelorb.dudepark.feature.map.spots
 
+import androidx.lifecycle.viewModelScope
 import com.bagelorb.dudepark.core.model.Picture
 import com.bagelorb.dudepark.core.pictures.PictureFormat
 import com.bagelorb.dudepark.core.pictures.PictureReader
 import com.bagelorb.dudepark.core.ui.PinColor
 import com.bagelorb.dudepark.core.ui.PinIcon
 import com.bagelorb.dudepark.core.ui.PinLook
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -59,6 +62,23 @@ class VehicleViewModelTest {
         assertEquals(VehicleUiState.Shown("Volvo", PinLook(PinIcon.VAN, PinColor.RED, photo)), vm.uiState.value)
         assertEquals(1, day.vehicles.stored.size)
         assertEquals(listOf(PictureFormat(maxPixels = 256, quality = 85, isSquare = true)), formats)
+    }
+
+    @Test
+    fun aPictureStillBeingReadWhenTheScreenIsLeftIsStored() = runTest {
+        day.addPin()
+        val isRead = CompletableDeferred<Unit>()
+        val slow = PictureReader { _, _ ->
+            isRead.await()
+            photo
+        }
+        val vm = VehicleViewModel(1, day.finder, day.vehicleActions, slow, day.settings)
+        vm.usePicture("content://photo")
+
+        vm.viewModelScope.cancel()
+        isRead.complete(Unit)
+
+        assertEquals(photo, day.vehicles.stored.single().picture)
     }
 
     @Test

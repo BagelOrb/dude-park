@@ -4,12 +4,14 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,7 +24,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ContentPictureReaderTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private val reader = ContentPictureReader(context.contentResolver, Dispatchers.Unconfined) { _, _ -> }
+    private val reader = ContentPictureReader(context.contentResolver, fileAuthorityOf(context), Dispatchers.Unconfined) { _, _ -> }
 
     /** A JPEG file with a red left half and a blue right half. */
     private fun photo(width: Int, height: Int, edit: (ExifInterface) -> Unit = {}): String {
@@ -72,6 +74,17 @@ class ContentPictureReaderTest {
         val picture = checkNotNull(runBlocking { reader.read(uri, PictureFormat(90, 90)) })
 
         assertNull(ExifInterface(picture.jpeg.inputStream()).latLong)
+    }
+
+    @Test
+    fun whatTheCameraTookForThisAppIsDeletedOnceRead() {
+        val taken = File(context.cacheDir, "camera/picture.jpg").apply { parentFile?.mkdirs() }
+        File(photo(90, 60).removePrefix("file://")).copyTo(taken, overwrite = true)
+
+        val picture = read(FileProvider.getUriForFile(context, fileAuthorityOf(context), taken).toString(), PictureFormat(90, 90))
+
+        assertEquals(90, picture?.width)
+        assertFalse(taken.exists())
     }
 
     @Test

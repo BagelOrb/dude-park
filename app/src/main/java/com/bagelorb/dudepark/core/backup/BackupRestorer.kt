@@ -151,9 +151,14 @@ class BackupRestorer(
         val knownMarks = live.parkingMarkDao().getAll().mapTo(mutableSetOf()) { Triple(it.timeMillis, it.lat, it.lon) }
         val newMarks = rows.marks.filter { knownMarks.add(Triple(it.timeMillis, it.lat, it.lon)) }.map { it.copy(id = 0) }
         live.parkingMarkDao().insertAll(newMarks)
-        // A pin already stored keeps its own state: it may have been removed since the backup.
-        val knownPins = live.parkPinDao().getAll().mapTo(mutableSetOf(), ::identityOf)
+        // A pin already stored keeps its own state: it may have been removed since the backup. Only a vehicle it doesn't have is added.
+        val livePins = live.parkPinDao().getAll().associateBy(::identityOf)
+        val knownPins = livePins.keys.toMutableSet()
         val liveVehicleIds = mergeVehicles(rows.vehicles)
+        rows.pins.forEach { pin ->
+            val vehicleId = pin.vehicleId?.let(liveVehicleIds::get) ?: return@forEach
+            livePins[identityOf(pin)]?.let { live.parkPinDao().setVehicle(it.id, vehicleId) }
+        }
         val newPins = rows.pins.filter { knownPins.add(identityOf(it)) }
             .map { it.copy(id = 0, vehicleId = it.vehicleId?.let(liveVehicleIds::get)) }
         live.parkPinDao().insertAll(newPins)

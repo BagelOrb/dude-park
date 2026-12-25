@@ -14,12 +14,14 @@ import com.bagelorb.dudepark.core.ui.PinLook
 import com.bagelorb.dudepark.core.vehicles.VehicleActions
 import com.bagelorb.dudepark.domain.spots.SpotSource
 import com.bagelorb.dudepark.feature.map.pinLooksOf
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** [Loading] until the pin has been read. */
 sealed interface VehicleUiState {
@@ -57,7 +59,7 @@ class VehicleViewModel(
     fun removePicture() = edit { it.copy(picture = null) }
 
     fun usePicture(uri: String) {
-        viewModelScope.launch {
+        store {
             val current = settings.settings.value
             val pixels = current[SettingKeys.PINS_VEHICLE_PICTURE_PIXELS]
             val format = PictureFormat(pixels, current[SettingKeys.PINS_PICTURE_QUALITY], isSquare = true)
@@ -69,7 +71,12 @@ class VehicleViewModel(
 
     private fun edit(change: (Vehicle) -> Vehicle) {
         isPictureRefused.value = false
-        viewModelScope.launch { actions.edit(pinId, change) }
+        store { actions.edit(pinId, change) }
+    }
+
+    /** Leaving the screen at once doesn't stop [block]: what was typed or chosen counts. */
+    private fun store(block: suspend () -> Unit) {
+        viewModelScope.launch { withContext(NonCancellable) { block() } }
     }
 
     private companion object {
