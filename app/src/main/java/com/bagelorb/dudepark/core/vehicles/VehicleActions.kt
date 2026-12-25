@@ -15,8 +15,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** What a swap changed, enough to take it back: the pins [before] and [after] it, and the vehicles it [made]. */
-data class SwapUndo(val before: List<ParkPin>, val after: List<ParkPin>, val made: List<Vehicle>)
+/** What a swap changed, enough to take it back: the pins [before] and [after] it, the vehicles it [made], and the ids of all pins then. */
+data class SwapUndo(val before: List<ParkPin>, val after: List<ParkPin>, val made: List<Vehicle>, val known: Set<Long>)
 
 /**
  * What the user says about the car or bicycle at a park pin, stored in [vehicles] and [parkPins]. A pin gets a vehicle when something is
@@ -56,16 +56,17 @@ class VehicleActions(
         if (option !in swapOptions(pins, stored, pin)) return@withLock null
         val changed = swapVehicle(pins, pin, option, reachMeters(), clock.millis())
         val ids = changed.map { it.id }
-        val known = stored.map { it.id }
+        val known = pins.map { it.id }.toSet()
         val before = pins.filter { it.id in ids }
-        val after = parkPins.replace(before, changed) ?: return@withLock null
+        val after = parkPins.replace(before, changed, known) ?: return@withLock null
         afterEdit()
-        SwapUndo(before, after, made = after.mapNotNull { it.vehicle }.distinct().filter { it.id !in known })
+        val made = after.mapNotNull { it.vehicle }.distinct().filter { vehicle -> stored.none { it.id == vehicle.id } }
+        SwapUndo(before, after, made, known)
     }
 
-    /** False when nothing was put back, as a trip or the user has changed one of the pins since. */
+    /** False when nothing was put back, as a trip or the user has changed one of the pins since, or a trip has left another one. */
     suspend fun undo(undo: SwapUndo): Boolean = editing.withLock {
-        parkPins.replace(undo.after, undo.before) ?: return@withLock false
+        parkPins.replace(undo.after, undo.before, undo.known) ?: return@withLock false
         // One that has got a name or a look by now is worth keeping.
         val unused = vehicles.observeAll().first().filter { it in undo.made }
         unused.forEach { vehicles.delete(it.id) }

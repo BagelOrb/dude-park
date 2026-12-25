@@ -41,7 +41,8 @@ user has said something about it.
 `vehicles(id, transport, created_millis, name, icon, color, picture)`: my cars and bicycles ([spec](../specs/vehicles.md)). `icon` and
 `color` are options of `pins.carIcon` and the like; `null`, or an option this version doesn't know, means the one in the settings.
 `picture` is a small square JPEG in the table itself, so that the backup copy holds it. A photo that is being taken waits in
-`cache/camera/` and is deleted once it is read. A vehicle is only deleted when *Undo* takes back the swap that made it.
+`cache/camera/` and is deleted once it is read. A vehicle is only deleted when *Undo* takes back the swap that made it,
+and never while a pin is of it.
 
 ## Backup copy and restore
 - **Backup copy** (Android 11+; Android 7–10 get none, because `VACUUM INTO` needs SQLite 3.27 and Android 10 ships 3.22): `DatabaseSnapshot`
@@ -72,7 +73,7 @@ user has said something about it.
   estimate whose time doesn't exist in the live database (new ids). Parking marks are added unless an exact duplicate (time and
   place) exists. Park pins too (class, time and place), whether the stored one was removed or not; the keeper then looks at the log anew.
   Vehicles are added unless one of the same transport and creation time exists, which then keeps its own name and look; the added pins point to the ids they have here,
-  and a stored pin without a vehicle gets that of the backup. Label rows of the backup that the live
+  and a stored pin without a vehicle gets that of the backup, but not what a swap said in it: a stored pin keeps its own state. Label rows of the backup that the live
   table lacks (same start, end and class: already there) are copied as they are, and the result message doesn't count them. A file that
   isn't a Dude Park database gives an error message, and a failure while
   writing into the live database (rolled back) gets its own message. Restoring several backups

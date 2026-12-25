@@ -291,6 +291,36 @@ class PinChangesTest {
         }
     }
 
+    /** What the user named or took away in between makes no difference. */
+    @Test
+    fun aSwapOnARandomDayGivesBackWhatTheTripToThatPinTook() {
+        val wrong = (1..5000).mapNotNull { seed ->
+            val random = Random(seed)
+            val before = List(random.nextInt(1, 4)) { i ->
+                pin(i + 1L, i + 1, places.random(random)).let { if (random.nextBoolean()) it.of(i + 1L) else it }
+            }
+            val trips = List(random.nextInt(1, 5)) { i -> trip(30 * i + 30, 30 * i + 45, places.random(random), places.random(random)) }
+            val trip = trips.last()
+            val day = before.after(changes(before, *trips.toTypedArray()))
+            val stored = day.map { if (it.id > before.size) it.saidSomethingAbout(random, trip) else it }
+            val tapped = stored.first { it.timeMillis == trip.endMillis }
+            val back = swapVehicle(stored, tapped, SwapOption.New, rules.takeMeters, nowMillis = 200 * 60_000L)
+                .filter { it.removal == null && it.id != tapped.id }.map { it.id }
+            val taken = stored.goneAt(trip.startMillis)
+            val isRight = if (taken.isEmpty()) back.size <= 1 && stored.goneAt(trip.endMillis).containsAll(back) else back == taken
+            "$seed: $back of $taken".takeIf { !isRight }
+        }
+        assertEquals(emptyList<String>(), wrong)
+    }
+
+    private fun ParkPin.saidSomethingAbout(random: Random, last: Trip): ParkPin = when (random.nextInt(4)) {
+        0 -> if (vehicle == null) of(20) else this
+        1 -> if (removal == null && timeMillis < last.endMillis) copy(removal = PinRemoval(last.endMillis + 1, PinRemoval.By.USER)) else this
+        else -> this
+    }
+
+    private fun List<ParkPin>.goneAt(millis: Long) = filter { it.removal?.atMillis == millis }.map { it.id }
+
     private val places = listOf(0, 60, 300, 5000, 5070, 9000)
 
     private fun List<ParkPin>.after(changes: PinChanges): List<ParkPin> = map { pin ->
