@@ -1,22 +1,23 @@
 package com.bagelorb.dudepark.feature.map.spots
 
+import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -48,8 +49,9 @@ import com.bagelorb.dudepark.core.ui.PinIcon
 import com.bagelorb.dudepark.core.ui.PinLook
 import com.bagelorb.dudepark.core.ui.stringByName
 
-/** What can be chosen for a vehicle. */
-class VehicleChoices(
+/** What the vehicle at a pin is called and looks like now, and what can be chosen for it. */
+class VehicleEdits(
+    val state: VehicleUiState,
     val onRename: (String) -> Unit,
     val onIcon: (PinIcon) -> Unit,
     val onColor: (PinColor) -> Unit,
@@ -57,35 +59,46 @@ class VehicleChoices(
     val picker: PicturePicker,
 )
 
-/** The name, logo, colour and picture of the vehicle at a pin. */
+/** What [viewModel] knows and does; null until it has read the pin. */
 @Composable
-fun VehicleScreen(viewModel: VehicleViewModel, modifier: Modifier = Modifier) {
+internal fun vehicleEditsOf(viewModel: VehicleViewModel): VehicleEdits? {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // Also while there is nothing to show: the answer of the camera app can come first.
     val picker = rememberPicturePicker(viewModel::usePicture)
-    val choices = VehicleChoices(viewModel::rename, viewModel::chooseIcon, viewModel::chooseColor, viewModel::removePicture, picker)
-    VehicleContent(state, choices, modifier)
+    return state?.let {
+        VehicleEdits(it, viewModel::rename, viewModel::chooseIcon, viewModel::chooseColor, viewModel::removePicture, picker)
+    }
 }
 
+/** The pin's icon, which with a pencil on it opens and closes the [VehicleEditor]. */
 @Composable
-internal fun VehicleContent(state: VehicleUiState, choices: VehicleChoices, modifier: Modifier = Modifier) {
-    Column(
-        modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        when (state) {
-            VehicleUiState.Loading -> Unit
-            VehicleUiState.Gone -> Text(stringResource(R.string.vehicle_gone))
-            is VehicleUiState.Shown -> {
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PinBadge(state.look, size = 72.dp)
-                    Name(state.name, choices.onRename)
-                }
-                Text(stringResource(R.string.vehicle_about), style = MaterialTheme.typography.bodyMedium)
-                Pictures(state, choices)
-                Icons(state.look, choices.onIcon)
-                Colors(state.look, choices.onColor)
-            }
+internal fun EditablePinBadge(look: PinLook, onClick: () -> Unit) {
+    val label = stringResource(R.string.vehicle_title)
+    Box {
+        val button = Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label }
+        PinBadge(look, button, size = 56.dp)
+        val colors = MaterialTheme.colorScheme
+        Box(
+            Modifier.align(Alignment.BottomEnd).size(22.dp).background(colors.surface, CircleShape).padding(2.dp)
+                .background(colors.primary, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(painterResource(R.drawable.ic_edit), contentDescription = null, Modifier.size(12.dp), tint = colors.onPrimary)
         }
+    }
+}
+
+/** The name, logo, colour and picture of the vehicle at a pin. Every choice counts at once, so [onClose] only folds this away. */
+@Composable
+internal fun VehicleEditor(edits: VehicleEdits, onClose: () -> Unit) {
+    BackHandler(onBack = onClose)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Name(edits.state.name, edits.onRename)
+        Text(stringResource(R.string.vehicle_about), style = MaterialTheme.typography.bodyMedium)
+        Pictures(edits)
+        Icons(edits.state.look, edits.onIcon)
+        Colors(edits.state.look, edits.onColor)
+        TextButton(onClick = onClose) { Text(stringResource(R.string.vehicle_done)) }
     }
 }
 
@@ -105,18 +118,22 @@ private fun Name(name: String, onRename: (String) -> Unit) {
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Pictures(state: VehicleUiState.Shown, choices: VehicleChoices) {
+private fun Pictures(edits: VehicleEdits) {
     Text(stringResource(R.string.vehicle_picture), style = MaterialTheme.typography.titleMedium)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = choices.picker.choose) { Text(stringResource(R.string.vehicle_picture_choose)) }
-        TextButton(onClick = choices.picker.take) { Text(stringResource(R.string.vehicle_picture_take)) }
-        if (state.look.picture != null) {
-            TextButton(onClick = choices.onRemovePicture) { Text(stringResource(R.string.vehicle_picture_remove)) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PictureButton(R.drawable.ic_photo_library, R.string.vehicle_picture_choose, edits.picker.choose)
+        PictureButton(R.drawable.ic_photo_camera, R.string.vehicle_picture_take, edits.picker.take)
+        if (edits.state.look.picture != null) {
+            PictureButton(R.drawable.ic_delete, R.string.vehicle_picture_remove, edits.onRemovePicture)
         }
     }
-    if (state.isPictureRefused) Text(stringResource(R.string.vehicle_picture_refused), color = MaterialTheme.colorScheme.error)
+    if (edits.state.isPictureRefused) Text(stringResource(R.string.vehicle_picture_refused), color = MaterialTheme.colorScheme.error)
+}
+
+@Composable
+private fun PictureButton(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) {
+    FilledTonalIconButton(onClick, Modifier.size(48.dp)) { Icon(painterResource(icon), stringResource(label)) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

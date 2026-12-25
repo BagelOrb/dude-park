@@ -3,6 +3,8 @@ package com.bagelorb.dudepark.feature.map.spots
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import com.bagelorb.dudepark.core.model.ActivityClass
@@ -53,7 +55,15 @@ class SpotContentTest {
         return host.nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
     }
 
-    private fun detailsOf(state: SpotUiState, details: DetailsUiState = DetailsUiState()) = textsOf("spot") { SpotContent(state, details, SpotEdits({}, {}, SwapEdits({}, {}), DetailsEdits({}, {}, {}, {}, PicturePicker({}, {}))), SpotLinks({}, {}, {}), TripOnMap(false) {}) }
+    private val vehicle = VehicleEdits(VehicleUiState("Volvo", PinLook(PinIcon.VAN, PinColor.RED)), {}, {}, {}, {}, PicturePicker({}, {}))
+
+    @Composable
+    private fun Content(state: SpotUiState, details: DetailsUiState = DetailsUiState()) {
+        val edits = SpotEdits({}, {}, SwapEdits({}, {}), DetailsEdits({}, {}, {}, {}, PicturePicker({}, {})), vehicle)
+        SpotContent(state, details, edits, SpotLinks({}, {}), TripOnMap(false) {})
+    }
+
+    private fun detailsOf(state: SpotUiState) = textsOf("spot") { Content(state) }
 
     @Test
     fun theDetailsTellTheStoryInOrderAndOfferTheRawDataInDeveloperModeOnly() {
@@ -82,10 +92,10 @@ class SpotContentTest {
 
         val texts = detailsOf(SpotUiState(volvo, story, TripSearch.Done(trip), looks = looks))
 
-        assertTrue(texts.containsAll(listOf("Volvo", "Probably parked here", "Last trip", "1 h 30 min · 11.1 km", "Name and pin")))
+        assertTrue(texts.containsAll(listOf("Volvo", "Probably parked here", "Last trip", "1 h 30 min · 11.1 km")))
         assertTrue("No trip to this spot was recorded." in detailsOf(SpotUiState(volvo, story, TripSearch.Done(null), looks = looks)))
         val mark = car.copy(source = SpotSource.Mark(1), transport = null)
-        assertTrue(detailsOf(SpotUiState(mark, story, TripSearch.Done(null), looks = looks)).none { it == "Last trip" || it == "Name and pin" })
+        assertTrue(detailsOf(SpotUiState(mark, story, TripSearch.Done(null), looks = looks)).none { it == "Last trip" })
     }
 
     @Test
@@ -104,13 +114,68 @@ class SpotContentTest {
         assertTrue(texts[5].startsWith("Under way since"))
     }
 
-    @Test
-    fun theVehicleScreenOffersEveryLogoAndColourAndThePictures() {
-        val state = VehicleUiState.Shown("Volvo", PinLook(PinIcon.VAN, PinColor.RED))
-        val texts = textsOf("vehicle") { VehicleContent(state, VehicleChoices({}, {}, {}, {}, PicturePicker({}, {}))) }
+    private fun ComposeHost.icon() = nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.ContentDescription) == listOf("Name and pin") }
 
-        assertTrue(texts.containsAll(listOf("Name", "Choose a picture", "Take a picture", "Logo", "Colour")))
-        assertTrue("Remove the picture" !in texts)
+    private fun ComposeHost.descriptions() = nodes().flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+
+    private fun ComposeHost.texts() = nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+
+    private fun ComposeHost.click(node: SemanticsNode?) {
+        checkNotNull(node?.config?.getOrNull(SemanticsActions.OnClick)?.action).invoke()
+        idle()
+    }
+
+    private fun ComposeHost.click(text: String) = click(
+        nodes().first { node ->
+            node.config.getOrNull(SemanticsActions.OnClick) != null &&
+                node.children.any { child -> child.config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true }
+        },
+    )
+
+    @Test
+    fun theIconOpensTheNameLogoColourAndPictureRightThere() {
+        val offers = listOf("Name", "Picture", "Logo", "Colour")
+        val host = ComposeHost { DudeParkTheme(darkTheme = false) { Content(SpotUiState(car, story, looks = looks)) } }
+        assertTrue(host.texts().none { it in offers })
+
+        host.click(host.icon())
+        System.getenv("DUDEPARK_SHOTS")?.let { folder ->
+            java.io.File(folder, "vehicle.png").outputStream().use { render(host.view).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        assertTrue(host.texts().containsAll(offers + "Last trip"))
+        assertTrue("icons", host.texts().none { "picture" in it })
+        assertEquals(listOf("Choose a picture", "Take a picture"), host.descriptions().filter { "picture" in it })
+
+        val closes = listOf<() -> Unit>({ host.click(host.icon()) }, { host.click("Done") }, { host.back() })
+        for ((i, close) in closes.withIndex()) {
+            close()
+            assertTrue("$i", host.texts().none { it in offers })
+            host.click(host.icon())
+            assertTrue("$i", host.texts().containsAll(offers))
+        }
+    }
+
+    @Test
+    fun aSwapClosesTheNameOfTheOneItWas() {
+        val state = SpotUiState(car, story, looks = looks, swap = SwapState(listOf(SwapOption.New)))
+        val host = ComposeHost { DudeParkTheme(darkTheme = false) { Content(state) } }
+        host.click(host.icon())
+        host.click("Not this one?")
+        assertTrue("Colour" in host.texts())
+
+        host.click(host.nodes().last { node -> node.config.getOrNull(SemanticsActions.OnClick) != null && node.hasText("Another one") })
+
+        assertTrue("Colour" !in host.texts())
+    }
+
+    private fun SemanticsNode.hasText(text: String): Boolean =
+        config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true || children.any { it.hasText(text) }
+
+    @Test
+    fun onlyAPinHasANameAndAPinToChoose() {
+        val mark = car.copy(source = SpotSource.Mark(1), transport = null)
+
+        assertEquals(null, ComposeHost { DudeParkTheme(darkTheme = false) { Content(SpotUiState(mark, story, looks = looks)) } }.icon())
     }
 
     @Test
