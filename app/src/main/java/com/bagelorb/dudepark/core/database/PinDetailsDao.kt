@@ -9,9 +9,12 @@ interface PinDetailsDao {
     @Query("SELECT * FROM park_pins WHERE id = :id")
     suspend fun get(id: Long): ParkPinEntity?
 
-    /** Moves the pin on the map; null for both is where it was found. How many there were with that id. */
-    @Query("UPDATE park_pins SET moved_lat = :lat, moved_lon = :lon WHERE id = :id")
-    suspend fun move(id: Long, lat: Double?, lon: Double?): Int
+    /**
+     * Moves the pin on the map; null for both is where it was found. The user said at [saidMillis] that it stands there. How many there
+     * were with that id.
+     */
+    @Query("UPDATE park_pins SET moved_lat = :lat, moved_lon = :lon, said_millis = :saidMillis WHERE id = :id")
+    suspend fun move(id: Long, lat: Double?, lon: Double?, saidMillis: Long?): Int
 
     @Query("UPDATE park_pins SET note = :note WHERE id = :id")
     suspend fun setNote(id: Long, note: String?): Int

@@ -51,7 +51,7 @@ trip and lets me manage it.
 
 ## Exact place, note, photo (T48)
 - *Move the pin*: the map moves under a fixed pin, as on the home screen. The app keeps the place it found itself, by which it knows the
-  pin's trip, and uses the user's for everything else: the map, *Navigate*, and which pin a next trip takes.
+  pin's trip, and uses the user's for everything else: the map, *Navigate*, and which pin a next trip takes. A trip from before the move doesn't take it any more.
 - A note and one photo per parking, not per vehicle: a next trip leaves them in the history. A new photo replaces the old one.
 - A pin with any of these stays when the end of its trip turns out a little elsewhere.
 - *It was here* on a spot passes its note and photo on to the parking mark that this makes.

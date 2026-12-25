@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.core.pins
 
 import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
@@ -737,7 +738,7 @@ class ParkPinKeeperTest {
     }
 
     private val vehicles = FakeVehicleRepository()
-    private val twoCars = FakeParkPinRepository(vehicles)
+    private val twoCars = FakeParkPinRepository(vehicles, clock)
 
     private fun carsAt() = twoCars.parked.associate { it.vehicle?.name to Math.round(it.metersFrom(0.0) / 1000) }
 
@@ -776,6 +777,23 @@ class ParkPinKeeperTest {
 
         record { drive(10).stay(60) }
         assertEquals("the next trip is the Fiat's too", mapOf("Volvo" to 6L, "Fiat" to 18L), carsAt())
+    }
+
+    @Test
+    fun movingAPinToWhereATripBeganDoesNotLetThatTripTakeIt() = runTest {
+        comeHomeToTheFiat()
+        val start = log.locs.last()
+        twoCars.move(twoCars.parked.first { it.vehicle?.name == "Volvo" }.id, LatLon(start.latitude + 0.00018, start.longitude)) // 20 m
+        record { drive(10).stay(10) }
+        assertEquals(mapOf("Fiat" to 6L, "Volvo" to 12L), carsAt())
+
+        twoCars.move(2, LatLon(start.latitude, start.longitude))
+        keeper.lookSoon()
+        assertEquals(mapOf("Fiat" to 6L, "Volvo" to 12L), carsAt())
+
+        keeper = testParkPinKeeper(locs, estimates, twoCars, settings, clock, marks)
+        record { stay(60) }
+        assertEquals("after a restart", mapOf("Fiat" to 6L, "Volvo" to 12L), carsAt())
     }
 
     @Test

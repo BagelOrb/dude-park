@@ -304,7 +304,7 @@ class BackupRestorerTest {
     fun placeNoteAndPhotoComeBackAlsoOnAParkingThatIsHereUnderAnotherIdWithoutThem() = runBlocking {
         live.parkPinDao().insertAll(listOf(pin(9), pin(0)).map { it.toEntity() })
         live.parkingMarkDao().insertAll(listOf(mark(9, 50.0), mark(5, 50.0)).map { it.toEntity() })
-        val pins = listOf(pin(0).copy(movedTo = LatLon(51.0, 4.0), note = "row C"), pin(3).copy(note = "row D"))
+        val pins = listOf(pin(0).copy(movedTo = LatLon(51.0, 4.0), note = "row C", saidMillis = 99), pin(3).copy(note = "row D"))
         val photos = listOf(SpotPhotoEntity("PIN", 1, byteArrayOf(1)), SpotPhotoEntity("PIN", 2, byteArrayOf(2)), SpotPhotoEntity("MARK", 1, byteArrayOf(3)))
         val name = backupWith("b", emptyList(), listOf(mark(5, 50.0).copy(note = "level 2")), pins, photos = photos)
 
@@ -312,6 +312,7 @@ class BackupRestorerTest {
         restorer.restore(name) // a second time adds nothing
 
         assertEquals(listOf(null to null, LatLon(51.0, 4.0) to "row C", null to "row D"), livePins.sortedBy { it.id }.map { it.movedTo to it.note })
+        assertEquals("no trip from before the move takes it", 99L, livePins.first { it.movedTo != null }.saidMillis)
         assertEquals(listOf(null, "level 2"), runBlocking { live.parkingMarkDao().getAll() }.sortedBy { it.id }.map { it.note })
         assertEquals(listOf(null, listOf<Byte>(1), listOf<Byte>(2)), listOf(1L, 2L, 3L).map { livePhoto("PIN", it) })
         assertEquals(listOf(null, listOf<Byte>(3)), listOf(1L, 2L).map { livePhoto("MARK", it) })

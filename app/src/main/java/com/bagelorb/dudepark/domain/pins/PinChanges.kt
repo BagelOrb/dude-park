@@ -219,9 +219,9 @@ private class TransportPins(
             (isParked && trips.any { isLeftBy(spot, it) })
     }
 
-    /** The one pin of [trip] among those it can have left: rather one that is there. */
+    /** The one pin of [trip] among those it can have left: rather one that is there, and that the user added something to. */
     private fun ownOf(trip: Trip): Spot? = candidates.filter { isLeftBy(it, trip) }
-        .minWithOrNull(compareBy({ it.pin?.removal != null }, { Math.abs(it.timeMillis - trip.endMillis) }))
+        .minWithOrNull(compareBy({ it.pin?.removal != null }, { it.pin?.hasDetails != true }, { Math.abs(it.timeMillis - trip.endMillis) }))
 
     /**
      * For a trip before the open period the time is enough: it has its pin, even if its end now shows elsewhere. So it is for a pin that

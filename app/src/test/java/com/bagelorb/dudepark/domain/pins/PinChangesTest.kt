@@ -287,6 +287,13 @@ class PinChangesTest {
     }
 
     @Test
+    fun ofTwoPinsOfOneTripTheOneWithDetailsStays() {
+        val pins = listOf(pin(1, 21, 5000).copy(note = "level 2"), pin(2, 20, 5000))
+
+        assertEquals(setOf(2L), changes(pins, trip(10, 20, null, 5000), since = 10).removed.keys)
+    }
+
+    @Test
     fun namingAPinThatWasReplacedDoesNotBringItBack() {
         val pins = listOf(pin(1, 5, 5050, removed = 60, by = PinRemoval.By.TRIP).of(8), pin(2, 6, 0, removed = 50, by = PinRemoval.By.TRIP).of(7), pin(3, 60, 5000).of(7))
 

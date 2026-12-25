@@ -37,14 +37,15 @@ the user said it was, and as final. The pin that this trip had wrongly taken has
 said so in `said_millis`: no trip from before that takes it again. `vehicle_id` is the row in `vehicles` the pin is of, `null` until the
 user has said something about it.
 
-## Vehicles
 `moved_lat` and `moved_lon` are where the user put the pin, `null` while that is nowhere else: `lat` and `lon` stay where the app found
-it, by which the pin's trip is known. `note` is the user's, about this parking.
+it, by which the pin's trip is known. Moving it, also back, sets `said_millis`: no trip from before takes it
+from its new place. `note` is the user's, about this parking.
 
 `spot_photos(kind, spot_id, photo)`: the photo of one parking as a JPEG file, of a row in `park_pins` (`kind` is `PIN`) or `parking_marks`
 (`MARK`). Its own table, so that reading lists of pins doesn't read photos. The photo of a deleted mark stays until the next start of the
 app, for *Undo*. No photo is larger than 1.9 MB: Android can't read a row of more than 2 MB back.
 
+## Vehicles
 `vehicles(id, transport, created_millis, name, icon, color, picture)`: my cars and bicycles ([spec](../specs/vehicles.md)). `icon` and
 `color` are options of `pins.carIcon` and the like; `null`, or an option this version doesn't know, means the one in the settings.
 `picture` is a small square JPEG in the table itself, so that the backup copy holds it. A photo that is being taken waits in

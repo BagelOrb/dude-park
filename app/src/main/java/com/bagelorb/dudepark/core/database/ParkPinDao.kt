@@ -54,8 +54,9 @@ interface ParkPinDao {
     suspend fun update(entities: List<ParkPinEntity>)
 
     /**
-     * Stores [after] in place of the rows [before], and the [made] vehicles, by whose ids [after] knows them. Returns the ids they got,
-     * by those; null, with nothing stored, when one of the rows has changed since or their transport has another than the [known] ids.
+     * Stores [after] in place of the rows [before], and the [made] vehicles, by whose ids [after] knows them. What the user added to a
+     * pin meanwhile stays. Returns the ids they got, by those; null, with nothing stored, when one of the rows has changed otherwise or
+     * their transport has another than the [known] ids.
      */
     @Transaction
     suspend fun replace(
@@ -64,11 +65,14 @@ interface ParkPinDao {
         made: List<VehicleEntity>,
         known: Set<Long>,
     ): Map<Long, Long>? {
-        val stored = getAll().toSet()
+        val stored = getAll().associateBy { it.id }
+        val expected = before.associateBy { it.id }
         val transports = before.map { it.transport }
-        if (before.any { it !in stored } || stored.any { it.transport in transports && it.id !in known }) return null
+        if (before.any { it.withoutDetails() != stored[it.id]?.withoutDetails() }) return null
+        if (stored.values.any { it.transport in transports && it.id !in known }) return null
         val ids = made.associate { it.id to insertVehicle(it.toModel().copy(id = 0).toEntity()) }
-        update(after.map { it.copy(vehicleId = ids[it.vehicleId] ?: it.vehicleId) })
+        val rows = after.map { it.withDetailsOf(stored.getValue(it.id), expected.getValue(it.id)) }
+        update(rows.map { it.copy(vehicleId = ids[it.vehicleId] ?: it.vehicleId) })
         return ids
     }
 

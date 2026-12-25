@@ -196,7 +196,9 @@ class BackupRestorer(
     private suspend fun complete(here: ParkPinEntity, pin: ParkPinEntity) {
         val details = live.pinDetailsDao()
         pin.vehicleId?.let { live.parkPinDao().setVehicle(here.id, it) }
-        if (here.movedLat == null && pin.movedLat != null) details.move(here.id, pin.movedLat, pin.movedLon)
+        if (here.movedLat == null && pin.movedLat != null) {
+            details.move(here.id, pin.movedLat, pin.movedLon, listOfNotNull(here.saidMillis, pin.saidMillis).maxOrNull())
+        }
         if (here.note == null && pin.note != null) details.setNote(here.id, pin.note)
     }
 

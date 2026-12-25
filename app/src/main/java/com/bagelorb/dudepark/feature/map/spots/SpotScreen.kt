@@ -24,7 +24,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,7 +56,7 @@ class SpotEdits(val onRemove: () -> Unit, val onUndo: () -> Unit, val swaps: Swa
 fun SpotScreen(viewModel: SpotViewModel, detailsViewModel: DetailsViewModel, links: SpotLinks, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val details by detailsViewModel.uiState.collectAsStateWithLifecycle()
-    val map = remember { SpotMapState() }
+    val map = rememberSaveable(saver = SpotMapState.Saver) { SpotMapState() }
     val picker = rememberPicturePicker(detailsViewModel::usePhoto)
     BackHandler(enabled = details.isMoving, onBack = detailsViewModel::stopMoving)
     var showsTrip by rememberSaveable { mutableStateOf(false) }
@@ -66,7 +65,12 @@ fun SpotScreen(viewModel: SpotViewModel, detailsViewModel: DetailsViewModel, lin
         if (spot != null) {
             val me = state.latestLoc?.let { GeoPoint(it.latitude, it.longitude) }
             val way = (state.trip as? TripSearch.Done)?.trip?.way.orEmpty().map { it.toGeoPoint() }
-            val camera = if (showsTrip) cameraFor(way + spot.place.toGeoPoint()) else CameraTarget.Single(spot.place.toGeoPoint())
+            val camera = when {
+                // After a rotation the place that was being chosen is still in the middle.
+                details.isMoving -> CameraTarget.Single(map.before ?: spot.place.toGeoPoint())
+                showsTrip -> cameraFor(way + spot.place.toGeoPoint())
+                else -> CameraTarget.Single(spot.place.toGeoPoint())
+            }
             Box(Modifier.fillMaxWidth().weight(if (details.isMoving) 1f else MAP_SHARE)) {
                 SpotMap(listOf(pinOf(spot, state.looks)), me, camera, Modifier.fillMaxSize(), map, way = way)
                 if (details.isMoving) Crosshair(Modifier.align(Alignment.Center))
@@ -80,6 +84,7 @@ fun SpotScreen(viewModel: SpotViewModel, detailsViewModel: DetailsViewModel, lin
         val detailsEdits = DetailsEdits(
             onMove = {
                 showsTrip = false // to look at the spot
+                map.goBack()
                 detailsViewModel.startMoving()
             },
             onUndoMove = { spot?.let(detailsViewModel::undoMove) },

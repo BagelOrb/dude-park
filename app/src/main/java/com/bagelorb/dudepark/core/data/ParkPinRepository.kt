@@ -42,7 +42,10 @@ interface ParkPinRepository : ParkedPins {
     /** Stores the new [vehicle] as that of the pin; false, and nothing is stored, if there is no such pin or it has one. */
     suspend fun giveVehicle(id: Long, vehicle: Vehicle): Boolean
 
-    /** Puts the pin at [place] on the map, which can be where the app had found it; false if there is no such pin. */
+    /**
+     * Puts the pin at [place] on the map, which can be where the app had found it: it stands there now, so no trip from before takes it.
+     * False if there is no such pin.
+     */
     suspend fun move(id: Long, place: LatLon): Boolean
 
     /** A blank [note] is none; false if there is no such pin. */
@@ -50,7 +53,8 @@ interface ParkPinRepository : ParkedPins {
 
     /**
      * Stores [after] in place of the pins [before] (the same ones), all or none. A vehicle in it with a negative id is new and stored
-     * too. Returns [after] as stored, or null when one of the pins is no longer as given, or a pin of their transport was added that is
+     * too. Returns [after] as stored, or null when one of the pins is no longer as given (but for what the
+     * user added to it since, which it keeps), or a pin of their transport was added that is
      * not among the [known] ids.
      */
     suspend fun replace(before: List<ParkPin>, after: List<ParkPin>, known: Set<Long>): List<ParkPin>?
@@ -90,7 +94,7 @@ class RoomParkPinRepository(
     override suspend fun move(id: Long, place: LatLon): Boolean {
         val pin = details.get(id) ?: return false
         val isBack = place == LatLon(pin.lat, pin.lon)
-        return details.move(id, place.latitude.takeUnless { isBack }, place.longitude.takeUnless { isBack }) > 0
+        return details.move(id, place.latitude.takeUnless { isBack }, place.longitude.takeUnless { isBack }, clock.millis()) > 0
     }
 
     override suspend fun setNote(id: Long, note: String?): Boolean = details.setNote(id, note?.takeIf { it.isNotBlank() }) > 0
