@@ -46,7 +46,7 @@ after, with the moment of parking between them. Below it *Nothing is parked here
 opened export, as the spot is in your own data).
 
 *Move the pin* (only for what is there) moves the map under a fixed pin, as when setting a spot by hand; *Undo* puts it back. Below it a
-**note** and a **photo**, taken or chosen, for a pin or a parking mark; tapping the photo shows it over the whole screen. They belong to this parking
+**note** and a **photo**, taken or chosen with the same icon buttons as the picture below, for a pin or a parking mark; tapping the photo shows it over the whole screen. They belong to this parking
 and stay with it in the history.
 
 ### Name and pin (`VehicleEditor` + `VehicleViewModel`)

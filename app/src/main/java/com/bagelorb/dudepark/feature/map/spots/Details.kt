@@ -4,8 +4,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -72,14 +70,14 @@ private fun Note(note: String, onNote: (String) -> Unit) {
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Photo(state: DetailsUiState, edits: DetailsEdits) {
+    Text(stringResource(R.string.details_photo), style = MaterialTheme.typography.titleMedium)
     state.photo?.let { rememberBitmap(it) }?.let { PhotoImage(it) }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = edits.picker.take) { Text(stringResource(R.string.details_photo_take)) }
-        TextButton(onClick = edits.picker.choose) { Text(stringResource(R.string.details_photo_choose)) }
-        if (state.photo != null) TextButton(onClick = edits.onRemovePhoto) { Text(stringResource(R.string.details_photo_remove)) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PictureButton(R.drawable.ic_photo_library, R.string.details_photo_choose, edits.picker.choose)
+        PictureButton(R.drawable.ic_photo_camera, R.string.details_photo_take, edits.picker.take)
+        if (state.photo != null) PictureButton(R.drawable.ic_delete, R.string.details_photo_remove, edits.onRemovePhoto)
     }
     if (state.isPhotoRefused) Text(stringResource(R.string.vehicle_picture_refused), color = MaterialTheme.colorScheme.error)
 }
