@@ -479,7 +479,7 @@ class ParkPinKeeperTest {
     }
 
     private fun addPinAt(east: Double) =
-        pins.addPin(ParkPin(99, 0, SimulatedLog.latitudeOf(0.0), SimulatedLog.longitudeOf(east), Transport.VEHICLE, 0))
+        pins.addPin(ParkPin(100 + east.toLong(), 0, SimulatedLog.latitudeOf(0.0), SimulatedLog.longitudeOf(east), Transport.VEHICLE, 0))
 
     @Test
     fun drivingOffTakesOnlyTheClosestOfTwoPinsAlsoAfterARestart() = runTest {
@@ -490,6 +490,33 @@ class ParkPinKeeperTest {
         keeper.lookSoon()
 
         assertParked(Transport.VEHICLE to -400.0, Transport.VEHICLE to 6000.0)
+    }
+
+    /** Records without a look on the way, as when the pins were switched off or the looks failed. */
+    private suspend fun recordUnseen(block: SimulatedLog.() -> Unit) {
+        settings.set(SettingKeys.PINS_AUTOMATIC, false)
+        record(block)
+        settings.set(SettingKeys.PINS_AUTOMATIC, true)
+    }
+
+    @Test
+    fun aDriveOffFirstSeenTogetherWithTheDriveBeforeItTakesOnePin() = runTest {
+        addPinAt(east = 0.0)
+        addPinAt(east = 6350.0)
+        recordUnseen { stay(20).drive(10).stay(60).drive(4) }
+        record { drive(16).stay(60) }
+
+        assertParked(Transport.VEHICLE to 6350.0, Transport.VEHICLE to 18_000.0)
+    }
+
+    @Test
+    fun onlyMovingPinsTwoDrivesFirstSeenTogetherMoveThePin() = runTest {
+        settings.set(SettingKeys.PINS_ONLY_MOVE, true)
+        addPinAt(east = 0.0)
+        recordUnseen { stay(20).drive(10).stay(60).drive(4) }
+        record { drive(16).stay(60) }
+
+        assertParked(Transport.VEHICLE to 18_000.0)
     }
 
     @Test

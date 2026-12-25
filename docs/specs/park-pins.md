@@ -67,11 +67,12 @@ log and reads **trips** from the track, for Vehicle and Bicycle apart. So a ride
 | Event | Effect |
 |-------|--------|
 | A trip ended | A pin of its class at the end place. It replaces pins of that class within `pins.nearMeters` (100). |
-| A trip started | The pin of its class closest to where it can have begun is removed, if it is within `pins.takeMeters` (500). Only that one. |
+| A trip started | The pin of its class closest to its likeliest start is removed, among those within `pins.takeMeters` (500) of a place where it can have begun. Only that one. |
 | A trip went on after a pin was set (tracking was stopped and started) | The pin inside the trip is removed. |
 | *Delete* on a pin | It is removed and doesn't come back; *Undo* brings it back. |
 
 - A trip takes one pin, once: when its pin is gone for good, or the user deleted it on the way, it doesn't take the next closest one.
+  So a pin that is set and taken within one look (the app was gone, or the pins were off) is stored too, as removed.
 - The distance is there because pins and starts can be some 300 m off, while a bus boarded across town must leave the car's pin alone.
   At its highest (100 km) the closest pin practically always goes. It is never less than `pins.nearMeters`.
 - Only the class of the trip counts: cycling away leaves the car's pin.
@@ -88,8 +89,8 @@ log and reads **trips** from the track, for Vehicle and Bicycle apart. So a ride
   no trip can be in them. Looks run beside the recording, one at a time, so a slow one
   holds up no loc; when tracking stops, a running one is abandoned for the last. A failure is logged and never stops tracking.
 - **Only moving pins:** with `pins.onlyMove` (off) a trip leaves a pin only when it took one; otherwise it does nothing, also not to
-  the pins where it ends. A trip that starts within `pins.takeMeters` of the last parking mark leaves a pin too, unless one was set
-  elsewhere after it: correcting a spot by hand deletes the pin, so there would be none left to move. A mark has no transport,
+  the pins where it ends. A trip that starts within `pins.takeMeters` of the last parking mark leaves a pin too, unless a pin of its
+  own class was set after it: correcting a spot by hand deletes the pin, so there would be none left to move. A mark has no transport,
   so a drive and a ride both can leave from it. Pins that are there when it is switched on stay. When it is switched off, trips of the last
   `pins.catchUpHours` can still get their pin at the next start of the app.
 - `pins.automatic` (on) switches it off; the pins that exist stay until deleted.

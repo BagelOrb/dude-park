@@ -40,7 +40,8 @@ class FakeParkPinRepository : ParkPinRepository {
         changes.removed.forEach { (id, at) -> change(id, from = null, to = PinRemoval(at, PinRemoval.By.TRIP)) }
         changes.restored.forEach { change(it, from = PinRemoval.By.TRIP, to = null) }
         changes.added.forEach { new ->
-            addPin(ParkPin(stored.size + 1L, new.timeMillis, new.place.latitude, new.place.longitude, new.transport, createdMillis = 0))
+            val removal = new.takenMillis?.let { PinRemoval(it, PinRemoval.By.TRIP) }
+            addPin(ParkPin(stored.size + 1L, new.timeMillis, new.place.latitude, new.place.longitude, new.transport, createdMillis = 0, removal))
         }
     }
 

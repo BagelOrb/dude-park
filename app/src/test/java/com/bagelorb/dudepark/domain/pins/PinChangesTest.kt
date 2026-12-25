@@ -28,7 +28,8 @@ class PinChangesTest {
     private fun changes(pins: List<ParkPin>, vararg trips: Trip, since: Int = 1000, marks: List<ParkingMark> = emptyList(), rules: ParkPinRules = this.rules) =
         pinChanges(pins, marks, trips.toList(), rules, OpenPeriod(0, since * 60_000L))
 
-    private fun added(minute: Int, north: Int, transport: Transport = Transport.VEHICLE) = NewPin(transport, minute * 60_000L, place(north))
+    private fun added(minute: Int, north: Int, transport: Transport = Transport.VEHICLE, taken: Int? = null) =
+        NewPin(transport, minute * 60_000L, place(north), taken?.let { it * 60_000L })
 
     @Test
     fun anEndedTripLeavesAPinAtItsEnd() {
@@ -52,6 +53,13 @@ class PinChangesTest {
         val pins = listOf(pin(1, 5, -300), pin(2, 6, 200), pin(3, 7, 400))
 
         assertEquals(setOf(2L), changes(pins, trip(10, 20, 0, 5000, ended = false)).removed.keys)
+    }
+
+    @Test
+    fun ofTwoPinsTheOneClosestToTheLikeliestStartGoes() {
+        val trip = trip(10, 20, 0, 5000, ended = false).let { it.copy(starts = it.starts + place(-200)) }
+
+        assertEquals(setOf(2L), changes(listOf(pin(1, 5, -190), pin(2, 6, 60)), trip).removed.keys)
     }
 
     @Test
@@ -107,7 +115,7 @@ class PinChangesTest {
     fun thereAndBackLeavesOnePinAtHome() {
         val changes = changes(listOf(pin(1, 5, 0)), trip(10, 20, 0, 5000), trip(60, 70, 5020, 10))
 
-        assertEquals(PinChanges(mapOf(1L to 10 * 60_000L), emptySet(), listOf(added(70, 10))), changes)
+        assertEquals(PinChanges(mapOf(1L to 10 * 60_000L), emptySet(), listOf(added(20, 5000, taken = 60), added(70, 10))), changes)
     }
 
     @Test

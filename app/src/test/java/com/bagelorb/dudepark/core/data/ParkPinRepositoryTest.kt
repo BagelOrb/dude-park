@@ -118,4 +118,11 @@ class ParkPinRepositoryTest {
         assertEquals(listOf(1000L, 2000L, 3000L), pins.parkedOrSince(2500).map { it.timeMillis }) // the first was removed since
         assertEquals(listOf(2000L), pins.parkedOrSince(clock.millis() + 1).map { it.timeMillis })
     }
+
+    @Test
+    fun aNewPinThatATripTookAgainIsStoredAsRemoved() = runBlocking<Unit> {
+        add(NewPin(Transport.VEHICLE, 1000, Place(52.5, 4.5), takenMillis = 1500))
+
+        assertEquals(PinRemoval(1500, PinRemoval.By.TRIP), pins.parkedOrSince(0).single().removal)
+    }
 }
