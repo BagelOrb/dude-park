@@ -1,6 +1,6 @@
 # Spec: The parking spot first
 
-**Status:** built · **Tickets:** none yet (asked for by the owner in a chat, 2026-12-25)
+**Status:** built · **Ticket:** [#141](https://github.com/BagelOrb/dude-park/issues/141)
 
 ## Goal
 Opening the app answers one question: where did I park? What backs the answer lies behind it, a level at a time. Raw data is the
