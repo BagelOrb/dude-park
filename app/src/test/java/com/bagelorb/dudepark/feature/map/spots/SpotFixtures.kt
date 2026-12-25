@@ -1,0 +1,42 @@
+package com.bagelorb.dudepark.feature.map.spots
+
+import com.bagelorb.dudepark.core.data.OwnData
+import com.bagelorb.dudepark.core.model.ParkPin
+import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.spots.SpotFinder
+import com.bagelorb.dudepark.core.spots.StoredSpotActions
+import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
+import com.bagelorb.dudepark.core.testing.FakeLocRepository
+import com.bagelorb.dudepark.core.testing.FakeParkPinRepository
+import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
+import com.bagelorb.dudepark.core.testing.SimulatedLog
+import com.bagelorb.dudepark.core.testing.TestClock
+import com.bagelorb.dudepark.core.testing.testSettingsRepository
+import java.time.Duration
+import kotlinx.coroutines.Dispatchers
+
+/** A phone that drove 6 km east, stopped, drove on to 12 km east and walked away, with everything the spot screens need. */
+internal class SpotDay(start: java.time.Instant = java.time.Instant.parse("2026-01-01T10:00:00Z")) {
+    val log = SimulatedLog(start).apply { stay(20).drive(10).stay(20).drive(10).walk(5).stay(30) }
+    val locs = FakeLocRepository()
+    val estimates = FakeActivityEstimateRepository()
+    val marks = FakeParkingMarkRepository()
+    val pins = FakeParkPinRepository()
+    val settings = testSettingsRepository()
+    val clock = TestClock(log.now)
+    val finder = SpotFinder(OwnData(locs, estimates, marks, settings), pins, clock, Dispatchers.Unconfined)
+    val actions = StoredSpotActions(marks, pins) {}
+
+    suspend fun record() {
+        log.locs.forEach { locs.save(it) }
+        log.estimates.forEach { estimates.save(it) }
+    }
+
+    /** The pin at the end of the last drive. */
+    fun addPin(id: Long = 1, east: Double = 12_000.0, transport: Transport = Transport.VEHICLE, minutesAgo: Long = 35) {
+        val time = log.now.minus(Duration.ofMinutes(minutesAgo)).toEpochMilli()
+        pins.addPin(ParkPin(id, time, SimulatedLog.latitudeOf(0.0), SimulatedLog.longitudeOf(east), transport, createdMillis = 0))
+    }
+
+    fun homeViewModel() = HomeViewModel(finder, actions, locs.observeLatest(), settings, clock)
+}

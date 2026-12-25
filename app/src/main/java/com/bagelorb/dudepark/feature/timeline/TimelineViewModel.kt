@@ -88,7 +88,7 @@ data class TimelineUiState(
 
 /**
  * The Timeline: the analysed track of the map's time range (the shared `map.*` settings, in the `DataSource` view) from [analysis],
- * with the scroll and zoom (kept here so they survive tab switches and rotation) and the selection and playhead shared
+ * with the scroll and zoom (kept here so they survive a visit to the Map and rotation) and the selection and playhead shared
  * with the Map. The view follows the clock at first and after *Now*; once scrolled, zoomed by hand or sent to a day it stays put.
  */
 @Suppress("TooManyFunctions") // one method per action of the screen, plus their helpers
@@ -286,10 +286,10 @@ class TimelineViewModel(
         change { TimelineViewport.around(selection.startMillis, selection.endMillis, span).clamped(days()) }
     }
 
-    /** Asks the Map to show the selection or playhead; the caller switches tabs. */
+    /** Asks the Map to show the selection or playhead; the caller switches to it. */
     fun showOnMap() = selections.requestMap(MapRequest.ShowSelection(selections.selection.value, selections.playhead.value))
 
-    /** Asks the Map to show [focus]; the caller switches tabs. */
+    /** Asks the Map to show [focus]; the caller switches to it. */
     fun showOnMap(focus: MapFocus) = selections.requestMap(MapRequest.Place(focus))
 
     /** What the action sheet offers for the selection. */

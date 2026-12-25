@@ -1,0 +1,30 @@
+package com.bagelorb.dudepark.feature.map.maplibre
+
+import com.bagelorb.dudepark.core.ui.PinColor
+import com.bagelorb.dudepark.core.ui.PinIcon
+import com.bagelorb.dudepark.core.ui.PinLook
+import com.bagelorb.dudepark.feature.map.GeoPoint
+import com.bagelorb.dudepark.feature.map.spots.SpotMarker
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class SpotLayerTest {
+    @Test
+    fun eachMarkerNamesItsImageAndItsPlaceInTheListAndALeftSpotIsFaded() {
+        val car = PinLook(PinIcon.CAR, PinColor.BLUE)
+        val markers = listOf(
+            SpotMarker.Numbered(GeoPoint(52.1, 5.0), number = 1),
+            SpotMarker.Pin(GeoPoint(52.0, 5.0), car, isFaded = true),
+            SpotMarker.Pin(GeoPoint(52.2, 5.0), car, isFaded = false),
+        )
+
+        val features = SpotLayer.features(markers).features()!!
+
+        assertEquals(listOf(0, 1, 2), features.map { it.getNumberProperty(SpotLayer.INDEX_PROPERTY).toInt() })
+        assertEquals(
+            listOf("dudepark-spot-1", ParkPinLayer.imageName(car), ParkPinLayer.imageName(car)),
+            features.map { it.getStringProperty(SpotLayer.IMAGE_PROPERTY) },
+        )
+        assertEquals(listOf(1f, 0.5f, 1f), features.map { it.getNumberProperty(SpotLayer.OPACITY_PROPERTY).toFloat() })
+    }
+}

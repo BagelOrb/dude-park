@@ -117,7 +117,7 @@ internal class MapScreenState(tappedMark: TappedMark? = null, showFilters: Boole
     )
 
     companion object {
-        /** What of it survives a rotation and a tab switch. */
+        /** What of it survives a rotation and a visit to the Timeline. */
         val Saver: Saver<MapScreenState, Any> = listSaver<MapScreenState, Any?>(
             save = { listOf(it.tappedMark?.id, it.tappedMark?.log, it.showFilters, it.tappedPin) },
             restore = { saved ->

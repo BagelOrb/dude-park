@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.core.testing
 
+import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
@@ -7,28 +8,56 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Recomposer
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.getAllSemanticsNodes
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.android.asCoroutineDispatcher
+import kotlinx.coroutines.launch
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 
-/** Shows a composable in a Robolectric activity, for reading its semantics and touching it; the test runner must be Robolectric. */
+/**
+ * Shows a composable in a Robolectric activity, for reading its semantics and touching it; the test runner must be Robolectric. It makes
+ * its own frames: Compose keeps the frame source of the first test in the process, which gives none in a later one.
+ */
 class ComposeHost(content: @Composable () -> Unit) {
     private val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
 
     val view: View = activity.window.decorView
 
+    private val frames = BroadcastFrameClock()
+    private var frameNanos = 0L
+    private val scope = CoroutineScope(Handler(Looper.getMainLooper()).asCoroutineDispatcher() + frames)
+    private val recomposer = Recomposer(scope.coroutineContext)
+
     private var downAt = 0L
     private var time = 0L
 
     init {
-        activity.setContent(content = content)
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { recomposer.runRecomposeAndApplyChanges() }
+        activity.setContent(recomposer, content)
         idle()
     }
 
-    fun idle() = shadowOf(Looper.getMainLooper()).idle()
+    /** Lets the screen catch up with the state and finish its animations; one that never ends gets [MAX_FRAMES]. */
+    fun idle() {
+        val looper = shadowOf(Looper.getMainLooper())
+        repeat(MAX_FRAMES) {
+            looper.idle()
+            Snapshot.sendApplyNotifications()
+            looper.idle()
+            if (!frames.hasAwaiters) return
+            frameNanos += FRAME_NANOS
+            frames.sendFrame(frameNanos)
+        }
+        looper.idle()
+    }
 
     /** The semantics nodes below [root], which is this window's view or a dialog's. */
     fun nodes(root: View = view): List<SemanticsNode> = composeRoots(root).flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false) }
@@ -50,5 +79,10 @@ class ComposeHost(content: @Composable () -> Unit) {
         view.dispatchTouchEvent(event)
         event.recycle()
         idle()
+    }
+
+    private companion object {
+        const val MAX_FRAMES = 200
+        const val FRAME_NANOS = 16_000_000L
     }
 }

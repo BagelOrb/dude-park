@@ -1,28 +1,55 @@
 # User interface
 
 Jetpack Compose with Material 3 (`DudeParkTheme`, dynamic colour on Android 12+).
-See the [spec](../specs/tabs-and-accuracy.md).
+The reasoning is in the [spec](../specs/spot-first-ui.md).
 
-## Layout: bottom tabs
-A Material 3 `NavigationBar` in a `Scaffold` (in `app`: `AppNavigation`, with its `BottomBar`) is
-always at the bottom, with four tabs: **Status**, **Map**, **Timeline**,
-**Account** (Material Symbols outlined icons `ic_tab_status`, `ic_tab_map`,
-`ic_tab_timeline`, `ic_tab_account`, Apache 2.0, copied in as vector drawables). Each tab is a
-nested navigation graph with its own back stack; switching tabs keeps the
-state of the one you leave (`saveState`/`restoreState`), and tapping the
-selected tab pops it to its root. The pure tab model (`AppTab`,
-`tabForRoute`) decides which tab is highlighted: the GPS check counts as
-Status, About as Account. Back from any tab other than Status goes to
-Status; back from Status leaves the app. The screen content ends above the bar (the map's attribution
-stays visible); each screen handles the status bar inset itself.
+## Layout: the spot first
+There are no tabs but one stack: **Home** at the bottom, and on top of it what one digs into. Back goes up one level.
 
-## Status (`TrackingScreen` + `TrackingViewModel`)
+```text
+Home (map + sheet)
+├─ History ─────────────▶ Spot details
+├─ Why here? ───────────▶ Spot details ──▶ Adjust detection, Raw data (developer mode)
+├─ tracking banner ─────▶ Tracking
+└─ Settings
+   ├─ Parking detection
+   ├─ Tracking ─────────▶ Recording settings
+   ├─ Data & storage ───▶ Backup settings
+   ├─ Advanced ─────────▶ in developer mode: Raw data (Map | Timeline), Raw map display, GPS check
+   └─ About
+```
+
+Every screen but Home is in a `SubScreen`: a top bar with the title and the way back. `Routes` names the destinations, the three
+graphs in `app` link them.
+
+## Home (`HomeScreen` + `HomeViewModel`)
+A map over the whole screen with a sheet over its bottom, and History and Settings at the top right. Always my own data, also while an
+export is open. The sheet has one of these (`HomeMode`):
+- **the answer:** "Probably parked here" for a park pin, "Parked here" for a spot I pointed out, "You left this spot" when a trip has
+  started there since; the time; **Navigate** (a `geo:` link to any maps app), *Not here?* and *Why here?*. With both a car
+  and a bicycle parked, chips choose between them. Without a spot it says so and offers *Set it by hand*;
+- **the others** (*Not here?*, or drag the sheet up): where drives and rides of the last `pins.candidateHours` ended, and older pins and
+  marks in that time, newest first, numbered in the list and on the map, which zooms out to hold them all. *It was here* makes one the answer;
+- **placing** (*Somewhere else*): the map moves under a fixed pin; *Parked here* stores its place.
+
+Corrections are parking marks and have *Undo* in a snackbar. The other spots are only looked for while they are listed. The camera
+moves when the answer, the mode or the height of the sheet changes, and keeps clear of the sheet.
+
+## Spot details (`SpotScreen` + `SpotViewModel`)
+A small map, the time and transport, and the **story**: the activity periods of the `pins.storyMinutes` before the spot and what came
+after, with the moment of parking between them. Below it *Navigate*, *Nothing is parked here* (with Undo; not for a mere possibility),
+*Adjust detection* and, in developer mode, *Show raw data*, which opens at that place and time.
+
+## History (`HistoryScreen`)
+All spots by day, newest first; each opens its details.
+
+## Tracking (`TrackingScreen` + `TrackingViewModel`)
+In Settings. `TrackingBanner` is the short form on the home screen: only there when tracking is off or something needs action.
 Kept compact, with no explanatory text and no restated setting values: whether
 tracking is on, a Start/Stop button, the number of stored locs, the latest loc
 (time and accuracy; coordinates are on the GPS check screen), the latest
 **activity estimate** (most likely type and confidence, e.g. "Walking (80%)";
-no line when there is none, or when it only says *Tilting* or *Unknown*) and a **GPS check** button that opens the screen
-below. Messages appear only when something needs action: precise location
+no line when there is none, or when it only says *Tilting* or *Unknown*) and **Recording settings**. Messages appear only when something needs action: precise location
 denied or only approximate, location switched off in the system (re-checked
 each time the screen resumes), tracking stopped by itself, the activity
 recognition permission missing, or, once precise location is allowed, a hint
@@ -33,7 +60,11 @@ action; tapping it brings the app forward, as its launcher icon does. Swiped
 away while tracking, it comes back. If tracking couldn't resume after Android
 ended the app, another notification says so.
 
-## Map (`MapScreen` + `MapViewModel`)
+## Raw data
+Two views of all that was recorded, with a switch between them that keeps the state of the other: the **Map** and the **Timeline**, for my own log or an
+opened export. They are reached in developer mode (`app.developerMode`, off by default, in Settings › Advanced), and by opening an export.
+
+### Map (`MapScreen` + `MapViewModel`)
 The map is in **explore mode** (the only mode, so no mode switcher; see the
 [spec](../specs/map-explore.md)). A **Filters** button at the top left opens a
 Material 3 bottom sheet with the time range, the filter switches,
@@ -48,7 +79,7 @@ previous choice) and the map then shows those whole local days. The window is
 cut in the database and applied before merging; its end is open, so new locs
 appear while the map is open. The Map and the Timeline share one analysis, so
 where *Today* or *Last 24 hours* start is taken again when the range changes,
-or when you come back after both tabs have been left. When the camera has fitted, changing the time
+or when you come back after both have been left. When the camera has fitted, changing the time
 range or opening or closing an export fits it again to the new window's points; a new loc or the stationary
 switch doesn't. A range without locs shows "No locs in this time range" and
 leaves the camera where it is; "No locs recorded yet." stays for an empty log.
@@ -86,8 +117,7 @@ reports one accuracy radius (68 % confidence), so it is a circle, not an
 ellipse. The camera fit ignores the circles. Tapping a dot (24 dp tolerance) shows a card with its
 time, accuracy, the activity class and the activity estimate that belongs to the loc (if any); it
 sits at the top, so it never covers the attribution at the bottom. The compass
-margin follows the status bar inset (the map is edge-to-edge at the top; the
-bottom bar covers the navigation bar). With no locs the map shows the default
+margin follows the status bar inset that the top bar leaves over. With no locs the map shows the default
 view (the Netherlands) and a card "No locs recorded yet."
 
 **Camera** (`MapCamera`). Every move is instant. A time range of a log not fitted yet is fitted first; on top of that, one of
@@ -98,13 +128,13 @@ these moves the camera, the first that applies:
 2. playback: centred on the cursor dot;
 3. follow live, while tracking and not turned off: centred on the newest loc, zoom kept (also right after a fit).
 
-A finger on the map, a tap that selects and a long-press drag turn *Follow* off. Returning to the tab or rotating keeps the
+A finger on the map, a tap that selects and a long-press drag turn *Follow* off. Returning to the map or rotating keeps the
 camera, the tap card, the tapped parking mark or park pin and the Filters sheet (not after the app was killed).
 
 ### Overlays ([spec](../specs/park-pins.md#map-overlays))
 Two chips under the *Filters* button switch the two overlays, each by itself; both are settings, so they are remembered.
-- **Park pins** (`map.showParkPins`): a drop in the colour and with the logo chosen for its transport in Account › Settings ›
-  Park pins (default: a blue car, a green bicycle), its tip on the place. Pins are over the track, of any age, whatever the time range,
+- **Park pins** (`map.showParkPins`): a drop in the colour and with the logo chosen for its transport in Settings ›
+  Parking detection (default: a blue car, a green bicycle), its tip on the place. Pins are over the track, of any age, whatever the time range,
   and wait for no analysis (`MapViewModel.overlays`). A tap on it (8 dp around, not under the
   tip, where the stop is) opens a card with the time and *Delete pin*; the snackbar has *Undo*.
   An opened export has no pins, so the chip is gone then. `ParkPinLayer` draws one image per look and each pin names its image. The logos are
@@ -134,8 +164,8 @@ logo and attribution button, and at the opposite side and end of the screen from
 Collapsed it is a small "Legend" chip; expanded it has one row per activity class and no other: a sample and the name. The sample
 (`ActivitySample`) is one dot on a piece of its line, both in the class colour, with the map's casing, outline and surface ring; the
 Timeline's legend uses the same. Tapping the card toggles it (it consumes the tap, so the map
-doesn't see it). The state is the setting `map.showLegend` (default on, so it survives a restart and can be changed in Account ›
-Settings); `MapViewModel.setShowLegend` writes it. Always the light palette on a translucent white card, like the dots. The Filters sheet
+doesn't see it). The state is the setting `map.showLegend` (default on, so it survives a restart and can be changed in
+Settings › Advanced › Raw map display); `MapViewModel.setShowLegend` writes it. Always the light palette on a translucent white card, like the dots. The Filters sheet
 has no legend.
 
 **The coloured track** (`buildMapFeatures` and `MapLibreAdapter`). The line is one `LinePiece` between each two successive visible points
@@ -178,10 +208,10 @@ the selection and playhead live in `core.selection.SelectionStore`, shared with 
   per class of its own speed, of the way to and from it, and of Google's estimate, unweighted; a kind without evidence is left out) and the
   distance and time to the previous and next loc.
 
-## Timeline (`feature.timeline`)
-The third tab is the day view of an agenda: time runs top to bottom, earliest at the top. Above the agenda:
+### Timeline (`feature.timeline`)
+It is the day view of an agenda: time runs top to bottom, earliest at the top. Above the agenda:
 - the time-range chips of the map's Filters sheet (`TimeRangeChips`, the shared `map.timeRange` setting, so
-  the two tabs always show the same range; the chip changes together with its data; one scrolling row), the four-class legend and a note when activity
+  the two always show the same range; the chip changes together with its data; one scrolling row), the four-class legend and a note when activity
   recognition isn't allowed;
 - the **day header** of the day at the top edge, always the same height (one line each and the bar, so
   scrolling across days doesn't resize the agenda): date, number of stops, distance and a thin stacked bar of the
@@ -219,7 +249,7 @@ On a short screen (landscape) everything above the agenda scrolls, so the agenda
 
 A selection opens the Map's action sheet (`core.actions.ui.SelectionActionSheet`, at most 45 % of the agenda,
 over it) with *Zoom to selection* and *Show on map* in place of *Show in Timeline*, and each edit shows the
-same *Undo* snackbar. The selection and playhead are `core.selection.SelectionStore`, so both tabs show the
+same *Undo* snackbar. The selection and playhead are `core.selection.SelectionStore`, so both show the
 same ones: *Show in Timeline* brings the selection on screen (zooming out if it doesn't fit), *Show on map*
 moves the camera to it.
 
@@ -229,19 +259,16 @@ moves the camera to it.
 - **Data:** the `DataSource`: the user's own log, or an opened export with the import
   banner on top (the sheet then says editing is off), exactly as on the map.
 
-## Account (`feature.account`)
-The tab opens the **Account menu** (`AccountMenuScreen`): a list of entries,
-each opening a sub-screen one level deeper than the tabs. Entries are added
-only when what they open is built; today there are three (Settings, Data, About):
+## Settings (`feature.account`)
+The **menu** (`SettingsMenuScreen`) lists the pages; its overflow has *Reset all*, *Save to file…* and *Load from file…*, which are about
+all settings.
 
-- **Settings** (`SettingsScreen` + `SettingsViewModel`, above About): every
-  setting of `defaults.json` in the sections Tracking, Map and Detection
-  (advanced, collapsed). A row shows the title, a one-line summary, the value
+- **Pages of settings** (`SettingsScreen` + `SettingsViewModel`, one per `SettingsPage`): each setting is on exactly one, by its
+  group. A row shows the title, a one-line summary, the value
   with its unit and a dot when it differs from the default; numbers and dates
   open a dialog with the range and *Reset to default*, booleans are switches,
-  enums a single-choice dialog. The overflow menu has *Reset all*, *Save to
-  file…* and *Load from file…*. See [settings](settings.md).
-- **Data** (`DataScreen` + `DataViewModel`, between Settings and About; [spec](../specs/data-export.md)): three entries and the
+  enums a single-choice dialog. **Advanced** has the switch of developer mode and what that opens. See [settings](settings.md).
+- **Data & storage** (`DataScreen` + `DataViewModel`; [spec](../specs/data-export.md)): three entries, *Backup settings* and the
   messages under them.
   - **Export…** opens a dialog: the range as chips with the same choices as the map's time filter (Today, Last 24 hours, Last 7
     days, All, Custom… with the same date-range picker), the map's current choice preselected; the number of locs and activity
@@ -270,21 +297,20 @@ only when what they open is built; today there are three (Settings, Data, About)
   all* in the top bar copies every row as plain text. Values that aren't
   observed (permissions, Play services, database size, last backup) are
   re-read when the screen resumes; the imported file follows the open export.
-  About has no buttons: *Restore from backup* is in Account › Data.
+  About has no buttons: *Restore from backup* is in Data & storage.
 
 ### Viewing an export
-While an opened export is the data source (`DataSource`, [data](data.md)), the **Map** tab shows the export's locs and estimates
+While an opened export is the data source (`DataSource`, [data](data.md)), the raw data shows the export's locs and estimates
 instead of your own, under a **banner** at the top: "Viewing <file name> · <model> · <range> · Close" (the range in the sender's
 zone, from–to to the minute, `…` for an open end, "all" without bounds). The banner's ⋮ menu has a **Use my settings** switch:
 off (the default) runs the detection with the sender's settings from the file, so their result is reproduced; on, with a snapshot
 of yours (a file whose settings can't be read starts on yours, with the switch disabled). The map's time range is *all* while
-viewing, because the export already is the sender's range. The Status tab and recording are not affected: tracking keeps writing to
+viewing, because the export already is the sender's range. The home screen and recording are not affected: tracking keeps writing to
 your own database. Changes in the Filters sheet change the in-memory copy only: nothing is written to `settings.json`. Opening a
-file (from Account › Data, or from another app) switches to the Map tab. **Close** deletes the import and goes back to your data;
-an open export does not survive a cold start. The Timeline tab gets the same banner
-(`AppTab.showsImportedData`). The compass keeps the status-bar offset it has without the banner.
+file (from Data & storage, or from another app) opens the raw data's map, also without developer mode. **Close** deletes the import and goes back to your data;
+an open export does not survive a cold start. The Timeline has the same banner. The compass keeps the status-bar offset it has without the banner.
 
-## GPS check screen (opened from Status)
+## GPS check (in Settings › Advanced, developer mode)
 
 One Compose screen (`GpsCheckScreen`, state from `GpsCheckViewModel`) with:
 

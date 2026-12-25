@@ -2,22 +2,34 @@ package com.bagelorb.dudepark.app
 
 import android.util.Log
 import com.bagelorb.dudepark.core.model.SystemZoneClock
+import com.bagelorb.dudepark.domain.spots.SpotSource
 import com.bagelorb.dudepark.feature.account.AboutViewModel
 import com.bagelorb.dudepark.feature.account.DataViewModel
 import com.bagelorb.dudepark.feature.account.ImportBannerViewModel
+import com.bagelorb.dudepark.feature.account.SettingsPage
 import com.bagelorb.dudepark.feature.account.SettingsViewModel
 import com.bagelorb.dudepark.feature.map.MapViewModel
+import com.bagelorb.dudepark.feature.map.spots.HistoryViewModel
+import com.bagelorb.dudepark.feature.map.spots.HomeViewModel
+import com.bagelorb.dudepark.feature.map.spots.SpotViewModel
 import com.bagelorb.dudepark.feature.timeline.TimelineViewModel
 import com.bagelorb.dudepark.feature.tracking.GpsCheckViewModel
 import com.bagelorb.dudepark.feature.tracking.TrackingViewModel
 import kotlinx.coroutines.Dispatchers
 
 /*
- * How each ViewModel is built from the [AppContainer]: the one place that names what a screen gets. The Map and the Timeline read
+ * How each ViewModel is built from the [AppContainer]: the one place that names what a screen gets. The raw data's map and timeline read
  * the `DataSource` view (own data or an opened export) and count days in the device's time zone.
  */
 
 fun AppContainer.importBannerViewModel() = ImportBannerViewModel(dataSource)
+
+fun AppContainer.homeViewModel() = HomeViewModel(spotFinder, spotActions, locRepository.observeLatest(), settingsRepository, clock)
+
+fun AppContainer.spotViewModel(source: SpotSource) =
+    SpotViewModel(source, spotFinder, spotActions, locRepository.observeLatest(), settingsRepository)
+
+fun AppContainer.historyViewModel() = HistoryViewModel(spotFinder, settingsRepository)
 
 fun AppContainer.trackingViewModel() =
     TrackingViewModel(locRepository, activityEstimateRepository, trackingState, trackingController, locationPrerequisites)
@@ -46,7 +58,8 @@ fun AppContainer.timelineViewModel() = TimelineViewModel(
     compute = Dispatchers.Default,
 )
 
-fun AppContainer.settingsViewModel() = SettingsViewModel(settingsRepository)
+/** One [page] of the settings, or all of them. */
+fun AppContainer.settingsViewModel(page: SettingsPage?) = SettingsViewModel(settingsRepository, page)
 
 fun AppContainer.dataViewModel() =
     DataViewModel(databaseRestore, backupAvailable, dataSource, dataExporter, settingsRepository) { message, error ->

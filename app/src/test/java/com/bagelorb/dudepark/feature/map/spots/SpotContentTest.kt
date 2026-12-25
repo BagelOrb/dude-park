@@ -1,0 +1,70 @@
+package com.bagelorb.dudepark.feature.map.spots
+
+import android.graphics.Bitmap
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import com.bagelorb.dudepark.core.model.ActivityClass
+import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.testing.ComposeHost
+import com.bagelorb.dudepark.core.testing.render
+import com.bagelorb.dudepark.core.ui.DudeParkTheme
+import com.bagelorb.dudepark.core.ui.PinColor
+import com.bagelorb.dudepark.core.ui.PinIcon
+import com.bagelorb.dudepark.core.ui.PinLook
+import com.bagelorb.dudepark.domain.pins.Place
+import com.bagelorb.dudepark.domain.spots.ParkingSpot
+import com.bagelorb.dudepark.domain.spots.SpotSource
+import com.bagelorb.dudepark.domain.spots.StoryStep
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** The words of the details of a spot and of the history. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w400dp-h800dp-xhdpi")
+class SpotContentTest {
+    private val looks = mapOf(
+        Transport.VEHICLE to PinLook(PinIcon.CAR, PinColor.BLUE), Transport.BICYCLE to PinLook(PinIcon.BICYCLE, PinColor.GREEN),
+    )
+    private val parkedAt = System.currentTimeMillis() - 7_200_000
+    private val car = ParkingSpot(SpotSource.Pin(1), parkedAt, Place(52.0, 5.0), Transport.VEHICLE)
+    private val story = listOf(
+        StoryStep.Activity(parkedAt - 1_200_000, parkedAt, ActivityClass.VEHICLE), StoryStep.Parked(parkedAt),
+        StoryStep.Activity(parkedAt, parkedAt + 420_000, ActivityClass.ON_FOOT),
+    )
+
+    private fun textsOf(name: String, content: @Composable () -> Unit): List<String> {
+        val host = ComposeHost { DudeParkTheme(darkTheme = false) { content() } }
+        System.getenv("DUDEPARK_SHOTS")?.let { folder ->
+            java.io.File(folder, "$name.png").outputStream().use { render(host.view).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        return host.nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+    }
+
+    private fun detailsOf(state: SpotUiState) = textsOf("spot") { SpotContent(state, SpotEdits({}, {}), SpotLinks({}, {})) }
+
+    @Test
+    fun theDetailsTellTheStoryInOrderAndOfferTheRawDataInDeveloperModeOnly() {
+        val texts = detailsOf(SpotUiState(car, story, looks = looks))
+        val steps = texts.filter { ": " in it }.map { it.substringAfter(": ") }
+        assertEquals(listOf("drove", "parked here", "walked"), steps)
+        assertTrue("Show raw data" !in texts)
+
+        assertTrue("Show raw data" in detailsOf(SpotUiState(car, story, looks = looks, developerMode = true)))
+    }
+
+    @Test
+    fun theHistorySaysWhatStandsWhereNow() {
+        val left = car.copy(source = SpotSource.Pin(2), timeMillis = parkedAt - 86_400_000, leftMillis = parkedAt - 80_000_000)
+        val texts = textsOf("history") { HistoryContent(HistoryUiState(listOf(car, left), setOf(car.source), looks), onSpot = {}) }
+
+        assertEquals("Car · here now", texts[1])
+        assertTrue(texts[3].startsWith("Car · left "))
+    }
+}

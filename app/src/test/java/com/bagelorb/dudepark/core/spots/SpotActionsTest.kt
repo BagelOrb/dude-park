@@ -1,0 +1,68 @@
+package com.bagelorb.dudepark.core.spots
+
+import com.bagelorb.dudepark.core.model.ParkPin
+import com.bagelorb.dudepark.core.model.ParkingMark
+import com.bagelorb.dudepark.core.model.TimeWindow
+import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.testing.FakeParkPinRepository
+import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
+import com.bagelorb.dudepark.core.testing.NoParkingMarks
+import com.bagelorb.dudepark.domain.pins.Place
+import com.bagelorb.dudepark.domain.spots.ParkingSpot
+import com.bagelorb.dudepark.domain.spots.SpotSource
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class SpotActionsTest {
+    private val marks = FakeParkingMarkRepository()
+    private val pins = FakeParkPinRepository().apply { addPin(ParkPin(7, 100, 52.0, 5.0, Transport.VEHICLE, 0)) }
+    private var edits = 0
+    private val actions = StoredSpotActions(marks, pins) { edits++ }
+    private val pinSpot = ParkingSpot(SpotSource.Pin(7), 100, Place(52.0, 5.0), Transport.VEHICLE)
+
+    private suspend fun allMarks() = marks.observeBetween(TimeWindow(null, null)).first()
+
+    @Test
+    fun aCorrectionMarksTheRightPlaceAndRemovesTheWrongPin() = runTest {
+        val undo = checkNotNull(actions.parkedAt(Place(52.1, 5.1), 50, instead = pinSpot))
+
+        assertEquals(listOf(Triple(50L, 52.1, 5.1)), allMarks().map { Triple(it.timeMillis, it.latitude, it.longitude) })
+        assertEquals(emptyList<ParkPin>(), pins.parked)
+
+        actions.undo(undo)
+
+        assertEquals(emptyList<ParkingMark>(), allMarks())
+        assertEquals(listOf(7L), pins.parked.map { it.id })
+        assertEquals(2, edits)
+    }
+
+    @Test
+    fun aDeletedMarkComesBackWithItsNote() = runTest {
+        marks.addMark(ParkingMark(1, 100, 52.0, 5.0, "level 2", 0))
+
+        val undo = checkNotNull(actions.remove(ParkingSpot(SpotSource.Mark(1), 100, Place(52.0, 5.0), null)))
+        assertEquals(emptyList<ParkingMark>(), allMarks())
+        actions.undo(undo)
+
+        assertEquals("level 2", allMarks().single().note)
+    }
+
+    @Test
+    fun whenTheMarkCannotBeStoredThePinStays() = runTest {
+        assertNull(StoredSpotActions(NoParkingMarks, pins) { edits++ }.parkedAt(Place(52.1, 5.1), 50, instead = pinSpot))
+
+        assertEquals(1, pins.parked.size)
+        assertEquals(0, edits)
+    }
+
+    @Test
+    fun whatIsAlreadyGoneChangesNothing() = runTest {
+        pins.remove(7)
+
+        assertNull(actions.remove(pinSpot))
+        assertEquals(0, edits)
+    }
+}

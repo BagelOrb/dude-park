@@ -30,6 +30,8 @@ class FakeParkPinRepository : ParkPinRepository {
 
     override fun observeParked(): Flow<List<ParkPin>> = pins.map { all -> all.filter { it.removal == null } }
 
+    override fun observeAll(): Flow<List<ParkPin>> = pins
+
     override suspend fun parkedOrSince(fromMillis: Long) = stored.filter { pin -> pin.timeMillis >= fromMillis || pin.removal.let { it == null || it.atMillis >= fromMillis } }
 
     override suspend fun apply(changes: PinChanges) {

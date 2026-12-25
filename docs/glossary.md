@@ -16,14 +16,14 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Parking mark** | A user-assigned moment and place where a vehicle was parked (time, lat, lon, optional note). Code: `ParkingMark`. Not a park pin, which the app sets. |
 | **Park pin** | Where the car or the bicycle was left: set by the app where a trip ended, removed when a trip of the same class starts near it. Code: `ParkPin`, `ParkPinKeeper`. Not a parking mark, which the user sets. |
 | **Trip** | One drive or ride, read from the track: line pieces of class Vehicle or Bicycle with less than `pins.minStopMinutes` between them. Code: `domain.pins.Trip`. |
-| **Overlay** | One of the two things the Map can show over the basemap, each with its own switch: *Park pins* and *Raw data* (all that is recorded or follows from it, chosen further by the layers). Code: `ShownOverlays`. |
-| **Selection** | The period picked on the Map or the Timeline that the action sheet acts on: a loc's moment, a stop, a Move, a line piece or a dragged range. Code: `core.selection.Selection`, `SelectionStore`. |
+| **Overlay** | One of the two things the raw data's Map can show over the basemap, each with its own switch: *Park pins* and *Raw data* (all that is recorded or follows from it, chosen further by the layers). Code: `ShownOverlays`. |
+| **Selection** | The period picked on the Map or the Timeline (the two views of the raw data) that the action sheet acts on: a loc's moment, a stop, a Move, a line piece or a dragged range. Code: `core.selection.Selection`, `SelectionStore`. |
 | **Playhead** | The moment the scrubber (Map) or the cursor line (Timeline) points at; its place on the track is the cursor dot. |
 | **Map request** | What the Map is asked to move its camera to: a place or the selection from the Timeline, the playhead after previous/next, the selection for *Zoom to selection*. Code: `core.selection.MapRequest`. |
 | **Recording gap** | A time with nothing recorded (no loc, no estimate) for more than `detection.maxGapMinutes`. |
 | **Backup copy** | A copy of the whole database in `Documents/DudePark/dudepark-backup-<install id>.db` (Android 11+), refreshed when tracking stops and at most every 30 minutes while tracking. It survives an uninstall. Code: `core.backup`, `BackupRefresher`. Avoid: export, cloud backup (the data never leaves the phone). |
-| **Restore** | Merging a picked backup copy into the live database, from Account › Data: rows whose time already exists are skipped, nothing is deleted. Code: `BackupRestorer`. |
-| **Export** | One JSON file (`dudepark-export`) with a time range of the location log, activity estimates and parking marks, the effective settings and the app version, for sharing a failure case. Written by *Export…* in Account › Data. Not the same as a backup copy (the whole database, for the same phone). Code: `ExportWriter`, `DataExporter`; format: [export-format](design/export-format.md). |
+| **Restore** | Merging a picked backup copy into the live database, from Settings › Data & storage: rows whose time already exists are skipped, nothing is deleted. Code: `BackupRestorer`. |
+| **Export** | One JSON file (`dudepark-export`) with a time range of the location log, activity estimates and parking marks, the effective settings and the app version, for sharing a failure case. Written by *Export…* in Settings › Data & storage. Not the same as a backup copy (the whole database, for the same phone). Code: `ExportWriter`, `DataExporter`; format: [export-format](design/export-format.md). |
 | **Imported file** | An export that is open for viewing: its rows live in a separate database (`imported.db`) and the Map and the Timeline show them, with the sender's settings in memory, instead of your own data. Never merged into your log; closed with *Close*, and gone after a cold start. Code: `DataView.Imported`, `RoomImportStore`. Avoid: restore (that merges a backup). |
 | **Data source** | Which data the Map and the Timeline read: your own log or the imported file. Code: `core.datasource.DataSource`, `DataView`, `ViewedData`. |
 | **Track analysis** | What detection and classification make of the viewed log in the chosen time range: the track, the class of each point and line piece, and the activity periods. One for the Map and the Timeline. Code: `core.track.AnalysedTrack`, `TrackAnalysis`. |
@@ -46,7 +46,7 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Stationary point** | The one point a stationary period (at least `detection.minStopLocs` locs, default 5) becomes on the map: weighted mean position, start time, end time, loc count (outliers included), outlier count and the combined accuracy of its locs (the 68 % radius of the period's σ). Code: `TrackPoint.Stationary`. |
 | **Track point** | One point of the track the map draws: a single loc (`TrackPoint.Single`) or a stationary point. |
 | **Time filter** | The map filter that shows only locs inside a time window: Today, Last 24 hours (default), Last 7 days, All, or Custom (whole local days). Code: `core.model.TimeFilter`; its `window(clock)` is a `TimeWindow` `[from, to)` in epoch millis with null for an open bound. |
-| **Timeline** | The tab that shows what happened over time as the day view of an agenda, earliest at the top: the hours in a gutter, the *events* and a line at now. Code: `feature.timeline`. |
+| **Timeline** | The view of the raw data that shows what happened over time as the day view of an agenda, earliest at the top: the hours in a gutter, the *events* and a line at now. Code: `feature.timeline`. |
 | **Event** | An activity period as it is drawn on the Timeline: a block in its class colour with its class and times in it. |
 | **Explore mode** | The map mode that shows any data in the database through filters (time filter, hide inaccurate locs, merge stationary periods). The other modes (default, candidates) come later. |
 | **Tracking** | The app is recording locs in the background (foreground service running; `TrackingState`). It goes on until the user stops it. |
@@ -59,4 +59,8 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Pruning** | Deleting locs that are unlikely to matter once the log gets too big; the draft spec [data levels](specs/data-levels.md) works it out. *Planned.* |
 | **Data level** | How coarse stored data is: 1 raw (locs and estimates), 2 periods, 3 park locs. *Planned.* |
 | **Vehicle** | Something the user travels in and leaves somewhere (car, bike). *Planned.* |
-| **Parking spot** | Where a vehicle was left: the place of a mode change away from that vehicle. *Planned.* |
+| **Parking spot** | Where something was left, as Home, the history and the details show it: a park pin, a parking mark, or the end of a drive or ride that became neither. Code: `domain.spots.ParkingSpot`, `SpotSource`. |
+| **Possible spot** | A parking spot offered after *Not here?*: another end of a drive or ride, or another pin or mark, of the last `pins.candidateHours`. Code: `otherSpots`. Avoid: candidate (a planned filter term). |
+| **Story** | What the app saw around a parking spot: the activity periods before and after it. Code: `SpotStory`. |
+| **Raw data** | All that was recorded or follows directly from it, on a map and a timeline. Reached in developer mode or by opening an export. |
+| **Developer mode** | The setting `app.developerMode` (off by default) that shows the ways to the raw data, its map settings and the GPS check. |

@@ -57,6 +57,9 @@ import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.settings.SettingsSpec
 import com.bagelorb.dudepark.core.settings.detectionSettingsOf
+import com.bagelorb.dudepark.core.spots.SpotActions
+import com.bagelorb.dudepark.core.spots.SpotFinder
+import com.bagelorb.dudepark.core.spots.StoredSpotActions
 import com.bagelorb.dudepark.core.track.TrackAnalysis
 import com.bagelorb.dudepark.feature.map.maplibre.MapLibreAdapter
 import com.bagelorb.dudepark.feature.tracking.LocationRecorder
@@ -177,7 +180,13 @@ class AppContainer(context: Context) {
     /** The edits of parking marks and park pins; all refuse while an export is open. */
     val markerActions = StoredMarkerActions(dataSource.parkingMarks, viewedParkPins, editBackup::onDataEdited)
 
-    /** The analysed track of the viewed data, one for both tabs, computed off the main thread while either is watched. */
+    /** The parking spots, always those in my own data. */
+    val spotFinder = SpotFinder(ownData, parkPinRepository, clock, Dispatchers.Default)
+
+    /** What the user says about the parking spots; unlike [markerActions] it works while an export is open, on my own data. */
+    val spotActions: SpotActions = StoredSpotActions(parkingMarkRepository, parkPinRepository, editBackup::onDataEdited)
+
+    /** The analysed track of the viewed data, one for the Map and the Timeline, computed off the main thread while either is watched. */
     val trackAnalysis = TrackAnalysis(dataSource, SystemZoneClock, CoroutineScope(SupervisorJob() + Dispatchers.Default), viewedParkPins)
 
     /** The file name of the export being viewed, or null (the About overview shows it). */

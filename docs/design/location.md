@@ -17,7 +17,7 @@ background-location permission (it helps resuming, see [below](#keeps-running)).
   Room location log. `TrackingService` (foreground service, type `location`,
   `START_STICKY`) hosts the recorder, shows an ongoing low-importance
   notification with a **Stop** action, and stops itself if the recorder fails.
-  It is started from the visible Status tab.
+  It is started from the visible tracking screen or its banner on Home.
 - <a id="keeps-running"></a>**Keeps running** ([spec](../specs/keep-tracking.md)):
   switching apps or swiping the app from the recents leaves the service alone.
   If Android ends the process, it recreates the sticky service with a null
@@ -25,7 +25,7 @@ background-location permission (it helps resuming, see [below](#keeps-running)).
   that moment, the recreated service may get only `onTaskRemoved`, which
   resumes too. The app isn't visible then, so Android can refuse location;
   `ACCESS_BACKGROUND_LOCATION` ("Allow all the time") makes that less likely. It
-  is optional: the Status tab hints at it. A refused service is reported as
+  is optional: the tracking screen hints at it. A refused service is reported as
   `TrackingFailure.NotResumed` with a notification; Android 10–13 may instead
   let it run but deliver no locs, which nothing reports yet ([TODO](../../TODO.md)). Tracking doesn't start after a reboot,
   an app update or *Force stop*.
@@ -33,7 +33,7 @@ background-location permission (it helps resuming, see [below](#keeps-running)).
   away; its delete intent makes the service post it again, but never starts
   tracking (the swipe may arrive after *Stop*).
 - **Failure handling:** every way tracking can end by itself is reported as a
-  `TrackingFailure` in `TrackingState` and shown on the Status tab.
+  `TrackingFailure` in `TrackingState` and shown on the tracking screen.
   `FusedLocationSource` closes its flow with the error when the
   `requestLocationUpdates` task fails (e.g. no Play Services);
   `LocationRecorder.run()` turns a `SecurityException` into `PermissionRevoked`
@@ -91,7 +91,7 @@ receiver turns each `ActivityRecognitionResult` into an
 at or before the loc, at most 2 minutes earlier (`estimateFor`).
 `ACTIVITY_RECOGNITION` is asked on Start (Android 10+) together with the
 location permissions; without it tracking still runs, `start()` only logs the
-refusal, and the Status tab says activity isn't recorded. Only these
+refusal, and the tracking screen says activity isn't recorded. Only these
 estimates are built so far; the transition API below is still planned.
 
 ## Activity Recognition transitions (planned)

@@ -1,11 +1,8 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Dude Park</string>
-    <string name="tab_status">Status</string>
     <string name="tab_map">Map</string>
     <string name="tab_timeline">Timeline</string>
-    <string name="tab_account">Account</string>
     <string name="account_menu_about">About</string>
-    <string name="account_menu_data">Data</string>
 
     <string name="gps_refresh">Refresh</string>
     <string name="gps_latitude">Latitude: %1$s</string>
@@ -164,7 +161,6 @@
     <string name="tracking_problem_channel_name">Tracking problems</string>
     <string name="tracking_not_resumed_title">Tracking has stopped</string>
     <!-- Settings screen (Account › Settings): a title and a one-line summary per setting, named after its key (checked by SettingsStringsTest) -->
-    <string name="account_menu_settings">Settings</string>
     <string name="settings_title">Settings</string>
     <string name="settings_section_tracking">Tracking</string>
     <string name="settings_section_map">Map</string>
@@ -295,6 +291,13 @@
     <string name="setting_pins_lateStartWalkMinutes_summary">How much of that time may have been walking or waiting. More finds more old pins, and risks the pin of a car you walk past on the way to a bus.</string>
     <string name="setting_pins_catchUpHours_title">Catch up over</string>
     <string name="setting_pins_catchUpHours_summary">When the app starts, how far back it looks for trips that still need a pin.</string>
+    <string name="setting_pins_candidateHours_title">Other spots from the last</string>
+    <string name="setting_pins_candidateHours_summary">How far back \"Not here?\" looks for other places where you may have parked.</string>
+    <string name="setting_pins_storyMinutes_title">Story around a spot</string>
+    <string name="setting_pins_storyMinutes_summary">How long before and after parking the details of a spot tell what you did.</string>
+    <string name="settings_section_app">App</string>
+    <string name="setting_app_developerMode_title">Developer mode</string>
+    <string name="setting_app_developerMode_summary">Show the raw data: every loc and activity estimate, on a map and a timeline.</string>
     <string name="setting_map_showParkPins_title">Show park pins</string>
     <string name="setting_map_showParkPins_summary">Show on the map where the car and the bicycle are parked.</string>
     <string name="setting_map_showRawData_title">Show raw data</string>
@@ -374,7 +377,6 @@
     <string name="setting_classification_minPeriodMinutes_summary">A shorter period joins a neighbour. Raising it removes more short interruptions.</string>
 
     <!-- Account > Data: export, open an export, restore -->
-    <string name="data_title">Data</string>
     <string name="data_export">Export…</string>
     <string name="data_export_summary">Write part of your location history and your settings to one file</string>
     <string name="data_open_export">Open export…</string>
@@ -463,4 +465,77 @@
     <string name="map_edit_parking_deleted">Parking mark deleted</string>
     <string name="map_edit_refused">That edit isn\'t possible</string>
     <string name="map_edit_undo">Undo</string>
+
+    <!-- The settings menu and its pages -->
+    <string name="settings_page_parking">Parking detection</string>
+    <string name="settings_page_parking_summary">When a parking spot is set, and how it looks</string>
+    <string name="settings_page_tracking">Tracking</string>
+    <string name="settings_page_tracking_summary">Start or stop recording, and what it needs</string>
+    <string name="settings_page_tracking_settings">Recording settings</string>
+    <string name="settings_page_data">Data &amp; storage</string>
+    <string name="settings_page_data_summary">Export, open an export, restore and back up</string>
+    <string name="settings_page_backup">Backup settings</string>
+    <string name="settings_page_advanced">Advanced</string>
+    <string name="settings_page_advanced_summary">Fine-tune the detection; developer mode</string>
+    <string name="settings_page_map">Raw map display</string>
+    <string name="settings_page_map_summary">What the raw data map draws</string>
+    <string name="settings_page_about_summary">Version, permissions and stored amounts</string>
+    <string name="settings_open_raw_data">Raw data</string>
+    <string name="settings_open_raw_data_summary">Every loc and activity estimate, on a map and a timeline</string>
+    <string name="settings_open_gps_check_summary">Ask for one location now and see what comes back</string>
+    <string name="tracking_open_settings">Recording settings</string>
+    <string name="data_backup_settings">Backup settings</string>
+    <string name="data_backup_settings_summary">How often the backup copy is refreshed</string>
+    <string name="back">Back</string>
+    <string name="banner_tracking_off">Tracking is off, so new parking spots are not noticed.</string>
+    <string name="banner_details">Details</string>
+
+    <!-- Home: the parking spot, the other possible spots, the history and the details of a spot -->
+    <string name="home_loading">Looking up your parking spot…</string>
+    <string name="home_no_spot">No parking spot yet</string>
+    <string name="home_no_spot_explained">While tracking is on, Dude Park notices where a drive or a bicycle ride ends. You can also point out the place yourself.</string>
+    <string name="home_place_by_hand">Set it by hand</string>
+    <string name="home_possible_spots">Possible spots</string>
+    <string name="home_not_here">Not here?</string>
+    <string name="home_details">Why here?</string>
+    <string name="home_others">It may also be here</string>
+    <string name="home_others_searching">Looking for other possible spots…</string>
+    <string name="home_others_none">No other possible spots found</string>
+    <string name="home_it_was_here">It was here</string>
+    <string name="home_somewhere_else">Somewhere else: point it out on the map</string>
+    <string name="home_placing">Move the map until the pin is at the spot</string>
+    <string name="home_park_here">Parked here</string>
+    <string name="home_corrected">Parking spot set</string>
+    <string name="spot_title_vehicle">Probably parked here</string>
+    <string name="spot_title_bicycle">Bicycle probably here</string>
+    <string name="spot_title_mark">You said it is here</string>
+    <string name="spot_title_possible">Possibly parked here</string>
+    <string name="spot_title_left">You left this spot</string>
+    <string name="spot_kind_vehicle">Car</string>
+    <string name="spot_kind_bicycle">Bicycle</string>
+    <string name="spot_kind_mark">Set by you</string>
+    <string name="spot_distance">%1$s from where you were at %2$s</string>
+    <string name="spot_stayed_minutes">stayed %1$d min</string>
+    <string name="spot_stayed_hours">stayed %1$d h %2$d min</string>
+    <string name="spot_navigate">Navigate</string>
+    <string name="spot_navigate_label">Parked here</string>
+    <string name="spot_no_maps_app">There is no maps app to navigate with</string>
+    <string name="spot_left_at">Left: %1$s</string>
+    <string name="spot_details_title">Parking spot</string>
+    <string name="spot_why">Why this spot?</string>
+    <string name="spot_story_searching">Looking it up…</string>
+    <string name="spot_story_empty">Nothing was recorded around this time.</string>
+    <string name="spot_story_vehicle">%1$s – %2$s: drove</string>
+    <string name="spot_story_bicycle">%1$s – %2$s: cycled</string>
+    <string name="spot_story_on_foot">%1$s – %2$s: walked</string>
+    <string name="spot_story_still">%1$s – %2$s: stood still</string>
+    <string name="spot_story_parked">%1$s: parked here</string>
+    <string name="spot_remove">Nothing is parked here</string>
+    <string name="spot_removed">This spot was removed.</string>
+    <string name="spot_adjust_detection">Adjust detection</string>
+    <string name="spot_raw_data">Show raw data</string>
+    <string name="history_title">Parking history</string>
+    <string name="history_empty">No parking spots yet.</string>
+    <string name="history_parked_now">here now</string>
+    <string name="history_left">left %1$s</string>
 </resources>

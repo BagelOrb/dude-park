@@ -1,0 +1,141 @@
+package com.bagelorb.dudepark.feature.map.spots
+
+import android.app.Application
+import android.content.Intent
+import android.graphics.Bitmap
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.test.core.app.ApplicationProvider
+import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.testing.ComposeHost
+import com.bagelorb.dudepark.core.testing.render
+import com.bagelorb.dudepark.core.ui.DudeParkTheme
+import com.bagelorb.dudepark.core.ui.PinColor
+import com.bagelorb.dudepark.core.ui.PinIcon
+import com.bagelorb.dudepark.core.ui.PinLook
+import com.bagelorb.dudepark.domain.pins.Place
+import com.bagelorb.dudepark.domain.spots.CurrentSpots
+import com.bagelorb.dudepark.domain.spots.ParkingSpot
+import com.bagelorb.dudepark.domain.spots.SpotSource
+import java.time.Duration
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** The home screen's sheet as one sees and presses it, without the map under it. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w400dp-h800dp-xhdpi")
+class HomeContentTest {
+    private val looks = mapOf(
+        Transport.VEHICLE to PinLook(PinIcon.CAR, PinColor.BLUE), Transport.BICYCLE to PinLook(PinIcon.BICYCLE, PinColor.GREEN),
+    )
+    private val now = System.currentTimeMillis()
+    private val car = ParkingSpot(SpotSource.Pin(1), now - 7_200_000, Place(52.0, 5.0), Transport.VEHICLE)
+    private val ride = SpotSource.RideEnd(Transport.VEHICLE, now - 9_000_000, Place(52.1, 5.0))
+        .let { ParkingSpot(it, it.timeMillis, it.place, it.transport, stayed = Duration.ofMinutes(6)) }
+
+    private var state by mutableStateOf(HomeUiState(CurrentSpots(listOf(car)), car, looks = looks))
+    private val calls = mutableListOf<String>()
+
+    private fun host() = ComposeHost {
+        DudeParkTheme(darkTheme = false) {
+            HomeContent(
+                state,
+                HomeSheetActions(
+                    onChoose = { calls += "choose" },
+                    onMode = {
+                        calls += it.name
+                        state = state.copy(mode = it, others = listOf(ride).takeIf { _ -> it == HomeMode.OTHERS })
+                    },
+                    onItWasHere = { calls += "was ${it.timeMillis}" },
+                    onDetails = { calls += "details" },
+                    onParkHere = { calls += "park" },
+                ),
+                HomeLinks({}, { calls += "history" }, { calls += "settings" }),
+                SnackbarHostState(),
+            ) {}
+        }
+    }
+
+    private fun ComposeHost.texts() = nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+
+    private fun ComposeHost.press(label: String) {
+        val node = nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } || node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().contains(label) }
+        generateSequence(node) { it.parent }.first { it.config.contains(SemanticsActions.OnClick) }.config[SemanticsActions.OnClick].action!!.invoke()
+        idle()
+    }
+
+    /** Kept when `DUDEPARK_SHOTS` names a folder, to look at. */
+    private fun ComposeHost.shoot(name: String) {
+        val folder = System.getenv("DUDEPARK_SHOTS") ?: return
+        java.io.File(folder, "$name.png").outputStream().use { render(view).compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun theAnswerIsHedgedAndNotHereListsTheOthersOneCanPick() {
+        val host = host()
+        host.shoot("home")
+        assertTrue("Probably parked here" in host.texts())
+        assertFalse("It may also be here" in host.texts())
+
+        host.press("Not here?")
+        host.shoot("home-others")
+
+        assertTrue(host.texts().containsAll(listOf("It may also be here", "Car · stayed 6 min")))
+        assertEquals(HomeMode.OTHERS, state.mode)
+        host.press("It was here")
+        assertEquals("was ${ride.timeMillis}", calls.last())
+    }
+
+    @Test
+    fun navigateHandsTheExactPlaceToAMapsApp() {
+        host().press("Navigate")
+
+        val intent = shadowOf(ApplicationProvider.getApplicationContext<Application>()).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, intent.action)
+        assertEquals("geo:52,5?q=52,5(Parked%20here)", intent.dataString)
+    }
+
+    @Test
+    fun withoutASpotItExplainsAndOffersToPointItOut() {
+        state = HomeUiState(CurrentSpots(emptyList()), looks = looks)
+        val host = host()
+        host.shoot("home-empty")
+        assertTrue("No parking spot yet" in host.texts())
+
+        host.press("Set it by hand")
+        host.shoot("home-placing")
+        host.press("Parked here")
+
+        assertEquals("park", calls.last())
+    }
+
+    @Test
+    fun whatWasLeftIsNotSaidToBeThere() {
+        val left = car.copy(leftMillis = now - 600_000)
+        state = HomeUiState(CurrentSpots(emptyList(), left), left, looks = looks)
+
+        assertTrue("You left this spot" in host().texts())
+    }
+
+    @Test
+    fun historyAndSettingsAreOnePressAway() {
+        val host = host()
+        host.press("Parking history")
+        host.press("Settings")
+
+        assertEquals(listOf("history", "settings"), calls.takeLast(2))
+    }
+}

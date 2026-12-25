@@ -34,7 +34,7 @@ import com.bagelorb.dudepark.core.datasource.DataView
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-/** Events of the banner shown over the tabs that display an opened export: *Use my settings* and *Close*. */
+/** Events of the banner shown over the views of an opened export: *Use my settings* and *Close*. */
 class ImportBannerViewModel(private val dataSource: DataSource) : ViewModel() {
     val view: StateFlow<DataView> = dataSource.view
 

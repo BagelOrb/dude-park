@@ -91,11 +91,11 @@ the current ones; anything else changes nothing.
 - `ParkPinKeeper` reads the `pins.*` rules (`core.settings.parkPinRulesOf`) at every look (live).
 
 ## Settings screen
-Account › Settings (`SettingsScreen`, `SettingsViewModel`): sections Tracking,
-Map, Park pins, Detection and Classification (both advanced, collapsed). A row shows title, summary, the
+One screen per `SettingsPage` (`SettingsScreen`, `SettingsViewModel`): Parking detection, Tracking, Backup, the raw data's map, and
+Advanced. `settingsPageOf` gives each setting its page, by group; `SettingsPageTest` holds it to exactly one. A row shows title, summary, the
 value with its unit and a dot when it differs from the default. A number or
 date opens a dialog (range, *Reset to default*); a boolean is a switch; an enum
-opens a single-choice dialog, for a pin's logo or colour with a picture of each option. The overflow menu has *Reset all*, *Save to
+opens a single-choice dialog, for a pin's logo or colour with a picture of each option. The overflow of the settings menu has *Reset all*, *Save to
 file…* (`dudepark-settings.json`) and *Load from file…*. The Filters sheet on
 the map keeps its preset chips; a value that is no preset shows as a selected
 "Custom: …" chip.
@@ -148,6 +148,8 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `pins.catchUpHours` | int | 24 | 1–168 | h |
 | `pins.vehicleIcon`, `pins.bicycleIcon` | enum | `car`, `bicycle` | the logos of `PinIcon` | |
 | `pins.vehicleColor`, `pins.bicycleColor` | enum | `blue`, `green` | the colours of `PinColor` | |
+| `pins.candidateHours` | int | 24 | 1–168 | h |
+| `pins.storyMinutes` | int | 60 | 10–720 | min |
 | `detection.accuracyLimitMeters` | int | 50 | 5–500 | m |
 | `detection.significancePercent` | double | 5.0 | 0.1–20 | % |
 | `detection.maxGapMinutes` | int | 5 | 1–60 | min |
@@ -183,3 +185,4 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `classification.typicalPeriodMinutes` | int | 20 | 1–240 | min |
 | `classification.directRideChangePercent` | double | 10.0 | 0.1–100 | % |
 | `classification.minPeriodMinutes` | double | 2.0 | 0–30 | min |
+| `app.developerMode` | bool | false | | |

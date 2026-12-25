@@ -1,0 +1,59 @@
+package com.bagelorb.dudepark.feature.map.spots
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import com.bagelorb.dudepark.feature.map.CameraMove
+import com.bagelorb.dudepark.feature.map.CameraTarget
+import com.bagelorb.dudepark.feature.map.GeoPoint
+import com.bagelorb.dudepark.feature.map.maplibre.MapCameraDriver
+import com.bagelorb.dudepark.feature.map.maplibre.MapHostView
+import com.bagelorb.dudepark.feature.map.maplibre.SpotMapEffects
+import com.bagelorb.dudepark.feature.map.maplibre.rememberMapCameraDriver
+import com.bagelorb.dudepark.feature.map.maplibre.rememberMapHost
+
+/** Lets a screen ask its [SpotMap] where it looks. */
+class SpotMapState {
+    internal var driver: MapCameraDriver? = null
+
+    /** The place in the middle of the uncovered map; null until the map is loaded. */
+    fun centre(): GeoPoint? = driver?.centre()
+}
+
+/**
+ * A map with [markers] and the place the phone was last at ([me]). It goes to [camera] whenever that or the sheet changes
+ * and is the user's in between; [coveredPx] at its bottom are under a sheet.
+ */
+@Composable
+internal fun SpotMap(
+    markers: List<SpotMarker>,
+    me: GeoPoint?,
+    camera: CameraTarget?,
+    modifier: Modifier = Modifier,
+    state: SpotMapState = remember { SpotMapState() },
+    coveredPx: Float = 0f,
+    onTap: (SpotMarker) -> Unit = {},
+) {
+    val host = rememberMapHost()
+    val currentMarkers by rememberUpdatedState(markers)
+    val currentOnTap by rememberUpdatedState(onTap)
+    SpotMapEffects(host, markers, me) { index -> currentMarkers.getOrNull(index)?.let(currentOnTap) }
+    val driver = rememberMapCameraDriver(host)
+    state.driver = driver
+    var shown by remember(driver) { mutableStateOf<Pair<CameraTarget, Float>?>(null) }
+    LaunchedEffect(driver, camera, coveredPx) {
+        if (driver == null) return@LaunchedEffect
+        // Also without anything to look at: the pin one places by hand is in the middle of what is left uncovered.
+        driver.setBottomPadding(coveredPx)
+        if (camera == null) return@LaunchedEffect
+        val wanted = camera to coveredPx
+        if (shown != wanted) driver.execute(CameraMove.Show(camera))
+        shown = wanted
+    }
+    MapHostView(host, modifier)
+}

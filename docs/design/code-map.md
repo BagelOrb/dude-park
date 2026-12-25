@@ -11,17 +11,24 @@ Where to look first. Open only the row you need; each file starts with KDoc that
 | The foreground service and its notification | [`TrackingService`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/TrackingService.kt), [`TrackingNotifications`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/TrackingNotifications.kt); what it gets from the application: [`TrackingHost`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/TrackingHost.kt) |
 | How a position is obtained | [`FusedLocationSource`](../../app/src/main/java/com/bagelorb/dudepark/core/location/FusedLocationSource.kt) (tracking), [`GpsLocationSource`](../../app/src/main/java/com/bagelorb/dudepark/core/location/GpsLocationSource.kt) (GPS check) |
 | Activity estimates coming in | [`GoogleActivityUpdates`](../../app/src/main/java/com/bagelorb/dudepark/core/activity/GoogleActivityUpdates.kt) → [`ActivityEstimateReceiver`](../../app/src/main/java/com/bagelorb/dudepark/app/ActivityEstimateReceiver.kt) |
-| Status tab, GPS check | [`TrackingScreen`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/TrackingScreen.kt), [`GpsCheckScreen`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/GpsCheckScreen.kt); their `…ViewModel`s beside them |
+| Tracking screen, its banner on Home, GPS check | [`TrackingScreen`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/TrackingScreen.kt), [`TrackingBanner`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/TrackingBanner.kt), [`GpsCheckScreen`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/GpsCheckScreen.kt); their `…ViewModel`s |
 | **Detection and markers** |  |
 | Stops, moves, merging, outliers | [`TrackDetection`](../../app/src/main/java/com/bagelorb/dudepark/domain/detection/TrackDetection.kt), from there [`TrackSegmentation`](../../app/src/main/java/com/bagelorb/dudepark/domain/detection/TrackSegmentation.kt) and [`StationaryPeriods`](../../app/src/main/java/com/bagelorb/dudepark/domain/detection/StationaryPeriods.kt) |
 | The activity class of each point and piece, and the activity periods | [`ClassifyActivity`](../../app/src/main/java/com/bagelorb/dudepark/domain/classification/ClassifyActivity.kt), settings by [`ClassificationSettingsOf`](../../app/src/main/java/com/bagelorb/dudepark/core/settings/ClassificationSettingsOf.kt) |
 | What detection takes from the settings | [`DetectionSettingsOf`](../../app/src/main/java/com/bagelorb/dudepark/core/settings/DetectionSettingsOf.kt) |
 | The class of one Google estimate; the pieces between track points | [`ActivityClasses`](../../app/src/main/java/com/bagelorb/dudepark/domain/detection/ActivityClasses.kt), [`DetectedTrack`](../../app/src/main/java/com/bagelorb/dudepark/domain/detection/DetectedTrack.kt) |
-| When detection runs, what both tabs get | [`TrackAnalysis`](../../app/src/main/java/com/bagelorb/dudepark/core/track/TrackAnalysis.kt); one run: [`AnalysedTrack`](../../app/src/main/java/com/bagelorb/dudepark/core/track/AnalysedTrack.kt) |
+| When detection runs, what the Map and the Timeline get | [`TrackAnalysis`](../../app/src/main/java/com/bagelorb/dudepark/core/track/TrackAnalysis.kt); one run: [`AnalysedTrack`](../../app/src/main/java/com/bagelorb/dudepark/core/track/AnalysedTrack.kt) |
 | Adding and deleting parking marks and pins, with undo | [`MarkerEditing`](../../app/src/main/java/com/bagelorb/dudepark/core/actions/MarkerEditing.kt) (from a screen), [`MarkerActions`](../../app/src/main/java/com/bagelorb/dudepark/core/actions/MarkerActions.kt) (on the stored data) |
 | The action sheet and its Undo snackbar | [`SelectionActions`](../../app/src/main/java/com/bagelorb/dudepark/core/actions/SelectionActions.kt) (which buttons), [`SelectionActionSheet`](../../app/src/main/java/com/bagelorb/dudepark/core/actions/ui/SelectionActionSheet.kt), [`EditSnackbar`](../../app/src/main/java/com/bagelorb/dudepark/core/actions/ui/EditSnackbar.kt) |
 | When a park pin comes and goes | [`Trips`](../../app/src/main/java/com/bagelorb/dudepark/domain/pins/Trips.kt) (where a drive or ride began and ended), [`PinChanges`](../../app/src/main/java/com/bagelorb/dudepark/domain/pins/PinChanges.kt); when it looks: [`ParkPinKeeper`](../../app/src/main/java/com/bagelorb/dudepark/core/pins/ParkPinKeeper.kt) |
-| **Map** (`feature/map`) |  |
+| **Parking spots** |  |
+| Which spot is the answer; the other possible ones; the history | [`ParkingSpot`](../../app/src/main/java/com/bagelorb/dudepark/domain/spots/ParkingSpot.kt), [`OtherSpots`](../../app/src/main/java/com/bagelorb/dudepark/domain/spots/OtherSpots.kt); fed by [`SpotFinder`](../../app/src/main/java/com/bagelorb/dudepark/core/spots/SpotFinder.kt) |
+| What the app saw around a spot | [`SpotStory`](../../app/src/main/java/com/bagelorb/dudepark/domain/spots/SpotStory.kt) |
+| Correcting a spot, with undo | [`SpotActions`](../../app/src/main/java/com/bagelorb/dudepark/core/spots/SpotActions.kt) |
+| Home: state, sheet, layout | [`HomeViewModel`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/spots/HomeViewModel.kt), [`HomeSheet`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/spots/HomeSheet.kt), [`HomeScreen`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/spots/HomeScreen.kt) |
+| Details of a spot, history, their words | [`SpotScreen`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/spots/SpotScreen.kt), [`HistoryScreen`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/spots/HistoryScreen.kt), [`SpotTexts`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/spots/SpotTexts.kt) |
+| The markers and camera of these maps | [`SpotMarkers`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/spots/SpotMarkers.kt), [`SpotMap`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/spots/SpotMap.kt); drawn by [`SpotLayer`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/maplibre/SpotLayer.kt) |
+| **Raw data: Map** (`feature/map`) |  |
 | State, filters, playback, previous/next | [`MapViewModel`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapViewModel.kt) |
 | What is drawn, as plain data | [`MapFeatures`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapFeatures.kt), [`Overlays`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/Overlays.kt) |
 | How it is drawn (layers, colours) | [`MapLibreAdapter`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/maplibre/MapLibreAdapter.kt), fed by [`MapLayerEffects`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/maplibre/MapLayerEffects.kt) |
@@ -32,16 +39,16 @@ Where to look first. Open only the row you need; each file starts with KDoc that
 | Taps and drags on the map | [`MapGestures`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/maplibre/MapGestures.kt); what they select: [`Selections`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/Selections.kt) |
 | Who moves the camera (fit, *Show on map*, playback, follow, tap shift) | [`MapCamera`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapCamera.kt) decides, [`MapCameraEffect`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/MapCameraEffect.kt) (`CameraEffect`) runs it on [`MapCameraDriver`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/maplibre/MapCameraDriver.kt); the tap shift: `TapShiftEffect` (in `MapCameraEffect`) and `tapShift` in [`CameraPadding`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/CameraPadding.kt); asking from another tab: [`MapRequest`](../../app/src/main/java/com/bagelorb/dudepark/core/selection/MapRequest.kt) |
 | The `MapView`, its lifecycle, style, margins | [`MapHost`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/maplibre/MapHost.kt) |
-| **Timeline** (`feature/timeline`) |  |
+| **Raw data: Timeline** (`feature/timeline`) |  |
 | State, scroll, zoom, day jumps | [`TimelineViewModel`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineViewModel.kt) |
 | Screen layout, header, cards | [`TimelineScreen`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineScreen.kt), [`TimelineHeader`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineHeader.kt), [`TimelineCards`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineCards.kt) |
 | Drawing, the text in an event | [`TimelineDrawing`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineDrawing.kt), [`EventText`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/EventText.kt); the composable: [`TimelineCanvas`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineCanvas.kt) |
 | Gestures, what a touch or drag hits | [`TimelineGestures`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineGestures.kt), [`TimelineHits`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineHits.kt), [`TimelineDrag`](../../app/src/main/java/com/bagelorb/dudepark/feature/timeline/TimelineDrag.kt) |
-| **Account** (`feature/account`) |  |
-| Settings screen | [`SettingsScreen`](../../app/src/main/java/com/bagelorb/dudepark/feature/account/SettingsScreen.kt), [`SettingsViewModel`](../../app/src/main/java/com/bagelorb/dudepark/feature/account/SettingsViewModel.kt) |
+| **Settings** (`feature/account`) |  |
+| Settings menu, the page of a setting, a page | [`SettingsMenuScreen`](../../app/src/main/java/com/bagelorb/dudepark/feature/account/SettingsMenuScreen.kt), [`SettingsPage`](../../app/src/main/java/com/bagelorb/dudepark/feature/account/SettingsPage.kt), [`SettingsScreen`](../../app/src/main/java/com/bagelorb/dudepark/feature/account/SettingsScreen.kt), [`SettingsViewModel`](../../app/src/main/java/com/bagelorb/dudepark/feature/account/SettingsViewModel.kt) |
 | Export, open export, restore | [`DataScreen`](../../app/src/main/java/com/bagelorb/dudepark/feature/account/DataScreen.kt), [`DataViewModel`](../../app/src/main/java/com/bagelorb/dudepark/feature/account/DataViewModel.kt); banner: [`ImportBanner`](../../app/src/main/java/com/bagelorb/dudepark/feature/account/ImportBanner.kt); a file opened from another app: [`MainActivity`](../../app/src/main/java/com/bagelorb/dudepark/app/MainActivity.kt) |
 | About | [`AboutRows`](../../app/src/main/java/com/bagelorb/dudepark/feature/account/AboutRows.kt), [`AboutViewModel`](../../app/src/main/java/com/bagelorb/dudepark/feature/account/AboutViewModel.kt) |
-| **Shared between tabs** |  |
+| **Shared by the raw data's views** |  |
 | Selection, playhead, camera and *Show in Timeline* requests | [`SelectionStore`](../../app/src/main/java/com/bagelorb/dudepark/core/selection/SelectionStore.kt) |
 | Own data or an opened export | [`DataSource`](../../app/src/main/java/com/bagelorb/dudepark/core/datasource/DataSource.kt) |
 | Activity colours, names, legend; time-range chips | [`ActivityColors`](../../app/src/main/java/com/bagelorb/dudepark/core/ui/ActivityColors.kt), [`ActivityLabels`](../../app/src/main/java/com/bagelorb/dudepark/core/ui/ActivityLabels.kt), [`ActivityLegend`](../../app/src/main/java/com/bagelorb/dudepark/core/ui/ActivityLegend.kt), [`TimeRangeChips`](../../app/src/main/java/com/bagelorb/dudepark/core/ui/TimeRangeChips.kt) |
@@ -52,14 +59,14 @@ Where to look first. Open only the row you need; each file starts with KDoc that
 | Export and import format | [`ExportWriter`](../../app/src/main/java/com/bagelorb/dudepark/core/export/ExportWriter.kt), [`ExportReader`](../../app/src/main/java/com/bagelorb/dudepark/core/export/ExportReader.kt); [format](export-format.md) |
 | Backup and restore | [`BackupRefresher`](../../app/src/main/java/com/bagelorb/dudepark/core/backup/BackupRefresher.kt), [`EditBackup`](../../app/src/main/java/com/bagelorb/dudepark/core/backup/EditBackup.kt), [`BackupRestorer`](../../app/src/main/java/com/bagelorb/dudepark/core/backup/BackupRestorer.kt) |
 | **App** |  |
-| Screens and links between features | the tab's graph: [`StatusGraph`](../../app/src/main/java/com/bagelorb/dudepark/app/StatusGraph.kt), [`MapGraph`](../../app/src/main/java/com/bagelorb/dudepark/app/MapGraph.kt), [`TimelineGraph`](../../app/src/main/java/com/bagelorb/dudepark/app/TimelineGraph.kt), [`AccountGraph`](../../app/src/main/java/com/bagelorb/dudepark/app/AccountGraph.kt) |
-| Tabs, routes, bottom bar, banner placement | [`AppTabs`](../../app/src/main/java/com/bagelorb/dudepark/app/AppTabs.kt), [`BottomBar`](../../app/src/main/java/com/bagelorb/dudepark/app/BottomBar.kt), [`AppNavigation`](../../app/src/main/java/com/bagelorb/dudepark/app/AppNavigation.kt) |
+| Screens and links between features | [`HomeGraph`](../../app/src/main/java/com/bagelorb/dudepark/app/HomeGraph.kt), [`SettingsGraph`](../../app/src/main/java/com/bagelorb/dudepark/app/SettingsGraph.kt), [`RawDataGraph`](../../app/src/main/java/com/bagelorb/dudepark/app/RawDataGraph.kt) |
+| Routes; what opens when an export does; the frame of a screen | [`Routes`](../../app/src/main/java/com/bagelorb/dudepark/app/Routes.kt), [`AppNavigation`](../../app/src/main/java/com/bagelorb/dudepark/app/AppNavigation.kt), [`SubScreen`](../../app/src/main/java/com/bagelorb/dudepark/core/ui/SubScreen.kt) |
 | App-wide objects; what a ViewModel gets | [`AppContainer`](../../app/src/main/java/com/bagelorb/dudepark/app/AppContainer.kt), [`ViewModels.kt`](../../app/src/main/java/com/bagelorb/dudepark/app/ViewModels.kt) |
 
 ## Recipes
-- **A new screen:** a route in `Routes` and `tabForRoute` (`AppTabs.kt`), a `composable` in its tab's graph, with a
-  ViewModel an extension in `ViewModels.kt`; the way in (for Account: an entry in `AccountMenuScreen`); add the route to
-  `AppGraphsTest` and `AppTabsTest`.
+- **A new screen:** a route in `Routes`, a `composable` in a `SubScreen` in one of the graphs, with a
+  ViewModel an extension in `ViewModels.kt`; the way in (for settings: an entry in `SettingsMenuScreen`, or in `DeveloperEntries` when it
+  is for debugging); add the route to `RoutesTest`.
 - **A new dependency of a ViewModel:** a constructor parameter without a default and its argument in `ViewModels.kt` (a new
   app-wide object is built in `AppContainer`). Tests pass it in `testMapViewModel` or `testTimelineViewModel` (each in its
   package's `TestSources.kt`; a few tests call the constructor) or, for the other ViewModels, in their test class. detekt
@@ -76,8 +83,8 @@ Where to look first. Open only the row you need; each file starts with KDoc that
   `FakeMarkerActions` in tests) → `MarkerEditing` → `SelectionActions` (when offered) → `SelectionActionSheet` and
   `sheetCallbacks` → the message in `EditSnackbar`. For a sheet button both screens already pass `viewModel.editing`, so neither
   changes.
-- **Something both tabs show about the track:** a field of `AnalysedTrack` (from the log and detection settings) or of
-  `TrackView` (also from the parking marks), tested in `core/track`; then each tab's ViewModel puts it in its state.
+- **Something the Map and the Timeline both show about the track:** a field of `AnalysedTrack` (from the log and detection settings) or of
+  `TrackView` (also from the parking marks), tested in `core/track`; then each one's ViewModel puts it in its state.
 - **A new map layer:** plain data in `MapFeatures` or `Overlays` with its test → source and layer in `MapLibreAdapter`
   (`OVERLAY_SOURCES`) → a `LaunchedEffect` in `MapLayerEffects` (data that is not in `MapFeatures`
   also needs a field in `MapUiState`). With a switch: also a `map.show*` setting, a `MapLayer`
@@ -86,7 +93,7 @@ Where to look first. Open only the row you need; each file starts with KDoc that
 ## Surprises
 - Stored names still say *fix*: the export key `fixes`, the table `location_fix`, the setting
   `tracking.fixIntervalSeconds`. They stay.
-- The Map and the Timeline read `DataSource` even without an export open. Status, About and *Export…* always use own data.
+- The Map and the Timeline read `DataSource` even without an export open. The parking spots, Tracking, About and *Export…* always use own data.
 - A ViewModel must not combine the settings into screen data itself: that pairs new settings with an old track
   ([architecture](architecture.md#the-shared-track)).
 - `ActivityEstimateReceiver` is in `app`, not `core.activity`, because it needs the `AppContainer`. Don't rename or move

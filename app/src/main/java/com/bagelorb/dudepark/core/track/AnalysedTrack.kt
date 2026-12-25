@@ -1,5 +1,7 @@
 package com.bagelorb.dudepark.core.track
 
+import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
+import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.Loc
@@ -21,6 +23,7 @@ import com.bagelorb.dudepark.domain.detection.detectTrack
 import com.bagelorb.dudepark.domain.detection.matchedAt
 import com.bagelorb.dudepark.domain.detection.trackPieces
 import com.bagelorb.dudepark.domain.detection.undetectedTrack
+import kotlinx.coroutines.flow.first
 
 /** A track point with its class, as the classification gives it, and the estimate matched to its start. */
 data class AnalysedPoint(val point: TrackPoint, val activityClass: ActivityClass, val estimate: ActivityEstimate?)
@@ -41,6 +44,15 @@ data class TrackLog(
     val window: TimeWindow,
     val locs: List<Loc>,
     val estimates: List<ActivityEstimate>,
+)
+
+/** Reads the part of my own log inside [window] once, with the estimates that [tuning] can match to its locs. */
+suspend fun readTrackLog(locs: LocRepository, estimates: ActivityEstimateRepository, window: TimeWindow, tuning: Tuning) = TrackLog(
+    source = null,
+    TimeFilter.All,
+    window,
+    locs.observeBetween(window).first().sortedBy { it.time },
+    estimates.observeBetween(window, tuning.detection.estimateMaxAge).first().sortedBy { it.time },
 )
 
 /**

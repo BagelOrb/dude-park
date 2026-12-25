@@ -33,11 +33,12 @@ data class SettingsUiState(
 )
 
 /**
- * State and events of the Settings screen (Account › Settings): every setting of the defaults file, grouped, over the
+ * State and events of one [page] of the settings, or without one of all of them: the settings of the defaults file, grouped, over the
  * [SettingsRepository].
  */
 class SettingsViewModel(
     private val settings: SettingsRepository,
+    private val page: SettingsPage? = null,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     private val message = MutableStateFlow<SettingsMessage?>(null)
@@ -82,7 +83,7 @@ class SettingsViewModel(
     fun onMessageShown() = message.update { null }
 
     private fun sectionsOf(current: Settings): List<SettingsSection> =
-        current.spec.defs.groupBy { it.group }.map { (group, defs) ->
+        current.spec.defs.filter { page == null || settingsPageOf(it) == page }.groupBy { it.group }.map { (group, defs) ->
             SettingsSection(group, defs.map { SettingRow(it, current.value(it.key), current.isDefault(it.key)) })
         }
 }

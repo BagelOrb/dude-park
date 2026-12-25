@@ -1,0 +1,89 @@
+package com.bagelorb.dudepark.domain.spots
+
+import com.bagelorb.dudepark.core.model.ParkPin
+import com.bagelorb.dudepark.core.model.ParkingMark
+import com.bagelorb.dudepark.core.model.PinRemoval
+import com.bagelorb.dudepark.core.model.Transport
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Latitudes are a hundredth of a degree (about a kilometre) apart per whole number of [at]. */
+class ParkingSpotTest {
+    private fun at(n: Int) = 52.0 + n / 100.0
+
+    private fun pin(id: Long, time: Long, place: Int = id.toInt(), transport: Transport = Transport.VEHICLE, removal: PinRemoval? = null, created: Long = time) =
+        ParkPin(id, time, at(place), 5.0, transport, created, removal)
+
+    private fun mark(id: Long, time: Long, place: Int = id.toInt(), created: Long = time) = ParkingMark(id, time, at(place), 5.0, null, created)
+
+    private fun current(pins: List<ParkPin>, marks: List<ParkingMark> = emptyList()) = currentSpots(pins, marks, nearMeters = 100.0)
+
+    private val CurrentSpots.sources get() = parked.map { it.source }
+
+    @Test
+    fun withoutPinsAndMarksThereIsNoSpot() {
+        assertTrue(current(emptyList()).isEmpty)
+    }
+
+    @Test
+    fun theNewestPinOfEachTransportIsParkedAndTheNewestComesFirst() {
+        val spots = current(listOf(pin(1, 100), pin(2, 200), pin(3, 300, transport = Transport.BICYCLE)))
+
+        assertEquals(listOf(SpotSource.Pin(3), SpotSource.Pin(2)), spots.sources)
+        assertNull(spots.left)
+    }
+
+    @Test
+    fun aMarkHoldsBesideAnOlderPin() {
+        assertEquals(listOf(SpotSource.Mark(5), SpotSource.Pin(1)), current(listOf(pin(1, 100)), listOf(mark(5, 200))).sources)
+    }
+
+    @Test
+    fun aMarkMadeNowForAnEarlierTimeHoldsAgainstThePinsOfThen() {
+        val spots = current(listOf(pin(1, 300, transport = Transport.BICYCLE)), listOf(mark(5, time = 200, created = 400)))
+
+        assertEquals(listOf(SpotSource.Pin(1), SpotSource.Mark(5)), spots.sources)
+    }
+
+    @Test
+    fun aPinThatIsOnlyStoredAfterTheMarkButIsOfBeforeItTakesNothingFromIt() {
+        val spots = current(listOf(pin(1, time = 100, created = 300)), listOf(mark(5, 200)))
+
+        assertEquals(SpotSource.Mark(5), spots.sources.first())
+    }
+
+    @Test
+    fun aLaterTripEndsTheMark() {
+        assertEquals(listOf(SpotSource.Pin(1)), current(listOf(pin(1, 300)), listOf(mark(5, 200))).sources)
+        val alsoLeft = pin(1, 300, removal = PinRemoval(400, PinRemoval.By.TRIP))
+        assertEquals(emptyList<SpotSource>(), current(listOf(alsoLeft), listOf(mark(5, 200))).sources)
+    }
+
+    @Test
+    fun aPinAtTheMarkIsTheSameSpot() {
+        assertEquals(listOf(SpotSource.Mark(5)), current(listOf(pin(1, 100, place = 5)), listOf(mark(5, 200))).sources)
+    }
+
+    @Test
+    fun whenATripTookTheLastPinItIsTheSpotThatWasLeft() {
+        val spots = current(listOf(pin(1, 100, removal = PinRemoval(150, PinRemoval.By.TRIP))))
+
+        assertEquals(emptyList<ParkingSpot>(), spots.parked)
+        assertEquals(150L, spots.left?.leftMillis)
+    }
+
+    @Test
+    fun aPinTheUserRemovedIsNeitherParkedNorLeft() {
+        assertTrue(current(listOf(pin(1, 100, removal = PinRemoval(150, PinRemoval.By.USER)))).isEmpty)
+    }
+
+    @Test
+    fun theHistoryHasMarksAndPinsNewestFirstWithoutTheOnesTheUserRemoved() {
+        val pins = listOf(pin(1, 100, removal = PinRemoval(150, PinRemoval.By.TRIP)), pin(2, 200, removal = PinRemoval(250, PinRemoval.By.USER)), pin(3, 300))
+        val twice = listOf(mark(5, 250), mark(6, 250, place = 5, created = 400))
+
+        assertEquals(listOf(SpotSource.Pin(3), SpotSource.Mark(6), SpotSource.Pin(1)), spotHistory(pins, twice).map { it.source })
+    }
+}

@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.feature.map.maplibre
 
 import android.content.ComponentCallbacks2
+import android.content.Context
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.compose.foundation.layout.WindowInsets
@@ -52,15 +53,34 @@ fun rememberMapHost(): MapHost {
     return host
 }
 
-/**
- * Keeps the map's ornaments clear of the system bars, and loads the map once, with its [gestures] and layers. Compose it before
- * the effects that use [host].
- */
+/** What a map gets when it is loaded: its layers, and what fingers do on it. The raw data and the parking spots each have their own. */
+internal interface MapContent {
+    fun onMapLoaded(view: MapView, map: MapLibreMap)
+
+    /** Adds the (empty) sources and layers. */
+    fun onStyleLoaded(style: Style, context: Context)
+}
+
+/** The raw data's map: the track with its [gestures] and layers. Compose it before the effects that use [host]. */
 @Composable
 fun MapHostEffects(host: MapHost, gestures: MapGestures) {
+    val tapRadiusPx = with(LocalDensity.current) { TAP_RADIUS.toPx() }
+    val content = object : MapContent {
+        override fun onMapLoaded(view: MapView, map: MapLibreMap) = installGestures(view, map, tapRadiusPx, gestures)
+
+        override fun onStyleLoaded(style: Style, context: Context) {
+            MapLibreAdapter.addLayers(style, context)
+            ParkPinLayer.add(style)
+        }
+    }
+    MapContentEffects(host, content)
+}
+
+/** Keeps the map's ornaments clear of the system bars, and loads the map once, with the [content] of that moment. */
+@Composable
+internal fun MapContentEffects(host: MapHost, content: MapContent) {
     // Edge-to-edge: the MapView sits under the status bar, so keep its compass clear of it (the control bar covers the navigation bar).
     val context = LocalContext.current
-    val tapRadiusPx = with(LocalDensity.current) { TAP_RADIUS.toPx() }
     val map = host.map
     val density = LocalDensity.current
     val bars = WindowInsets.systemBars
@@ -85,10 +105,9 @@ fun MapHostEffects(host: MapHost, gestures: MapGestures) {
         host.view.getMapAsync { loaded ->
             loaded.uiSettings.isAttributionEnabled = true
             loaded.uiSettings.isLogoEnabled = true
-            installGestures(host.view, loaded, tapRadiusPx, gestures)
+            content.onMapLoaded(host.view, loaded)
             loaded.setStyle(Style.Builder().fromUri(MapLibreAdapter.STYLE_URL)) { loadedStyle ->
-                MapLibreAdapter.addLayers(loadedStyle, context)
-                ParkPinLayer.add(loadedStyle)
+                content.onStyleLoaded(loadedStyle, context)
                 host.style = loadedStyle
             }
             host.map = loaded

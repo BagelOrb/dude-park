@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.feature.account
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -61,13 +62,9 @@ fun AboutContent(state: AboutUiState, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        contentWindowInsets = WindowInsets.statusBars,
+        contentWindowInsets = WindowInsets(0),
         topBar = {
-            Row(
-                Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.account_menu_about), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            Row(Modifier.fillMaxWidth().padding(end = 8.dp), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = {
                     val text = AboutRows.toPlainText(groups) { context.getString(it) }
                     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("About", text))

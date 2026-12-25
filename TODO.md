@@ -8,8 +8,12 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
 - [ ] Follow-up: estimate τ (`detection.errorCorrelationMinutes`) from the user's still periods; check that long stops' shrunk σ doesn't keep separate visits to one spot apart too often
 - [ ] Segmentation speed for long blocks: a week recorded without a 5-minute gap takes several seconds on a 4-core JVM (estimated from a day, 50 times; longer on the phone), and a new loc restarts it, so *Last 7 days* or *All* may never finish while tracking. Keeping the last result per block (exact) first; a bounded segment length or cutting blocks needs the owner's approval
 - [ ] Timeline accessibility: per-item semantics for the Canvas (it only has a summary contentDescription now)
-- [ ] Segmentation: once the owner exports a real walk (Account › Data › Export), add it as a regression fixture
+- [ ] Segmentation: once the owner exports a real walk (Settings › Data & storage › Export), add it as a regression fixture
 - [ ] Segmentation: evaluate Activity Recognition as evidence in the segment-type likelihood; the main candidate for the false Stops in a stroll with correlated noise
+
+- [ ] Parking spots: a transport for a spot set by hand (a column of the parking mark, with a migration), so that a trip from there can say *You left this spot*
+- [ ] Parking spots: a notification when the app thinks you parked, with *Not here?*; and a home-screen widget
+- [ ] Parking spots: on a map without a network the marker isn't drawn either (see the style-load item in section 4)
 
 ## 2. Owner setup (can't be done by agents)
 - [ ] `main` is protected, but require the `checks` and `lint` status checks there

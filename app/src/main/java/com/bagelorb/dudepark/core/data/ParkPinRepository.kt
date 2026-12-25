@@ -25,6 +25,9 @@ interface ParkedPins {
 
 /** The stored park pins. A removed one stays stored, so that the trip it came from isn't given another. */
 interface ParkPinRepository : ParkedPins {
+    /** Every pin there ever was, the removed ones among them, oldest first; emits again on each change. */
+    fun observeAll(): Flow<List<ParkPin>>
+
     /** The pins that are there now and the removed ones set or removed at [fromMillis] or later, oldest first. */
     suspend fun parkedOrSince(fromMillis: Long): List<ParkPin>
 
@@ -34,6 +37,8 @@ interface ParkPinRepository : ParkedPins {
 
 class RoomParkPinRepository(private val dao: ParkPinDao, private val clock: Clock) : ParkPinRepository {
     override fun observeParked(): Flow<List<ParkPin>> = dao.observeParked().map { rows -> rows.map(ParkPinEntity::toModel) }
+
+    override fun observeAll(): Flow<List<ParkPin>> = dao.observeAll().map { rows -> rows.map(ParkPinEntity::toModel) }
 
     override suspend fun parkedOrSince(fromMillis: Long): List<ParkPin> = dao.parkedOrSince(fromMillis).map(ParkPinEntity::toModel)
 

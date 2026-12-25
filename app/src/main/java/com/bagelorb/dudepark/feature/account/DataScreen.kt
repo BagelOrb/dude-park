@@ -55,9 +55,9 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** Account › Data: wires the ViewModel and the system pickers and the share sheet to [DataContent]. */
+/** Settings › Data & storage: wires the ViewModel and the system pickers and the share sheet to [DataContent]. */
 @Composable
-fun DataScreen(viewModel: DataViewModel, modifier: Modifier = Modifier) {
+fun DataScreen(viewModel: DataViewModel, onOpenBackupSettings: () -> Unit, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val openLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
@@ -94,8 +94,9 @@ fun DataScreen(viewModel: DataViewModel, modifier: Modifier = Modifier) {
             onShare = viewModel::onShareClicked,
             onSave = viewModel::onSaveClicked,
             onDismiss = viewModel::onExportDismissed,
+            onMessageShown = viewModel::onExportMessageShown,
         ),
-        onExportMessageShown = viewModel::onExportMessageShown,
+        onOpenBackupSettings = onOpenBackupSettings,
     )
     DataContent(state, actions, modifier)
 }
@@ -109,15 +110,16 @@ class DataActions(
     val onKeepMySettings: () -> Unit,
     val onCloseExport: () -> Unit,
     val exportDialog: ExportDialogActions,
-    val onExportMessageShown: () -> Unit,
+    val onOpenBackupSettings: () -> Unit,
 )
 
-/** What the export dialog does. */
+/** What the export dialog does, and the message after it. */
 class ExportDialogActions(
     val onRangeChosen: (TimeFilter) -> Unit,
     val onShare: () -> Unit,
     val onSave: () -> Unit,
     val onDismiss: () -> Unit,
+    val onMessageShown: () -> Unit,
 )
 
 @Composable
@@ -128,21 +130,14 @@ fun DataContent(state: DataUiState, actions: DataActions, modifier: Modifier = M
     LaunchedEffect(state.exportMessage) {
         if (exportMessage != null) {
             snackbar.showSnackbar(exportMessage)
-            actions.onExportMessageShown()
+            actions.exportDialog.onMessageShown()
         }
     }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        contentWindowInsets = WindowInsets.statusBars,
+        contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbar) },
-        topBar = {
-            Text(
-                stringResource(R.string.data_title),
-                Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
-                style = MaterialTheme.typography.titleLarge,
-            )
-        },
     ) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
             state.viewing?.let { name ->
@@ -155,6 +150,7 @@ fun DataContent(state: DataUiState, actions: DataActions, modifier: Modifier = M
             DataEntry(R.string.data_export, R.string.data_export_summary, actions.onExport)
             DataEntry(R.string.data_open_export, R.string.data_open_export_summary, actions.onOpenExport, enabled = !state.opening)
             DataEntry(R.string.data_restore, R.string.data_restore_summary, actions.onRestore, enabled = !state.restoreInProgress)
+            DataEntry(R.string.data_backup_settings, R.string.data_backup_settings_summary, actions.onOpenBackupSettings)
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (state.opening) Text(stringResource(R.string.data_opening))
                 state.openFailure?.let { failure ->
