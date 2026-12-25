@@ -19,6 +19,10 @@ interface ParkPinDao {
     @Query("UPDATE park_pins SET removed_millis = NULL, removed_by = NULL WHERE id = :id AND removed_by = :by")
     suspend fun putBack(id: Long, by: String): Int
 
+    /** Says which vehicle the pin is of; how many pins there were with that id. */
+    @Query("UPDATE park_pins SET vehicle_id = :vehicleId WHERE id = :id")
+    suspend fun setVehicle(id: Long, vehicleId: Long): Int
+
     /** Applies what trips change: [removed] has the time per id, [restored] the ids whose removal by a trip is taken back. */
     @Transaction
     suspend fun change(removed: Map<Long, Long>, restored: Set<Long>, added: List<ParkPinEntity>, by: String) {

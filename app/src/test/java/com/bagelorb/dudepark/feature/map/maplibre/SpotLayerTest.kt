@@ -7,8 +7,19 @@ import com.bagelorb.dudepark.feature.map.GeoPoint
 import com.bagelorb.dudepark.feature.map.spots.SpotMarker
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.maplibre.geojson.LineString
 
 class SpotLayerTest {
+    @Test
+    fun theWayOfATripIsALineAndOnePlaceIsNone() {
+        val way = listOf(GeoPoint(52.0, 5.0), GeoPoint(52.1, 5.2))
+
+        val line = SpotLayer.wayFeatures(way).features()!!.single().geometry() as LineString
+
+        assertEquals(listOf(5.0 to 52.0, 5.2 to 52.1), line.coordinates().map { it.longitude() to it.latitude() })
+        assertEquals(0, SpotLayer.wayFeatures(way.take(1)).features()!!.size)
+    }
+
     @Test
     fun eachMarkerNamesItsImageAndItsPlaceInTheListAndALeftSpotIsFaded() {
         val car = PinLook(PinIcon.CAR, PinColor.BLUE)

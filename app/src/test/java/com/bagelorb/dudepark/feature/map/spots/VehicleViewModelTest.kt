@@ -1,0 +1,92 @@
+package com.bagelorb.dudepark.feature.map.spots
+
+import com.bagelorb.dudepark.core.model.Picture
+import com.bagelorb.dudepark.core.pictures.PictureFormat
+import com.bagelorb.dudepark.core.pictures.PictureReader
+import com.bagelorb.dudepark.core.ui.PinColor
+import com.bagelorb.dudepark.core.ui.PinIcon
+import com.bagelorb.dudepark.core.ui.PinLook
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class VehicleViewModelTest {
+    private val day = SpotDay()
+    private val photo = Picture(byteArrayOf(1, 2, 3))
+    private val formats = mutableListOf<PictureFormat>()
+    private val pictures = PictureReader { uri, format ->
+        formats += format
+        photo.takeIf { uri == "content://photo" }
+    }
+
+    @Before
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun TestScope.watched(pinId: Long = 1) = VehicleViewModel(pinId, day.finder, day.vehicleActions, pictures, day.settings)
+        .also { backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { it.uiState.collect {} } }
+
+    @Test
+    fun aPinWithoutAVehicleLooksAsTheSettingsSayAndMakesNoneByBeingLookedAt() = runTest {
+        day.addPin()
+
+        assertEquals(VehicleUiState.Shown("", PinLook(PinIcon.CAR, PinColor.BLUE)), watched().uiState.value)
+        assertEquals(0, day.vehicles.stored.size)
+    }
+
+    @Test
+    fun everyChoiceIsStoredAtOnceInOneVehicle() = runTest {
+        day.addPin()
+        val vm = watched()
+
+        vm.rename("Volvo ")
+        vm.chooseIcon(PinIcon.VAN)
+        vm.chooseColor(PinColor.RED)
+        vm.usePicture("content://photo")
+
+        assertEquals(VehicleUiState.Shown("Volvo", PinLook(PinIcon.VAN, PinColor.RED, photo)), vm.uiState.value)
+        assertEquals(1, day.vehicles.stored.size)
+        assertEquals(listOf(PictureFormat(maxPixels = 256, quality = 85, isSquare = true)), formats)
+    }
+
+    @Test
+    fun choosingALogoOrRemovingThePictureShowsTheLogoAgain() = runTest {
+        day.addPin()
+        val vm = watched()
+        vm.usePicture("content://photo")
+        vm.chooseIcon(PinIcon.STAR)
+        assertEquals(PinLook(PinIcon.STAR, PinColor.BLUE), (vm.uiState.value as VehicleUiState.Shown).look)
+
+        vm.usePicture("content://photo")
+        vm.removePicture()
+
+        assertEquals(PinLook(PinIcon.STAR, PinColor.BLUE), (vm.uiState.value as VehicleUiState.Shown).look)
+    }
+
+    @Test
+    fun aPictureThatCannotBeReadIsSaidAndChangesNothing() = runTest {
+        day.addPin()
+        val vm = watched()
+
+        vm.usePicture("content://gone")
+
+        assertEquals(VehicleUiState.Shown("", PinLook(PinIcon.CAR, PinColor.BLUE), isPictureRefused = true), vm.uiState.value)
+    }
+
+    @Test
+    fun aPinThatIsNotThereIsGone() = runTest {
+        assertEquals(VehicleUiState.Gone, watched(pinId = 5).uiState.value)
+    }
+}

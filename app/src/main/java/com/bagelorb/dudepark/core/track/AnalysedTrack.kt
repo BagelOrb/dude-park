@@ -19,10 +19,12 @@ import com.bagelorb.dudepark.domain.classification.classifyActivity
 import com.bagelorb.dudepark.domain.detection.DetectionSettings
 import com.bagelorb.dudepark.domain.detection.TrackPiece
 import com.bagelorb.dudepark.domain.detection.TrackPoint
+import com.bagelorb.dudepark.domain.detection.activityClass
 import com.bagelorb.dudepark.domain.detection.detectTrack
 import com.bagelorb.dudepark.domain.detection.matchedAt
 import com.bagelorb.dudepark.domain.detection.trackPieces
 import com.bagelorb.dudepark.domain.detection.undetectedTrack
+import com.bagelorb.dudepark.domain.pins.RiddenTrack
 import kotlinx.coroutines.flow.first
 
 /** A track point with its class, as the classification gives it, and the estimate matched to its start. */
@@ -67,6 +69,9 @@ class AnalysedTrack(
     private val classification: Classification,
 ) {
     val periods: List<ActivityPeriod> get() = classification.periods
+
+    /** What trips are read from. */
+    fun ridden() = RiddenTrack(points.map { it.point }, pieces, estimates = points.map { it.estimate?.activityClass() })
 
     /** What each kind of evidence says about point [index] by itself. */
     fun evidenceOf(index: Int): PointEvidence = classification.evidenceOf(index)

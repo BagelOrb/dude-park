@@ -7,6 +7,7 @@ import com.bagelorb.dudepark.core.data.ParkPinRepository
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.PinRemoval
+import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.pins.ParkPinKeeper
 import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.domain.pins.PinChanges
@@ -16,23 +17,28 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
 /** In-memory [ParkPinRepository] for tests of code that uses the pins (the real one is tested on Room); ids count up from 1. */
-class FakeParkPinRepository : ParkPinRepository {
+class FakeParkPinRepository(private val vehicles: FakeVehicleRepository = FakeVehicleRepository()) : ParkPinRepository {
     private val pins = MutableStateFlow<List<ParkPin>>(emptyList())
 
     /** Every pin, the removed ones too. */
-    val stored: List<ParkPin> get() = pins.value
+    val stored: List<ParkPin> get() = withVehicles(pins.value, vehicles.stored)
+
+    /** Each with its vehicle as it is now; one that was only given with a pin stays as given. */
+    private fun withVehicles(pins: List<ParkPin>, vehicles: List<Vehicle>) =
+        pins.map { pin -> pin.copy(vehicle = vehicles.firstOrNull { it.id == pin.vehicle?.id } ?: pin.vehicle) }
     val parked: List<ParkPin> get() = stored.filter { it.removal == null }.sortedBy { it.timeMillis }
 
     /** Stores a pin exactly as given, id included. */
     fun addPin(pin: ParkPin) = pins.update { it + pin }
 
-    override fun observeParked(): Flow<List<ParkPin>> = pins.map { all -> all.filter { it.removal == null } }
+    override fun observeParked(): Flow<List<ParkPin>> = observeAll().map { all -> all.filter { it.removal == null } }
 
-    override fun observeAll(): Flow<List<ParkPin>> = pins
+    override fun observeAll(): Flow<List<ParkPin>> = combine(pins, vehicles.observeAll(), ::withVehicles)
 
     override suspend fun parkedOrSince(fromMillis: Long) = stored.filter { pin -> pin.timeMillis >= fromMillis || pin.removal.let { it == null || it.atMillis >= fromMillis } }
 
@@ -41,8 +47,15 @@ class FakeParkPinRepository : ParkPinRepository {
         changes.restored.forEach { change(it, from = PinRemoval.By.TRIP, to = null) }
         changes.added.forEach { new ->
             val removal = new.takenMillis?.let { PinRemoval(it, PinRemoval.By.TRIP) }
-            addPin(ParkPin(stored.size + 1L, new.timeMillis, new.place.latitude, new.place.longitude, new.transport, createdMillis = 0, removal))
+            val vehicle = (vehicles.stored + stored.mapNotNull { it.vehicle }).firstOrNull { it.id == new.vehicleId }
+            addPin(ParkPin(stored.size + 1L, new.timeMillis, new.place.latitude, new.place.longitude, new.transport, createdMillis = 0, removal, vehicle))
         }
+    }
+
+    override suspend fun setVehicle(id: Long, vehicleId: Long): Boolean {
+        if (stored.none { it.id == id }) return false
+        pins.update { all -> all.map { pin -> if (pin.id == id) pin.copy(vehicle = vehicles.stored.first { it.id == vehicleId }) else pin } }
+        return true
     }
 
     override suspend fun remove(id: Long) = change(id, from = null, to = PinRemoval(1, PinRemoval.By.USER))
@@ -50,7 +63,7 @@ class FakeParkPinRepository : ParkPinRepository {
     override suspend fun putBack(id: Long) = change(id, from = PinRemoval.By.USER, to = null)
 
     private fun change(id: Long, from: PinRemoval.By?, to: PinRemoval?): Boolean {
-        val pin = stored.firstOrNull { it.id == id && it.removal?.by == from } ?: return false
+        val pin = pins.value.firstOrNull { it.id == id && it.removal?.by == from } ?: return false
         pins.update { all -> all.map { if (it === pin) pin.copy(removal = to) else it } }
         return true
     }

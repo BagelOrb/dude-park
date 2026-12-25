@@ -4,6 +4,7 @@ import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.model.Vehicle
 import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -159,6 +160,68 @@ class PinChangesTest {
         assertEquals(PinChanges(emptyMap(), emptySet(), emptyList()), changes(pins, trip(10, 20, 0, 5000, ended = false), since = 10))
         assertEquals(mapOf(1L to 20 * 60_000L), changes(pins, trip(10, 22, 0, 6000, ended = false), since = 10).removed)
         assertEquals(listOf(added(22, 6000)), changes(pins, trip(10, 22, 0, 6000), since = 10).added)
+    }
+
+    private fun ParkPin.of(vehicle: Long) = copy(vehicle = Vehicle(vehicle, transport, 0))
+
+    @Test
+    fun aTripTakesItsVehicleAlongAlsoOverSeveralTrips() {
+        val changes = changes(listOf(pin(1, 5, 0).of(7)), trip(10, 20, 0, 5000), trip(60, 70, 5020, 9000))
+
+        assertEquals(listOf<Long?>(7, 7), changes.added.map { it.vehicleId })
+    }
+
+    @Test
+    fun aTripWhosePinWasTakenForGoodStillHasItsVehicle() {
+        val pins = listOf(pin(1, 5, 0, removed = 10, by = PinRemoval.By.TRIP).of(7))
+
+        assertEquals(listOf<Long?>(7), changes(pins, trip(10, 20, 0, 5000)).added.map { it.vehicleId })
+    }
+
+    @Test
+    fun aVehicleNamedAtAnEndThatThenShiftsKeepsItsName() {
+        val pins = listOf(pin(1, 5, 0, removed = 10, by = PinRemoval.By.TRIP), pin(2, 20, 5000).of(7))
+
+        val changes = changes(pins, trip(10, 21, 0, 5200), since = 10)
+
+        assertEquals(setOf(2L), changes.removed.keys)
+        assertEquals(listOf<Long?>(7), changes.added.map { it.vehicleId })
+    }
+
+    @Test
+    fun twoVehiclesCanStandSideBySide() {
+        val pins = listOf(pin(1, 5, 5050).of(8), pin(2, 6, 0).of(7))
+
+        assertEquals(setOf(2L), changes(pins, trip(10, 20, 0, 5000)).removed.keys)
+    }
+
+    @Test
+    fun aVehicleReplacesItsOwnPinAndOneWithoutAVehicleWhereItArrives() {
+        val pins = listOf(pin(1, 3, 5050).of(7), pin(2, 4, 5020), pin(3, 6, 0).of(7))
+
+        assertEquals(setOf(1L, 2L, 3L), changes(pins, trip(10, 20, 0, 5000)).removed.keys)
+    }
+
+    @Test
+    fun aTripThatTookNothingIsThatOfTheNewestVehicleWhereItArrives() {
+        val pins = listOf(pin(1, 3, 5050).of(7), pin(2, 4, 5020).of(8))
+
+        val changes = changes(pins, trip(10, 20, 0, 5000))
+
+        assertEquals(setOf(2L), changes.removed.keys)
+        assertEquals(listOf<Long?>(8), changes.added.map { it.vehicleId })
+        val stored = listOf(pins[0], pin(2, 4, 5020, removed = 20, by = PinRemoval.By.TRIP).of(8), pin(3, 20, 5000).of(8))
+        assertEquals("a next look", PinChanges(emptyMap(), emptySet(), emptyList()), changes(stored, trip(10, 20, 0, 5000), since = 10))
+    }
+
+    @Test
+    fun anotherCarWithoutANameLeavesTheVehicleWhereItArrivesAlone() {
+        val pins = listOf(pin(1, 3, 5050).of(7), pin(2, 6, 0))
+
+        val changes = changes(pins, trip(10, 20, 0, 5000))
+
+        assertEquals(setOf(2L), changes.removed.keys)
+        assertEquals(listOf<Long?>(null), changes.added.map { it.vehicleId })
     }
 
     private val onlyMove = rules.copy(onlyMove = true)

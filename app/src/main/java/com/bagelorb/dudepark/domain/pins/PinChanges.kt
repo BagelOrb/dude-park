@@ -5,8 +5,14 @@ import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
 
-/** A pin to store; with [takenMillis] one that a later trip has already taken again. */
-data class NewPin(val transport: Transport, val timeMillis: Long, val place: Place, val takenMillis: Long? = null)
+/** A pin to store, of the vehicle with [vehicleId] if that is known; with [takenMillis] one that a later trip has already taken again. */
+data class NewPin(
+    val transport: Transport,
+    val timeMillis: Long,
+    val place: Place,
+    val takenMillis: Long? = null,
+    val vehicleId: Long? = null,
+)
 
 /** The stored pins that go, by id with the time of the trip that takes them; those whose removal is taken back; and the new ones. */
 data class PinChanges(val removed: Map<Long, Long>, val restored: Set<Long>, val added: List<NewPin>) {
@@ -26,7 +32,8 @@ data class OpenPeriod(
 
 /**
  * What the [trips] (all of the log at hand, oldest first) change about the stored [pins], the removed ones among them. The same trips
- * give no more changes once these are stored. The [marks] never change; with [ParkPinRules.onlyMove] a trip can leave from one.
+ * give no more changes once these are stored. A trip takes the vehicle of its pin along, and leaves other vehicles where it arrives alone.
+ * The [marks] never change; with [ParkPinRules.onlyMove] a trip can leave from one.
  */
 fun pinChanges(
     pins: List<ParkPin>,
@@ -55,12 +62,12 @@ private class TransportPins(
     private val open: OpenPeriod,
 ) {
     /** A pin, stored ([pin]) or new. */
-    private class Spot(val timeMillis: Long, val place: Place, val pin: ParkPin? = null)
+    private class Spot(val timeMillis: Long, val place: Place, val vehicleId: Long?, val pin: ParkPin? = null)
 
     /** What is the same place is always close enough to take. */
     private val reachMeters = maxOf(rules.takeMeters, rules.nearMeters)
 
-    private val spots = stored.map { Spot(it.timeMillis, Place(it.latitude, it.longitude), it) }
+    private val spots = stored.map { Spot(it.timeMillis, Place(it.latitude, it.longitude), it.vehicle?.id, it) }
 
     /** What these did is final as a whole, also where it is dated just after the open period began. */
     private val doneTrips = trips.filter { it.endMillis <= open.tripsAfterMillis }
@@ -82,7 +89,8 @@ private class TransportPins(
             removed = candidates.filter { it.pin?.removal == null && it !in here }
                 .associate { checkNotNull(it.pin).id to (takenAt[it] ?: it.timeMillis) },
             restored = here.mapNotNull { it.pin }.filter { it.removal != null }.map { it.id }.toSet(),
-            added = new.filter { it in here || it.hasStood() }.map { NewPin(transport, it.timeMillis, it.place, takenAt[it]) },
+            added = new.filter { it in here || it.hasStood() }
+                .map { NewPin(transport, it.timeMillis, it.place, takenAt[it], it.vehicleId) },
         )
     }
 
@@ -96,10 +104,9 @@ private class TransportPins(
         take(trip.endMillis) { it != own && isLeftBy(it, trip) } // the end of a trip can shift a little between looks
         // Set where tracking was stopped, on the way.
         val wentOn = take(trip.endMillis) { it != own && it.timeMillis > trip.startMillis && it.timeMillis < trip.endMillis }
-        val tookPin = leave(trip)
-        val hasMoved = wentOn || tookPin || leavesFromMark(trip)
-        if (hasMoved || !rules.onlyMove) {
-            arrive(trip, own)
+        val moved = wentOn + listOfNotNull(leave(trip))
+        if (moved.isNotEmpty() || !rules.onlyMove || leavesFromMark(trip)) {
+            arrive(trip, own, moved)
         } else if (here.any { isTakenAtStartOf(trip, it) }) {
             here -= setOfNotNull(own) // the pin it was moved from is back
         }
@@ -108,15 +115,15 @@ private class TransportPins(
     /**
      * [trip] takes the one pin closest to where it most likely began, among those near any place it can have begun at. When its pin is
      * gone for good, by an earlier look or as the user removed it on the way, it takes no other: that would be the pin of something
-     * else. Returns whether it took one, now or earlier.
+     * else. Returns the one it took, now or earlier.
      */
-    private fun leave(trip: Trip): Boolean {
-        if (gone.any { isTakenAtStartOf(trip, it) }) return true
+    private fun leave(trip: Trip): Spot? {
+        gone.firstOrNull { isTakenAtStartOf(trip, it) }?.let { return it }
         val removedSince = gone.filter { spot -> spot.pin?.removal.let { it != null && it.atMillis > trip.startMillis } }
         val closest = (here + removedSince)
             .filter { it.timeMillis <= trip.startMillis && metersToStart(it.place, trip) <= reachMeters }
             .minByOrNull { metersBetween(it.place, trip.starts.first()) }
-        return take(trip.startMillis) { it == closest }
+        return take(trip.startMillis) { it == closest }.firstOrNull()
     }
 
     /** Whether [trip] began at the last mark, and nothing was parked elsewhere since. A mark doesn't tell its transport: any will do. */
@@ -140,15 +147,22 @@ private class TransportPins(
     private fun metersToStart(place: Place, trip: Trip): Double =
         trip.starts.minOfOrNull { metersBetween(place, it) } ?: Double.POSITIVE_INFINITY
 
-    /** The pin at the end of [trip], [own] if it has one already, in place of older ones there. */
-    private fun arrive(trip: Trip, own: Spot?) {
+    /** The pin at the end of [trip], [own] if it has one already, in place of older ones there. The trip took the pins it [moved]. */
+    private fun arrive(trip: Trip, own: Spot?, moved: List<Spot>) {
         val isDeleted = gone.any { isLeftBy(it, trip) }
         // A trip that may go on can have its pin already, from when tracking was stopped.
         if (!trip.ended && !isDeleted && own !in here) return
-        take(trip.endMillis) { it != own && it.timeMillis <= trip.endMillis && isNear(it, trip.end) }
+        // The end can have shifted since the user said which one it is.
+        val sameEnd = candidates.filter { isAtEndOf(it.timeMillis, trip) }
+        val vehicleId = (listOfNotNull(own) + sameEnd + moved).firstNotNullOfOrNull { it.vehicleId }
+        val near = here.filter { it != own && it.timeMillis <= trip.endMillis && isNear(it, trip.end) }
+        // Which one drove is unknown when it took no pin: then it is the one that stood here last.
+        val stoodHere = near.filter { it.vehicleId != null }.maxByOrNull { it.timeMillis }
+        val arrivedId = vehicleId ?: stoodHere?.vehicleId?.takeIf { moved.isEmpty() }
+        take(trip.endMillis) { it in near && (it.vehicleId == null || it.vehicleId == arrivedId) }
         if (isDeleted) return
         if (own == null) {
-            val spot = Spot(trip.endMillis, trip.end)
+            val spot = Spot(trip.endMillis, trip.end, arrivedId)
             new += spot
             here += spot
         } else if (own !in here) {
@@ -156,12 +170,12 @@ private class TransportPins(
         }
     }
 
-    /** Takes the pins that are [taken]; whether there were any. */
-    private fun take(atMillis: Long, taken: (Spot) -> Boolean): Boolean {
+    /** Takes the pins that are [taken], and returns them. */
+    private fun take(atMillis: Long, taken: (Spot) -> Boolean): List<Spot> {
         val going = here.filter(taken)
         here -= going.toSet()
         going.forEach { takenAt[it] = atMillis }
-        return going.isNotEmpty()
+        return going
     }
 
     /** Whether a recent pin has its trip: one that is done, or, while the pin is there, one that may still go on. */

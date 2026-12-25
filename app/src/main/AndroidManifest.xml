@@ -61,7 +61,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Hands an export in the cache to the share sheet (res/xml/file_paths.xml allows only the exports folder). -->
+        <!-- Hands an export to the share sheet and the camera app a file to write to (res/xml/file_paths.xml allows only their folders). -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

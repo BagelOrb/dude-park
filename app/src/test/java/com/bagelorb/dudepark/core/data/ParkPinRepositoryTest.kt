@@ -5,8 +5,10 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.model.ParkPin
+import com.bagelorb.dudepark.core.model.Picture
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.domain.pins.NewPin
 import com.bagelorb.dudepark.domain.pins.PinChanges
@@ -27,13 +29,15 @@ import org.robolectric.RobolectricTestRunner
 class ParkPinRepositoryTest {
     private lateinit var database: DudeParkDatabase
     private lateinit var pins: RoomParkPinRepository
+    private lateinit var vehicles: RoomVehicleRepository
     private val clock = TestClock()
 
     @Before
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         database = Room.inMemoryDatabaseBuilder(context, DudeParkDatabase::class.java).allowMainThreadQueries().build()
-        pins = RoomParkPinRepository(database.parkPinDao(), clock)
+        vehicles = RoomVehicleRepository(database.vehicleDao())
+        pins = RoomParkPinRepository(database.parkPinDao(), vehicles, clock)
     }
 
     @After
@@ -56,6 +60,22 @@ class ParkPinRepositoryTest {
             ),
             parked(),
         )
+    }
+
+    @Test
+    fun aPinHasItsVehicleAsItIsNow() = runBlocking {
+        val volvo = Vehicle(0, Transport.VEHICLE, 5, "Volvo", "van", "red", Picture(byteArrayOf(1, 2)))
+        val id = vehicles.add(volvo)
+        add(new(1000).copy(vehicleId = id), new(2000))
+        assertEquals(listOf(volvo.copy(id = id), null), parked().map { it.vehicle })
+        assertEquals(listOf(volvo.copy(id = id), null), pins.parkedOrSince(0).map { it.vehicle })
+
+        assertTrue(vehicles.update(volvo.copy(id = id, name = "V60")))
+        assertTrue(pins.setVehicle(2, id))
+
+        assertEquals(listOf("V60", "V60"), parked().map { it.vehicle?.name })
+        assertFalse(pins.setVehicle(7, id))
+        assertFalse(vehicles.update(volvo.copy(id = 9)))
     }
 
     @Test

@@ -9,9 +9,11 @@ import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkPinRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
+import com.bagelorb.dudepark.core.testing.FakeVehicleRepository
 import com.bagelorb.dudepark.core.testing.SimulatedLog
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
+import com.bagelorb.dudepark.core.vehicles.VehicleActions
 import java.time.Duration
 import kotlinx.coroutines.Dispatchers
 
@@ -20,12 +22,14 @@ internal class SpotDay(start: java.time.Instant = java.time.Instant.parse("2026-
     val log = SimulatedLog(start).apply { stay(20).drive(10).stay(20).drive(10).walk(5).stay(30) }
     val locs = FakeLocRepository()
     val estimates = FakeActivityEstimateRepository()
-    val pins = FakeParkPinRepository()
+    val vehicles = FakeVehicleRepository()
+    val pins = FakeParkPinRepository(vehicles)
     val settings = testSettingsRepository()
     val clock = TestClock(log.now)
     val marks = FakeParkingMarkRepository(clock::millis)
     val finder = SpotFinder(OwnData(locs, estimates, marks, settings), pins, clock, Dispatchers.Unconfined)
     val actions = StoredSpotActions(marks, pins) {}
+    val vehicleActions = VehicleActions(vehicles, pins, clock) {}
 
     suspend fun record() {
         log.locs.forEach { locs.save(it) }

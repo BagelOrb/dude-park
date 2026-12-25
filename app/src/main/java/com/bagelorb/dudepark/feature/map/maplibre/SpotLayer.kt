@@ -8,6 +8,7 @@ import com.bagelorb.dudepark.feature.map.spots.SpotMarker
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory.circleColor
 import org.maplibre.android.style.layers.PropertyFactory.circleRadius
@@ -18,13 +19,21 @@ import org.maplibre.android.style.layers.PropertyFactory.iconAnchor
 import org.maplibre.android.style.layers.PropertyFactory.iconIgnorePlacement
 import org.maplibre.android.style.layers.PropertyFactory.iconImage
 import org.maplibre.android.style.layers.PropertyFactory.iconOpacity
+import org.maplibre.android.style.layers.PropertyFactory.lineCap
+import org.maplibre.android.style.layers.PropertyFactory.lineColor
+import org.maplibre.android.style.layers.PropertyFactory.lineJoin
+import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
+import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 
-/** The parking spots on their own map: the pins that answer, the numbered other possibilities and the place the phone was last at. */
+/**
+ * The parking spots on their own map: the pins that answer, the numbered other possibilities, the place the phone was last at and the
+ * way of a trip.
+ */
 internal object SpotLayer {
     const val LAYER = "dudepark-spots"
 
@@ -35,6 +44,8 @@ internal object SpotLayer {
     private const val SOURCE = "dudepark-spots-source"
     private const val ME_SOURCE = "dudepark-me-source"
     private const val ME_LAYER = "dudepark-me"
+    private const val WAY_SOURCE = "dudepark-way-source"
+    private const val WAY_LAYER = "dudepark-way"
     private const val ME_COLOR = "#1a73e8"
     private const val FADED_OPACITY = 0.5f
 
@@ -42,8 +53,14 @@ internal object SpotLayer {
     private const val NUMBER_COLOR = 0xFF5F6368.toInt()
 
     fun add(style: Style) {
+        style.addSource(GeoJsonSource(WAY_SOURCE))
         style.addSource(GeoJsonSource(ME_SOURCE))
         style.addSource(GeoJsonSource(SOURCE))
+        style.addLayer(
+            LineLayer(WAY_LAYER, WAY_SOURCE).withProperties(
+                lineColor(ME_COLOR.toColorInt()), lineWidth(5f), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND),
+            ),
+        )
         style.addLayer(
             CircleLayer(ME_LAYER, ME_SOURCE).withProperties(
                 circleRadius(7f), circleColor(ME_COLOR.toColorInt()), circleStrokeColor(Color.WHITE), circleStrokeWidth(3f),
@@ -64,6 +81,16 @@ internal object SpotLayer {
             if (style.getImage(name) == null) style.addImage(name, image(context, marker))
         }
         style.getSourceAs<GeoJsonSource>(SOURCE)?.setGeoJson(features(markers))
+    }
+
+    /** Draws the way of a trip; none when [way] is empty. */
+    fun updateWay(style: Style, way: List<GeoPoint>) {
+        style.getSourceAs<GeoJsonSource>(WAY_SOURCE)?.setGeoJson(wayFeatures(way))
+    }
+
+    fun wayFeatures(way: List<GeoPoint>): FeatureCollection {
+        val line = way.map { Point.fromLngLat(it.longitude, it.latitude) }.takeIf { it.size > 1 }?.let(LineString::fromLngLats)
+        return FeatureCollection.fromFeatures(listOfNotNull(line?.let { Feature.fromGeometry(it) }))
     }
 
     fun updateMe(style: Style, me: GeoPoint?) {

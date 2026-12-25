@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.domain.spots
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.metersBetween
 import java.time.Duration
@@ -31,6 +32,8 @@ data class ParkingSpot(
     val leftMillis: Long? = null,
     /** How long the phone stayed near after a ride ended here; only known for a [SpotSource.RideEnd]. */
     val stayed: Duration? = null,
+    /** Which car or bicycle it is, if the user has said so. */
+    val vehicle: Vehicle? = null,
 )
 
 /**
@@ -42,18 +45,20 @@ data class CurrentSpots(val parked: List<ParkingSpot>, val left: ParkingSpot? = 
 }
 
 /**
- * What the stored [pins] (the removed ones among them) and [marks] say about now: the newest parked pin of each transport and the
- * parking mark made last. A mark holds until a later trip sets a pin: that a pin is older or was stored earlier takes nothing from the
- * user's word, and neither does one where nothing [stood][ParkPin.stood]. A pin within [nearMeters] of the mark is the same spot and
- * not shown beside it.
+ * What the stored [pins] (the removed ones among them) and [marks] say about now: the newest parked pin of each vehicle, that of a
+ * transport if it has no vehicle, and the parking mark made last. An older pin without a vehicle can be of a bus, so it isn't shown.
+ * A mark holds until a later trip sets a pin: that a pin is older or was stored earlier takes nothing from the user's word, and
+ * neither does one where nothing [stood][ParkPin.stood]. A pin within [nearMeters] of the mark is the same spot and not shown beside
+ * it.
  */
 fun currentSpots(pins: List<ParkPin>, marks: List<ParkingMark>, nearMeters: Double): CurrentSpots {
     val mark = marks.maxWithOrNull(compareBy({ it.createdMillis }, { it.timeMillis }))
         ?.takeIf { mark -> pins.none { it.stood && it.timeMillis > mark.timeMillis && it.createdMillis > mark.createdMillis } }
         ?.toSpot()
-    val parkedPins = Transport.entries.mapNotNull { transport ->
-        pins.filter { it.transport == transport && it.removal == null }.maxByOrNull { it.timeMillis }?.toSpot()
-    }.filterNot { mark != null && it.isNear(mark, nearMeters) }
+    val parkedPins = Transport.entries.map { transport ->
+        pins.filter { it.transport == transport && it.removal == null }.sortedByDescending { it.timeMillis }.distinctBy { it.vehicle?.id }
+            .filterIndexed { index, pin -> index == 0 || pin.vehicle != null }
+    }.flatten().mapNotNull { it.toSpot() }.filterNot { mark != null && it.isNear(mark, nearMeters) }
     val parked = (parkedPins + listOfNotNull(mark)).sortedByDescending { it.timeMillis }
     if (parked.isNotEmpty()) return CurrentSpots(parked)
     return CurrentSpots(emptyList(), pins.mapNotNull { it.toSpot() }.maxByOrNull { it.timeMillis }?.takeIf { it.leftMillis != null })

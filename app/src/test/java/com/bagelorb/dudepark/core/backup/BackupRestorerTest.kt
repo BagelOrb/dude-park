@@ -18,9 +18,11 @@ import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
+import com.bagelorb.dudepark.core.model.Picture
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.settings.SettingsSnapshot
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.aLoc
@@ -209,12 +211,13 @@ class BackupRestorerTest {
         ParkPin(0, time(minute).toEpochMilli(), 50.0, 4.0, transport, 44, removedMillis?.let { PinRemoval(it, PinRemoval.By.TRIP) })
 
     /** A backup file with labels, parking marks and park pins, written the way the app would (so ids start at 1). */
-    private fun backupWith(name: String, labels: List<LabelEntity>, marks: List<ParkingMark>, pins: List<ParkPin> = emptyList()): String = runBlocking {
+    private fun backupWith(name: String, labels: List<LabelEntity>, marks: List<ParkingMark>, pins: List<ParkPin> = emptyList(), vehicles: List<Vehicle> = emptyList()): String = runBlocking {
         val file = context.getDatabasePath(name)
         val db = Room.databaseBuilder(context, DudeParkDatabase::class.java, file.absolutePath).build()
         db.labelDao().insertAll(labels.mapIndexed { index, label -> label.copy(id = index + 1L) })
         db.parkingMarkDao().insertAll(marks.map { it.toEntity() })
         db.parkPinDao().insertAll(pins.map { it.toEntity() })
+        vehicles.forEach { db.vehicleDao().insert(it.toEntity()) }
         db.close()
         files[name] = file
         name
@@ -265,7 +268,9 @@ class BackupRestorerTest {
         assertEquals(1, liveLabels.size)
     }
 
-    private val livePins get() = runBlocking { live.parkPinDao().getAll().map { it.toModel() } }
+    private val livePins get() = runBlocking { live.parkPinDao().getAll().map { it.toModel(liveVehicles.associateBy { vehicle -> vehicle.id }) } }
+
+    private val liveVehicles get() = runBlocking { live.vehicleDao().getAll().map { it.toModel() } }
 
     @Test
     fun parkPinsOfTheBackupAreAddedTheRemovedOnesToo() = runBlocking {
@@ -274,6 +279,30 @@ class BackupRestorerTest {
 
         assertEquals(RestoreResult.Restored(0, 0, 0, 0, pinsAdded = 3, pinsSkipped = 0), result)
         assertEquals(pins, livePins.map { it.copy(id = 0) })
+    }
+
+    @Test
+    fun aRestoredPinKeepsItsVehicleAlsoWhenThatHasAnotherIdHere() = runBlocking {
+        val bike = Vehicle(1, Transport.BICYCLE, createdMillis = 9, name = "Gazelle")
+        val volvo = Vehicle(1, Transport.VEHICLE, createdMillis = 5, name = "Volvo", picture = Picture(byteArrayOf(1, 2)))
+        live.vehicleDao().insert(bike.toEntity())
+        val name = backupWith("b", emptyList(), emptyList(), listOf(pin(0).copy(vehicle = volvo), pin(5)), listOf(volvo))
+
+        restorer.restore(name)
+        restorer.restore(name) // a second time adds nothing
+
+        assertEquals(listOf(bike, volvo.copy(id = 2)), liveVehicles)
+        assertEquals(listOf("Volvo", null), livePins.map { it.vehicle?.name })
+    }
+
+    @Test
+    fun aVehicleThatIsHereAlreadyKeepsWhatWasChosenSinceTheBackup() = runBlocking {
+        val volvo = Vehicle(1, Transport.VEHICLE, createdMillis = 5, name = "Volvo")
+        live.vehicleDao().insert(volvo.copy(name = "V60").toEntity())
+
+        restorer.restore(backupWith("b", emptyList(), emptyList(), listOf(pin(0).copy(vehicle = volvo)), listOf(volvo)))
+
+        assertEquals(listOf("V60"), livePins.map { it.vehicle?.name })
     }
 
     @Test

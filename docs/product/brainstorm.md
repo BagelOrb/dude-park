@@ -26,6 +26,11 @@ from driving to walking: that's where the car was parked).
 - Track recurring vehicles: match a mode change to the known location of a
   previous mode change (for example, "you're walking back to where you left the car")
 
+## Household
+- Connect the app with the other people in the household, so that their trips move your pins too. A pin already belongs to a
+  [vehicle](../specs/vehicles.md), so what would be shared is the vehicles and where they stand, not anyone's location log. It needs a server
+  or a synced folder, and a way to tell whose word counts when two phones saw the same car
+
 ## Map modes
 - Default: only the parking locations of the current vehicles
 - Candidates: parking candidates that didn't pass the default filters

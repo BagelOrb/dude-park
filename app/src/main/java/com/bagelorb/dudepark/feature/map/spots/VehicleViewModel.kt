@@ -1,0 +1,78 @@
+package com.bagelorb.dudepark.feature.map.spots
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.bagelorb.dudepark.core.model.Vehicle
+import com.bagelorb.dudepark.core.pictures.PictureFormat
+import com.bagelorb.dudepark.core.pictures.PictureReader
+import com.bagelorb.dudepark.core.settings.SettingKeys
+import com.bagelorb.dudepark.core.settings.SettingsAccess
+import com.bagelorb.dudepark.core.spots.SpotFinder
+import com.bagelorb.dudepark.core.ui.PinColor
+import com.bagelorb.dudepark.core.ui.PinIcon
+import com.bagelorb.dudepark.core.ui.PinLook
+import com.bagelorb.dudepark.core.vehicles.VehicleActions
+import com.bagelorb.dudepark.domain.spots.SpotSource
+import com.bagelorb.dudepark.feature.map.pinLooksOf
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/** [Loading] until the pin has been read. */
+sealed interface VehicleUiState {
+    data object Loading : VehicleUiState
+
+    data object Gone : VehicleUiState
+
+    /** [name] is what the user called it, "" when that is nothing yet. */
+    data class Shown(val name: String, val look: PinLook, val isPictureRefused: Boolean = false) : VehicleUiState
+}
+
+/** The name and the look of the vehicle at one pin. Every choice is stored at once. */
+class VehicleViewModel(
+    private val pinId: Long,
+    spots: SpotFinder,
+    private val actions: VehicleActions,
+    private val pictures: PictureReader,
+    private val settings: SettingsAccess,
+) : ViewModel() {
+    private val isPictureRefused = MutableStateFlow(false)
+
+    val uiState: StateFlow<VehicleUiState> =
+        combine(spots.spot(SpotSource.Pin(pinId)), settings.settings, isPictureRefused) { spot, current, isRefused ->
+            if (spot == null) return@combine VehicleUiState.Gone
+            VehicleUiState.Shown(spot.vehicle?.name.orEmpty(), spot.look(pinLooksOf(current)), isRefused)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), VehicleUiState.Loading)
+
+    fun rename(name: String) = edit { it.copy(name = name.trim().ifEmpty { null }) }
+
+    /** A logo instead of the picture, if there is one. */
+    fun chooseIcon(icon: PinIcon) = edit { it.copy(icon = icon.option, picture = null) }
+
+    fun chooseColor(color: PinColor) = edit { it.copy(color = color.option) }
+
+    fun removePicture() = edit { it.copy(picture = null) }
+
+    fun usePicture(uri: String) {
+        viewModelScope.launch {
+            val current = settings.settings.value
+            val pixels = current[SettingKeys.PINS_VEHICLE_PICTURE_PIXELS]
+            val format = PictureFormat(pixels, current[SettingKeys.PINS_PICTURE_QUALITY], isSquare = true)
+            val picture = pictures.read(uri, format)
+            isPictureRefused.value = picture == null
+            if (picture != null) actions.edit(pinId) { it.copy(picture = picture) }
+        }
+    }
+
+    private fun edit(change: (Vehicle) -> Vehicle) {
+        isPictureRefused.value = false
+        viewModelScope.launch { actions.edit(pinId, change) }
+    }
+
+    private companion object {
+        const val STOP_TIMEOUT_MILLIS = 5_000L
+    }
+}

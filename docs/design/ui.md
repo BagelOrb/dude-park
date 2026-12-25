@@ -9,7 +9,7 @@ There are no tabs but one stack: **Home** at the bottom, and on top of it what o
 ```text
 Home (map + sheet)
 ├─ History ─────────────▶ Spot details
-├─ Why here? ───────────▶ Spot details ──▶ Adjust detection, Raw data (developer mode)
+├─ a pin, or Details ───▶ Spot details ──▶ Name and pin, Adjust detection, Raw data (developer mode)
 ├─ tracking banner ─────▶ Tracking
 └─ Settings
    ├─ Parking detection
@@ -26,8 +26,8 @@ graphs in `app` link them.
 A map over the whole screen with a sheet over its bottom, and History and Settings at the top right. Always my own data, also while an
 export is open. The sheet has one of these (`HomeMode`):
 - **the answer:** "Probably parked here" for a park pin, "Parked here" for a spot I pointed out, "You left this spot" when a trip has
-  started there since; the time; **Navigate** (a `geo:` link to any maps app), *Not here?* and *Why here?*. With both a car
-  and a bicycle parked, chips choose between them. Without a spot it says so and offers *Set it by hand*;
+  started there since; the time; **Navigate** (a `geo:` link to any maps app), *Not here?* and *Details*. With several
+  vehicles parked, chips choose between them. Tapping a pin on the map opens its details. Without a spot it says so and offers *Set it by hand*;
 - **the others** (*Not here?*, or drag the sheet up): where drives and rides of the last `pins.candidateHours` ended, and older pins and
   marks in that time, newest first, numbered in the list and on the map, which zooms out to hold them all. *It was here* makes one the answer;
 - **placing** (*Somewhere else*): the map moves under a fixed pin; *Parked here* stores its place.
@@ -37,10 +37,17 @@ moves when the answer, the mode or the height of the sheet changes, and keeps cl
 to the answer.
 
 ## Spot details (`SpotScreen` + `SpotViewModel`)
-A small map, the time and transport, and the **story**: the activity periods of the `pins.storyMinutes` before the spot and what came
-after, with the moment of parking between them. Below it *Navigate*, *Nothing is parked here* (with Undo; not for a mere possibility),
+A small map and what is parked there: its pin, its name (or *Car*, *Bicycle*) and the time, with *Navigate* and *Name and pin* (only for a
+park pin). **Last trip** says from when to when, how long and how far, and its way is drawn on the map; without locs of it in the log it says so.
+**Why this spot?** is the **story**: the activity periods of the `pins.storyMinutes` before the spot and what came
+after, with the moment of parking between them. Below it *Nothing is parked here* (with Undo; not for a mere possibility),
 *Adjust detection* and, in developer mode, *Show raw data*, which opens at that place and time (and closes an
 opened export, as the spot is in your own data).
+
+## Name and pin (`VehicleScreen` + `VehicleViewModel`)
+The name, the logo, the colour and a picture of the vehicle a pin is of; the pin above them shows the result. Every choice is stored at once, there
+is no *Save*. *Choose a picture* opens the system's photo picker and *Take a picture* the camera app (hidden without one), so neither needs a
+permission. A picture goes before the logo; *Remove the picture* brings the logo back. An unreadable one says so and changes nothing.
 
 ## History (`HistoryScreen`)
 All spots by day, newest first; each opens its details.

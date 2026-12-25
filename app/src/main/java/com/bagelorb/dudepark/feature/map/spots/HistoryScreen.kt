@@ -6,14 +6,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -23,6 +20,7 @@ import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.settings.SettingsAccess
 import com.bagelorb.dudepark.core.spots.SpotFinder
+import com.bagelorb.dudepark.core.ui.PinBadge
 import com.bagelorb.dudepark.core.ui.PinLook
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
@@ -63,11 +61,10 @@ internal fun HistoryContent(state: HistoryUiState, onSpot: (SpotSource) -> Unit,
     }
     LazyColumn(modifier.fillMaxSize()) {
         items(spots) { spot ->
-            val look = spot.look(state.looks)
             ListItem(
                 headlineContent = { Text(momentText(spot.timeMillis)) },
-                supportingContent = { Text(stringResource(kindOf(spot)) + endText(spot, isParked = spot.source in state.parked)) },
-                leadingContent = { Icon(painterResource(look.icon.drawable), contentDescription = null, tint = Color(look.color.argb)) },
+                supportingContent = { Text(nameText(spot) + endText(spot, isParked = spot.source in state.parked)) },
+                leadingContent = { PinBadge(spot.look(state.looks)) },
                 modifier = Modifier.clickable { onSpot(spot.source) },
             )
             HorizontalDivider()

@@ -8,7 +8,7 @@ one starts there.
 
 ## Out of scope
 - Telling a car from a bus or train: Google's estimate has one class for them, so a bus ride leaves a pin too (delete it by hand).
-- Several cars or bicycles by name.
+- Several cars or bicycles by name (later: [vehicles](vehicles.md)).
 - Pins in the export file: they follow from the log it already holds. While an export is open no pins are shown.
 
 ## User stories

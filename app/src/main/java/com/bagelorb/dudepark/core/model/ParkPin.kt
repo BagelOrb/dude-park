@@ -18,6 +18,8 @@ data class ParkPin(
     val transport: Transport,
     val createdMillis: Long,
     val removal: PinRemoval? = null,
+    /** Which car or bicycle stands here; null while the user has said nothing about it. */
+    val vehicle: Vehicle? = null,
 ) {
     /**
      * Whether something stood here, as far as is known. Not when the user removed the pin, as they said so, and not when the keeper took
