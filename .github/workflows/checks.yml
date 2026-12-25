@@ -108,9 +108,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         if: steps.changes.outputs.docs_only != 'true'
 
-      - name: Cache Robolectric's Android jars # downloaded by the tests, so setup-gradle doesn't cache it
+      # Only the checks job saves: this one may finish first, and would keep older jars under the new key.
+      - name: Restore Robolectric's Android jars
         if: steps.changes.outputs.docs_only != 'true'
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/resources/robolectric.properties') }}
