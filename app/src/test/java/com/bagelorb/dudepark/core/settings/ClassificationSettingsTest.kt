@@ -36,7 +36,7 @@ class ClassificationSettingsTest {
         assertEquals(Duration.ofMinutes(1), defaults.evidenceTime)
         assertEquals(Duration.ofMinutes(2), defaults.distanceWindow)
         assertEquals(Duration.ofMinutes(20), defaults.typicalPeriod)
-        assertEquals(0.10, defaults.directRideChange, 1e-12)
+        assertEquals(0.02, defaults.directRideChange, 1e-12)
         assertEquals(Duration.ofMinutes(2), defaults.minPeriod)
     }
 

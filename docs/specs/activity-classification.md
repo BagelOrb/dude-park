@@ -154,7 +154,7 @@ constant in code.
 | `evidenceMinutes` | 1 | 0.1–30 |
 | `distanceWindowMinutes` | 2 | 0–30 |
 | `typicalPeriodMinutes` | 20 | 1–240 |
-| `directRideChangePercent` | 10 | 0.1–100 |
+| `directRideChangePercent` | 2 | 0.1–100 |
 | `minPeriodMinutes` | 2 | 0–30 |
 
 The defaults are reasoned from typical speeds and tested on made-up journeys (a throwaway Python model, 40 random seeds each), not fitted to a
@@ -176,6 +176,8 @@ Each is a test on made-up locs with noise from a fixed seed, at 60 s between loc
 11. Journey 1 with 10 s between locs gives the same periods, each edge at most 2 minutes off.
 12. A train at 120 to 300 km/h, 20 s between locs, while Google has no idea or says nothing: one Vehicle period.
 13. The same at 160 km/h while Google is sure of On foot, as when walking through the train: one Vehicle period.
+14. A drive of 8 minutes at 20 km/h and then 8 at 35, 20 s between locs without speeds, Google only knows from minute 10: one Vehicle period.
+15. A bicycle ride straight into a drive, no speeds and no estimates, at 20 s and 60 s between locs: two periods.
 
 ### What follows from it
 - `ActivityClass` has no Unknown any more: Google's types *Tilting* and *Unknown* have no class (null), and an untracked piece neither.
