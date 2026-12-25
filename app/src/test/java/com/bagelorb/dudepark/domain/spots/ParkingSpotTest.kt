@@ -48,6 +48,13 @@ class ParkingSpotTest {
     }
 
     @Test
+    fun anOlderPinOfAVehicleThatNothingWasSaidAboutIsNotShown() {
+        val cars = listOf(1L, 2L).map { pin(it, it * 100).copy(vehicle = Vehicle(it, Transport.VEHICLE, it, isKnown = false)) }
+
+        assertEquals(listOf(SpotSource.Pin(2)), current(cars).sources)
+    }
+
+    @Test
     fun aMarkHoldsBesideAnOlderPin() {
         assertEquals(listOf(SpotSource.Mark(5), SpotSource.Pin(1)), current(listOf(pin(1, 100)), listOf(mark(5, 200))).sources)
     }

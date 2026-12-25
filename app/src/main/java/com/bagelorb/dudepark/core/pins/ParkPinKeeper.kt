@@ -41,7 +41,8 @@ import kotlinx.coroutines.withContext
  * Keeps the park pins up with my [own] log: a trip that ended leaves a pin, one that starts takes the closest away. Each look
  * runs the detection over the recent log, or at the first look over the last `pins.catchUpHours`. What trips did in the last
  * [lookback], or since the start of one that went on in it, is decided anew each time, as the class of a ride can still turn. So a
- * restart needs no memory. A failure goes to [log] and is never thrown, so it can't stop tracking.
+ * restart needs no memory. After each look every pin is of a vehicle, also those that a restore or an older version left without. A
+ * failure goes to [log] and is never thrown, so it can't stop tracking.
  */
 class ParkPinKeeper(
     private val own: OwnData,
@@ -91,10 +92,14 @@ class ParkPinKeeper(
 
     private suspend fun look(closed: Boolean) = running.withLock {
         val current = own.settings.settings.value
-        if (!current[SettingKeys.PINS_AUTOMATIC]) return@withLock
-        runCatching { withContext(dispatcher) { update(current, closed) } }.onFailure {
+        if (current[SettingKeys.PINS_AUTOMATIC]) attempt("Updating the park pins failed") { update(current, closed) }
+        attempt("Linking the vehicles failed") { pins.linkVehicles(parkPinRulesOf(current).reachMeters) }
+    }
+
+    private suspend fun attempt(failure: String, block: suspend () -> Unit) {
+        runCatching { withContext(dispatcher) { block() } }.onFailure {
             if (it !is Exception || it is CancellationException) throw it
-            log("Updating the park pins failed", it)
+            log(failure, it)
         }
     }
 

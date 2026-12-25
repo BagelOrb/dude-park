@@ -10,6 +10,7 @@ import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.domain.pins.PinChanges
+import com.bagelorb.dudepark.domain.pins.vehicleLinks
 import java.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -39,8 +40,8 @@ interface ParkPinRepository : ParkedPins {
     /** Stores [changes], all or none. */
     suspend fun apply(changes: PinChanges)
 
-    /** Stores the new [vehicle] as that of the pin; false, and nothing is stored, if there is no such pin or it has one. */
-    suspend fun giveVehicle(id: Long, vehicle: Vehicle): Boolean
+    /** Stores which vehicle each pin is of that has none yet: see [vehicleLinks]. */
+    suspend fun linkVehicles(reachMeters: Double)
 
     /**
      * Puts the pin at [place] on the map, which can be where the app had found it: it stands there now, so no trip from before takes it.
@@ -53,9 +54,9 @@ interface ParkPinRepository : ParkedPins {
 
     /**
      * Stores [after] in place of the pins [before] (the same ones), all or none. A vehicle in it with a negative id is new and stored
-     * too. Returns [after] as stored, or null when one of the pins is no longer as given (but for what the
-     * user added to it since, which it keeps), or a pin of their transport was added that is
-     * not among the [known] ids.
+     * too, and of another is stored whether it is known, but one with a name or a look stays known. Returns [after] as stored, or null
+     * when one of the pins is no longer as given (but for what the user added to it since, which it keeps), or a pin of their transport
+     * was added that is not among the [known] ids.
      */
     suspend fun replace(before: List<ParkPin>, after: List<ParkPin>, known: Set<Long>): List<ParkPin>?
 }
@@ -89,7 +90,11 @@ class RoomParkPinRepository(
         dao.change(changes.removed, changes.restored, added, changes.vehicles, PinRemoval.By.TRIP.name)
     }
 
-    override suspend fun giveVehicle(id: Long, vehicle: Vehicle): Boolean = dao.giveVehicle(id, vehicle.copy(id = 0).toEntity())
+    override suspend fun linkVehicles(reachMeters: Double) = dao.linkVehicles { rows, stored ->
+        val vehicles = stored.map { it.toModel() }
+        val byId = vehicles.associateBy { it.id }
+        vehicleLinks(rows.map { it.toModel(byId) }, vehicles, reachMeters).associate { it.vehicle.toEntity() to it.pinIds }
+    }
 
     override suspend fun move(id: Long, place: LatLon): Boolean {
         val pin = details.get(id) ?: return false
@@ -100,8 +105,8 @@ class RoomParkPinRepository(
     override suspend fun setNote(id: Long, note: String?): Boolean = details.setNote(id, note?.takeIf { it.isNotBlank() }) > 0
 
     override suspend fun replace(before: List<ParkPin>, after: List<ParkPin>, known: Set<Long>): List<ParkPin>? {
-        val made = after.mapNotNull { it.vehicle }.filter { it.id < 0 }.distinct()
-        val ids = dao.replace(before.map(ParkPin::toEntity), after.map(ParkPin::toEntity), made.map(Vehicle::toEntity), known)
+        val used = after.mapNotNull { it.vehicle }.distinct()
+        val ids = dao.replace(before.map(ParkPin::toEntity), after.map(ParkPin::toEntity), used.map(Vehicle::toEntity), known)
             ?: return null
         return after.map { pin -> pin.copy(vehicle = pin.vehicle?.let { it.copy(id = ids[it.id] ?: it.id) }) }
     }

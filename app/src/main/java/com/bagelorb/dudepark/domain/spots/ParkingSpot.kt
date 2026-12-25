@@ -32,7 +32,7 @@ data class ParkingSpot(
     val leftMillis: Long? = null,
     /** How long the phone stayed near after a ride ended here; only known for a [SpotSource.RideEnd]. */
     val stayed: Duration? = null,
-    /** Which car or bicycle it is, if the user has said so. */
+    /** Which car or bicycle it is. */
     val vehicle: Vehicle? = null,
     /** What the user wrote about this parking. */
     val note: String? = null,
@@ -47,8 +47,8 @@ data class CurrentSpots(val parked: List<ParkingSpot>, val left: ParkingSpot? = 
 }
 
 /**
- * What the stored [pins] (the removed ones among them) and [marks] say about now: the newest parked pin of each vehicle, that of a
- * transport if it has no vehicle, and the parking mark made last. An older pin without a vehicle can be of a bus, so it isn't shown.
+ * What the stored [pins] (the removed ones among them) and [marks] say about now: the newest parked pin of each known vehicle, that of a
+ * transport if it has none, and the parking mark made last. An older pin without a known vehicle can be of a bus, so it isn't shown.
  * A mark holds until a later trip sets a pin: that a pin is older or was stored earlier takes nothing from the user's word, and
  * neither does one where nothing [stood][ParkPin.stood]. A pin within [nearMeters] of the mark is the same spot and not shown beside
  * it.
@@ -58,8 +58,9 @@ fun currentSpots(pins: List<ParkPin>, marks: List<ParkingMark>, nearMeters: Doub
         ?.takeIf { mark -> pins.none { it.stood && it.timeMillis > mark.timeMillis && it.createdMillis > mark.createdMillis } }
         ?.toSpot()
     val parkedPins = Transport.entries.map { transport ->
-        pins.filter { it.transport == transport && it.removal == null }.sortedByDescending { it.timeMillis }.distinctBy { it.vehicle?.id }
-            .filterIndexed { index, pin -> index == 0 || pin.vehicle != null }
+        pins.filter { it.transport == transport && it.removal == null }.sortedByDescending { it.timeMillis }
+            .distinctBy { it.knownVehicle?.id }
+            .filterIndexed { index, pin -> index == 0 || pin.knownVehicle != null }
     }.flatten().mapNotNull { it.toSpot() }.filterNot { mark != null && it.isNear(mark, nearMeters) }
     val parked = (parkedPins + listOfNotNull(mark)).sortedByDescending { it.timeMillis }
     if (parked.isNotEmpty()) return CurrentSpots(parked)

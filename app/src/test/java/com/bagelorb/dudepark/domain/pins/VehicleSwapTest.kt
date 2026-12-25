@@ -188,4 +188,20 @@ class VehicleSwapTest {
         assertEquals(listOf(SwapOption.Other(ended[2]), SwapOption.Known(volvo), SwapOption.New), swapOptions(ended, listOf(volvo, fiat), ended[1]))
         assertEquals("a pin of the past is no longer swapped", emptyList<SwapOption>(), swapOptions(ended, listOf(volvo), ended[0]))
     }
+
+    private val unknown = Vehicle(3, Transport.VEHICLE, 5, isKnown = false)
+
+    @Test
+    fun aVehicleThatNothingWasSaidAboutIsNoOptionByItself() {
+        assertEquals(listOf(SwapOption.Known(fiat), SwapOption.New), swapOptions(listOf(pin(1, 10, 0, volvo)), listOf(volvo, fiat, unknown), pin(1, 10, 0, volvo)))
+    }
+
+    @Test
+    fun aSwapMakesTheVehiclesKnownThatTheAppHadKeptApart() {
+        val other = unknown.copy(id = 4)
+        val swapped = listOf(pin(1, 10, 0, unknown, taken = 50), pin(2, 20, 30, other), pin(3, 70, 9000, unknown)).swap(tapped = 3, with = 2)
+
+        assertEquals(listOf(unknown, other, other).map { it.copy(isKnown = true) }, swapped.map { it.vehicle })
+        assertEquals(listOf(1L, 3L), swapped.filter { it.removal == null }.map { it.id })
+    }
 }
