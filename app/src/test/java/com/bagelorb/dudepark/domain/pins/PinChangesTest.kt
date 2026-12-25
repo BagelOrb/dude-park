@@ -308,9 +308,18 @@ class PinChangesTest {
                 .filter { it.removal == null && it.id != tapped.id }.map { it.id }
             val taken = stored.goneAt(trip.startMillis)
             val isRight = if (taken.isEmpty()) back.size <= 1 && stored.goneAt(trip.endMillis).containsAll(back) else back == taken
-            "$seed: $back of $taken".takeIf { !isRight }
+            "$seed: $back of $taken".takeIf { !isRight || stored.parksTwice(tapped) }
         }
         assertEquals(emptyList<String>(), wrong)
+    }
+
+    /** Whether saying that [tapped] is of a vehicle that stands nowhere makes any vehicle stand at two places. */
+    private fun List<ParkPin>.parksTwice(tapped: ParkPin): Boolean = mapNotNull { it.vehicle }.distinct().let { vehicles ->
+        swapOptions(this, vehicles, tapped).filterIsInstance<SwapOption.Known>().any { option ->
+            val swap = swapVehicle(this, tapped, option, rules.takeMeters, nowMillis = 200 * 60_000L).associateBy { it.id }
+            val parked = map { swap[it.id] ?: it }.filter { it.removal == null }.mapNotNull { it.vehicle?.id }
+            parked.count { it == option.vehicle.id } != 1
+        }
     }
 
     private fun ParkPin.saidSomethingAbout(random: Random, last: Trip): ParkPin = when (random.nextInt(4)) {

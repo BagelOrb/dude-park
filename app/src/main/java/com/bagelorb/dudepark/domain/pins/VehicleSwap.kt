@@ -69,7 +69,8 @@ private class VehicleSwap(private val pins: List<ParkPin>, private val reachMete
 
     /** [pin] is of [vehicle], which stands nowhere: that is as much as is known, so only the trip to this pin was another's. */
     fun isOf(pin: ParkPin, vehicle: Vehicle): List<ParkPin> =
-        relabelled(listOf(pin), vehicle, tripsTo(pin).firstOrNull(), pin)
+        // When the trip took the pin of [vehicle] itself, nothing was wrong.
+        relabelled(listOf(pin), vehicle, tripsTo(pin).firstOrNull()?.takeIf { it.vehicle?.id != vehicle.id }, pin)
 
     /** The trip going on [took] a pin, but it was the [right] one it should have taken. */
     fun underWay(took: ParkPin, right: ParkPin): List<ParkPin> = listOf(

@@ -145,6 +145,13 @@ class VehicleSwapTest {
     }
 
     @Test
+    fun theVehicleOfThePinThatTheTripTookIsNotParkedTwice() {
+        val pins = listOf(pin(1, 10, 0, volvo, taken = 50), pin(3, 70, 9000))
+
+        assertEquals(listOf(pins[0], pin(3, 70, 9000, volvo)), pins.swap(tapped = 3, SwapOption.Known(volvo)))
+    }
+
+    @Test
     fun aPinTheKeeperTookBackIsNoEndOfATrip() {
         val pins = listOf(pin(1, 10, 0, volvo, taken = 50), pin(4, 60, 5000, taken = 60), pin(3, 70, 9000, volvo))
 
