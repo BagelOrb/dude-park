@@ -19,22 +19,32 @@ internal class PinChain(private val pins: List<ParkPin>, private val reachMeters
     /** The pins that the trips to [pin] took, one after the other, the latest first: as far back as the app thinks it was the same one. */
     fun tripsTo(pin: ParkPin): List<ParkPin> = generateSequence(pin, ::takenByTripTo).drop(1).toList()
 
-    fun takenByTripTo(pin: ParkPin): ParkPin? {
+    private fun takenByTripTo(pin: ParkPin): ParkPin? {
+        // A trip that took none was thought to be with what stood where it arrived, wherever the user put its own pin since.
+        val stoodThere = earlierOf(pin).filter { pin.replaced(it) && it.isWithin(reachMeters, pin.foundAt) }
+            .maxWithOrNull(compareBy({ it.knownVehicle?.id == pin.knownVehicle?.id }, { it.timeMillis }))
+        return takenWhereItBegan(pin) ?: stoodThere
+    }
+
+    private fun takenWhereItBegan(pin: ParkPin): ParkPin? = earlierOf(pin)
+        .filter { !pin.replaced(it) && (it.takenMillis ?: Long.MAX_VALUE) < pin.timeMillis }.maxByOrNull { it.takenMillis ?: 0 }
+        ?.takeIf { !isReplaced(it) && !hasTripEnded(checkNotNull(it.takenMillis), pin) }
+
+    /** The pins from before [pin] that can be of the same vehicle. */
+    private fun earlierOf(pin: ParkPin): List<ParkPin> {
         val vehicle = pin.knownVehicle?.id
 
         // One nothing was said about too: the user can have said what one of the two is of since the trip.
         fun isSame(other: ParkPin) = vehicle == null || other.knownVehicle.let { it == null || it.id == vehicle }
-        val own = pins.filter { it.stood && it.timeMillis < pin.timeMillis && isSame(it) }
-        val (atEnd, before) = own.partition { pin.replaced(it) }
-        val taken = before.filter { (it.takenMillis ?: Long.MAX_VALUE) < pin.timeMillis }.maxByOrNull { it.takenMillis ?: 0 }
-        // A trip that took none was thought to be with what stood where it arrived, wherever the user put its own pin since.
-        val stoodThere = atEnd.filter { it.isWithin(reachMeters, pin.foundAt) }
-            .maxWithOrNull(compareBy({ it.knownVehicle?.id == vehicle }, { it.timeMillis }))
-        return taken?.takeIf { !isReplaced(it) && !hasTripEnded(checkNotNull(it.takenMillis), pin) } ?: stoodThere
+        return pins.filter { it.stood && it.timeMillis < pin.timeMillis && isSame(it) }
     }
 
-    /** What went where the trip to [pin] arrived, as the app thought it was the same one. Not when the user said that it wasn't. */
-    fun replacedBy(pin: ParkPin): List<ParkPin> = pins.filter { pin.replaced(it) && it.removal?.by == PinRemoval.By.TRIP }
+    /**
+     * The pin that the trip to [pin] took, and those that went where it arrived, as the app thought they were of the same one. Not those
+     * of which the user said that they weren't.
+     */
+    fun connectedBefore(pin: ParkPin): List<ParkPin> =
+        listOfNotNull(takenWhereItBegan(pin)) + pins.filter { pin.replaced(it) && it.removal?.by == PinRemoval.By.TRIP }
 
     fun isReplaced(pin: ParkPin): Boolean = pins.any { it.replaced(pin) }
 

@@ -11,6 +11,7 @@ import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.testing.TestClock
+import com.bagelorb.dudepark.core.vehicles.VehicleActions
 import com.bagelorb.dudepark.domain.pins.NewPin
 import com.bagelorb.dudepark.domain.pins.PinChanges
 import com.bagelorb.dudepark.domain.pins.Place
@@ -122,6 +123,36 @@ class ParkPinRepositoryTest {
 
         assertEquals(listOf("Volvo", "Volvo"), pins.observeAll().first().map { it.vehicle?.name })
         assertEquals(1, vehicles.observeAll().first().size)
+    }
+
+    @Test
+    fun twoUnknownVehiclesThatTurnOutToBeOneBecomeOneRow() = runBlocking {
+        add(new(1000), NewPin(Transport.VEHICLE, 2000, Place(52.9, 4.5)))
+        pins.linkVehicles(500.0)
+        assertEquals(2, vehicles.observeAll().first().size)
+
+        pins.apply(PinChanges(mapOf(1L to 4000L, 2L to 3000L), emptySet(), listOf(new(4000))))
+        pins.linkVehicles(500.0)
+
+        assertEquals(1, pins.observeAll().first().map { it.vehicle }.distinct().size)
+        assertEquals(1, vehicles.observeAll().first().size)
+    }
+
+    @Test
+    fun aSwapRightAfterARestoreHasForgottenTheUnknownVehiclesStillWorksAndCanBeUndone() = runBlocking {
+        add(new(1000).copy(takenMillis = 1500), new(2000))
+        pins.linkVehicles(500.0)
+        val actions = VehicleActions(vehicles, pins, { 500.0 }, clock) {}
+        database.parkPinDao().forgetAllUnknown()
+        val shown = actions.swapOptions(2).first()
+
+        val undo = checkNotNull(actions.swap(2, shown.single()))
+        pins.linkVehicles(500.0)
+        assertEquals(2, pins.observeAll().first().map { it.vehicle?.id }.distinct().size)
+
+        assertTrue(actions.undo(undo))
+        pins.linkVehicles(500.0)
+        assertEquals(listOf(false), vehicles.observeAll().first().map { it.isKnown })
     }
 
     @Test

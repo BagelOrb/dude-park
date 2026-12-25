@@ -1,7 +1,6 @@
 # Spec: Vehicles
 
-**Status:** built · **Tickets:** T46 (vehicles, the detail view), T47 (it was another one), T48 (exact place, note, photo) · **Changed since:** every pin is of a
-vehicle from the start, which is unknown until the user says something about it ([data](../design/data.md#vehicles))
+**Status:** built · **Tickets:** T46 (vehicles, the detail view), T47 (it was another one), T48 (exact place, note, photo)
 
 ## Goal
 A pin stands for one of my cars or bicycles, not just for "a car". Tapping it opens a view that says which one it is, shows its last
@@ -25,7 +24,8 @@ trip and lets me manage it.
 ## Vehicles (T46)
 - A **vehicle** has a transport, a name, a logo, a colour and possibly a picture, which goes before the logo. What isn't set comes from
   the settings of its transport, as for a pin without a vehicle.
-- A pin has a vehicle only once the user says something about it: tapping the icon in the details and choosing a name or a look makes it. So a bus ride leaves no vehicle.
+- Every pin is of a vehicle, the same one as the pins that trips connect it with. It is unknown until the user says something about it at
+  any of them, by tapping the icon in the details, so a bus ride leaves no vehicle that the lists offer.
 - **A trip carries the vehicle along:** the new pin has that of the pin the trip took. A trip that took none gets the vehicle of the pin it
   replaces at its end, as before that is thought to be the same car. When the pin a trip took only gets a vehicle later (a restore), the pins after it get it too.
 - **Two vehicles can stand side by side.** A new pin replaces the pins within `pins.nearMeters`, but not that of another vehicle than its own.

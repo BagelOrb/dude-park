@@ -72,7 +72,9 @@ class FakeParkPinRepository(
 
     override suspend fun linkVehicles(reachMeters: Double) = vehicleLinks(stored, vehicles.stored, reachMeters).forEach { link ->
         val id = link.vehicle.id.takeIf { it != 0L } ?: vehicles.add(link.vehicle)
+        val merged = stored.filter { it.id in link.pinIds }.mapNotNull { it.vehicle }.distinct()
         link.pinIds.forEach { setVehicle(it, id) }
+        merged.forEach { vehicles.delete(it.id) }
     }
 
     /** As the real one, it leaves the other pins of an unknown vehicle without one. */

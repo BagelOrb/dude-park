@@ -80,6 +80,8 @@ class VehicleActionsTest {
         assertEquals(1, edits)
     }
 
+    private val known get() = vehicles.stored.filter { it.isKnown }
+
     private val car = ParkPin(1, 100, 52.0, 5.0, Transport.VEHICLE, 0, PinRemoval(150, PinRemoval.By.TRIP))
     private val driven = ParkPin(2, 200, 52.5, 5.0, Transport.VEHICLE, 0)
 
@@ -88,15 +90,18 @@ class VehicleActionsTest {
         pins.addPin(car)
         pins.addPin(driven)
 
+        pins.linkVehicles(500.0)
+        val before = pins.stored
+
         val undo = checkNotNull(actions.swap(2, SwapOption.New))
 
-        assertEquals(listOf(1L, 2L), vehicles.stored.map { it.id }.sorted())
-        assertEquals(setOf(1L, 2L), pins.stored.takeLast(2).mapNotNull { it.vehicle?.id }.toSet())
+        assertEquals(2, known.size)
+        assertEquals(known.toSet(), pins.stored.takeLast(2).map { it.vehicle }.toSet())
         assertEquals(listOf(7L, 8L, 1L, 2L), pins.stored.filter { it.removal == null }.map { it.id })
 
         assertTrue(actions.undo(undo))
-        assertEquals(listOf(car, driven), pins.stored.takeLast(2))
-        assertTrue(vehicles.stored.isEmpty())
+        assertEquals(before, pins.stored)
+        assertTrue(known.isEmpty())
         assertEquals(2, edits)
     }
 
@@ -110,7 +115,7 @@ class VehicleActionsTest {
         assertFalse(actions.undo(undo))
 
         assertEquals(PinRemoval(300, PinRemoval.By.TRIP), pins.stored.last().removal)
-        assertEquals(2, vehicles.stored.size)
+        assertEquals(2, known.size)
     }
 
     @Test
@@ -127,18 +132,20 @@ class VehicleActionsTest {
         val stored = pins.stored
         assertFalse(actions.undo(again))
         assertEquals(stored, pins.stored)
-        assertEquals(2, vehicles.stored.size)
+        assertEquals(2, known.size)
     }
 
     @Test
     fun undoGoesThroughAfterANoteAndKeepsIt() = runTest {
         pins.addPin(car)
         pins.addPin(driven)
+        pins.linkVehicles(500.0)
+        val before = pins.stored.takeLast(2)
         val undo = checkNotNull(actions.swap(2, SwapOption.New))
         pins.setNote(2, "level 2")
 
         assertTrue(actions.undo(undo))
-        assertEquals(listOf(car, driven.copy(note = "level 2")), pins.stored.takeLast(2))
+        assertEquals(listOf(before[0], before[1].copy(note = "level 2")), pins.stored.takeLast(2))
     }
 
     @Test
@@ -150,7 +157,7 @@ class VehicleActionsTest {
         assertTrue(actions.undo(undo))
 
         assertEquals(listOf("Fiat"), vehicles.stored.mapNotNull { it.name })
-        assertEquals(null, pins.stored.last().vehicle)
+        assertEquals(null, pins.stored.last().knownVehicle)
     }
 
     @Test
@@ -179,7 +186,8 @@ class VehicleActionsTest {
         assertNull(actions.swap(2, SwapOption.Other(car)))
         assertNull(actions.swap(1, SwapOption.New))
 
-        assertEquals(listOf(car, driven), pins.stored.takeLast(2))
+        assertEquals(listOf(car, driven), pins.stored.takeLast(2).map { it.copy(vehicle = null) })
+        assertTrue(known.isEmpty())
         assertEquals(0, edits)
     }
 }

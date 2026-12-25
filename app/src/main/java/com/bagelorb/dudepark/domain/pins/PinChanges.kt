@@ -6,7 +6,7 @@ import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
 
 /**
- * A pin to store, of the vehicle with [vehicleId] if the user has said something about that; with [takenMillis] one that a later trip
+ * A pin to store, of the vehicle with [vehicleId] if that is known, or if only its trip tells; with [takenMillis] one that a later trip
  * has already taken again.
  */
 data class NewPin(
@@ -75,6 +75,9 @@ private class TransportPins(
 ) {
     /** A pin, stored ([pin]) or new, found at [place]. Its [vehicleId] can still become known. */
     private class Spot(val timeMillis: Long, val place: Place, var vehicleId: Long?, val pin: ParkPin? = null) {
+        /** Of a new pin too, whose trip was with the vehicle of a pin that the user removed on the way: the pins don't show that. */
+        var unknownVehicleId: Long? = pin?.vehicle?.takeIf { !it.isKnown }?.id
+
         /** Differs from [place] when the user moved it. */
         val standsAt: Place = pin?.standsAt ?: place
 
@@ -105,7 +108,7 @@ private class TransportPins(
                 .associate { checkNotNull(it.pin).id to (takenAt[it] ?: it.timeMillis) },
             restored = here.mapNotNull { it.pin }.filter { it.removal != null }.map { it.id }.toSet(),
             added = new.filter { it in here || it.hasStood() }
-                .map { NewPin(transport, it.timeMillis, it.place, takenAt[it], it.vehicleId) },
+                .map { NewPin(transport, it.timeMillis, it.place, takenAt[it], it.vehicleId ?: it.unknownVehicleId) },
             vehicles = spots.mapNotNull { spot ->
                 val pin = spot.pin?.takeIf { it.knownVehicle == null } ?: return@mapNotNull null
                 spot.vehicleId?.let { pin.id to it }
@@ -195,6 +198,7 @@ private class TransportPins(
         if (isDeleted) return
         if (own == null) {
             val spot = Spot(trip.endMillis, trip.end, arrivedId)
+            spot.unknownVehicleId = left.firstOrNull { it.pin?.removal?.by == PinRemoval.By.USER }?.unknownVehicleId
             new += spot
             here += spot
         } else if (own !in here) {

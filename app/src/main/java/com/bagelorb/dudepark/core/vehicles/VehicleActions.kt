@@ -49,11 +49,12 @@ class VehicleActions(
 
     /** The pin is of [option]: see [swapVehicle]. Returns how to take it back, or null when it is no longer an option. */
     suspend fun swap(pinId: Long, option: SwapOption): SwapUndo? = editing.withLock {
+        parkPins.linkVehicles(reachMeters()) // or undoing it couldn't tell which pins were linked by it
         val pins = parkPins.observeAll().first()
         val pin = pins.firstOrNull { it.id == pinId } ?: return@withLock null
         val stored = vehicles.observeAll().first()
-        if (option !in swapOptions(pins, stored, pin)) return@withLock null
-        val changed = swapVehicle(pins, pin, option, reachMeters(), clock.millis())
+        val current = swapOptions(pins, stored, pin).firstOrNull { isSame(it, option) } ?: return@withLock null
+        val changed = swapVehicle(pins, pin, current, reachMeters(), clock.millis())
         val ids = changed.map { it.id }
         val known = pins.map { it.id }.toSet()
         val before = pins.filter { it.id in ids }
@@ -61,6 +62,13 @@ class VehicleActions(
         afterEdit()
         val made = after.mapNotNull { it.vehicle }.distinct().filter { vehicle -> stored.none { it.id == vehicle.id } }
         SwapUndo(before, after, made, known)
+    }
+
+    /** Whether they are the same choice, also when the vehicle has been linked or named since. */
+    private fun isSame(one: SwapOption, other: SwapOption): Boolean = when (one) {
+        is SwapOption.Other -> other is SwapOption.Other && one.pin.id == other.pin.id && one.isUnderWay == other.isUnderWay
+        is SwapOption.Known -> other is SwapOption.Known && one.vehicle.id == other.vehicle.id
+        SwapOption.New -> other == SwapOption.New
     }
 
     /** False when nothing was put back, as a trip or the user has changed one of the pins since, or a trip has left another one. */

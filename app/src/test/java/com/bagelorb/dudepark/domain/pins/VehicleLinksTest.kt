@@ -57,6 +57,25 @@ class VehicleLinksTest {
     }
 
     @Test
+    fun whatTheUserSaidAnotherOneReplacedIsNotOfThatOne() {
+        val replaced = pin(1, 10, 9000, taken = 70, by = CORRECTION)
+
+        assertEquals(listOf(setOf(1L)), linksOf(replaced, pin(2, 20, 0), pin(3, 70, 9000, volvo)).filter { 1L in it.pinIds }.map { it.pinIds })
+        assertEquals(emptyList<Long>(), idsOf(replaced, pin(2, 20, 0), pin(3, 70, 9000, volvo)).filter { 1L in it.second }.map { it.first }.filter { it != 0L })
+    }
+
+    @Test
+    fun twoUnknownVehiclesThatTurnOutToBeOneAreJoinedButAKnownOneIsNot() {
+        val car = Vehicle(3, Transport.VEHICLE, 10, isKnown = false)
+        val away = Vehicle(4, Transport.VEHICLE, 70, isKnown = false)
+        val bus = pin(3, 70, 9000, away, taken = 90)
+        val home = pin(4, 110, 20)
+
+        assertEquals(listOf(3L to setOf(3L, 4L)), idsOf(pin(1, 5, 5000, car, taken = 7), pin(2, 10, 0, car, taken = 110), bus, home))
+        assertEquals(listOf(4L to setOf(4L)), idsOf(pin(2, 10, 0, volvo, taken = 110), bus, home))
+    }
+
+    @Test
     fun aCarAndABicycleAreNeverTheSame() {
         val bicycle = pin(2, 70, 9000).copy(transport = Transport.BICYCLE)
 

@@ -92,14 +92,14 @@ class ParkPinKeeper(
 
     private suspend fun look(closed: Boolean) = running.withLock {
         val current = own.settings.settings.value
-        runCatching {
-            withContext(dispatcher) {
-                if (current[SettingKeys.PINS_AUTOMATIC]) update(current, closed)
-                pins.linkVehicles(parkPinRulesOf(current).reachMeters)
-            }
-        }.onFailure {
+        if (current[SettingKeys.PINS_AUTOMATIC]) attempt("Updating the park pins failed") { update(current, closed) }
+        attempt("Linking the vehicles failed") { pins.linkVehicles(parkPinRulesOf(current).reachMeters) }
+    }
+
+    private suspend fun attempt(failure: String, block: suspend () -> Unit) {
+        runCatching { withContext(dispatcher) { block() } }.onFailure {
             if (it !is Exception || it is CancellationException) throw it
-            log("Updating the park pins failed", it)
+            log(failure, it)
         }
     }
 

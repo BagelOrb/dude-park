@@ -4,6 +4,8 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
 
+private const val OF_UNKNOWN_VEHICLE = "vehicle_id IN (SELECT id FROM vehicles WHERE is_known = 0)"
+
 /** Also one of a vehicle that was forgotten. */
 private const val WITHOUT_VEHICLE = "(vehicle_id IS NULL OR vehicle_id NOT IN (SELECT id FROM vehicles))"
 
@@ -18,7 +20,8 @@ interface VehicleLinkDao {
     @Insert
     suspend fun insertVehicle(entity: VehicleEntity): Long
 
-    @Query("UPDATE park_pins SET vehicle_id = :vehicleId WHERE id = :id AND $WITHOUT_VEHICLE")
+    /** Does nothing for a pin of a known vehicle. */
+    @Query("UPDATE park_pins SET vehicle_id = :vehicleId WHERE id = :id AND ($WITHOUT_VEHICLE OR $OF_UNKNOWN_VEHICLE)")
     suspend fun link(id: Long, vehicleId: Long)
 
     @Query("SELECT COUNT(*) FROM park_pins WHERE $WITHOUT_VEHICLE")
@@ -27,13 +30,18 @@ interface VehicleLinkDao {
     @Query("SELECT * FROM vehicles ORDER BY id ASC")
     suspend fun getVehicles(): List<VehicleEntity>
 
-    /** Gives the pins that are of no vehicle one, by what [linksOf] says of all pins and vehicles: the ids of the pins per vehicle. */
+    /**
+     * Gives the pins that are of no vehicle one, by what [linksOf] says of all pins and vehicles: the ids of the pins
+     * per vehicle. With them can be all pins of an unknown one, which goes then.
+     */
     @Transaction
     suspend fun linkVehicles(linksOf: (List<ParkPinEntity>, List<VehicleEntity>) -> Map<VehicleEntity, Set<Long>>) {
         if (countWithoutVehicle() == 0) return
         linksOf(getAll(), getVehicles()).forEach { (vehicle, pinIds) ->
             val vehicleId = if (vehicle.id == 0L) insertVehicle(vehicle) else vehicle.id
+            val merged = pinIds.mapNotNull { unknownVehicleOf(it) }.distinct()
             pinIds.forEach { link(it, vehicleId) }
+            merged.forEach { forgetUnknown(it) }
         }
     }
 

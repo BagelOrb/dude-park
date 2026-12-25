@@ -678,6 +678,19 @@ class ParkPinKeeperTest {
     }
 
     @Test
+    fun pinsAreLinkedAlsoWhenTheLogCannotBeRead() = runTest {
+        record { stay(20).drive(10) }
+        val broken = object : LocRepository by locs {
+            override fun observeBetween(window: TimeWindow) = error("disk full")
+        }
+        addPinAt(east = 0.0)
+
+        keeper(broken, mutableListOf()).onTrackingStopped()
+
+        assertEquals(listOf(false), pins.stored.map { it.vehicle?.isKnown })
+    }
+
+    @Test
     fun aRestoredPinThatWasLeftSinceGoesAgain() = runTest {
         record { stay(20).drive(10).stay(120) }
         pins.addPin(ParkPin(99, 0, SimulatedLog.latitudeOf(0.0), SimulatedLog.longitudeOf(0.0), Transport.VEHICLE, 0))

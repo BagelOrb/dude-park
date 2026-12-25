@@ -247,6 +247,13 @@ class PinChangesTest {
         assertEquals(listOf<Long?>(7), changes.added.map { it.vehicleId })
     }
 
+    @Test
+    fun soIsAVehicleThatNothingWasSaidAbout() {
+        val unknown = Vehicle(7, Transport.VEHICLE, 0, isKnown = false)
+
+        assertEquals(listOf<Long?>(7), changes(listOf(pin(1, 5, 0, removed = 15).copy(vehicle = unknown)), trip(10, 20, 0, 5000)).added.map { it.vehicleId })
+    }
+
     /** As a restart does: everything is final and the log is read anew. */
     @Test
     fun aSecondLookAtRandomDaysWithSeveralVehiclesChangesNothing() {

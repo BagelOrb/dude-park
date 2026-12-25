@@ -50,7 +50,7 @@ app, for *Undo*. No photo is larger than 1.9 MB: Android can't read a row of mor
 All parkings of one vehicle point to its one row, and nothing about it is copied to them: a new name is one change of that row.
 `is_known` is 0 while the user has said nothing about it. Such an unknown vehicle can be a bus, so the lists don't offer it, and which pins
 are of it is only what the app thinks. `domain.pins.vehicleLinks` works that out for the pins without a vehicle, by the trips that took one pin and
-left the next: with a vehicle that is known already, before or after it, or else a new unknown one. The keeper does so after
+left the next: with a vehicle that is known already, before or after it, or else a new unknown one. Two unknown ones that such a pin connects become one. The keeper does so after
 each look, so also at the first start after an update and after a restore. Saying something about it makes it known, for all its parkings. `icon` and
 `color` are options of `pins.carIcon` and the like; `null`, or an option this version doesn't know, means the one in the settings.
 `picture` is a small square JPEG in the table itself, so that the backup copy holds it. A photo that is being taken waits in
