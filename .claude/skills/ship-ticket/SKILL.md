@@ -11,7 +11,7 @@ Process: `docs/development/workflow.md`.
 1. Read the ticket (GitHub issue) and its spec in `docs/specs/`, plus
    `docs/design/architecture.md`, `docs/development/coding-standards.md` and
    `docs/glossary.md`.
-   Find the files to change with `docs/design/code-map.md`.
+   Let a subagent find the files to change with `docs/design/code-map.md` (see `CLAUDE.md`).
 2. `git checkout main && git pull --ff-only && git checkout -b feat/<short-name>`.
 3. Build it with the `tdd` skill. Commit in small steps with clear messages.
 4. Update the docs in the same branch (architecture, decisions, glossary,
