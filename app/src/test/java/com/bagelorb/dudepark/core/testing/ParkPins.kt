@@ -2,11 +2,13 @@ package com.bagelorb.dudepark.core.testing
 
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LocRepository
+import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.data.ParkPinRepository
+import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.pins.ParkPinKeeper
-import com.bagelorb.dudepark.core.settings.SettingsAccess
+import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.domain.pins.PinChanges
 import java.time.Clock
 import kotlinx.coroutines.CoroutineScope
@@ -58,7 +60,8 @@ fun testParkPinKeeper(
     locs: LocRepository = FakeLocRepository(),
     estimates: ActivityEstimateRepository = FakeActivityEstimateRepository(),
     pins: ParkPinRepository = FakeParkPinRepository(),
-    settings: SettingsAccess = testSettingsRepository(),
+    settings: SettingsRepository = testSettingsRepository(),
     clock: Clock = TestClock(),
+    marks: ParkingMarkRepository = NoParkingMarks,
     log: (String, Throwable) -> Unit = { message, error -> throw AssertionError(message, error) },
-) = ParkPinKeeper(locs, estimates, pins, settings, clock, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), Dispatchers.Unconfined, log)
+) = ParkPinKeeper(OwnData(locs, estimates, marks, settings), pins, clock, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), Dispatchers.Unconfined, log)

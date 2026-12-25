@@ -221,6 +221,8 @@
     <string name="setting_map_mergeStationary_summary">Show a period of standing still as one point.</string>
     <string name="setting_pins_automatic_title">Automatic park pins</string>
     <string name="setting_pins_automatic_summary">Set a pin where a drive or a bicycle ride ends, and remove it when the next one starts there.</string>
+    <string name="setting_pins_onlyMove_title">Only move existing pins</string>
+    <string name="setting_pins_onlyMove_summary">Make no new pins: a drive or a bicycle ride only leaves a pin where it ends if it took one, or left a spot you set by hand. A bus ride from elsewhere then leaves nothing.</string>
     <string name="setting_pins_vehicleIcon_title">Car pin logo</string>
     <string name="setting_pins_vehicleIcon_summary">The logo of the pin where a drive ended.</string>
     <string name="setting_pins_vehicleIcon_option_car">Car</string>
@@ -275,8 +277,10 @@
     <string name="setting_pins_bicycleColor_option_pink">Pink</string>
     <string name="setting_pins_bicycleColor_option_brown">Brown</string>
     <string name="setting_pins_bicycleColor_option_grey">Grey</string>
+    <string name="setting_pins_takeMeters_title">Take a pin within</string>
+    <string name="setting_pins_takeMeters_summary">When a drive or a bicycle ride starts, the closest pin goes, if it is no further than this from where it started.</string>
     <string name="setting_pins_nearMeters_title">Same place within</string>
-    <string name="setting_pins_nearMeters_summary">A trip that starts this close to a pin removes it.</string>
+    <string name="setting_pins_nearMeters_summary">A new pin replaces the ones this close to it, and spots this close together are shown as one.</string>
     <string name="setting_pins_minTripMeters_title">Shortest trip</string>
     <string name="setting_pins_minTripMeters_summary">A drive or ride that gets less far than this from its start sets and removes no pin.</string>
     <string name="setting_pins_minStopMinutes_title">Trip ends after</string>

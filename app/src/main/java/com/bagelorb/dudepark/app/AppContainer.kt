@@ -135,9 +135,9 @@ class AppContainer(context: Context) {
     )
 
     val parkPinRepository: ParkPinRepository = RoomParkPinRepository(database.parkPinDao(), clock)
+    private val ownData = OwnData(locRepository, activityEstimateRepository, parkingMarkRepository, settingsRepository)
     private val parkPinKeeper = ParkPinKeeper(
-        locRepository, activityEstimateRepository, parkPinRepository, settingsRepository, clock,
-        CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        ownData, parkPinRepository, clock, CoroutineScope(SupervisorJob() + Dispatchers.Default),
     ) { message, error -> Log.w("ParkPins", message, error) }.also { it.lookSoon() } // a trip may have ended while the app was gone
 
     val trackingState = TrackingState()
@@ -159,8 +159,6 @@ class AppContainer(context: Context) {
     val deviceEnvironment: DeviceEnvironment = AndroidDeviceEnvironment(
         appContext, DudeParkDatabase.FILE_NAME, BuildConfig.MAPLIBRE_VERSION, URI(MapLibreAdapter.STYLE_URL).host,
     )
-
-    private val ownData = OwnData(locRepository, activityEstimateRepository, parkingMarkRepository, settingsRepository)
 
     /**
      * Own data or an opened export (the Map reads [DataSource.locs], [DataSource.estimates] and [DataSource.settings]). The import

@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.domain.pins
 
 import com.bagelorb.dudepark.core.model.ParkPin
+import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
 
@@ -24,11 +25,18 @@ data class OpenPeriod(
 
 /**
  * What the [trips] (all of the log at hand, oldest first) change about the stored [pins], the removed ones among them. The same trips
- * give no more changes once these are stored.
+ * give no more changes once these are stored. The [marks] never change; with [ParkPinRules.onlyMove] a trip can leave from one.
  */
-fun pinChanges(pins: List<ParkPin>, trips: List<Trip>, rules: ParkPinRules, open: OpenPeriod): PinChanges {
+fun pinChanges(
+    pins: List<ParkPin>,
+    marks: List<ParkingMark>,
+    trips: List<Trip>,
+    rules: ParkPinRules,
+    open: OpenPeriod,
+): PinChanges {
     val perTransport = Transport.entries.map { transport ->
-        TransportPins(pins.filter { it.transport == transport }, trips.filter { it.transport == transport }, rules, open).changes(transport)
+        val own = trips.filter { it.transport == transport }
+        TransportPins(pins.filter { it.transport == transport }, marks, own, rules, open).changes(transport)
     }
     return PinChanges(
         removed = perTransport.fold(emptyMap()) { all, one -> all + one.removed },
@@ -40,12 +48,16 @@ fun pinChanges(pins: List<ParkPin>, trips: List<Trip>, rules: ParkPinRules, open
 /** The pins of one transport, and what its trips make of them. */
 private class TransportPins(
     stored: List<ParkPin>,
+    private val marks: List<ParkingMark>,
     private val trips: List<Trip>,
     private val rules: ParkPinRules,
     private val open: OpenPeriod,
 ) {
     /** A pin, stored ([pin]) or new. */
     private class Spot(val timeMillis: Long, val place: Place, val pin: ParkPin? = null)
+
+    /** What is the same place is always close enough to take. */
+    private val reachMeters = maxOf(rules.takeMeters, rules.nearMeters)
 
     private val spots = stored.map { Spot(it.timeMillis, Place(it.latitude, it.longitude), it) }
 
@@ -77,10 +89,49 @@ private class TransportPins(
         val own = here.firstOrNull { it.pin == null && isLeftBy(it, trip) } ?: ownOf(trip)
         take(trip.endMillis) { it != own && isLeftBy(it, trip) } // the end of a trip can shift a little between looks
         // Set where tracking was stopped, on the way.
-        take(trip.endMillis) { it != own && it.timeMillis > trip.startMillis && it.timeMillis < trip.endMillis }
-        take(trip.startMillis) { it.timeMillis <= trip.startMillis && trip.starts.any { start -> isNear(it, start) } }
-        arrive(trip, own)
+        val wentOn = take(trip.endMillis) { it != own && it.timeMillis > trip.startMillis && it.timeMillis < trip.endMillis }
+        val tookPin = leave(trip)
+        val hasMoved = wentOn || tookPin || leavesFromMark(trip)
+        if (hasMoved || !rules.onlyMove) {
+            arrive(trip, own)
+        } else if (here.any { isTakenAtStartOf(trip, it) }) {
+            here -= setOfNotNull(own) // the pin it was moved from is back
+        }
     }
+
+    /**
+     * [trip] takes the one pin closest to where it can have begun. When its pin is gone for good, by an earlier look or as the user
+     * removed it on the way, it takes no other: that would be the pin of something else. Returns whether it took one, now or earlier.
+     */
+    private fun leave(trip: Trip): Boolean {
+        if (gone.any { isTakenAtStartOf(trip, it) }) return true
+        val removedSince = gone.filter { spot -> spot.pin?.removal.let { it != null && it.atMillis > trip.startMillis } }
+        val closest = (here + removedSince)
+            .filter { it.timeMillis <= trip.startMillis && metersToStart(it.place, trip) <= reachMeters }
+            .minByOrNull { metersToStart(it.place, trip) }
+        return take(trip.startMillis) { it == closest }
+    }
+
+    /** Whether [trip] began at the last mark, and nothing was parked elsewhere since. A mark doesn't tell its transport: any will do. */
+    private fun leavesFromMark(trip: Trip): Boolean {
+        val mark = marks.filter { it.timeMillis <= trip.startMillis && it.createdMillis <= trip.startMillis }
+            .maxWithOrNull(compareBy({ it.createdMillis }, { it.timeMillis })) ?: return false
+        val isOutOfDate = (gone + candidates + here).any { spot ->
+            spot.timeMillis > mark.timeMillis && spot.timeMillis <= trip.startMillis &&
+                (spot.pin == null || (spot.pin.stood && spot.pin.createdMillis > mark.createdMillis))
+        }
+        return !isOutOfDate && metersToStart(Place(mark.latitude, mark.longitude), trip) <= reachMeters
+    }
+
+    private fun isTakenAtStartOf(trip: Trip, spot: Spot): Boolean {
+        val removal = spot.pin?.removal ?: return false
+        return removal.by == PinRemoval.By.TRIP && spot.timeMillis <= trip.startMillis &&
+            Math.abs(removal.atMillis - trip.startMillis) < rules.minStop.toMillis()
+    }
+
+    /** From [place] to the nearest one the [trip] can have begun at; infinite when that is unknown. */
+    private fun metersToStart(place: Place, trip: Trip): Double =
+        trip.starts.minOfOrNull { metersBetween(place, it) } ?: Double.POSITIVE_INFINITY
 
     /** The pin at the end of [trip], [own] if it has one already, in place of older ones there. */
     private fun arrive(trip: Trip, own: Spot?) {
@@ -96,11 +147,12 @@ private class TransportPins(
         }
     }
 
-    private fun take(atMillis: Long, taken: (Spot) -> Boolean) {
-        here.filter(taken).forEach {
-            here -= it
-            takenAt[it] = atMillis
-        }
+    /** Takes the pins that are [taken]; whether there were any. */
+    private fun take(atMillis: Long, taken: (Spot) -> Boolean): Boolean {
+        val going = here.filter(taken)
+        here -= going.toSet()
+        going.forEach { takenAt[it] = atMillis }
+        return going.isNotEmpty()
     }
 
     /** Whether a recent pin has its trip: one that is done, or, while the pin is there, one that may still go on. */

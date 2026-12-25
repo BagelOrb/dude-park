@@ -44,7 +44,8 @@ data class CurrentSpots(val parked: List<ParkingSpot>, val left: ParkingSpot? = 
 /**
  * What the stored [pins] (the removed ones among them) and [marks] say about now: the newest parked pin of each transport and the
  * parking mark made last. A mark holds until a later trip sets a pin: that a pin is older or was stored earlier takes nothing from the
- * user's word, and neither does one where nothing [stood]. A pin within [nearMeters] of the mark is the same spot and not shown beside it.
+ * user's word, and neither does one where nothing [stood][ParkPin.stood]. A pin within [nearMeters] of the mark is the same spot and
+ * not shown beside it.
  */
 fun currentSpots(pins: List<ParkPin>, marks: List<ParkingMark>, nearMeters: Double): CurrentSpots {
     val mark = marks.maxWithOrNull(compareBy({ it.createdMillis }, { it.timeMillis }))

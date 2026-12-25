@@ -30,10 +30,12 @@ object SettingKeys {
     val MAP_SHOW_RAW_DATA = SettingKey<Boolean>("map.showRawData")
 
     val PINS_AUTOMATIC = SettingKey<Boolean>("pins.automatic")
+    val PINS_ONLY_MOVE = SettingKey<Boolean>("pins.onlyMove")
     val PINS_VEHICLE_ICON = SettingKey<String>("pins.vehicleIcon")
     val PINS_VEHICLE_COLOR = SettingKey<String>("pins.vehicleColor")
     val PINS_BICYCLE_ICON = SettingKey<String>("pins.bicycleIcon")
     val PINS_BICYCLE_COLOR = SettingKey<String>("pins.bicycleColor")
+    val PINS_TAKE_METERS = SettingKey<Int>("pins.takeMeters")
     val PINS_NEAR_METERS = SettingKey<Int>("pins.nearMeters")
     val PINS_MIN_TRIP_METERS = SettingKey<Int>("pins.minTripMeters")
     val PINS_MIN_STOP_MINUTES = SettingKey<Int>("pins.minStopMinutes")

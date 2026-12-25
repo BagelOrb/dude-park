@@ -1,12 +1,10 @@
 package com.bagelorb.dudepark.core.pins
 
-import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
-import com.bagelorb.dudepark.core.data.LocRepository
+import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.data.ParkPinRepository
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.Settings
-import com.bagelorb.dudepark.core.settings.SettingsAccess
 import com.bagelorb.dudepark.core.settings.parkPinRulesOf
 import com.bagelorb.dudepark.core.track.AnalysedTrack
 import com.bagelorb.dudepark.core.track.analyseTrack
@@ -35,22 +33,21 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * Keeps the park pins up with my own log: a trip that ended leaves a pin, one that starts near a pin takes it away. Each look
+ * Keeps the park pins up with my [own] log: a trip that ended leaves a pin, one that starts takes the closest away. Each look
  * runs the detection over the recent log, or at the first look over the last `pins.catchUpHours`. What trips did in the last
  * [lookback], or since the start of one that went on in it, is decided anew each time, as the class of a ride can still turn. So a
  * restart needs no memory. A failure goes to [log] and is never thrown, so it can't stop tracking.
  */
 class ParkPinKeeper(
-    private val locs: LocRepository,
-    private val estimates: ActivityEstimateRepository,
+    private val own: OwnData,
     private val pins: ParkPinRepository,
-    private val settings: SettingsAccess,
     private val clock: Clock,
     /** Where the looks run that nobody waits for. */
     scope: CoroutineScope,
@@ -95,7 +92,7 @@ class ParkPinKeeper(
     }
 
     private suspend fun look(closed: Boolean) = running.withLock {
-        val current = settings.settings.value
+        val current = own.settings.settings.value
         if (!current[SettingKeys.PINS_AUTOMATIC]) return@withLock
         runCatching { withContext(dispatcher) { update(current, closed) } }.onFailure {
             if (it !is Exception || it is CancellationException) throw it
@@ -127,7 +124,8 @@ class ParkPinKeeper(
         val tripsAfter = settled ?: if (isCut) from + lookback else from
         val open = OpenPeriod(tripsAfter.toEpochMilli(), decisionsSince.toEpochMilli())
         val trips = tripsOf(ridden, rules, now, closed, isCut)
-        val changes = pinChanges(pins.parkedOrSince(from.toEpochMilli()), trips, rules, open)
+        val marks = own.parkingMarks.observeBetween(TimeWindow(null, null)).first()
+        val changes = pinChanges(pins.parkedOrSince(from.toEpochMilli()), marks, trips, rules, open)
         if (!changes.isEmpty) pins.apply(changes)
         settledUntil = maxOf(settled ?: unsettled, unsettled) // final stays final
     }
@@ -142,13 +140,13 @@ class ParkPinKeeper(
     private suspend fun trackSince(from: Instant, current: Settings, rules: ParkPinRules): Pair<AnalysedTrack, Boolean>? {
         val tuning = tuningOf(current).copy(mergeStationary = true)
         val window = TimeWindow(from.toEpochMilli(), null)
-        val log = readTrackLog(locs, estimates, window, tuning)
+        val log = readTrackLog(own.locs, own.estimates, window, tuning)
         val recorded = log.locs
         val first = recorded.firstOrNull() ?: return null
         val reach = rules.minTripMeters / 2
         if (recorded.all { distanceMeters(first.latitude, first.longitude, it.latitude, it.longitude) < reach }) return null
         val before = TimeWindow((from - rules.maxGap).toEpochMilli(), from.toEpochMilli())
         val context = currentCoroutineContext()
-        return analyseTrack(log, tuning, checkCancelled = { context.ensureActive() }) to (locs.count(before) > 0)
+        return analyseTrack(log, tuning, checkCancelled = { context.ensureActive() }) to (own.locs.count(before) > 0)
     }
 }

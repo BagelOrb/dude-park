@@ -18,7 +18,14 @@ data class ParkPin(
     val transport: Transport,
     val createdMillis: Long,
     val removal: PinRemoval? = null,
-)
+) {
+    /**
+     * Whether something stood here, as far as is known. Not when the user removed the pin, as they said so, and not when the keeper took
+     * it back because its trip turned out to be none: such a removal is not of a later time than the pin.
+     */
+    val stood: Boolean
+        get() = removal.let { it == null || (it.by == PinRemoval.By.TRIP && it.atMillis > timeMillis) }
+}
 
 /**
  * What took a pin away. One by the user is final. One by a trip is of the trip's own time and is taken back when the track, as it
