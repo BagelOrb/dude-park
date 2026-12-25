@@ -15,7 +15,8 @@ interface VehicleDao {
     @Update
     suspend fun update(entity: VehicleEntity): Int
 
-    @Query("DELETE FROM vehicles WHERE id = :id")
+    /** Does nothing while a pin is of it. */
+    @Query("DELETE FROM vehicles WHERE id = :id AND NOT EXISTS (SELECT 1 FROM park_pins WHERE vehicle_id = :id)")
     suspend fun delete(id: Long)
 
     @Query("SELECT * FROM vehicles ORDER BY id ASC")

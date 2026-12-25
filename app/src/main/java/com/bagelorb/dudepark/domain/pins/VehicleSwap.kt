@@ -60,6 +60,9 @@ private const val MADE_FOR_LEFT = -2L
 /** When a trip took the pin, by what the app or the user said; null when it is there or nothing stood there. */
 private val ParkPin.takenMillis: Long? get() = removal?.takeIf { stood }?.atMillis
 
+/** Whether a trip ended here, also when the user took the pin away since. */
+private val ParkPin.isEndOfTrip: Boolean get() = stood || removal?.by == PinRemoval.By.USER
+
 private class VehicleSwap(private val pins: List<ParkPin>, private val reachMeters: Double, private val nowMillis: Long) {
     /** The moment differs with the [id] too: a restore knows a vehicle by it. */
     fun madeFor(pin: ParkPin, id: Long) = Vehicle(id, pin.transport, nowMillis - id)
@@ -105,13 +108,23 @@ private class VehicleSwap(private val pins: List<ParkPin>, private val reachMete
     private fun tripsTo(pin: ParkPin): List<ParkPin> = generateSequence(pin, ::takenByTripTo).drop(1).toList()
 
     private fun takenByTripTo(pin: ParkPin): ParkPin? {
-        val own = pins.filter { it.id != pin.id && it.vehicle?.id == pin.vehicle?.id && it.timeMillis < pin.timeMillis && it.stood }
+        // Without a vehicle too: the user can have said what one of the two is of since the trip.
+        fun isSame(other: ParkPin) = pin.vehicle == null || other.vehicle == null || other.vehicle.id == pin.vehicle.id
+        val own = pins.filter { it.stood && it.timeMillis < pin.timeMillis && isSame(it) }
         val (atEnd, before) = own.partition { isReplacedBy(it, pin) }
         val taken = before.filter { (it.takenMillis ?: Long.MAX_VALUE) < pin.timeMillis }.maxByOrNull { it.takenMillis ?: 0 }
         // A trip that took none was thought to be with what stood where it arrived.
-        val stoodThere = atEnd.filter { isWithinReach(it, pin) }.maxByOrNull { it.timeMillis }
-        val since = before + listOfNotNull(stoodThere)
-        return taken?.takeIf { !isReplaced(it) && since.none { other -> other.timeMillis > checkNotNull(it.takenMillis) } } ?: stoodThere
+        val stoodThere = atEnd.filter { isWithinReach(it, pin) }
+            .maxWithOrNull(compareBy({ it.vehicle?.id == pin.vehicle?.id }, { it.timeMillis }))
+        return taken?.takeIf { !isReplaced(it) && !hasTripEnded(checkNotNull(it.takenMillis), pin) } ?: stoodThere
+    }
+
+    /**
+     * Whether a trip that began at [fromMillis] ended before the one to [pin] began, as another pin shows, whatever that is of. Not one
+     * that was given up where the trip to [pin] went on.
+     */
+    private fun hasTripEnded(fromMillis: Long, pin: ParkPin): Boolean = pins.any {
+        it.isEndOfTrip && it.timeMillis > fromMillis && it.timeMillis < pin.timeMillis && (!isReplacedBy(it, pin) || isWithinReach(it, pin))
     }
 
     /** Whether [pin] went as a trip ended at the [other]: an older pin there, or one from a stop on the way. */
@@ -120,7 +133,7 @@ private class VehicleSwap(private val pins: List<ParkPin>, private val reachMete
     private fun isReplaced(pin: ParkPin): Boolean = pins.any { isReplacedBy(pin, it) }
 
     private fun isFirstSince(keptMillis: Long, pin: ParkPin): Boolean =
-        keptMillis < pin.timeMillis && pins.none { it.stood && it.timeMillis > keptMillis && it.timeMillis < pin.timeMillis }
+        keptMillis < pin.timeMillis && pins.none { it.isEndOfTrip && it.timeMillis > keptMillis && it.timeMillis < pin.timeMillis }
 
     private fun isWithinReach(one: ParkPin, other: ParkPin): Boolean =
         metersBetween(one.standsAt, other.standsAt) <= reachMeters
@@ -129,7 +142,7 @@ private class VehicleSwap(private val pins: List<ParkPin>, private val reachMete
     private fun giveBack(pin: ParkPin, holder: ParkPin): ParkPin =
         pin.copy(
             removal = null,
-            vehicle = holder.vehicle ?: madeFor(pin, MADE_FOR_LEFT),
+            vehicle = holder.vehicle ?: pin.vehicle ?: madeFor(pin, MADE_FOR_LEFT),
             keptMillis = pin.takenMillis?.takeIf { !isReplaced(pin) },
             saidMillis = nowMillis,
         )

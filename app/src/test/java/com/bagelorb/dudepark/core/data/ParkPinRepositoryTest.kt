@@ -115,10 +115,13 @@ class ParkPinRepositoryTest {
         val before = parked()
         val after = listOf(before[0].copy(removal = PinRemoval(1500, PinRemoval.By.CORRECTION)), before[1].copy(keptMillis = 7))
 
-        assertEquals(after, pins.replace(before, after))
-        assertEquals(after, pins.observeAll().first())
-        assertNull("they are no longer as given", pins.replace(before, before))
-        assertEquals(after, pins.observeAll().first())
+        assertNull("another one was added", pins.replace(before, after, known = setOf(1)))
+        assertEquals(before, parked())
+        add(new(3000, Transport.BICYCLE))
+        assertEquals(after, pins.replace(before, after, known = setOf(1, 2)))
+        assertEquals(after, pins.observeAll().first().take(2))
+        assertNull("they are no longer as given", pins.replace(before, before, known = setOf(1, 2)))
+        assertEquals(after, pins.observeAll().first().take(2))
     }
 
     @Test
@@ -128,7 +131,7 @@ class ParkPinRepositoryTest {
         val fiat = Vehicle(-2, Transport.VEHICLE, 6, "Fiat")
         val before = parked()
 
-        val after = pins.replace(before, listOf(before[0].copy(vehicle = volvo), before[1].copy(vehicle = fiat), before[2].copy(vehicle = volvo)))
+        val after = pins.replace(before, listOf(before[0].copy(vehicle = volvo), before[1].copy(vehicle = fiat), before[2].copy(vehicle = volvo)), setOf(1, 2, 3))
 
         assertEquals(after, parked())
         assertEquals(listOf(volvo.copy(id = 1), fiat.copy(id = 2), volvo.copy(id = 1)), parked().map { it.vehicle })
@@ -148,6 +151,8 @@ class ParkPinRepositoryTest {
 
         assertEquals(listOf("V60", "V60"), parked().map { it.vehicle?.name })
         assertFalse(vehicles.update(volvo.copy(id = 9)))
+        vehicles.delete(id)
+        assertEquals("two pins are of it", listOf("V60"), vehicles.observeAll().first().map { it.name })
     }
 
     @Test

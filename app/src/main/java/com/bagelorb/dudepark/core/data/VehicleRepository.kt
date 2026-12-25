@@ -19,7 +19,7 @@ interface VehicleRepository {
     /** Stores [vehicle] in place of the one with its id; false if there is none. */
     suspend fun update(vehicle: Vehicle): Boolean
 
-    /** Takes [add] back, for a vehicle that no pin is of. */
+    /** Takes [add] back, for a vehicle that no pin is of; one that a pin is of stays. */
     suspend fun delete(id: Long)
 }
 

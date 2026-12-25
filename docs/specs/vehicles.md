@@ -47,7 +47,7 @@ trip and lets me manage it.
 - When the trip took none and was thought to be with what stood where it arrived, that one comes back.
 - The user's word is final: no trip from before takes the pin that came back, and the one that went stays gone.
 - Both have a vehicle afterwards, also without a name, or the app couldn't tell them apart.
-- *Undo* puts all of it back, unless a trip has changed one of the pins since.
+- *Undo* puts all of it back, unless a trip has changed one of the pins since or has ended and left another.
 
 ## Exact place, note, photo (T48)
 - *Move the pin*: the map moves under a fixed pin, as on the home screen. The app keeps the place it found itself, by which it knows the

@@ -50,9 +50,10 @@ interface ParkPinRepository : ParkedPins {
 
     /**
      * Stores [after] in place of the pins [before] (the same ones), all or none. A vehicle in it with a negative id is new and stored
-     * too. Returns [after] as stored, or null when one of the pins is no longer as given.
+     * too. Returns [after] as stored, or null when one of the pins is no longer as given, or a pin of their transport was added that is
+     * not among the [known] ids.
      */
-    suspend fun replace(before: List<ParkPin>, after: List<ParkPin>): List<ParkPin>?
+    suspend fun replace(before: List<ParkPin>, after: List<ParkPin>, known: Set<Long>): List<ParkPin>?
 }
 
 class RoomParkPinRepository(
@@ -94,9 +95,10 @@ class RoomParkPinRepository(
 
     override suspend fun setNote(id: Long, note: String?): Boolean = details.setNote(id, note?.takeIf { it.isNotBlank() }) > 0
 
-    override suspend fun replace(before: List<ParkPin>, after: List<ParkPin>): List<ParkPin>? {
+    override suspend fun replace(before: List<ParkPin>, after: List<ParkPin>, known: Set<Long>): List<ParkPin>? {
         val made = after.mapNotNull { it.vehicle }.filter { it.id < 0 }.distinct()
-        val ids = dao.replace(before.map(ParkPin::toEntity), after.map(ParkPin::toEntity), made.map(Vehicle::toEntity)) ?: return null
+        val ids = dao.replace(before.map(ParkPin::toEntity), after.map(ParkPin::toEntity), made.map(Vehicle::toEntity), known)
+            ?: return null
         return after.map { pin -> pin.copy(vehicle = pin.vehicle?.let { it.copy(id = ids[it.id] ?: it.id) }) }
     }
 

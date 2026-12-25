@@ -4,6 +4,7 @@ import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.PinRemoval.By.CORRECTION
 import com.bagelorb.dudepark.core.model.PinRemoval.By.TRIP
+import com.bagelorb.dudepark.core.model.PinRemoval.By.USER
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
 import org.junit.Assert.assertEquals
@@ -121,6 +122,33 @@ class VehicleSwapTest {
         val pins = tookTheVolvo.map { it.copy() } + pin(4, 60, 5000, volvo, taken = 70)
 
         assertEquals(tookTheFiat, pins.swap(tapped = 3, with = 2).filter { it.id != 4L })
+    }
+
+    @Test
+    fun aPinThatAnEarlierTripTookStaysGone() {
+        val bus = pin(4, 200, 20_000)
+        val home = pin(3, 60, 0)
+
+        for (ended in listOf(home.copy(vehicle = volvo), home.copy(removal = PinRemoval(100, USER)), home)) {
+            val pins = listOf(pin(1, 5, 9000, taken = 50), ended, bus)
+            assertEquals("$ended", pins.take(2), pins.swap(tapped = 4, SwapOption.New).take(2))
+        }
+        val named = listOf(pin(1, 5, 9000, taken = 50), home.copy(vehicle = volvo), bus)
+        assertEquals(named[0], named.swap(tapped = 4, with = 3)[0])
+    }
+
+    @Test
+    fun aPinNamedBeforeTheSwapStillGivesBackWhatItsTripTook() {
+        val pins = listOf(pin(1, 10, 0, taken = 50), pin(3, 70, 9000, volvo))
+
+        assertEquals(listOf(pin(1, 10, 0, volvo, kept = 50), pin(3, 70, 9000, fiat)), pins.swap(tapped = 3, SwapOption.Known(fiat)))
+    }
+
+    @Test
+    fun aPinTheKeeperTookBackIsNoEndOfATrip() {
+        val pins = listOf(pin(1, 10, 0, volvo, taken = 50), pin(4, 60, 5000, taken = 60), pin(3, 70, 9000, volvo))
+
+        assertEquals(50L, pins.swap(tapped = 3, SwapOption.New)[0].keptMillis)
     }
 
     @Test

@@ -7,7 +7,9 @@ import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.testing.FakeParkPinRepository
 import com.bagelorb.dudepark.core.testing.FakeVehicleRepository
 import com.bagelorb.dudepark.core.testing.TestClock
+import com.bagelorb.dudepark.domain.pins.NewPin
 import com.bagelorb.dudepark.domain.pins.PinChanges
+import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.SwapOption
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -88,6 +90,23 @@ class VehicleActionsTest {
         assertFalse(actions.undo(undo))
 
         assertEquals(PinRemoval(300, PinRemoval.By.TRIP), pins.stored.last().removal)
+        assertEquals(2, vehicles.stored.size)
+    }
+
+    @Test
+    fun undoIsTooLateOnceTheTripHasLeftAPin() = runTest {
+        pins.addPin(car)
+        pins.addPin(driven.copy(timeMillis = 120))
+        val undo = checkNotNull(actions.swap(2, SwapOption.Other(car)))
+        val fiat = pins.stored.last().vehicle?.id
+        pins.apply(PinChanges(emptyMap(), emptySet(), listOf(NewPin(Transport.BICYCLE, 400, Place(52.9, 5.0)))))
+        assertTrue("one of another transport doesn't matter", actions.undo(undo))
+
+        val again = checkNotNull(actions.swap(2, SwapOption.Other(car)))
+        pins.apply(PinChanges(emptyMap(), emptySet(), listOf(NewPin(Transport.VEHICLE, 500, Place(52.9, 5.0), fiat))))
+        val stored = pins.stored
+        assertFalse(actions.undo(again))
+        assertEquals(stored, pins.stored)
         assertEquals(2, vehicles.stored.size)
     }
 
