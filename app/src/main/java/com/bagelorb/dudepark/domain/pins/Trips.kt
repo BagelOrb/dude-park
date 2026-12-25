@@ -32,7 +32,10 @@ data class ParkPinRules(
     val estimateLag: Duration,
     /** How much of [estimateLag] before a ride can have been spent at a walking pace or slower. */
     val lateStartWalk: Duration,
-)
+) {
+    /** How far a trip looks for its pin: what is the same place is always close enough to take. */
+    val reachMeters: Double get() = maxOf(takeMeters, nearMeters)
+}
 
 data class Place(val latitude: Double, val longitude: Double)
 

@@ -20,6 +20,7 @@ import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.ui.formatNumber
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.metersBetween
@@ -42,10 +43,13 @@ internal fun titleOf(spot: ParkingSpot): Int = when {
 
 /** What is parked there: the name the user gave it, or else its transport. */
 @Composable
-internal fun nameText(spot: ParkingSpot): String = spot.vehicle?.name ?: stringResource(kindOf(spot))
+internal fun nameText(spot: ParkingSpot): String = nameText(spot.vehicle, spot.transport)
+
+@Composable
+internal fun nameText(vehicle: Vehicle?, transport: Transport?): String = vehicle?.name ?: stringResource(kindOf(transport))
 
 @StringRes
-private fun kindOf(spot: ParkingSpot): Int = when (spot.transport) {
+private fun kindOf(transport: Transport?): Int = when (transport) {
     Transport.VEHICLE -> R.string.spot_kind_vehicle
     Transport.BICYCLE -> R.string.spot_kind_bicycle
     null -> R.string.spot_kind_mark
@@ -91,7 +95,7 @@ internal fun distanceText(spot: ParkingSpot, last: Loc): String {
 }
 
 @Composable
-private fun metersText(meters: Double): String = if (meters < 1000) {
+internal fun metersText(meters: Double): String = if (meters < 1000) {
     stringResource(R.string.timeline_distance_m, meters.toInt())
 } else {
     stringResource(R.string.timeline_distance_km, String.format(Locale.getDefault(), "%.1f", meters / 1000))

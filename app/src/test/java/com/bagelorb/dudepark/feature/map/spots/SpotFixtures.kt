@@ -29,7 +29,7 @@ internal class SpotDay(start: java.time.Instant = java.time.Instant.parse("2026-
     val marks = FakeParkingMarkRepository(clock::millis)
     val finder = SpotFinder(OwnData(locs, estimates, marks, settings), pins, clock, Dispatchers.Unconfined)
     val actions = StoredSpotActions(marks, pins) {}
-    val vehicleActions = VehicleActions(vehicles, pins, clock) {}
+    val vehicleActions = VehicleActions(vehicles, pins, { 500.0 }, clock) {}
 
     suspend fun record() {
         log.locs.forEach { locs.save(it) }

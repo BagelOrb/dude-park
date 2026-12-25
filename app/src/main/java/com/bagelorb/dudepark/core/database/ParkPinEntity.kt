@@ -23,14 +23,18 @@ data class ParkPinEntity(
     @ColumnInfo(name = "removed_by") val removedBy: String?,
     /** The row in `vehicles`, or null. */
     @ColumnInfo(name = "vehicle_id") val vehicleId: Long? = null,
+    @ColumnInfo(name = "kept_millis") val keptMillis: Long? = null,
+    @ColumnInfo(name = "said_millis") val saidMillis: Long? = null,
 )
 
 internal fun ParkPin.toEntity() = ParkPinEntity(
     id, timeMillis, latitude, longitude, transport.name, createdMillis, removal?.atMillis, removal?.by?.name, vehicle?.id,
+    keptMillis, saidMillis,
 )
 
 /** With its vehicle out of [vehicles], which are by their id. */
 internal fun ParkPinEntity.toModel(vehicles: Map<Long, Vehicle>): ParkPin {
     val removal = removedMillis?.let { PinRemoval(it, removedBy?.let(PinRemoval.By::valueOf) ?: PinRemoval.By.USER) }
-    return ParkPin(id, timeMillis, lat, lon, Transport.valueOf(transport), createdMillis, removal, vehicleId?.let(vehicles::get))
+    val vehicle = vehicleId?.let(vehicles::get)
+    return ParkPin(id, timeMillis, lat, lon, Transport.valueOf(transport), createdMillis, removal, vehicle, keptMillis, saidMillis)
 }

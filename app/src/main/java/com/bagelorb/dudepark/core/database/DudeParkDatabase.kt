@@ -23,6 +23,7 @@ import androidx.room.RoomDatabase
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6),
         AutoMigration(from = 6, to = 7),
+        AutoMigration(from = 7, to = 8),
     ],
 )
 abstract class DudeParkDatabase : RoomDatabase() {
@@ -42,7 +43,7 @@ abstract class DudeParkDatabase : RoomDatabase() {
 
     companion object {
         /** Keep in step with the exported schema; `scripts/version-table.py` reads it from here. */
-        const val VERSION = 7
+        const val VERSION = 8
 
         const val FILE_NAME = "dudepark.db"
     }

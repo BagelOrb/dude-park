@@ -45,7 +45,7 @@ import com.bagelorb.dudepark.feature.map.cameraFor
 class SpotLinks(val onAdjustDetection: () -> Unit, val onRawData: (ParkingSpot) -> Unit, val onVehicle: (pinId: Long) -> Unit)
 
 /** What can be done to the spot here, and taken back. */
-class SpotEdits(val onRemove: () -> Unit, val onUndo: () -> Unit)
+class SpotEdits(val onRemove: () -> Unit, val onUndo: () -> Unit, val swaps: SwapEdits)
 
 /** The details of one spot: what stands there and its last trip, what was done around parking it, and what to do when it is wrong. */
 @Composable
@@ -60,7 +60,7 @@ fun SpotScreen(viewModel: SpotViewModel, links: SpotLinks, modifier: Modifier = 
             val camera = if (showsTrip) cameraFor(way + spot.place.toGeoPoint()) else CameraTarget.Single(spot.place.toGeoPoint())
             SpotMap(listOf(pinOf(spot, state.looks)), me, camera, Modifier.fillMaxWidth().weight(MAP_SHARE), way = way)
         }
-        val edits = SpotEdits(viewModel::remove, viewModel::undoRemoval)
+        val edits = SpotEdits(viewModel::remove, viewModel::undoRemoval, SwapEdits(viewModel::swap, viewModel::undoSwap))
         SpotContent(state, edits, links, TripOnMap(showsTrip) { showsTrip = it }, Modifier.weight(1f))
     }
 }
@@ -92,6 +92,7 @@ internal fun SpotContent(
             return@Column
         }
         Parked(state, spot, links)
+        VehicleSwap(state, spot, edits.swaps)
         HorizontalDivider()
         if (spot.transport != null) {
             Trip(state.trip, tripOnMap)
