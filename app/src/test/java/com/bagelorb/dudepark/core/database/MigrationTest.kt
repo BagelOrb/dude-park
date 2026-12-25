@@ -33,6 +33,7 @@ class MigrationTest {
         6 to ::seedEverythingWithExtra,
         7 to ::seedEverythingWithVehicles,
         8 to ::seedEverythingWithCorrections,
+        9 to ::seedEverythingWithDetails,
     )
 
     private fun seedLocs(db: SupportSQLiteDatabase) {
@@ -71,6 +72,13 @@ class MigrationTest {
     private fun seedEverythingWithCorrections(db: SupportSQLiteDatabase) {
         seedEverythingWithVehicles(db)
         db.execSQL("UPDATE park_pins SET kept_millis = 1500, said_millis = 1600 WHERE transport = 'BICYCLE'")
+    }
+
+    /** Version 9 rows: those of before, and the exact place, the note and the photo of a parking. */
+    private fun seedEverythingWithDetails(db: SupportSQLiteDatabase) {
+        seedEverythingWithCorrections(db)
+        db.execSQL("UPDATE park_pins SET moved_lat = 52.7, moved_lon = 4.7, note = 'row C' WHERE transport = 'BICYCLE'")
+        db.execSQL("INSERT INTO spot_photos (kind, spot_id, photo) VALUES ('PIN', 1, x'FFD8')")
     }
 
     private fun seedPins(db: SupportSQLiteDatabase) {
@@ -131,8 +139,7 @@ class MigrationTest {
         for ((table, rows) in before) {
             val expected = when {
                 table == "location_fix" && from < EXTRA_VERSION -> rows.map { it + ("extra" to null) }
-                table == "park_pins" && from < VEHICLES_VERSION -> rows.map { it + ("vehicle_id" to null) + ("kept_millis" to null) + ("said_millis" to null) }
-                table == "park_pins" && from < CORRECTIONS_VERSION -> rows.map { it + ("kept_millis" to null) + ("said_millis" to null) }
+                table == "park_pins" -> rows.map { row -> PIN_COLUMNS_SINCE.filterKeys { from < it }.values.flatten().fold(row) { all, column -> all + (column to null) } }
                 else -> rows
             }
             assertEquals("$table migrated from version $from", expected, after[table])
@@ -236,11 +243,10 @@ class MigrationTest {
         const val SNAPSHOT_VERSION = 3
         const val EXTRA_VERSION = 6
 
-        /** The version that added the vehicles. */
-        const val VEHICLES_VERSION = 7
-
-        /** The version that added the trips a pin was kept from. */
-        const val CORRECTIONS_VERSION = 8
+        /** The columns that `park_pins` got in each version. */
+        val PIN_COLUMNS_SINCE = mapOf(
+            7 to listOf("vehicle_id"), 8 to listOf("kept_millis", "said_millis"), 9 to listOf("moved_lat", "moved_lon", "note"),
+        )
 
         const val SAMPLE_EXTRA = """{"speedAccuracy":0.5,"of a newer app":1}"""
 

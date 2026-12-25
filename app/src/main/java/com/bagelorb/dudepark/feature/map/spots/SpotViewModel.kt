@@ -24,11 +24,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -83,9 +82,9 @@ class SpotViewModel(
 
     private val spot: Flow<ParkingSpot?> = spots.spot(source)
 
-    /** Another name or look of the vehicle is no reason to read the log again. */
+    /** What the user tells about the spot, such as where it is exactly, is no reason to read the log again. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val told: Flow<Told> = spot.map { it?.copy(vehicle = null) }.distinctUntilChanged().flatMapLatest { spot ->
+    private val told: Flow<Told> = spot.distinctUntilChangedBy { it?.timeMillis }.flatMapLatest { spot ->
         flow {
             emit(Told())
             if (spot == null) return@flow

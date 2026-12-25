@@ -73,6 +73,7 @@ own park pins, parking marks ──▶ SpotFinder.current ──▶ HomeViewMode
 own log ──▶ readTrackLog ──────▶ SpotFinder.others, .story, .lastTrip
 
 screen ──▶ SpotActions ──▶ parking marks, park pins (own data only)
+details of a spot ──▶ ParkingDetails ──▶ place and note on own parking marks, park pins; spot photos
 vehicle screen ──▶ VehicleActions ──▶ vehicles ──▶ own park pins (each carries its vehicle)
 ```
 

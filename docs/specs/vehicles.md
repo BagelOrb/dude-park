@@ -1,6 +1,6 @@
 # Spec: Vehicles
 
-**Status:** in progress · **Tickets:** T46 (vehicles, the detail view), T47 (it was another one), T48 (exact place, note, photo)
+**Status:** built · **Tickets:** T46 (vehicles, the detail view), T47 (it was another one), T48 (exact place, note, photo)
 
 ## Goal
 A pin stands for one of my cars or bicycles, not just for "a car". Tapping it opens a view that says which one it is, shows its last
@@ -50,9 +50,11 @@ trip and lets me manage it.
 - *Undo* puts all of it back, unless a trip has changed one of the pins since or has ended and left another.
 
 ## Exact place, note, photo (T48)
-- *Move pin*: the map moves under a fixed pin, as on the home screen. The app keeps the place it found itself, by which it knows the
-  pin's trip, and uses the user's for everything else: the map, *Navigate*, and which pin a next trip takes.
+- *Move the pin*: the map moves under a fixed pin, as on the home screen. The app keeps the place it found itself, by which it knows the
+  pin's trip, and uses the user's for everything else: the map, *Navigate*, and which pin a next trip takes. A trip from before the move doesn't take it any more.
 - A note and one photo per parking, not per vehicle: a next trip leaves them in the history. A new photo replaces the old one.
+- A pin with any of these stays when the end of its trip turns out a little elsewhere.
+- *It was here* on a spot passes its note and photo on to the parking mark that this makes.
 - For parking marks too. A possible spot isn't stored, so it has none.
 - Photos are scaled to at most `pins.spotPhotoPixels` and stored in the database, in a table of their own, so that lists don't read them.
 

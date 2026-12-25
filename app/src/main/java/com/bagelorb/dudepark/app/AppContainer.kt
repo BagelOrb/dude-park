@@ -30,7 +30,9 @@ import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.RoomLocRepository
 import com.bagelorb.dudepark.core.data.RoomParkPinRepository
 import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
+import com.bagelorb.dudepark.core.data.RoomSpotPhotoRepository
 import com.bagelorb.dudepark.core.data.RoomVehicleRepository
+import com.bagelorb.dudepark.core.data.SpotPhotoRepository
 import com.bagelorb.dudepark.core.data.VehicleRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.RoomSettingsMirror
@@ -63,6 +65,7 @@ import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.settings.SettingsSpec
 import com.bagelorb.dudepark.core.settings.detectionSettingsOf
 import com.bagelorb.dudepark.core.settings.parkPinRulesOf
+import com.bagelorb.dudepark.core.spots.ParkingDetails
 import com.bagelorb.dudepark.core.spots.SpotActions
 import com.bagelorb.dudepark.core.spots.SpotFinder
 import com.bagelorb.dudepark.core.spots.StoredSpotActions
@@ -142,7 +145,12 @@ class AppContainer(context: Context) {
     )
 
     private val vehicleRepository: VehicleRepository = RoomVehicleRepository(database.vehicleDao())
-    val parkPinRepository: ParkPinRepository = RoomParkPinRepository(database.parkPinDao(), vehicleRepository, clock)
+    private val spotPhotoRepository: SpotPhotoRepository = RoomSpotPhotoRepository(database.spotPhotoDao()).also { photos ->
+        // What was deleted before this start can't be undone any more.
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { photos.deleteOfDeletedMarks() }
+    }
+    val parkPinRepository: ParkPinRepository =
+        RoomParkPinRepository(database.parkPinDao(), database.pinDetailsDao(), vehicleRepository, spotPhotoRepository, clock)
     private val ownData = OwnData(locRepository, activityEstimateRepository, parkingMarkRepository, settingsRepository)
     private val parkPinKeeper = ParkPinKeeper(
         ownData, parkPinRepository, clock, CoroutineScope(SupervisorJob() + Dispatchers.Default),
@@ -190,7 +198,11 @@ class AppContainer(context: Context) {
     val spotFinder = SpotFinder(ownData, parkPinRepository, clock, Dispatchers.Default)
 
     /** What the user says about the parking spots; unlike [markerActions] it works while an export is open, on my own data. */
-    val spotActions: SpotActions = StoredSpotActions(parkingMarkRepository, parkPinRepository, editBackup::onDataEdited)
+    val spotActions: SpotActions =
+        StoredSpotActions(parkingMarkRepository, parkPinRepository, spotPhotoRepository, editBackup::onDataEdited)
+
+    /** What the user adds to a parking; as [spotActions], always to my own. */
+    val parkingDetails = ParkingDetails(parkPinRepository, parkingMarkRepository, spotPhotoRepository, editBackup::onDataEdited)
 
     /** What the user says about the vehicles; as [spotActions], always about my own. */
     val vehicleActions = VehicleActions(

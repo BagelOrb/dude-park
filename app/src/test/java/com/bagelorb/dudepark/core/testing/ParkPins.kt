@@ -5,6 +5,7 @@ import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.data.ParkPinRepository
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Vehicle
@@ -22,7 +23,22 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
 /** In-memory [ParkPinRepository] for tests of code that uses the pins (the real one is tested on Room); ids count up from 1. */
-class FakeParkPinRepository(private val vehicles: FakeVehicleRepository = FakeVehicleRepository()) : ParkPinRepository {
+class FakeParkPinRepository(
+    private val vehicles: FakeVehicleRepository = FakeVehicleRepository(),
+    private val clock: Clock = TestClock(),
+) : ParkPinRepository {
+    override suspend fun move(id: Long, place: LatLon) = edit(id) {
+        it.copy(movedTo = place.takeIf { to -> to != LatLon(it.latitude, it.longitude) }, saidMillis = if (it.removal == null) clock.millis() else it.saidMillis)
+    }
+
+    override suspend fun setNote(id: Long, note: String?) = edit(id) { it.copy(note = note?.takeIf(String::isNotBlank)) }
+
+    private fun edit(id: Long, change: (ParkPin) -> ParkPin): Boolean {
+        if (stored.none { it.id == id }) return false
+        pins.update { all -> all.map { if (it.id == id) change(it) else it } }
+        return true
+    }
+
     private val pins = MutableStateFlow<List<ParkPin>>(emptyList())
 
     /** Every pin, the removed ones too. */
@@ -65,12 +81,19 @@ class FakeParkPinRepository(private val vehicles: FakeVehicleRepository = FakeVe
     }
 
     override suspend fun replace(before: List<ParkPin>, after: List<ParkPin>, known: Set<Long>): List<ParkPin>? {
-        fun ParkPin.row() = copy(vehicle = null) to vehicle?.id
+        fun ParkPin.row() = copy(vehicle = null, movedTo = null, note = null, saidMillis = null, hasPhoto = false) to vehicle?.id
         if (!stored.map { it.row() }.containsAll(before.map { it.row() })) return null
         if (stored.any { pin -> pin.id !in known && before.any { it.transport == pin.transport } }) return null
         val made = after.mapNotNull { it.vehicle }.filter { it.id < 0 }.distinct().associate { it.id to it.copy(id = vehicles.add(it)) }
         val now = after.map { pin -> pin.copy(vehicle = made[pin.vehicle?.id] ?: pin.vehicle) }
-        pins.update { all -> all.map { pin -> now.firstOrNull { it.id == pin.id } ?: pin } }
+        pins.update { all ->
+            all.map { pin ->
+                val said = pin.saidMillis.takeIf { it != before.firstOrNull { old -> old.id == pin.id }?.saidMillis }
+                now.firstOrNull { it.id == pin.id }?.let {
+                    it.copy(movedTo = pin.movedTo, note = pin.note, saidMillis = said ?: it.saidMillis, hasPhoto = pin.hasPhoto)
+                } ?: pin
+            }
+        }
         return now
     }
 

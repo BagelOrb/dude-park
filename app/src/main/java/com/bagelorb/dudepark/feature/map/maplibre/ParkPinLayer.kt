@@ -15,6 +15,7 @@ import android.graphics.Typeface
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.ui.PinLook
+import com.bagelorb.dudepark.domain.pins.standsAt
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.Property
@@ -62,7 +63,7 @@ internal object ParkPinLayer {
 
     fun features(pins: List<ParkPin>, looks: Map<Transport, PinLook>): FeatureCollection = FeatureCollection.fromFeatures(
         pins.map { pin ->
-            Feature.fromGeometry(Point.fromLngLat(pin.longitude, pin.latitude)).also {
+            Feature.fromGeometry(Point.fromLngLat(pin.standsAt.longitude, pin.standsAt.latitude)).also {
                 it.addNumberProperty(ID_PROPERTY, pin.id)
                 it.addStringProperty(IMAGE_PROPERTY, imageName(lookOf(pin, looks)))
             }

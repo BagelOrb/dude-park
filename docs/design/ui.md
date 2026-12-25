@@ -46,6 +46,10 @@ after, with the moment of parking between them. Below it *Nothing is parked here
 *Adjust detection* and, in developer mode, *Show raw data*, which opens at that place and time (and closes an
 opened export, as the spot is in your own data).
 
+*Move the pin* (only for what is there) moves the map under a fixed pin, as when setting a spot by hand; *Undo* puts it back. Below it a
+**note** and a **photo**, taken or chosen, for a pin or a parking mark; tapping the photo shows it over the whole screen. They belong to this parking
+and stay with it in the history.
+
 ## Name and pin (`VehicleScreen` + `VehicleViewModel`)
 The name, the logo, the colour and a picture of the vehicle a pin is of; the pin above them shows the result. Every choice is stored at once, there
 is no *Save*. *Choose a picture* opens the system's photo picker and *Take a picture* the camera app (hidden without one), so neither needs a

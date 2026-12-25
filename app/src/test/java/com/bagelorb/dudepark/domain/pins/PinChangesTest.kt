@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.domain.pins
 
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.PinRemoval
@@ -261,6 +262,35 @@ class PinChangesTest {
             !changes(all, *trips.toTypedArray()).isEmpty
         }
         assertEquals(emptyList<Int>(), unstable)
+    }
+
+    private fun ParkPin.movedTo(north: Int) = copy(movedTo = LatLon(place(north).latitude, place(north).longitude))
+
+    @Test
+    fun aMovedPinIsTakenFromWhereTheUserPutItAndStaysTheOneOfItsTrip() {
+        val there = trip(10, 20, null, 5000)
+        val moved = pin(1, 20, 5000).movedTo(5600)
+
+        assertTrue("moving it makes no second pin", changes(listOf(moved), there, since = 10).isEmpty)
+        assertEquals(setOf(1L), changes(listOf(moved), there, trip(60, 70, 6000, 9000), since = 10).removed.keys)
+        assertEquals("where the app had found it is too far", emptySet<Long>(), changes(listOf(moved.copy(movedTo = null)), there, trip(60, 70, 6000, 9000), since = 10).removed.keys)
+    }
+
+    @Test
+    fun aPinTheUserAddedSomethingToStaysWhenTheEndOfItsTripShifts() {
+        val shifted = trip(10, 21, null, 5200)
+
+        for (told in listOf(pin(1, 20, 5000).movedTo(5010), pin(1, 20, 5000).copy(note = "level 2"), pin(1, 20, 5000).copy(hasPhoto = true))) {
+            assertTrue("$told", changes(listOf(told), shifted, since = 10).isEmpty)
+        }
+        assertEquals(setOf(1L), changes(listOf(pin(1, 20, 5000)), shifted, since = 10).removed.keys)
+    }
+
+    @Test
+    fun ofTwoPinsOfOneTripTheOneWithDetailsStays() {
+        val pins = listOf(pin(1, 21, 5000).copy(note = "level 2"), pin(2, 20, 5000))
+
+        assertEquals(setOf(2L), changes(pins, trip(10, 20, null, 5000), since = 10).removed.keys)
     }
 
     @Test

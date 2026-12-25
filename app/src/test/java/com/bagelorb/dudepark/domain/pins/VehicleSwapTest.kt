@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.domain.pins
 
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.PinRemoval.By.CORRECTION
@@ -142,6 +143,13 @@ class VehicleSwapTest {
         val pins = listOf(pin(1, 10, 0, taken = 50), pin(3, 70, 9000, volvo))
 
         assertEquals(listOf(pin(1, 10, 0, volvo, kept = 50), pin(3, 70, 9000, fiat)), pins.swap(tapped = 3, SwapOption.Known(fiat)))
+    }
+
+    @Test
+    fun aPinMovedFarSinceStillGivesBackWhatItsTripReplaced() {
+        val pins = listOf(pin(1, 10, 9000, volvo, taken = 70), pin(3, 70, 9100, volvo).copy(movedTo = LatLon(52.0, 5.0)))
+
+        assertEquals(null, pins.swap(tapped = 3, SwapOption.Known(fiat))[0].removal)
     }
 
     @Test

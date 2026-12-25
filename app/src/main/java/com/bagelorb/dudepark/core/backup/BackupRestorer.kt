@@ -10,6 +10,8 @@ import com.bagelorb.dudepark.core.database.LabelEntity
 import com.bagelorb.dudepark.core.database.LocEntity
 import com.bagelorb.dudepark.core.database.ParkPinEntity
 import com.bagelorb.dudepark.core.database.ParkingMarkEntity
+import com.bagelorb.dudepark.core.database.SpotPhotoDao
+import com.bagelorb.dudepark.core.database.SpotPhotoEntity
 import com.bagelorb.dudepark.core.database.VehicleEntity
 import com.bagelorb.dudepark.core.database.toEntity
 import com.bagelorb.dudepark.core.database.toModel
@@ -101,9 +103,9 @@ class BackupRestorer(
     @Suppress("TooGenericExceptionCaught") // whatever the merge throws, the transaction rolls back and the user is told; logged
     private suspend fun mergeFrom(file: File): RestoreResult {
         val backup = Room.databaseBuilder(context, DudeParkDatabase::class.java, file.absolutePath).build()
-        val rows = try {
+        try {
             // Opening the file migrates it; a file that isn't a Dude Park database fails here.
-            BackupRows(
+            val rows = BackupRows(
                 locs = backup.locDao().getAll(),
                 estimates = backup.activityEstimateDao().getAll(),
                 labels = backup.labelDao().getAll(),
@@ -112,20 +114,20 @@ class BackupRestorer(
                 vehicles = backup.vehicleDao().getAll(),
                 settings = backup.settingsSnapshotDao().get()?.toModel(),
             )
+            return try {
+                merge(rows, backup.spotPhotoDao()).also { onRestored() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log("Adding the backup to the database failed", e)
+                RestoreResult.Failed // the transaction was rolled back
+            }
         } finally {
             backup.close()
         }
-        return try {
-            merge(rows).also { onRestored() }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log("Adding the backup to the database failed", e)
-            RestoreResult.Failed // the transaction was rolled back
-        }
     }
 
-    /** Everything a backup file holds. */
+    /** Everything a backup file holds but the photos, which are too large to have all at once. */
     private class BackupRows(
         val locs: List<LocEntity>,
         val estimates: List<ActivityEstimateEntity>,
@@ -136,7 +138,7 @@ class BackupRestorer(
         val settings: SettingsSnapshot?,
     )
 
-    private suspend fun merge(rows: BackupRows): RestoreResult.Restored = live.withTransaction {
+    private suspend fun merge(rows: BackupRows, photos: SpotPhotoDao): RestoreResult.Restored = live.withTransaction {
         val knownLocTimes = live.locDao().times().toMutableSet()
         // add() is false for a time already present, also one repeated inside the backup itself
         val newLocs = rows.locs.filter { knownLocTimes.add(it.timeMillis) }.map { it.copy(id = 0) }
@@ -147,25 +149,63 @@ class BackupRestorer(
         // The screens show no labels, but none may be lost: a row with the same start, end and class is already there.
         val knownLabels = live.labelDao().getAll().mapTo(mutableSetOf(), ::identityOf)
         live.labelDao().insertAll(rows.labels.filter { knownLabels.add(identityOf(it)) }.map { it.copy(id = 0) })
-        // Parking marks merge like locs: an exact duplicate (time and place) is skipped.
-        val knownMarks = live.parkingMarkDao().getAll().mapTo(mutableSetOf()) { Triple(it.timeMillis, it.lat, it.lon) }
-        val newMarks = rows.marks.filter { knownMarks.add(Triple(it.timeMillis, it.lat, it.lon)) }.map { it.copy(id = 0) }
-        live.parkingMarkDao().insertAll(newMarks)
-        // A pin already stored keeps its own state: it may have been removed since the backup. Only a vehicle it doesn't have is added.
-        val livePins = live.parkPinDao().getAll().associateBy(::identityOf)
-        val knownPins = livePins.keys.toMutableSet()
-        val liveVehicleIds = mergeVehicles(rows.vehicles)
-        rows.pins.forEach { pin ->
-            val vehicleId = pin.vehicleId?.let(liveVehicleIds::get) ?: return@forEach
-            livePins[identityOf(pin)]?.let { live.parkPinDao().setVehicle(it.id, vehicleId) }
-        }
-        val newPins = rows.pins.filter { knownPins.add(identityOf(it)) }
-            .map { it.copy(id = 0, vehicleId = it.vehicleId?.let(liveVehicleIds::get)) }
-        live.parkPinDao().insertAll(newPins)
+        val marksAdded = mergeMarks(rows.marks, photos)
+        val pinsAdded = mergePins(rows.pins, mergeVehicles(rows.vehicles), photos)
         RestoreResult.Restored(
             newLocs.size, rows.locs.size - newLocs.size, newEstimates.size, rows.estimates.size - newEstimates.size, rows.settings,
-            newMarks.size, rows.marks.size - newMarks.size, newPins.size, rows.pins.size - newPins.size,
+            marksAdded, rows.marks.size - marksAdded, pinsAdded, rows.pins.size - pinsAdded,
         )
+    }
+
+    /**
+     * Adds the parking marks that aren't here yet and returns how many. One that is keeps its own place, which may be another since the
+     * backup, and only gets a note or a photo it doesn't have.
+     */
+    private suspend fun mergeMarks(marks: List<ParkingMarkEntity>, photos: SpotPhotoDao): Int {
+        val dao = live.parkingMarkDao()
+        val known = dao.getAll().toMutableList()
+        var added = 0
+        marks.forEach { mark ->
+            val here = known.firstOrNull { isSame(it, mark) }
+            if (here == null) added++
+            val id = here?.id ?: dao.insert(mark.copy(id = 0)).also { known += mark.copy(id = it) }
+            if (here != null && here.note == null && mark.note != null) dao.update(here.copy(note = mark.note))
+            mergePhoto(photos, SpotPhotoEntity.MARK, mark.id, id)
+        }
+        return added
+    }
+
+    /**
+     * Adds the pins that aren't here yet and returns how many. One that is keeps its own state: it may have been removed since the backup.
+     * It only gets what it doesn't have: a vehicle, the place the user put it, a note or a photo.
+     */
+    private suspend fun mergePins(pins: List<ParkPinEntity>, liveVehicleIds: Map<Long, Long>, photos: SpotPhotoDao): Int {
+        val dao = live.parkPinDao()
+        val known = dao.getAll().associateByTo(mutableMapOf(), ::identityOf)
+        var added = 0
+        pins.forEach { stored ->
+            val pin = stored.copy(id = 0, vehicleId = stored.vehicleId?.let(liveVehicleIds::get))
+            val here = known[identityOf(pin)]
+            if (here == null) added++ else complete(here, pin)
+            val id = here?.id ?: dao.insertAll(listOf(pin)).single().also { known[identityOf(pin)] = pin.copy(id = it) }
+            mergePhoto(photos, SpotPhotoEntity.PIN, stored.id, id)
+        }
+        return added
+    }
+
+    private suspend fun complete(here: ParkPinEntity, pin: ParkPinEntity) {
+        val details = live.pinDetailsDao()
+        pin.vehicleId?.let { live.parkPinDao().setVehicle(here.id, it) }
+        if (here.movedLat == null && pin.movedLat != null) {
+            details.move(here.id, pin.movedLat, pin.movedLon, listOfNotNull(here.saidMillis, pin.saidMillis).maxOrNull())
+        }
+        if (here.note == null && pin.note != null) details.setNote(here.id, pin.note)
+    }
+
+    private suspend fun mergePhoto(from: SpotPhotoDao, kind: String, backupId: Long, liveId: Long) {
+        val photos = live.spotPhotoDao()
+        if (photos.has(kind, liveId)) return
+        from.get(kind, backupId)?.let { photos.put(SpotPhotoEntity(kind, liveId, it)) }
     }
 
     /** Adds the vehicles that aren't here yet; one that is keeps its own state. Returns the ids they have here, by those in the backup. */
@@ -178,6 +218,10 @@ class BackupRestorer(
 
     /** What makes a vehicle the same one in two databases. */
     private fun identityOf(vehicle: VehicleEntity) = listOf(vehicle.transport, vehicle.createdMillis)
+
+    /** Whether two databases have the same mark: by when it was made if it was moved since, or by what it says. */
+    private fun isSame(one: ParkingMarkEntity, other: ParkingMarkEntity) = one.timeMillis == other.timeMillis &&
+        (one.createdMillis == other.createdMillis || (one.lat == other.lat && one.lon == other.lon))
 
     /** What makes a label the same one in two databases. */
     private fun identityOf(label: LabelEntity) = listOf(label.startMillis, label.endMillis, label.labelClass)

@@ -21,9 +21,9 @@ import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.ui.PinBadge
-import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.SwapOption
 import com.bagelorb.dudepark.domain.pins.metersBetween
+import com.bagelorb.dudepark.domain.pins.standsAt
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 
 /** Saying that a spot is of another vehicle, and taking that back. */
@@ -81,7 +81,7 @@ private fun vehicleOf(option: SwapOption): Vehicle? = when (option) {
 private fun whereText(option: SwapOption, spot: ParkingSpot): String = when (option) {
     is SwapOption.Other -> {
         val left = option.pin.removal
-        val meters = metersBetween(spot.place, Place(option.pin.latitude, option.pin.longitude))
+        val meters = metersBetween(spot.place, option.pin.standsAt)
         if (left != null) {
             stringResource(R.string.swap_under_way, momentText(left.atMillis))
         } else {

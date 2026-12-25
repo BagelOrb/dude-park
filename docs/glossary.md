@@ -61,6 +61,8 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Vehicle** | One car or bicycle of the user, with a name, a logo, a colour and possibly a picture. A park pin is of a vehicle once the user has said something about it, and a trip carries the vehicle along to the next pin. Code: `core.model.Vehicle`. Not the activity class *Vehicle*, which is any motor traffic. |
 | **Last trip** | The trip that ended at a park pin, as the details of the spot show it. Code: `domain.spots.LastTrip`. |
 | **Swap** | Saying that a park pin is of another vehicle than the app thought, which gives back the pin that its trip wrongly took. Code: `domain.pins.swapVehicle`, `SwapOption`. |
+| **Details** | What the user adds to one parking: its exact place, a note and a photo. Code: `core.spots.ParkingDetails`. |
+| **Photo** | How something is parked, kept with a park pin or parking mark. Not a picture, which stands for a vehicle. Code: `SpotPhotoRepository`. |
 | **Picture** | A small square image that stands for a vehicle in its pin. Code: `core.model.Picture`. |
 | **Parking spot** | Where something was left, as Home, the history and the details show it: a park pin, a parking mark, or the end of a drive or ride that became neither. Code: `domain.spots.ParkingSpot`, `SpotSource`. |
 | **Possible spot** | A parking spot offered after *Not here?*: another end of a drive or ride, or another pin or mark, of the last `pins.candidateHours`. Code: `otherSpots`. Avoid: candidate (a planned filter term). |

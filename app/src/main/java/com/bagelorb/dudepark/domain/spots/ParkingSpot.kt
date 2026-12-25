@@ -34,6 +34,8 @@ data class ParkingSpot(
     val stayed: Duration? = null,
     /** Which car or bicycle it is, if the user has said so. */
     val vehicle: Vehicle? = null,
+    /** What the user wrote about this parking. */
+    val note: String? = null,
 )
 
 /**

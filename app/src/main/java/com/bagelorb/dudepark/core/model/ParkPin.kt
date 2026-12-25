@@ -1,5 +1,8 @@
 package com.bagelorb.dudepark.core.model
 
+/** A place on the map, in degrees. */
+data class LatLon(val latitude: Double, val longitude: Double)
+
 /** What can be parked: the activity classes that leave something behind. The database stores the names. */
 enum class Transport(val activityClass: ActivityClass) {
     VEHICLE(ActivityClass.VEHICLE),
@@ -24,7 +27,15 @@ data class ParkPin(
     val keptMillis: Long? = null,
     /** When the user last said that it still stands here, so that no trip from before has taken it; null otherwise. */
     val saidMillis: Long? = null,
+    /** Where the user put it, when that is not quite where the app had found it. */
+    val movedTo: LatLon? = null,
+    val note: String? = null,
+    /** Whether there is a photo of how it stands. */
+    val hasPhoto: Boolean = false,
 ) {
+    /** Whether the user has added something to this very parking, which must not get lost. */
+    val hasDetails: Boolean get() = movedTo != null || note != null || hasPhoto
+
     /**
      * Whether something stood here, as far as is known. Not when the user removed the pin, as they said so, and not when the keeper took
      * it back because its trip turned out to be none: such a removal is not of a later time than the pin.

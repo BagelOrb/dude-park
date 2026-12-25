@@ -3,12 +3,14 @@ package com.bagelorb.dudepark.feature.map.spots
 import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.spots.ParkingDetails
 import com.bagelorb.dudepark.core.spots.SpotFinder
 import com.bagelorb.dudepark.core.spots.StoredSpotActions
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkPinRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
+import com.bagelorb.dudepark.core.testing.FakeSpotPhotoRepository
 import com.bagelorb.dudepark.core.testing.FakeVehicleRepository
 import com.bagelorb.dudepark.core.testing.SimulatedLog
 import com.bagelorb.dudepark.core.testing.TestClock
@@ -28,7 +30,9 @@ internal class SpotDay(start: java.time.Instant = java.time.Instant.parse("2026-
     val clock = TestClock(log.now)
     val marks = FakeParkingMarkRepository(clock::millis)
     val finder = SpotFinder(OwnData(locs, estimates, marks, settings), pins, clock, Dispatchers.Unconfined)
-    val actions = StoredSpotActions(marks, pins) {}
+    val photos = FakeSpotPhotoRepository()
+    val actions = StoredSpotActions(marks, pins, photos) {}
+    val details = ParkingDetails(pins, marks, photos) {}
     val vehicleActions = VehicleActions(vehicles, pins, { 500.0 }, clock) {}
 
     suspend fun record() {

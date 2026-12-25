@@ -9,17 +9,19 @@ import com.bagelorb.dudepark.domain.detection.TrackPiece
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.pins.ParkPinRules
 import com.bagelorb.dudepark.domain.pins.Place
+import com.bagelorb.dudepark.domain.pins.foundAt
 import com.bagelorb.dudepark.domain.pins.metersBetween
+import com.bagelorb.dudepark.domain.pins.standsAt
 import java.time.Duration
 
 /** A stored pin as a spot; none if nothing [stood][ParkPin.stood] there. */
 internal fun ParkPin.toSpot(): ParkingSpot? {
     if (!stood) return null
-    val place = Place(latitude, longitude)
-    return ParkingSpot(SpotSource.Pin(id), timeMillis, place, transport, leftMillis = removal?.atMillis, vehicle = vehicle)
+    return ParkingSpot(SpotSource.Pin(id), timeMillis, standsAt, transport, leftMillis = removal?.atMillis, vehicle = vehicle, note = note)
 }
 
-internal fun ParkingMark.toSpot() = ParkingSpot(SpotSource.Mark(id), timeMillis, Place(latitude, longitude), transport = null)
+internal fun ParkingMark.toSpot() =
+    ParkingSpot(SpotSource.Mark(id), timeMillis, Place(latitude, longitude), transport = null, note = note)
 
 /**
  * Every place in the track of [points] and the [pieces] between them where a drive or a bicycle ride may have ended, oldest first: it
@@ -80,7 +82,7 @@ fun otherSpots(
 
 private fun ParkPin.isEndOf(ride: ParkingSpot, rules: ParkPinRules): Boolean = transport == ride.transport &&
     Math.abs(timeMillis - ride.timeMillis) < rules.minStop.toMillis() &&
-    metersBetween(Place(latitude, longitude), ride.place) <= rules.nearMeters
+    metersBetween(foundAt, ride.place) <= rules.nearMeters
 
 /** Every spot that was ever set, by the app or by the user, the newest first; a place marked twice for the same moment counts once. */
 fun spotHistory(pins: List<ParkPin>, marks: List<ParkingMark>): List<ParkingSpot> {

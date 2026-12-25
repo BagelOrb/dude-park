@@ -29,13 +29,21 @@ keeps it complete (below).
 
 ## Park pins
 `park_pins(id, time_millis, lat, lon, transport, created_millis, removed_millis, removed_by, vehicle_id,
-kept_millis, said_millis)`: where a drive or ride ended ([spec](../specs/park-pins.md)),
+kept_millis, said_millis, moved_lat, moved_lon, note)`: where a drive or ride ended ([spec](../specs/park-pins.md)),
 `transport` stored by name (`VEHICLE`, `BICYCLE`). `core.pins.ParkPinKeeper` adds and removes them from the log. Removing sets
 `removed_millis` and `removed_by` (`TRIP`, `USER` or `CORRECTION`) and keeps the row, so a second look at the same log doesn't add the pin again; a removal by a
 trip can be taken back by a later look, one by the user only by *Undo*. A `CORRECTION` is a trip that
 the user said it was, and as final. The pin that this trip had wrongly taken has the start of the trip in `kept_millis` and the moment the user
 said so in `said_millis`: no trip from before that takes it again. `vehicle_id` is the row in `vehicles` the pin is of, `null` until the
 user has said something about it.
+
+`moved_lat` and `moved_lon` are where the user put the pin, `null` while that is nowhere else: `lat` and `lon` stay where the app found
+it, by which the pin's trip is known. Moving it, also back, sets `said_millis`: no trip from before takes it
+from its new place. `note` is the user's, about this parking.
+
+`spot_photos(kind, spot_id, photo)`: the photo of one parking as a JPEG file, of a row in `park_pins` (`kind` is `PIN`) or `parking_marks`
+(`MARK`). Its own table, so that reading lists of pins doesn't read photos. The photo of a deleted mark stays until the next start of the
+app, for *Undo*. No photo is larger than 1.9 MB: Android can't read a row of more than 2 MB back.
 
 ## Vehicles
 `vehicles(id, transport, created_millis, name, icon, color, picture)`: my cars and bicycles ([spec](../specs/vehicles.md)). `icon` and
@@ -70,10 +78,11 @@ and never while a pin is of it.
   `PRAGMA user_version` (newer than `DudeParkDatabase.VERSION` → refused,
   nothing changed), opens it as a separate `DudeParkDatabase` (Room migrates
   older versions) and inserts, in one transaction, every loc and activity
-  estimate whose time doesn't exist in the live database (new ids). Parking marks are added unless an exact duplicate (time and
-  place) exists. Park pins too (class, time and place), whether the stored one was removed or not; the keeper then looks at the log anew.
+  estimate whose time doesn't exist in the live database (new ids). Parking marks are added unless the same one exists (its
+  time, and its place or when it was made, as it can have been moved since). Park pins too (class, time and place), whether the stored one was removed or not; the keeper then looks at the log anew.
   Vehicles are added unless one of the same transport and creation time exists, which then keeps its own name and look; the added pins point to the ids they have here,
-  and a stored pin without a vehicle gets that of the backup, but not what a swap said in it: a stored pin keeps its own state. Label rows of the backup that the live
+  and a stored pin without a vehicle gets that of the backup, but not what a swap said in it. So does a stored pin or mark get the note, the photo and,
+  for a pin, the user's place if it has none itself. Label rows of the backup that the live
   table lacks (same start, end and class: already there) are copied as they are, and the result message doesn't count them. A file that
   isn't a Dude Park database gives an error message, and a failure while
   writing into the live database (rolled back) gets its own message. Restoring several backups
@@ -144,6 +153,7 @@ KB, are also packaged in the debug APK).
 | 6 | nullable column `extra` on `location_fix` (JSON text with optional facts about a loc) | `AutoMigration(5, 6)` |
 | 7 | `vehicles` table; nullable column `vehicle_id` on `park_pins` | `AutoMigration(6, 7)` |
 | 8 | nullable columns `kept_millis` and `said_millis` on `park_pins` | `AutoMigration(7, 8)` |
+| 9 | `spot_photos` table; nullable columns `moved_lat`, `moved_lon` and `note` on `park_pins` | `AutoMigration(8, 9)` |
 
 Which app versions and commits use which database version:
 [versions](../development/build.md#versions).

@@ -111,6 +111,17 @@ class VehicleActionsTest {
     }
 
     @Test
+    fun undoGoesThroughAfterANoteAndKeepsIt() = runTest {
+        pins.addPin(car)
+        pins.addPin(driven)
+        val undo = checkNotNull(actions.swap(2, SwapOption.New))
+        pins.setNote(2, "level 2")
+
+        assertTrue(actions.undo(undo))
+        assertEquals(listOf(car, driven.copy(note = "level 2")), pins.stored.takeLast(2))
+    }
+
+    @Test
     fun undoKeepsAVehicleThatGotANameMeanwhile() = runTest {
         pins.addPin(driven)
         val undo = checkNotNull(actions.swap(2, SwapOption.New))
