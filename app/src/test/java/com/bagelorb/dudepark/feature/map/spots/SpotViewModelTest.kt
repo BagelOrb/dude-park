@@ -3,11 +3,14 @@ package com.bagelorb.dudepark.feature.map.spots
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.set
+import com.bagelorb.dudepark.core.spots.SpotActions
 import com.bagelorb.dudepark.domain.pins.Place
+import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
 import com.bagelorb.dudepark.domain.spots.StoryStep
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -17,6 +20,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -60,5 +64,35 @@ class SpotViewModelTest {
         day.settings.set(SettingKeys.DEVELOPER_MODE, true)
 
         assertTrue(vm.uiState.value.developerMode)
+    }
+
+    @Test
+    fun aRemovedMarkIsShownAgainAfterUndo() = runTest {
+        val mark = checkNotNull(day.marks.add(1_000, 52.1, 5.1, "level 2"))
+        val vm = watched(SpotSource.Mark(mark.id))
+        vm.remove()
+        assertNull(vm.uiState.value.spot)
+
+        vm.undoRemoval()
+
+        assertEquals(SpotSource.Mark(mark.id), vm.uiState.value.spot?.source)
+    }
+
+    @Test
+    fun aSecondTapOnRemoveKeepsTheUndo() = runTest {
+        day.addPin()
+        var refuse = false
+        val once = object : SpotActions by day.actions {
+            override suspend fun remove(spot: ParkingSpot) = if (refuse) null else day.actions.remove(spot).also { refuse = true }
+        }
+        // The state isn't followed, so it still shows the spot at the second tap, as when that comes before the first is done.
+        val vm = SpotViewModel(SpotSource.Pin(1), day.finder, once, day.locs.observeLatest(), day.settings)
+        val following = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.first { it.spot != null } }
+        following.join()
+
+        vm.remove()
+        vm.remove()
+
+        assertNotNull(vm.uiState.first { it.removal != null }.removal)
     }
 }

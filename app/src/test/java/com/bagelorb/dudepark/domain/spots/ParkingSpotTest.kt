@@ -86,4 +86,20 @@ class ParkingSpotTest {
 
         assertEquals(listOf(SpotSource.Pin(3), SpotSource.Mark(6), SpotSource.Pin(1)), spotHistory(pins, twice).map { it.source })
     }
+
+    @Test
+    fun aPinTheKeeperTookBackNeitherEndsAMarkNorWasASpot() {
+        val takenBack = pin(1, 300, removal = PinRemoval(300, PinRemoval.By.TRIP))
+
+        assertEquals(listOf(SpotSource.Mark(5)), current(listOf(takenBack), listOf(mark(5, 200))).sources)
+        assertTrue(current(listOf(takenBack)).isEmpty)
+        assertEquals(emptyList<ParkingSpot>(), spotHistory(listOf(takenBack), emptyList()))
+    }
+
+    @Test
+    fun aLaterPinThatTheUserRemovedDoesNotEndAMark() {
+        val removed = pin(1, 300, removal = PinRemoval(400, PinRemoval.By.USER))
+
+        assertEquals(listOf(SpotSource.Mark(5)), current(listOf(removed), listOf(mark(5, 200))).sources)
+    }
 }

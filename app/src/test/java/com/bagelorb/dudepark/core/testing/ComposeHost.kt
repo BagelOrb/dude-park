@@ -59,6 +59,12 @@ class ComposeHost(content: @Composable () -> Unit) {
         looper.idle()
     }
 
+    /** The system's back. */
+    fun back() {
+        activity.onBackPressedDispatcher.onBackPressed()
+        idle()
+    }
+
     /** The semantics nodes below [root], which is this window's view or a dialog's. */
     fun nodes(root: View = view): List<SemanticsNode> = composeRoots(root).flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false) }
 

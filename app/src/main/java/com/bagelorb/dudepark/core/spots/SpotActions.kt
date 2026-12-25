@@ -17,6 +17,9 @@ interface SpotActions {
     /** It is parked at [place] since [timeMillis], and not at [instead]. */
     suspend fun parkedAt(place: Place, timeMillis: Long, instead: ParkingSpot?): SpotUndo?
 
+    /** It is parked at [spot], one known already, and not at [instead]. */
+    suspend fun confirm(spot: ParkingSpot, instead: ParkingSpot?): SpotUndo?
+
     /** Nothing is parked at [spot]. */
     suspend fun remove(spot: ParkingSpot): SpotUndo?
 
@@ -25,35 +28,50 @@ interface SpotActions {
 
 /**
  * [SpotActions] on my own parking marks and park pins. The user's word is stored as a parking mark, never as a pin: pins belong to the
- * trips, which would take away one that no trip left. [afterEdit] is told about every change, so it can back the database up.
+ * trips, which would take away one that no trip left. The mark made last is the one that counts, so an earlier one that turns out wrong
+ * stays, as history, until the user removes it. [afterEdit] is told about every change, so it can back the database up.
  */
 class StoredSpotActions(
     private val parkingMarks: ParkingMarkRepository,
     private val parkPins: ParkedPins,
     private val afterEdit: () -> Unit,
 ) : SpotActions {
-    override suspend fun parkedAt(place: Place, timeMillis: Long, instead: ParkingSpot?): SpotUndo? {
-        // First the new one: when that fails, the old one is still there.
-        val added = parkingMarks.add(timeMillis, place.latitude, place.longitude, note = null) ?: return null
-        val removed = instead?.let { takeAway(it) } ?: SpotUndo()
+    override suspend fun parkedAt(place: Place, timeMillis: Long, instead: ParkingSpot?): SpotUndo? =
+        mark(place, timeMillis, instead, again = null)
+
+    override suspend fun confirm(spot: ParkingSpot, instead: ParkingSpot?): SpotUndo? =
+        mark(spot.place, spot.timeMillis, instead, again = (spot.source as? SpotSource.Mark)?.let { stored(it) })
+
+    /** Makes a mark in place of the one that is made [again], if any, whose note it keeps. */
+    private suspend fun mark(place: Place, timeMillis: Long, instead: ParkingSpot?, again: ParkingMark?): SpotUndo? {
+        // First the new one: when that fails, the old ones are still there.
+        val added = parkingMarks.add(timeMillis, place.latitude, place.longitude, again?.note) ?: return null
+        val wrongPin = (instead?.source as? SpotSource.Pin)?.id
+        val undo = SpotUndo(
+            added = added.id,
+            removedPin = wrongPin?.takeIf { parkPins.remove(it) },
+            deletedMark = again?.takeIf { parkingMarks.delete(it.id) },
+        )
         afterEdit()
-        return removed.copy(added = added.id)
+        return undo
     }
 
-    override suspend fun remove(spot: ParkingSpot): SpotUndo? = takeAway(spot)?.also { afterEdit() }
-
-    private suspend fun takeAway(spot: ParkingSpot): SpotUndo? = when (val source = spot.source) {
-        is SpotSource.Pin -> if (parkPins.remove(source.id)) SpotUndo(removedPin = source.id) else null
-        is SpotSource.Mark -> {
-            val mark = parkingMarks.observeBetween(TimeWindow(null, null)).first().firstOrNull { it.id == source.id }
-            if (mark != null && parkingMarks.delete(mark.id)) SpotUndo(deletedMark = mark) else null
+    override suspend fun remove(spot: ParkingSpot): SpotUndo? {
+        val undo = when (val source = spot.source) {
+            is SpotSource.Pin -> SpotUndo(removedPin = source.id).takeIf { parkPins.remove(source.id) }
+            is SpotSource.Mark -> stored(source)?.takeIf { parkingMarks.delete(it.id) }?.let { SpotUndo(deletedMark = it) }
+            is SpotSource.RideEnd -> null
         }
-        is SpotSource.RideEnd -> null
+        if (undo != null) afterEdit()
+        return undo
     }
+
+    private suspend fun stored(source: SpotSource.Mark): ParkingMark? =
+        parkingMarks.observeBetween(TimeWindow(null, null)).first().firstOrNull { it.id == source.id }
 
     override suspend fun undo(undo: SpotUndo) {
         undo.removedPin?.let { parkPins.putBack(it) }
-        undo.deletedMark?.let { parkingMarks.add(it.timeMillis, it.latitude, it.longitude, it.note) }
+        undo.deletedMark?.let { parkingMarks.restore(it) }
         undo.added?.let { parkingMarks.delete(it) }
         afterEdit()
     }

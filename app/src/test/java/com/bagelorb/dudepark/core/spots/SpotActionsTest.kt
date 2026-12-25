@@ -17,7 +17,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class SpotActionsTest {
-    private val marks = FakeParkingMarkRepository()
+    private val marks = FakeParkingMarkRepository { 900 }
     private val pins = FakeParkPinRepository().apply { addPin(ParkPin(7, 100, 52.0, 5.0, Transport.VEHICLE, 0)) }
     private var edits = 0
     private val actions = StoredSpotActions(marks, pins) { edits++ }
@@ -40,14 +40,15 @@ class SpotActionsTest {
     }
 
     @Test
-    fun aDeletedMarkComesBackWithItsNote() = runTest {
-        marks.addMark(ParkingMark(1, 100, 52.0, 5.0, "level 2", 0))
+    fun aDeletedMarkComesBackExactlyAsItWas() = runTest {
+        val mark = ParkingMark(3, 100, 52.0, 5.0, "level 2", 60)
+        marks.addMark(mark)
 
-        val undo = checkNotNull(actions.remove(ParkingSpot(SpotSource.Mark(1), 100, Place(52.0, 5.0), null)))
+        val undo = checkNotNull(actions.remove(ParkingSpot(SpotSource.Mark(3), 100, Place(52.0, 5.0), null)))
         assertEquals(emptyList<ParkingMark>(), allMarks())
         actions.undo(undo)
 
-        assertEquals("level 2", allMarks().single().note)
+        assertEquals(listOf(mark), allMarks())
     }
 
     @Test
@@ -64,5 +65,29 @@ class SpotActionsTest {
 
         assertNull(actions.remove(pinSpot))
         assertEquals(0, edits)
+    }
+
+    @Test
+    fun confirmingAnOlderMarkMakesItAgainInsteadOfTwice() = runTest {
+        val mark = ParkingMark(3, 50, 52.1, 5.1, "level 2", 60)
+        marks.addMark(mark)
+
+        val undo = checkNotNull(actions.confirm(ParkingSpot(SpotSource.Mark(3), 50, Place(52.1, 5.1), null), instead = pinSpot))
+
+        assertEquals(listOf(mark.copy(id = 4, createdMillis = 900)), allMarks())
+        assertEquals(emptyList<ParkPin>(), pins.parked)
+        actions.undo(undo)
+        assertEquals(listOf(mark), allMarks())
+        assertEquals(1, pins.parked.size)
+    }
+
+    @Test
+    fun aCorrectionLeavesAnEarlierMarkInTheHistory() = runTest {
+        val mark = ParkingMark(3, 50, 52.1, 5.1, "level 2", 60)
+        marks.addMark(mark)
+
+        actions.parkedAt(Place(52.2, 5.2), 80, instead = ParkingSpot(SpotSource.Mark(3), 50, Place(52.1, 5.1), null))
+
+        assertEquals(listOf(mark, ParkingMark(4, 80, 52.2, 5.2, null, 900)), allMarks())
     }
 }

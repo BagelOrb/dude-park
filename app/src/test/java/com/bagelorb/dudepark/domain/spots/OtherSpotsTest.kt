@@ -105,4 +105,14 @@ class OtherSpotsTest {
         assertEquals(emptyList<SpotSource>(), others(pins = listOf(removed), rides = listOf(ride(21, 1))))
         assertEquals(listOf(ride(60, 1).source), others(pins = listOf(removed), rides = listOf(ride(60, 1))))
     }
+
+    @Test
+    fun aPinTheKeeperTookBackIsNotOffered() {
+        assertEquals(emptyList<SpotSource>(), others(pins = listOf(pin(1, 20, 1, PinRemoval(20 * minute, PinRemoval.By.TRIP)))))
+    }
+
+    @Test
+    fun ofAPlaceMarkedTwiceForTheSameMomentTheMarkMadeLastIsOffered() {
+        assertEquals(listOf(SpotSource.Mark(8)), others(marks = listOf(mark(7, 10, 1), mark(8, 10, 1).copy(createdMillis = 5))))
+    }
 }

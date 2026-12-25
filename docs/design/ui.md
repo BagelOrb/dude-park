@@ -33,12 +33,14 @@ export is open. The sheet has one of these (`HomeMode`):
 - **placing** (*Somewhere else*): the map moves under a fixed pin; *Parked here* stores its place.
 
 Corrections are parking marks and have *Undo* in a snackbar. The other spots are only looked for while they are listed. The camera
-moves when the answer, the mode or the height of the sheet changes, and keeps clear of the sheet.
+moves when the answer, the mode or the height of the sheet changes, and keeps clear of the sheet. Back leads from the others or placing
+to the answer.
 
 ## Spot details (`SpotScreen` + `SpotViewModel`)
 A small map, the time and transport, and the **story**: the activity periods of the `pins.storyMinutes` before the spot and what came
 after, with the moment of parking between them. Below it *Navigate*, *Nothing is parked here* (with Undo; not for a mere possibility),
-*Adjust detection* and, in developer mode, *Show raw data*, which opens at that place and time.
+*Adjust detection* and, in developer mode, *Show raw data*, which opens at that place and time (and closes an
+opened export, as the spot is in your own data).
 
 ## History (`HistoryScreen`)
 All spots by day, newest first; each opens its details.

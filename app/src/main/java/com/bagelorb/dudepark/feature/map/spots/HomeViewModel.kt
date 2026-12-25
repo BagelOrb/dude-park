@@ -101,16 +101,16 @@ class HomeViewModel(
     }
 
     /** "It was here": [spot] is right and the shown one, if it says that something is parked, is wrong. */
-    fun correctTo(spot: ParkingSpot) = correct(spot.place, spot.timeMillis)
+    fun correctTo(spot: ParkingSpot) = correct { wrong -> actions.confirm(spot, instead = wrong) }
 
     /** The user pointed out where it is parked now. */
-    fun placeAt(place: Place) = correct(place, clock.millis())
+    fun placeAt(place: Place) = correct { wrong -> actions.parkedAt(place, clock.millis(), instead = wrong) }
 
-    private fun correct(place: Place, timeMillis: Long) {
+    private fun correct(edit: suspend (wrong: ParkingSpot?) -> SpotUndo?) {
         val wrong = uiState.value.shown?.takeIf { it.leftMillis == null }
         mode.value = HomeMode.ANSWER
         viewModelScope.launch {
-            val undo = actions.parkedAt(place, timeMillis, instead = wrong)
+            val undo = edit(wrong)
             undo?.added?.let { chosen.value = SpotSource.Mark(it) }
             edits.emit(SpotEdit(undo))
         }

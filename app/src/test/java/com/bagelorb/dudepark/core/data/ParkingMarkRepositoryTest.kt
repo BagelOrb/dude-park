@@ -65,4 +65,15 @@ class ParkingMarkRepositoryTest {
         assertEquals(false, marks.move(9, 0, 0.0, 0.0))
         assertEquals(false, marks.setNote(9, "x"))
     }
+
+    @Test
+    fun aDeletedMarkIsPutBackExactlyAsItWasAndOnlyOnce() = runBlocking {
+        val mark = checkNotNull(marks.add(5 * minute, 52.0, 4.0, "garage"))
+        marks.delete(mark.id)
+        clock.advance(java.time.Duration.ofMinutes(1))
+
+        assertEquals(true, marks.restore(mark))
+        assertEquals(false, marks.restore(mark))
+        assertEquals(listOf(mark), marks.observeBetween(TimeWindow(null, null)).first())
+    }
 }

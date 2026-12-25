@@ -70,7 +70,8 @@ class SpotViewModel(
 
     fun remove() {
         val spot = uiState.value.spot ?: return
-        viewModelScope.launch { removal.value = actions.remove(spot) }
+        // A second tap finds nothing to remove any more, and must not lose how to undo the first.
+        viewModelScope.launch { actions.remove(spot)?.let { removal.value = it } }
     }
 
     fun undoRemoval() {

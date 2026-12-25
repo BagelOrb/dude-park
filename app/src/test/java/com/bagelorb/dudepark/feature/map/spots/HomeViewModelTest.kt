@@ -7,8 +7,10 @@ import com.bagelorb.dudepark.core.spots.SpotUndo
 import com.bagelorb.dudepark.core.spots.StoredSpotActions
 import com.bagelorb.dudepark.core.testing.NoParkingMarks
 import com.bagelorb.dudepark.domain.pins.Place
+import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
 import com.bagelorb.dudepark.feature.map.CameraTarget
+import java.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -123,5 +125,20 @@ class HomeViewModelTest {
     @Test
     fun nothingIsClaimedBeforeTheStoredSpotsAreRead() {
         assertNull(cameraOf(day.homeViewModel().uiState.value, null))
+    }
+
+    @Test
+    fun undoingTheRemovalOfAnOldMarkLeavesTheAnswerAlone() = runTest {
+        val old = checkNotNull(day.marks.add(1_000, 52.1, 5.1, null))
+        day.clock.advance(Duration.ofMinutes(1))
+        val vm = watched()
+        vm.placeAt(Place(52.5, 5.5))
+        val answer = vm.state.answers
+
+        day.clock.advance(Duration.ofMinutes(1))
+        val undo = checkNotNull(day.actions.remove(ParkingSpot(SpotSource.Mark(old.id), 1_000, Place(52.1, 5.1), null)))
+        day.actions.undo(undo)
+
+        assertEquals(answer, vm.state.answers)
     }
 }

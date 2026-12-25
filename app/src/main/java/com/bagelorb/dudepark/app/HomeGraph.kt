@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.app
 
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -18,6 +19,7 @@ import com.bagelorb.dudepark.feature.map.spots.SpotScreen
 import com.bagelorb.dudepark.feature.map.spots.SpotViewModel
 import com.bagelorb.dudepark.feature.tracking.TrackingBanner
 import com.bagelorb.dudepark.feature.tracking.TrackingViewModel
+import kotlinx.coroutines.launch
 
 /** The answer and what lies right behind it: the home screen, the history and the details of a spot. */
 fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavController) {
@@ -39,10 +41,16 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
     }
     composable(Routes.SPOT) { entry ->
         val source = spotSourceOf(checkNotNull(entry.arguments?.getString(Routes.SPOT_ARGUMENT)))
+        val scope = rememberCoroutineScope()
         val viewModel: SpotViewModel = viewModel { container.spotViewModel(source) }
         val links = SpotLinks(
             onAdjustDetection = { navController.navigate(Routes.settingsPage(SettingsPage.PARKING)) },
-            onRawData = { spot -> openRawData(container, navController, spot) },
+            onRawData = { spot ->
+                scope.launch {
+                    container.dataSource.close() // the spot is in my own data, not in an opened export
+                    openRawData(container, navController, spot)
+                }
+            },
         )
         SubScreen(stringResource(R.string.spot_details_title), navController::navigateUp) { SpotScreen(viewModel, links) }
     }

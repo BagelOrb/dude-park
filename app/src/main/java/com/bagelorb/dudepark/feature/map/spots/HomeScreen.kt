@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.feature.map.spots
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -114,6 +115,7 @@ internal fun HomeContent(
     val screenPx = LocalWindowInfo.current.containerSize.height
     val scaffold = rememberBottomSheetScaffoldState(snackbarHostState = snackbar)
     SheetFollowsMode(scaffold, state.mode, actions.onMode)
+    BackHandler(enabled = state.mode != HomeMode.ANSWER) { actions.onMode(HomeMode.ANSWER) }
     BottomSheetScaffold(
         sheetContent = {
             Column(Modifier.onSizeChanged { sheetPx = it.height }) {

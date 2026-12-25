@@ -81,11 +81,12 @@ private fun RawDataFrame(container: AppContainer, navController: NavController, 
 
 /**
  * Shows the raw data at [to] in place of the other view of them, which keeps its state for when one switches back. From any other
- * screen it is opened on top of that.
+ * screen it is opened on top of that, anew: what an earlier visit left behind is forgotten.
  */
 internal fun switchRawData(navController: NavController, to: String) {
     val from = navController.currentDestination?.route
     if (from == to) return
+    if (from !in Routes.RAW_DATA) Routes.RAW_DATA.forEach { navController.clearBackStack(it) }
     navController.navigate(to) {
         launchSingleTop = true
         if (from != null && from in Routes.RAW_DATA) {

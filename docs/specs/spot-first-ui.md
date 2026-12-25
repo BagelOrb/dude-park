@@ -21,9 +21,10 @@ Settings, history and tracking are beside this path. Nothing that existed before
 - **One map.** The other spots appear on the map one is looking at, so one compares places instead of screens.
 - **The app hedges.** It says "Probably parked here", and it gives no percentage, as it has none that means anything. What the user
   pointed out is said plainly.
-- **A correction is a parking mark.** *It was here* and *Somewhere else* store a mark, which the app never removes by itself, and take the
-  wrong spot away. A park pin would go at the keeper's next look, as no trip ends there. A mark holds until a later drive or ride ends in a
-  pin.
+- **A correction is a parking mark.** *It was here* and *Somewhere else* store a mark, which the app never removes by itself, and take a
+  wrong pin away. An earlier mark stays in the history, with its note: the one made last is the one that counts. A park pin would go at
+  the keeper's next look, as no trip ends there. A mark holds until a later drive or ride ends in a pin; one that the keeper takes back
+  or that the user removes doesn't count.
 - **A tracking problem shows on the home screen**, because without tracking the answer is out of date.
 - **Settings are split by what they are about**, so *Adjust detection* on a spot opens the ones that decide spots.
 

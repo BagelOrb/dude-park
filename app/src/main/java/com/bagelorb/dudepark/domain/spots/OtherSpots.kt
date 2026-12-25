@@ -12,10 +12,16 @@ import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.metersBetween
 import java.time.Duration
 
-/** A stored pin as a spot; one that the user removed is none, as they said nothing stood there. */
+/**
+ * Whether something stood at this pin, as far as is known. Not when the user removed it, as they said so, and not when the keeper took it
+ * back because its trip turned out to be none: such a removal is not of a later time than the pin.
+ */
+internal val ParkPin.stood: Boolean
+    get() = removal.let { it == null || (it.by == PinRemoval.By.TRIP && it.atMillis > timeMillis) }
+
+/** A stored pin as a spot; none if nothing [stood] there. */
 internal fun ParkPin.toSpot(): ParkingSpot? {
-    val removal = removal
-    if (removal?.by == PinRemoval.By.USER) return null
+    if (!stood) return null
     return ParkingSpot(SpotSource.Pin(id), timeMillis, Place(latitude, longitude), transport, leftMillis = removal?.atMillis)
 }
 
@@ -66,7 +72,7 @@ fun otherSpots(
     sinceMillis: Long,
 ): List<ParkingSpot> {
     val refused = pins.filter { it.removal?.by == PinRemoval.By.USER }
-    val byTrust = marks.map { it.toSpot() }.newestFirst() +
+    val byTrust = marks.asSpots() +
         pins.mapNotNull { it.toSpot() }.newestFirst() +
         rides.filterNot { ride -> refused.any { it.isEndOf(ride, rules) } }.newestFirst()
     val others = mutableListOf<ParkingSpot>()
@@ -84,8 +90,13 @@ private fun ParkPin.isEndOf(ride: ParkingSpot, rules: ParkPinRules): Boolean = t
 
 /** Every spot that was ever set, by the app or by the user, the newest first; a place marked twice for the same moment counts once. */
 fun spotHistory(pins: List<ParkPin>, marks: List<ParkingMark>): List<ParkingSpot> {
-    val marked = marks.sortedByDescending { it.createdMillis }.map { it.toSpot() }.distinctBy { it.timeMillis to it.place }
-    return (marked + pins.mapNotNull { it.toSpot() }).newestFirst()
+    val pinned = pins.mapNotNull { it.toSpot() }
+    return (marks.asSpots() + pinned).newestFirst()
 }
+
+/** The newest first; of a place marked twice for the same moment only the mark made last. */
+private fun List<ParkingMark>.asSpots(): List<ParkingSpot> = sortedByDescending { it.createdMillis }
+    .map { it.toSpot() }.distinctBy { it.timeMillis to it.place }
+    .newestFirst()
 
 private fun List<ParkingSpot>.newestFirst() = sortedByDescending { it.timeMillis }

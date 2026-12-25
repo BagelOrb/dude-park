@@ -20,10 +20,10 @@ internal class SpotDay(start: java.time.Instant = java.time.Instant.parse("2026-
     val log = SimulatedLog(start).apply { stay(20).drive(10).stay(20).drive(10).walk(5).stay(30) }
     val locs = FakeLocRepository()
     val estimates = FakeActivityEstimateRepository()
-    val marks = FakeParkingMarkRepository()
     val pins = FakeParkPinRepository()
     val settings = testSettingsRepository()
     val clock = TestClock(log.now)
+    val marks = FakeParkingMarkRepository(clock::millis)
     val finder = SpotFinder(OwnData(locs, estimates, marks, settings), pins, clock, Dispatchers.Unconfined)
     val actions = StoredSpotActions(marks, pins) {}
 

@@ -44,18 +44,18 @@ data class CurrentSpots(val parked: List<ParkingSpot>, val left: ParkingSpot? = 
 /**
  * What the stored [pins] (the removed ones among them) and [marks] say about now: the newest parked pin of each transport and the
  * parking mark made last. A mark holds until a later trip sets a pin: that a pin is older or was stored earlier takes nothing from the
- * user's word. A pin within [nearMeters] of the mark is the same spot and not shown beside it.
+ * user's word, and neither does one where nothing [stood]. A pin within [nearMeters] of the mark is the same spot and not shown beside it.
  */
 fun currentSpots(pins: List<ParkPin>, marks: List<ParkingMark>, nearMeters: Double): CurrentSpots {
     val mark = marks.maxWithOrNull(compareBy({ it.createdMillis }, { it.timeMillis }))
-        ?.takeIf { mark -> pins.none { it.timeMillis > mark.timeMillis && it.createdMillis > mark.createdMillis } }
+        ?.takeIf { mark -> pins.none { it.stood && it.timeMillis > mark.timeMillis && it.createdMillis > mark.createdMillis } }
         ?.toSpot()
     val parkedPins = Transport.entries.mapNotNull { transport ->
         pins.filter { it.transport == transport && it.removal == null }.maxByOrNull { it.timeMillis }?.toSpot()
     }.filterNot { mark != null && it.isNear(mark, nearMeters) }
     val parked = (parkedPins + listOfNotNull(mark)).sortedByDescending { it.timeMillis }
     if (parked.isNotEmpty()) return CurrentSpots(parked)
-    return CurrentSpots(emptyList(), pins.maxByOrNull { it.timeMillis }?.toSpot()?.takeIf { it.leftMillis != null })
+    return CurrentSpots(emptyList(), pins.mapNotNull { it.toSpot() }.maxByOrNull { it.timeMillis }?.takeIf { it.leftMillis != null })
 }
 
 fun ParkingSpot.isNear(other: ParkingSpot, meters: Double): Boolean = metersBetween(place, other.place) <= meters

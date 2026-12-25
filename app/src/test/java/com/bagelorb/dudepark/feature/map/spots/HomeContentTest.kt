@@ -138,4 +138,15 @@ class HomeContentTest {
 
         assertEquals(listOf("history", "settings"), calls.takeLast(2))
     }
+
+    @Test
+    fun backGoesFromTheOtherSpotsAndFromPlacingToTheAnswer() {
+        val host = host()
+        listOf(HomeMode.OTHERS, HomeMode.PLACING).forEach { deeper ->
+            state = state.copy(mode = deeper)
+            host.idle()
+            host.back()
+            assertEquals(HomeMode.ANSWER, state.mode)
+        }
+    }
 }

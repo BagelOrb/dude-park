@@ -106,4 +106,18 @@ class RoutesTest {
         val day = LocalDate.parse("2025-12-29")
         assertEquals(TimeFilter.Custom(day, day), timeFilterOf(settings.settings.value))
     }
+
+    @Test
+    fun rawDataThatAreOpenedAgainStartAnew() {
+        switchRawData(navController, Routes.RAW_MAP)
+        switchRawData(navController, Routes.RAW_TIMELINE)
+        navController.popBackStack()
+
+        switchRawData(navController, Routes.RAW_MAP)
+        val opened = navController.currentBackStackEntry?.id
+        switchRawData(navController, Routes.RAW_TIMELINE)
+        switchRawData(navController, Routes.RAW_MAP)
+
+        assertEquals(opened, navController.currentBackStackEntry?.id)
+    }
 }

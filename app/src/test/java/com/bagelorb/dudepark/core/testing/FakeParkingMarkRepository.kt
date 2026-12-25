@@ -8,21 +8,31 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
-/** In-memory [ParkingMarkRepository]; ids count up from 1. */
-class FakeParkingMarkRepository : ParkingMarkRepository {
+/** In-memory [ParkingMarkRepository]; ids count up from 1 and are never used again. A mark is made at [now]. */
+class FakeParkingMarkRepository(private val now: () -> Long = { 0 }) : ParkingMarkRepository {
     private val marks = MutableStateFlow<List<ParkingMark>>(emptyList())
+    private var lastId = 0L
 
     /** Stores a mark exactly as given, id included. */
-    fun addMark(mark: ParkingMark) = marks.update { it + mark }
+    fun addMark(mark: ParkingMark) {
+        lastId = maxOf(lastId, mark.id)
+        marks.update { it + mark }
+    }
 
     private fun inside(window: TimeWindow) = marks.value.filter {
         it.timeMillis >= (window.fromMillis ?: Long.MIN_VALUE) && it.timeMillis < (window.toMillis ?: Long.MAX_VALUE)
     }
 
     override suspend fun add(timeMillis: Long, latitude: Double, longitude: Double, note: String?): ParkingMark {
-        val mark = ParkingMark(marks.value.size + 1L, timeMillis, latitude, longitude, note, createdMillis = 0)
+        val mark = ParkingMark(++lastId, timeMillis, latitude, longitude, note, createdMillis = now())
         marks.update { it + mark }
         return mark
+    }
+
+    override suspend fun restore(mark: ParkingMark): Boolean {
+        if (marks.value.any { it.id == mark.id }) return false
+        addMark(mark)
+        return true
     }
 
     override suspend fun move(id: Long, timeMillis: Long, latitude: Double, longitude: Double): Boolean = change(id) { it.copy(timeMillis = timeMillis, latitude = latitude, longitude = longitude) }
