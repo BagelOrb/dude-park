@@ -33,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -143,8 +142,9 @@ private fun Pictures(edits: VehicleEdits) {
     if (edits.state.isPictureRefused) Text(stringResource(R.string.vehicle_picture_refused), color = MaterialTheme.colorScheme.error)
 }
 
+/** An icon for something to do with a picture or photo; [label] is for a screen reader. */
 @Composable
-private fun PictureButton(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) {
+internal fun PictureButton(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) {
     FilledTonalIconButton(onClick, Modifier.size(48.dp)) { Icon(painterResource(icon), stringResource(label)) }
 }
 

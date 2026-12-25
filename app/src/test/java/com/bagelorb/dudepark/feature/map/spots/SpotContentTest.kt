@@ -80,7 +80,11 @@ class SpotContentTest {
     @Test
     fun onlyWhatIsStoredCanGetANoteAndAPhotoAndOnlyWhatIsThereCanBeMoved() {
         val offers = listOf("Move the pin", "Take a photo")
-        fun offered(spot: ParkingSpot) = detailsOf(SpotUiState(spot, story, looks = looks)).filter { it in offers }
+        fun offered(spot: ParkingSpot): List<String> {
+            val host = ComposeHost { DudeParkTheme(darkTheme = false) { Content(SpotUiState(spot, story, looks = looks)) } }
+            assertTrue("an icon", offers.last() !in host.texts())
+            return (host.texts() + host.descriptions()).filter { it in offers }
+        }
 
         assertEquals(offers, offered(car))
         assertEquals(listOf("Take a photo"), offered(car.copy(leftMillis = parkedAt + 1)))
