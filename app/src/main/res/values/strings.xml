@@ -553,7 +553,6 @@
     <string name="spot_trip_hide">Show the spot</string>
     <string name="spot_minutes">%1$d min</string>
     <string name="spot_hours">%1$d h %2$d min</string>
-    <string name="spot_vehicle_edit">Name and pin</string>
     <string name="swap_open">Not this one?</string>
     <string name="swap_title">Which one is it?</string>
     <string name="swap_explained">The trip goes to the one you choose. What the app moved by mistake goes back to where it stood.</string>
@@ -585,7 +584,7 @@
     <string name="vehicle_no_camera">There is no camera app to take a picture with</string>
     <string name="vehicle_icon">Logo</string>
     <string name="vehicle_color">Colour</string>
-    <string name="vehicle_gone">This pin is gone.</string>
+    <string name="vehicle_done">Done</string>
     <string name="history_title">Parking history</string>
     <string name="history_empty">No parking spots yet.</string>
     <string name="history_parked_now">here now</string>

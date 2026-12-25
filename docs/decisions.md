@@ -4,6 +4,7 @@ Newest first. Link to the article that explains the decision in more detail.
 
 | Date       | Decision | Details |
 |------------|----------|---------|
+| 2026-12-25 | The name and look of a vehicle are changed in the details of the spot, by tapping its icon, instead of on a screen of their own; choosing and taking a picture are icons (owner's request) | [ui](design/ui.md#name-and-pin-vehicleeditor--vehicleviewmodel) |
 | 2026-12-25 | A pin the user moves keeps the place where the app found it, next to the user's (owner's request: the exact place). By the first the app still knows which trip the pin is of, so moving it makes no second pin; the second is what counts for the map and for which pin a next trip takes | [vehicles](specs/vehicles.md#exact-place-note-photo-t48) |
 | 2026-12-25 | The app can't know which of two cars close together drove off, so it keeps taking the closest and lets the user say it was the other one (owner's request). That word is final: it is stored on the pins, so that looking at the log again, also after a restart, changes nothing about it | [vehicles](specs/vehicles.md#it-was-another-one-t47) |
 | 2026-12-25 | A pin is of a vehicle only once the user says something about it, and a trip carries the vehicle along to its new pin (owner's request: several cars, each with its own pin). So a bus ride makes no vehicle, and Home shows one pin per vehicle | [vehicles](specs/vehicles.md#vehicles-t46) |

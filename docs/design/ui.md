@@ -9,7 +9,7 @@ There are no tabs but one stack: **Home** at the bottom, and on top of it what o
 ```text
 Home (map + sheet)
 ├─ History ─────────────▶ Spot details
-├─ a pin, or Details ───▶ Spot details ──▶ Name and pin, Adjust detection, Raw data (developer mode)
+├─ a pin, or Details ───▶ Spot details ──▶ Adjust detection, Raw data (developer mode)
 ├─ tracking banner ─────▶ Tracking
 └─ Settings
    ├─ Parking detection
@@ -37,8 +37,7 @@ moves when the answer, the mode or the height of the sheet changes, and keeps cl
 to the answer.
 
 ## Spot details (`SpotScreen` + `SpotViewModel`)
-A small map and what is parked there: its pin, its name (or *Car*, *Bicycle*) and the time, with *Navigate* and *Name and pin* (only for a
-park pin). *Not this one?* (only for a
+A small map and what is parked there: its pin, its name (or *Car*, *Bicycle*) and the time, with *Navigate*. *Not this one?* (only for a
 pin that is there) lists what it can be instead: the other parked ones of that transport, the one under way, the other vehicles and *Another one*; the
 choice can be undone. **Last trip** says from when to when, how long and how far, and its way is drawn on the map; without locs of it in the log it says so.
 **Why this spot?** is the **story**: the activity periods of the `pins.storyMinutes` before the spot and what came
@@ -50,10 +49,11 @@ opened export, as the spot is in your own data).
 **note** and a **photo**, taken or chosen, for a pin or a parking mark; tapping the photo shows it over the whole screen. They belong to this parking
 and stay with it in the history.
 
-## Name and pin (`VehicleScreen` + `VehicleViewModel`)
-The name, the logo, the colour and a picture of the vehicle a pin is of; the pin above them shows the result. Every choice is stored at once, there
-is no *Save*. *Choose a picture* opens the system's photo picker and *Take a picture* the camera app (hidden without one), so neither needs a
-permission. A picture goes before the logo; *Remove the picture* brings the logo back. An unreadable one says so and changes nothing.
+### Name and pin (`VehicleEditor` + `VehicleViewModel`)
+Tapping the icon of a park pin, which has a small pencil on it, opens the name, the logo, the colour and a picture of its vehicle right below it;
+the icon again, *Done* or back closes them, and so does a swap. The icon and the name above show the result. Every choice is stored at once, there
+is no *Save*. Three icon buttons are for the picture: one opens the system's photo picker and one the camera app, so neither needs a
+permission. A picture goes before the logo; the third removes it, which brings the logo back. An unreadable one says so and changes nothing.
 
 ## History (`HistoryScreen`)
 All spots by day, newest first; each opens its details.

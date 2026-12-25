@@ -46,18 +46,30 @@ import com.bagelorb.dudepark.feature.map.GeoPoint
 import com.bagelorb.dudepark.feature.map.cameraFor
 
 /** Where the details of a spot lead. */
-class SpotLinks(val onAdjustDetection: () -> Unit, val onRawData: (ParkingSpot) -> Unit, val onVehicle: (pinId: Long) -> Unit)
+class SpotLinks(val onAdjustDetection: () -> Unit, val onRawData: (ParkingSpot) -> Unit)
 
-/** What can be done to the spot here, and taken back. */
-class SpotEdits(val onRemove: () -> Unit, val onUndo: () -> Unit, val swaps: SwapEdits, val details: DetailsEdits)
+/** What can be done to the spot here, and taken back. Only a park pin has a [vehicle]. */
+class SpotEdits(
+    val onRemove: () -> Unit,
+    val onUndo: () -> Unit,
+    val swaps: SwapEdits,
+    val details: DetailsEdits,
+    val vehicle: VehicleEdits?,
+)
+
+/** What the details of a spot are shown from; the [vehicle] only for a park pin. */
+class SpotViewModels(val spot: SpotViewModel, val details: DetailsViewModel, val vehicle: VehicleViewModel?)
 
 /** The details of one spot: what stands there and its last trip, what was done around parking it, and what to do when it is wrong. */
 @Composable
-fun SpotScreen(viewModel: SpotViewModel, detailsViewModel: DetailsViewModel, links: SpotLinks, modifier: Modifier = Modifier) {
+fun SpotScreen(viewModels: SpotViewModels, links: SpotLinks, modifier: Modifier = Modifier) {
+    val viewModel = viewModels.spot
+    val detailsViewModel = viewModels.details
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val details by detailsViewModel.uiState.collectAsStateWithLifecycle()
     val map = rememberSaveable(saver = SpotMapState.Saver) { SpotMapState() }
     val picker = rememberPicturePicker(detailsViewModel::usePhoto)
+    val vehicle = viewModels.vehicle?.let { vehicleEditsOf(it) }
     BackHandler(enabled = details.isMoving, onBack = detailsViewModel::stopMoving)
     var showsTrip by rememberSaveable { mutableStateOf(false) }
     Column(modifier.fillMaxSize()) {
@@ -91,7 +103,7 @@ fun SpotScreen(viewModel: SpotViewModel, detailsViewModel: DetailsViewModel, lin
             detailsViewModel::setNote, detailsViewModel::removePhoto, picker,
         )
         val swaps = SwapEdits(viewModel::swap, viewModel::undoSwap)
-        val edits = SpotEdits(viewModel::remove, viewModel::undoRemoval, swaps, detailsEdits)
+        val edits = SpotEdits(viewModel::remove, viewModel::undoRemoval, swaps, detailsEdits, vehicle)
         SpotContent(state, details, edits, links, TripOnMap(showsTrip) { showsTrip = it }, Modifier.weight(1f))
     }
 }
@@ -123,8 +135,23 @@ internal fun SpotContent(
             }
             return@Column
         }
-        Parked(state, spot, edits.details.onMove, links)
-        VehicleSwap(state, spot, edits.swaps)
+        var isVehicleOpen by rememberSaveable { mutableStateOf(false) }
+        val vehicle = edits.vehicle?.takeIf { spot.source is SpotSource.Pin }
+        val onIcon = { isVehicleOpen = !isVehicleOpen }
+        PinAndName(state, spot, isVehicleOpen, onIcon.takeIf { vehicle != null })
+        if (vehicle != null && isVehicleOpen) VehicleEditor(vehicle, onClose = { isVehicleOpen = false })
+        Parked(state, spot, edits.details.onMove)
+        val swaps = SwapEdits(
+            onSwap = {
+                isVehicleOpen = false // it has the name of the one it was
+                edits.swaps.onSwap(it)
+            },
+            onUndo = {
+                isVehicleOpen = false
+                edits.swaps.onUndo()
+            },
+        )
+        VehicleSwap(state, spot, swaps)
         if (spot.source !is SpotSource.RideEnd) Details(details, spot, edits.details)
         HorizontalDivider()
         if (spot.transport != null) {
@@ -137,17 +164,23 @@ internal fun SpotContent(
     }
 }
 
-/** What stands there since when, and what one does with it. */
-@OptIn(ExperimentalLayoutApi::class)
+/** What stands there. Its icon is a button when there is something to do [onIcon], which [isOpen] or not. */
 @Composable
-private fun Parked(state: SpotUiState, spot: ParkingSpot, onMove: () -> Unit, links: SpotLinks) {
+private fun PinAndName(state: SpotUiState, spot: ParkingSpot, isOpen: Boolean, onIcon: (() -> Unit)?) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        PinBadge(spot.look(state.looks), size = 48.dp)
+        val look = spot.look(state.looks)
+        if (onIcon == null) PinBadge(look, size = 56.dp) else EditablePinBadge(look, isOpen, onIcon)
         Column {
             Text(nameText(spot), style = MaterialTheme.typography.titleLarge)
             Text(stringResource(titleOf(spot)), style = MaterialTheme.typography.bodyLarge)
         }
     }
+}
+
+/** Since when it stands there, how far that is, and what one does with it. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Parked(state: SpotUiState, spot: ParkingSpot, onMove: () -> Unit) {
     Text(agoText(spot.timeMillis), style = MaterialTheme.typography.bodyLarge)
     spot.leftMillis?.let { Text(stringResource(R.string.spot_left_at, momentText(it))) }
     state.latestLoc?.let { Text(distanceText(spot, it), style = MaterialTheme.typography.bodyMedium) }
@@ -156,8 +189,6 @@ private fun Parked(state: SpotUiState, spot: ParkingSpot, onMove: () -> Unit, li
         Button(onClick = { context.navigateTo(spot) }) { Text(stringResource(R.string.spot_navigate)) }
         // What isn't there any more, or was never set, has no place to correct.
         if (state.canRemove) TextButton(onClick = onMove) { Text(stringResource(R.string.details_move)) }
-        val pin = spot.source as? SpotSource.Pin
-        if (pin != null) TextButton(onClick = { links.onVehicle(pin.id) }) { Text(stringResource(R.string.spot_vehicle_edit)) }
     }
 }
 
