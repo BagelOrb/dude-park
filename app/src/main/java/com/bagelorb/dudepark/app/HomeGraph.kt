@@ -8,6 +8,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.ui.SubScreen
+import com.bagelorb.dudepark.domain.spots.SpotSource
 import com.bagelorb.dudepark.feature.account.SettingsPage
 import com.bagelorb.dudepark.feature.map.spots.DetailsViewModel
 import com.bagelorb.dudepark.feature.map.spots.HistoryScreen
@@ -18,13 +19,13 @@ import com.bagelorb.dudepark.feature.map.spots.HomeViewModel
 import com.bagelorb.dudepark.feature.map.spots.SpotLinks
 import com.bagelorb.dudepark.feature.map.spots.SpotScreen
 import com.bagelorb.dudepark.feature.map.spots.SpotViewModel
-import com.bagelorb.dudepark.feature.map.spots.VehicleScreen
+import com.bagelorb.dudepark.feature.map.spots.SpotViewModels
 import com.bagelorb.dudepark.feature.map.spots.VehicleViewModel
 import com.bagelorb.dudepark.feature.tracking.TrackingBanner
 import com.bagelorb.dudepark.feature.tracking.TrackingViewModel
 import kotlinx.coroutines.launch
 
-/** The answer and what lies right behind it: the home screen, the history, the details of a spot and its vehicle. */
+/** The answer and what lies right behind it: the home screen, the history, the details of a spot. */
 fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavController) {
     composable(Routes.HOME) {
         val viewModel: HomeViewModel = viewModel { container.homeViewModel() }
@@ -47,9 +48,9 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
         val scope = rememberCoroutineScope()
         val viewModel: SpotViewModel = viewModel { container.spotViewModel(source) }
         val details: DetailsViewModel = viewModel { container.detailsViewModel(source) }
+        val vehicle: VehicleViewModel? = (source as? SpotSource.Pin)?.let { pin -> viewModel { container.vehicleViewModel(pin.id) } }
         val links = SpotLinks(
             onAdjustDetection = { navController.navigate(Routes.settingsPage(SettingsPage.PARKING)) },
-            onVehicle = { navController.navigate(Routes.vehicle(it)) },
             onRawData = { spot ->
                 scope.launch {
                     container.dataSource.close() // the spot is in my own data, not in an opened export
@@ -57,11 +58,8 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
                 }
             },
         )
-        SubScreen(stringResource(R.string.spot_details_title), navController::navigateUp) { SpotScreen(viewModel, details, links) }
-    }
-    composable(Routes.VEHICLE) { entry ->
-        val pinId = checkNotNull(entry.arguments?.getString(Routes.PIN_ARGUMENT)).toLong()
-        val viewModel: VehicleViewModel = viewModel { container.vehicleViewModel(pinId) }
-        SubScreen(stringResource(R.string.vehicle_title), navController::navigateUp) { VehicleScreen(viewModel) }
+        SubScreen(stringResource(R.string.spot_details_title), navController::navigateUp) {
+            SpotScreen(SpotViewModels(viewModel, details, vehicle), links)
+        }
     }
 }

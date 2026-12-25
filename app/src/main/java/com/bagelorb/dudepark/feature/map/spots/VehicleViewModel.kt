@@ -23,15 +23,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** [Loading] until the pin has been read. */
-sealed interface VehicleUiState {
-    data object Loading : VehicleUiState
-
-    data object Gone : VehicleUiState
-
-    /** [name] is what the user called it, "" when that is nothing yet. */
-    data class Shown(val name: String, val look: PinLook, val isPictureRefused: Boolean = false) : VehicleUiState
-}
+/** [name] is what the user called it, "" when that is nothing yet. */
+data class VehicleUiState(val name: String, val look: PinLook, val isPictureRefused: Boolean = false)
 
 /** The name and the look of the vehicle at one pin. Every choice is stored at once. */
 class VehicleViewModel(
@@ -43,11 +36,11 @@ class VehicleViewModel(
 ) : ViewModel() {
     private val isPictureRefused = MutableStateFlow(false)
 
-    val uiState: StateFlow<VehicleUiState> =
+    /** Null until the pin has been read, and when it is gone. */
+    val uiState: StateFlow<VehicleUiState?> =
         combine(spots.spot(SpotSource.Pin(pinId)), settings.settings, isPictureRefused) { spot, current, isRefused ->
-            if (spot == null) return@combine VehicleUiState.Gone
-            VehicleUiState.Shown(spot.vehicle?.name.orEmpty(), spot.look(pinLooksOf(current)), isRefused)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), VehicleUiState.Loading)
+            spot?.let { VehicleUiState(it.vehicle?.name.orEmpty(), it.look(pinLooksOf(current)), isRefused) }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     fun rename(name: String) = edit { it.copy(name = name.trim().ifEmpty { null }) }
 
