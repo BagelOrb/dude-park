@@ -22,6 +22,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -53,6 +54,29 @@ class SpotViewModelTest {
         vm.undoRemoval()
         assertEquals(SpotSource.Pin(1), vm.uiState.value.spot?.source)
         assertNull(vm.uiState.value.removal)
+    }
+
+    @Test
+    fun aPinIsToldWithTheTripThatEndedThere() = runTest {
+        day.record()
+        day.addPin()
+
+        val trip = (watched(SpotSource.Pin(1)).uiState.value.trip as TripSearch.Done).trip
+
+        assertEquals(6_000.0, checkNotNull(trip).meters, 700.0)
+    }
+
+    @Test
+    fun anotherNameForTheVehicleIsShownWithoutReadingTheLogAgain() = runTest {
+        day.record()
+        day.addPin()
+        val vm = watched(SpotSource.Pin(1))
+        val story = vm.uiState.value.story
+
+        day.vehicleActions.edit(1) { it.copy(name = "Volvo") }
+
+        assertEquals("Volvo", vm.uiState.value.spot?.vehicle?.name)
+        assertSame(story, vm.uiState.value.story)
     }
 
     @Test

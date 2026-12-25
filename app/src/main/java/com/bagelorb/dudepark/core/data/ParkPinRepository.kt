@@ -6,10 +6,13 @@ import com.bagelorb.dudepark.core.database.toEntity
 import com.bagelorb.dudepark.core.database.toModel
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.PinRemoval
+import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.domain.pins.PinChanges
 import java.time.Clock
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 
 /** The park pins as the screens see and edit them. */
 interface ParkedPins {
@@ -33,23 +36,38 @@ interface ParkPinRepository : ParkedPins {
 
     /** Stores [changes], all or none. */
     suspend fun apply(changes: PinChanges)
+
+    /** Stores the new [vehicle] as that of the pin; false, and nothing is stored, if there is no such pin or it has one. */
+    suspend fun giveVehicle(id: Long, vehicle: Vehicle): Boolean
 }
 
-class RoomParkPinRepository(private val dao: ParkPinDao, private val clock: Clock) : ParkPinRepository {
-    override fun observeParked(): Flow<List<ParkPin>> = dao.observeParked().map { rows -> rows.map(ParkPinEntity::toModel) }
+class RoomParkPinRepository(
+    private val dao: ParkPinDao,
+    private val vehicles: VehicleRepository,
+    private val clock: Clock,
+) : ParkPinRepository {
+    override fun observeParked(): Flow<List<ParkPin>> = dao.observeParked().withVehicles()
 
-    override fun observeAll(): Flow<List<ParkPin>> = dao.observeAll().map { rows -> rows.map(ParkPinEntity::toModel) }
+    override fun observeAll(): Flow<List<ParkPin>> = dao.observeAll().withVehicles()
 
-    override suspend fun parkedOrSince(fromMillis: Long): List<ParkPin> = dao.parkedOrSince(fromMillis).map(ParkPinEntity::toModel)
+    override suspend fun parkedOrSince(fromMillis: Long): List<ParkPin> = flowOf(dao.parkedOrSince(fromMillis)).withVehicles().first()
+
+    private fun Flow<List<ParkPinEntity>>.withVehicles(): Flow<List<ParkPin>> = combine(this, vehicles.observeAll()) { rows, vehicles ->
+        val byId = vehicles.associateBy { it.id }
+        rows.map { it.toModel(byId) }
+    }
 
     override suspend fun apply(changes: PinChanges) {
         val now = clock.millis()
         val added = changes.added.map { new ->
             val removal = new.takenMillis?.let { PinRemoval(it, PinRemoval.By.TRIP) }
             ParkPin(0, new.timeMillis, new.place.latitude, new.place.longitude, new.transport, now, removal)
+                .toEntity().copy(vehicleId = new.vehicleId)
         }
-        dao.change(changes.removed, changes.restored, added.map(ParkPin::toEntity), PinRemoval.By.TRIP.name)
+        dao.change(changes.removed, changes.restored, added, changes.vehicles, PinRemoval.By.TRIP.name)
     }
+
+    override suspend fun giveVehicle(id: Long, vehicle: Vehicle): Boolean = dao.giveVehicle(id, vehicle.copy(id = 0).toEntity())
 
     override suspend fun remove(id: Long): Boolean = dao.remove(id, clock.millis(), PinRemoval.By.USER.name) > 0
 

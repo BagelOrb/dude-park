@@ -28,10 +28,17 @@ versions of the app. Nothing reads them on screen or exports them any more; the 
 keeps it complete (below).
 
 ## Park pins
-`park_pins(id, time_millis, lat, lon, transport, created_millis, removed_millis, removed_by)`: where a drive or ride ended ([spec](../specs/park-pins.md)),
+`park_pins(id, time_millis, lat, lon, transport, created_millis, removed_millis, removed_by, vehicle_id)`: where a drive or ride ended ([spec](../specs/park-pins.md)),
 `transport` stored by name (`VEHICLE`, `BICYCLE`). `core.pins.ParkPinKeeper` adds and removes them from the log. Removing sets
 `removed_millis` and `removed_by` (`TRIP` or `USER`) and keeps the row, so a second look at the same log doesn't add the pin again; a removal by a
-trip can be taken back by a later look, one by the user only by *Undo*.
+trip can be taken back by a later look, one by the user only by *Undo*. `vehicle_id` is the row in `vehicles` the pin is of, `null` until the
+user has said something about it.
+
+## Vehicles
+`vehicles(id, transport, created_millis, name, icon, color, picture)`: my cars and bicycles ([spec](../specs/vehicles.md)). `icon` and
+`color` are options of `pins.carIcon` and the like; `null`, or an option this version doesn't know, means the one in the settings.
+`picture` is a small square JPEG in the table itself, so that the backup copy holds it. A photo that is being taken waits in
+`cache/camera/` and is deleted once it is read. Nothing deletes a vehicle.
 
 ## Backup copy and restore
 - **Backup copy** (Android 11+; Android 7–10 get none, because `VACUUM INTO` needs SQLite 3.27 and Android 10 ships 3.22): `DatabaseSnapshot`
@@ -60,7 +67,9 @@ trip can be taken back by a later look, one by the user only by *Undo*.
   nothing changed), opens it as a separate `DudeParkDatabase` (Room migrates
   older versions) and inserts, in one transaction, every loc and activity
   estimate whose time doesn't exist in the live database (new ids). Parking marks are added unless an exact duplicate (time and
-  place) exists. Park pins too (class, time and place), whether the stored one was removed or not; the keeper then looks at the log anew. Label rows of the backup that the live
+  place) exists. Park pins too (class, time and place), whether the stored one was removed or not; the keeper then looks at the log anew.
+  Vehicles are added unless one of the same transport and creation time exists, which then keeps its own name and look; the added pins point to the ids they have here,
+  and a stored pin without a vehicle gets that of the backup. Label rows of the backup that the live
   table lacks (same start, end and class: already there) are copied as they are, and the result message doesn't count them. A file that
   isn't a Dude Park database gives an error message, and a failure while
   writing into the live database (rolled back) gets its own message. Restoring several backups
@@ -129,6 +138,7 @@ KB, are also packaged in the debug APK).
 | 4 | `labels` and `parking_marks` tables | `AutoMigration(3, 4)` |
 | 5 | `park_pins` table | `AutoMigration(4, 5)` |
 | 6 | nullable column `extra` on `location_fix` (JSON text with optional facts about a loc) | `AutoMigration(5, 6)` |
+| 7 | `vehicles` table; nullable column `vehicle_id` on `park_pins` | `AutoMigration(6, 7)` |
 
 Which app versions and commits use which database version:
 [versions](../development/build.md#versions).

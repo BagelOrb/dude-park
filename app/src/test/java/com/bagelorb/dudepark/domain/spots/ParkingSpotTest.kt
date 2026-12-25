@@ -4,6 +4,7 @@ import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.model.Vehicle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -33,6 +34,17 @@ class ParkingSpotTest {
 
         assertEquals(listOf(SpotSource.Pin(3), SpotSource.Pin(2)), spots.sources)
         assertNull(spots.left)
+    }
+
+    @Test
+    fun everyVehicleIsParkedAndAPinWithoutOneOnlyWhenItIsTheNewest() {
+        val volvo = Vehicle(1, Transport.VEHICLE, 0)
+        val fiat = Vehicle(2, Transport.VEHICLE, 0)
+        val cars = listOf(pin(1, 100).copy(vehicle = volvo), pin(2, 200), pin(3, 300).copy(vehicle = fiat), pin(4, 400).copy(vehicle = volvo))
+
+        assertEquals(listOf(SpotSource.Pin(4), SpotSource.Pin(3)), current(cars).sources)
+        assertEquals(listOf(SpotSource.Pin(5), SpotSource.Pin(4), SpotSource.Pin(3)), current(cars + pin(5, 500)).sources)
+        assertEquals(listOf(volvo, fiat), current(cars).parked.map { it.vehicle })
     }
 
     @Test

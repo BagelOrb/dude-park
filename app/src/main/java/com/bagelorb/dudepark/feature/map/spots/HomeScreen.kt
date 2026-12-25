@@ -87,7 +87,10 @@ fun HomeScreen(viewModel: HomeViewModel, links: HomeLinks, modifier: Modifier = 
         if (start == null) start = me
         val markers = markersOf(state)
         SpotMap(markers, me, cameraOf(state, start), Modifier.fillMaxSize(), map, coveredPx) { marker ->
-            spotOf(marker, state)?.let { spot -> if (marker is SpotMarker.Pin) viewModel.choose(spot) else links.onSpot(spot.source) }
+            spotOf(marker, state)?.let { spot ->
+                if (marker is SpotMarker.Pin) viewModel.choose(spot) // so that it is the shown one on coming back
+                links.onSpot(spot.source)
+            }
         }
     }
 }

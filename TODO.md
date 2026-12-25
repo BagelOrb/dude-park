@@ -11,7 +11,7 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
 - [ ] Segmentation: once the owner exports a real walk (Settings › Data & storage › Export), add it as a regression fixture
 - [ ] Segmentation: evaluate Activity Recognition as evidence in the segment-type likelihood; the main candidate for the false Stops in a stroll with correlated noise
 
-- [ ] Parking spots: a transport for a spot set by hand (a column of the parking mark, with a migration), so that a trip from there can say *You left this spot*
+- [ ] Parking spots: a transport for a spot set by hand (a column of the parking mark, with a migration), so that a trip from there can say *You left this spot*, and a vehicle, which correcting a spot by hand loses now
 - [ ] Parking spots: a notification when the app thinks you parked, with *Not here?*; and a home-screen widget
 - [ ] Parking spots: on a map without a network the marker isn't drawn either (see the style-load item in section 4)
 

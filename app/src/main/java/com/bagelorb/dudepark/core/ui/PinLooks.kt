@@ -2,6 +2,8 @@ package com.bagelorb.dudepark.core.ui
 
 import androidx.annotation.DrawableRes
 import com.bagelorb.dudepark.R
+import com.bagelorb.dudepark.core.model.Picture
+import com.bagelorb.dudepark.core.model.Vehicle
 
 /** The logos a park pin can have; [option] is the stored value of the `pins.*Icon` settings. */
 enum class PinIcon(val option: String, @param:DrawableRes val drawable: Int) {
@@ -24,6 +26,9 @@ enum class PinIcon(val option: String, @param:DrawableRes val drawable: Int) {
 
     companion object {
         fun of(option: String): PinIcon = entries.first { it.option == option }
+
+        /** Null for an option this version of the app doesn't have. */
+        fun find(option: String?): PinIcon? = entries.firstOrNull { it.option == option }
     }
 }
 
@@ -41,8 +46,18 @@ enum class PinColor(val option: String, val argb: Int) {
 
     companion object {
         fun of(option: String): PinColor = entries.first { it.option == option }
+
+        /** Null for an option this version of the app doesn't have. */
+        fun find(option: String?): PinColor? = entries.firstOrNull { it.option == option }
     }
 }
 
-/** How the park pins of one kind of transport look. */
-data class PinLook(val icon: PinIcon, val color: PinColor)
+/** How a park pin looks: a white [icon], or the [picture] if there is one, on a drop in the [color]. */
+data class PinLook(val icon: PinIcon, val color: PinColor, val picture: Picture? = null) {
+    /** This look with what was chosen for [vehicle] in place of what is of its transport. */
+    fun of(vehicle: Vehicle?): PinLook = if (vehicle == null) {
+        this
+    } else {
+        PinLook(PinIcon.find(vehicle.icon) ?: icon, PinColor.find(vehicle.color) ?: color, vehicle.picture)
+    }
+}

@@ -47,6 +47,8 @@ class SettingKeysTest {
         pin(SettingKeys.PINS_CATCH_UP_HOURS, "pins.catchUpHours"),
         pin(SettingKeys.PINS_CANDIDATE_HOURS, "pins.candidateHours"),
         pin(SettingKeys.PINS_STORY_MINUTES, "pins.storyMinutes"),
+        pin(SettingKeys.PINS_VEHICLE_PICTURE_PIXELS, "pins.vehiclePicturePixels"),
+        pin(SettingKeys.PINS_PICTURE_QUALITY, "pins.pictureQuality"),
         pin(SettingKeys.DEVELOPER_MODE, "app.developerMode"),
         pin(SettingKeys.ACCURACY_LIMIT_METERS, "detection.accuracyLimitMeters"),
         pin(SettingKeys.SIGNIFICANCE_PERCENT, "detection.significancePercent"),

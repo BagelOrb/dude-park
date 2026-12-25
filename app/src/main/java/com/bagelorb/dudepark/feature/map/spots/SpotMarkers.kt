@@ -26,7 +26,7 @@ internal fun Place.toGeoPoint() = GeoPoint(latitude, longitude)
 /** A parking mark doesn't tell what is parked there, so it has a look of its own. */
 private val MARK_LOOK = PinLook(PinIcon.PARKING, PinColor.PURPLE)
 
-internal fun ParkingSpot.look(looks: Map<Transport, PinLook>): PinLook = transport?.let(looks::get) ?: MARK_LOOK
+internal fun ParkingSpot.look(looks: Map<Transport, PinLook>): PinLook = transport?.let(looks::get)?.of(vehicle) ?: MARK_LOOK
 
 internal fun pinOf(spot: ParkingSpot, looks: Map<Transport, PinLook>) =
     SpotMarker.Pin(spot.place.toGeoPoint(), spot.look(looks), isFaded = spot.leftMillis != null)

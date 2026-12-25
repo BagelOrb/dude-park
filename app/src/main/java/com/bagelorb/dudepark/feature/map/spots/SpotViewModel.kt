@@ -10,6 +10,7 @@ import com.bagelorb.dudepark.core.spots.SpotActions
 import com.bagelorb.dudepark.core.spots.SpotFinder
 import com.bagelorb.dudepark.core.spots.SpotUndo
 import com.bagelorb.dudepark.core.ui.PinLook
+import com.bagelorb.dudepark.domain.spots.LastTrip
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
 import com.bagelorb.dudepark.domain.spots.StoryStep
@@ -20,9 +21,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -31,6 +33,7 @@ data class SpotUiState(
     val spot: ParkingSpot? = null,
     /** Null while the log is analysed. */
     val story: List<StoryStep>? = null,
+    val trip: TripSearch = TripSearch.Running,
     val latestLoc: Loc? = null,
     val looks: Map<Transport, PinLook>,
     val developerMode: Boolean = false,
@@ -41,6 +44,14 @@ data class SpotUiState(
     val canRemove: Boolean get() = spot != null && spot.leftMillis == null && spot.source !is SpotSource.RideEnd
 }
 
+/** The search in the log for the trip that ended at a spot. */
+sealed interface TripSearch {
+    data object Running : TripSearch
+
+    /** The [trip], or null when the log has none. */
+    data class Done(val trip: LastTrip?) : TripSearch
+}
+
 /** The details of one spot, known from [source]: why the app thinks so. */
 class SpotViewModel(
     source: SpotSource,
@@ -49,21 +60,27 @@ class SpotViewModel(
     latestLoc: Flow<Loc?>,
     settings: SettingsAccess,
 ) : ViewModel() {
-    private data class Told(val spot: ParkingSpot?, val story: List<StoryStep>?)
+    /** What the log tells about the spot. */
+    private data class Told(val story: List<StoryStep>? = null, val trip: TripSearch = TripSearch.Running)
 
     private val removal = MutableStateFlow<SpotUndo?>(null)
 
+    private val spot: Flow<ParkingSpot?> = spots.spot(source)
+
+    /** Another name or look of the vehicle is no reason to read the log again. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val told: Flow<Told> = spots.spot(source).flatMapLatest { spot ->
-        if (spot == null) return@flatMapLatest flowOf(Told(null, null))
+    private val told: Flow<Told> = spot.map { it?.copy(vehicle = null) }.distinctUntilChanged().flatMapLatest { spot ->
         flow {
-            emit(Told(spot, null))
-            emit(Told(spot, spots.story(spot)))
+            emit(Told())
+            if (spot == null) return@flow
+            val story = spots.story(spot)
+            emit(Told(story))
+            emit(Told(story, TripSearch.Done(spots.lastTrip(spot))))
         }
     }
 
-    val uiState: StateFlow<SpotUiState> = combine(told, latestLoc, settings.settings, removal) { (spot, story), loc, current, removal ->
-        SpotUiState(spot, story, loc, pinLooksOf(current), current[SettingKeys.DEVELOPER_MODE], removal)
+    val uiState: StateFlow<SpotUiState> = combine(spot, told, latestLoc, settings.settings, removal) { spot, told, loc, current, removal ->
+        SpotUiState(spot, told.story, told.trip, loc, pinLooksOf(current), current[SettingKeys.DEVELOPER_MODE], removal)
     }.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SpotUiState(looks = pinLooksOf(settings.settings.value)),
     )

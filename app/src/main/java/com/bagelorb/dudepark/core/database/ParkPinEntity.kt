@@ -7,6 +7,7 @@ import androidx.room.PrimaryKey
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.model.Vehicle
 
 /** Row of the `park_pins` table: a [ParkPin], kept after its removal. The transport is stored by its name. */
 @Entity(tableName = "park_pins", indices = [Index("time_millis")])
@@ -20,12 +21,16 @@ data class ParkPinEntity(
     @ColumnInfo(name = "removed_millis") val removedMillis: Long?,
     /** Who removed it, by its name; null together with [removedMillis]. */
     @ColumnInfo(name = "removed_by") val removedBy: String?,
+    /** The row in `vehicles`, or null. */
+    @ColumnInfo(name = "vehicle_id") val vehicleId: Long? = null,
 )
 
-internal fun ParkPin.toEntity() =
-    ParkPinEntity(id, timeMillis, latitude, longitude, transport.name, createdMillis, removal?.atMillis, removal?.by?.name)
+internal fun ParkPin.toEntity() = ParkPinEntity(
+    id, timeMillis, latitude, longitude, transport.name, createdMillis, removal?.atMillis, removal?.by?.name, vehicle?.id,
+)
 
-internal fun ParkPinEntity.toModel(): ParkPin {
+/** With its vehicle out of [vehicles], which are by their id. */
+internal fun ParkPinEntity.toModel(vehicles: Map<Long, Vehicle>): ParkPin {
     val removal = removedMillis?.let { PinRemoval(it, removedBy?.let(PinRemoval.By::valueOf) ?: PinRemoval.By.USER) }
-    return ParkPin(id, timeMillis, lat, lon, Transport.valueOf(transport), createdMillis, removal)
+    return ParkPin(id, timeMillis, lat, lon, Transport.valueOf(transport), createdMillis, removal, vehicleId?.let(vehicles::get))
 }

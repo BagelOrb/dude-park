@@ -7,11 +7,15 @@ import android.graphics.PointF
 import android.graphics.RectF
 import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.model.ParkPin
+import com.bagelorb.dudepark.core.model.Picture
 import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.ui.PinColor
 import com.bagelorb.dudepark.core.ui.PinIcon
 import com.bagelorb.dudepark.core.ui.PinLook
+import java.io.ByteArrayOutputStream
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,6 +47,38 @@ class ParkPinLayerTest {
         assertEquals(listOf(Point.fromLngLat(4.5, 52.5), Point.fromLngLat(4.6, 52.6)), features.map { it.geometry() })
         assertEquals(listOf(3, 4), features.map { it.getNumberProperty(ParkPinLayer.ID_PROPERTY).toInt() })
         assertEquals(listOf(ParkPinLayer.imageName(van), ParkPinLayer.imageName(bicycle)), features.map { it.getStringProperty(ParkPinLayer.IMAGE_PROPERTY) })
+    }
+
+    private fun picture(color: Int) = ByteArrayOutputStream().let { bytes ->
+        Bitmap.createBitmap(60, 40, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }.compress(Bitmap.CompressFormat.PNG, 100, bytes)
+        Picture(bytes.toByteArray())
+    }
+
+    @Test
+    fun aPinOfAVehicleLooksAsWasChosenForIt() {
+        val yellow = picture(Color.YELLOW)
+        val vehicle = Vehicle(1, Transport.VEHICLE, 0, color = "purple", icon = "of a newer app", picture = yellow)
+        val feature = ParkPinLayer.features(listOf(ParkPin(3, 0, 52.5, 4.5, Transport.VEHICLE, 0, vehicle = vehicle)), mapOf(Transport.VEHICLE to van)).features()!!.single()
+
+        val look = PinLook(PinIcon.VAN, PinColor.PURPLE, yellow)
+        assertEquals(ParkPinLayer.imageName(look), feature.getStringProperty(ParkPinLayer.IMAGE_PROPERTY))
+        assertNotEquals(ParkPinLayer.imageName(look), ParkPinLayer.imageName(look.copy(picture = picture(Color.CYAN))))
+    }
+
+    @Test
+    fun aPictureFillsTheHeadOfThePinWithinItsColour() {
+        val image = ParkPinLayer.image(context, van.copy(picture = picture(Color.YELLOW)))
+
+        assertEquals(Color.YELLOW, image.getPixel(image.width / 2, image.width / 2))
+        assertTrue(image.count(Color.YELLOW) > image.width * image.height / 4)
+        assertTrue(image.count(PinColor.RED.argb) > image.width * image.height / 20)
+    }
+
+    @Test
+    fun aPictureThatCannotBeReadLeavesTheLogo() {
+        val image = ParkPinLayer.image(context, van.copy(picture = Picture(byteArrayOf(1, 2))))
+
+        assertTrue(image.sameAs(ParkPinLayer.image(context, van)))
     }
 
     @Test

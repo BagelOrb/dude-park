@@ -61,7 +61,7 @@ private fun Answer(state: HomeUiState, shown: ParkingSpot, actions: HomeSheetAct
                 FilterChip(
                     selected = spot.source == shown.source,
                     onClick = { actions.onChoose(spot) },
-                    label = { Text(stringResource(kindOf(spot))) },
+                    label = { Text(nameText(spot)) },
                 )
             }
         }
@@ -129,7 +129,7 @@ private fun OtherSpot(number: Int, spot: ParkingSpot, actions: HomeSheetActions)
         }
         Column(Modifier.weight(1f)) {
             Text(momentText(spot.timeMillis), style = MaterialTheme.typography.bodyLarge)
-            val about = listOfNotNull(stringResource(kindOf(spot)), stayText(spot)).joinToString(" · ")
+            val about = listOfNotNull(nameText(spot), stayText(spot)).joinToString(" · ")
             Text(about, style = MaterialTheme.typography.bodyMedium)
         }
         TextButton(onClick = { actions.onItWasHere(spot) }) { Text(stringResource(R.string.home_it_was_here)) }

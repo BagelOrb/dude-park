@@ -26,8 +26,8 @@ class SpotMapState {
 }
 
 /**
- * A map with [markers] and the place the phone was last at ([me]). It goes to [camera] whenever that or the sheet changes
- * and is the user's in between; [coveredPx] at its bottom are under a sheet.
+ * A map with [markers], the place the phone was last at ([me]) and the [way] of a trip. It goes to [camera] whenever that or the sheet
+ * changes and is the user's in between; [coveredPx] at its bottom are under a sheet.
  */
 @Composable
 internal fun SpotMap(
@@ -37,12 +37,13 @@ internal fun SpotMap(
     modifier: Modifier = Modifier,
     state: SpotMapState = remember { SpotMapState() },
     coveredPx: Float = 0f,
+    way: List<GeoPoint> = emptyList(),
     onTap: (SpotMarker) -> Unit = {},
 ) {
     val host = rememberMapHost()
     val currentMarkers by rememberUpdatedState(markers)
     val currentOnTap by rememberUpdatedState(onTap)
-    SpotMapEffects(host, markers, me) { index -> currentMarkers.getOrNull(index)?.let(currentOnTap) }
+    SpotMapEffects(host, markers, me, way) { index -> currentMarkers.getOrNull(index)?.let(currentOnTap) }
     val driver = rememberMapCameraDriver(host)
     state.driver = driver
     var shown by remember(driver) { mutableStateOf<Pair<CameraTarget, Float>?>(null) }

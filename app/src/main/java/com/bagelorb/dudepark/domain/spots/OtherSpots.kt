@@ -15,7 +15,8 @@ import java.time.Duration
 /** A stored pin as a spot; none if nothing [stood][ParkPin.stood] there. */
 internal fun ParkPin.toSpot(): ParkingSpot? {
     if (!stood) return null
-    return ParkingSpot(SpotSource.Pin(id), timeMillis, Place(latitude, longitude), transport, leftMillis = removal?.atMillis)
+    val place = Place(latitude, longitude)
+    return ParkingSpot(SpotSource.Pin(id), timeMillis, place, transport, leftMillis = removal?.atMillis, vehicle = vehicle)
 }
 
 internal fun ParkingMark.toSpot() = ParkingSpot(SpotSource.Mark(id), timeMillis, Place(latitude, longitude), transport = null)
@@ -46,7 +47,7 @@ fun rideEnds(points: List<TrackPoint>, pieces: List<TrackPiece>, rules: ParkPinR
 
 private fun transportOf(activityClass: ActivityClass): Transport? = Transport.entries.firstOrNull { it.activityClass == activityClass }
 
-private fun TrackPoint.place(): Place = when (this) {
+internal fun TrackPoint.place(): Place = when (this) {
     is TrackPoint.Single -> Place(loc.latitude, loc.longitude)
     is TrackPoint.Stationary -> Place(latitude, longitude)
 }

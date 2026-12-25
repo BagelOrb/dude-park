@@ -30,6 +30,8 @@ import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.RoomLocRepository
 import com.bagelorb.dudepark.core.data.RoomParkPinRepository
 import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
+import com.bagelorb.dudepark.core.data.RoomVehicleRepository
+import com.bagelorb.dudepark.core.data.VehicleRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.RoomSettingsMirror
 import com.bagelorb.dudepark.core.datasource.DataSource
@@ -49,6 +51,9 @@ import com.bagelorb.dudepark.core.location.LocationPrerequisites
 import com.bagelorb.dudepark.core.location.LocationSource
 import com.bagelorb.dudepark.core.model.AppVersion
 import com.bagelorb.dudepark.core.model.SystemZoneClock
+import com.bagelorb.dudepark.core.pictures.ContentPictureReader
+import com.bagelorb.dudepark.core.pictures.PictureReader
+import com.bagelorb.dudepark.core.pictures.fileAuthorityOf
 import com.bagelorb.dudepark.core.pins.ParkPinKeeper
 import com.bagelorb.dudepark.core.selection.SelectionStore
 import com.bagelorb.dudepark.core.settings.ContentResolverSettingsDocuments
@@ -61,6 +66,7 @@ import com.bagelorb.dudepark.core.spots.SpotActions
 import com.bagelorb.dudepark.core.spots.SpotFinder
 import com.bagelorb.dudepark.core.spots.StoredSpotActions
 import com.bagelorb.dudepark.core.track.TrackAnalysis
+import com.bagelorb.dudepark.core.vehicles.VehicleActions
 import com.bagelorb.dudepark.feature.map.maplibre.MapLibreAdapter
 import com.bagelorb.dudepark.feature.tracking.LocationRecorder
 import com.bagelorb.dudepark.feature.tracking.ServiceTrackingController
@@ -134,7 +140,8 @@ class AppContainer(context: Context) {
         onRestored = { parkPinKeeper.startOver() }, // a restored pin may be one that a trip in my log has left from
     )
 
-    val parkPinRepository: ParkPinRepository = RoomParkPinRepository(database.parkPinDao(), clock)
+    private val vehicleRepository: VehicleRepository = RoomVehicleRepository(database.vehicleDao())
+    val parkPinRepository: ParkPinRepository = RoomParkPinRepository(database.parkPinDao(), vehicleRepository, clock)
     private val ownData = OwnData(locRepository, activityEstimateRepository, parkingMarkRepository, settingsRepository)
     private val parkPinKeeper = ParkPinKeeper(
         ownData, parkPinRepository, clock, CoroutineScope(SupervisorJob() + Dispatchers.Default),
@@ -183,6 +190,13 @@ class AppContainer(context: Context) {
 
     /** What the user says about the parking spots; unlike [markerActions] it works while an export is open, on my own data. */
     val spotActions: SpotActions = StoredSpotActions(parkingMarkRepository, parkPinRepository, editBackup::onDataEdited)
+
+    /** What the user says about the vehicles; as [spotActions], always about my own. */
+    val vehicleActions = VehicleActions(vehicleRepository, parkPinRepository, clock, editBackup::onDataEdited)
+
+    val pictureReader: PictureReader = ContentPictureReader(appContext.contentResolver, fileAuthorityOf(appContext)) { message, error ->
+        Log.w("Pictures", message, error)
+    }
 
     /** The analysed track of the viewed data, one for the Map and the Timeline, computed off the main thread while either is watched. */
     val trackAnalysis = TrackAnalysis(dataSource, SystemZoneClock, CoroutineScope(SupervisorJob() + Dispatchers.Default), viewedParkPins)
