@@ -97,16 +97,46 @@ class ParkPinRepositoryTest {
     }
 
     @Test
-    fun aNewVehicleIsStoredWithItsPinOrNotAtAll() = runBlocking {
-        add(new(1000))
-        val volvo = Vehicle(0, Transport.VEHICLE, 5, "Volvo")
+    fun pinsThatTripsConnectShareOneVehicleSoANameIsStoredOnce() = runBlocking {
+        add(new(1000).copy(takenMillis = 1500), new(2000), new(2000, Transport.BICYCLE))
 
-        assertTrue(pins.giveVehicle(1, volvo))
-        assertFalse("it has one", pins.giveVehicle(1, volvo))
-        assertFalse("no such pin", pins.giveVehicle(7, volvo))
+        pins.linkVehicles(500.0)
+        val linked = pins.observeAll().first().map { it.vehicle }
+        pins.linkVehicles(500.0) // a second time changes nothing
+        assertEquals(linked, pins.observeAll().first().map { it.vehicle })
+        val car = Vehicle(1, Transport.VEHICLE, 1000, isKnown = false)
+        assertEquals(listOf(car, car, Vehicle(2, Transport.BICYCLE, 2000, isKnown = false)), linked)
 
-        assertEquals(listOf(volvo.copy(id = 1)), vehicles.observeAll().first())
-        assertEquals("Volvo", parked().single().vehicle?.name)
+        vehicles.update(car.copy(name = "Volvo", isKnown = true))
+        assertEquals(listOf("Volvo", "Volvo", null), pins.observeAll().first().map { it.vehicle?.name })
+    }
+
+    @Test
+    fun aPinThatTurnsOutToBeOfAKnownVehicleTakesThoseConnectedWithItAlong() = runBlocking {
+        add(new(1000).copy(takenMillis = 1500), new(2000))
+        pins.linkVehicles(500.0)
+        val volvo = vehicles.add(Vehicle(0, Transport.VEHICLE, 5, "Volvo"))
+
+        pins.apply(PinChanges(emptyMap(), emptySet(), emptyList(), vehicles = mapOf(1L to volvo)))
+        pins.linkVehicles(500.0)
+
+        assertEquals(listOf("Volvo", "Volvo"), pins.observeAll().first().map { it.vehicle?.name })
+        assertEquals(1, vehicles.observeAll().first().size)
+    }
+
+    @Test
+    fun replacingPinsStoresWhetherTheirVehiclesAreKnownButOneWithALookStaysKnown() = runBlocking {
+        add(new(1000), new(2000))
+        pins.linkVehicles(500.0)
+        val before = parked()
+        val after = before.map { it.copy(vehicle = it.vehicle?.copy(isKnown = true)) }
+
+        assertEquals(after, pins.replace(before, after, known = setOf(1, 2)))
+        assertEquals(after, parked())
+
+        vehicles.update(checkNotNull(after[0].vehicle).copy(color = "red"))
+        pins.replace(after, before, known = setOf(1, 2))
+        assertEquals(listOf(true, false), parked().map { it.vehicle?.isKnown })
     }
 
     @Test

@@ -4,6 +4,7 @@ import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
+import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
@@ -688,12 +689,33 @@ class ParkPinKeeperTest {
     @Test
     fun aRestoredPinGivesItsVehicleToTheOneThatWasLeftSince() = runTest {
         record { stay(20).drive(10).stay(120) }
-        val volvo = Vehicle(1, Transport.VEHICLE, 0, "Volvo")
+        val volvo = Vehicle(7, Transport.VEHICLE, 0, "Volvo")
         pins.addPin(ParkPin(99, 0, SimulatedLog.latitudeOf(0.0), SimulatedLog.longitudeOf(0.0), Transport.VEHICLE, 0, vehicle = volvo))
         keeper.startOver()
 
         assertParked(Transport.VEHICLE to 6000.0)
         assertEquals(volvo, pins.parked.single().vehicle)
+    }
+
+    @Test
+    fun theHistoryFromBeforeIsLinkedToTheCarThatWasNamedAlsoWhenSwitchedOff() = runTest {
+        settings.set(SettingKeys.PINS_AUTOMATIC, false)
+        val volvo = Vehicle(7, Transport.VEHICLE, 0, "Volvo")
+        fun parking(id: Long, east: Double, taken: Long?, vehicle: Vehicle? = null) =
+            ParkPin(id, id * 10, SimulatedLog.latitudeOf(0.0), SimulatedLog.longitudeOf(east), Transport.VEHICLE, 0, taken?.let { PinRemoval(it, PinRemoval.By.TRIP) }, vehicle)
+        listOf(parking(1, 0.0, taken = 15), parking(2, 6000.0, taken = 25), parking(3, 0.0, taken = null, volvo)).forEach(pins::addPin)
+
+        keeper.lookSoon()
+
+        assertEquals(listOf(volvo, volvo, volvo), pins.stored.map { it.vehicle })
+    }
+
+    @Test
+    fun aDriveLeavesTheCarWithTheVehicleItHadWhereItLeft() = runTest {
+        record { stay(20).drive(10).stay(60).drive(10).stay(60) }
+
+        assertEquals(2, pins.stored.size)
+        assertEquals("nothing is known about it", listOf(false), pins.stored.map { it.vehicle }.distinct().map { it?.isKnown })
     }
 
     @Test

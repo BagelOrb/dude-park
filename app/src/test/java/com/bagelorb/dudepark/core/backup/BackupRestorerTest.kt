@@ -342,6 +342,20 @@ class BackupRestorerTest {
     }
 
     @Test
+    fun whatTheUserSaidNothingAboutIsLinkedAnewWithThePinsOfTheBackup() = runBlocking {
+        val unknown = Vehicle(1, Transport.VEHICLE, createdMillis = 5, isKnown = false)
+        live.vehicleDao().insert(unknown.toEntity())
+        live.parkPinDao().insertAll(listOf(pin(5).copy(vehicle = unknown).toEntity()))
+        val volvo = Vehicle(1, Transport.VEHICLE, createdMillis = 5, name = "Volvo")
+        val other = Vehicle(2, Transport.VEHICLE, createdMillis = 6, isKnown = false)
+
+        restorer.restore(backupWith("b", emptyList(), emptyList(), listOf(pin(0).copy(vehicle = other), pin(5).copy(vehicle = volvo)), listOf(volvo, other)))
+
+        assertEquals(listOf("Volvo"), liveVehicles.map { it.name })
+        assertEquals(listOf(null, "Volvo"), livePins.map { it.vehicle?.name })
+    }
+
+    @Test
     fun aVehicleThatIsHereAlreadyKeepsWhatWasChosenSinceTheBackup() = runBlocking {
         val volvo = Vehicle(1, Transport.VEHICLE, createdMillis = 5, name = "Volvo")
         live.vehicleDao().insert(volvo.copy(name = "V60").toEntity())

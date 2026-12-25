@@ -58,7 +58,7 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Filter** | A rule that keeps or drops candidates. *Planned.* |
 | **Pruning** | Deleting locs that are unlikely to matter once the log gets too big; the draft spec [data levels](specs/data-levels.md) works it out. *Planned.* |
 | **Data level** | How coarse stored data is: 1 raw (locs and estimates), 2 periods, 3 park locs. *Planned.* |
-| **Vehicle** | One car or bicycle of the user, with a name, a logo, a colour and possibly a picture. A park pin is of a vehicle once the user has said something about it, and a trip carries the vehicle along to the next pin. Code: `core.model.Vehicle`. Not the activity class *Vehicle*, which is any motor traffic. |
+| **Vehicle** | One car or bicycle of the user, with a name, a logo, a colour and possibly a picture. All park pins that trips connect are of the same vehicle. It is *known* once the user has said something about it, and *unknown* until then, as it can be a bus. Code: `core.model.Vehicle`. Not the activity class *Vehicle*, which is any motor traffic. |
 | **Last trip** | The trip that ended at a park pin, as the details of the spot show it. Code: `domain.spots.LastTrip`. |
 | **Swap** | Saying that a park pin is of another vehicle than the app thought, which gives back the pin that its trip wrongly took. Code: `domain.pins.swapVehicle`, `SwapOption`. |
 | **Details** | What the user adds to one parking: its exact place, a note and a photo. Code: `core.spots.ParkingDetails`. |

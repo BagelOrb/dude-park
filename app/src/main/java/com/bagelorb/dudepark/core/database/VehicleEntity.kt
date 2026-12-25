@@ -17,9 +17,11 @@ class VehicleEntity(
     val icon: String?,
     val color: String?,
     val picture: ByteArray?,
+    /** Whether the user has said something about it; so it was for all from before this column. */
+    @ColumnInfo(name = "is_known", defaultValue = "1") val isKnown: Boolean,
 )
 
-internal fun Vehicle.toEntity() = VehicleEntity(id, transport.name, createdMillis, name, icon, color, picture?.jpeg)
+internal fun Vehicle.toEntity() = VehicleEntity(id, transport.name, createdMillis, name, icon, color, picture?.jpeg, isKnown)
 
 internal fun VehicleEntity.toModel() =
-    Vehicle(id, Transport.valueOf(transport), createdMillis, name, icon, color, picture?.let(::Picture))
+    Vehicle(id, Transport.valueOf(transport), createdMillis, name, icon, color, picture?.let(::Picture), isKnown)

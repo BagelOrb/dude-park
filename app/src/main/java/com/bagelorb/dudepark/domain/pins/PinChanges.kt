@@ -5,7 +5,10 @@ import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
 
-/** A pin to store, of the vehicle with [vehicleId] if that is known; with [takenMillis] one that a later trip has already taken again. */
+/**
+ * A pin to store, of the vehicle with [vehicleId] if the user has said something about that; with [takenMillis] one that a later trip
+ * has already taken again.
+ */
 data class NewPin(
     val transport: Transport,
     val timeMillis: Long,
@@ -16,7 +19,7 @@ data class NewPin(
 
 /**
  * The stored pins that go, by id with the time of the trip that takes them; those whose removal is taken back; the new ones; and the ids
- * of the vehicles of stored pins that had none, by that of the pin.
+ * of the known vehicles of stored pins that had none, by that of the pin.
  */
 data class PinChanges(
     val removed: Map<Long, Long>,
@@ -79,7 +82,7 @@ private class TransportPins(
         fun isSaidAfter(atMillis: Long): Boolean = pin?.saidMillis.let { it != null && it > atMillis }
     }
 
-    private val spots = stored.map { Spot(it.timeMillis, it.foundAt, it.vehicle?.id, it) }
+    private val spots = stored.map { Spot(it.timeMillis, it.foundAt, it.knownVehicle?.id, it) }
 
     /** What these did is final as a whole, also where it is dated just after the open period began. */
     private val doneTrips = trips.filter { it.endMillis <= open.tripsAfterMillis }
@@ -104,7 +107,7 @@ private class TransportPins(
             added = new.filter { it in here || it.hasStood() }
                 .map { NewPin(transport, it.timeMillis, it.place, takenAt[it], it.vehicleId) },
             vehicles = spots.mapNotNull { spot ->
-                val pin = spot.pin?.takeIf { it.vehicle == null } ?: return@mapNotNull null
+                val pin = spot.pin?.takeIf { it.knownVehicle == null } ?: return@mapNotNull null
                 spot.vehicleId?.let { pin.id to it }
             }.toMap(),
         )

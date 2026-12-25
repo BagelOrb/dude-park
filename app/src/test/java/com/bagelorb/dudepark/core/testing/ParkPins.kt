@@ -12,6 +12,7 @@ import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.pins.ParkPinKeeper
 import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.domain.pins.PinChanges
+import com.bagelorb.dudepark.domain.pins.vehicleLinks
 import java.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,7 +60,7 @@ class FakeParkPinRepository(
     override suspend fun parkedOrSince(fromMillis: Long) = stored.filter { pin -> pin.timeMillis >= fromMillis || pin.removal.let { it == null || it.atMillis >= fromMillis } }
 
     override suspend fun apply(changes: PinChanges) {
-        changes.vehicles.forEach { (id, vehicleId) -> setVehicle(id, vehicleId) }
+        changes.vehicles.forEach { (id, vehicleId) -> setKnownVehicle(id, vehicleId) }
         changes.removed.forEach { (id, at) -> change(id, from = null, to = PinRemoval(at, PinRemoval.By.TRIP)) }
         changes.restored.forEach { change(it, from = PinRemoval.By.TRIP, to = null) }
         changes.added.forEach { new ->
@@ -69,10 +70,19 @@ class FakeParkPinRepository(
         }
     }
 
-    override suspend fun giveVehicle(id: Long, vehicle: Vehicle): Boolean {
-        if (stored.none { it.id == id && it.vehicle == null }) return false
-        setVehicle(id, vehicles.add(vehicle))
-        return true
+    override suspend fun linkVehicles(reachMeters: Double) = vehicleLinks(stored, vehicles.stored, reachMeters).forEach { link ->
+        val id = link.vehicle.id.takeIf { it != 0L } ?: vehicles.add(link.vehicle)
+        link.pinIds.forEach { setVehicle(it, id) }
+    }
+
+    /** As the real one, it leaves the other pins of an unknown vehicle without one. */
+    private suspend fun setKnownVehicle(id: Long, vehicleId: Long) {
+        val unknown = stored.firstOrNull { it.id == id }?.vehicle?.takeIf { !it.isKnown }
+        if (unknown != null) {
+            pins.update { all -> all.map { if (it.vehicle?.id == unknown.id) it.copy(vehicle = null) else it } }
+            vehicles.delete(unknown.id)
+        }
+        setVehicle(id, vehicleId)
     }
 
     private fun setVehicle(id: Long, vehicleId: Long) = pins.update { all ->
@@ -85,6 +95,11 @@ class FakeParkPinRepository(
         if (!stored.map { it.row() }.containsAll(before.map { it.row() })) return null
         if (stored.any { pin -> pin.id !in known && before.any { it.transport == pin.transport } }) return null
         val made = after.mapNotNull { it.vehicle }.filter { it.id < 0 }.distinct().associate { it.id to it.copy(id = vehicles.add(it)) }
+        after.mapNotNull { it.vehicle }.distinct().forEach { given ->
+            val vehicle = vehicles.stored.firstOrNull { it.id == given.id } ?: return@forEach
+            val isPlain = vehicle == Vehicle(vehicle.id, vehicle.transport, vehicle.createdMillis, isKnown = vehicle.isKnown)
+            vehicles.update(vehicle.copy(isKnown = given.isKnown || !isPlain))
+        }
         val now = after.map { pin -> pin.copy(vehicle = made[pin.vehicle?.id] ?: pin.vehicle) }
         pins.update { all ->
             all.map { pin ->

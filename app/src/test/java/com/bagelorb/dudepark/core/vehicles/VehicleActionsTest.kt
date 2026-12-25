@@ -31,23 +31,43 @@ class VehicleActionsTest {
     private val actions = VehicleActions(vehicles, pins, { 500.0 }, clock) { edits++ }
 
     @Test
-    fun theFirstWordAboutAPinMakesItsVehicleAndLaterOnesChangeIt() = runTest {
+    fun theFirstWordAboutAPinMakesItsVehicleKnownAndLaterOnesChangeIt() = runTest {
         actions.edit(7) { it.copy(name = "Gazelle") }
         actions.edit(7) { it.copy(color = "red") }
 
-        val bike = Vehicle(1, Transport.BICYCLE, clock.millis(), name = "Gazelle", color = "red")
-        assertEquals(listOf(bike), vehicles.stored)
-        assertEquals(listOf(bike, null), pins.stored.map { it.vehicle })
+        val bike = Vehicle(1, Transport.BICYCLE, 100, name = "Gazelle", color = "red")
+        assertEquals(listOf(bike), vehicles.stored.filter { it.isKnown })
+        assertEquals("no trip connects the two", listOf(bike, null), pins.stored.map { it.knownVehicle })
         assertEquals(2, edits)
     }
 
+    /** Driven from [car] to [driven] and on to a third place, where it stands now; nothing was ever said about it. */
+    private fun driveOn() {
+        pins.addPin(car)
+        pins.addPin(driven.copy(removal = PinRemoval(250, PinRemoval.By.TRIP)))
+        pins.addPin(ParkPin(3, 300, 53.0, 5.0, Transport.VEHICLE, 0))
+    }
+
+    private fun carNames() = pins.stored.filter { it.transport == Transport.VEHICLE }.map { it.vehicle?.name }
+
     @Test
-    fun twoFirstWordsAtOnceMakeOneVehicle() = runTest {
+    fun aNameIsThatOfTheVehicleOnAllItsParkings() = runTest {
+        driveOn()
+
+        actions.edit(3) { it.copy(name = "Volvo") }
+        assertEquals(listOf("Volvo", "Volvo", "Volvo"), carNames())
+
+        actions.edit(1) { it.copy(name = "V60") }
+        assertEquals("said at an old parking", listOf("V60", "V60", "V60"), carNames())
+    }
+
+    @Test
+    fun ofTwoFirstWordsAtOnceNoneIsLost() = runTest {
         launch { actions.edit(7) { it.copy(name = "Gazelle") } }
         launch { actions.edit(7) { it.copy(color = "red") } }
         testScheduler.advanceUntilIdle()
 
-        assertEquals(1, vehicles.stored.size)
+        assertEquals(listOf("Gazelle" to "red"), vehicles.stored.filter { it.isKnown }.map { it.name to it.color })
     }
 
     @Test
@@ -56,7 +76,7 @@ class VehicleActionsTest {
         actions.edit(7) { it.copy(name = "Gazelle") }
         actions.edit(7) { it.copy(name = "Gazelle") }
 
-        assertEquals(1, vehicles.stored.size)
+        assertEquals(1, vehicles.stored.count { it.isKnown })
         assertEquals(1, edits)
     }
 
@@ -129,8 +149,25 @@ class VehicleActionsTest {
 
         assertTrue(actions.undo(undo))
 
-        assertEquals(listOf("Fiat"), vehicles.stored.map { it.name })
+        assertEquals(listOf("Fiat"), vehicles.stored.mapNotNull { it.name })
         assertEquals(null, pins.stored.last().vehicle)
+    }
+
+    @Test
+    fun aSwapKeepsTheEarlierParkingsWithWhatTheAppHadThoughtItWasAndUndoForgetsWhatItLearned() = runTest {
+        driveOn()
+        pins.linkVehicles(500.0)
+        val before = pins.stored
+        val unsaid = vehicles.stored
+
+        val undo = checkNotNull(actions.swap(3, SwapOption.New))
+        actions.edit(1) { it.copy(name = "Volvo") }
+        assertEquals(listOf("Volvo", "Volvo", null), carNames())
+        actions.edit(1) { it.copy(name = null) }
+
+        assertTrue(actions.undo(undo))
+        assertEquals(before.map { it.id to it.vehicle?.id }, pins.stored.map { it.id to it.vehicle?.id })
+        assertEquals(unsaid, vehicles.stored)
     }
 
     @Test

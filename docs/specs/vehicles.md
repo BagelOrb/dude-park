@@ -1,6 +1,7 @@
 # Spec: Vehicles
 
-**Status:** built · **Tickets:** T46 (vehicles, the detail view), T47 (it was another one), T48 (exact place, note, photo)
+**Status:** built · **Tickets:** T46 (vehicles, the detail view), T47 (it was another one), T48 (exact place, note, photo) · **Changed since:** every pin is of a
+vehicle from the start, which is unknown until the user says something about it ([data](../design/data.md#vehicles))
 
 ## Goal
 A pin stands for one of my cars or bicycles, not just for "a car". Tapping it opens a view that says which one it is, shows its last

@@ -34,6 +34,7 @@ class MigrationTest {
         7 to ::seedEverythingWithVehicles,
         8 to ::seedEverythingWithCorrections,
         9 to ::seedEverythingWithDetails,
+        10 to ::seedEverythingWithAnUnknownVehicle,
     )
 
     private fun seedLocs(db: SupportSQLiteDatabase) {
@@ -79,6 +80,13 @@ class MigrationTest {
         seedEverythingWithCorrections(db)
         db.execSQL("UPDATE park_pins SET moved_lat = 52.7, moved_lon = 4.7, note = 'row C' WHERE transport = 'BICYCLE'")
         db.execSQL("INSERT INTO spot_photos (kind, spot_id, photo) VALUES ('PIN', 1, x'FFD8')")
+    }
+
+    /** Version 10 rows: those of before, and a vehicle that the user has said nothing about. */
+    private fun seedEverythingWithAnUnknownVehicle(db: SupportSQLiteDatabase) {
+        seedEverythingWithDetails(db)
+        db.execSQL("INSERT INTO vehicles (id, transport, created_millis, is_known) VALUES (4, 'BICYCLE', 6, 0)")
+        db.execSQL("UPDATE park_pins SET vehicle_id = 4 WHERE transport = 'BICYCLE'")
     }
 
     private fun seedPins(db: SupportSQLiteDatabase) {
@@ -134,12 +142,13 @@ class MigrationTest {
         }
     }
 
-    /** [after] the migration from version [from] holds the rows of [before]; what is from before a column has null in it. */
+    /** [after] the migration from version [from] holds the rows of [before]; what is from before a column has null in it, but any vehicle was known. */
     private fun assertSameRows(from: Int, before: Map<String, Rows>, after: Map<String, Rows>) {
         for ((table, rows) in before) {
             val expected = when {
                 table == "location_fix" && from < EXTRA_VERSION -> rows.map { it + ("extra" to null) }
                 table == "park_pins" -> rows.map { row -> PIN_COLUMNS_SINCE.filterKeys { from < it }.values.flatten().fold(row) { all, column -> all + (column to null) } }
+                table == "vehicles" && from < KNOWN_VERSION -> rows.map { it + ("is_known" to "1") }
                 else -> rows
             }
             assertEquals("$table migrated from version $from", expected, after[table])
@@ -242,6 +251,9 @@ class MigrationTest {
         const val ESTIMATES_VERSION = 2
         const val SNAPSHOT_VERSION = 3
         const val EXTRA_VERSION = 6
+
+        /** The version that added vehicles that the user has said nothing about. */
+        const val KNOWN_VERSION = 10
 
         /** The columns that `park_pins` got in each version. */
         val PIN_COLUMNS_SINCE = mapOf(

@@ -195,7 +195,7 @@ class BackupRestorer(
 
     private suspend fun complete(here: ParkPinEntity, pin: ParkPinEntity) {
         val details = live.pinDetailsDao()
-        pin.vehicleId?.let { live.parkPinDao().setVehicle(here.id, it) }
+        pin.vehicleId?.let { live.parkPinDao().link(here.id, it) }
         if (here.movedLat == null && pin.movedLat != null) {
             details.move(here.id, pin.movedLat, pin.movedLon, listOfNotNull(here.saidMillis, pin.saidMillis).maxOrNull())
         }
@@ -208,10 +208,14 @@ class BackupRestorer(
         from.get(kind, backupId)?.let { photos.put(SpotPhotoEntity(kind, liveId, it)) }
     }
 
-    /** Adds the vehicles that aren't here yet; one that is keeps its own state. Returns the ids they have here, by those in the backup. */
+    /**
+     * Adds the vehicles that aren't here yet; one that is keeps its own state. Returns the ids they have here, by those in the backup.
+     * Those that nothing was said about are left out and forgotten here: which pins are of one is worked out anew, now that there are more.
+     */
     private suspend fun mergeVehicles(vehicles: List<VehicleEntity>): Map<Long, Long> {
+        live.parkPinDao().forgetAllUnknown()
         val known = live.vehicleDao().getAll().associateTo(mutableMapOf()) { identityOf(it) to it.id }
-        return vehicles.associate { vehicle ->
+        return vehicles.filter { it.isKnown }.associate { vehicle ->
             vehicle.id to known.getOrPut(identityOf(vehicle)) { live.vehicleDao().insert(vehicle.toModel().copy(id = 0).toEntity()) }
         }
     }

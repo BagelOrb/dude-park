@@ -21,7 +21,7 @@ data class ParkPin(
     val transport: Transport,
     val createdMillis: Long,
     val removal: PinRemoval? = null,
-    /** Which car or bicycle stands here; null while the user has said nothing about it. */
+    /** Which car or bicycle stands here, the same one on all its parkings; null only until the app has worked that out. */
     val vehicle: Vehicle? = null,
     /** When a trip left that the app thought was this one's, and the user said it wasn't; null otherwise. */
     val keptMillis: Long? = null,
@@ -33,6 +33,9 @@ data class ParkPin(
     /** Whether there is a photo of how it stands. */
     val hasPhoto: Boolean = false,
 ) {
+    /** The [vehicle] if the user has said something about it, and so can tell it from others. */
+    val knownVehicle: Vehicle? get() = vehicle?.takeIf { it.isKnown }
+
     /** Whether the user has added something to this very parking, which must not get lost. */
     val hasDetails: Boolean get() = movedTo != null || note != null || hasPhoto
 
