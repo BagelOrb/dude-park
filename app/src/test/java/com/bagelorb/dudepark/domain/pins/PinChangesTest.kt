@@ -249,7 +249,6 @@ class PinChangesTest {
     /** As a restart does: everything is final and the log is read anew. */
     @Test
     fun aSecondLookAtRandomDaysWithSeveralVehiclesChangesNothing() {
-        val places = listOf(0, 60, 300, 5000, 5070, 9000)
         val unstable = (1..5000).filter { seed ->
             val random = Random(seed)
             val before = List(random.nextInt(4)) { i ->
@@ -263,6 +262,36 @@ class PinChangesTest {
         }
         assertEquals(emptyList<Int>(), unstable)
     }
+
+    @Test
+    fun namingAPinThatWasReplacedDoesNotBringItBack() {
+        val pins = listOf(pin(1, 5, 5050, removed = 60, by = PinRemoval.By.TRIP).of(8), pin(2, 6, 0, removed = 50, by = PinRemoval.By.TRIP).of(7), pin(3, 60, 5000).of(7))
+
+        assertTrue(changes(pins, trip(50, 60, 0, 5000), since = 20).isEmpty)
+    }
+
+    /** Whether what trips did lately is still open or all is final, as after a restart. */
+    @Test
+    fun aSwapOnARandomDayLastsThroughALaterLook() {
+        for (since in listOf(20, 1000)) {
+            val changed = (1..5000).filter { seed ->
+                val random = Random(seed)
+                val before = List(random.nextInt(1, 5)) { i ->
+                    pin(i + 1L, i + 1, places.random(random)).let { if (random.nextInt(4) > 0) it.of(i + 1L) else it }
+                }
+                val trips = List(random.nextInt(1, 5)) { i -> trip(30 * i + 30, 30 * i + 45, places.random(random), places.random(random)) }.toTypedArray()
+                val stored = before.after(changes(before, *trips, since = since))
+                val tapped = stored.filter { it.removal == null }.random(random)
+                val option = swapOptions(stored, emptyList(), tapped).random(random)
+                val swap = swapVehicle(stored, tapped, option, rules.takeMeters, nowMillis = 200 * 60_000L).associateBy { it.id }
+                val swapped = stored.map { swap[it.id] ?: it }
+                changes(stored, *trips, since = since).isEmpty && !changes(swapped, *trips, since = since).isEmpty
+            }
+            assertEquals("open since $since", emptyList<Int>(), changed)
+        }
+    }
+
+    private val places = listOf(0, 60, 300, 5000, 5070, 9000)
 
     private fun List<ParkPin>.after(changes: PinChanges): List<ParkPin> = map { pin ->
         val vehicle = changes.vehicles[pin.id]?.let { Vehicle(it, pin.transport, 0) } ?: pin.vehicle
@@ -282,6 +311,28 @@ class PinChangesTest {
 
         assertEquals(setOf(2L), changes.removed.keys)
         assertEquals(listOf<Long?>(null), changes.added.map { it.vehicleId })
+    }
+
+    @Test
+    fun aTripTheUserSaidTookAnotherPinLeavesTheRightOneAlone() {
+        val volvo = pin(1, 10, 0).of(1).copy(keptMillis = 100 * 60_000L)
+        val fiat = pin(2, 20, 30, removed = 100, by = PinRemoval.By.CORRECTION).of(2)
+        val trip = trip(101, 130, 0, 9000)
+
+        val done = changes(listOf(volvo, fiat), trip, since = 90).added.single()
+        assertEquals("the new pin is that of the one that drove", 2L, done.vehicleId)
+        assertTrue("and nothing changes at a next look", changes(listOf(volvo, fiat, pin(3, 130, 9000).of(2)), trip, since = 90).isEmpty)
+    }
+
+    @Test
+    fun aTripTheUserSaidTookNoneOfThePinsTakesNoOther() {
+        val volvo = pin(1, 10, 0).of(1).copy(keptMillis = 100 * 60_000L)
+        val nearby = pin(2, 20, 30).of(2)
+        val pins = listOf(volvo, nearby, pin(3, 130, 9000).of(3))
+
+        assertTrue(changes(pins, trip(101, 130, 0, 9000), since = 90).isEmpty)
+        assertTrue(changes(pins, trip(101, 130, 0, 9000), since = 90, rules = onlyMove).isEmpty)
+        assertEquals("a later trip takes it as ever", setOf(1L), changes(pins, trip(101, 130, 0, 9000), trip(200, 230, 0, 9000), since = 90).removed.keys)
     }
 
     private val onlyMove = rules.copy(onlyMove = true)

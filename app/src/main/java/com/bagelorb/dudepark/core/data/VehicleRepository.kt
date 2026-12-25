@@ -18,6 +18,9 @@ interface VehicleRepository {
 
     /** Stores [vehicle] in place of the one with its id; false if there is none. */
     suspend fun update(vehicle: Vehicle): Boolean
+
+    /** Takes [add] back, for a vehicle that no pin is of. */
+    suspend fun delete(id: Long)
 }
 
 class RoomVehicleRepository(private val dao: VehicleDao) : VehicleRepository {
@@ -26,4 +29,6 @@ class RoomVehicleRepository(private val dao: VehicleDao) : VehicleRepository {
     override suspend fun add(vehicle: Vehicle): Long = dao.insert(vehicle.copy(id = 0).toEntity())
 
     override suspend fun update(vehicle: Vehicle): Boolean = dao.update(vehicle.toEntity()) > 0
+
+    override suspend fun delete(id: Long) = dao.delete(id)
 }

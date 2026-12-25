@@ -62,6 +62,7 @@ import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.settings.SettingsSpec
 import com.bagelorb.dudepark.core.settings.detectionSettingsOf
+import com.bagelorb.dudepark.core.settings.parkPinRulesOf
 import com.bagelorb.dudepark.core.spots.SpotActions
 import com.bagelorb.dudepark.core.spots.SpotFinder
 import com.bagelorb.dudepark.core.spots.StoredSpotActions
@@ -192,7 +193,10 @@ class AppContainer(context: Context) {
     val spotActions: SpotActions = StoredSpotActions(parkingMarkRepository, parkPinRepository, editBackup::onDataEdited)
 
     /** What the user says about the vehicles; as [spotActions], always about my own. */
-    val vehicleActions = VehicleActions(vehicleRepository, parkPinRepository, clock, editBackup::onDataEdited)
+    val vehicleActions = VehicleActions(
+        vehicleRepository, parkPinRepository, { parkPinRulesOf(settingsRepository.settings.value).reachMeters }, clock,
+        editBackup::onDataEdited,
+    )
 
     val pictureReader: PictureReader = ContentPictureReader(appContext.contentResolver, fileAuthorityOf(appContext)) { message, error ->
         Log.w("Pictures", message, error)

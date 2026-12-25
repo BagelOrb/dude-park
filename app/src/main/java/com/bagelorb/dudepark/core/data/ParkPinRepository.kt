@@ -39,6 +39,12 @@ interface ParkPinRepository : ParkedPins {
 
     /** Stores the new [vehicle] as that of the pin; false, and nothing is stored, if there is no such pin or it has one. */
     suspend fun giveVehicle(id: Long, vehicle: Vehicle): Boolean
+
+    /**
+     * Stores [after] in place of the pins [before] (the same ones), all or none. A vehicle in it with a negative id is new and stored
+     * too. Returns [after] as stored, or null when one of the pins is no longer as given.
+     */
+    suspend fun replace(before: List<ParkPin>, after: List<ParkPin>): List<ParkPin>?
 }
 
 class RoomParkPinRepository(
@@ -68,6 +74,12 @@ class RoomParkPinRepository(
     }
 
     override suspend fun giveVehicle(id: Long, vehicle: Vehicle): Boolean = dao.giveVehicle(id, vehicle.copy(id = 0).toEntity())
+
+    override suspend fun replace(before: List<ParkPin>, after: List<ParkPin>): List<ParkPin>? {
+        val made = after.mapNotNull { it.vehicle }.filter { it.id < 0 }.distinct()
+        val ids = dao.replace(before.map(ParkPin::toEntity), after.map(ParkPin::toEntity), made.map(Vehicle::toEntity)) ?: return null
+        return after.map { pin -> pin.copy(vehicle = pin.vehicle?.let { it.copy(id = ids[it.id] ?: it.id) }) }
+    }
 
     override suspend fun remove(id: Long): Boolean = dao.remove(id, clock.millis(), PinRemoval.By.USER.name) > 0
 

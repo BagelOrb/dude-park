@@ -4,7 +4,9 @@ import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.set
 import com.bagelorb.dudepark.core.spots.SpotActions
+import com.bagelorb.dudepark.domain.pins.PinChanges
 import com.bagelorb.dudepark.domain.pins.Place
+import com.bagelorb.dudepark.domain.pins.SwapOption
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
 import com.bagelorb.dudepark.domain.spots.StoryStep
@@ -37,7 +39,7 @@ class SpotViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.watched(source: SpotSource) = SpotViewModel(source, day.finder, day.actions, day.locs.observeLatest(), day.settings)
+    private fun TestScope.watched(source: SpotSource) = SpotViewModel(source, day.finder, day.actions, day.vehicleActions, day.locs.observeLatest(), day.settings)
         .also { backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { it.uiState.collect {} } }
 
     @Test
@@ -80,6 +82,35 @@ class SpotViewModelTest {
     }
 
     @Test
+    fun aPinOfTheWrongVehicleIsSwappedAndBack() = runTest {
+        day.addPin()
+        day.addPin(id = 2, east = 0.0, minutesAgo = 90)
+        day.vehicleActions.edit(1) { it.copy(name = "Volvo") }
+        day.vehicleActions.edit(2) { it.copy(name = "Fiat") }
+        val vm = watched(SpotSource.Pin(1))
+        val fiat = vm.uiState.value.swap.options.first()
+
+        vm.swap(fiat)
+        assertEquals("Fiat", vm.uiState.value.spot?.vehicle?.name)
+
+        vm.undoSwap()
+        assertEquals("Volvo", vm.uiState.value.spot?.vehicle?.name)
+        assertEquals(SwapState(listOf(fiat, SwapOption.New)), vm.uiState.value.swap)
+    }
+
+    @Test
+    fun undoingASwapThatATripWentOnFromIsTooLate() = runTest {
+        day.addPin()
+        val vm = watched(SpotSource.Pin(1))
+        vm.swap(SwapOption.New)
+        day.pins.apply(PinChanges(mapOf(1L to day.clock.millis()), emptySet(), emptyList()))
+
+        vm.undoSwap()
+
+        assertEquals(SwapState(isTooLateToUndo = true), vm.uiState.value.swap)
+    }
+
+    @Test
     fun aPossibleSpotCannotBeRemovedAndRawDataNeedDeveloperMode() = runTest {
         val vm = watched(SpotSource.RideEnd(Transport.VEHICLE, 1000, Place(52.0, 5.0)))
         assertFalse(vm.uiState.value.canRemove)
@@ -110,7 +141,7 @@ class SpotViewModelTest {
             override suspend fun remove(spot: ParkingSpot) = if (refuse) null else day.actions.remove(spot).also { refuse = true }
         }
         // The state isn't followed, so it still shows the spot at the second tap, as when that comes before the first is done.
-        val vm = SpotViewModel(SpotSource.Pin(1), day.finder, once, day.locs.observeLatest(), day.settings)
+        val vm = SpotViewModel(SpotSource.Pin(1), day.finder, once, day.vehicleActions, day.locs.observeLatest(), day.settings)
         val following = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.first { it.spot != null } }
         following.join()
 

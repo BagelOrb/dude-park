@@ -32,6 +32,7 @@ class MigrationTest {
         5 to ::seedLocsLabelsMarksAndPins,
         6 to ::seedEverythingWithExtra,
         7 to ::seedEverythingWithVehicles,
+        8 to ::seedEverythingWithCorrections,
     )
 
     private fun seedLocs(db: SupportSQLiteDatabase) {
@@ -64,6 +65,12 @@ class MigrationTest {
         seedEverythingWithExtra(db)
         db.execSQL("INSERT INTO vehicles (id, transport, created_millis, name, icon, color, picture) VALUES (3, 'VEHICLE', 5, 'Volvo', 'van', 'red', x'01FF')")
         db.execSQL("UPDATE park_pins SET vehicle_id = 3 WHERE transport = 'VEHICLE'")
+    }
+
+    /** Version 8 rows: those of before, and a pin that the user said a trip didn't take. */
+    private fun seedEverythingWithCorrections(db: SupportSQLiteDatabase) {
+        seedEverythingWithVehicles(db)
+        db.execSQL("UPDATE park_pins SET kept_millis = 1500, said_millis = 1600 WHERE transport = 'BICYCLE'")
     }
 
     private fun seedPins(db: SupportSQLiteDatabase) {
@@ -124,7 +131,8 @@ class MigrationTest {
         for ((table, rows) in before) {
             val expected = when {
                 table == "location_fix" && from < EXTRA_VERSION -> rows.map { it + ("extra" to null) }
-                table == "park_pins" && from < VEHICLES_VERSION -> rows.map { it + ("vehicle_id" to null) }
+                table == "park_pins" && from < VEHICLES_VERSION -> rows.map { it + ("vehicle_id" to null) + ("kept_millis" to null) + ("said_millis" to null) }
+                table == "park_pins" && from < CORRECTIONS_VERSION -> rows.map { it + ("kept_millis" to null) + ("said_millis" to null) }
                 else -> rows
             }
             assertEquals("$table migrated from version $from", expected, after[table])
@@ -230,6 +238,9 @@ class MigrationTest {
 
         /** The version that added the vehicles. */
         const val VEHICLES_VERSION = 7
+
+        /** The version that added the trips a pin was kept from. */
+        const val CORRECTIONS_VERSION = 8
 
         const val SAMPLE_EXTRA = """{"speedAccuracy":0.5,"of a newer app":1}"""
 

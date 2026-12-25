@@ -552,6 +552,17 @@
     <string name="spot_minutes">%1$d min</string>
     <string name="spot_hours">%1$d h %2$d min</string>
     <string name="spot_vehicle_edit">Name and pin</string>
+    <string name="swap_open">Not this one?</string>
+    <string name="swap_title">Which one is it?</string>
+    <string name="swap_explained">The trip goes to the one you choose. What the app moved by mistake goes back to where it stood.</string>
+    <string name="swap_cancel">Never mind</string>
+    <string name="swap_done">Changed.</string>
+    <string name="swap_too_late">Something was parked or left since, so this can\'t be undone. Choose the right one instead.</string>
+    <string name="swap_parked">Parked %1$s, %2$s from here</string>
+    <string name="swap_under_way">Under way since %1$s</string>
+    <string name="swap_known">Not parked anywhere</string>
+    <string name="swap_new">Another one</string>
+    <string name="swap_new_explained">One the app doesn\'t know yet</string>
     <string name="vehicle_title">Name and pin</string>
     <string name="vehicle_about">What you choose here goes with it to wherever it is parked next.</string>
     <string name="vehicle_name">Name</string>

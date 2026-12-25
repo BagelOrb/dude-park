@@ -1,14 +1,21 @@
 package com.bagelorb.dudepark.core.vehicles
 
 import com.bagelorb.dudepark.core.model.ParkPin
+import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.testing.FakeParkPinRepository
 import com.bagelorb.dudepark.core.testing.FakeVehicleRepository
 import com.bagelorb.dudepark.core.testing.TestClock
+import com.bagelorb.dudepark.domain.pins.PinChanges
+import com.bagelorb.dudepark.domain.pins.SwapOption
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VehicleActionsTest {
@@ -19,7 +26,7 @@ class VehicleActionsTest {
     }
     private val clock = TestClock()
     private var edits = 0
-    private val actions = VehicleActions(vehicles, pins, clock) { edits++ }
+    private val actions = VehicleActions(vehicles, pins, { 500.0 }, clock) { edits++ }
 
     @Test
     fun theFirstWordAboutAPinMakesItsVehicleAndLaterOnesChangeIt() = runTest {
@@ -49,5 +56,63 @@ class VehicleActionsTest {
 
         assertEquals(1, vehicles.stored.size)
         assertEquals(1, edits)
+    }
+
+    private val car = ParkPin(1, 100, 52.0, 5.0, Transport.VEHICLE, 0, PinRemoval(150, PinRemoval.By.TRIP))
+    private val driven = ParkPin(2, 200, 52.5, 5.0, Transport.VEHICLE, 0)
+
+    @Test
+    fun aSwapStoresTheVehiclesItMadeAndUndoTakesAllBack() = runTest {
+        pins.addPin(car)
+        pins.addPin(driven)
+
+        val undo = checkNotNull(actions.swap(2, SwapOption.New))
+
+        assertEquals(listOf(1L, 2L), vehicles.stored.map { it.id }.sorted())
+        assertEquals(setOf(1L, 2L), pins.stored.takeLast(2).mapNotNull { it.vehicle?.id }.toSet())
+        assertEquals(listOf(7L, 8L, 1L, 2L), pins.stored.filter { it.removal == null }.map { it.id })
+
+        assertTrue(actions.undo(undo))
+        assertEquals(listOf(car, driven), pins.stored.takeLast(2))
+        assertTrue(vehicles.stored.isEmpty())
+        assertEquals(2, edits)
+    }
+
+    @Test
+    fun undoLeavesPinsAloneThatATripHasChangedSince() = runTest {
+        pins.addPin(car)
+        pins.addPin(driven)
+        val undo = checkNotNull(actions.swap(2, SwapOption.New))
+        pins.apply(PinChanges(mapOf(2L to 300L), emptySet(), emptyList()))
+
+        assertFalse(actions.undo(undo))
+
+        assertEquals(PinRemoval(300, PinRemoval.By.TRIP), pins.stored.last().removal)
+        assertEquals(2, vehicles.stored.size)
+    }
+
+    @Test
+    fun undoKeepsAVehicleThatGotANameMeanwhile() = runTest {
+        pins.addPin(driven)
+        val undo = checkNotNull(actions.swap(2, SwapOption.New))
+        actions.edit(2) { it.copy(name = "Fiat") }
+
+        assertTrue(actions.undo(undo))
+
+        assertEquals(listOf("Fiat"), vehicles.stored.map { it.name })
+        assertEquals(null, pins.stored.last().vehicle)
+    }
+
+    @Test
+    fun whatIsNoLongerAnOptionChangesNothing() = runTest {
+        pins.addPin(car)
+        pins.addPin(driven)
+        assertEquals(listOf(SwapOption.New), actions.swapOptions(2).first())
+
+        assertNull(actions.swap(2, SwapOption.Other(car)))
+        assertNull(actions.swap(1, SwapOption.New))
+
+        assertEquals(listOf(car, driven), pins.stored.takeLast(2))
+        assertEquals(0, edits)
     }
 }

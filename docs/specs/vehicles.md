@@ -43,8 +43,11 @@ trip and lets me manage it.
 | One that isn't parked, or a new one | The pin gets that vehicle, and the pin its trip wrongly took comes back. |
 
 - When no trip took anything, the two pins exchange their vehicles.
-- The user's word is final: the keeper doesn't take the pin that came back for that same trip, nor bring back the one that went.
-- *Undo* puts all of it back.
+- Where the two stood side by side is where the app went wrong: all trips since then were the other one's, not only the last.
+- When the trip took none and was thought to be with what stood where it arrived, that one comes back.
+- The user's word is final: no trip from before takes the pin that came back, and the one that went stays gone.
+- Both have a vehicle afterwards, also without a name, or the app couldn't tell them apart.
+- *Undo* puts all of it back, unless a trip has changed one of the pins since.
 
 ## Exact place, note, photo (T48)
 - *Move pin*: the map moves under a fixed pin, as on the home screen. The app keeps the place it found itself, by which it knows the

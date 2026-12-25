@@ -18,6 +18,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -73,6 +74,32 @@ class ParkPinRepositoryTest {
 
         assertEquals(listOf(volvo.copy(id = 1)), vehicles.observeAll().first())
         assertEquals("Volvo", parked().single().vehicle?.name)
+    }
+
+    @Test
+    fun pinsAreReplacedAllOrNoneAndOnlyWhileTheyAreAsGiven() = runBlocking {
+        add(new(1000), new(2000))
+        val before = parked()
+        val after = listOf(before[0].copy(removal = PinRemoval(1500, PinRemoval.By.CORRECTION)), before[1].copy(keptMillis = 7))
+
+        assertEquals(after, pins.replace(before, after))
+        assertEquals(after, pins.observeAll().first())
+        assertNull("they are no longer as given", pins.replace(before, before))
+        assertEquals(after, pins.observeAll().first())
+    }
+
+    @Test
+    fun replacingPinsStoresTheirNewVehiclesOnceEach() = runBlocking {
+        add(new(1000), new(2000), new(3000))
+        val volvo = Vehicle(-1, Transport.VEHICLE, 5, "Volvo")
+        val fiat = Vehicle(-2, Transport.VEHICLE, 6, "Fiat")
+        val before = parked()
+
+        val after = pins.replace(before, listOf(before[0].copy(vehicle = volvo), before[1].copy(vehicle = fiat), before[2].copy(vehicle = volvo)))
+
+        assertEquals(after, parked())
+        assertEquals(listOf(volvo.copy(id = 1), fiat.copy(id = 2), volvo.copy(id = 1)), parked().map { it.vehicle })
+        assertEquals(2, vehicles.observeAll().first().size)
     }
 
     @Test
