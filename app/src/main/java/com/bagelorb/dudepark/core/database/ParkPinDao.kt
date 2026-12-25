@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -46,6 +47,28 @@ interface ParkPinDao {
         removed.forEach { (id, atMillis) -> remove(id, atMillis, by) }
         restored.forEach { putBack(it, by) }
         insertAll(added)
+    }
+
+    @Update
+    suspend fun update(entities: List<ParkPinEntity>)
+
+    /**
+     * Stores [after] in place of the rows [before], and the [made] vehicles, by whose ids [after] knows them. Returns the ids they got,
+     * by those; null, with nothing stored, when one of the rows has changed since or their transport has another than the [known] ids.
+     */
+    @Transaction
+    suspend fun replace(
+        before: List<ParkPinEntity>,
+        after: List<ParkPinEntity>,
+        made: List<VehicleEntity>,
+        known: Set<Long>,
+    ): Map<Long, Long>? {
+        val stored = getAll().toSet()
+        val transports = before.map { it.transport }
+        if (before.any { it !in stored } || stored.any { it.transport in transports && it.id !in known }) return null
+        val ids = made.associate { it.id to insertVehicle(it.toModel().copy(id = 0).toEntity()) }
+        update(after.map { it.copy(vehicleId = ids[it.vehicleId] ?: it.vehicleId) })
+        return ids
     }
 
     @Query("SELECT * FROM park_pins ORDER BY time_millis ASC, id ASC")

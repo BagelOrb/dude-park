@@ -1,10 +1,13 @@
 package com.bagelorb.dudepark.feature.map.spots
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import com.bagelorb.dudepark.core.model.ActivityClass
+import com.bagelorb.dudepark.core.model.ParkPin
+import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.testing.ComposeHost
@@ -14,6 +17,7 @@ import com.bagelorb.dudepark.core.ui.PinColor
 import com.bagelorb.dudepark.core.ui.PinIcon
 import com.bagelorb.dudepark.core.ui.PinLook
 import com.bagelorb.dudepark.domain.pins.Place
+import com.bagelorb.dudepark.domain.pins.SwapOption
 import com.bagelorb.dudepark.domain.spots.LastTrip
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
@@ -49,7 +53,7 @@ class SpotContentTest {
         return host.nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
     }
 
-    private fun detailsOf(state: SpotUiState) = textsOf("spot") { SpotContent(state, SpotEdits({}, {}), SpotLinks({}, {}, {}), TripOnMap(false) {}) }
+    private fun detailsOf(state: SpotUiState) = textsOf("spot") { SpotContent(state, SpotEdits({}, {}, SwapEdits({}, {})), SpotLinks({}, {}, {}), TripOnMap(false) {}) }
 
     @Test
     fun theDetailsTellTheStoryInOrderAndOfferTheRawDataInDeveloperModeOnly() {
@@ -72,6 +76,22 @@ class SpotContentTest {
         assertTrue("No trip to this spot was recorded." in detailsOf(SpotUiState(volvo, story, TripSearch.Done(null), looks = looks)))
         val mark = car.copy(source = SpotSource.Mark(1), transport = null)
         assertTrue(detailsOf(SpotUiState(mark, story, TripSearch.Done(null), looks = looks)).none { it == "Last trip" || it == "Name and pin" })
+    }
+
+    @Test
+    fun aPinAsksWhetherItIsThisOneAndListsTheOthers() {
+        val fiat = ParkPin(2, parkedAt - 60_000, 52.001, 5.0, Transport.VEHICLE, 0, vehicle = Vehicle(2, Transport.VEHICLE, 0, "Fiat"))
+        val van = SwapOption.Known(Vehicle(3, Transport.VEHICLE, 0, "Van", icon = "van", color = "purple"))
+        val left = fiat.copy(id = 4, removal = PinRemoval(parkedAt, PinRemoval.By.TRIP), vehicle = null)
+        val state = SpotUiState(car, story, looks = looks, swap = SwapState(listOf(SwapOption.Other(fiat), SwapOption.Other(left), van, SwapOption.New)))
+        assertTrue("Not this one?" in detailsOf(state))
+        assertTrue("Not this one?" !in detailsOf(SpotUiState(car, story, looks = looks)))
+
+        val texts = textsOf("swap") { Column { SwapOptions(state, car) {} } }
+
+        assertEquals(listOf("Fiat", "Car", "Van", "Another one"), texts.filterIndexed { i, _ -> i in listOf(2, 4, 6, 8) })
+        assertTrue(texts[3].endsWith("111 m from here"))
+        assertTrue(texts[5].startsWith("Under way since"))
     }
 
     @Test

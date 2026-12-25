@@ -28,7 +28,7 @@ fun AppContainer.importBannerViewModel() = ImportBannerViewModel(dataSource)
 fun AppContainer.homeViewModel() = HomeViewModel(spotFinder, spotActions, locRepository.observeLatest(), settingsRepository, clock)
 
 fun AppContainer.spotViewModel(source: SpotSource) =
-    SpotViewModel(source, spotFinder, spotActions, locRepository.observeLatest(), settingsRepository)
+    SpotViewModel(source, spotFinder, spotActions, vehicleActions, locRepository.observeLatest(), settingsRepository)
 
 fun AppContainer.vehicleViewModel(pinId: Long) =
     VehicleViewModel(pinId, spotFinder, vehicleActions, pictureReader, settingsRepository)

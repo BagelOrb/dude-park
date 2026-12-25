@@ -64,6 +64,16 @@ class FakeParkPinRepository(private val vehicles: FakeVehicleRepository = FakeVe
         all.map { pin -> if (pin.id == id) pin.copy(vehicle = vehicle) else pin }
     }
 
+    override suspend fun replace(before: List<ParkPin>, after: List<ParkPin>, known: Set<Long>): List<ParkPin>? {
+        fun ParkPin.row() = copy(vehicle = null) to vehicle?.id
+        if (!stored.map { it.row() }.containsAll(before.map { it.row() })) return null
+        if (stored.any { pin -> pin.id !in known && before.any { it.transport == pin.transport } }) return null
+        val made = after.mapNotNull { it.vehicle }.filter { it.id < 0 }.distinct().associate { it.id to it.copy(id = vehicles.add(it)) }
+        val now = after.map { pin -> pin.copy(vehicle = made[pin.vehicle?.id] ?: pin.vehicle) }
+        pins.update { all -> all.map { pin -> now.firstOrNull { it.id == pin.id } ?: pin } }
+        return now
+    }
+
     override suspend fun remove(id: Long) = change(id, from = null, to = PinRemoval(1, PinRemoval.By.USER))
 
     override suspend fun putBack(id: Long) = change(id, from = PinRemoval.By.USER, to = null)

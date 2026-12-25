@@ -24,4 +24,6 @@ class FakeVehicleRepository : VehicleRepository {
         vehicles.update { all -> all.map { if (it.id == vehicle.id) vehicle else it } }
         return true
     }
+
+    override suspend fun delete(id: Long) = vehicles.update { all -> all.filterNot { it.id == id } }
 }

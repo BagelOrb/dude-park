@@ -38,7 +38,9 @@ to the answer.
 
 ## Spot details (`SpotScreen` + `SpotViewModel`)
 A small map and what is parked there: its pin, its name (or *Car*, *Bicycle*) and the time, with *Navigate* and *Name and pin* (only for a
-park pin). **Last trip** says from when to when, how long and how far, and its way is drawn on the map; without locs of it in the log it says so.
+park pin). *Not this one?* (only for a
+pin that is there) lists what it can be instead: the other parked ones of that transport, the one under way, the other vehicles and *Another one*; the
+choice can be undone. **Last trip** says from when to when, how long and how far, and its way is drawn on the map; without locs of it in the log it says so.
 **Why this spot?** is the **story**: the activity periods of the `pins.storyMinutes` before the spot and what came
 after, with the moment of parking between them. Below it *Nothing is parked here* (with Undo; not for a mere possibility),
 *Adjust detection* and, in developer mode, *Show raw data*, which opens at that place and time (and closes an
