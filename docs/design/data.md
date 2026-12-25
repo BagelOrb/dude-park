@@ -10,7 +10,7 @@ app's private storage. The location log never goes to cloud backup
 | Install a newer APK over the app | Same signing key (committed debug keystore) and a higher version code: Android updates in place. See [build](../development/build.md). |
 | Storage format changes | Room migrations (below). |
 | Uninstall | `hasFragileUserData`: Android 10+ may offer "keep app data". Independently, a backup copy in `Documents/DudePark/` (one file per install, Android 11+ only) survives the uninstall. |
-| Reinstall after uninstall | *Restore from backup* (Account › Data) merges a picked backup file into the database. |
+| Reinstall after uninstall | *Restore from backup* (Settings › Data & storage) merges a picked backup file into the database. |
 
 ## The `extra` column of the location log
 `location_fix.extra` is nullable text: a JSON object with optional facts about a loc. `null` for every loc of before version 6 and for a
@@ -54,7 +54,7 @@ trip can be taken back by a later look, one by the user only by *Undo*.
   After a parking mark or park pin change, `EditBackup` backs up once the
   edits have paused for `tracking.backupAfterEditSeconds` (10), unless
   tracking is on, whose own backups cover it.
-- **Restore:** *Restore from backup* in Account › Data picks a file with the
+- **Restore:** *Restore from backup* in Settings › Data & storage picks a file with the
   system picker; `BackupRestorer` copies it to the cache, reads
   `PRAGMA user_version` (newer than `DudeParkDatabase.VERSION` → refused,
   nothing changed), opens it as a separate `DudeParkDatabase` (Room migrates
@@ -80,7 +80,7 @@ trip can be taken back by a later look, one by the user only by *Undo*.
   to the backup format is a database change: it follows the migration rules.
 
 ## Export and the import database
-- **Export:** *Export…* in Account › Data writes a time range of the log, the effective settings and the app version to one JSON
+- **Export:** *Export…* in Settings › Data & storage writes a time range of the log, the effective settings and the app version to one JSON
   file ([format](export-format.md)). `ExportWriter` is hand-written and streams: the DAOs have a keyset-paged query
   (`WHERE id > :afterId … ORDER BY id LIMIT 1000`, through `readInChunks` of both repositories), so the writer holds one chunk of
   1000 rows at a time. Share writes to `cache/exports/` (older exports there are deleted first) and hands it to the share sheet

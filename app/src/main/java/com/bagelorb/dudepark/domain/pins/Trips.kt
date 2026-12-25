@@ -234,4 +234,4 @@ private class TripTrack(private val ridden: RiddenTrack, private val rules: Park
     private fun meters(a: Int, b: Int): Double = metersBetween(place(a), place(b))
 }
 
-internal fun metersBetween(a: Place, b: Place): Double = distanceMeters(a.latitude, a.longitude, b.latitude, b.longitude)
+fun metersBetween(a: Place, b: Place): Double = distanceMeters(a.latitude, a.longitude, b.latitude, b.longitude)

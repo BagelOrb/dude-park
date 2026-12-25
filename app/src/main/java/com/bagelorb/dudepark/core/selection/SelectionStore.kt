@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** The selection and playhead the Map and the Timeline share. In memory: it survives tab switches, not an app restart. */
+/** The selection and playhead the Map and the Timeline share. In memory: it survives switching between them, not an app restart. */
 class SelectionStore {
     private val selected = MutableStateFlow<Selection?>(null)
     private val head = MutableStateFlow<Long?>(null)

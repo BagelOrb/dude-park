@@ -30,20 +30,20 @@ class SettingsViewModelTest {
     private val documents = FakeSettingsDocuments()
     private val settings = testSettingsRepository(InMemorySettingsStore(), documents)
 
-    private fun TestScope.viewModel() = SettingsViewModel(settings, UnconfinedTestDispatcher(testScheduler))
+    private fun TestScope.viewModel() = SettingsViewModel(settings, ioDispatcher = UnconfinedTestDispatcher(testScheduler))
 
     private fun SettingsViewModel.row(key: String) = uiState.value.sections.flatMap { it.rows }.first { it.def.key == key }
 
     @Test
     fun sectionsFollowTheGroupsOfTheDefaultsFile() = runTest {
-        assertEquals(listOf("tracking", "map", "pins", "detection", "classification"), viewModel().uiState.value.sections.map { it.group })
+        assertEquals(listOf("tracking", "map", "pins", "detection", "classification", "app"), viewModel().uiState.value.sections.map { it.group })
     }
 
     @Test
     fun everySettingHasARowWithItsValue() = runTest {
         val vm = viewModel()
 
-        assertEquals(64, vm.uiState.value.sections.sumOf { it.rows.size })
+        assertEquals(67, vm.uiState.value.sections.sumOf { it.rows.size })
         assertEquals(60, vm.row("tracking.fixIntervalSeconds").value)
         assertTrue(vm.row("tracking.fixIntervalSeconds").isDefault)
     }

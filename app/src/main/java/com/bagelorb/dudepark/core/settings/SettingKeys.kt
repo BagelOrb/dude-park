@@ -42,6 +42,8 @@ object SettingKeys {
     val PINS_ESTIMATE_LAG_MINUTES = SettingKey<Int>("pins.estimateLagMinutes")
     val PINS_LATE_START_WALK_MINUTES = SettingKey<Int>("pins.lateStartWalkMinutes")
     val PINS_CATCH_UP_HOURS = SettingKey<Int>("pins.catchUpHours")
+    val PINS_CANDIDATE_HOURS = SettingKey<Int>("pins.candidateHours")
+    val PINS_STORY_MINUTES = SettingKey<Int>("pins.storyMinutes")
 
     val ACCURACY_LIMIT_METERS = SettingKey<Int>("detection.accuracyLimitMeters")
     val SIGNIFICANCE_PERCENT = SettingKey<Double>("detection.significancePercent")
@@ -79,6 +81,8 @@ object SettingKeys {
     val TYPICAL_PERIOD_MINUTES = SettingKey<Int>("classification.typicalPeriodMinutes")
     val DIRECT_RIDE_CHANGE_PERCENT = SettingKey<Double>("classification.directRideChangePercent")
     val MIN_PERIOD_MINUTES = SettingKey<Double>("classification.minPeriodMinutes")
+
+    val DEVELOPER_MODE = SettingKey<Boolean>("app.developerMode")
 
     /** The keys of the map filters: view state of this phone, which an import from another phone never changes. */
     const val MAP_PREFIX = "map."

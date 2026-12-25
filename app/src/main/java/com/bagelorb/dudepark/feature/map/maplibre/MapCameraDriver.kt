@@ -70,6 +70,9 @@ class MapCameraDriver internal constructor(private val map: MapLibreMap, private
         if (onPlace != null) move(CameraUpdateFactory.newLatLng(atCentre(bottomPadding)))
     }
 
+    /** The place in the middle of what the padding leaves of the map. */
+    fun centre(): GeoPoint = atCentre(bottomPadding).let { GeoPoint(it.latitude, it.longitude) }
+
     override fun execute(move: CameraMove): Unit = when (move) {
         is CameraMove.Show -> show(move.target)
         is CameraMove.Centre -> move(CameraUpdateFactory.newLatLng(LatLng(move.on.latitude, move.on.longitude)))

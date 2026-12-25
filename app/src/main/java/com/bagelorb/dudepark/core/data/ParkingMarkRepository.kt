@@ -15,6 +15,9 @@ interface ParkingMarkRepository {
     /** Adds a mark and returns it with its id; null if the marks can't be changed now. */
     suspend fun add(timeMillis: Long, latitude: Double, longitude: Double, note: String?): ParkingMark?
 
+    /** Puts a deleted [mark] back exactly as it was, its id and when it was made included; false if it wasn't put back. */
+    suspend fun restore(mark: ParkingMark): Boolean
+
     /** Moves the mark to a new place and time; false if it no longer exists. */
     suspend fun move(id: Long, timeMillis: Long, latitude: Double, longitude: Double): Boolean
 
@@ -37,6 +40,12 @@ class RoomParkingMarkRepository(private val dao: ParkingMarkDao, private val clo
     override suspend fun add(timeMillis: Long, latitude: Double, longitude: Double, note: String?): ParkingMark {
         val mark = ParkingMark(0, timeMillis, latitude, longitude, note?.takeIf { it.isNotBlank() }, clock.millis())
         return mark.copy(id = dao.insert(mark.toEntity()))
+    }
+
+    override suspend fun restore(mark: ParkingMark): Boolean {
+        if (dao.get(mark.id) != null) return false
+        dao.insert(mark.toEntity())
+        return true
     }
 
     override suspend fun move(id: Long, timeMillis: Long, latitude: Double, longitude: Double): Boolean {

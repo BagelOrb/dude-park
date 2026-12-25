@@ -36,15 +36,25 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** The Status tab: wires the ViewModel and the system permission dialog to [TrackingContent]. */
+/** Settings › Tracking: wires the ViewModel and the system permission dialog to [TrackingContent]. */
 @Composable
-fun TrackingScreen(
-    viewModel: TrackingViewModel,
-    onOpenGpsCheck: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun TrackingScreen(viewModel: TrackingViewModel, onOpenSettings: () -> Unit, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    TrackingPermissions(viewModel, state)
+    TrackingContent(
+        state,
+        onStart = viewModel::onStartClicked,
+        onStop = viewModel::onStopClicked,
+        onOpenAppSettings = context::openAppSettings,
+        onOpenSettings = onOpenSettings,
+        modifier = modifier,
+    )
+}
+
+/** Asks for the permissions when the ViewModel wants them, and tells it when the user comes back from the system settings. */
+@Composable
+internal fun TrackingPermissions(viewModel: TrackingViewModel, state: TrackingUiState) {
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { viewModel.onPermissionResult() }
@@ -63,15 +73,6 @@ fun TrackingScreen(
             permissionLauncher.launch(permissions.toTypedArray())
         }
     }
-
-    TrackingContent(
-        state,
-        onStart = viewModel::onStartClicked,
-        onStop = viewModel::onStopClicked,
-        onOpenAppSettings = context::openAppSettings,
-        onOpenGpsCheck = onOpenGpsCheck,
-        modifier = modifier,
-    )
 }
 
 @Composable
@@ -80,7 +81,7 @@ fun TrackingContent(
     onStart: () -> Unit,
     onStop: () -> Unit,
     onOpenAppSettings: () -> Unit,
-    onOpenGpsCheck: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -120,7 +121,7 @@ fun TrackingContent(
             } else if (!state.activityPermissionGranted) {
                 Text(stringResource(R.string.home_activity_no_permission))
             }
-            OutlinedButton(onClick = onOpenGpsCheck) { Text(stringResource(R.string.home_open_gps_check)) }
+            OutlinedButton(onClick = onOpenSettings) { Text(stringResource(R.string.tracking_open_settings)) }
         }
     }
 }
@@ -140,7 +141,7 @@ private val TIME_FORMAT: DateTimeFormatter =
     DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault())
 
 @StringRes
-private fun problemText(problem: TrackingProblem): Int = when (problem) {
+internal fun problemText(problem: TrackingProblem): Int = when (problem) {
     TrackingProblem.PermissionDenied -> R.string.home_problem_permission_denied
     TrackingProblem.ApproximateOnly -> R.string.home_problem_approximate_only
     TrackingProblem.LocationOff -> R.string.home_problem_location_off

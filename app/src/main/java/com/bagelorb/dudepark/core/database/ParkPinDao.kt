@@ -37,6 +37,9 @@ interface ParkPinDao {
     )
     suspend fun parkedOrSince(fromMillis: Long): List<ParkPinEntity>
 
+    @Query("SELECT * FROM park_pins ORDER BY time_millis ASC, id ASC")
+    fun observeAll(): Flow<List<ParkPinEntity>>
+
     @Query("SELECT * FROM park_pins WHERE removed_millis IS NULL ORDER BY time_millis ASC, id ASC")
     fun observeParked(): Flow<List<ParkPinEntity>>
 }

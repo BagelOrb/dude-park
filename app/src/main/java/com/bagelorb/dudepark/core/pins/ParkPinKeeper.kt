@@ -3,15 +3,14 @@ package com.bagelorb.dudepark.core.pins
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.data.ParkPinRepository
-import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.Settings
 import com.bagelorb.dudepark.core.settings.SettingsAccess
 import com.bagelorb.dudepark.core.settings.parkPinRulesOf
 import com.bagelorb.dudepark.core.track.AnalysedTrack
-import com.bagelorb.dudepark.core.track.TrackLog
 import com.bagelorb.dudepark.core.track.analyseTrack
+import com.bagelorb.dudepark.core.track.readTrackLog
 import com.bagelorb.dudepark.core.track.tuningOf
 import com.bagelorb.dudepark.domain.detection.activityClass
 import com.bagelorb.dudepark.domain.detection.distanceMeters
@@ -36,7 +35,6 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -144,13 +142,12 @@ class ParkPinKeeper(
     private suspend fun trackSince(from: Instant, current: Settings, rules: ParkPinRules): Pair<AnalysedTrack, Boolean>? {
         val tuning = tuningOf(current).copy(mergeStationary = true)
         val window = TimeWindow(from.toEpochMilli(), null)
-        val since = estimates.observeBetween(window, tuning.detection.estimateMaxAge).first().sortedBy { it.time }
-        val recorded = locs.observeBetween(window).first().sortedBy { it.time }
+        val log = readTrackLog(locs, estimates, window, tuning)
+        val recorded = log.locs
         val first = recorded.firstOrNull() ?: return null
         val reach = rules.minTripMeters / 2
         if (recorded.all { distanceMeters(first.latitude, first.longitude, it.latitude, it.longitude) < reach }) return null
         val before = TimeWindow((from - rules.maxGap).toEpochMilli(), from.toEpochMilli())
-        val log = TrackLog(null, TimeFilter.All, window, recorded, since)
         val context = currentCoroutineContext()
         return analyseTrack(log, tuning, checkCancelled = { context.ensureActive() }) to (locs.count(before) > 0)
     }

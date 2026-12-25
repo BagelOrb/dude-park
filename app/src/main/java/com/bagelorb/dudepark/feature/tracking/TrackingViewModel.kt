@@ -42,9 +42,11 @@ data class TrackingUiState(
     val failure: TrackingFailure? = null,
     /** The screen should show the system permission dialog, then call [TrackingViewModel.onPermissionPromptShown]. */
     val permissionPromptPending: Boolean = false,
+    /** False until the first real state: what is not known yet is no reason for a warning. */
+    val isLoaded: Boolean = false,
 )
 
-/** State and events of the Status tab: start/stop tracking and a summary of the location log. */
+/** State and events of the tracking screen and the banner: start/stop tracking and a summary of the location log. */
 class TrackingViewModel(
     repository: LocRepository,
     activityRepository: ActivityEstimateRepository,
@@ -70,6 +72,7 @@ class TrackingViewModel(
     ) { count, latest, activity, (tracking, failure), local ->
         TrackingUiState(
             tracking, count, latest, activity, local.activityGranted, local.problem, local.hints, failure, local.promptPending,
+            isLoaded = true,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, TrackingUiState())
 

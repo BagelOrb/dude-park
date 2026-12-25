@@ -1,6 +1,6 @@
 # Spec: Bottom tabs and accuracy circles
 
-**Status:** T7 built, T8 planned · **Tickets:** T7 [#20](https://github.com/BagelOrb/dude-park/issues/20),
+**Status:** T7 built, since replaced by [the parking spot first](spot-first-ui.md); T8 planned · **Tickets:** T7 [#20](https://github.com/BagelOrb/dude-park/issues/20),
 T8 [#21](https://github.com/BagelOrb/dude-park/issues/21)
 
 ## Goal

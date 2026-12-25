@@ -1,0 +1,105 @@
+package com.bagelorb.dudepark.app
+
+import android.content.Context
+import android.graphics.Bitmap
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.rememberNavController
+import androidx.test.core.app.ApplicationProvider
+import com.bagelorb.dudepark.core.settings.SettingKeys
+import com.bagelorb.dudepark.core.settings.set
+import com.bagelorb.dudepark.core.testing.ComposeHost
+import com.bagelorb.dudepark.core.testing.render
+import com.bagelorb.dudepark.core.ui.DudeParkTheme
+import com.bagelorb.dudepark.feature.account.SettingsPage
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** The screens without a map, in the app's own navigation: each can be reached by pressing, and leads back. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w400dp-h800dp-xhdpi")
+class ScreensTest {
+    private val container = (ApplicationProvider.getApplicationContext<Context>() as DudeParkApplication).container
+    private lateinit var navController: NavHostController
+
+    @Composable
+    private fun App(start: String) {
+        navController = rememberNavController()
+        DudeParkTheme(darkTheme = false) {
+            NavHost(navController, startDestination = start) {
+                homeGraph(container, navController)
+                settingsGraph(container, navController)
+                rawDataGraph(container, navController)
+            }
+        }
+    }
+
+    private fun host(start: String = Routes.SETTINGS) = ComposeHost { App(start) }
+
+    private fun ComposeHost.texts() = nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+
+    private fun ComposeHost.press(label: String) {
+        val node = nodes().first { node ->
+            node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } ||
+                label in node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+        }
+        generateSequence(node) { it.parent }.first { SemanticsActions.OnClick in it.config }.config[SemanticsActions.OnClick].action!!.invoke()
+        idle()
+    }
+
+    /** Kept when `DUDEPARK_SHOTS` names a folder, to look at. */
+    private fun ComposeHost.shoot(name: String) {
+        val folder = System.getenv("DUDEPARK_SHOTS") ?: return
+        java.io.File(folder, "$name.png").outputStream().use { render(view).compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun everyEntryOfTheSettingsMenuOpensItsScreenAndLeadsBack() {
+        val host = host()
+        host.shoot("settings")
+        val entries = mapOf(
+            "Parking detection" to Routes.settingsPage(SettingsPage.PARKING), "Tracking" to Routes.TRACKING,
+            "Data & storage" to Routes.DATA, "Advanced" to Routes.settingsPage(SettingsPage.ADVANCED), "About" to Routes.ABOUT,
+        )
+        entries.forEach { (label, route) ->
+            host.press(label)
+            assertEquals(route, navController.currentDestination?.route)
+            host.shoot(route)
+            host.press("Back")
+            assertEquals(Routes.SETTINGS, navController.currentDestination?.route)
+        }
+    }
+
+    @Test
+    fun theWaysToTheRawDataShowInDeveloperModeOnly() {
+        val host = host(Routes.settingsPage(SettingsPage.ADVANCED))
+        assertFalse("GPS check" in host.texts())
+
+        container.settingsRepository.set(SettingKeys.DEVELOPER_MODE, true)
+        host.idle()
+        host.shoot("advanced-developer")
+
+        assertTrue(host.texts().containsAll(listOf("Raw data", "GPS check")))
+        host.press("Raw map display")
+        assertEquals(Routes.settingsPage(SettingsPage.MAP), navController.currentDestination?.route)
+    }
+
+    @Test
+    fun theTimelineIsOneOfTheTwoViewsOfTheRawData() {
+        val host = host(Routes.RAW_TIMELINE)
+        host.shoot("raw-timeline")
+
+        assertTrue(host.texts().containsAll(listOf("Raw data", "Map", "Timeline")))
+    }
+}

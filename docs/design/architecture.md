@@ -17,25 +17,27 @@ One Gradle module (`:app`), sources under `app/src/main/java/com/bagelorb/dudepa
 
 | Package | Holds |
 |---------|-------|
-| `app` | Application, `AppContainer`, `ViewModels.kt`, the activity, the activity-estimate receiver, one navigation graph per tab, the bottom bar |
+| `app` | Application, `AppContainer`, `ViewModels.kt`, the activity, the activity-estimate receiver, the routes and three navigation graphs |
 | `domain.detection` | the track from locs and estimates: segmentation, bridging, the pieces between points, the class of an estimate |
 | `domain.classification` | the activity class of each point and piece of a track, and the activity periods |
 | `domain.pins` | trips read from the track, and which park pins they add and remove |
+| `domain.spots` | the parking spots that pins, marks and rides add up to, and the story of one |
 | `core.model` | the data types everything speaks: `Loc` (with its optional `LocExtra`), `ActivityEstimate`, `ActivityClass`, `ParkingMark`, `ParkPin`, `TimeFilter` |
 | `core.data`, `core.database` | repositories (`OwnData`: my own ones together with the settings); Room entities and DAOs behind them |
 | `core.datasource` | own data or an opened export |
 | `core.track` | the analysed track the Map and the Timeline share |
-| `core.selection` | selection, playhead and camera request the tabs share |
+| `core.selection` | selection, playhead and camera request the raw data's map and Timeline share |
 | `core.actions` | adding and deleting parking marks and deleting park pins, with undo; the action sheet (`core.actions.ui`) |
 | `core.pins` | keeping the park pins up with the own log |
+| `core.spots` | finding the parking spots in my own data, and correcting them |
 | `core.settings` | the [settings](settings.md) |
 | `core.export`, `core.backup` | the export file and `imported.db`; the backup copy and restore |
 | `core.location`, `core.activity` | positions and activity estimates from the platform |
 | `core.environment`, `core.ui` | facts about the device; theme and shared composables |
-| `feature.tracking` | the Status tab, the GPS check, the recording service |
-| `feature.map` | the Map; `feature.map.maplibre` is its map view |
+| `feature.tracking` | the tracking screen and its banner, the GPS check, the recording service |
+| `feature.map` | the raw data's Map; `feature.map.spots`: home, history and the details of a spot; `feature.map.maplibre` is the map view of both |
 | `feature.timeline` | the Timeline |
-| `feature.account` | Account: Settings, Data, About, the banner of an opened export |
+| `feature.account` | the settings menu and its pages, Data & storage, About, the banner of an opened export |
 
 Tests mirror these packages; shared fakes and builders are in `core/testing`.
 
@@ -62,7 +64,20 @@ LocationSource ──▶ LocationRecorder ──▶ LocRepository ──▶ Room
                         └──▶ BackupRefresher ──▶ backup copy
 ```
 
-Showing and editing, on the Map and the Timeline:
+The parking spots, on the home screen, the history and the details:
+
+```text
+own park pins, parking marks ──▶ SpotFinder.current ──▶ HomeViewModel ──▶ HomeScreen
+own log ──▶ readTrackLog ──────▶ SpotFinder.others, .story
+
+screen ──▶ SpotActions ──▶ parking marks, park pins (own data only)
+```
+
+`domain.spots` decides what counts as a spot and which one is current; `SpotFinder` only feeds it. The answer needs no analysis, so it
+is there at once; the log is analysed only when the other spots or a story are asked for, with the same `readTrackLog` as the
+`ParkPinKeeper`, so they can't disagree. A `SpotSource` says what a spot comes from; it is in the route, so the details survive the end of the process.
+
+Showing and editing the raw data, on the Map and the Timeline:
 
 ```text
 own repositories ─┐
@@ -73,26 +88,26 @@ own park pins ──▶ ViewedParkPins ──▶ TrackAnalysis.parkPins ──�
 screen ──▶ MarkerEditing ──▶ MarkerActions ──▶ parking marks, park pins ──▶ own data only
 ```
 
-The Status tab and About read the own repositories directly, also while an export is open.
+The parking spots, the tracking screen and About read the own repositories directly, also while an export is open.
 
 ## The shared track
-`AppContainer` holds one `TrackAnalysis` over the `DataSource`, so both tabs always show the same track.
+`AppContainer` holds one `TrackAnalysis` over the `DataSource`, so the Map and the Timeline always show the same track.
 - A change of the log, the time range, the export or a setting detection depends on (`detection.*`, and the switches
   *Merge stationary periods* and *Hide inaccurate locs*) runs `analyseTrack` again, off the main thread, and cancels a
   run still going. A parking mark or any other setting runs nothing.
 - A `TrackView` is consistent: its settings, its log and its track belong together. `ViewedData.current` holds whose log is
   viewed and its settings in one value, and a mismatched pair is held back. So a ViewModel doesn't combine
   `settings.settings` into screen data itself; only the Timeline's range chip uses it, before the first track.
-- It runs only while a tab collects it. The start of *Today* and *Last 24 hours* is taken again only when the
-  range, the viewed log or `detection.estimateMaxAgeMinutes` changes, or after both tabs have been left.
+- It runs only while one of them collects it. The start of *Today* and *Last 24 hours* is taken again only when the
+  range, the viewed log or `detection.estimateMaxAgeMinutes` changes, or after both have been left.
 - The park pins only pass through: they wait for no run, so a long one doesn't hold them back.
-- `withTrackData` builds a tab's own data (map features, Timeline events) once per track, not on parking mark or layer changes.
+- `withTrackData` builds a screen's own data (map features, Timeline events) once per track, not on parking mark or layer changes.
 
 ## Wiring and state
 - `ViewModels.kt` names what each ViewModel gets. A constructor defaults only what production really
   uses, so a forgotten dependency doesn't compile.
-- Each ViewModel lives with its back stack entry; a tab keeps its stack while away.
-- What tabs share goes through `SelectionStore`: the selection, the playhead, the `MapRequest` that asks the Map to move and the
+- Each ViewModel lives with its back stack entry; switching between the Map and the Timeline keeps the state of the other.
+- What the Map and the Timeline share goes through `SelectionStore`: the selection, the playhead, the `MapRequest` that asks the Map to move and the
   Timeline request behind *Show in Timeline*.
 - The Map's and the Timeline's ViewModels each have their own `MarkerEditing`, so only the screen that edited shows the outcome. While an export is
   open the parking mark writes refuse.
@@ -103,7 +118,7 @@ The Status tab and About read the own repositories directly, also while an expor
 `MapScreen` uses no MapLibre types: it gets the `MapHost` and camera driver handles and plain values. Everything drawn is
 plain data first (`MapFeatures`, `Overlays`), which `MapLibreAdapter` turns into layers. Only `MapCameraDriver` moves the camera. The moves for a
 window, a request, playback and follow live are decided by the pure `MapCamera` from one snapshot (`CameraInput`);
-`MapViewModel` owns it, so it survives rotation and tab switches. The shift of a tapped place clear of the cards is
+`MapViewModel` owns it, so it survives rotation and a visit to the Timeline. The shift of a tapped place clear of the cards is
 separate: `TapShiftEffect`, with the pure `tapShift`. The rules: [ui](ui.md).
 
 ## When to split into Gradle modules

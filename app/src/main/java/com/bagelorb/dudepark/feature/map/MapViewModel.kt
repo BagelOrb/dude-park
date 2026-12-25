@@ -83,7 +83,7 @@ enum class MapLayer(val key: SettingKey<Boolean>) {
 
 fun mapLayersOf(settings: Settings) = MapLayers(MapLayer.entries.filter { settings[it.key] }.toSet())
 
-/** What the controls hold that is not a setting: the selection and playhead the tabs share, playback and the camera follow. */
+/** What the controls hold that is not a setting: the selection and playhead shared with the Timeline, playback and the camera follow. */
 data class MapControls(
     val selection: Selection? = null,
     /** Null until the playhead has been moved: it is then at the end of the track. */
@@ -125,7 +125,7 @@ data class MapUiState(
 /**
  * The analysed track of the viewed log, inside the chosen time range, from [analysis] as map features; follows the log, so new locs
  * appear while the map is open. The filters are settings (`map.*`, `detection.*`), so they survive a restart and follow a change made
- * in the Settings screen. The selection and playhead are the ones the tabs share; playback and the camera follow are the Map's own.
+ * in the Settings screen. The selection and playhead are shared with the Timeline; playback and the camera follow are the Map's own.
  */
 @Suppress("TooManyFunctions") // one method per action of the Map screen
 class MapViewModel(
@@ -193,7 +193,7 @@ class MapViewModel(
     val camera = MapCamera()
 
     /**
-     * Whether [state]'s features are those of the log and time range chosen now. After one changed on another tab they lag behind, and
+     * Whether [state]'s features are those of the log and time range chosen now. After one changed elsewhere they lag behind, and
      * a camera move made then would be undone by the fit of the new ones.
      */
     fun showsCurrentRange(state: MapUiState): Boolean =

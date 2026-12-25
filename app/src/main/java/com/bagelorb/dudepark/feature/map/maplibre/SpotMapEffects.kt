@@ -1,0 +1,39 @@
+package com.bagelorb.dudepark.feature.map.maplibre
+
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import com.bagelorb.dudepark.feature.map.GeoPoint
+import com.bagelorb.dudepark.feature.map.spots.SpotMarker
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
+
+/** The map of the parking spots: [markers], [me] and [onTap] with the index of a tapped marker, which must read what changes. */
+@Composable
+fun SpotMapEffects(host: MapHost, markers: List<SpotMarker>, me: GeoPoint?, onTap: (Int) -> Unit) {
+    val radiusPx = with(LocalDensity.current) { TAP_RADIUS.toPx() }
+    val content = object : MapContent {
+        override fun onMapLoaded(view: MapView, map: MapLibreMap) {
+            // North stays up, so there is no compass to keep clear of the buttons.
+            map.uiSettings.isCompassEnabled = false
+            map.uiSettings.isRotateGesturesEnabled = false
+            map.uiSettings.isTiltGesturesEnabled = false
+            map.addOnMapClickListener { at ->
+                val area = pinTouchArea(map.projection.toScreenLocation(at), radiusPx)
+                val hit = map.queryRenderedFeatures(area, SpotLayer.LAYER).firstOrNull()
+                val index = hit?.getNumberProperty(SpotLayer.INDEX_PROPERTY)?.toInt()
+                index?.let(onTap)
+                index != null
+            }
+        }
+
+        override fun onStyleLoaded(style: Style, context: Context) = SpotLayer.add(style)
+    }
+    MapContentEffects(host, content)
+    val context = LocalContext.current
+    LaunchedEffect(host.style, markers) { host.style?.let { SpotLayer.update(it, context, markers) } }
+    LaunchedEffect(host.style, me) { host.style?.let { SpotLayer.updateMe(it, me) } }
+}

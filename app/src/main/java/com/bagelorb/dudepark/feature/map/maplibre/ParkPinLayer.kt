@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Typeface
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.ui.PinLook
@@ -33,6 +34,7 @@ internal object ParkPinLayer {
     private const val HEIGHT = 44f
     private const val LOGO_SIZE = 20f
     private const val EDGE = 2f
+    private const val NUMBER_SIZE = 17f
 
     /** Adds the (empty) pins to a style that has the track's layers: over all of them but the playhead's cursor. */
     fun add(style: Style) {
@@ -64,7 +66,29 @@ internal object ParkPinLayer {
     fun imageName(look: PinLook): String = "dudepark-park-pin-${look.icon.option}-${look.color.option}"
 
     /** A drop in the look's colour with a white edge and a white logo; its tip, at the bottom, is the place. */
-    fun image(context: Context, look: PinLook): Bitmap {
+    fun image(context: Context, look: PinLook): Bitmap = drop(context, look.color.argb) { density ->
+        val logo = checkNotNull(context.getDrawable(look.icon.drawable)).mutate()
+        logo.setTint(Color.WHITE)
+        val left = (WIDTH - LOGO_SIZE) / 2
+        translate(left, left)
+        // Bounds are whole pixels: draw in them, not in dp, or the logo is a few pixels coarse.
+        scale(1 / density, 1 / density)
+        logo.setBounds(0, 0, (LOGO_SIZE * density).toInt(), (LOGO_SIZE * density).toInt())
+        logo.draw(this)
+    }
+
+    /** The same drop in [argb] with [number] on it. */
+    fun numberImage(context: Context, number: Int, argb: Int): Bitmap = drop(context, argb) {
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.color = Color.WHITE
+        paint.textSize = NUMBER_SIZE
+        paint.textAlign = Paint.Align.CENTER
+        paint.typeface = Typeface.DEFAULT_BOLD
+        drawText(number.toString(), WIDTH / 2, WIDTH / 2 - (paint.ascent() + paint.descent()) / 2, paint)
+    }
+
+    /** A drop in [argb] with a white edge, and what [draw] puts on it, in dp. */
+    private fun drop(context: Context, argb: Int, draw: Canvas.(density: Float) -> Unit): Bitmap {
         val metrics = context.resources.displayMetrics
         val density = metrics.density
         val bitmap = Bitmap.createBitmap(metrics, (WIDTH * density).toInt(), (HEIGHT * density).toInt(), Bitmap.Config.ARGB_8888)
@@ -73,16 +97,9 @@ internal object ParkPinLayer {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         paint.color = Color.WHITE
         canvas.drawPath(drop(inset = 0f), paint)
-        paint.color = look.color.argb
+        paint.color = argb
         canvas.drawPath(drop(inset = EDGE), paint)
-        val logo = checkNotNull(context.getDrawable(look.icon.drawable)).mutate()
-        logo.setTint(Color.WHITE)
-        val left = (WIDTH - LOGO_SIZE) / 2
-        canvas.translate(left, left)
-        // Bounds are whole pixels: draw in them, not in dp, or the logo is a few pixels coarse.
-        canvas.scale(1 / density, 1 / density)
-        logo.setBounds(0, 0, (LOGO_SIZE * density).toInt(), (LOGO_SIZE * density).toInt())
-        logo.draw(canvas)
+        canvas.draw(density)
         return bitmap
     }
 

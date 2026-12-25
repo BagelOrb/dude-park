@@ -18,7 +18,7 @@ A new day is one entry in `Scenarios`. Never copy a real log of a user into the 
 ```
 The scores are in `app/build/test-results/testDebugUnitTest/TEST-*ScenarioTest.xml`. The run also writes to `app/build/scenarios/`:
 - `report.html`: per day the truth beside what the app makes of it, on a map and in time;
-- one `.json` per day: an [export file](../design/export-format.md) to open in the app (Account › Data › **Open export…**). The key `truth`
+- one `.json` per day: an [export file](../design/export-format.md) to open in the app (Settings › Data & storage › **Open export…**). The key `truth`
   in it is ours; the app ignores it. The days lie around 52° N 5° E and don't follow roads.
 
 ## Real tracks

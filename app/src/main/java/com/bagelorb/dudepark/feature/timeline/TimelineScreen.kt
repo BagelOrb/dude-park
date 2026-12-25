@@ -38,7 +38,7 @@ import com.bagelorb.dudepark.core.selection.SelectionKind
 import kotlinx.coroutines.delay
 
 /**
- * The Timeline tab: wires [TimelineViewModel] to [TimelineContent]; [onShowOnMap] opens the Map tab, which by then has been asked
+ * The Timeline: wires [TimelineViewModel] to [TimelineContent]; [onShowOnMap] opens the Map, which by then has been asked
  * for a tapped place or the shared selection.
  */
 @Composable
@@ -50,7 +50,7 @@ fun TimelineScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     EditSnackbar(viewModel.editing.outcomes, snackbar, viewModel.editing::undo)
-    // "Now" moves once a minute while the tab is on screen.
+    // "Now" moves once a minute while this is on screen.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(viewModel, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {

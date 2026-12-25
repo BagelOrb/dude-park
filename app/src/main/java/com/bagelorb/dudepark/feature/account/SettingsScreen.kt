@@ -65,72 +65,39 @@ import com.bagelorb.dudepark.core.ui.formatNumber
 import com.bagelorb.dudepark.core.ui.stringByName
 import java.time.LocalDate
 
-/** Account › Settings: wires [SettingsViewModel] and the two file pickers to [SettingsContent]. */
+/** One page of the settings, with [header] above them: wires [SettingsViewModel] to [SettingsContent]. */
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel, modifier: Modifier = Modifier) {
+fun SettingsScreen(viewModel: SettingsViewModel, modifier: Modifier = Modifier, header: @Composable (SettingsUiState) -> Unit = {}) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {
-        viewModel.saveTo(it?.toString())
-    }
-    val loadLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { viewModel.loadFrom(it?.toString()) }
-    val actions = SettingsActions(
-        onSubmit = viewModel::submit,
-        onSetValue = viewModel::setValue,
-        onReset = viewModel::reset,
-        onResetAll = viewModel::resetAll,
-        onSaveToFile = { saveLauncher.launch(SETTINGS_FILE_NAME) },
-        onLoadFromFile = { loadLauncher.launch(arrayOf("*/*")) },
-        onMessageShown = viewModel::onMessageShown,
-    )
-    SettingsContent(state, actions, modifier)
+    val actions = SettingsActions(onSubmit = viewModel::submit, onSetValue = viewModel::setValue, onReset = viewModel::reset)
+    SettingsContent(state, actions, modifier) { header(state) }
 }
 
-/** What the Settings screen does. */
+/** What a page of the settings does. */
 class SettingsActions(
     val onSubmit: (key: String, text: String) -> Boolean,
     val onSetValue: (key: String, value: Any?) -> Unit,
     val onReset: (key: String) -> Unit,
-    val onResetAll: () -> Unit,
-    val onSaveToFile: () -> Unit,
-    val onLoadFromFile: () -> Unit,
-    val onMessageShown: () -> Unit,
 )
 
-private const val SETTINGS_FILE_NAME = "dudepark-settings.json"
-
 @Composable
-fun SettingsContent(state: SettingsUiState, actions: SettingsActions, modifier: Modifier = Modifier) {
-    val snackbar = remember { SnackbarHostState() }
-    val messageText = state.message?.let { stringResource(it.textRes()) }
-    LaunchedEffect(state.message) {
-        if (messageText != null) {
-            snackbar.showSnackbar(messageText)
-            actions.onMessageShown()
-        }
-    }
+fun SettingsContent(state: SettingsUiState, actions: SettingsActions, modifier: Modifier = Modifier, header: @Composable () -> Unit = {}) {
     var editing by remember { mutableStateOf<SettingRow?>(null) }
     var openGroups by remember { mutableStateOf(emptySet<String>()) }
-
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        contentWindowInsets = WindowInsets.statusBars,
-        snackbarHost = { SnackbarHost(snackbar) },
-        topBar = { SettingsTopBar(actions) },
-    ) { padding ->
-        LazyColumn(Modifier.padding(padding).fillMaxSize()) {
-            state.sections.forEach { section ->
-                val collapsible = section.group in ADVANCED_GROUPS
-                val open = section.group in openGroups
-                item(key = "header-${section.group}") {
-                    SectionHeader(section.group, collapsible, open) {
-                        openGroups = if (open) openGroups - section.group else openGroups + section.group
-                    }
+    LazyColumn(modifier.fillMaxSize()) {
+        item(key = "header") { header() }
+        state.sections.forEach { section ->
+            val collapsible = section.group in ADVANCED_GROUPS
+            val open = section.group in openGroups
+            item(key = "header-${section.group}") {
+                SectionHeader(section.group, collapsible, open) {
+                    openGroups = if (open) openGroups - section.group else openGroups + section.group
                 }
-                if (!collapsible || open) {
-                    items(section.rows, key = { it.def.key }) { row ->
-                        SettingItem(row, onClick = { editing = row }, onSwitch = { actions.onSetValue(row.def.key, it) })
-                        HorizontalDivider()
-                    }
+            }
+            if (!collapsible || open) {
+                items(section.rows, key = { it.def.key }) { row ->
+                    SettingItem(row, onClick = { editing = row }, onSwitch = { actions.onSetValue(row.def.key, it) })
+                    HorizontalDivider()
                 }
             }
         }
@@ -140,30 +107,6 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions, modifier: 
         // Look the row up again: the dialog shows the value as it is now.
         val current = state.sections.flatMap { it.rows }.firstOrNull { it.def.key == row.def.key } ?: row
         EditDialog(current, actions, onClose = { editing = null })
-    }
-}
-
-/** The title with the menu: reset all, save to a file, load from a file. */
-@Composable
-private fun SettingsTopBar(actions: SettingsActions) {
-    var menuOpen by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.settings_title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-        Box {
-            IconButton(onClick = { menuOpen = true }) {
-                Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.settings_menu))
-            }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                @Composable
-                fun entry(text: Int, onClick: () -> Unit) = DropdownMenuItem(text = { Text(stringResource(text)) }, onClick = {
-                    menuOpen = false
-                    onClick()
-                })
-                entry(R.string.settings_reset_all, actions.onResetAll)
-                entry(R.string.settings_save_to_file, actions.onSaveToFile)
-                entry(R.string.settings_load_from_file, actions.onLoadFromFile)
-            }
-        }
     }
 }
 
@@ -191,13 +134,6 @@ private fun EditDialog(row: SettingRow, actions: SettingsActions, onClose: () ->
 
 /** The sections that are advanced and start collapsed. */
 private val ADVANCED_GROUPS = setOf("detection", "classification")
-
-private fun SettingsMessage.textRes() = when (this) {
-    SettingsMessage.Saved -> R.string.settings_saved
-    SettingsMessage.SaveFailed -> R.string.settings_save_failed
-    SettingsMessage.Loaded -> R.string.settings_loaded
-    SettingsMessage.LoadFailed -> R.string.settings_load_failed
-}
 
 @Composable
 private fun SectionHeader(group: String, collapsible: Boolean, open: Boolean, onToggle: () -> Unit) {

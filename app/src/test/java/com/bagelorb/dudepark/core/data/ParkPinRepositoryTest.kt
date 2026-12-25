@@ -68,6 +68,14 @@ class ParkPinRepositoryTest {
     }
 
     @Test
+    fun allPinsHoldTheRemovedOnesToo() = runBlocking {
+        add(new(1000), new(2000))
+        pins.remove(1)
+
+        assertEquals(listOf(PinRemoval.By.USER, null), pins.observeAll().first().map { it.removal?.by })
+    }
+
+    @Test
     fun aRemovalIsTakenBackOnlyByWhoDidIt() = runBlocking {
         add(new(1000), new(2000))
         pins.remove(1)

@@ -248,6 +248,8 @@ class DataSource(
         override suspend fun add(timeMillis: Long, latitude: Double, longitude: Double, note: String?) =
             if (currentLog() != null) null else ownParkingMarks.add(timeMillis, latitude, longitude, note)
 
+        override suspend fun restore(mark: ParkingMark) = currentLog() == null && ownParkingMarks.restore(mark)
+
         override suspend fun move(id: Long, timeMillis: Long, latitude: Double, longitude: Double) =
             currentLog() == null && ownParkingMarks.move(id, timeMillis, latitude, longitude)
 
