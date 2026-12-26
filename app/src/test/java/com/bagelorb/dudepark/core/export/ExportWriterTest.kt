@@ -6,6 +6,7 @@ import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.LocExtra
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
+import com.bagelorb.dudepark.core.testing.FakeClassCorrectionRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.anExportHeader
@@ -26,7 +27,7 @@ class ExportWriterTest {
     private suspend fun write(
         header: ExportHeader = anExportHeader(),
         lookback: Duration = Duration.ZERO,
-    ): String = StringBuilder().also { ExportWriter(locs, estimates, marks).write(it, header, exportTestSettings(), lookback) }.toString()
+    ): String = StringBuilder().also { ExportWriter(locs, estimates, marks, FakeClassCorrectionRepository()).write(it, header, exportTestSettings(), lookback) }.toString()
 
     private fun loc(time: String, lat: Double = 52.0, lon: Double = 5.0, accuracy: Float? = null, provider: String = "gps") = Loc(
         latitude = lat, longitude = lon, accuracyMeters = accuracy, altitudeMeters = null, speedMetersPerSecond = null,

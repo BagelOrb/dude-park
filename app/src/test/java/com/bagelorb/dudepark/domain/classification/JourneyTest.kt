@@ -149,6 +149,22 @@ class JourneyTest {
         assertPeriods(Journey(listOf(drive(160.0, 15)), secondsPerLoc = 20, estimates = walking), listOf(VEHICLE))
     }
 
+    @Test
+    fun journey14ADriveThatStartsAtBicycleSpeedIsOneVehiclePeriod() {
+        val late = EstimateModel { _, minute, _ -> if (minute >= 10) confidencesFor(VEHICLE, sure = 90) else CLUELESS }
+
+        assertPeriods(Journey(listOf(drive(20.0, 8), drive(35.0, 8)), secondsPerLoc = 20, hasSpeeds = false, estimates = late), listOf(VEHICLE))
+    }
+
+    @Test
+    fun journey15ABicycleRideStraightIntoADriveAreTwoPeriods() {
+        for (seconds in listOf(20, 60)) {
+            val legs = listOf(Leg(BICYCLE, 15, 16.0), drive(45.0, 15))
+
+            assertPeriods(Journey(legs, secondsPerLoc = seconds, hasSpeeds = false), listOf(BICYCLE, VEHICLE), listOf(15))
+        }
+    }
+
     private companion object {
         val SEEDS = 0 until 40
     }

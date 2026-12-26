@@ -7,6 +7,7 @@ import com.bagelorb.dudepark.core.model.ActivityClass.STILL
 import com.bagelorb.dudepark.core.model.ActivityClass.VEHICLE
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.model.ClassCorrection
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Duration
@@ -239,6 +240,53 @@ class ClassifyActivityTest {
 
     private fun ClassScores.best(): ActivityClass = CLASSES.maxBy { get(it) }
 
+    /** Ten minutes of riding and then ten of driving. */
+    private fun rideAndDrive(corrections: List<ClassCorrection>) = classifyActivity(
+        ride(0..10, 4.5) + ride(11..20, 15.0, fromNorth = 3300.0),
+        (0..20).map { estimate(it * 60, if (it <= 10) ActivityType.ON_BICYCLE else ActivityType.IN_VEHICLE) }, testClassification, corrections,
+    )
+
+    private fun correctionOf(period: ActivityPeriod, activityClass: ActivityClass, id: Long = 1) =
+        ClassCorrection(id, period.startMillis, period.endMillis, activityClass, id)
+
+    @Test
+    fun aCorrectedPeriodJoinsTheOneBesideIt() {
+        val (first, second) = rideAndDrive(emptyList()).periods
+        assertEquals(listOf(BICYCLE, VEHICLE), listOf(first.activityClass, second.activityClass))
+
+        val corrected = rideAndDrive(listOf(correctionOf(first, VEHICLE)))
+
+        assertEquals(listOf(period(0, 1200, VEHICLE)), corrected.periods)
+        assertEquals(setOf(VEHICLE), corrected.pointClasses.toSet())
+        assertEquals(setOf<ActivityClass?>(VEHICLE), corrected.pieceClasses.toSet())
+    }
+
+    @Test
+    fun ofTwoCorrectionsTheLastCounts() {
+        val whole = period(0, 1200, VEHICLE)
+
+        assertEquals(
+            listOf(whole.copy(activityClass = ON_FOOT)),
+            rideAndDrive(listOf(correctionOf(whole, VEHICLE), correctionOf(whole, ON_FOOT, id = 2))).periods,
+        )
+    }
+
+    @Test
+    fun aCorrectionGivesAnUntrackedPieceNoClass() {
+        val points = listOf(dot(0), dot(60), dot(3600), dot(3660))
+
+        val corrected = classifyActivity(points, emptyList(), testClassification, listOf(correctionOf(period(0, 3660, STILL), VEHICLE)))
+
+        assertEquals(listOf(VEHICLE, null, VEHICLE), corrected.pieceClasses)
+        assertEquals(listOf(period(0, 60, VEHICLE), period(3600, 3660, VEHICLE)), corrected.periods)
+    }
+
+    @Test
+    fun aStopThatACorrectionOnlyTouchesKeepsItsClass() {
+        val corrected = classifyActivity(listOf(stop(0, 3600)), emptyList(), testClassification, listOf(correctionOf(period(3000, 3600, STILL), VEHICLE)))
+
+        assertEquals(listOf(period(0, 3600, STILL)), corrected.periods)
+    }
     private companion object {
         const val METERS_PER_DEGREE = 111_195.0
     }

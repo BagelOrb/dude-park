@@ -23,6 +23,7 @@ import com.bagelorb.dudepark.core.settings.set
 import com.bagelorb.dudepark.core.settings.timeFilterOf
 import com.bagelorb.dudepark.core.settings.toSettingValues
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
+import com.bagelorb.dudepark.core.testing.FakeClassCorrectionRepository
 import com.bagelorb.dudepark.core.testing.FakeImportStore
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
@@ -74,8 +75,9 @@ class TrackAnalysisTest {
     private val locs = FakeLocRepository()
     private val estimates = FakeActivityEstimateRepository()
     private val marks = FakeParkingMarkRepository()
+    private val corrections = FakeClassCorrectionRepository()
     private val settings = testSettingsRepository(overrides = TimeFilter.All.toSettingValues())
-    private val data = testViewedData(locs, estimates, settings, marks)
+    private val data = testViewedData(locs, estimates, settings, marks, corrections)
 
     /** The logs and tunings of the runs, in order. */
     private val runs = CopyOnWriteArrayList<Pair<TrackLog, Tuning>>()
@@ -427,7 +429,7 @@ class TrackAnalysisTest {
         saveLocs(today)
         documents.files["content://x/a.json"] = exportText(aLoc(latitude = 10.0, time = lastWeek))
         val source = DataSource(
-            OwnData(locs, estimates, marks, mine), FakeImportStore(), ExportReader(testSettingsSpec) {}, documents,
+            OwnData(locs, estimates, marks, mine, FakeClassCorrectionRepository()), FakeImportStore(), ExportReader(testSettingsSpec) {}, documents,
             displayName = { it }, log = {}, scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         )
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -474,7 +476,7 @@ class TrackAnalysisTest {
     }
 
     private fun TestScope.dataSource(documents: FakeSettingsDocuments, mine: com.bagelorb.dudepark.core.settings.SettingsRepository) = DataSource(
-        OwnData(locs, estimates, marks, mine), FakeImportStore(), ExportReader(testSettingsSpec) {}, documents,
+        OwnData(locs, estimates, marks, mine, FakeClassCorrectionRepository()), FakeImportStore(), ExportReader(testSettingsSpec) {}, documents,
         displayName = { it }, log = {}, scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
         dispatcher = UnconfinedTestDispatcher(testScheduler),
     )
@@ -482,7 +484,7 @@ class TrackAnalysisTest {
     private suspend fun exportText(vararg theirs: com.bagelorb.dudepark.core.model.Loc): String {
         val log = FakeLocRepository().also { repo -> theirs.forEach { repo.save(it) } }
         return StringBuilder().also {
-            ExportWriter(log, FakeActivityEstimateRepository(), FakeParkingMarkRepository())
+            ExportWriter(log, FakeActivityEstimateRepository(), FakeParkingMarkRepository(), FakeClassCorrectionRepository())
                 .write(it, anExportHeader(range = ExportRange(null, null, "all")), Settings.defaults(testSettingsSpec), Duration.ZERO)
         }.toString()
     }
@@ -541,6 +543,19 @@ class TrackAnalysisTest {
         seen.forEach { assertSame(it.first.track, it.second) }
     }
 
+    @Test
+    fun aCorrectionShowsWithoutDetectingAgain() = runTest {
+        saveLocs(today, today.plusSeconds(60))
+        val analysis = analysis()
+        val views = mutableListOf<TrackView>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { analysis.view.filterNotNull().collect { views += it } }
+        val period = views.last().track.periods.single()
+
+        corrections.add(period.startMillis, period.endMillis, ActivityClass.VEHICLE)
+
+        assertEquals(listOf(period.copy(activityClass = ActivityClass.VEHICLE)), views.last().track.periods)
+        assertSame(views.first().track.points.first().point, views.last().track.points.first().point)
+    }
     private companion object {
         /** Long enough for a change to reach the running flow on the other threads. */
         const val SETTLE_MILLIS = 200L

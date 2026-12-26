@@ -22,6 +22,12 @@ as an error. A restore copies the text as it is, so keys of a newer app survive;
 `parking_marks(id, time_millis, lat, lon, note, created_millis)`: where a vehicle was parked, set by the user. Its own table: the
 location log is never edited and detection never reads it. While an export is open, parking mark writes refuse.
 
+## Class corrections
+`class_corrections(id, start_millis, end_millis, activity_class, created_millis)`: the time of an activity period that the user merged into
+one beside it, and the class it got (by name). It goes over the classification; of two that overlap, the one made last counts. The log itself
+is never changed, so deleting the row undoes the merge. While an export is open, writes refuse. A restore adds the rows that aren't there yet (same time, class and
+moment of making).
+
 ## The `labels` table
 `labels(id, start_millis, end_millis, label_class, note, created_millis, updated_millis)` holds the periods the user labelled in older
 versions of the app. Nothing reads them on screen or exports them any more; the table stays so that no data is deleted, and a restore
@@ -75,7 +81,7 @@ and never while a pin is of it.
   tracking. After each successful backup `BackupRefresher` writes `lastBackupAt` to the
   persisted `BackupState`; About shows it ("never" until then; not written on Android 10 and older,
   where there is no backup copy).
-  After a parking mark or park pin change, `EditBackup` backs up once the
+  After a parking mark, park pin or class correction change, `EditBackup` backs up once the
   edits have paused for `tracking.backupAfterEditSeconds` (10), unless
   tracking is on, whose own backups cover it.
 - **Restore:** *Restore from backup* in Settings › Data & storage picks a file with the
@@ -161,6 +167,7 @@ KB, are also packaged in the debug APK).
 | 8 | nullable columns `kept_millis` and `said_millis` on `park_pins` | `AutoMigration(7, 8)` |
 | 9 | `spot_photos` table; nullable columns `moved_lat`, `moved_lon` and `note` on `park_pins` | `AutoMigration(8, 9)` |
 | 10 | column `is_known` on `vehicles` (1 for those from before) | `AutoMigration(9, 10)` |
+| 11 | `class_corrections` table | `AutoMigration(10, 11)` |
 
 Which app versions and commits use which database version:
 [versions](../development/build.md#versions).

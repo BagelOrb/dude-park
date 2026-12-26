@@ -5,14 +5,17 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.withTransaction
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
+import com.bagelorb.dudepark.core.data.ClassCorrectionRepository
 import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
+import com.bagelorb.dudepark.core.data.RoomClassCorrectionRepository
 import com.bagelorb.dudepark.core.data.RoomLocRepository
 import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.toEntity
 import com.bagelorb.dudepark.core.model.ActivityEstimate
+import com.bagelorb.dudepark.core.model.ClassCorrection
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkingMark
 import java.io.Closeable
@@ -26,13 +29,14 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * The opened import as its logs to read (the parking marks are the sender's, read-only). [close] releases what they read from
- * (the database); the file stays.
+ * The opened import as its logs to read (the parking marks and class corrections are the sender's, read-only). [close] releases
+ * what they read from (the database); the file stays.
  */
 class ImportedLog(
     val locs: LocRepository,
     val estimates: ActivityEstimateRepository,
     val parkingMarks: ParkingMarkRepository,
+    val classCorrections: ClassCorrectionRepository,
     private val onClose: () -> Unit,
 ) : Closeable {
     override fun close() = onClose()
@@ -44,7 +48,12 @@ interface ImportStore {
      * Writes the rows as the new import and returns it opened. Atomic: on any failure (the exception is rethrown) the previous
      * import, if there is one, is untouched. The previous log is not closed: its owner closes it once nothing reads it.
      */
-    suspend fun import(locs: List<Loc>, estimates: List<ActivityEstimate>, parkingMarks: List<ParkingMark>): ImportedLog
+    suspend fun import(
+        locs: List<Loc>,
+        estimates: List<ActivityEstimate>,
+        parkingMarks: List<ParkingMark>,
+        classCorrections: List<ClassCorrection>,
+    ): ImportedLog
 
     /** Deletes the import files (and any half-written one). Close the [ImportedLog] first. */
     suspend fun deleteFiles()
@@ -65,7 +74,12 @@ class RoomImportStore(
     private val temp = File(directory, "$FILE_NAME.tmp")
     private val lock = Mutex()
 
-    override suspend fun import(locs: List<Loc>, estimates: List<ActivityEstimate>, parkingMarks: List<ParkingMark>): ImportedLog =
+    override suspend fun import(
+        locs: List<Loc>,
+        estimates: List<ActivityEstimate>,
+        parkingMarks: List<ParkingMark>,
+        classCorrections: List<ClassCorrection>,
+    ): ImportedLog =
         lock.withLock {
             withContext(dispatcher) {
                 directory.mkdirs()
@@ -77,6 +91,7 @@ class RoomImportStore(
                         writeInChunks(locs) { writing.locDao().insertAll(it.map(Loc::toEntity)) }
                         writeInChunks(estimates) { writing.activityEstimateDao().insertAll(it.map(ActivityEstimate::toEntity)) }
                         writeInChunks(parkingMarks) { writing.parkingMarkDao().insertAll(it.map(ParkingMark::toEntity)) }
+                        writeInChunks(classCorrections) { writing.classCorrectionDao().insertAll(it.map(ClassCorrection::toEntity)) }
                     }
                     isWritten = true
                 } finally {
@@ -93,6 +108,7 @@ class RoomImportStore(
                 ImportedLog(
                     RoomLocRepository(database.locDao()), RoomActivityEstimateRepository(database.activityEstimateDao()),
                     RoomParkingMarkRepository(database.parkingMarkDao(), Clock.systemUTC()),
+                    RoomClassCorrectionRepository(database.classCorrectionDao(), Clock.systemUTC()),
                     database::close,
                 )
             }

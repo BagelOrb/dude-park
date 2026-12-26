@@ -210,8 +210,10 @@ the selection and playhead live in `core.selection.SelectionStore`, shared with 
   stop, merging or *Hide inaccurate locs* switched). The selection has a wide translucent band under the track, and dots and line outside it are
   dimmed by their `t`/`tEnd` properties (seconds from the first point).
 - **Action sheet** (`core.actions.ui.SelectionActionSheet`): *Parking mark here* (the selected loc's or stop's place); *Zoom to
-  selection*; *Show in Timeline* (the Timeline shows the selection); *Close*. An edit (a parking mark added or deleted, a park pin
-  deleted) shows a snackbar with *Undo*. While an export is open the sheet says editing is off.
+  selection*; *Show in Timeline* (the Timeline shows the selection); *Close*. For the activity period that holds the selection, or the
+  tapped piece of a line, there is *Merge Bicycle 22:15 – 22:24 into Vehicle* for the class of each period it touches, and *Undo merges in …* when it holds one
+  (`PeriodEditButtons`). Between two periods of one class a merge joins all three. Of a period that still goes on, it merges what there is so far. An edit (a parking mark added or deleted, a park pin
+  deleted, a period merged) shows a snackbar with *Undo*. While an export is open the sheet says editing is off.
 - **Layers:** Detection (dots, line, accuracy circles), Parking marks ("P" pin; tap it for its time and *Delete mark*) and Segment
   boundaries (a tick across the line where a stop and a move meet, moved 17 px off the stop's dot; hidden with the Detection layer). A
   selection inside one stop is a disc wider than the stop's dot, so it shows around it.
@@ -259,7 +261,7 @@ On a short screen (landscape) everything above the agenda scrolls, so the agenda
 - long-press and drag selects a time range; the ends snap within 12 dp to locs and the edges of stops, and can be
   dragged afterwards;
 - a tap clears the selection, sets the cursor and shows the card: the event (its class, start and end) and the loc or stop within 24 dp, every
-  confidence of the estimate there, *Show on map* (selects it and centres the map there) and *Select* (opens the sheet for it, so a parking mark can be added). A tap that
+  confidence of the estimate there, *Show on map* (selects it and centres the map there) and *Select* (opens the sheet for it, so a parking mark can be added), and the merges of the event, as in the action sheet. A tap that
   hits no event, no estimate that says something and no loc or stop shows "No data", with *Show on map* disabled.
 
 A selection opens the Map's action sheet (`core.actions.ui.SelectionActionSheet`, at most 45 % of the agenda,

@@ -74,7 +74,7 @@
     {"key": "classification.evidenceMinutes", "type": "double", "unit": "min", "default": 1.0, "min": 0.1, "max": 30, "group": "classification"},
     {"key": "classification.distanceWindowMinutes", "type": "double", "unit": "min", "default": 2.0, "min": 0, "max": 30, "group": "classification"},
     {"key": "classification.typicalPeriodMinutes", "type": "int", "unit": "min", "default": 20, "min": 1, "max": 240, "group": "classification"},
-    {"key": "classification.directRideChangePercent", "type": "double", "unit": "%", "default": 10.0, "min": 0.1, "max": 100, "group": "classification"},
+    {"key": "classification.directRideChangePercent", "type": "double", "unit": "%", "default": 2.0, "min": 0.1, "max": 100, "group": "classification"},
     {"key": "classification.minPeriodMinutes", "type": "double", "unit": "min", "default": 2.0, "min": 0, "max": 30, "group": "classification"},
 
     {"key": "app.developerMode", "type": "bool", "default": false, "group": "app"}

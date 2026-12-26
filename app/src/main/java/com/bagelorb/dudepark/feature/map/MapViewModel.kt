@@ -338,7 +338,7 @@ class MapViewModel(
     }
 
     /** What the action sheet offers for the selection. */
-    fun actionsFor(selection: Selection, state: MapUiState): SelectionActions = selectionActions(selection, state.readOnly)
+    fun actionsFor(selection: Selection, state: MapUiState): SelectionActions = selectionActions(selection, state.readOnly, state.track)
 
     companion object {
         private const val STOP_TIMEOUT_MILLIS = 5_000L

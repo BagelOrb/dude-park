@@ -81,6 +81,9 @@ log and reads **trips** from the track, for Vehicle and Bicycle apart. So a ride
   trips did in the last 40 minutes (`detection.maxBridgeGapMinutes` + 2 × `pins.minStopMinutes`), or since the start of a trip that went on in
   that time, is decided anew at each look: a pin comes back when the trip that took it is no longer in the track, and a pin goes when its own
   trip isn't. Older decisions are final, and so is every removal by the user. What one trip did becomes final as a whole.
+- **A merge opens them again.** When the user merges an activity period or undoes that, what trips did from that period on is decided anew, as far
+  as it lies in the last `pins.catchUpHours`. This request is kept in memory only: when the app is killed before the look that follows is done,
+  pins older than the open decisions stay as they were.
 - A removed pin stays in the table with who removed it (a trip or the user) and when, so looking at the same log again doesn't add it again.
 - Pins are shown whatever the time range is: a car parked last week is still there.
 - **When:** after each saved loc, when tracking stops, and at app start. A look covers the open decisions and the 40 minutes

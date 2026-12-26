@@ -104,6 +104,15 @@ private fun TimelineContent(
                                 tapped = null
                             },
                             modifier = cardHeight.padding(8.dp).fillMaxWidth(),
+                            edits = hit.event?.let { viewModel.editsOf(state, it) },
+                            onMerge = { period, into ->
+                                viewModel.editing.mergePeriod(period, into)
+                                tapped = null
+                            },
+                            onUndoMerges = {
+                                viewModel.editing.undoMerges(it)
+                                tapped = null
+                            },
                         )
                     }
                 }

@@ -10,6 +10,7 @@ import com.bagelorb.dudepark.core.export.ExportWriter
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.settings.Settings
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
+import com.bagelorb.dudepark.core.testing.FakeClassCorrectionRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
@@ -48,7 +49,7 @@ suspend fun exportText(track: TrueRecording): String {
         range = ExportRange(null, null, "all"),
     )
     val settings = checkNotNull(Settings.defaults(testSettingsSpec).withValues(mapOf("map.timeRange" to "all")))
-    val text = StringBuilder().also { ExportWriter(locs, estimates, FakeParkingMarkRepository()).write(it, header, settings, Duration.ZERO) }
+    val text = StringBuilder().also { ExportWriter(locs, estimates, FakeParkingMarkRepository(), FakeClassCorrectionRepository()).write(it, header, settings, Duration.ZERO) }
     val truth = track.truth.joinToString(",\n    ") {
         """{"from": "${Instant.ofEpochMilli(it.startMillis)}", "to": "${Instant.ofEpochMilli(it.endMillis)}", "class": "${it.activityClass}"}"""
     }

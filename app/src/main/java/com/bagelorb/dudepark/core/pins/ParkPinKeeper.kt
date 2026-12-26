@@ -20,6 +20,7 @@ import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -67,6 +68,9 @@ class ParkPinKeeper(
     /** Whether the next look has to be like a first one. */
     private val isStartingOver = AtomicBoolean(false)
 
+    /** What the user changed since the last look that took it in; null for nothing. */
+    private val classChange = AtomicReference<ClassChange?>(null)
+
     init {
         scope.launch {
             requests.consumeEach { launch { look(closed = false) }.also { requested = it }.join() }
@@ -82,6 +86,15 @@ class ParkPinKeeper(
     fun startOver() {
         isStartingOver.set(true)
         lookSoon()
+    }
+
+    /**
+     * The user corrected the class of what the log holds from [sinceMillis] on: what trips did from there on is decided anew, as far as
+     * it lies in the last `pins.catchUpHours`. What the user said about the pins themselves stays.
+     */
+    fun onClassesChanged(sinceMillis: Long) {
+        classChange.updateAndGet { ClassChange(minOf(sinceMillis, it?.sinceMillis ?: sinceMillis)) }
+        startOver()
     }
 
     /** What the trip did so far is all there is: it ends here. Runs to the end even while the recording is being cancelled. */
@@ -110,6 +123,7 @@ class ParkPinKeeper(
         val catchUp = maxOf(Duration.ofHours(current[SettingKeys.PINS_CATCH_UP_HOURS].toLong()), lookback.multipliedBy(2))
         if (isStartingOver.getAndSet(false)) settledUntil = null
         val settled = settledUntil
+        val changed = classChange.get()
         val from = maxOf(settled?.minus(lookback) ?: Instant.MIN, now - catchUp)
         val recent = now - lookback
         val (track, isCut) = trackSince(from, current, rules) ?: run {
@@ -119,7 +133,8 @@ class ParkPinKeeper(
         val ridden = track.ridden()
         val unsettled = unsettledSince(ridden, rules, recent)
         // The first part of the log read may miss the beginning of what it shows.
-        val decisionsSince = maxOf(if (settled == null) unsettled else minOf(settled, unsettled), from + lookback)
+        val undecided = minOf(if (settled == null) unsettled else minOf(settled, unsettled), reopenedSince(changed, rules))
+        val decisionsSince = maxOf(undecided, from + lookback)
         val tripsAfter = settled ?: if (isCut) from + lookback else from
         val open = OpenPeriod(tripsAfter.toEpochMilli(), decisionsSince.toEpochMilli())
         val trips = tripsOf(ridden, rules, now, closed, isCut)
@@ -127,7 +142,12 @@ class ParkPinKeeper(
         val changes = pinChanges(pins.parkedOrSince(from.toEpochMilli()), marks, trips, rules, open)
         if (!changes.isEmpty) pins.apply(changes)
         settledUntil = maxOf(settled ?: unsettled, unsettled) // final stays final
+        classChange.compareAndSet(changed, null) // one made during this look is left for the next
     }
+
+    /** From when on the pins are open again after a change of classes; a trip begins and ends only about where its class changes. */
+    private fun reopenedSince(changed: ClassChange?, rules: ParkPinRules): Instant =
+        if (changed == null) Instant.MAX else Instant.ofEpochMilli(changed.sinceMillis) - rules.minStop.multipliedBy(2)
 
     /** How long something can still turn out otherwise, and how much of the log before a trip its start needs. */
     private fun lookback(rules: ParkPinRules): Duration = rules.maxBridgeGap + rules.minStop.multipliedBy(2)
@@ -139,7 +159,7 @@ class ParkPinKeeper(
     private suspend fun trackSince(from: Instant, current: Settings, rules: ParkPinRules): Pair<AnalysedTrack, Boolean>? {
         val tuning = tuningOf(current).copy(mergeStationary = true)
         val window = TimeWindow(from.toEpochMilli(), null)
-        val log = readTrackLog(own.locs, own.estimates, window, tuning)
+        val log = readTrackLog(own, window, tuning)
         val recorded = log.locs
         val first = recorded.firstOrNull() ?: return null
         val reach = rules.minTripMeters / 2
@@ -148,4 +168,7 @@ class ParkPinKeeper(
         val context = currentCoroutineContext()
         return analyseTrack(log, tuning, checkCancelled = { context.ensureActive() }) to (own.locs.count(before) > 0)
     }
+
+    /** Changed classes from [sinceMillis] on. Not a data class: a merge and its undo begin at the same time but are two changes. */
+    private class ClassChange(val sinceMillis: Long)
 }

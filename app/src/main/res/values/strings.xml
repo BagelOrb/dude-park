@@ -428,6 +428,11 @@
     <string name="selection_close">Close</string>
     <string name="selection_read_only">Viewing an export: editing is off.</string>
     <string name="selection_parking_mark">Parking mark here</string>
+    <!-- An activity period in a button: its class, start and end. -->
+    <string name="period_name">%1$s %2$s – %3$s</string>
+    <!-- %1$s is a period_name, %2$s the class of the period beside it. -->
+    <string name="period_merge">Merge %1$s into %2$s</string>
+    <string name="period_undo_merges">Undo merges in %1$s</string>
     <string name="selection_zoom">Zoom to selection</string>
     <string name="selection_show_in_timeline">Show in Timeline</string>
     <string name="map_overlay_pins">Park pins</string>
@@ -473,6 +478,8 @@
     <string name="map_edit_pin_deleted">Park pin deleted</string>
     <string name="map_edit_parking_added">Parking mark added at %1$s</string>
     <string name="map_edit_parking_deleted">Parking mark deleted</string>
+    <string name="map_edit_period_merged">Merged</string>
+    <string name="map_edit_merges_undone">Merges undone</string>
     <string name="map_edit_refused">That edit isn\'t possible</string>
     <string name="map_edit_undo">Undo</string>
 

@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.room.withTransaction
 import com.bagelorb.dudepark.core.database.ActivityEstimateEntity
+import com.bagelorb.dudepark.core.database.ClassCorrectionEntity
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.LabelEntity
 import com.bagelorb.dudepark.core.database.LocEntity
@@ -109,6 +110,7 @@ class BackupRestorer(
                 locs = backup.locDao().getAll(),
                 estimates = backup.activityEstimateDao().getAll(),
                 labels = backup.labelDao().getAll(),
+                corrections = backup.classCorrectionDao().getAll(),
                 marks = backup.parkingMarkDao().getAll(),
                 pins = backup.parkPinDao().getAll(),
                 vehicles = backup.vehicleDao().getAll(),
@@ -132,6 +134,7 @@ class BackupRestorer(
         val locs: List<LocEntity>,
         val estimates: List<ActivityEstimateEntity>,
         val labels: List<LabelEntity>,
+        val corrections: List<ClassCorrectionEntity>,
         val marks: List<ParkingMarkEntity>,
         val pins: List<ParkPinEntity>,
         val vehicles: List<VehicleEntity>,
@@ -149,6 +152,9 @@ class BackupRestorer(
         // The screens show no labels, but none may be lost: a row with the same start, end and class is already there.
         val knownLabels = live.labelDao().getAll().mapTo(mutableSetOf(), ::identityOf)
         live.labelDao().insertAll(rows.labels.filter { knownLabels.add(identityOf(it)) }.map { it.copy(id = 0) })
+        val corrections = live.classCorrectionDao()
+        val knownCorrections = corrections.getAll().mapTo(mutableSetOf(), ::identityOf)
+        corrections.insertAll(rows.corrections.filter { knownCorrections.add(identityOf(it)) }.map { it.copy(id = 0) })
         val marksAdded = mergeMarks(rows.marks, photos)
         val pinsAdded = mergePins(rows.pins, mergeVehicles(rows.vehicles), photos)
         RestoreResult.Restored(
@@ -229,6 +235,10 @@ class BackupRestorer(
 
     /** What makes a label the same one in two databases. */
     private fun identityOf(label: LabelEntity) = listOf(label.startMillis, label.endMillis, label.labelClass)
+
+    /** What makes a class correction the same one in two databases. */
+    private fun identityOf(correction: ClassCorrectionEntity) =
+        listOf(correction.startMillis, correction.endMillis, correction.activityClass, correction.createdMillis)
 
     /** What makes a pin the same one in two databases. */
     private fun identityOf(pin: ParkPinEntity) = listOf(pin.transport, pin.timeMillis, pin.lat, pin.lon)

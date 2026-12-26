@@ -188,6 +188,6 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `classification.evidenceMinutes` | double | 1.0 | 0.1–30 | min |
 | `classification.distanceWindowMinutes` | double | 2.0 | 0–30 | min |
 | `classification.typicalPeriodMinutes` | int | 20 | 1–240 | min |
-| `classification.directRideChangePercent` | double | 10.0 | 0.1–100 | % |
+| `classification.directRideChangePercent` | double | 2.0 | 0.1–100 | % |
 | `classification.minPeriodMinutes` | double | 2.0 | 0–30 | min |
 | `app.developerMode` | bool | false | | |

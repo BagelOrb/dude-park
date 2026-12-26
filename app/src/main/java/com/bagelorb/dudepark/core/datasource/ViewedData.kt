@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.core.datasource
 
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
+import com.bagelorb.dudepark.core.data.ClassCorrectionRepository
 import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.settings.Settings
@@ -17,6 +18,7 @@ interface ViewedData {
     val estimates: ActivityEstimateRepository
 
     val parkingMarks: ParkingMarkRepository
+    val classCorrections: ClassCorrectionRepository
     val settings: SettingsAccess
 
     /** True while the data is an opened export's: nothing may be edited. */

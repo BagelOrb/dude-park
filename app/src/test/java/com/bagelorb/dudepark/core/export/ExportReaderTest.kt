@@ -7,6 +7,7 @@ import com.bagelorb.dudepark.core.model.LocExtra
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
+import com.bagelorb.dudepark.core.testing.FakeClassCorrectionRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.anExportHeader
@@ -39,7 +40,7 @@ class ExportReaderTest {
         val locLog = FakeLocRepository().also { log -> locs.forEach { log.save(it) } }
         val estimateLog = FakeActivityEstimateRepository().also { log -> estimates.forEach { log.save(it) } }
         val markLog = FakeParkingMarkRepository().also { log -> marks.forEach { log.addMark(it) } }
-        return StringBuilder().also { ExportWriter(locLog, estimateLog, markLog).write(it, header, exportTestSettings(), Duration.ZERO) }.toString()
+        return StringBuilder().also { ExportWriter(locLog, estimateLog, markLog, FakeClassCorrectionRepository()).write(it, header, exportTestSettings(), Duration.ZERO) }.toString()
     }
 
     private fun ok(text: String): ExportFile = (reader.read(text) as ExportReadResult.Ok).file
@@ -278,5 +279,18 @@ class ExportReaderTest {
             "parkingMarks":[{"t":"+999999999-01-01T00:00:00Z","lat":1.0,"lon":2.0}]}"""
 
         assertTrue(reader.read(text) is ExportReadResult.Invalid)
+    }
+
+    @Test
+    fun aClassCorrectionOfAnUnknownClassMakesTheFileInvalid() = runTest {
+        val record = """{"from": "2026-03-29T03:00:00.000+02:00", "to": "2026-03-29T03:10:00.000+02:00", "class": "flying"}"""
+        val text = StringBuilder().also {
+            ExportWriter(FakeLocRepository(), FakeActivityEstimateRepository(), FakeParkingMarkRepository(), FakeClassCorrectionRepository())
+                .write(it, anExportHeader(), exportTestSettings(), Duration.ZERO)
+        }.toString().replace("\"parkingMarks\": []", "\"classCorrections\": [$record]")
+
+        val result = ExportReader(exportTestSettings().spec) { }.read(text)
+
+        assertEquals(ExportReadResult.Invalid("classCorrections[0] has no valid \"class\""), result)
     }
 }

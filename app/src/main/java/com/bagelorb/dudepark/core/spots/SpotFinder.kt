@@ -106,7 +106,7 @@ class SpotFinder(
     private suspend fun analyse(window: TimeWindow, settings: Settings): AnalysedTrack {
         // Stops are merged as for the pins, whatever the raw map shows.
         val tuning = tuningOf(settings).copy(mergeStationary = true)
-        val log = readTrackLog(own.locs, own.estimates, window, tuning)
+        val log = readTrackLog(own, window, tuning)
         val context = currentCoroutineContext()
         return analyseTrack(log, tuning, checkCancelled = { context.ensureActive() })
     }

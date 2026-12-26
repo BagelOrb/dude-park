@@ -19,6 +19,7 @@ import com.bagelorb.dudepark.core.settings.SettingsSnapshot
 import com.bagelorb.dudepark.core.settings.SettingsSpec
 import com.bagelorb.dudepark.core.settings.set
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
+import com.bagelorb.dudepark.core.testing.FakeClassCorrectionRepository
 import com.bagelorb.dudepark.core.testing.FakeDatabaseRestore
 import com.bagelorb.dudepark.core.testing.FakeImportStore
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
@@ -74,12 +75,12 @@ class DataViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private val dataSource = DataSource(
-        OwnData(locs, estimates, FakeParkingMarkRepository(), settings), store, ExportReader(testSettingsSpec) { }, documents,
+        OwnData(locs, estimates, FakeParkingMarkRepository(), settings, FakeClassCorrectionRepository()), store, ExportReader(testSettingsSpec) { }, documents,
         displayName = { it.substringAfterLast('/') }, log = { }, scope = CoroutineScope(Dispatchers.Unconfined), dispatcher = Dispatchers.Unconfined,
     )
 
     private fun exporter(cacheDir: File = folder.newFolder()) = DataExporter(
-        OwnData(locs, estimates, FakeParkingMarkRepository(), settings), ExportApp("0.2-abc", 1, "abc", 2), ExportDevice("Pixel 9", 35), clock, cacheDir, { Duration.ofMinutes(2) },
+        OwnData(locs, estimates, FakeParkingMarkRepository(), settings, FakeClassCorrectionRepository()), ExportApp("0.2-abc", 1, "abc", 2), ExportDevice("Pixel 9", 35), clock, cacheDir, { Duration.ofMinutes(2) },
         openOutput = { uri -> File(folder.root, uri.substringAfterLast('/')).outputStream() }, log = { }, dispatcher = Dispatchers.Unconfined,
     )
 
