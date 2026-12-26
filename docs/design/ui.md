@@ -212,7 +212,7 @@ the selection and playhead live in `core.selection.SelectionStore`, shared with 
 - **Action sheet** (`core.actions.ui.SelectionActionSheet`): *Parking mark here* (the selected loc's or stop's place); *Zoom to
   selection*; *Show in Timeline* (the Timeline shows the selection); *Close*. For the activity period that holds the selection, or the
   tapped piece of a line, there is *Merge Bicycle 22:15 – 22:24 into Vehicle* for the class of each period it touches, and *Undo merges in …* when it holds one
-  (`PeriodEditButtons`). Between two periods of one class a merge joins all three. An edit (a parking mark added or deleted, a park pin
+  (`PeriodEditButtons`). Between two periods of one class a merge joins all three. Of a period that still goes on, it merges what there is so far. An edit (a parking mark added or deleted, a park pin
   deleted, a period merged) shows a snackbar with *Undo*. While an export is open the sheet says editing is off.
 - **Layers:** Detection (dots, line, accuracy circles), Parking marks ("P" pin; tap it for its time and *Delete mark*) and Segment
   boundaries (a tick across the line where a stop and a move meet, moved 17 px off the stop's dot; hidden with the Detection layer). A

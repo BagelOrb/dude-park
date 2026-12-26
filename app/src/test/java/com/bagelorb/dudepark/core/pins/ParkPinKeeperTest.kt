@@ -22,6 +22,7 @@ import com.bagelorb.dudepark.core.testing.testParkPinKeeper
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.domain.detection.distanceMeters
 import java.time.Duration
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -785,6 +786,32 @@ class ParkPinKeeperTest {
 
         corrections.delete(correction.id)
         keeper.onClassesChanged(correction.startMillis)
+
+        assertEquals(before, pins.parked.map { it.transport to it.timeMillis })
+    }
+
+    @Test
+    fun undoingAMergeWhileALookIsStillWorkingItOutBringsThePinsBack() = runTest {
+        record { stay(20).drive(10).stay(60).cycle(10).drive(10).stay(180) }
+        val before = pins.parked.map { it.transport to it.timeMillis }
+        assertTrue("$before", before.any { it.first == Transport.BICYCLE })
+        val start = log.locs.first().time.toEpochMilli()
+        val gate = CompletableDeferred<Unit>()
+        // Counting the locs before the window comes after reading the corrections.
+        keeper = keeper(
+            object : LocRepository by locs {
+                override suspend fun count(window: TimeWindow): Int {
+                    gate.await()
+                    return locs.count(window)
+                }
+            },
+        )
+
+        val correction = corrections.add(start + 89 * 60_000L, start + 100 * 60_000L, ActivityClass.VEHICLE)
+        keeper.onClassesChanged(correction.startMillis)
+        corrections.delete(correction.id)
+        keeper.onClassesChanged(correction.startMillis)
+        gate.complete(Unit)
 
         assertEquals(before, pins.parked.map { it.transport to it.timeMillis })
     }

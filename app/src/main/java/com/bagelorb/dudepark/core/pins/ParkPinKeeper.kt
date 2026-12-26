@@ -20,7 +20,7 @@ import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -68,8 +68,8 @@ class ParkPinKeeper(
     /** Whether the next look has to be like a first one. */
     private val isStartingOver = AtomicBoolean(false)
 
-    /** From when on the user has changed classes since the last look that took it in; [Long.MAX_VALUE] for nothing. */
-    private val changedSince = AtomicLong(Long.MAX_VALUE)
+    /** What the user changed since the last look that took it in; null for nothing. */
+    private val classChange = AtomicReference<ClassChange?>(null)
 
     init {
         scope.launch {
@@ -93,7 +93,7 @@ class ParkPinKeeper(
      * it lies in the last `pins.catchUpHours`. What the user said about the pins themselves stays.
      */
     fun onClassesChanged(sinceMillis: Long) {
-        changedSince.accumulateAndGet(sinceMillis, ::minOf)
+        classChange.updateAndGet { ClassChange(minOf(sinceMillis, it?.sinceMillis ?: sinceMillis)) }
         startOver()
     }
 
@@ -123,7 +123,7 @@ class ParkPinKeeper(
         val catchUp = maxOf(Duration.ofHours(current[SettingKeys.PINS_CATCH_UP_HOURS].toLong()), lookback.multipliedBy(2))
         if (isStartingOver.getAndSet(false)) settledUntil = null
         val settled = settledUntil
-        val changed = changedSince.get()
+        val changed = classChange.get()
         val from = maxOf(settled?.minus(lookback) ?: Instant.MIN, now - catchUp)
         val recent = now - lookback
         val (track, isCut) = trackSince(from, current, rules) ?: run {
@@ -142,12 +142,12 @@ class ParkPinKeeper(
         val changes = pinChanges(pins.parkedOrSince(from.toEpochMilli()), marks, trips, rules, open)
         if (!changes.isEmpty) pins.apply(changes)
         settledUntil = maxOf(settled ?: unsettled, unsettled) // final stays final
-        changedSince.compareAndSet(changed, Long.MAX_VALUE)
+        classChange.compareAndSet(changed, null) // one made during this look is left for the next
     }
 
     /** From when on the pins are open again after a change of classes; a trip begins and ends only about where its class changes. */
-    private fun reopenedSince(changedMillis: Long, rules: ParkPinRules): Instant =
-        if (changedMillis == Long.MAX_VALUE) Instant.MAX else Instant.ofEpochMilli(changedMillis) - rules.minStop.multipliedBy(2)
+    private fun reopenedSince(changed: ClassChange?, rules: ParkPinRules): Instant =
+        if (changed == null) Instant.MAX else Instant.ofEpochMilli(changed.sinceMillis) - rules.minStop.multipliedBy(2)
 
     /** How long something can still turn out otherwise, and how much of the log before a trip its start needs. */
     private fun lookback(rules: ParkPinRules): Duration = rules.maxBridgeGap + rules.minStop.multipliedBy(2)
@@ -168,4 +168,7 @@ class ParkPinKeeper(
         val context = currentCoroutineContext()
         return analyseTrack(log, tuning, checkCancelled = { context.ensureActive() }) to (own.locs.count(before) > 0)
     }
+
+    /** Changed classes from [sinceMillis] on. Not a data class: a merge and its undo begin at the same time but are two changes. */
+    private class ClassChange(val sinceMillis: Long)
 }
