@@ -52,9 +52,15 @@ The detection, classification and park pins together are scored on whole [test j
 Used for tests that need real Android classes: the repository on in-memory
 Room (`LocRepositoryTest`) and `Location.toLoc()`
 (`LocationMappingTest`). `app/src/test/resources/robolectric.properties` pins
-the emulated SDK to 35. Robolectric downloads its Android jars from Maven
-Central the first time, so the machine running the tests needs access to
-`repo1.maven.org` (CI and cloud agent sessions have it).
+the emulated SDK to 35.
+
+Robolectric downloads its Android jar (200 MB; `LocationMappingTest` also needs the 89 MB one of SDK 25) the first time and
+keeps it in `~/.m2/repository/org/robolectric`. Maven Central answers busy machines with a 429, so `app/build.gradle.kts`
+points Robolectric (`robolectric.dependency.repo.url`) at Google's mirror,
+`https://maven-central.storage-download.googleapis.com/maven2`. The machine running the tests needs access to that host for
+these jars, not to `repo1.maven.org`; Gradle's own dependencies still come from Maven Central. CI caches the folder between
+runs. The setup script of the `dude-park` cloud environment can put the SDK 35 jar there beforehand; when a new Robolectric
+or SDK version needs another jar, update the version and hash in that script (until then the tests download it from the mirror).
 
 ## Composables
 Keep logic out of composables, so that plain tests reach it. Where a gesture or a dialog's text has to be pinned down, `ComposeHost`
