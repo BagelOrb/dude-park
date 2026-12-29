@@ -6,7 +6,6 @@ import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -20,7 +19,9 @@ class ParkingSpotTest {
     private fun mark(id: Long, time: Long, place: Int = id.toInt(), created: Long = time) = ParkingMark(id, time, at(place), 5.0, null, created)
 
     private fun current(pins: List<ParkPin>, marks: List<ParkingMark> = emptyList(), showsGuesses: Boolean = true) =
-        currentSpots(pins, marks, nearMeters = 100.0, showsGuesses)
+        currentSpots(pins, marks, pins.mapNotNull { it.vehicle }.distinct(), nearMeters = 100.0, showsGuesses)
+
+    private val CurrentSpots.isEmpty get() = this == CurrentSpots(emptyList())
 
     private val CurrentSpots.sources get() = parked.map { it.source }
 
@@ -34,7 +35,7 @@ class ParkingSpotTest {
         val spots = current(listOf(pin(1, 100), pin(2, 200), pin(3, 300, transport = Transport.BICYCLE)))
 
         assertEquals(listOf(SpotSource.Pin(3), SpotSource.Pin(2)), spots.sources)
-        assertNull(spots.left)
+        assertEquals(emptyList<ParkingSpot>(), spots.left)
     }
 
     @Test
@@ -57,8 +58,26 @@ class ParkingSpotTest {
 
         assertEquals(listOf(SpotSource.Pin(1)), current(listOf(mine, pin(2, 200)), showsGuesses = false).sources)
         assertTrue(current(listOf(pin(2, 200)), showsGuesses = false).isEmpty)
-        assertEquals("where the car left from", 150L, current(listOf(left, pin(2, 200)), showsGuesses = false).left?.leftMillis)
+        assertEquals("where the car left from", 150L, current(listOf(left, pin(2, 200)), showsGuesses = false).left.single().leftMillis)
         assertTrue(current(listOf(pin(2, 200, removal = PinRemoval(250, PinRemoval.By.TRIP))), showsGuesses = false).isEmpty)
+    }
+
+    @Test
+    fun eachOfMyVehiclesIsAlwaysThereAlsoWhenItLeftOrHasNoPlace() {
+        val van = Vehicle(2, Transport.VEHICLE, 0, "Van")
+        val bus = Vehicle(3, Transport.VEHICLE, 0, isOwn = false)
+        val pins = listOf(pin(1, 100).copy(vehicle = myCar), pin(2, 200, removal = PinRemoval(250, PinRemoval.By.TRIP)).copy(vehicle = van))
+        val bicycle = Vehicle(4, Transport.BICYCLE, 0)
+
+        val spots = currentSpots(pins, emptyList(), listOf(myCar, van, bus, bicycle), nearMeters = 100.0, showsGuesses = true)
+
+        assertEquals(listOf(myCar) to listOf(van), spots.parked.map { it.vehicle } to spots.left.map { it.vehicle })
+        assertEquals(listOf(bicycle), spots.unplaced)
+    }
+
+    @Test
+    fun myCarStaysMyCarWhereAMarkWasMadeToo() {
+        assertEquals(listOf(SpotSource.Pin(1)), current(listOf(pin(1, 100, place = 5).copy(vehicle = myCar)), listOf(mark(5, 200))).sources)
     }
 
     @Test
@@ -128,7 +147,7 @@ class ParkingSpotTest {
         val spots = current(listOf(pin(1, 100, removal = PinRemoval(150, PinRemoval.By.TRIP))))
 
         assertEquals(emptyList<ParkingSpot>(), spots.parked)
-        assertEquals(150L, spots.left?.leftMillis)
+        assertEquals(150L, spots.left.single().leftMillis)
     }
 
     @Test

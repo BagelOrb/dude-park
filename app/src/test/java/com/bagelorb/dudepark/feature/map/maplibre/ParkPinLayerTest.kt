@@ -46,7 +46,7 @@ class ParkPinLayerTest {
 
         assertEquals(listOf(Point.fromLngLat(4.5, 52.5), Point.fromLngLat(4.6, 52.6)), features.map { it.geometry() })
         assertEquals(listOf(3, 4), features.map { it.getNumberProperty(ParkPinLayer.ID_PROPERTY).toInt() })
-        assertEquals(listOf(ParkPinLayer.imageName(van), ParkPinLayer.imageName(bicycle)), features.map { it.getStringProperty(ParkPinLayer.IMAGE_PROPERTY) })
+        assertEquals(listOf(van, bicycle).map { ParkPinLayer.imageName(it.copy(isGuess = true)) }, features.map { it.getStringProperty(ParkPinLayer.IMAGE_PROPERTY) })
     }
 
     private fun picture(color: Int) = ByteArrayOutputStream().let { bytes ->
@@ -99,6 +99,34 @@ class ParkPinLayerTest {
             assertTrue("$icon", inner.count(Color.WHITE) > inner.width * inner.height / 12)
         }
         assertEquals("no two logos are the same", images.size, images.map { image -> image.count(Color.WHITE) to image.count(PinColor.RED.argb) }.distinct().size)
+    }
+
+    /** Kept when `DUDEPARK_SHOTS` names a folder, to look at. */
+    private fun shoot(name: String, image: Bitmap) {
+        val folder = System.getenv("DUDEPARK_SHOTS") ?: return
+        java.io.File(folder, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun aGuessIsSeeThroughWithADashedOutline() {
+        val image = ParkPinLayer.image(context, van.copy(isGuess = true))
+        val sure = ParkPinLayer.image(context, van)
+        shoot("pin-guess", image)
+        shoot("pin-sure", sure)
+        shoot("pin-number", ParkPinLayer.numberImage(context, 3, PinColor.GREY.argb))
+
+        // Beside the logo, within the head.
+        val inside = Color.alpha(image.getPixel(image.width / 2, image.width / 6))
+        assertTrue("$inside", inside in 1..200)
+        assertEquals(255, Color.alpha(sure.getPixel(sure.width / 2, sure.width / 6)))
+        val outline = (0 until image.width).map { image.getPixel(it, image.width / 2) }
+        assertTrue("a logo in the colour", outline.any { it == PinColor.RED.argb })
+        val dashes = (0 until 360 step 2).map { degrees ->
+            val radius = image.width / 2 - image.width * 2f / 34
+            val at = Math.toRadians(degrees.toDouble())
+            image.getPixel((image.width / 2 + radius * Math.cos(at)).toInt(), (image.width / 2 + radius * Math.sin(at)).toInt())
+        }.filterIndexed { i, _ -> i !in 30..60 } // where the tip is
+        assertTrue(dashes.any { Color.alpha(it) == 255 } && dashes.any { Color.alpha(it) < 200 })
     }
 
     /** Of the pin that stands on (100, 100), at one pixel per dp. */

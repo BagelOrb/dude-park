@@ -41,32 +41,44 @@ data class ParkingSpot(
     val note: String? = null,
 )
 
-/**
- * The answer to "where did I park?": what is [parked] now, the newest first, and, only when that is nothing, the spot that was [left]
- * last.
- */
-data class CurrentSpots(val parked: List<ParkingSpot>, val left: ParkingSpot? = null) {
-    val isEmpty: Boolean get() = parked.isEmpty() && left == null
-}
+/** Whether the app only thinks that something was parked here, as far as it knows none of the user's own vehicles. */
+val ParkingSpot.isGuess: Boolean get() = transport != null && vehicle?.isOwn != true
 
 /**
- * What the stored [pins] (the removed ones among them) and [marks] say about now: where each of the user's own vehicles is parked, the
- * parking mark made last and, if [showsGuesses], for each transport a guess that is newer than the rest: an older one can be of a bus.
- * A mark holds until a later trip sets a pin, or the user does: that a pin is older or was stored earlier takes nothing from the
- * user's word, and neither does one where nothing [stood][ParkPin.stood]. Spots within [nearMeters] of the mark, and guesses of what
- * stands there already, are the same spot and not shown beside it.
+ * The answer to "where did I park?", for each of the user's own vehicles: what is [parked] now and what has [left] its last place, each
+ * the newest first, and those [without a place][unplaced] yet. Guesses and a parking mark can be among them.
  */
-fun currentSpots(pins: List<ParkPin>, marks: List<ParkingMark>, nearMeters: Double, showsGuesses: Boolean): CurrentSpots {
+data class CurrentSpots(val parked: List<ParkingSpot>, val left: List<ParkingSpot> = emptyList(), val unplaced: List<Vehicle> = emptyList())
+
+/**
+ * What the stored [pins] (the removed ones among them) and [marks] say about now: the last place of each of the user's own [vehicles],
+ * the parking mark made last and, if [showsGuesses], for each transport a guess that is newer than the rest: an older one can be of a
+ * bus. A mark holds until a later trip sets a pin, or the user does: that a pin is older or was stored earlier takes nothing from the
+ * user's word, and neither does one where nothing [stood][ParkPin.stood]. The mark and guesses within [nearMeters] of what stands there
+ * already are the same spot and not shown beside it. A guess that has left is only shown when there is nothing else.
+ */
+fun currentSpots(
+    pins: List<ParkPin>,
+    marks: List<ParkingMark>,
+    vehicles: List<Vehicle>,
+    nearMeters: Double,
+    showsGuesses: Boolean,
+): CurrentSpots {
+    val (placed, unplaced) = vehicles.filter { it.isOwn }.map { it to lastPinOf(pins, it.id) }.partition { it.second != null }
+    val (parkedOwn, leftOwn) = placed.mapNotNull { it.second }.partition { it.removal == null }
+    val ownSpots = parkedOwn.mapNotNull { it.toSpot() }
     val mark = marks.maxWithOrNull(compareBy({ it.createdMillis }, { it.timeMillis }))
-        ?.takeIf { mark -> pins.none { it.ends(mark) } }?.toSpot()
-    val own = pins.mapNotNull { it.ownVehicle?.id }.distinct().mapNotNull { lastPinOf(pins, it) }
-    val parkedOwn = own.filter { it.removal == null }
-    val guesses = if (showsGuesses) newestGuesses(pins, parkedOwn, nearMeters) else emptyList()
-    val parkedPins = (parkedOwn + guesses).mapNotNull { it.toSpot() }.filterNot { mark != null && it.isNear(mark, nearMeters) }
-    val parked = (parkedPins + listOfNotNull(mark)).sortedByDescending { it.timeMillis }
-    if (parked.isNotEmpty()) return CurrentSpots(parked)
-    val last = (if (showsGuesses) pins else own).mapNotNull { it.toSpot() }.maxByOrNull { it.timeMillis }
-    return CurrentSpots(emptyList(), last?.takeIf { it.leftMillis != null })
+        ?.takeIf { mark -> pins.none { it.ends(mark) } }?.toSpot()?.takeIf { mark -> ownSpots.none { it.isNear(mark, nearMeters) } }
+    val guesses = (if (showsGuesses) newestGuesses(pins, parkedOwn, nearMeters) else emptyList()).mapNotNull { it.toSpot() }
+        .filterNot { mark != null && it.isNear(mark, nearMeters) }
+    val current = CurrentSpots(
+        (ownSpots + guesses + listOfNotNull(mark)).sortedByDescending { it.timeMillis },
+        leftOwn.mapNotNull { it.toSpot() }.sortedByDescending { it.leftMillis },
+        unplaced.map { it.first },
+    )
+    val isEmpty = current == CurrentSpots(emptyList())
+    val last = pins.mapNotNull { it.toSpot() }.maxByOrNull { it.timeMillis }?.takeIf { it.leftMillis != null }
+    return if (isEmpty && showsGuesses) current.copy(left = listOfNotNull(last)) else current
 }
 
 /** For each transport its newest parked pin, if that is a guess and none of the [own] ones there. */

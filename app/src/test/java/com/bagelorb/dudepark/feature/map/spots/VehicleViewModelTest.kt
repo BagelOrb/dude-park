@@ -45,7 +45,7 @@ class VehicleViewModelTest {
     fun aPinWithoutAVehicleLooksAsTheSettingsSayAndMakesNoneByBeingLookedAt() = runTest {
         day.addPin()
 
-        assertEquals(VehicleUiState("", PinLook(PinIcon.CAR, PinColor.BLUE)), watched().uiState.value)
+        assertEquals(VehicleUiState("", PinLook(PinIcon.CAR, PinColor.BLUE, isGuess = true)), watched().uiState.value)
         assertEquals(0, day.vehicles.stored.size)
     }
 
@@ -102,7 +102,7 @@ class VehicleViewModelTest {
 
         vm.usePicture("content://gone")
 
-        assertEquals(VehicleUiState("", PinLook(PinIcon.CAR, PinColor.BLUE), isPictureRefused = true), vm.uiState.value)
+        assertEquals(VehicleUiState("", PinLook(PinIcon.CAR, PinColor.BLUE, isGuess = true), isPictureRefused = true), vm.uiState.value)
     }
 
     @Test

@@ -46,6 +46,7 @@ class SettingKeysTest {
         pin(SettingKeys.PINS_LATE_START_WALK_MINUTES, "pins.lateStartWalkMinutes"),
         pin(SettingKeys.PINS_CATCH_UP_HOURS, "pins.catchUpHours"),
         pin(SettingKeys.PINS_CANDIDATE_HOURS, "pins.candidateHours"),
+        pin(SettingKeys.PINS_GUESS_DAYS, "pins.guessDays"),
         pin(SettingKeys.PINS_STORY_MINUTES, "pins.storyMinutes"),
         pin(SettingKeys.PINS_VEHICLE_PICTURE_PIXELS, "pins.vehiclePicturePixels"),
         pin(SettingKeys.PINS_SPOT_PHOTO_PIXELS, "pins.spotPhotoPixels"),

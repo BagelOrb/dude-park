@@ -25,16 +25,20 @@ graphs in `app` link them.
 ## Home (`HomeScreen` + `HomeViewModel`)
 A map over the whole screen with a sheet over its bottom, and History and Settings at the top right. Always my own data, also while an
 export is open. The sheet has one of these (`HomeMode`):
-- **the answer:** "Probably parked here" for a park pin, "Parked here" for a spot I pointed out, "You left this spot" when a trip has
-  started there since; the time; **Navigate** (a `geo:` link to any maps app), *Not here?* and *Details*. With several
-  vehicles parked, chips choose between them. Tapping a pin on the map opens its details. Without a spot it says so and offers *Set it by hand*;
-- **the others** (*Not here?*, or drag the sheet up): where drives and rides of the last `pins.candidateHours` ended, and older pins and
-  marks in that time, newest first, numbered in the list and on the map, which zooms out to hold them all. *It was here* makes one the answer;
+- **the answer:** the icon and name of one of my vehicles, or of a **guess** with a question mark (*Car?*), and since when it is there or when it left;
+  **Navigate** (a `geo:` link to any maps app), *Not here?*, *Details* and, for what left, *Still here*. Chips choose between my vehicles, which are
+  all always there, and what else is shown; `pins.showGuesses` adds the newest guess of each transport. Tapping a pin on the map opens its details.
+  A vehicle without a place says *No spot yet* and offers *Set it by hand*, as does Home when there is nothing at all;
+- **the others** (*Not here?*, or drag the sheet up): where drives and rides of the last `pins.candidateHours` ended, older pins and
+  marks in that time, and guesses of the last `pins.guessDays`, shown on Home or not, newest first, numbered in the list and on the map, which zooms out to hold them all. *It was here* makes one the answer;
 - **placing** (*Somewhere else*): the map moves under a fixed pin; *Parked here* stores its place.
 
 Corrections are about the vehicle that was shown: it stands there now, as a park pin set by hand. They have *Undo* in a snackbar. The other spots are only looked for while they are listed. The camera
 moves when the answer, the mode or the height of the sheet changes, and keeps clear of the sheet. Back leads from the others or placing
 to the answer.
+
+**Pins show what is known, without words:** one of my vehicles is a solid pin, a guess and a numbered other place are see-through with a dashed outline
+(`PinLook.isGuess`), and what has left is faded. Badges in lists (`PinBadge`) look the same. No sentence says how sure the app is or who set a pin.
 
 ## Spot details (`SpotScreen` + `SpotViewModel`)
 A small map and what is parked there: its pin, its name (or *Car*, *Bicycle*) and the time, with *Navigate*. *Not this one?* (only for a
@@ -56,7 +60,7 @@ is no *Save*. Three icon buttons are for the picture: one opens the system's pho
 permission. A picture goes before the logo; the third removes it, which brings the logo back. An unreadable one says so and changes nothing.
 
 ## History (`HistoryScreen`)
-All spots by day, newest first; each opens its details.
+All spots by day, newest first; each opens its details. The chip *Guesses*, there when there are any, shows or hides them; it starts as `pins.showGuesses`.
 
 ## Tracking (`TrackingScreen` + `TrackingViewModel`)
 In Settings. `TrackingBanner` is the short form on the home screen: only there when tracking is off or something needs action.

@@ -10,6 +10,7 @@ import com.bagelorb.dudepark.core.testing.FakeClassCorrectionRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkPinRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
+import com.bagelorb.dudepark.core.testing.FakeVehicleRepository
 import com.bagelorb.dudepark.core.testing.SimulatedLog
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
@@ -35,7 +36,7 @@ class SpotFinderTest {
     private val log = SimulatedLog().apply { stay(20).drive(10).stay(20).drive(10).walk(5).stay(30) }
 
     private fun finder(settings: Map<String, Any?> = emptyMap()) = SpotFinder(
-        OwnData(locs, estimates, marks, testSettingsRepository(overrides = settings), FakeClassCorrectionRepository()), pins, TestClock(log.now), Dispatchers.Unconfined,
+        OwnData(locs, estimates, marks, testSettingsRepository(overrides = settings), FakeClassCorrectionRepository()), pins, FakeVehicleRepository(), TestClock(log.now), Dispatchers.Unconfined,
     )
 
     private suspend fun record() {

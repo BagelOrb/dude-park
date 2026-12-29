@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.feature.map.spots
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -11,12 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -26,11 +25,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
+import com.bagelorb.dudepark.core.ui.PinBadge
+import com.bagelorb.dudepark.core.ui.dashedCircle
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 
 /** What the sheet on the home map does. */
 class HomeSheetActions(
-    val onChoose: (ParkingSpot) -> Unit,
+    val onChoose: (HomeAnswer) -> Unit,
     val onMode: (HomeMode) -> Unit,
     val onItWasHere: (ParkingSpot) -> Unit,
     val onDetails: (ParkingSpot) -> Unit,
@@ -52,40 +53,75 @@ internal fun HomeAnswer(state: HomeUiState, actions: HomeSheetActions, modifier:
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Answer(state: HomeUiState, shown: ParkingSpot, actions: HomeSheetActions) {
+private fun Answer(state: HomeUiState, shown: HomeAnswer, actions: HomeSheetActions) {
     if (state.answers.size > 1) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            state.answers.forEach { spot ->
+            state.answers.forEach { answer ->
                 FilterChip(
-                    selected = spot.source == shown.source,
-                    onClick = { actions.onChoose(spot) },
-                    label = { Text(nameText(spot)) },
+                    selected = answer.key == shown.key,
+                    onClick = { actions.onChoose(answer) },
+                    label = { Text(nameText(answer)) },
+                    leadingIcon = { PinBadge(answer.look(state.looks), size = 24.dp) },
                 )
             }
         }
     }
-    Text(stringResource(titleOf(shown)), style = MaterialTheme.typography.titleLarge)
-    Text(agoText(shown.leftMillis ?: shown.timeMillis), style = MaterialTheme.typography.bodyLarge)
-    state.latestLoc?.let { Text(distanceText(shown, it), style = MaterialTheme.typography.bodyMedium) }
-    val context = LocalContext.current
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { context.navigateTo(shown) }) { Text(stringResource(R.string.spot_navigate)) }
-        TextButton(onClick = { actions.onMode(HomeMode.OTHERS) }) { Text(stringResource(R.string.home_not_here)) }
-        TextButton(onClick = { actions.onDetails(shown) }) { Text(stringResource(R.string.home_details)) }
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        PinBadge(shown.look(state.looks))
+        Column {
+            Text(nameText(shown), style = MaterialTheme.typography.titleLarge)
+            when (shown) {
+                is HomeAnswer.At -> Text(sinceText(shown.spot), style = MaterialTheme.typography.bodyLarge)
+                is HomeAnswer.NoPlace -> Text(stringResource(R.string.home_unplaced), style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+    }
+    when (shown) {
+        is HomeAnswer.At -> At(state, shown.spot, actions)
+        is HomeAnswer.NoPlace -> PointOut(actions)
     }
 }
 
+@Composable
+private fun nameText(answer: HomeAnswer): String = when (answer) {
+    is HomeAnswer.At -> nameText(answer.spot)
+    is HomeAnswer.NoPlace -> nameText(answer.vehicle, answer.vehicle.transport)
+}
+
+/** When it was parked, or when it left. */
+@Composable
+private fun sinceText(spot: ParkingSpot): String =
+    spot.leftMillis?.let { stringResource(R.string.spot_left_at, agoText(it)) } ?: agoText(spot.timeMillis)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun NoSpot(actions: HomeSheetActions) {
-    Text(stringResource(R.string.home_no_spot), style = MaterialTheme.typography.titleLarge)
-    Text(stringResource(R.string.home_no_spot_explained), style = MaterialTheme.typography.bodyMedium)
+private fun At(state: HomeUiState, spot: ParkingSpot, actions: HomeSheetActions) {
+    state.latestLoc?.let { Text(distanceText(spot, it), style = MaterialTheme.typography.bodyMedium) }
+    val context = LocalContext.current
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = { context.navigateTo(spot) }) { Text(stringResource(R.string.spot_navigate)) }
+        if (spot.leftMillis != null) TextButton(onClick = { actions.onItWasHere(spot) }) { Text(stringResource(R.string.home_still_here)) }
+        TextButton(onClick = { actions.onMode(HomeMode.OTHERS) }) { Text(stringResource(R.string.home_not_here)) }
+        TextButton(onClick = { actions.onDetails(spot) }) { Text(stringResource(R.string.home_details)) }
+    }
+}
+
+/** The ways to say where something is that the app has no place for. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PointOut(actions: HomeSheetActions) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = { actions.onMode(HomeMode.PLACING) }) { Text(stringResource(R.string.home_place_by_hand)) }
         TextButton(onClick = { actions.onMode(HomeMode.OTHERS) }) { Text(stringResource(R.string.home_possible_spots)) }
     }
+}
+
+@Composable
+private fun NoSpot(actions: HomeSheetActions) {
+    Text(stringResource(R.string.home_no_spot), style = MaterialTheme.typography.titleLarge)
+    Text(stringResource(R.string.home_no_spot_explained), style = MaterialTheme.typography.bodyMedium)
+    PointOut(actions)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -98,7 +134,7 @@ private fun Placing(actions: HomeSheetActions) {
     }
 }
 
-/** The part of the sheet below the answer: the other possible spots, numbered as on the map. */
+/** The part of the sheet below the answer: the other places, numbered and dashed as on the map. */
 @Composable
 internal fun OtherSpots(state: HomeUiState, actions: HomeSheetActions, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth()) {
@@ -124,8 +160,8 @@ private fun OtherSpot(number: Int, spot: ParkingSpot, actions: HomeSheetActions)
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Surface(Modifier.size(28.dp), shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
-            Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) { Text(number.toString()) }
+        Box(Modifier.size(28.dp).dashedCircle(MaterialTheme.colorScheme.onSurfaceVariant), contentAlignment = Alignment.Center) {
+            Text(number.toString())
         }
         Column(Modifier.weight(1f)) {
             Text(momentText(spot.timeMillis), style = MaterialTheme.typography.bodyLarge)

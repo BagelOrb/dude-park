@@ -37,19 +37,42 @@ import kotlinx.coroutines.launch
 /** How deep the home screen is: the answer, the other possibilities as well, or pointing the place out on the map. */
 enum class HomeMode { ANSWER, OTHERS, PLACING }
 
+/** What the home screen can be about: where something is parked or was left, or one of the user's vehicles [without a place][NoPlace]. */
+sealed interface HomeAnswer {
+    val vehicle: Vehicle?
+
+    data class At(val spot: ParkingSpot) : HomeAnswer {
+        override val vehicle get() = spot.vehicle
+    }
+
+    data class NoPlace(override val vehicle: Vehicle) : HomeAnswer
+}
+
+/** One of the user's vehicles stays the same answer wherever it goes. */
+internal val HomeAnswer.key: Any
+    get() = vehicle?.takeIf { it.isOwn }?.id ?: when (this) {
+        is HomeAnswer.At -> spot.source
+        is HomeAnswer.NoPlace -> vehicle
+    }
+
 data class HomeUiState(
     /** Null until the stored spots have been read. */
     val current: CurrentSpots? = null,
-    /** The parked spot chosen among several, else the newest, else the one that was left. */
-    val shown: ParkingSpot? = null,
+    /** The one chosen among the [answers], else the first. */
+    val shown: HomeAnswer? = null,
     /** Where it may be instead; null while they are not looked for or not found yet. */
     val others: List<ParkingSpot>? = null,
     val latestLoc: Loc? = null,
     val mode: HomeMode = HomeMode.ANSWER,
     val looks: Map<Transport, PinLook>,
 ) {
-    val answers: List<ParkingSpot> get() = current?.let { it.parked + listOfNotNull(it.left) }.orEmpty()
+    /** What is parked, what has left and what has no place yet, in that order. */
+    val answers: List<HomeAnswer>
+        get() = current?.let { now -> now.spots.map(HomeAnswer::At) + now.unplaced.map(HomeAnswer::NoPlace) }.orEmpty()
+    val shownSpot: ParkingSpot? get() = (shown as? HomeAnswer.At)?.spot
 }
+
+internal val CurrentSpots.spots: List<ParkingSpot> get() = parked + left
 
 /** How a correction ended, for the snackbar; [undo] is null when nothing could be changed. */
 data class SpotEdit(val undo: SpotUndo?)
@@ -66,7 +89,7 @@ class HomeViewModel(
     private val clock: Clock,
 ) : ViewModel() {
     private val mode = MutableStateFlow(HomeMode.ANSWER)
-    private val chosen = MutableStateFlow<SpotSource?>(null)
+    private val chosen = MutableStateFlow<Any?>(null)
     private val edits = MutableSharedFlow<SpotEdit>(extraBufferCapacity = 8)
 
     /** How each correction ended. */
@@ -78,7 +101,7 @@ class HomeViewModel(
         spots.current.flatMapLatest { current ->
             flow {
                 emit(null)
-                emitAll(spots.others(shown = current.parked + listOfNotNull(current.left)))
+                emitAll(spots.others(shown = current.spots))
             }
         }
     }
@@ -86,15 +109,15 @@ class HomeViewModel(
     val uiState: StateFlow<HomeUiState> = combine(
         combine(spots.current, chosen, ::Pair), others, latestLoc, mode, settings.settings.map(::pinLooksOf),
     ) { (current, chosen), others, loc, mode, looks ->
-        val shown = current.parked.firstOrNull { it.source == chosen } ?: current.parked.firstOrNull() ?: current.left
-        HomeUiState(current, shown, others, loc, mode, looks)
+        val state = HomeUiState(current, shown = null, others, loc, mode, looks)
+        state.copy(shown = state.answers.firstOrNull { it.key == chosen } ?: state.answers.firstOrNull())
     }.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), HomeUiState(looks = pinLooksOf(settings.settings.value)),
     )
 
-    /** Shows another one of the parked spots. */
-    fun choose(spot: ParkingSpot) {
-        chosen.value = spot.source
+    /** Shows another one of the answers. */
+    fun choose(answer: HomeAnswer) {
+        chosen.value = answer.key
     }
 
     fun setMode(mode: HomeMode) {
@@ -108,13 +131,15 @@ class HomeViewModel(
     fun placeAt(place: Place) = correct { vehicle -> actions.parkedAt(vehicle, place, clock.millis()) }
 
     private fun correct(spot: ParkingSpot? = null, edit: suspend (Vehicle) -> SpotUndo?) {
-        val shown = uiState.value.shown
+        val state = uiState.value
+        // A parking mark doesn't tell what stands there, but with one vehicle it is that.
+        val only = state.answers.mapNotNull { it.vehicle }.singleOrNull { it.isOwn }?.takeIf { state.shownSpot?.source is SpotSource.Mark }
         // Without anything to go by it is most likely a car.
-        val vehicle = shown?.vehicle ?: spot?.vehicle ?: Vehicle(0, spot?.transport ?: Transport.VEHICLE, clock.millis())
+        val vehicle = state.shown?.vehicle ?: only ?: spot?.vehicle ?: Vehicle(0, spot?.transport ?: Transport.VEHICLE, clock.millis())
         mode.value = HomeMode.ANSWER
         viewModelScope.launch {
             val undo = edit(vehicle)
-            undo?.placedPin?.let { chosen.value = SpotSource.Pin(it) }
+            undo?.placed?.after?.last()?.vehicle?.let { chosen.value = it.id }
             edits.emit(SpotEdit(undo))
         }
     }

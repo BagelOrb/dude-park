@@ -63,7 +63,7 @@ internal fun SwapOptions(state: SpotUiState, spot: ParkingSpot, onChosen: (SwapO
         ListItem(
             headlineContent = { Text(optionText(option, transport)) },
             supportingContent = { Text(whereText(option, spot)) },
-            leadingContent = { state.looks[transport]?.of(vehicle)?.let { PinBadge(it) } },
+            leadingContent = { state.looks[transport]?.let { PinBadge(if (option is SwapOption.New) it else it.of(vehicle)) } },
             modifier = Modifier.clickable { onChosen(option) },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         )

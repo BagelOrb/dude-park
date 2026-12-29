@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.testing.ComposeHost
 import com.bagelorb.dudepark.core.testing.render
 import com.bagelorb.dudepark.core.ui.DudeParkTheme
@@ -42,12 +43,15 @@ class HomeContentTest {
         Transport.VEHICLE to PinLook(PinIcon.CAR, PinColor.BLUE), Transport.BICYCLE to PinLook(PinIcon.BICYCLE, PinColor.GREEN),
     )
     private val now = System.currentTimeMillis()
-    private val car = ParkingSpot(SpotSource.Pin(1), now - 7_200_000, Place(52.0, 5.0), Transport.VEHICLE)
+    private val redCar = Vehicle(1, Transport.VEHICLE, 0, "Red car", color = "red")
+    private val car = ParkingSpot(SpotSource.Pin(1), now - 7_200_000, Place(52.0, 5.0), Transport.VEHICLE, vehicle = redCar)
     private val ride = SpotSource.RideEnd(Transport.VEHICLE, now - 9_000_000, Place(52.1, 5.0))
         .let { ParkingSpot(it, it.timeMillis, it.place, it.transport, stayed = Duration.ofMinutes(6)) }
 
-    private var state by mutableStateOf(HomeUiState(CurrentSpots(listOf(car)), car, looks = looks))
+    private var state by mutableStateOf(stateOf(CurrentSpots(listOf(car))))
     private val calls = mutableListOf<String>()
+
+    private fun stateOf(spots: CurrentSpots) = HomeUiState(spots, looks = looks).let { it.copy(shown = it.answers.firstOrNull()) }
 
     private fun host() = ComposeHost {
         DudeParkTheme(darkTheme = false) {
@@ -84,16 +88,16 @@ class HomeContentTest {
     }
 
     @Test
-    fun theAnswerIsHedgedAndNotHereListsTheOthersOneCanPick() {
+    fun theAnswerIsMyCarAndNotHereListsTheOthersOneCanPick() {
         val host = host()
         host.shoot("home")
-        assertTrue("Probably parked here" in host.texts())
-        assertFalse("It may also be here" in host.texts())
+        assertTrue("Red car" in host.texts())
+        assertFalse("Other places" in host.texts())
 
         host.press("Not here?")
         host.shoot("home-others")
 
-        assertTrue(host.texts().containsAll(listOf("It may also be here", "Car · stayed 6 min")))
+        assertTrue(host.texts().containsAll(listOf("Other places", "Car? · stayed 6 min")))
         assertEquals(HomeMode.OTHERS, state.mode)
         host.press("It was here")
         assertEquals("was ${ride.timeMillis}", calls.last())
@@ -125,9 +129,31 @@ class HomeContentTest {
     @Test
     fun whatWasLeftIsNotSaidToBeThere() {
         val left = car.copy(leftMillis = now - 600_000)
-        state = HomeUiState(CurrentSpots(emptyList(), left), left, looks = looks)
+        state = stateOf(CurrentSpots(emptyList(), listOf(left)))
 
-        assertTrue("You left this spot" in host().texts())
+        val host = host()
+        assertTrue(host.texts().any { it.startsWith("Left: ") })
+        host.press("Still here")
+        assertEquals("was ${car.timeMillis}", calls.last())
+    }
+
+    @Test
+    fun allMyVehiclesAreThereToChooseAndAGuessAsksInsteadOfTells() {
+        val van = car.copy(source = SpotSource.Pin(2), vehicle = redCar.copy(id = 2, name = "Van", icon = "van", color = "purple"), leftMillis = now)
+        val guess = car.copy(source = SpotSource.Pin(3), vehicle = null)
+        state = stateOf(CurrentSpots(listOf(car, guess), listOf(van), listOf(Vehicle(4, Transport.BICYCLE, 0))))
+        val host = host()
+        host.shoot("home-vehicles")
+
+        assertEquals(listOf("Red car", "Car?", "Van", "Bicycle"), host.texts().take(4))
+        state = state.copy(shown = state.answers[3])
+        host.idle()
+        host.shoot("home-no-place")
+        assertTrue("No spot yet" in host.texts())
+        state = state.copy(shown = state.answers[1])
+        host.idle()
+        host.shoot("home-guess")
+        assertTrue(host.texts().none { "robably" in it })
     }
 
     @Test

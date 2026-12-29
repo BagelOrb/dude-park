@@ -45,6 +45,7 @@ object SettingKeys {
     val PINS_LATE_START_WALK_MINUTES = SettingKey<Int>("pins.lateStartWalkMinutes")
     val PINS_CATCH_UP_HOURS = SettingKey<Int>("pins.catchUpHours")
     val PINS_CANDIDATE_HOURS = SettingKey<Int>("pins.candidateHours")
+    val PINS_GUESS_DAYS = SettingKey<Int>("pins.guessDays")
     val PINS_STORY_MINUTES = SettingKey<Int>("pins.storyMinutes")
     val PINS_VEHICLE_PICTURE_PIXELS = SettingKey<Int>("pins.vehiclePicturePixels")
     val PINS_SPOT_PHOTO_PIXELS = SettingKey<Int>("pins.spotPhotoPixels")

@@ -16,7 +16,7 @@ import kotlinx.coroutines.sync.withLock
 
 /**
  * What the user adds to one parking: exactly where it is, a note and a photo. It belongs to the pin or the mark, so a next trip leaves it
- * in the history. A possible spot isn't stored, so nothing can be added to it. [afterEdit] is told about every change, so it can back the
+ * in the history. The end of a ride isn't stored, so nothing can be added to it. [afterEdit] is told about every change, so it can back the
  * database up.
  */
 class ParkingDetails(

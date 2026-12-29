@@ -98,7 +98,7 @@ class SpotContentTest {
 
         val texts = detailsOf(SpotUiState(volvo, story, TripSearch.Done(trip), looks = looks))
 
-        assertTrue(texts.containsAll(listOf("Volvo", "Probably parked here", "Last trip", "1 h 30 min · 11.1 km")))
+        assertTrue(texts.containsAll(listOf("Volvo", "Last trip", "1 h 30 min · 11.1 km")))
         assertTrue("No trip to this spot was recorded." in detailsOf(SpotUiState(volvo, story, TripSearch.Done(null), looks = looks)))
         val mark = car.copy(source = SpotSource.Mark(1), transport = null)
         assertTrue(detailsOf(SpotUiState(mark, story, TripSearch.Done(null), looks = looks)).none { it == "Last trip" })
@@ -211,10 +211,12 @@ class SpotContentTest {
 
     @Test
     fun theHistorySaysWhatStandsWhereNow() {
+        val mine = car.copy(vehicle = Vehicle(1, Transport.VEHICLE, 0, "Red car", color = "red"))
         val left = car.copy(source = SpotSource.Pin(2), timeMillis = parkedAt - 86_400_000, leftMillis = parkedAt - 80_000_000)
-        val texts = textsOf("history") { HistoryContent(HistoryUiState(listOf(car, left), setOf(car.source), looks), onSpot = {}) }
+        val texts = textsOf("history") { HistoryContent(HistoryUiState(listOf(mine, left), setOf(car.source), looks, showsGuesses = true), onSpot = {}, onShowGuesses = {}) }
 
-        assertEquals("Car · here now", texts[1])
-        assertTrue(texts[3].startsWith("Car · left "))
+        assertEquals("Guesses", texts[0])
+        assertEquals("Red car · here now", texts[2])
+        assertTrue(texts[4], texts[4].startsWith("Car? · left "))
     }
 }

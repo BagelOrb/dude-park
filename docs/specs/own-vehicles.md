@@ -1,6 +1,6 @@
 # Spec: My own vehicles
 
-**Status:** in progress, T49 built · **Tickets:** T49 (matching, spots set by hand), T50 (Home), T51 (adding a vehicle)
+**Status:** in progress, T49 and T50 built · **Tickets:** T49 (matching, spots set by hand), T50 (Home), T51 (adding a vehicle)
 
 ## Goal
 The app follows the cars and bicycles that I told it about, and nothing else, unless I ask. That makes it more reliable, and a bus or a
@@ -53,7 +53,7 @@ sees no guesses.
 ## Home (T50)
 - Every own vehicle is always there: parked, left, or without a place yet.
 - `pins.showGuesses` (on): also the newest guess of each transport, as long as it is the newest of its transport and not beside an own
-  vehicle. Off, guesses are only behind *Not here?*, and in the history when asked for.
+  vehicle. One that has left only when there is nothing else. Off, guesses are only behind *Not here?*, and in the history when asked for.
 - *Not here?* lists guesses whether they are shown or not, none older than `pins.guessDays` (14).
 
 ## Adding a vehicle (T51)

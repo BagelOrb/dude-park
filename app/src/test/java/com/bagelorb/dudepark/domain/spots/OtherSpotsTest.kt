@@ -6,6 +6,7 @@ import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.settings.parkPinRulesOf
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.domain.detection.TrackPiece
@@ -76,7 +77,8 @@ class OtherSpotsTest {
         marks: List<ParkingMark> = emptyList(),
         rides: List<ParkingSpot> = emptyList(),
         sinceMinute: Int = 0,
-    ) = otherSpots(shown, pins, marks, rides, rules, sinceMinute * minute).map { it.source }
+        guessesSinceMinute: Int = 0,
+    ) = otherSpots(shown, pins, marks, rides, rules, sinceMinute * minute, guessesSinceMinute * minute).map { it.source }
 
     @Test
     fun theOthersAreNewestFirstWithoutTheShownPlace() {
@@ -96,6 +98,13 @@ class OtherSpotsTest {
         val pins = listOf(pin(1, 1, 1), pin(2, 2, 2, PinRemoval(5, PinRemoval.By.TRIP)))
 
         assertEquals(listOf(SpotSource.Pin(1)), others(pins = pins, marks = listOf(mark(3, 3, 3)), rides = listOf(ride(4, 4)), sinceMinute = 10))
+    }
+
+    @Test
+    fun anOldGuessIsNotOfferedButMyCarIsHoweverLongItStands() {
+        val pins = listOf(pin(1, 1, 1), pin(2, 2, 2).copy(vehicle = Vehicle(1, Transport.VEHICLE, 0)), pin(3, 6, 3))
+
+        assertEquals(listOf(SpotSource.Pin(3), SpotSource.Pin(2)), others(pins = pins, sinceMinute = 10, guessesSinceMinute = 5))
     }
 
     @Test

@@ -295,6 +295,8 @@
     <string name="setting_pins_lateStartWalkMinutes_summary">How much of that time may have been walking or waiting. More finds more old pins, and risks the pin of a car you walk past on the way to a bus.</string>
     <string name="setting_pins_catchUpHours_title">Catch up over</string>
     <string name="setting_pins_catchUpHours_summary">When the app starts, how far back it looks for trips that still need a pin.</string>
+    <string name="setting_pins_guessDays_title">Guesses from the last</string>
+    <string name="setting_pins_guessDays_summary">How old a place that is only a guess can be to still be listed under \"Not here?\".</string>
     <string name="setting_pins_candidateHours_title">Other spots from the last</string>
     <string name="setting_pins_candidateHours_summary">How far back \"Not here?\" looks for other places where you may have parked.</string>
     <string name="setting_pins_storyMinutes_title">Story around a spot</string>
@@ -507,30 +509,28 @@
     <string name="banner_tracking_off">Tracking is off, so new parking spots are not noticed.</string>
     <string name="banner_details">Details</string>
 
-    <!-- Home: the parking spot, the other possible spots, the history and the details of a spot -->
+    <!-- Home: the parking spot, the other places, the history and the details of a spot -->
     <string name="home_loading">Looking up your parking spot…</string>
+    <string name="home_unplaced">No spot yet</string>
+    <string name="home_still_here">Still here</string>
     <string name="home_no_spot">No parking spot yet</string>
     <string name="home_no_spot_explained">While tracking is on, Dude Park notices where a drive or a bicycle ride ends. You can also point out the place yourself.</string>
     <string name="home_place_by_hand">Set it by hand</string>
-    <string name="home_possible_spots">Possible spots</string>
+    <string name="home_possible_spots">Other places</string>
     <string name="home_not_here">Not here?</string>
     <string name="home_details">Details</string>
-    <string name="home_others">It may also be here</string>
-    <string name="home_others_searching">Looking for other possible spots…</string>
-    <string name="home_others_none">No other possible spots found</string>
+    <string name="home_others">Other places</string>
+    <string name="home_others_searching">Looking for other places…</string>
+    <string name="home_others_none">No other places found</string>
     <string name="home_it_was_here">It was here</string>
     <string name="home_somewhere_else">Somewhere else: point it out on the map</string>
     <string name="home_placing">Move the map until the pin is at the spot</string>
     <string name="home_park_here">Parked here</string>
     <string name="home_corrected">Parking spot set</string>
-    <string name="spot_title_vehicle">Probably parked here</string>
-    <string name="spot_title_bicycle">Bicycle probably here</string>
-    <string name="spot_title_mark">You said it is here</string>
-    <string name="spot_title_possible">Possibly parked here</string>
-    <string name="spot_title_left">You left this spot</string>
     <string name="spot_kind_vehicle">Car</string>
     <string name="spot_kind_bicycle">Bicycle</string>
-    <string name="spot_kind_mark">Set by you</string>
+    <string name="spot_guess">%1$s?</string>
+    <string name="spot_kind_mark">Parking spot</string>
     <string name="spot_distance">%1$s from where you were at %2$s</string>
     <string name="spot_stayed_minutes">stayed %1$d min</string>
     <string name="spot_stayed_hours">stayed %1$d h %2$d min</string>
@@ -595,6 +595,7 @@
     <string name="vehicle_color">Colour</string>
     <string name="vehicle_done">Done</string>
     <string name="history_title">Parking history</string>
+    <string name="history_guesses">Guesses</string>
     <string name="history_empty">No parking spots yet.</string>
     <string name="history_parked_now">here now</string>
     <string name="history_left">left %1$s</string>

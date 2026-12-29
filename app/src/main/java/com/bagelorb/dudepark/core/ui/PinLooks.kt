@@ -52,12 +52,13 @@ enum class PinColor(val option: String, val argb: Int) {
     }
 }
 
-/** How a park pin looks: a white [icon], or the [picture] if there is one, on a drop in the [color]. */
-data class PinLook(val icon: PinIcon, val color: PinColor, val picture: Picture? = null) {
-    /** This look with what was chosen for [vehicle] in place of what is of its transport. */
-    fun of(vehicle: Vehicle?): PinLook = if (vehicle == null) {
-        this
-    } else {
-        PinLook(PinIcon.find(vehicle.icon) ?: icon, PinColor.find(vehicle.color) ?: color, vehicle.picture)
-    }
+/**
+ * How a park pin looks: a white [icon], or the [picture] if there is one, on a drop in the [color]. One that [is a guess][isGuess] is
+ * see-through with a dashed outline.
+ */
+data class PinLook(val icon: PinIcon, val color: PinColor, val picture: Picture? = null, val isGuess: Boolean = false) {
+    /** This look with what was chosen for [vehicle] in place of what is of its transport; a guess unless it is one of the user's own. */
+    fun of(vehicle: Vehicle?): PinLook = PinLook(
+        PinIcon.find(vehicle?.icon) ?: icon, PinColor.find(vehicle?.color) ?: color, vehicle?.picture, isGuess = vehicle?.isOwn != true,
+    )
 }
