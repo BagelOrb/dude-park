@@ -81,6 +81,7 @@ flowchart TD
   m_location -->|"expand [places found]"| o_places
   o_places -->|"tap a row: centres the map and chooses it"| m_location
   m_location -->|"tap a numbered marker: the same"| m_location
+  m_location -->|"drag the accuracy ring: zooms to it"| m_location
   m_location -->|"my-location button [permission missing]"| x_location_perm
   m_answer -->|"Navigate"| x_maps
   m_answer -->|"Start tracking, in the banner or on an empty Home [something not granted]"| x_perms
@@ -122,6 +123,7 @@ flowchart TD
   s_history -->|"Guesses chip [there are guesses]"| s_history
   s_spot -->|"Change location [spot is there]: moves only this spot"| m_spot_move
   m_spot_move -->|"Set, Cancel or back"| s_spot
+  m_spot_move -->|"drag the accuracy ring: zooms to it"| m_spot_move
   m_spot_move -->|"my-location button [permission missing]"| x_location_perm
   s_spot -->|"Show trip / Show spot [a trip is known]"| s_spot
   s_spot -->|"Navigate"| x_maps
@@ -134,6 +136,7 @@ flowchart TD
   o_editor -->|"choose or take picture"| x_picture
   o_editor -->|"Remove vehicle [tracked]"| o_remove_vehicle
   s_add -->|"Add here: shows the new vehicle"| m_answer
+  s_add -->|"drag the accuracy ring: zooms to it"| s_add
   s_add -->|"opens [permission missing, asks once]"| x_location_perm
 ```
 

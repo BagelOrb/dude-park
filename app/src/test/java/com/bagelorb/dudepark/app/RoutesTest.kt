@@ -84,6 +84,7 @@ class RoutesTest {
     fun aSpotSurvivesTheWayThroughItsRoute() {
         val sources = listOf(
             SpotSource.Pin(3), SpotSource.Mark(4), SpotSource.RideEnd(Transport.BICYCLE, 1_767_261_600_000, Place(-0.00001, -5.25)),
+            SpotSource.RideEnd(Transport.VEHICLE, 5, Place(52.0, 5.0, 12.3f)),
         )
 
         assertEquals(sources, sources.map { spotSourceOf(spotArgument(it)) })

@@ -4,6 +4,7 @@ import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.selection.SelectionKind
 import com.bagelorb.dudepark.core.selection.SelectionStore
@@ -100,7 +101,7 @@ class MapViewModelControlsTest {
     @Test
     fun theStateCarriesTheParkingMarks() = runTest {
         saveAWalkAndAGap()
-        marks.add(t0Millis, 52.0, 5.0, null)
+        marks.add(t0Millis, LatLon(52.0, 5.0), null)
 
         viewModel().uiState.test {
             assertEquals(1, awaitLoaded().parkingMarks.size)
@@ -223,7 +224,7 @@ class MapViewModelControlsTest {
 
             vm.setLayer(MapLayer.PARKING, false)
             assertSame(first, awaitLoaded { MapLayer.PARKING !in it.layers }.features)
-            marks.add(t0Millis, 52.0, 5.0, null)
+            marks.add(t0Millis, LatLon(52.0, 5.0), null)
             assertSame(first, awaitLoaded { it.parkingMarks.isNotEmpty() }.features)
         }
     }

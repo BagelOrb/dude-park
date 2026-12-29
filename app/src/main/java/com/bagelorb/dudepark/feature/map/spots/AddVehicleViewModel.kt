@@ -42,6 +42,7 @@ data class AddVehicleUiState(
     val chosen: ParkingSpot? = null,
     val latestLoc: Loc? = null,
     val looks: Map<Transport, PinLook>,
+    val ring: RingRules,
     /** How wide the map around the phone is. */
     val mapMeters: Int,
     /** The screen should show the system permission dialog, then call [AddVehicleViewModel.onPermissionPromptShown]. */
@@ -65,7 +66,7 @@ class AddVehicleViewModel(
     private val clock: Clock,
 ) : ViewModel() {
     private val local = settings.settings.value.let {
-        MutableStateFlow(AddVehicleUiState(looks = pinLooksOf(it), mapMeters = it[SettingKeys.PINS_ADD_MAP_METERS]))
+        MutableStateFlow(AddVehicleUiState(looks = pinLooksOf(it), ring = ringRulesOf(it), mapMeters = it[SettingKeys.PINS_ADD_MAP_METERS]))
     }
     private var isAdding = false
 

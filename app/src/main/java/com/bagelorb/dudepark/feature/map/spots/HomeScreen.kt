@@ -111,12 +111,15 @@ fun HomeScreen(
     ForgetsWhenClosed(viewModels?.details, isOpen = state.isAboutShown)
     val onPick = { spot: ParkingSpot -> viewModel.pickOn(map, spot) }
     UnpicksWhenPanned(map, viewModel)
+    // A picked place is as accurate as it was detected.
+    val hasRing = state.mode == HomeMode.CHANGE_LOCATION && state.picked == null
+    val ring = RingOnMap(map, state.ring.startOf(shown), state.ring).takeIf { hasRing }
     val actions = HomeSheetActions(
         onChoose = onChoose,
         onMode = onMode,
         onItWasHere = viewModel::correctTo,
         onPick = onPick,
-        onSet = { viewModel.setLocation(map.centre()?.toPlace()) { spot, place -> viewModels?.details?.move(spot, place) } },
+        onSet = { viewModel.setLocation(ring?.place()) { spot, place -> viewModels?.details?.move(spot, place) } },
         onAdd = onAdd,
         onFind = links.onFind,
     )
@@ -131,13 +134,15 @@ fun HomeScreen(
         Box(Modifier.fillMaxSize()) {
             // The numbered places are what the map is about while the location is changed.
             val way = about?.state?.way.orEmpty().takeIf { state.mode != HomeMode.CHANGE_LOCATION }.orEmpty()
-            SpotMap(markers, me, cameraOf(state, start, way, map.before), Modifier.fillMaxSize(), map, coveredPx, way) { marker ->
+            val camera = cameraOf(state, start, way, map)
+            SpotMap(markers, me, camera, Modifier.fillMaxSize().dragsRing(ring), map, coveredPx, way) { marker ->
                 val spot = spotOf(marker, state) ?: return@SpotMap
                 when {
                     marker is SpotMarker.Numbered -> onPick(spot)
                     state.mode != HomeMode.CHANGE_LOCATION -> onChoose(spot)
                 }
             }
+            ring?.let { AccuracyRing(it) }
             if (state.mode == HomeMode.CHANGE_LOCATION) {
                 val corner = Modifier.align(Alignment.BottomEnd).padding(8.dp)
                 MyLocationButton(myLocation, map, corner, onLocate = { viewModel.pick(null) })

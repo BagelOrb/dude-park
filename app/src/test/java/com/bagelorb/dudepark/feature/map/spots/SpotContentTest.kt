@@ -70,7 +70,7 @@ class SpotContentTest {
     fun onlyWhatIsStoredCanGetANoteAndAPhotoAndOnlyWhatIsThereCanBeMoved() {
         val offers = listOf("Change location", "Take photo")
         fun offered(spot: ParkingSpot): List<String> {
-            val host = ComposeHost { DudeParkTheme(darkTheme = false) { Content(SpotUiState(spot, looks = looks)) } }
+            val host = ComposeHost { DudeParkTheme(darkTheme = false) { Content(SpotUiState(spot, looks = looks, ring = testRingRules)) } }
             assertTrue("an icon", offers.last() !in host.texts())
             return (host.texts() + host.descriptions()).filter { it in offers }
         }
@@ -84,7 +84,7 @@ class SpotContentTest {
     fun theNoteAndThePhotoAreUnderOneHeadingThatNamesThemBoth() {
         val jpeg = ByteArrayOutputStream().also { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 90, it) }
         val details = DetailsUiState(photo = Picture(jpeg.toByteArray()))
-        val host = ComposeHost { DudeParkTheme(darkTheme = false) { Content(SpotUiState(car, looks = looks), details) } }
+        val host = ComposeHost { DudeParkTheme(darkTheme = false) { Content(SpotUiState(car, looks = looks, ring = testRingRules), details) } }
         fun top(label: String) = host.nodes().first { node ->
             node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } ||
                 label in node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
@@ -100,13 +100,13 @@ class SpotContentTest {
         val volvo = car.copy(vehicle = Vehicle(1, Transport.VEHICLE, 0, name = "Volvo", color = "red"))
         val trip = LastTrip(parkedAt - 5_400_000, parkedAt, listOf(Place(52.0, 5.0), Place(52.1, 5.0)))
 
-        val texts = detailsOf(SpotUiState(volvo, TripSearch.Done(trip), looks = looks))
+        val texts = detailsOf(SpotUiState(volvo, TripSearch.Done(trip), looks = looks, ring = testRingRules))
 
         assertTrue(texts.containsAll(listOf("Volvo", "Last trip", "1 h 30 min · 11.1 km", "Show trip", "Remove spot")))
         assertTrue("Detection settings" !in texts)
-        assertTrue("No trip to this spot was recorded." in detailsOf(SpotUiState(volvo, TripSearch.Done(null), looks = looks)))
+        assertTrue("No trip to this spot was recorded." in detailsOf(SpotUiState(volvo, TripSearch.Done(null), looks = looks, ring = testRingRules)))
         val mark = car.copy(source = SpotSource.Mark(1), transport = null)
-        assertTrue(detailsOf(SpotUiState(mark, TripSearch.Done(null), looks = looks)).none { it == "Last trip" })
+        assertTrue(detailsOf(SpotUiState(mark, TripSearch.Done(null), looks = looks, ring = testRingRules)).none { it == "Last trip" })
     }
 
     @Test
@@ -114,9 +114,9 @@ class SpotContentTest {
         val fiat = ParkPin(2, parkedAt - 60_000, 52.001, 5.0, Transport.VEHICLE, 0, vehicle = Vehicle(2, Transport.VEHICLE, 0, "Fiat"))
         val van = SwapOption.Unparked(Vehicle(3, Transport.VEHICLE, 0, "Van", icon = "van", color = "purple"))
         val left = fiat.copy(id = 4, removal = PinRemoval(parkedAt, PinRemoval.By.TRIP), vehicle = null)
-        val state = SpotUiState(car, looks = looks, swap = SwapState(listOf(SwapOption.Other(fiat), SwapOption.Other(left), van, SwapOption.New)))
+        val state = SpotUiState(car, looks = looks, ring = testRingRules, swap = SwapState(listOf(SwapOption.Other(fiat), SwapOption.Other(left), van, SwapOption.New)))
         assertTrue("Change vehicle" in detailsOf(state))
-        assertTrue("Change vehicle" !in detailsOf(SpotUiState(car, looks = looks)))
+        assertTrue("Change vehicle" !in detailsOf(SpotUiState(car, looks = looks, ring = testRingRules)))
 
         val texts = textsOf("swap") { Column { SwapOptions(state, car) {} } }
 
@@ -148,7 +148,7 @@ class SpotContentTest {
     @Test
     fun theIconOpensTheNameLogoColourAndPictureRightThere() {
         val offers = listOf("Name", "Picture", "Logo", "Colour")
-        val host = ComposeHost { DudeParkTheme(darkTheme = false) { Content(SpotUiState(car, looks = looks)) } }
+        val host = ComposeHost { DudeParkTheme(darkTheme = false) { Content(SpotUiState(car, looks = looks, ring = testRingRules)) } }
         assertTrue(host.texts().none { it in offers })
 
         host.click(host.icon())
@@ -170,7 +170,7 @@ class SpotContentTest {
 
     @Test
     fun theWholePencilIsPartOfTheButtonWhichTellsWhetherItIsOpen() {
-        val host = ComposeHost { DudeParkTheme(darkTheme = false) { Content(SpotUiState(car, looks = looks)) } }
+        val host = ComposeHost { DudeParkTheme(darkTheme = false) { Content(SpotUiState(car, looks = looks, ring = testRingRules)) } }
         val corner = checkNotNull(host.icon()).boundsInWindow.bottomRight
         assertTrue(checkNotNull(host.icon()).config.contains(SemanticsActions.Expand))
 
@@ -185,7 +185,7 @@ class SpotContentTest {
     fun undoingASwapClosesTheNameOfTheOneItWas() {
         val vehicle = Vehicle(1, Transport.VEHICLE, 0, "Volvo")
         val undo = PinsUndo(emptyList(), emptyList(), listOf(vehicle), emptySet())
-        val host = ComposeHost { DudeParkTheme(darkTheme = false) { Content(SpotUiState(car, looks = looks, swap = SwapState(undo = undo))) } }
+        val host = ComposeHost { DudeParkTheme(darkTheme = false) { Content(SpotUiState(car, looks = looks, ring = testRingRules, swap = SwapState(undo = undo))) } }
         host.click(host.icon())
 
         host.click("Undo")
@@ -195,7 +195,7 @@ class SpotContentTest {
 
     @Test
     fun aSwapClosesTheNameOfTheOneItWas() {
-        val state = SpotUiState(car, looks = looks, swap = SwapState(listOf(SwapOption.New)))
+        val state = SpotUiState(car, looks = looks, ring = testRingRules, swap = SwapState(listOf(SwapOption.New)))
         val host = ComposeHost { DudeParkTheme(darkTheme = false) { Content(state) } }
         host.click(host.icon())
         host.click("Change vehicle")
@@ -213,7 +213,7 @@ class SpotContentTest {
     fun onlyAPinHasANameAndAPinToChoose() {
         val mark = car.copy(source = SpotSource.Mark(1), transport = null)
 
-        assertEquals(null, ComposeHost { DudeParkTheme(darkTheme = false) { Content(SpotUiState(mark, looks = looks)) } }.icon())
+        assertEquals(null, ComposeHost { DudeParkTheme(darkTheme = false) { Content(SpotUiState(mark, looks = looks, ring = testRingRules)) } }.icon())
     }
 
     @Test

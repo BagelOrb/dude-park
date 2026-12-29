@@ -44,8 +44,8 @@ interface ParkPinRepository : ParkedPins {
     suspend fun linkVehicles(reachMeters: Double)
 
     /**
-     * Puts the pin at [place] on the map, which can be where the app had found it: it stands there now, so no trip from before takes it.
-     * False if there is no such pin.
+     * Puts the pin at [place] on the map, or only gives it another accuracy; it can be back to what the app had found. It stands there
+     * now, so no trip from before takes it. False if there is no such pin.
      */
     suspend fun move(id: Long, place: LatLon): Boolean
 
@@ -90,7 +90,8 @@ class RoomParkPinRepository(
         val now = clock.millis()
         val added = changes.added.map { new ->
             val removal = new.takenMillis?.let { PinRemoval(it, PinRemoval.By.TRIP) }
-            ParkPin(0, new.timeMillis, new.place.latitude, new.place.longitude, new.transport, now, removal)
+            val (latitude, longitude, accuracy) = new.place
+            ParkPin(0, new.timeMillis, latitude, longitude, new.transport, now, removal, accuracyMeters = accuracy)
                 .toEntity().copy(vehicleId = new.vehicleId)
         }
         dao.change(changes.removed, changes.restored, added, changes.vehicles, PinRemoval.By.TRIP.name)
@@ -104,8 +105,8 @@ class RoomParkPinRepository(
 
     override suspend fun move(id: Long, place: LatLon): Boolean {
         val pin = details.get(id) ?: return false
-        val isBack = place == LatLon(pin.lat, pin.lon)
-        return details.move(id, place.latitude.takeUnless { isBack }, place.longitude.takeUnless { isBack }, clock.millis()) > 0
+        val to = place.takeUnless { it == LatLon(pin.lat, pin.lon, pin.accuracyMeters) }
+        return details.move(id, to?.latitude, to?.longitude, to?.accuracyMeters, clock.millis()) > 0
     }
 
     override suspend fun claim(id: Long): Boolean = details.claim(id, clock.millis())

@@ -8,7 +8,7 @@ import com.bagelorb.dudepark.domain.detection.distanceMeters
 /** The selection of a tapped dot: a loc's moment, or a stop's period, with its place. */
 fun selectionOf(point: MapPoint): Selection = Selection(
     point.startMillis, point.endMillis, if (point.period == null) SelectionKind.LOC else SelectionKind.STOP,
-    point.position.latitude, point.position.longitude,
+    point.position.latitude, point.position.longitude, accuracyMeters = point.accuracyMeters,
 )
 
 /** The dot the tap card is about: that of a selected loc or stop, which a growing stop stays; null for any other selection. */

@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.domain.pins
 
 import com.bagelorb.dudepark.core.model.ActivityClass
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.domain.detection.TrackPiece
@@ -36,13 +37,16 @@ data class ParkPinRules(
     val reachMeters: Double get() = maxOf(takeMeters, nearMeters)
 }
 
-data class Place(val latitude: Double, val longitude: Double)
+/** A place and how accurate it is, as of a loc; null when that is not known. */
+data class Place(val latitude: Double, val longitude: Double, val accuracyMeters: Float? = null)
+
+fun Place.toLatLon() = LatLon(latitude, longitude, accuracyMeters)
 
 /** Where the pin was found by the app: the end of its trip. */
-val ParkPin.foundAt: Place get() = Place(latitude, longitude)
+val ParkPin.foundAt: Place get() = Place(latitude, longitude, accuracyMeters)
 
 /** Where the pin stands: where the user put it, or else where it was found. */
-val ParkPin.standsAt: Place get() = movedTo?.let { Place(it.latitude, it.longitude) } ?: foundAt
+val ParkPin.standsAt: Place get() = movedTo?.let { Place(it.latitude, it.longitude, it.accuracyMeters) } ?: foundAt
 
 /**
  * One drive or ride. [starts] is where it can have begun, the likeliest first: the places a little before it as well, as its class can
@@ -238,12 +242,14 @@ private class TripTrack(private val ridden: RiddenTrack, private val rules: Park
         return length(piece) <= rules.maxGap && unclear
     }
 
-    fun place(point: Int): Place = when (val at = points[point]) {
-        is TrackPoint.Single -> Place(at.loc.latitude, at.loc.longitude)
-        is TrackPoint.Stationary -> Place(at.latitude, at.longitude)
-    }
+    fun place(point: Int): Place = points[point].place()
 
     private fun meters(a: Int, b: Int): Double = metersBetween(place(a), place(b))
+}
+
+internal fun TrackPoint.place(): Place = when (this) {
+    is TrackPoint.Single -> Place(loc.latitude, loc.longitude, loc.accuracyMeters?.takeIf { it > 0f })
+    is TrackPoint.Stationary -> Place(latitude, longitude, accuracyMeters)
 }
 
 fun metersBetween(a: Place, b: Place): Double = distanceMeters(a.latitude, a.longitude, b.latitude, b.longitude)

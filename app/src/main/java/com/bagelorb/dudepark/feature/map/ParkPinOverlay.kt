@@ -17,11 +17,16 @@ data class ShownOverlays(
     /** The pins to draw: none while [parkPins] is off. */
     val pins: List<ParkPin>,
     val looks: Map<Transport, PinLook>,
+    /** The circle of a pin or parking mark whose accuracy is not known. */
+    val unknownAccuracyMeters: Float,
 )
 
 fun shownOverlaysOf(settings: Settings, pins: List<ParkPin>): ShownOverlays {
     val parkPins = settings[SettingKeys.MAP_SHOW_PARK_PINS]
-    return ShownOverlays(settings[SettingKeys.MAP_SHOW_RAW_DATA], parkPins, if (parkPins) pins else emptyList(), pinLooksOf(settings))
+    return ShownOverlays(
+        settings[SettingKeys.MAP_SHOW_RAW_DATA], parkPins, if (parkPins) pins else emptyList(), pinLooksOf(settings),
+        settings[SettingKeys.PINS_HAND_ACCURACY_METERS].toFloat(),
+    )
 }
 
 /** The layers to draw: none without the raw data, whatever is chosen within it. */

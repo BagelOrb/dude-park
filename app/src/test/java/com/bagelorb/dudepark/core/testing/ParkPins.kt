@@ -32,7 +32,7 @@ class FakeParkPinRepository(
     private val clock: Clock = TestClock(),
 ) : ParkPinRepository {
     override suspend fun move(id: Long, place: LatLon) = edit(id) {
-        it.copy(movedTo = place.takeIf { to -> to != LatLon(it.latitude, it.longitude) }, saidMillis = if (it.removal == null) clock.millis() else it.saidMillis)
+        it.copy(movedTo = place.takeIf { to -> to != LatLon(it.latitude, it.longitude, it.accuracyMeters) }, saidMillis = if (it.removal == null) clock.millis() else it.saidMillis)
     }
 
     override suspend fun setNote(id: Long, note: String?) = edit(id) { it.copy(note = note?.takeIf(String::isNotBlank)) }
@@ -69,7 +69,7 @@ class FakeParkPinRepository(
         changes.added.forEach { new ->
             val removal = new.takenMillis?.let { PinRemoval(it, PinRemoval.By.TRIP) }
             val vehicle = (vehicles.stored + stored.mapNotNull { it.vehicle }).firstOrNull { it.id == new.vehicleId }
-            addPin(ParkPin(stored.size + 1L, new.timeMillis, new.place.latitude, new.place.longitude, new.transport, createdMillis = 0, removal, vehicle))
+            addPin(ParkPin(stored.size + 1L, new.timeMillis, new.place.latitude, new.place.longitude, new.transport, createdMillis = 0, removal, vehicle, accuracyMeters = new.place.accuracyMeters))
         }
     }
 

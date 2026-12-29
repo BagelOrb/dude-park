@@ -116,4 +116,15 @@ class PlaceVehicleTest {
 
         assertEquals(listOf(pins[0].said()), pins.place(at(pins[0])))
     }
+
+    @Test
+    fun aPlaceThatIsPointedOutIsAsAccurateAsTheUserSays() {
+        val parked = pin(1, time = 100, north = 0, vehicle = car)
+
+        val far = listOf(parked).place(StandsAt(1000, place(5000).copy(accuracyMeters = 7f))).last()
+        assertEquals(7f, far.accuracyMeters)
+
+        val near = listOf(parked).place(StandsAt(1000, place(20).copy(accuracyMeters = 7f))).last()
+        assertEquals(1L to 7f, near.id to near.movedTo?.accuracyMeters)
+    }
 }

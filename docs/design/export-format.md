@@ -74,7 +74,7 @@ not finite) is read as absent.
 `walking`, `running`, `still`, `tilting`, `unknown`. A type that was not reported is omitted.
 
 ### Parking mark record (version 2)
-`t` (the moment), `lat`, `lon`, `note` (optional) and `created` (falls back to `t`). Marks with `t` inside the range are written.
+`t` (the moment), `lat`, `lon`, `acc` (optional, as of a loc), `note` (optional) and `created` (falls back to `t`). Marks with `t` inside the range are written.
 Database ids are not exported.
 
 ### Class correction record (version 2, optional)

@@ -41,7 +41,7 @@ class OtherSpotsTest {
         val points = listOf(single(0, 0), single(1, 1), stop(2, 8, 2), single(9, 3), single(10, 4))
         val ends = ends(points, ActivityClass.VEHICLE, ActivityClass.VEHICLE, ActivityClass.ON_FOOT, ActivityClass.ON_FOOT)
 
-        assertEquals(listOf(SpotSource.RideEnd(Transport.VEHICLE, 2 * minute, place(2))), ends.map { it.source })
+        assertEquals(listOf(SpotSource.RideEnd(Transport.VEHICLE, 2 * minute, place(2).copy(accuracyMeters = 3f))), ends.map { it.source })
         assertEquals(Duration.ofMinutes(6), ends.single().stayed)
     }
 
@@ -49,7 +49,7 @@ class OtherSpotsTest {
     fun aRideCanEndInARecordingGap() {
         val points = listOf(single(0, 0), single(1, 1), single(90, 5))
 
-        assertEquals(listOf(place(1)), ends(points, ActivityClass.BICYCLE, null).map { it.place })
+        assertEquals(listOf(place(1).copy(accuracyMeters = 8f)), ends(points, ActivityClass.BICYCLE, null).map { it.place })
     }
 
     @Test
@@ -62,7 +62,7 @@ class OtherSpotsTest {
     fun aLongStopWithinADriveCanBeAParkingSpotAndATrafficLightCannot() {
         val drive = arrayOf<ActivityClass?>(ActivityClass.VEHICLE, ActivityClass.VEHICLE)
 
-        assertEquals(listOf(place(1)), ends(listOf(single(0, 0), stop(1, 20, 1), single(21, 2)), *drive).map { it.place })
+        assertEquals(listOf(place(1).copy(accuracyMeters = 3f)), ends(listOf(single(0, 0), stop(1, 20, 1), single(21, 2)), *drive).map { it.place })
         assertEquals(emptyList<ParkingSpot>(), ends(listOf(single(0, 0), stop(1, 3, 1), single(4, 2)), *drive))
     }
 

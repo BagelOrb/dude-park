@@ -169,7 +169,7 @@ class ExportReaderTest {
 
     @Test
     fun parkingMarksSurviveTheRoundTrip() = runTest {
-        val marks = listOf(ParkingMark(1, 1_767_225_700_000, 52.1234567, 4.7654321, "level 2", 1_767_225_800_000))
+        val marks = listOf(ParkingMark(1, 1_767_225_700_000, 52.1234567, 4.7654321, "level 2", 1_767_225_800_000, 12.3f))
 
         val file = ok(export(emptyList(), marks = marks))
 

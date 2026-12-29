@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.feature.map.spots
 
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
@@ -72,8 +73,9 @@ class HomeViewModelTest {
         vm.setMode(HomeMode.CHANGE_LOCATION)
         assertEquals(1, vm.state.others?.size)
         val spot = checkNotNull(vm.state.shown).place.toGeoPoint()
-        assertEquals("the pin starts where it is", CameraTarget.Single(spot), cameraOf(vm.state, null))
+        assertEquals("the pin starts where it is", CameraTarget.Single(spot, minMeters = 40.0), cameraOf(vm.state, null))
         assertEquals(listOf(SpotMarker.Numbered::class, SpotMarker.Pin::class), markersOf(vm.state).map { it::class })
+        assertNull("the ring is there instead", markersOf(vm.state).last().accuracyMeters)
 
         vm.setMode(HomeMode.ANSWER)
         assertNull(vm.state.others)
@@ -180,7 +182,7 @@ class HomeViewModelTest {
 
     @Test
     fun undoingTheRemovalOfAnOldMarkLeavesTheAnswerAlone() = runTest {
-        val old = checkNotNull(day.marks.add(1_000, 52.1, 5.1, null))
+        val old = checkNotNull(day.marks.add(1_000, LatLon(52.1, 5.1), null))
         day.clock.advance(Duration.ofMinutes(1))
         val vm = watched()
         vm.placeAt(Place(52.5, 5.5))
@@ -215,7 +217,7 @@ class HomeViewModelTest {
     fun correctingAParkingMarkIsAboutTheOnlyVehicleThereIs() = runTest {
         add("Red car")
         day.clock.advance(Duration.ofMinutes(1))
-        day.marks.add(day.clock.millis(), 52.1, 5.1, note = null)
+        day.marks.add(day.clock.millis(), LatLon(52.1, 5.1), note = null)
         val vm = watched()
         assertEquals(SpotSource.Mark(1), vm.state.shown?.source)
 
@@ -248,7 +250,7 @@ class HomeViewModelTest {
         day.vehicles.add(Vehicle(0, Transport.BICYCLE, 0, "Gazelle"))
         day.addPin(3, east = 0.0, transport = Transport.BICYCLE, vehicle = day.vehicles.stored.single())
         day.addPin(1)
-        day.marks.add(day.clock.millis(), 52.1, 5.1, note = null)
+        day.marks.add(day.clock.millis(), LatLon(52.1, 5.1), note = null)
         val vm = watched()
         vm.choose(vm.state.answers.first { it.source is SpotSource.Mark })
 
@@ -377,8 +379,9 @@ class HomeViewModelTest {
         assertEquals("no trip", CameraTarget.Single(spot), cameraOf(vm.state, null))
 
         vm.setMode(HomeMode.CHANGE_LOCATION)
-        assertEquals(CameraTarget.Single(spot), cameraOf(vm.state, null, way))
-        assertEquals("turned meanwhile", CameraTarget.Single(way[0]), cameraOf(vm.state, null, way, before = way[0]))
+        assertEquals(CameraTarget.Single(spot, minMeters = 40.0), cameraOf(vm.state, null, way))
+        val turned = SpotMapState(before = way[0], ringMeters = 200f)
+        assertEquals("turned meanwhile", CameraTarget.Single(way[0], minMeters = 800.0), cameraOf(vm.state, null, way, turned))
     }
 
     @Test

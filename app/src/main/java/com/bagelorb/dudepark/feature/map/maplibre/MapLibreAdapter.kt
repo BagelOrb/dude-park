@@ -21,7 +21,6 @@ import com.bagelorb.dudepark.feature.map.startMillis
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.CircleLayer
-import org.maplibre.android.style.layers.FillLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory.circleColor
@@ -30,9 +29,6 @@ import org.maplibre.android.style.layers.PropertyFactory.circleRadius
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeOpacity
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
-import org.maplibre.android.style.layers.PropertyFactory.fillColor
-import org.maplibre.android.style.layers.PropertyFactory.fillOpacity
-import org.maplibre.android.style.layers.PropertyFactory.fillOutlineColor
 import org.maplibre.android.style.layers.PropertyFactory.iconAllowOverlap
 import org.maplibre.android.style.layers.PropertyFactory.iconAnchor
 import org.maplibre.android.style.layers.PropertyFactory.iconIgnorePlacement
@@ -52,7 +48,6 @@ import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
-import org.maplibre.geojson.Polygon
 
 /** Converts [MapFeatures] to MapLibre types and manages the sources and layers they live in. Not unit-tested: needs the native map. */
 internal object MapLibreAdapter {
@@ -74,7 +69,7 @@ internal object MapLibreAdapter {
     private const val TICK_LAYER = "dudepark-segment-ticks"
     private const val CURSOR_SOURCE = "dudepark-cursor-source"
     const val CURSOR_LAYER = "dudepark-cursor"
-    private val OVERLAY_SOURCES = listOf(HIGHLIGHT_SOURCE, PARKING_SOURCE, TICK_SOURCE, CURSOR_SOURCE)
+    private val OVERLAY_SOURCES = listOf(HIGHLIGHT_SOURCE, PARKING_CIRCLES_SOURCE, PARKING_SOURCE, TICK_SOURCE, CURSOR_SOURCE)
     private const val TICK_IMAGE = "dudepark-segment-tick"
     private const val PIN_IMAGE = "dudepark-parking-pin"
     private const val END_PROPERTY = "tEnd"
@@ -92,9 +87,9 @@ internal object MapLibreAdapter {
     private const val LINE_WIDTH = 3f
     private const val CASING_WIDTH = 5f
     private const val CIRCLES_SOURCE = "loc-circles-source"
-    private const val CIRCLES_LAYER = "loc-circles"
-    /** The accuracy circles stay neutral: colour means only activity. */
-    private const val NEUTRAL_COLOR = "#757575"
+    const val CIRCLES_LAYER = "loc-circles"
+    private const val PARKING_CIRCLES_SOURCE = "dudepark-parking-circles-source"
+    private const val PARKING_CIRCLES_LAYER = "dudepark-parking-circles"
 
     private val POINT_FILTER: Expression get() = Expression.eq(Expression.geometryType(), Expression.literal("Point"))
 
@@ -118,14 +113,9 @@ internal object MapLibreAdapter {
         style.addSource(GeoJsonSource(CIRCLES_SOURCE))
         style.addSource(GeoJsonSource(LINE_SOURCE))
         style.addSource(GeoJsonSource(DOTS_SOURCE))
-        // Accuracy circles go below the line and the dots: neutral at ~15 % opacity with a thin outline.
-        style.addLayer(
-            FillLayer(CIRCLES_LAYER, CIRCLES_SOURCE).withProperties(
-                fillColor(NEUTRAL_COLOR.toColorInt()),
-                fillOpacity(0.15f),
-                fillOutlineColor(NEUTRAL_COLOR.toColorInt()),
-            ),
-        )
+        // Accuracy circles go below the line and the dots.
+        style.addLayer(AccuracyCircles.layer(CIRCLES_LAYER, CIRCLES_SOURCE))
+        style.addLayer(AccuracyCircles.layer(PARKING_CIRCLES_LAYER, PARKING_CIRCLES_SOURCE))
         addTrackUnderlays(style)
         addLineLayers(style)
         // The surface ring is a bigger disc below the dots (MapLibre centres a stroke on the radius, so the disc reaches
@@ -245,7 +235,10 @@ internal object MapLibreAdapter {
 
     private fun seconds(millis: Long, base: Long): Float = (millis - base) / 1000f
 
-    fun updateParkingMarks(style: Style, marks: List<ParkingMark>) {
+    /** Draws the [marks]; one whose accuracy is not known gets a circle of [unknownAccuracyMeters]. */
+    fun updateParkingMarks(style: Style, marks: List<ParkingMark>, unknownAccuracyMeters: Float) {
+        val places = marks.map { GeoPoint(it.latitude, it.longitude) to (it.accuracyMeters ?: unknownAccuracyMeters) }
+        style.getSourceAs<GeoJsonSource>(PARKING_CIRCLES_SOURCE)?.setGeoJson(AccuracyCircles.around(places))
         style.getSourceAs<GeoJsonSource>(PARKING_SOURCE)?.setGeoJson(
             FeatureCollection.fromFeatures(
                 marks.map { mark ->
@@ -308,7 +301,7 @@ internal object MapLibreAdapter {
             style.getLayer(it)?.setProperties(visibility(if (shown) Property.VISIBLE else Property.NONE))
         }
         show(TRACK_LAYERS + listOf(CIRCLES_LAYER, HALO_LAYER, DOTS_LAYER), MapLayer.DETECTION in layers)
-        show(listOf(PARKING_LAYER), MapLayer.PARKING in layers)
+        show(listOf(PARKING_CIRCLES_LAYER, PARKING_LAYER), MapLayer.PARKING in layers)
         show(listOf(TICK_LAYER), layers.ticks)
     }
 
@@ -343,11 +336,7 @@ internal object MapLibreAdapter {
         },
     )
 
-    fun circles(features: MapFeatures): FeatureCollection = FeatureCollection.fromFeatures(
-        features.circles.map { ring ->
-            Feature.fromGeometry(Polygon.fromLngLats(listOf(ring.map { Point.fromLngLat(it.longitude, it.latitude) })))
-        },
-    )
+    fun circles(features: MapFeatures): FeatureCollection = AccuracyCircles.features(features.circles)
 
     /**
      * One feature per tracked [LinePiece] with the CSS colour of its class, so the layers need no per-class code; an untracked piece has

@@ -4,6 +4,7 @@ import com.bagelorb.dudepark.core.location.LocationAccess
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.AppVersion
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeBackupState
 import com.bagelorb.dudepark.core.testing.FakeDeviceEnvironment
@@ -67,7 +68,7 @@ class AboutViewModelTest {
         runCurrent()
         assertEquals(0, vm.uiState.value.data.parkingMarkCount)
 
-        marks.add(0, 52.0, 4.0, null)
+        marks.add(0, LatLon(52.0, 4.0), null)
         runCurrent()
 
         assertEquals(1, vm.uiState.value.data.parkingMarkCount)

@@ -46,8 +46,8 @@ sealed interface CameraTarget {
     /** Nothing to show: use the map's default view. */
     data object Default : CameraTarget
 
-    /** All locs are at one place: centre on it at a street-level zoom. */
-    data class Single(val point: GeoPoint) : CameraTarget
+    /** All locs are at one place: centre on it at a street-level zoom, or further out so that at least [minMeters] is in view. */
+    data class Single(val point: GeoPoint, val minMeters: Double = 0.0) : CameraTarget
 
     /** Fit the bounding box of all locs. */
     data class Fit(val south: Double, val west: Double, val north: Double, val east: Double) : CameraTarget

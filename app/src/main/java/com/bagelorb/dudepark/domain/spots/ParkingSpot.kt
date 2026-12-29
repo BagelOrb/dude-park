@@ -41,6 +41,8 @@ data class ParkingSpot(
     val vehicle: Vehicle? = null,
     /** What the user wrote about this parking. */
     val note: String? = null,
+    /** Whether it stands there by the user's word, and not only as the end of a trip. */
+    val isByHand: Boolean = false,
 )
 
 /** Whether the app only thinks that something was parked here, and that it was no tracked vehicle. */

@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.feature.map.spots
 
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.spots.SpotActions
 import com.bagelorb.dudepark.core.testing.TestKind
@@ -120,7 +121,7 @@ class SpotViewModelTest {
 
     @Test
     fun aRemovedMarkIsShownAgainAfterUndo() = runTest {
-        val mark = checkNotNull(day.marks.add(1_000, 52.1, 5.1, "level 2"))
+        val mark = checkNotNull(day.marks.add(1_000, LatLon(52.1, 5.1), "level 2"))
         val vm = watched(SpotSource.Mark(mark.id))
         vm.remove()
         assertNull(vm.uiState.value.spot)

@@ -65,8 +65,14 @@ internal fun SelectionSheet(
 
 /** The selection of a tapped loc or stop, with its place. */
 private fun selectionOf(mark: TrackMark): Selection = when (val point = mark.point) {
-    is TrackPoint.Single -> Selection(mark.startMillis, mark.endMillis, SelectionKind.LOC, point.loc.latitude, point.loc.longitude)
-    is TrackPoint.Stationary -> Selection(mark.startMillis, mark.endMillis, SelectionKind.STOP, point.latitude, point.longitude)
+    is TrackPoint.Single -> Selection(
+        mark.startMillis, mark.endMillis, SelectionKind.LOC, point.loc.latitude, point.loc.longitude,
+        accuracyMeters = point.loc.accuracyMeters,
+    )
+    is TrackPoint.Stationary -> Selection(
+        mark.startMillis, mark.endMillis, SelectionKind.STOP, point.latitude, point.longitude,
+        accuracyMeters = point.accuracyMeters,
+    )
 }
 
 /** The cursor's time and what is there: Google's estimate (no line without one), the detected class and the speed. */

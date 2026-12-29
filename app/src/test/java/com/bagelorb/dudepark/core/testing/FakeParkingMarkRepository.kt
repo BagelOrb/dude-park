@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.core.testing
 
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
 import kotlinx.coroutines.flow.Flow
@@ -23,8 +24,8 @@ class FakeParkingMarkRepository(private val now: () -> Long = { 0 }) : ParkingMa
         it.timeMillis >= (window.fromMillis ?: Long.MIN_VALUE) && it.timeMillis < (window.toMillis ?: Long.MAX_VALUE)
     }
 
-    override suspend fun add(timeMillis: Long, latitude: Double, longitude: Double, note: String?): ParkingMark {
-        val mark = ParkingMark(++lastId, timeMillis, latitude, longitude, note, createdMillis = now())
+    override suspend fun add(timeMillis: Long, place: LatLon, note: String?): ParkingMark {
+        val mark = ParkingMark(++lastId, timeMillis, place.latitude, place.longitude, note, createdMillis = now(), place.accuracyMeters)
         marks.update { it + mark }
         return mark
     }
@@ -35,7 +36,7 @@ class FakeParkingMarkRepository(private val now: () -> Long = { 0 }) : ParkingMa
         return true
     }
 
-    override suspend fun move(id: Long, timeMillis: Long, latitude: Double, longitude: Double): Boolean = change(id) { it.copy(timeMillis = timeMillis, latitude = latitude, longitude = longitude) }
+    override suspend fun move(id: Long, timeMillis: Long, place: LatLon): Boolean = change(id) { it.copy(timeMillis = timeMillis, latitude = place.latitude, longitude = place.longitude, accuracyMeters = place.accuracyMeters) }
 
     override suspend fun setNote(id: Long, note: String?): Boolean = change(id) { it.copy(note = note?.takeIf(String::isNotBlank)) }
 

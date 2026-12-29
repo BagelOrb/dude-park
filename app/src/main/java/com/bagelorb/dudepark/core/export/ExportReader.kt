@@ -144,6 +144,7 @@ class ExportReader(private val spec: SettingsSpec, private val log: (String) -> 
             record.double("lat") ?: fail("$where has no valid \"lat\""),
             record.double("lon") ?: fail("$where has no valid \"lon\""),
             record.text("note"), (record.time("created", where) ?: time).toEpochMilli(),
+            record.float("acc", where),
         )
     }
 

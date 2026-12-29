@@ -77,19 +77,22 @@ fun SpotScreen(viewModels: SpotViewModels, modifier: Modifier = Modifier) {
             val place = spot.place.toGeoPoint()
             val camera = when {
                 // After a rotation the place that was being chosen is still in the middle.
-                details.isMoving -> CameraTarget.Single(map.before ?: place)
+                details.isMoving -> state.ring.cameraAt(map.before ?: place, map, spot)
                 showsTrip -> cameraFor(state.way + place)
                 else -> CameraTarget.Single(place)
             }
+            val ring = RingOnMap(map, state.ring.startOf(spot), state.ring).takeIf { details.isMoving }
             Box(Modifier.fillMaxWidth().weight(if (details.isMoving) 1f else MAP_SHARE)) {
-                SpotMap(listOf(pinOf(spot, state.looks)), me, camera, Modifier.fillMaxSize(), map, way = state.way)
-                if (details.isMoving) {
+                val marker = pinOf(spot, state.looks, state.ring.accuracyOf(spot).takeIf { ring == null })
+                SpotMap(listOf(marker), me, camera, Modifier.fillMaxSize().dragsRing(ring), map, way = state.way)
+                if (ring != null) {
+                    AccuracyRing(ring)
                     Crosshair(Modifier.align(Alignment.Center))
                     MyLocationButton(viewModels.myLocation, map, Modifier.align(Alignment.BottomEnd).padding(8.dp))
                 }
             }
-            if (details.isMoving) {
-                val onDone = { map.centre()?.let { detailsViewModel.move(spot, Place(it.latitude, it.longitude)) } ?: Unit }
+            if (ring != null) {
+                val onDone = { ring.place()?.let { detailsViewModel.move(spot, it) } ?: Unit }
                 Moving(onDone, detailsViewModel::stopMoving, Modifier.padding(16.dp))
                 return@Column
             }

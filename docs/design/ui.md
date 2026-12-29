@@ -30,6 +30,11 @@ export is open. The sheet has one of these (`HomeMode`):
   the point under the pin, where what is still there keeps its parking and what has left, or a first vehicle, is parked now. *Cancel* and back lead to
   where one came from; back first folds an open list.
 
+**Accuracy ring** (`AccuracyRing`): wherever the map moves under a fixed pin (*Change location*, *Add vehicle*), a ring around its tip shows how accurate the
+place becomes, with the metres below it. It starts at `pins.handAccuracyMeters` (10 m), or at what the user said before for this parking. Dragging it anywhere on its edge makes it
+wider or narrower; letting go zooms the map to `pins.ringViewRatio` (4) times its radius, so that it can be dragged both ways again. The map never moves with it, and a pinch
+that begins on it zooms as anywhere else. It is on scale, so on a map that is far out it is too small to see until one zooms in. A chosen detected place has no ring: it keeps its own accuracy.
+
 **My location** (`MyLocationButton` + `MyLocationViewModel`): wherever the map moves under a fixed pin (*Change location*, *Add vehicle*), a
 circled dot at the bottom right brings the map to the phone and keeps the zoom. It goes to the newest loc there is at once and to a new one as soon as GPS has it, for
 at most `tracking.gpsSearchTimeoutSeconds`; the dot is missing from the circle meanwhile. Dragging the map or leaving it ends the search, so a late loc never moves a pin that was just put right. A map that
@@ -43,6 +48,7 @@ off) or *Show guesses*, with *Don't ask again* (`pins.askAboutGuesses` off). It 
 
 **Pins show what is known, without words:** a tracked vehicle is a solid pin, a guess and a numbered detected place are see-through with a dashed outline
 (`PinLook.isGuess`), and what has left is faded. Badges in lists (`PinBadge`) look the same. No sentence says how sure the app is or who set a pin.
+Around each is a shaded circle of its accuracy, as around the locs of the raw data: that of the end of the trip, or what the user said. Where it isn't known the circle is `pins.handAccuracyMeters`.
 
 ## Add vehicle (`AddVehicleScreen` + `AddVehicleViewModel`)
 A map `pins.addMapMeters` wide around the phone, with a fixed pin in the middle to put in the right place, and the detected places numbered on it and
@@ -237,7 +243,7 @@ the selection and playhead live in `core.selection.SelectionStore`, shared with 
   tapped piece of a line, there is *Merge Bicycle 22:15 – 22:24 into Vehicle* for the class of each period it touches, and *Undo merges in …* when it holds one
   (`PeriodEditButtons`). Between two periods of one class a merge joins all three. Of a period that still goes on, it merges what there is so far. An edit (a parking mark added or deleted, a park pin
   deleted, a period merged) shows a snackbar with *Undo*. While an export is open the sheet says editing is off.
-- **Layers:** Detection (dots, line, accuracy circles), Parking marks ("P" pin; tap it for its time and *Delete mark*) and Segment
+- **Layers:** Detection (dots, line, accuracy circles), Parking marks ("P" pin with its accuracy circle; tap it for its time and *Delete mark*) and Segment
   boundaries (a tick across the line where a stop and a move meet, moved 17 px off the stop's dot; hidden with the Detection layer). A
   selection inside one stop is a disc wider than the stop's dot, so it shows around it.
 - **Tuning:** the *Advanced* sliders take their ranges from `defaults.json`

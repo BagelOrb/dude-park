@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.core.actions
 import app.cash.turbine.test
 import app.cash.turbine.turbineScope
 import com.bagelorb.dudepark.core.model.ActivityClass
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.Transport
@@ -60,11 +61,11 @@ class MarkerEditingTest {
     @Test
     fun aParkingMarkIsAddedAtTheSelectionsPlace() = edit {
         val editing = editing()
-        selections.select(Selection(5_000, 9_000, SelectionKind.STOP, 52.1, 5.2))
+        selections.select(Selection(5_000, 9_000, SelectionKind.STOP, 52.1, 5.2, accuracyMeters = 7f))
 
         editing.markParking()
 
-        assertEquals(listOf<Call>(Call.AddParkingMark(5_000, 52.1, 5.2)), actions.calls)
+        assertEquals(listOf<Call>(Call.AddParkingMark(5_000, LatLon(52.1, 5.2, 7f))), actions.calls)
     }
 
     @Test

@@ -203,7 +203,8 @@ class BackupRestorer(
         val details = live.pinDetailsDao()
         pin.vehicleId?.let { live.parkPinDao().link(here.id, it) }
         if (here.movedLat == null && pin.movedLat != null) {
-            details.move(here.id, pin.movedLat, pin.movedLon, listOfNotNull(here.saidMillis, pin.saidMillis).maxOrNull())
+            val saidMillis = listOfNotNull(here.saidMillis, pin.saidMillis).maxOrNull()
+            details.move(here.id, pin.movedLat, pin.movedLon, pin.movedAccuracyMeters, saidMillis)
         }
         if (here.note == null && pin.note != null) details.setNote(here.id, pin.note)
     }

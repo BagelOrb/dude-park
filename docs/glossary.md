@@ -65,7 +65,8 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Set by hand** | Of a park pin: the user said that the vehicle stands there, so no trip has to end there. Code: `ParkPin.isSet`, `placeVehicle`. |
 | **Last trip** | The trip that ended at a park pin, as the details of the spot show it. Code: `domain.spots.LastTrip`. |
 | **Swap** | Saying that a park pin is of another vehicle than the app thought, which gives back the pin that its trip wrongly took. Code: `domain.pins.swapVehicle`, `SwapOption`. |
-| **Details** | What the user adds to one parking: its exact place, a note and a photo. Code: `core.spots.ParkingDetails`. |
+| **Details** | What the user adds to one parking: its exact place and how accurate that is, a note and a photo. Code: `core.spots.ParkingDetails`. |
+| **Accuracy ring** | The ring around the fixed pin that the user drags to say how accurate a place they point out is, in the 68 % radius of a loc. Code: `AccuracyRing`, `RingRules`. The shaded circle around a parking spot shows the same but can't be dragged. |
 | **Photo** | How something is parked, kept with a park pin or parking mark. Not a picture, which stands for a vehicle. Code: `SpotPhotoRepository`. |
 | **Picture** | A small square image that stands for a vehicle in its pin. Code: `core.model.Picture`. |
 | **Parking spot** | Where something was left, as Home, the history and the details show it: a park pin, a parking mark, or the end of a drive or ride that became neither. Code: `domain.spots.ParkingSpot`, `SpotSource`. |

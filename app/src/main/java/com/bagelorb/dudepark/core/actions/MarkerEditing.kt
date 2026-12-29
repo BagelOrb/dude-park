@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.core.actions
 
 import com.bagelorb.dudepark.core.model.ActivityClass
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.selection.SelectionStore
@@ -30,7 +31,7 @@ class MarkerEditing(private val actions: MarkerActions, private val selections: 
             if (latitude == null || longitude == null) {
                 EditOutcome.Refused
             } else {
-                actions.addParkingMark(selection.startMillis, latitude, longitude)
+                actions.addParkingMark(selection.startMillis, LatLon(latitude, longitude, selection.accuracyMeters))
             }
         }
     }

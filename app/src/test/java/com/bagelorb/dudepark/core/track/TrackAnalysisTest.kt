@@ -14,6 +14,7 @@ import com.bagelorb.dudepark.core.export.ExportWriter
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.model.TimeWindow
@@ -156,7 +157,7 @@ class TrackAnalysisTest {
 
             settings.set(SettingKeys.MAP_SHOW_PARKING, false)
             val hidden = awaitView()
-            marks.add(today.toEpochMilli(), 52.0, 5.0, null)
+            marks.add(today.toEpochMilli(), LatLon(52.0, 5.0), null)
             val marked = awaitView()
 
             assertSame(first.track, hidden.track)
@@ -297,7 +298,7 @@ class TrackAnalysisTest {
             assertNull(awaitItem())
             assertTrue(heldUp.running.await(5, TimeUnit.SECONDS))
 
-            marks.add(today.toEpochMilli(), 52.0, 5.0, null)
+            marks.add(today.toEpochMilli(), LatLon(52.0, 5.0), null)
             Thread.sleep(SETTLE_MILLIS)
             heldUp.release.countDown()
 
@@ -504,7 +505,7 @@ class TrackAnalysisTest {
 
         views.test {
             assertEquals(1, awaitItem().second)
-            marks.add(today.toEpochMilli(), 52.0, 5.0, null)
+            marks.add(today.toEpochMilli(), LatLon(52.0, 5.0), null)
             val marked = awaitItem()
             assertEquals(1, marked.second)
             assertEquals(1, marked.first.parkingMarks.size)

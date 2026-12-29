@@ -75,9 +75,10 @@ fun AddVehicleScreen(
     LaunchedEffect(state.isDone) { if (state.isDone) onDone() }
     LocationPermission(state.permissionPromptPending, viewModel::onPermissionPromptShown, viewModel::onPermissionResult)
     val map = rememberSaveable(saver = SpotMapState.Saver) { SpotMapState() }
+    val ring = RingOnMap(map, state.ring.startMeters, state.ring).takeIf { state.chosen == null }
     val actions = AddVehicleActions(
         viewModel::chooseTransport, viewModel::rename, choose,
-        onAdd = { (map.centre() ?: state.chosen?.place?.toGeoPoint())?.let { viewModel.addAt(Place(it.latitude, it.longitude)) } },
+        onAdd = { (state.chosen?.place ?: ring?.place())?.let(viewModel::addAt) },
     )
     Column(modifier.fillMaxSize().imePadding()) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -86,10 +87,12 @@ fun AddVehicleScreen(
                 viewModel.choose(null)
                 search.onAnswered()
             }
-            SpotMap(addMarkersOf(state), newestOf(state.latestLoc, mine.loc), camera, Modifier.fillMaxSize(), map) { marker ->
+            val me = newestOf(state.latestLoc, mine.loc)
+            SpotMap(addMarkersOf(state), me, camera, Modifier.fillMaxSize().dragsRing(ring), map) { marker ->
                 if (marker is SpotMarker.Numbered) choose(state.places?.getOrNull(marker.number - 1))
             }
-            if (state.chosen == null) {
+            if (ring != null) {
+                AccuracyRing(ring)
                 Crosshair(Modifier.align(Alignment.Center))
                 MyLocationButton(myLocation, map, Modifier.align(Alignment.BottomEnd).padding(8.dp))
             }
@@ -103,7 +106,9 @@ fun AddVehicleScreen(
 /** The numbers stay those of the list; the chosen place has the pin it will have. */
 internal fun addMarkersOf(state: AddVehicleUiState): List<SpotMarker> = state.places.orEmpty().mapIndexed { index, spot ->
     val position = spot.place.toGeoPoint()
-    if (spot.source == state.chosen?.source) SpotMarker.Pin(position, state.look) else SpotMarker.Numbered(position, index + 1)
+    val accuracy = state.ring.accuracyOf(spot)
+    val isChosen = spot.source == state.chosen?.source
+    if (isChosen) SpotMarker.Pin(position, accuracy, state.look) else SpotMarker.Numbered(position, accuracy, index + 1)
 }
 
 /**
@@ -162,8 +167,6 @@ private val GeoPointSaver = listSaver<GeoPoint?, Double>(
     save = { point -> point?.let { listOf(it.latitude, it.longitude) }.orEmpty() },
     restore = { if (it.isEmpty()) null else GeoPoint(it[0], it[1]) },
 )
-
-internal fun GeoPoint.toPlace() = Place(latitude, longitude)
 
 /** The square with [me] in the middle and sides of [meters]. */
 internal fun around(me: GeoPoint, meters: Double): CameraTarget.Fit {

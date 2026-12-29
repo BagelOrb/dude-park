@@ -4,12 +4,13 @@ import com.bagelorb.dudepark.core.actions.EditOutcome
 import com.bagelorb.dudepark.core.actions.MarkerActions
 import com.bagelorb.dudepark.core.actions.Undo
 import com.bagelorb.dudepark.core.model.ActivityClass
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.domain.classification.ActivityPeriod
 
 /** [MarkerActions] that change nothing: every call is noted in [calls] and ends in [outcome]. */
 class FakeMarkerActions(var outcome: EditOutcome = EditOutcome.Refused) : MarkerActions {
     sealed interface Call {
-        data class AddParkingMark(val timeMillis: Long, val latitude: Double, val longitude: Double) : Call
+        data class AddParkingMark(val timeMillis: Long, val place: LatLon) : Call
 
         data class DeleteParkingMark(val id: Long, val timeMillis: Long) : Call
 
@@ -29,8 +30,8 @@ class FakeMarkerActions(var outcome: EditOutcome = EditOutcome.Refused) : Marker
         return outcome
     }
 
-    override suspend fun addParkingMark(timeMillis: Long, latitude: Double, longitude: Double) =
-        note(Call.AddParkingMark(timeMillis, latitude, longitude))
+    override suspend fun addParkingMark(timeMillis: Long, place: LatLon) =
+        note(Call.AddParkingMark(timeMillis, place))
 
     override suspend fun deleteParkingMark(id: Long, timeMillis: Long) = note(Call.DeleteParkingMark(id, timeMillis))
 

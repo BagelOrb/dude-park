@@ -4,6 +4,7 @@ import com.bagelorb.dudepark.core.database.ParkingMarkDao
 import com.bagelorb.dudepark.core.database.ParkingMarkEntity
 import com.bagelorb.dudepark.core.database.toEntity
 import com.bagelorb.dudepark.core.database.toModel
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
 import java.time.Clock
@@ -13,13 +14,13 @@ import kotlinx.coroutines.flow.map
 /** The parking marks: add, move, set the note, delete, and read by time. */
 interface ParkingMarkRepository {
     /** Adds a mark and returns it with its id; null if the marks can't be changed now. */
-    suspend fun add(timeMillis: Long, latitude: Double, longitude: Double, note: String?): ParkingMark?
+    suspend fun add(timeMillis: Long, place: LatLon, note: String?): ParkingMark?
 
     /** Puts a deleted [mark] back exactly as it was, its id and when it was made included; false if it wasn't put back. */
     suspend fun restore(mark: ParkingMark): Boolean
 
     /** Moves the mark to a new place and time; false if it no longer exists. */
-    suspend fun move(id: Long, timeMillis: Long, latitude: Double, longitude: Double): Boolean
+    suspend fun move(id: Long, timeMillis: Long, place: LatLon): Boolean
 
     suspend fun setNote(id: Long, note: String?): Boolean
 
@@ -37,8 +38,10 @@ interface ParkingMarkRepository {
 }
 
 class RoomParkingMarkRepository(private val dao: ParkingMarkDao, private val clock: Clock) : ParkingMarkRepository {
-    override suspend fun add(timeMillis: Long, latitude: Double, longitude: Double, note: String?): ParkingMark {
-        val mark = ParkingMark(0, timeMillis, latitude, longitude, note?.takeIf { it.isNotBlank() }, clock.millis())
+    override suspend fun add(timeMillis: Long, place: LatLon, note: String?): ParkingMark {
+        val mark = ParkingMark(
+            0, timeMillis, place.latitude, place.longitude, note?.takeIf { it.isNotBlank() }, clock.millis(), place.accuracyMeters,
+        )
         return mark.copy(id = dao.insert(mark.toEntity()))
     }
 
@@ -48,9 +51,9 @@ class RoomParkingMarkRepository(private val dao: ParkingMarkDao, private val clo
         return true
     }
 
-    override suspend fun move(id: Long, timeMillis: Long, latitude: Double, longitude: Double): Boolean {
+    override suspend fun move(id: Long, timeMillis: Long, place: LatLon): Boolean {
         val row = dao.get(id) ?: return false
-        dao.update(row.copy(timeMillis = timeMillis, lat = latitude, lon = longitude))
+        dao.update(row.copy(timeMillis = timeMillis, lat = place.latitude, lon = place.longitude, accuracyMeters = place.accuracyMeters))
         return true
     }
 

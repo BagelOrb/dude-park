@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.feature.map.spots
 
 import com.bagelorb.dudepark.core.data.Photographed
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.Picture
 import com.bagelorb.dudepark.core.pictures.PictureFormat
 import com.bagelorb.dudepark.core.pictures.PictureReader
@@ -52,7 +53,7 @@ class DetailsViewModelTest {
 
     private suspend fun aPinAndAMark(): List<SpotSource> {
         day.addPin()
-        return listOf(SpotSource.Pin(1), SpotSource.Mark(day.marks.add(day.clock.millis(), 53.0, 5.0, null).id))
+        return listOf(SpotSource.Pin(1), SpotSource.Mark(day.marks.add(day.clock.millis(), LatLon(53.0, 5.0), null).id))
     }
 
     @Test

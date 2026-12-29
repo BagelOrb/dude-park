@@ -1,7 +1,7 @@
 package com.bagelorb.dudepark.core.model
 
-/** A place on the map, in degrees. */
-data class LatLon(val latitude: Double, val longitude: Double)
+/** A place on the map, in degrees, and how accurate it is, as of a loc; null when that is not known. */
+data class LatLon(val latitude: Double, val longitude: Double, val accuracyMeters: Float? = null)
 
 /** What can be parked: the activity classes that leave something behind. The database stores the names. */
 enum class Transport(val activityClass: ActivityClass) {
@@ -34,6 +34,8 @@ data class ParkPin(
     val hasPhoto: Boolean = false,
     /** Whether the user said that it stands here, so that no trip has to end here for it to stay. */
     val isSet: Boolean = false,
+    /** How accurate [latitude] and [longitude] are; null when that is not known. [movedTo] has its own. */
+    val accuracyMeters: Float? = null,
 ) {
     /** The [vehicle] if it is tracked; null for a guess. */
     val trackedVehicle: Vehicle? get() = vehicle?.takeIf { it.isTracked }

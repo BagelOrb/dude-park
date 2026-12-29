@@ -131,6 +131,7 @@ class ExportWriter(
     private fun markJson(mark: ParkingMark, zone: ZoneId): String = buildString {
         append("{\"t\": ").appendJsonString(millis(mark.timeMillis, zone))
         append(", \"lat\": ${mark.latitude}, \"lon\": ${mark.longitude}")
+        mark.accuracyMeters?.let { append(", \"acc\": $it") }
         mark.note?.let { append(", \"note\": ").appendJsonString(it) }
         append(", \"created\": ").appendJsonString(millis(mark.createdMillis, zone)).append('}')
     }

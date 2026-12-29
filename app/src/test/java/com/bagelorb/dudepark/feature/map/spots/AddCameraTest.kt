@@ -26,7 +26,7 @@ import org.robolectric.RobolectricTestRunner
 class AddCameraTest {
     private val first = GeoPoint(52.0, 5.0)
     private val better = GeoPoint(52.0001, 5.0) // 11 m further
-    private var state by mutableStateOf(AddVehicleUiState(looks = emptyMap(), mapMeters = 1000))
+    private var state by mutableStateOf(AddVehicleUiState(looks = emptyMap(), ring = testRingRules, mapMeters = 1000))
     private val map = SpotMapState()
 
     private var me by mutableStateOf<GeoPoint?>(null)

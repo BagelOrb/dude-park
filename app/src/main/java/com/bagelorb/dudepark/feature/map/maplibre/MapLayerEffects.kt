@@ -14,11 +14,11 @@ import com.bagelorb.dudepark.feature.map.shownLayers
 import com.bagelorb.dudepark.feature.map.trackSlice
 
 /**
- * The raw data as drawn: the track, the parking marks and ticks, the layer switches, [selection] and [cursor]. Nothing without
- * [rawData].
+ * The raw data as drawn: the track, the parking marks and ticks, the layer switches, [selection] and [cursor]. Nothing without the
+ * raw data in [overlays].
  */
 @Composable
-fun MapLayerEffects(host: MapHost, ui: State<MapUiState>, rawData: Boolean, selection: Selection?, cursor: GeoPoint?) {
+fun MapLayerEffects(host: MapHost, ui: State<MapUiState>, overlays: ShownOverlays, selection: Selection?, cursor: GeoPoint?) {
     val state by ui
     val features = state.features
     val style = host.style
@@ -27,13 +27,13 @@ fun MapLayerEffects(host: MapHost, ui: State<MapUiState>, rawData: Boolean, sele
         val readyStyle = host.style ?: return@LaunchedEffect
         if (features != null) MapLibreAdapter.update(readyStyle, features)
     }
-    LaunchedEffect(style, features, state.parkingMarks, state.detection) {
+    LaunchedEffect(style, features, state.parkingMarks, state.detection, overlays.unknownAccuracyMeters) {
         val readyStyle = host.style ?: return@LaunchedEffect
         val points = features?.points ?: return@LaunchedEffect
-        MapLibreAdapter.updateParkingMarks(readyStyle, state.parkingMarks)
+        MapLibreAdapter.updateParkingMarks(readyStyle, state.parkingMarks, overlays.unknownAccuracyMeters)
         MapLibreAdapter.updateTicks(readyStyle, state.detection?.let { segmentTicks(points, it.maxGap) }.orEmpty())
     }
-    val layers = shownLayers(state.layers, rawData)
+    val layers = shownLayers(state.layers, overlays.rawData)
     LaunchedEffect(style, layers) { host.style?.let { MapLibreAdapter.setLayers(it, layers) } }
     LaunchedEffect(style, features, selection) {
         val readyStyle = host.style ?: return@LaunchedEffect
@@ -48,7 +48,7 @@ fun MapLayerEffects(host: MapHost, ui: State<MapUiState>, rawData: Boolean, sele
 @Composable
 fun ParkPinEffect(host: MapHost, overlays: ShownOverlays) {
     val context = LocalContext.current
-    LaunchedEffect(host.style, overlays.pins, overlays.looks) {
-        host.style?.let { ParkPinLayer.update(it, context, overlays.pins, overlays.looks) }
+    LaunchedEffect(host.style, overlays.pins, overlays.looks, overlays.unknownAccuracyMeters) {
+        host.style?.let { ParkPinLayer.update(it, context, overlays) }
     }
 }
