@@ -49,7 +49,8 @@ sees no guesses.
 - Said while the app thinks the vehicle is under way, that trip was with something else.
 - Parking marks that were made on Home before stay as they are. Marks from the raw data map too.
 - A trip that was with a vehicle one doesn't track, such as a bus, needs no word about that vehicle: saying where the tracked one stands is enough (T52).
-  So *Other places* has each pin that was left in the last `pins.candidateHours`, not only those that were set then.
+  So *Other places* has where a trip took a tracked vehicle in the last `pins.candidateHours`, however long it stood there. A ride
+  that came back there since goes before that old pin.
 
 ## Home (T50)
 - Every tracked vehicle is always there: parked, left, or without a place yet.

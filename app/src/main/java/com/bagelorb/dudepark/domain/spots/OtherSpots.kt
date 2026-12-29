@@ -57,9 +57,10 @@ internal fun TrackPoint.place(): Place = when (this) {
 
 /**
  * Where it may be instead of at the [shown] spots, the newest first: the tracked vehicles that are parked, whatever the age of their
- * pins, parked guesses since [guessesSinceMillis], and since [sinceMillis] the marks, the [rides] and the pins that were left: a vehicle
- * can still be where it stood for days, when the trip that seemed to take it was by bus. Spots within [ParkPinRules.nearMeters] are one
- * place, for which the user's word goes before a pin and a pin before a ride. A ride whose pin the user has removed is not offered again.
+ * pins, parked guesses since [guessesSinceMillis], and since [sinceMillis] the marks, other pins and [rides], and where a trip took a
+ * tracked vehicle: it can still be where it stood for days, when that trip was by bus. Spots within [ParkPinRules.nearMeters] are one
+ * place, for which the user's word goes before a pin and a pin before a ride, unless the ride came back after the pin was left. A ride
+ * whose pin the user has removed is not offered again.
  */
 fun otherSpots(
     shown: List<ParkingSpot>,
@@ -71,14 +72,16 @@ fun otherSpots(
     guessesSinceMillis: Long,
 ): List<ParkingSpot> {
     val refused = pins.filter { it.removal?.by == PinRemoval.By.USER }
+    val ends = rides.filterNot { ride -> refused.any { it.isEndOf(ride, rules) } }
+    val takenLately = pins.filter { it.trackedVehicle != null && it.wasTakenSince(sinceMillis) }.map { SpotSource.Pin(it.id) }
     val byTrust = marks.asSpots() +
-        pins.mapNotNull { it.toSpot() }.newestFirst() +
-        rides.filterNot { ride -> refused.any { it.isEndOf(ride, rules) } }.newestFirst()
+        pins.mapNotNull { it.toSpot() }.filterNot { pin -> ends.any { it.isBackAt(pin, rules) } }.newestFirst() +
+        ends.newestFirst()
     val others = mutableListOf<ParkingSpot>()
     byTrust.forEach { spot ->
         val isStillThere = spot.source is SpotSource.Pin && spot.leftMillis == null && !hasMovedOn(spot, pins)
         val canBeOlder = isStillThere && (!spot.isGuess || spot.timeMillis >= guessesSinceMillis)
-        val isRecent = canBeOlder || (spot.leftMillis ?: spot.timeMillis) >= sinceMillis
+        val isRecent = canBeOlder || spot.timeMillis >= sinceMillis || spot.source in takenLately
         if (isRecent && (shown + others).none { it.isNear(spot, rules.nearMeters) }) others += spot
     }
     return others.newestFirst()
@@ -87,6 +90,13 @@ fun otherSpots(
 /** Whether the vehicle at [spot] is tracked and stood somewhere else since. */
 private fun hasMovedOn(spot: ParkingSpot, pins: List<ParkPin>): Boolean = spot.vehicle?.takeIf { it.isTracked }
     ?.let { lastPinOf(pins, it.id) }.let { last -> last != null && spot.source != SpotSource.Pin(last.id) }
+
+/** Whether this ride came to where something had left from the [pin] before. */
+private fun ParkingSpot.isBackAt(pin: ParkingSpot, rules: ParkPinRules): Boolean =
+    pin.leftMillis != null && timeMillis > pin.leftMillis && transport == pin.transport && isNear(pin, rules.nearMeters)
+
+private fun ParkPin.wasTakenSince(sinceMillis: Long): Boolean =
+    removal?.let { it.by == PinRemoval.By.TRIP && it.atMillis >= sinceMillis } == true
 
 private fun ParkPin.isEndOf(ride: ParkingSpot, rules: ParkPinRules): Boolean = transport == ride.transport &&
     Math.abs(timeMillis - ride.timeMillis) < rules.minStop.toMillis() &&

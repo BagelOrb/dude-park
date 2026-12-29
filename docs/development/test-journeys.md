@@ -82,4 +82,4 @@ A better score is not the goal; a better app is. So when tuning on these days:
 - look at the scores without Google first: the made-up Google is never wrong, so trusting it more always scores better;
 - remember that Beijing has slow bicycles and slow traffic: `racing-bicycle`, `fast-bicycle` and `ParkPinKeeperTest` guard the other side.
 
-Some mistakes can't be fixed from the recording alone: a bus is no different from one's own car, and a car in a jam moves like a bicycle.
+Some mistakes can't be fixed from the recording alone: a bus is no different from the car one tracks, and a car in a jam moves like a bicycle.

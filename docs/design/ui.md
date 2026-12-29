@@ -34,8 +34,8 @@ export is open. The sheet has one of these (`HomeMode`):
 - **the details** (drag the sheet up, the arrow, a chip or a pin on the map): below the answer all of the [spot details](#spot-details-spotscreen--spotviewmodel),
   and on the map above it the whole last trip. Lowering the sheet, the arrow or back goes to the answer, where the map shows the spot close by. So
   opening the app tells where it is, and choosing a vehicle tells all about it, without another screen;
-- **the others** (*Other places*, or drag the sheet up when the vehicle has no place): where drives and rides of the last `pins.candidateHours` ended, pins that were
-  left in that time, however long the vehicle had stood there (a bus trip can seem to have taken it), marks, and guesses of the last `pins.guessDays`, shown on Home or not (but for the one it is about), newest first, numbered in the list and on the map, which zooms out to hold them all. *Choose* makes one the answer;
+- **the others** (*Other places*, or drag the sheet up when the vehicle has no place): where drives and rides of the last `pins.candidateHours` ended, older pins and
+  marks in that time, where a trip took a tracked vehicle in that time however long it had stood there (it may have been a bus), and guesses of the last `pins.guessDays`, shown on Home or not (but for the one it is about), newest first, numbered in the list and on the map, which zooms out to hold them all. *Choose* makes one the answer;
 - **placing** (*Pick on map*): the map moves under a fixed pin; *Set spot* stores its place;
 - **moving** (*Move pin* in the details): the same for the exact place of the pin. It and back lead to the details.
 
