@@ -61,10 +61,9 @@ Recording (`TrackingService` hosts the recorder):
 
 ```text
 LocationSource ──▶ StillSkippingSource ──▶ LocationRecorder ──▶ LocRepository ──▶ Room
-                        ▲ (newest estimate: is the user still?)
-                        ├──▶ switches ActivityUpdates ──▶ ActivityEstimateReceiver ──▶ ActivityEstimateRepository ──▶ Room
-                        ├──▶ ParkPinKeeper ──▶ ParkPinRepository ──▶ Room
-                        └──▶ BackupRefresher ──▶ backup copy
+newest estimate ──▶ ┘                          ├──▶ switches ActivityUpdates ──▶ ActivityEstimateReceiver ──▶ ActivityEstimateRepository ──▶ Room
+                                               ├──▶ ParkPinKeeper ──▶ ParkPinRepository ──▶ Room
+                                               └──▶ BackupRefresher ──▶ backup copy
 ```
 
 The parking spots, on the home screen, the history and the details:

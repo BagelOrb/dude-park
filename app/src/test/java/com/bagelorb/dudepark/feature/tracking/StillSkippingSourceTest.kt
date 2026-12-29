@@ -20,6 +20,7 @@ import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -33,12 +34,13 @@ class StillSkippingSourceTest {
     private val gps = FakeLocationSource()
     private val estimates = FakeActivityEstimateRepository()
     private val start = Instant.parse("2026-01-01T10:00:00Z")
+    private val clock = TestClock(start)
     private val received = mutableListOf<Loc>()
 
     private val isPolling get() = gps.activeLocCollectors == 1
 
     private fun recording(block: suspend TestScope.() -> Unit) = runTest {
-        val source = StillSkippingSource(gps, estimates, testSettingsRepository())
+        val source = StillSkippingSource(gps, estimates, testSettingsRepository(), clock)
         val job = launch { source.locs(60_000).collect { received += it } }
         runCurrent()
         block()
@@ -103,7 +105,7 @@ class StillSkippingSourceTest {
     @Test
     fun anEstimateFromBeforeTheRecordingDoesNotCount() = runTest {
         estimate(0)
-        val job = launch { StillSkippingSource(gps, estimates, testSettingsRepository()).locs(60_000).collect { received += it } }
+        val job = launch { StillSkippingSource(gps, estimates, testSettingsRepository(), clock).locs(60_000).collect { received += it } }
         runCurrent()
         loc(9)
         estimate(10)
@@ -116,16 +118,16 @@ class StillSkippingSourceTest {
     fun theMostAccurateLocOfTheStandstillIsRepeatedWhileGpsRests() = recording {
         loc(0, latitude = 51.0, accuracyMeters = 1f) // still moving
         estimate(1)
-        loc(1, latitude = 52.1, accuracyMeters = 30f)
-        loc(2, latitude = 52.2, accuracyMeters = 4f)
-        loc(3, latitude = 52.3, accuracyMeters = 20f)
+        loc(1, latitude = 52.0001, accuracyMeters = 30f)
+        loc(2, latitude = 52.0002, accuracyMeters = 4f)
+        loc(3, latitude = 52.0003, accuracyMeters = 20f)
         estimate(4)
         estimate(5)
         estimate(6)
 
         assertEquals(listOf(0, 1, 2, 3, 4, 5, 6), minutesReceived().sorted())
         val repeated = received.filter { it.provider == "still" }
-        assertEquals(listOf(52.2, 52.2, 52.2), repeated.map { it.latitude })
+        assertEquals(listOf(52.0002, 52.0002, 52.0002), repeated.map { it.latitude })
     }
 
     @Test
@@ -136,17 +138,45 @@ class StillSkippingSourceTest {
         assertEquals((0..19).toList(), minutesReceived())
     }
 
+    @Test
+    fun theLogGoesOnWhileGoogleIsSilentSoStoppingLosesNothing() = recording {
+        settle()
+        repeat(17) {
+            clock.advance(Duration.ofMinutes(1))
+            advanceTimeBy(60_000)
+            runCurrent()
+        }
+        clock.advance(Duration.ofMinutes(3)) // asleep: the timer stood still
+        advanceTimeBy(60_000)
+        runCurrent()
+
+        assertEquals((0..19).toList(), minutesReceived())
+        assertEquals(false, isPolling)
+    }
+
+    @Test
+    fun gpsGoesOnWhileTheLocsMoveWhateverTheEstimatesSay() = recording {
+        (0..10).forEach {
+            estimate(it)
+            loc(it, latitude = 52.0 + it * 0.01)
+        }
+
+        assertTrue(isPolling)
+        assertEquals((0..10).toList(), minutesReceived())
+    }
+
     /** The whole chain: what trips leave is the same as with a GPS that never rests, even though it comes back late. */
     @Test
     fun parkPinsAreTheSameWhileGpsRests() = runTest {
-        for (minutes in listOf(20, 90, 600)) {
+        for ((minutes, isSilent) in listOf(20 to false, 90 to false, 600 to false, 600 to true)) {
             val day = SimulatedLog().stay(20).drive(10).stay(minutes).drive(20).stay(60)
+            val arrival = day.locs[29].time
             val estimates = FakeActivityEstimateRepository()
             val locs = FakeLocRepository()
             val gps = FakeLocationSource()
             val pins = FakeParkPinRepository()
             val clock = TestClock(day.now)
-            val source = StillSkippingSource(gps, estimates, testSettingsRepository())
+            val source = StillSkippingSource(gps, estimates, testSettingsRepository(), clock)
             val job = launch { source.locs(60_000).collect { locs.save(it) } }
             runCurrent()
             var polls = 0
@@ -154,16 +184,17 @@ class StillSkippingSourceTest {
                 if (gps.activeLocCollectors == 1) polls++
                 gps.emitLoc(loc)
                 runCurrent()
-                estimates.save(estimate)
+                val sinceArrival = Duration.between(arrival, loc.time).toMinutes()
+                if (!isSilent || sinceArrival !in 6..minutes) estimates.save(estimate)
                 runCurrent()
             }
             job.cancel()
             testParkPinKeeper(locs, estimates, pins, testSettingsRepository(), clock).onTrackingStopped()
 
-            assertTrue("$minutes: $polls polls", polls < 50)
+            assertTrue("$minutes, silent $isSilent: $polls polls", polls < 50)
             val pin = pins.parked.single()
             val end = SimulatedLog.longitudeOf(18_000.0)
-            assertTrue("$minutes", metersBetween(Place(pin.latitude, pin.longitude), Place(52.0, end)) < 100)
+            assertTrue("$minutes, silent $isSilent", metersBetween(Place(pin.latitude, pin.longitude), Place(52.0, end)) < 100)
         }
     }
 }

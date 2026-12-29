@@ -167,7 +167,7 @@ class AppContainer(context: Context) {
 
     val trackingState = TrackingState()
     val locationRecorder = LocationRecorder(
-        StillSkippingSource(locationSource, activityEstimateRepository, settingsRepository),
+        StillSkippingSource(locationSource, activityEstimateRepository, settingsRepository, clock),
         locRepository, trackingState, activityUpdates, parkPinKeeper, backupRefresher, settingsRepository,
     ) { message, error -> Log.w("Tracking", message, error) }
     /** The selection and playhead the Map and the Timeline share. */

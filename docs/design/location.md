@@ -107,10 +107,13 @@ estimates are built so far; the transition API below is still planned.
   interval, with the provider `still`. So park pins, stops, the Timeline and
   the backup need no knowledge of the rest, and a ride starts where the
   vehicle stood. A repeated loc is written when an estimate comes in.
+- **Locs that move apart** by more than `pins.nearMeters` beyond their accuracy keep GPS on, whatever the estimates
+  say: in a smooth train Google can be sure of *Still*.
 - **Silence:** Play services may stop giving estimates during a long
   standstill, on phones that can wake on significant motion, and begins again
   on movement. So GPS keeps resting without estimates, and the repeated locs of that
-  time follow with the next estimate.
+  time are written on a timer, up to one estimate interval ago. The timer stands still while the phone sleeps and
+  catches up after that, so stopping right after a sleep can lose it.
 - **Start:** each run begins with GPS on, and estimates from before it don't
   count. Without the permission or Play services there are no estimates, so
   GPS never rests.
