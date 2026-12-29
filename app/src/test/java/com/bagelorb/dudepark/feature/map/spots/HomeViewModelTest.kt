@@ -307,4 +307,20 @@ class HomeViewModelTest {
         assertFalse(vm.state.asksOnlyOwn)
         assertTrue(vm.state.answers.none { it.vehicle?.isOwn == true })
     }
+
+    @Test
+    fun takingBackAClaimIsNothingToAskAboutAlsoWithAnotherVehicle() = runTest {
+        add("Van")
+        day.addPin()
+        val vm = watched()
+        vm.choose(vm.state.answers.last())
+        vm.outcomes.test {
+            vm.correctTo(checkNotNull(vm.state.shownSpot))
+            assertTrue(vm.state.asksOnlyOwn)
+
+            vm.undo(awaitItem().undo!!)
+        }
+
+        assertFalse(vm.state.asksOnlyOwn)
+    }
 }

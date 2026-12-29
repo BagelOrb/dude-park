@@ -103,7 +103,9 @@ class HomeViewModel(
 ) : ViewModel() {
     private val mode = MutableStateFlow(HomeMode.ANSWER)
     private val chosen = MutableStateFlow<Any?>(null)
-    private val hasNewVehicle = MutableStateFlow(false)
+
+    /** The ids of the vehicles that became the user's own here, until the question about guesses is answered. */
+    private val newVehicles = MutableStateFlow(emptySet<Long>())
     private val edits = MutableSharedFlow<SpotEdit>(extraBufferCapacity = 8)
 
     /** How each correction ended. */
@@ -125,9 +127,9 @@ class HomeViewModel(
     }
 
     val uiState: StateFlow<HomeUiState> = combine(
-        combine(spots.current, chosen, ::Pair), others, latestLoc, mode, combine(settings.settings, hasNewVehicle, ::Pair),
-    ) { (current, chosen), others, loc, mode, (now, hasNewVehicle) ->
-        val asks = hasNewVehicle && now[SettingKeys.PINS_SHOW_GUESSES] && now[SettingKeys.PINS_ASK_ONLY_OWN]
+        combine(spots.current, chosen, ::Pair), others, latestLoc, mode, combine(settings.settings, newVehicles, ::Pair),
+    ) { (current, chosen), others, loc, mode, (now, newVehicles) ->
+        val asks = newVehicles.isNotEmpty() && now[SettingKeys.PINS_SHOW_GUESSES] && now[SettingKeys.PINS_ASK_ONLY_OWN]
         val state = HomeUiState(current, shown = null, others, loc, mode, pinLooksOf(now), asks)
         state.copy(shown = shownOf(state.answers, chosen))
     }.stateIn(
@@ -142,8 +144,8 @@ class HomeViewModel(
                 .distinctUntilChanged().collect { now ->
                     val new = known?.let { now - it }.orEmpty()
                     if (new.isNotEmpty()) chosen.value = new.last()
-                    // Taken back or removed: nothing to ask about any more.
-                    hasNewVehicle.value = new.isNotEmpty() || (hasNewVehicle.value && now.isNotEmpty())
+                    // One taken back or removed is nothing to ask about any more.
+                    newVehicles.value = (newVehicles.value + new).intersect(now)
                     known = now
                 }
         }
@@ -151,7 +153,7 @@ class HomeViewModel(
 
     /** The answer to whether to show only the user's own vehicles. */
     fun showOnlyOwn(isOnlyOwn: Boolean, asksAgain: Boolean) {
-        hasNewVehicle.value = false
+        newVehicles.value = emptySet()
         if (isOnlyOwn) settings.set(SettingKeys.PINS_SHOW_GUESSES, false)
         if (!asksAgain) settings.set(SettingKeys.PINS_ASK_ONLY_OWN, false)
     }
