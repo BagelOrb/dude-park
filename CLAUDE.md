@@ -23,6 +23,8 @@ subagent yourself, explore directly.
 ## Workflow (details: `docs/development/workflow.md`)
 - Never commit to `main` directly. One ticket → one branch → one PR, with
   `Closes #<issue>`.
+- A request to build, change or fix something includes opening the PR and carrying it through to the merge: the owner's
+  standing request, in every conversation, so don't stop to ask. A question or a request for a plan doesn't.
 - Test-first: red → green, one vertical slice at a time
   (`docs/development/testing.md`). Show test output as evidence in the PR.
 - A reviewer with fresh context reviews every PR (`docs/development/code-review.md`)

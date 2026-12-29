@@ -22,4 +22,5 @@ Process: `docs/development/workflow.md`.
    `gh api repos/BagelOrb/dude-park/pulls -f title='<conventional title>' -f head=<branch> -f base=main -F body=@pr.md`, following
    `.github/pull_request_template.md` and including `Closes #<issue>`.
 7. Watch CI and fix what is red.
-8. Don't merge: a separate reviewer reviews it, then it is squash-merged. A PR with only `.md` files needs no reviewer.
+8. Have a separate agent with fresh context review it (not for a PR with only `.md` files), and fix what it finds.
+9. Squash-merge it without asking, once the review approves and CI is green (`docs/development/workflow.md`, step 8).
