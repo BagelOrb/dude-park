@@ -1,7 +1,6 @@
 package com.bagelorb.dudepark.core.spots
 
 import com.bagelorb.dudepark.core.data.OwnData
-import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.Transport
@@ -19,7 +18,6 @@ import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.metersBetween
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
-import com.bagelorb.dudepark.domain.spots.StoryStep
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -82,19 +80,6 @@ class SpotFinderTest {
         val others = finder(mapOf("pins.candidateHours" to 1)).others(emptyList()).first()
 
         assertNear(12_000.0, others.single())
-    }
-
-    @Test
-    fun theStoryTellsOfTheDriveAndTheWalk() = runTest {
-        record()
-        val finder = finder()
-        val parked = finder.others(emptyList()).first().first()
-
-        val steps = finder.story(parked)
-        val at = steps.indexOf(StoryStep.Parked(parked.timeMillis))
-
-        assertEquals(ActivityClass.VEHICLE, (steps[at - 1] as StoryStep.Activity).activityClass)
-        assertEquals(ActivityClass.ON_FOOT, (steps[at + 1] as StoryStep.Activity).activityClass)
     }
 
     @Test

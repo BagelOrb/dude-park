@@ -26,7 +26,6 @@ How the user gets from one screen or dialog to another, and UX questions: [navig
 | When a park pin comes and goes | [`Trips`](../../app/src/main/java/com/bagelorb/dudepark/domain/pins/Trips.kt) (where a drive or ride began and ended), [`PinChanges`](../../app/src/main/java/com/bagelorb/dudepark/domain/pins/PinChanges.kt); when it looks: [`ParkPinKeeper`](../../app/src/main/java/com/bagelorb/dudepark/core/pins/ParkPinKeeper.kt) |
 | **Parking spots** |  |
 | Which spot is the answer; the other possible ones; the history | [`ParkingSpot`](../../app/src/main/java/com/bagelorb/dudepark/domain/spots/ParkingSpot.kt), [`OtherSpots`](../../app/src/main/java/com/bagelorb/dudepark/domain/spots/OtherSpots.kt); fed by [`SpotFinder`](../../app/src/main/java/com/bagelorb/dudepark/core/spots/SpotFinder.kt) |
-| What the app saw around a spot | [`SpotStory`](../../app/src/main/java/com/bagelorb/dudepark/domain/spots/SpotStory.kt) |
 | The trip that ended at a spot | [`LastTrip`](../../app/src/main/java/com/bagelorb/dudepark/domain/spots/LastTrip.kt) |
 | Correcting a spot, with undo | [`SpotActions`](../../app/src/main/java/com/bagelorb/dudepark/core/spots/SpotActions.kt) |
 | Home: state, sheet, layout | [`HomeViewModel`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/spots/HomeViewModel.kt), [`HomeSheet`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/spots/HomeSheet.kt), [`HomeScreen`](../../app/src/main/java/com/bagelorb/dudepark/feature/map/spots/HomeScreen.kt) |

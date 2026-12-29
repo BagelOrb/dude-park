@@ -57,8 +57,7 @@ Without locs of it in the log it says so. Home looks it up while the sheet is st
 outcome while it reads the log again. *Change vehicle* (only for a
 pin that is there) lists what it can be instead: the other parked ones of that transport, the one under way, the other vehicles and *New vehicle*; the
 choice can be undone.
-**Why this spot?** is the **story**: the activity periods of the `pins.storyMinutes` before the spot and what came
-after, with the moment of parking between them. Below it *Remove spot* (with Undo; not for a mere possibility).
+Below that is *Remove spot* (with Undo; not for a mere possibility).
 
 *Move pin* (only for what is there) moves the map under a fixed pin, as when setting a spot by hand, until *Set spot*; *Undo* puts it back. Below it a
 **note** and a **photo**, taken or chosen with the same icon buttons as the picture below, for a pin or a parking mark; tapping the photo shows it over the whole screen. They belong to this parking

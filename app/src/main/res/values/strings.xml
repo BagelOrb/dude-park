@@ -303,8 +303,6 @@
     <string name="setting_pins_guessDays_summary">How old a place that is only a guess can be to still be listed under \"Other places\".</string>
     <string name="setting_pins_candidateHours_title">Other spots from the last</string>
     <string name="setting_pins_candidateHours_summary">How far back \"Other places\" looks for where you may have parked.</string>
-    <string name="setting_pins_storyMinutes_title">Story around a spot</string>
-    <string name="setting_pins_storyMinutes_summary">How long before and after parking the details of a spot tell what you did.</string>
     <string name="setting_pins_spotPhotoPixels_title">Size of a photo of the parking</string>
     <string name="setting_pins_spotPhotoPixels_summary">The longest side at which it is stored. Larger ones make the backup larger. Only for photos you add from now on.</string>
     <string name="setting_pins_vehiclePicturePixels_title">Size of a vehicle\'s picture</string>
@@ -563,14 +561,6 @@
     <string name="spot_no_maps_app">There is no maps app to navigate with</string>
     <string name="spot_left_at">Left: %1$s</string>
     <string name="spot_details_title">Parking spot</string>
-    <string name="spot_why">Why this spot?</string>
-    <string name="spot_story_searching">Looking it up…</string>
-    <string name="spot_story_empty">Nothing was recorded around this time.</string>
-    <string name="spot_story_vehicle">%1$s – %2$s: drove</string>
-    <string name="spot_story_bicycle">%1$s – %2$s: cycled</string>
-    <string name="spot_story_on_foot">%1$s – %2$s: walked</string>
-    <string name="spot_story_still">%1$s – %2$s: stood still</string>
-    <string name="spot_story_parked">%1$s: parked here</string>
     <string name="spot_remove">Remove spot</string>
     <string name="spot_removed">This spot was removed.</string>
     <string name="spot_last_trip">Last trip</string>

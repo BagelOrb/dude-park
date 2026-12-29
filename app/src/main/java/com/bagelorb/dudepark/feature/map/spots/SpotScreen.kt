@@ -13,12 +13,10 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,19 +26,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
-import com.bagelorb.dudepark.core.ui.ActivityColors
 import com.bagelorb.dudepark.core.ui.PinBadge
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
-import com.bagelorb.dudepark.domain.spots.StoryStep
 import com.bagelorb.dudepark.feature.map.CameraTarget
 import com.bagelorb.dudepark.feature.map.cameraFor
 
@@ -61,7 +55,7 @@ class SpotViewModels(
     val myLocation: MyLocationViewModel,
 )
 
-/** The details of one spot: what stands there and its last trip, what was done around parking it, and what to do when it is wrong. */
+/** The details of one spot: what stands there and its last trip, and what to do when it is wrong. */
 @Composable
 fun SpotScreen(viewModels: SpotViewModels, modifier: Modifier = Modifier) {
     val viewModel = viewModels.spot
@@ -154,7 +148,7 @@ internal fun SpotEdits.vehicleAt(spot: ParkingSpot): VehicleEdits? = vehicle?.ta
 
 /**
  * All about [spot] but what it is and since when, which stands above it: the editor of its vehicle while [isVehicleOpen], the last trip,
- * what the user adds and corrects, and why the app thinks so. Without [tripOnMap] the map decides by itself what it shows of the trip.
+ * and what the user adds and corrects. Without [tripOnMap] the map decides by itself what it shows of the trip.
  */
 @Composable
 internal fun SpotAbout(about: AboutSpot, spot: ParkingSpot, isVehicleOpen: Boolean, onCloseVehicle: () -> Unit, tripOnMap: TripOnMap?) {
@@ -180,8 +174,6 @@ internal fun SpotAbout(about: AboutSpot, spot: ParkingSpot, isVehicleOpen: Boole
         // What isn't there any more, or was never set, has no place to correct.
         if (state.canRemove) TextButton(onClick = edits.details.onMove) { Text(stringResource(R.string.details_move)) }
         if (spot.source !is SpotSource.RideEnd) Details(about.details, spot, edits.details)
-        HorizontalDivider()
-        Story(state.story)
         HorizontalDivider()
         if (state.canRemove) TextButton(onClick = edits.onRemove) { Text(stringResource(R.string.spot_remove)) }
     }
@@ -222,33 +214,5 @@ private fun Trip(search: TripSearch, onMap: TripOnMap?) {
     if (onMap == null) return
     TextButton(onClick = { onMap.onChange(!onMap.isShown) }) {
         Text(stringResource(if (onMap.isShown) R.string.spot_trip_hide else R.string.spot_trip_show))
-    }
-}
-
-@Composable
-private fun Story(steps: List<StoryStep>?) {
-    Text(stringResource(R.string.spot_why), style = MaterialTheme.typography.titleMedium)
-    if (steps == null) {
-        Text(stringResource(R.string.spot_story_searching))
-        return
-    }
-    steps.forEach { StoryRow(it) }
-    if (steps.none { it is StoryStep.Activity }) Text(stringResource(R.string.spot_story_empty))
-}
-
-@Composable
-private fun StoryRow(step: StoryStep) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        val color = when (step) {
-            is StoryStep.Activity -> Color(ActivityColors.fill(step.activityClass, dark = false))
-            is StoryStep.Parked -> MaterialTheme.colorScheme.onSurface
-        }
-        Surface(Modifier.size(12.dp), shape = CircleShape, color = color) {}
-        val text = when (step) {
-            is StoryStep.Activity ->
-                stringResource(storyText(step.activityClass), clockText(step.timeMillis), clockText(step.endMillis))
-            is StoryStep.Parked -> stringResource(R.string.spot_story_parked, clockText(step.timeMillis))
-        }
-        Text(text, fontWeight = if (step is StoryStep.Parked) FontWeight.Bold else null)
     }
 }

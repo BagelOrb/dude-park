@@ -21,7 +21,7 @@ One Gradle module (`:app`), sources under `app/src/main/java/com/bagelorb/dudepa
 | `domain.detection` | the track from locs and estimates: segmentation, bridging, the pieces between points, the class of an estimate |
 | `domain.classification` | the activity class of each point and piece of a track, and the activity periods |
 | `domain.pins` | trips read from the track, which park pins they add and remove, and which pins are of the same vehicle |
-| `domain.spots` | the parking spots that pins, marks and rides add up to, the story of one and the trip that ended there |
+| `domain.spots` | the parking spots that pins, marks and rides add up to, and the trip that ended at one |
 | `core.model` | the data types everything speaks: `Loc` (with its optional `LocExtra`), `ActivityEstimate`, `ActivityClass`, `ClassCorrection`, `ParkingMark`, `ParkPin`, `Vehicle`, `TimeFilter` |
 | `core.data`, `core.database` | repositories (`OwnData`: my own ones together with the settings); Room entities and DAOs behind them |
 | `core.datasource` | own data or an opened export |
@@ -70,7 +70,7 @@ The parking spots, on the home screen, the history and the details:
 
 ```text
 own park pins, parking marks ──▶ SpotFinder.current ──▶ HomeViewModel ──▶ HomeScreen
-own log ──▶ readTrackLog ──────▶ SpotFinder.others, .story, .lastTrip
+own log ──▶ readTrackLog ──────▶ SpotFinder.others, .lastTrip
 
 screen ──▶ SpotActions ──▶ VehicleActions ──▶ park pins, vehicles; parking marks (own data only)
 details of a spot ──▶ ParkingDetails ──▶ place and note on own parking marks, park pins; spot photos
@@ -78,7 +78,7 @@ vehicle screen ──▶ VehicleActions ──▶ vehicles ──▶ own park pi
 ```
 
 `domain.spots` decides what counts as a spot and which one is current; `SpotFinder` only feeds it. The answer needs no analysis, so it
-is there at once; the log is analysed only when the other spots or a story are asked for, with the same `readTrackLog` as the
+is there at once; the log is analysed only when the other spots or a last trip are asked for, with the same `readTrackLog` as the
 `ParkPinKeeper`, so they can't disagree. A `SpotSource` says what a spot comes from; it is in the route, so the details survive the end of the process.
 
 Showing and editing the raw data, on the Map and the Timeline:

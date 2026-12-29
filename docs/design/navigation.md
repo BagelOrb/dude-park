@@ -82,7 +82,7 @@ flowchart TD
   m_answer -->|"Start tracking, in the banner or on an empty Home [something not granted]"| x_perms
   m_answer -->|"Mark as parked [left]"| m_answer
   m_answer -->|"Remove vehicle [without a place]"| o_remove_vehicle
-  m_answer -->|"by itself [a vehicle was just named, guesses shown, pins.askAboutGuesses]"| o_hide_guesses
+  m_answer -->|"by itself [a vehicle just became tracked, guesses shown, pins.askAboutGuesses]"| o_hide_guesses
 ```
 
 | Node | Answers | Back | Presses | Code |

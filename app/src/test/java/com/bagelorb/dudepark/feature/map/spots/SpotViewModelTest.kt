@@ -8,7 +8,6 @@ import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.SwapOption
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
-import com.bagelorb.dudepark.domain.spots.StoryStep
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
@@ -47,11 +46,10 @@ class SpotViewModelTest {
         .also { backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { it.uiState.collect {} } }
 
     @Test
-    fun aPinIsToldWithItsStoryAndCanBeRemovedAndPutBack() = runTest {
+    fun aPinCanBeRemovedAndPutBack() = runTest {
         day.record()
         day.addPin()
         val vm = watched(SpotSource.Pin(1))
-        assertTrue(vm.uiState.value.story!!.any { it is StoryStep.Activity })
         assertTrue(vm.uiState.value.canRemove)
 
         vm.remove()
@@ -77,12 +75,12 @@ class SpotViewModelTest {
         day.record()
         day.addPin()
         val vm = watched(SpotSource.Pin(1))
-        val story = vm.uiState.value.story
+        val trip = vm.uiState.value.trip
 
         day.vehicleActions.edit(1) { it.copy(name = "Volvo") }
 
         assertEquals("Volvo", vm.uiState.value.spot?.vehicle?.name)
-        assertSame(story, vm.uiState.value.story)
+        assertSame(trip, vm.uiState.value.trip)
     }
 
     @Test
