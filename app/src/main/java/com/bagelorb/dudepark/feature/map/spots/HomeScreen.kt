@@ -205,7 +205,7 @@ internal fun HomeContent(
             Column(Modifier.onSizeChanged { peekPx = it.height }, horizontalAlignment = Alignment.CenterHorizontally) {
                 // Only where there is something to pull up.
                 if (canSwipe) BottomSheetDefaults.DragHandle() else Spacer(Modifier.height(16.dp))
-                HomeAnswer(state, actions, vehicle, Modifier.padding(bottom = 8.dp).navigationBarsPadding())
+                HomeAnswer(state, actions, vehicle, Modifier.padding(bottom = 8.dp).clearOfNavigationBar(!state.mode.isRaised))
             }
             if (!isChanging && spot != null && about != null) {
                 val height = with(density) { (screenPx * BELOW_SHARE).toDp() }
@@ -242,6 +242,9 @@ internal fun HomeContent(
         }
     }
 }
+
+/** The room for the navigation bar goes under what is lowest in the sheet: the answer is that only while the sheet is down. */
+private fun Modifier.clearOfNavigationBar(isLowest: Boolean): Modifier = if (isLowest) navigationBarsPadding() else this
 
 /** Whether the sheet is up. */
 private val HomeMode.isRaised: Boolean get() = this == HomeMode.DETAILS

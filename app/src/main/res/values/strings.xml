@@ -586,7 +586,8 @@
     <string name="details_moving">Move the map until the pin is where it stands</string>
     <string name="details_moved">You moved the pin.</string>
     <string name="details_note">Note, such as the level or the row</string>
-    <string name="details_photo">Photo of the parking</string>
+    <string name="details_photo">Parking situation</string>
+    <string name="details_photo_description">Photo of the parking</string>
     <string name="details_photo_choose">Choose photo</string>
     <string name="details_photo_take">Take photo</string>
     <string name="details_photo_remove">Remove photo</string>
