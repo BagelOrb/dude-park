@@ -42,6 +42,9 @@ internal fun markersOf(state: HomeUiState): List<SpotMarker> {
         answers.map { pinOf(it, state.looks) }
 }
 
+/** What the map of one spot draws: the other vehicles, and the spot itself last. */
+internal fun markersOf(state: SpotUiState): List<SpotMarker> = (state.others + listOfNotNull(state.spot)).map { pinOf(it, state.looks) }
+
 /**
  * What the home map looks at: the shown spot, with the whole [way] of its last trip in its details, or [me] when there is no spot at all.
  * The pin of *Change location* starts at the spot, or where it was [before] the screen was made anew.

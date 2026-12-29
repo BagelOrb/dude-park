@@ -82,7 +82,7 @@ fun SpotScreen(viewModels: SpotViewModels, modifier: Modifier = Modifier) {
                 else -> CameraTarget.Single(place)
             }
             Box(Modifier.fillMaxWidth().weight(if (details.isMoving) 1f else MAP_SHARE)) {
-                SpotMap(listOf(pinOf(spot, state.looks)), me, camera, Modifier.fillMaxSize(), map, way = state.way)
+                SpotMap(markersOf(state), me, camera, Modifier.fillMaxSize(), map, way = state.way)
                 if (details.isMoving) {
                     Crosshair(Modifier.align(Alignment.Center))
                     MyLocationButton(viewModels.myLocation, map, Modifier.align(Alignment.BottomEnd).padding(8.dp))

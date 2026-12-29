@@ -57,6 +57,8 @@ town or area. That lets go of a chosen place, and later locs leave the map alone
 ## Spot details (`SpotScreen` + `SpotViewModel`)
 The same content in two places (`SpotAbout`): in Home's sheet for what is shown there, and on a page of its own, with a small map, for one from the
 history. The page has above it what is parked there: its pin, its name (or *Car*, *Bicycle*) and the time, with *Navigate*.
+Its map also has the pins of the other vehicles where they stand now, as on Home, but doesn't zoom out to them; tapping one does nothing. Where the
+vehicle of the spot itself stands now isn't on it.
 
 **Last trip** comes first: from when to when, how long and how far. The map opens on its whole way; on the page *Show spot* zooms to the spot and *Show trip* back.
 Without locs of it in the log it says so. Home looks it up while the sheet is still low, so that it is there on opening, and keeps the last

@@ -40,6 +40,8 @@ data class SpotUiState(
     /** Set after the spot was removed here. */
     val removal: SpotUndo? = null,
     val swap: SwapState = SwapState(),
+    /** What stands elsewhere now, without the vehicle of this spot. */
+    val others: List<ParkingSpot> = emptyList(),
 ) {
     /** A pin that a trip took is history, and the end of a ride was never set: only what is said to stand there can be removed. */
     val canRemove: Boolean get() = spot != null && spot.leftMillis == null && spot.source !is SpotSource.RideEnd
@@ -58,6 +60,10 @@ sealed interface TripSearch {
     /** The [trip], or null when the log has none. */
     data class Done(val trip: LastTrip?) : TripSearch
 }
+
+/** Whether it is the same spot, or another one of the same vehicle. */
+private fun ParkingSpot.isSameAs(spot: ParkingSpot): Boolean =
+    source == spot.source || (vehicle != null && vehicle.id == spot.vehicle?.id)
 
 /** The details of one spot, known from [source]. */
 class SpotViewModel(
@@ -97,9 +103,14 @@ class SpotViewModel(
         done.removal to SwapState(options, done.swap, done.isTooLateToUndo)
     }
 
-    val uiState: StateFlow<SpotUiState> = combine(spot, trip, latestLoc, settings.settings, edited) { spot, trip, loc, current, edited ->
-        val (removal, swap) = edited
-        SpotUiState(spot, trip, loc, pinLooksOf(current), removal, swap)
+    private val spotAndOthers = combine(spot, spots.current) { spot, current ->
+        spot to current.spots.filter { spot != null && !it.isSameAs(spot) }
+    }
+
+    val uiState: StateFlow<SpotUiState> = combine(
+        spotAndOthers, trip, latestLoc, settings.settings, edited,
+    ) { (spot, others), trip, loc, current, (removal, swap) ->
+        SpotUiState(spot, trip, loc, pinLooksOf(current), removal, swap, others)
     }.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SpotUiState(looks = pinLooksOf(settings.settings.value)),
     )
