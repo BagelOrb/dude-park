@@ -52,8 +52,9 @@ subagent yourself, explore directly.
   (`docs/design/settings.md`).
 
 ## Documentation
-- Update docs in the same PR as the code: architecture, `docs/decisions.md`,
-  glossary, `TODO.md`, the spec's status, and the code map when an entry point moves.
+- Update docs in the same PR as the code: architecture, glossary, `TODO.md`, the spec's status, and the code map when an
+  entry point moves.
+- `docs/decisions.md` gets a row only for a real decision, not for every PR; its first lines say what counts.
 - Every doc must be reachable from the home `README.md`, directly or through a
   chain of links (normally via `docs/README.md`). When you add, rename or move
   a doc, update the links so this stays true.

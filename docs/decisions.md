@@ -2,6 +2,10 @@
 
 Newest first. Link to the article that explains the decision in more detail.
 
+**Add a row only for a real decision:** a choice between alternatives that somebody may later question or want to undo, and
+whose reason would otherwise be lost. Most PRs have none. No row for a bug fix, a wording or layout change, a new setting
+or its value, or what the spec or design article already explains.
+
 | Date       | Decision | Details |
 |------------|----------|---------|
 | 2026-12-29 | A removed vehicle keeps its row, name and look, without being the user's own, instead of turning into a guess: the history stays true and no later bus ride is linked to it. No new column: only a vehicle that was once own can have a name or look | [data](design/data.md#vehicles) |

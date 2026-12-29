@@ -58,7 +58,7 @@ The style the code already uses, which is also the one in the Kotlin conventions
 - At most about five lines on a class; longer explanations go in `docs/design/` with a link.
 
 ## Docs
-- One home per fact: the *why* in `decisions.md`, the *what* in the spec, the *how* in KDoc,
+- One home per fact: the *why* of a real decision in `decisions.md`, the *what* in the spec, the *how* in KDoc,
   the *where* in the [code map](../design/code-map.md). Link instead of repeating.
 - `docs/design/` describes the present, by subject, not ticket by ticket.
 - A spec is history once built: put its status at the top and stop editing it, except for that.
