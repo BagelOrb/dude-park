@@ -6,6 +6,7 @@ import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.spots.SpotActions
 import com.bagelorb.dudepark.core.spots.SpotUndo
+import com.bagelorb.dudepark.domain.pins.PinChanges
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
@@ -247,7 +248,9 @@ class HomeViewModelTest {
         assertEquals("no place", "Red car", vm.state.shown?.vehicle?.name)
 
         day.addPin(1, east = 0.0, minutesAgo = 600, vehicle = day.vehicles.stored.first { it.name == "Red car" })
-        day.pins.remove(1)
-        assertEquals("Red car", vm.state.shown?.vehicle?.name)
+        day.addPin(3, minutesAgo = 5)
+        day.pins.apply(PinChanges(mapOf(1L to day.clock.millis()), emptySet(), emptyList()))
+        assertEquals(listOf("Red car", null), vm.state.answers.map { it.vehicle?.name })
+        assertEquals("left", day.clock.millis(), vm.state.shownSpot?.leftMillis)
     }
 }

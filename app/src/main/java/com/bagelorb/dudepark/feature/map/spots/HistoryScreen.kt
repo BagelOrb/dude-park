@@ -54,7 +54,7 @@ class HistoryViewModel(spots: SpotFinder, settings: SettingsAccess) : ViewModel(
             val hasGuesses = history.any { it.isGuess }
             HistoryUiState(
                 history.filter { showsGuesses || !it.isGuess },
-                (current.parked + current.guesses).map { it.source }.toSet(), pinLooksOf(now),
+                current.spots.filter { it.leftMillis == null }.map { it.source }.toSet(), pinLooksOf(now),
                 showsGuesses.takeIf { hasGuesses },
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, HistoryUiState(looks = pinLooksOf(settings.settings.value)))

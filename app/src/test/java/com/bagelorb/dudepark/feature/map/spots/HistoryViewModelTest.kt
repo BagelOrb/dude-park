@@ -4,6 +4,7 @@ import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.set
+import com.bagelorb.dudepark.domain.pins.PinChanges
 import com.bagelorb.dudepark.domain.spots.SpotSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -51,5 +52,15 @@ class HistoryViewModelTest {
         day.addPin(1, vehicle = day.vehicles.stored.single())
 
         assertEquals(null, viewModel().uiState.value.showsGuesses)
+    }
+
+    @Test
+    fun aGuessThatATripTookIsNotHereNow() = runTest {
+        day.addPin(1)
+        assertEquals(setOf(SpotSource.Pin(1)), viewModel().uiState.value.parked)
+
+        day.pins.apply(PinChanges(mapOf(1L to day.clock.millis()), emptySet(), emptyList()))
+
+        assertEquals(emptySet<SpotSource>(), viewModel().uiState.value.parked)
     }
 }
