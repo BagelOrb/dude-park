@@ -23,8 +23,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** [name] is what the user called it, "" when that is nothing yet; [ownId] is its id if it is one of their own. */
-data class VehicleUiState(val name: String, val look: PinLook, val isPictureRefused: Boolean = false, val ownId: Long? = null)
+/** [name] is what the user called it, "" when that is nothing yet; [trackedId] is its id if it is tracked. */
+data class VehicleUiState(val name: String, val look: PinLook, val isPictureRefused: Boolean = false, val trackedId: Long? = null)
 
 /** The name and the look of the vehicle at one pin. Every choice is stored at once. */
 class VehicleViewModel(
@@ -40,8 +40,8 @@ class VehicleViewModel(
     val uiState: StateFlow<VehicleUiState?> =
         combine(spots.spot(SpotSource.Pin(pinId)), settings.settings, isPictureRefused) { spot, current, isRefused ->
             spot?.takeUnless { it.vehicle?.isFormer == true }?.let {
-                val ownId = it.vehicle?.takeIf(Vehicle::isOwn)?.id
-                VehicleUiState(it.vehicle?.name.orEmpty(), it.look(pinLooksOf(current)), isRefused, ownId)
+                val trackedId = it.vehicle?.takeIf(Vehicle::isTracked)?.id
+                VehicleUiState(it.vehicle?.name.orEmpty(), it.look(pinLooksOf(current)), isRefused, trackedId)
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
@@ -55,7 +55,7 @@ class VehicleViewModel(
     fun removePicture() = edit { it.copy(picture = null) }
 
     fun remove() {
-        val id = uiState.value?.ownId ?: return
+        val id = uiState.value?.trackedId ?: return
         store { actions.remove(id) }
     }
 

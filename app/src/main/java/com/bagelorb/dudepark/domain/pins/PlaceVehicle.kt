@@ -24,7 +24,7 @@ fun lastPinOf(pins: List<ParkPin>, vehicleId: Long): ParkPin? =
     pins.filter { it.vehicle?.id == vehicleId && it.stood }.maxWithOrNull(compareBy({ it.seenMillis }, { it.timeMillis }, { it.id }))
 
 /**
- * The [pins] that change, as they are after the user said that [vehicle] stands [at] a place, which makes it their own. It gets the pin
+ * The [pins] that change, as they are after the user said that [vehicle] stands [at] a place, which makes it a tracked one. It gets the pin
  * that is there, or a new one, whose id is 0, and no longer stands where the app had it. The trip that the app thought it made from the
  * place before, whether it is still going on or ended at the wrong pin, was with another vehicle; if the user points out that very
  * place, or one within [nearMeters] of it, it simply never left. Neither did a guess that turns out to be this vehicle. A place pointed
@@ -44,7 +44,7 @@ fun placeVehicle(pins: List<ParkPin>, vehicle: Vehicle, at: StandsAt, nearMeters
     val standing = pins.filter { it.vehicle?.id == vehicle.id && it.removal == null }
     val wrong = (standing + listOfNotNull(last, left, there)).distinct().filter { it.id != placed.id }
     return wrong.map { it.copy(removal = removalOf(it, last, at, nowMillis)) } + placed.copy(
-        removal = null, vehicle = vehicle.copy(isOwn = true), isSet = true, saidMillis = nowMillis,
+        removal = null, vehicle = vehicle.copy(isTracked = true), isSet = true, saidMillis = nowMillis,
         keptMillis = left?.takenMillis ?: placed.takenMillis ?: placed.keptMillis,
     )
 }
@@ -52,7 +52,7 @@ fun placeVehicle(pins: List<ParkPin>, vehicle: Vehicle, at: StandsAt, nearMeters
 /** Whether [pin] is there, or only the app thought that a trip took it. */
 private fun canStillStand(pin: ParkPin): Boolean =
     pin.removal == null ||
-        (pin.ownVehicle == null && pin.vehicle?.isFormer != true && pin.stood && pin.removal.by == PinRemoval.By.TRIP)
+        (pin.trackedVehicle == null && pin.vehicle?.isFormer != true && pin.stood && pin.removal.by == PinRemoval.By.TRIP)
 
 private fun StandsAt.isAt(other: ParkPin, nearMeters: Double): Boolean =
     other.id == pin?.id || (!isFound && other.isWithin(nearMeters, place))

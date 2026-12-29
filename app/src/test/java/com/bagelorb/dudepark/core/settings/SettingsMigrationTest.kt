@@ -55,4 +55,12 @@ class SettingsMigrationTest {
         assertEquals(values + ("pins.showGuesses" to JsonPrimitive(false)), migrate(isOnly = true))
         assertEquals(values, migrate(isOnly = false))
     }
+
+    @Test
+    fun whoIsNotToBeAskedAboutGuessesStaysNotAsked() {
+        val migrated = SettingsMigrations.migrate(2, mapOf("pins.askOnlyOwn" to JsonPrimitive(false)) + values, target = 3)
+
+        assertEquals(values + ("pins.askAboutGuesses" to JsonPrimitive(false)), migrated)
+        assertEquals(values, SettingsMigrations.migrate(2, values, target = 3))
+    }
 }

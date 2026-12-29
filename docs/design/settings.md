@@ -30,6 +30,7 @@ says how it is built and how to add a setting.
   pure function per version step (`SettingsMigration(from)`), each with a test.
   A newer file is read by its known keys. The steps are in `SettingsMigrations.STEPS`:
   - 1 → 2: `pins.onlyMove` goes; where it was on, `pins.showGuesses` is off.
+  - 2 → 3: `pins.askOnlyOwn` is now `pins.askAboutGuesses`, with the value it had.
 
 ### A damaged file
 A file whose content isn't a settings object, or has a version that can't be migrated, is replaced at start by the backup's
@@ -121,7 +122,7 @@ Drawing constants (dot sizes, zoom, style URL), identifiers (channel IDs,
 routes), definitions (the 68 % of Android's accuracy and what derives from it,
 `RADIUS_PER_SIGMA` = 1.510) and plumbing (`MapViewModel.STOP_TIMEOUT_MILLIS`).
 
-## Keys (version 2)
+## Keys (version 3)
 | Key | Type | Default | Range | Unit |
 |-----|------|---------|-------|------|
 | `tracking.fixIntervalSeconds` | int | 60 | 10–3600 | s |
@@ -152,7 +153,7 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `pins.candidateHours` | int | 24 | 1–168 | h |
 | `pins.guessDays` | int | 14 | 1–365 | d |
 | `pins.addMapMeters` | int | 5000 | 200–50000 | m |
-| `pins.askOnlyOwn` | bool | true | | |
+| `pins.askAboutGuesses` | bool | true | | |
 | `pins.storyMinutes` | int | 60 | 10–720 | min |
 | `pins.vehiclePicturePixels` | int | 256 | 64–1024 | px |
 | `pins.spotPhotoPixels` | int | 1280 | 320–2048 | px |

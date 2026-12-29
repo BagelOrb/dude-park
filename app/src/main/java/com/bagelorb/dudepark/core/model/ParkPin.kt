@@ -35,8 +35,8 @@ data class ParkPin(
     /** Whether the user said that it stands here, so that no trip has to end here for it to stay. */
     val isSet: Boolean = false,
 ) {
-    /** The [vehicle] if it is one of the user's own; null for a guess. */
-    val ownVehicle: Vehicle? get() = vehicle?.takeIf { it.isOwn }
+    /** The [vehicle] if it is tracked; null for a guess. */
+    val trackedVehicle: Vehicle? get() = vehicle?.takeIf { it.isTracked }
 
     /** When something was last known to stand here before anything took it: as it was parked, or as the user said so later. */
     val seenMillis: Long get() = maxOf(timeMillis, saidMillis ?: timeMillis)

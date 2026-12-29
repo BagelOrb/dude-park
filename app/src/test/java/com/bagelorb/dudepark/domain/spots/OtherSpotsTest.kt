@@ -103,6 +103,29 @@ class OtherSpotsTest {
         assertEquals(listOf(SpotSource.Pin(1)), others(pins = pins, marks = listOf(mark(3, 3, 3)), rides = listOf(ride(4, 4)), sinceMinute = 10))
     }
 
+    private val car = Vehicle(1, Transport.VEHICLE, 0)
+
+    @Test
+    fun whereATripTookAVehicleJustNowIsOfferedHoweverLongItStoodThere() {
+        val left = pin(1, 1, 1, PinRemoval(12 * minute, PinRemoval.By.TRIP)).copy(vehicle = car)
+
+        assertEquals(listOf(SpotSource.Pin(1)), others(pins = listOf(left), sinceMinute = 10))
+        assertEquals("long ago", emptyList<SpotSource>(), others(pins = listOf(left), sinceMinute = 13))
+        assertEquals("a guess", emptyList<SpotSource>(), others(pins = listOf(left.copy(vehicle = null)), sinceMinute = 10))
+        val removed = left.copy(removal = PinRemoval(12 * minute, PinRemoval.By.CORRECTION), vehicle = car.copy(name = "Rental", isTracked = false))
+        assertEquals("a removed vehicle", emptyList<SpotSource>(), others(pins = listOf(removed), sinceMinute = 10))
+    }
+
+    @Test
+    fun aRideBackToWhereAVehicleHadLeftGoesBeforeItsOldPinThere() {
+        val left = pin(1, 1, 1, PinRemoval(12 * minute, PinRemoval.By.TRIP)).copy(vehicle = car)
+
+        assertEquals(listOf(ride(20, 1).source), others(pins = listOf(left), rides = listOf(ride(20, 1)), sinceMinute = 10))
+        assertEquals("its own ride", listOf(SpotSource.Pin(1)), others(pins = listOf(left), rides = listOf(ride(1, 1)), sinceMinute = 0))
+        val cycled = ride(20, 1).copy(transport = Transport.BICYCLE)
+        assertEquals("by bicycle", listOf(SpotSource.Pin(1)), others(pins = listOf(left), rides = listOf(cycled), sinceMinute = 10))
+    }
+
     @Test
     fun anOldGuessIsNotOfferedButMyCarIsHoweverLongItStands() {
         val pins = listOf(pin(1, 1, 1), pin(2, 2, 2).copy(vehicle = Vehicle(1, Transport.VEHICLE, 0)), pin(3, 6, 3))

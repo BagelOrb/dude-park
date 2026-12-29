@@ -120,8 +120,8 @@ fun HomeScreen(
         onFind = links.onFind,
         onRemove = viewModel::remove,
     )
-    // Not over the Undo of what made it the user's own.
-    if (state.asksOnlyOwn && snackbar.currentSnackbarData == null) OnlyOwnDialog(viewModel::showOnlyOwn)
+    // Not over the Undo of what made it a tracked one.
+    if (state.asksToHideGuesses && snackbar.currentSnackbarData == null) HideGuessesDialog(viewModel::answerHideGuesses)
     HomeContent(state, actions, links, snackbar, about, modifier, { banner(state.current != null && state.shown == null) }) { coveredPx ->
         // Without any spot the map starts where the phone was, but doesn't follow it: the user may be looking around.
         var start by remember { mutableStateOf<GeoPoint?>(null) }

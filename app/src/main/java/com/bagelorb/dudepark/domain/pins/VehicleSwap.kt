@@ -11,69 +11,67 @@ sealed interface SwapOption {
         val isUnderWay: Boolean get() = pin.removal != null
     }
 
-    /** One of the user's vehicles that is neither parked nor under way. */
-    data class Own(val vehicle: Vehicle) : SwapOption
+    /** A tracked vehicle that is neither parked nor under way. */
+    data class Unparked(val vehicle: Vehicle) : SwapOption
 
-    /** Another one of the user's, which the app doesn't have yet. */
+    /** One that wasn't tracked yet. */
     data object New : SwapOption
-
-    /** None of the user's: a bus, or somebody else's car. */
-    data object NotMine : SwapOption
 }
 
 /**
- * What the [tapped] pin can be of instead: the user's own [vehicles] of its transport, those with one of the [pins] or under way first,
- * a new one, and none of the user's, unless it is a guess, which is that already. Nothing for a pin that is gone.
+ * What the [tapped] pin can be of instead: the tracked [vehicles] of its transport, those with one of the [pins] or under way first,
+ * and a new one. Nothing for a pin that is gone.
  */
 fun swapOptions(pins: List<ParkPin>, vehicles: List<Vehicle>, tapped: ParkPin): List<SwapOption> {
     if (tapped.removal != null) return emptyList()
     val others = pins.filter { it.transport == tapped.transport && it.id != tapped.id }
-    val parked = others.filter { it.removal == null && it.ownVehicle != null && it.ownVehicle?.id != tapped.ownVehicle?.id }
+    val parked = others.filter { it.removal == null && it.trackedVehicle != null && it.trackedVehicle?.id != tapped.trackedVehicle?.id }
         .filter { pin -> pin == pin.vehicle?.let { lastPinOf(pins, it.id) } }.sortedByDescending { it.timeMillis }
-    val standing = (parked + tapped).mapNotNull { it.ownVehicle?.id }
-    val underWay = others.filter { it.takenMillis != null && it.ownVehicle != null }.maxByOrNull { it.takenMillis ?: 0 }?.takeIf { last ->
-        (others + tapped).none { it.timeMillis >= (last.takenMillis ?: 0) } && last.ownVehicle?.id !in standing
+    val standing = (parked + tapped).mapNotNull { it.trackedVehicle?.id }
+    val lastTaken = others.filter { it.takenMillis != null && it.trackedVehicle != null }.maxByOrNull { it.takenMillis ?: 0 }
+    val underWay = lastTaken?.takeIf { last ->
+        (others + tapped).none { it.timeMillis >= (last.takenMillis ?: 0) } && last.trackedVehicle?.id !in standing
     }
     val shown = parked + listOfNotNull(underWay)
     val elsewhere = vehicles.filter {
-        it.isOwn && it.transport == tapped.transport && it.id !in standing && it.id != underWay?.ownVehicle?.id
+        it.isTracked && it.transport == tapped.transport && it.id !in standing && it.id != underWay?.trackedVehicle?.id
     }
-    return shown.map(SwapOption::Other) + elsewhere.map(SwapOption::Own) + SwapOption.New +
-        listOfNotNull(SwapOption.NotMine.takeIf { tapped.ownVehicle != null })
+    return shown.map(SwapOption::Other) + elsewhere.map(SwapOption::Unparked) + SwapOption.New
 }
 
 /**
  * The [pins] that change, as they are after the user said that the [tapped] one is of [option]. The trip that wrongly took a pin gives
  * it back, marked so that the keeper leaves it there, and the pin that it did take goes. A pin that is the
  * right one is never closer to it than what a trip [reaches][ParkPinRules.reachMeters], or the trip would have taken that. All pins
- * involved are of an own vehicle afterwards, but for one that is [SwapOption.NotMine]: a vehicle made here at [nowMillis] has a negative
- * id and is still to be stored. A guess has no trip to correct: the user says where their vehicle stands.
+ * involved are of a tracked vehicle afterwards: one made here at [nowMillis] has a negative id and is still to be stored. A guess has
+ * no trip to correct: the user says where that vehicle stands.
  */
 fun swapVehicle(pins: List<ParkPin>, tapped: ParkPin, option: SwapOption, rules: ParkPinRules, nowMillis: Long): List<ParkPin> =
-    if (tapped.ownVehicle == null) claim(pins, tapped, option, rules, nowMillis) else swapOwn(pins, tapped, option, rules, nowMillis)
+    if (tapped.isTracked) swapTracked(pins, tapped, option, rules, nowMillis) else claim(pins, tapped, option, rules, nowMillis)
+
+private val ParkPin.isTracked: Boolean get() = trackedVehicle != null
 
 private fun claim(pins: List<ParkPin>, guess: ParkPin, option: SwapOption, rules: ParkPinRules, nowMillis: Long): List<ParkPin> {
     val vehicle = when (option) {
-        is SwapOption.Own -> option.vehicle
-        is SwapOption.Other -> option.pin.ownVehicle
-        SwapOption.New, SwapOption.NotMine -> null
+        is SwapOption.Unparked -> option.vehicle
+        is SwapOption.Other -> option.pin.trackedVehicle
+        SwapOption.New -> null
     }
     if (vehicle == null) {
         // Where it stood before goes with it: the app had thought that these were all of the same one.
-        val made = guess.vehicle?.copy(isOwn = true) ?: Vehicle(MADE_FOR_DRIVEN, guess.transport, nowMillis)
+        val made = guess.vehicle?.copy(isTracked = true) ?: Vehicle(MADE_FOR_DRIVEN, guess.transport, nowMillis)
         return listOf(guess.copy(vehicle = made, saidMillis = nowMillis))
     }
     val at = StandsAt(guess.timeMillis, guess.standsAt, guess, isFound = true)
     return placeVehicle(pins, vehicle, at, rules.nearMeters, nowMillis)
 }
 
-private fun swapOwn(pins: List<ParkPin>, tapped: ParkPin, option: SwapOption, rules: ParkPinRules, nowMillis: Long): List<ParkPin> {
+private fun swapTracked(pins: List<ParkPin>, tapped: ParkPin, option: SwapOption, rules: ParkPinRules, nowMillis: Long): List<ParkPin> {
     val reachMeters = rules.reachMeters
     val swap = VehicleSwap(pins.filter { it.transport == tapped.transport }, reachMeters, nowMillis)
     val changed = when (option) {
-        is SwapOption.Own -> swap.isOf(tapped, option.vehicle)
+        is SwapOption.Unparked -> swap.isOf(tapped, option.vehicle)
         SwapOption.New -> swap.isOf(tapped, swap.madeFor(tapped, MADE_FOR_DRIVEN))
-        SwapOption.NotMine -> swap.isOf(tapped.copy(isSet = false), swap.madeFor(tapped, MADE_FOR_DRIVEN).copy(isOwn = false))
         is SwapOption.Other -> when {
             option.isUnderWay -> swap.underWay(took = option.pin, right = tapped)
             option.pin.timeMillis > tapped.timeMillis -> swap.parked(option.pin, tapped)
@@ -81,12 +79,12 @@ private fun swapOwn(pins: List<ParkPin>, tapped: ParkPin, option: SwapOption, ru
         }
     }
     // Other pins that change can be of them too.
-    val own = changed.mapNotNull { it.ownVehicle }.associateBy { it.id }
-    val after = changed.map { pin -> pin.copy(vehicle = own[pin.vehicle?.id] ?: pin.vehicle) }
+    val tracked = changed.mapNotNull { it.trackedVehicle }.associateBy { it.id }
+    val after = changed.map { pin -> pin.copy(vehicle = tracked[pin.vehicle?.id] ?: pin.vehicle) }
     val all = pins.filter { pin -> after.none { it.id == pin.id } } + after
     return after.map { pin ->
-        val stands = pin.removal == null && pin.ownVehicle != null
-        // Their word goes before where the vehicle was later than this pin.
+        val stands = pin.removal == null && pin.trackedVehicle != null
+        // The user's word goes before where the vehicle was later than this pin.
         if (stands && lastPinOf(all, checkNotNull(pin.vehicle).id) != pin) pin.copy(saidMillis = nowMillis) else pin
     }
 }
@@ -101,8 +99,8 @@ private class VehicleSwap(private val pins: List<ParkPin>, private val reachMete
     fun madeFor(pin: ParkPin, id: Long) = Vehicle(id, pin.transport, nowMillis - id)
 
     /** What [pin] is of, which is another than the app thought the [other] to be of. */
-    private fun drivenOf(pin: ParkPin, other: ParkPin): Vehicle = pin.ownVehicle
-        ?: pin.vehicle?.takeIf { it.id != other.vehicle?.id }?.copy(isOwn = true) ?: madeFor(pin, MADE_FOR_DRIVEN)
+    private fun drivenOf(pin: ParkPin, other: ParkPin): Vehicle = pin.trackedVehicle
+        ?: pin.vehicle?.takeIf { it.id != other.vehicle?.id }?.copy(isTracked = true) ?: madeFor(pin, MADE_FOR_DRIVEN)
 
     /** [pin] is of [vehicle], which stands nowhere: that is as much as is known, so only the trip to this pin was another's. */
     fun isOf(pin: ParkPin, vehicle: Vehicle): List<ParkPin> {
@@ -129,7 +127,7 @@ private class VehicleSwap(private val pins: List<ParkPin>, private val reachMete
         val keptMillis = older.keptMillis?.takeIf { sideBySide < 0 && chain.isFirstSince(it, before.lastOrNull() ?: newer) }
         val took = before.getOrNull(sideBySide) ?: before.firstOrNull().takeIf { keptMillis == null }
         val between = if (keptMillis != null) before else before.take(maxOf(sideBySide, 0))
-        val isExchange = took == null && keptMillis == null && newer.ownVehicle != null
+        val isExchange = took == null && keptMillis == null && newer.trackedVehicle != null
         val left = if (isExchange) {
             older.copy(vehicle = newer.vehicle)
         } else {
@@ -150,7 +148,7 @@ private class VehicleSwap(private val pins: List<ParkPin>, private val reachMete
     private fun giveBack(pin: ParkPin, holder: ParkPin): ParkPin =
         pin.copy(
             removal = null,
-            vehicle = holder.ownVehicle ?: pin.ownVehicle ?: (holder.vehicle ?: pin.vehicle)?.copy(isOwn = true)
+            vehicle = holder.trackedVehicle ?: pin.trackedVehicle ?: (holder.vehicle ?: pin.vehicle)?.copy(isTracked = true)
                 ?: madeFor(pin, MADE_FOR_LEFT),
             keptMillis = pin.takenMillis?.takeIf { !chain.isReplaced(pin) },
             saidMillis = nowMillis,

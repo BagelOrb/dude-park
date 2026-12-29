@@ -24,12 +24,12 @@ interface PinDetailsDao {
     suspend fun setNote(id: Long, note: String?): Int
 
     /**
-     * Makes the vehicle at the pin the user's own, unless it is, and stores that they saw it there at [nowMillis], if it still is.
-     * Returns whether it wasn't theirs.
+     * Tracks the vehicle at the pin, unless it is already, and stores that the user saw it there at [nowMillis], if it still is.
+     * Returns whether it wasn't yet.
      */
     @Transaction
     suspend fun claim(pinId: Long, nowMillis: Long): Boolean {
-        val isClaimed = setOwnAt(pinId) > 0
+        val isClaimed = setTrackedAt(pinId) > 0
         if (isClaimed) setSaid(pinId, nowMillis)
         return isClaimed
     }
@@ -38,5 +38,5 @@ interface PinDetailsDao {
     suspend fun setSaid(pinId: Long, nowMillis: Long)
 
     @Query("UPDATE vehicles SET is_known = 1 WHERE $IS_OTHER AND id = (SELECT vehicle_id FROM park_pins WHERE id = :pinId)")
-    suspend fun setOwnAt(pinId: Long): Int
+    suspend fun setTrackedAt(pinId: Long): Int
 }

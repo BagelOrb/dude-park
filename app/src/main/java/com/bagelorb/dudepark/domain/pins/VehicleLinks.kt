@@ -12,7 +12,7 @@ data class VehicleLink(val vehicle: Vehicle, val pinIds: Set<Long>)
 
 /**
  * The vehicles of those [pins] that have none yet: that of the pins which trips connect them with, or else a new one that isn't
- * the user's [own][Vehicle.isOwn] yet. So what the user says about one parking later is said about all of them. A pin keeps the own
+ * [tracked][Vehicle.isTracked] yet. So what the user says about one parking later is said about all of them. A pin keeps the tracked
  * vehicle it has; one between two goes with the earlier. Two others that such a pin connects are one. [vehicles] are all
  * there are, [reachMeters] is how far a trip looks for its pin.
  */
@@ -22,7 +22,8 @@ fun vehicleLinks(pins: List<ParkPin>, vehicles: List<Vehicle>, reachMeters: Doub
         groupsOf(pins.filter { it.transport == transport }, reachMeters).map { group ->
             // As old as its first pin; a restore knows a vehicle by that moment, so no two have the same.
             val vehicle = group.vehicle
-                ?: Vehicle(0, transport, generateSequence(group.pins.minOf { it.timeMillis }) { it + 1 }.first(taken::add), isOwn = false)
+                ?: generateSequence(group.pins.minOf { it.timeMillis }) { it + 1 }.first(taken::add)
+                    .let { Vehicle(0, transport, createdMillis = it, isTracked = false) }
             VehicleLink(vehicle, group.pins.filter { it.vehicle?.id != group.vehicle?.id || it.vehicle == null }.map { it.id }.toSet())
         }
     }
@@ -30,7 +31,7 @@ fun vehicleLinks(pins: List<ParkPin>, vehicles: List<Vehicle>, reachMeters: Doub
 private class Group(val pins: List<ParkPin>, val vehicle: Vehicle?) {
     fun canJoin(other: Group): Boolean =
         this !== other && vehicle?.isFormer != true && other.vehicle?.isFormer != true &&
-            (vehicle == null || other.vehicle == null || (!vehicle.isOwn && !other.vehicle.isOwn))
+            (vehicle == null || other.vehicle == null || (!vehicle.isTracked && !other.vehicle.isTracked))
 }
 
 /** The groups of [pins] of one transport that are of the same vehicle, but only those with a pin that has none yet. */

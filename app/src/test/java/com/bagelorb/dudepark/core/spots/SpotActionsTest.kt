@@ -54,7 +54,7 @@ class SpotActionsTest {
         val undo = checkNotNull(actions.parkedAt(Vehicle(0, Transport.BICYCLE, 900), Place(52.1, 5.1), 900))
 
         val pin = pins.stored.single()
-        assertEquals(listOf<Any?>(52.1, 5.1, 900L, true, true), listOf(pin.latitude, pin.longitude, pin.timeMillis, pin.isSet, pin.vehicle?.isOwn))
+        assertEquals(listOf<Any?>(52.1, 5.1, 900L, true, true), listOf(pin.latitude, pin.longitude, pin.timeMillis, pin.isSet, pin.vehicle?.isTracked))
         assertEquals(pin.id, undo.placedPin)
 
         assertTrue(actions.undo(undo))
@@ -87,7 +87,7 @@ class SpotActionsTest {
         assertEquals(listOf(7L to car), pins.stored.map { it.id to it.vehicle })
         assertEquals("level 2" to photo, pins.stored.single().note to photos.stored[Photographed.Pin(7)])
         actions.undo(undo)
-        assertEquals(null, pins.stored.single().ownVehicle)
+        assertEquals(null, pins.stored.single().trackedVehicle)
         assertEquals("a photo from before stays", photo, photos.stored[Photographed.Pin(7)])
     }
 

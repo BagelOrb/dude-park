@@ -36,13 +36,13 @@ class VehicleActionsTest {
     private val actions = VehicleActions(vehicles, pins, { testParkPinRules }, clock) { edits++ }
 
     @Test
-    fun theFirstWordAboutAPinMakesItsVehicleMineAndLaterOnesChangeIt() = runTest {
+    fun theFirstWordAboutAPinTracksItsVehicleAndLaterOnesChangeIt() = runTest {
         actions.edit(7) { it.copy(name = "Gazelle") }
         actions.edit(7) { it.copy(color = "red") }
 
         val bike = Vehicle(1, Transport.BICYCLE, 100, name = "Gazelle", color = "red")
-        assertEquals(listOf(bike), vehicles.stored.filter { it.isOwn })
-        assertEquals("no trip connects the two", listOf(bike, null), pins.stored.map { it.ownVehicle })
+        assertEquals(listOf(bike), vehicles.stored.filter { it.isTracked })
+        assertEquals("no trip connects the two", listOf(bike, null), pins.stored.map { it.trackedVehicle })
         assertEquals(2, edits)
     }
 
@@ -72,7 +72,7 @@ class VehicleActionsTest {
         launch { actions.edit(7) { it.copy(color = "red") } }
         testScheduler.advanceUntilIdle()
 
-        assertEquals(listOf("Gazelle" to "red"), vehicles.stored.filter { it.isOwn }.map { it.name to it.color })
+        assertEquals(listOf("Gazelle" to "red"), vehicles.stored.filter { it.isTracked }.map { it.name to it.color })
     }
 
     @Test
@@ -81,11 +81,11 @@ class VehicleActionsTest {
         actions.edit(7) { it.copy(name = "Gazelle") }
         actions.edit(7) { it.copy(name = "Gazelle") }
 
-        assertEquals(1, vehicles.stored.count { it.isOwn })
+        assertEquals(1, vehicles.stored.count { it.isTracked })
         assertEquals(1, edits)
     }
 
-    private val mine get() = vehicles.stored.filter { it.isOwn }
+    private val tracked get() = vehicles.stored.filter { it.isTracked }
 
     private val car = ParkPin(1, 100, 52.0, 5.0, Transport.VEHICLE, 0, PinRemoval(150, PinRemoval.By.TRIP))
     private val driven = ParkPin(2, 200, 52.5, 5.0, Transport.VEHICLE, 0)
@@ -100,13 +100,13 @@ class VehicleActionsTest {
 
         val undo = checkNotNull(actions.swap(2, SwapOption.New))
 
-        assertEquals(2, mine.size)
-        assertEquals(mine.toSet(), pins.stored.takeLast(2).map { it.vehicle }.toSet())
+        assertEquals(2, tracked.size)
+        assertEquals(tracked.toSet(), pins.stored.takeLast(2).map { it.vehicle }.toSet())
         assertEquals(listOf(7L, 8L, 1L, 2L), pins.stored.filter { it.removal == null }.map { it.id })
 
         assertTrue(actions.undo(undo))
         assertEquals(before, pins.stored)
-        assertEquals(1, mine.size)
+        assertEquals(1, tracked.size)
         assertEquals(2, edits)
     }
 
@@ -120,7 +120,7 @@ class VehicleActionsTest {
         assertFalse(actions.undo(undo))
 
         assertEquals(PinRemoval(300, PinRemoval.By.TRIP), pins.stored.last().removal)
-        assertEquals(1, mine.size)
+        assertEquals(1, tracked.size)
     }
 
     @Test
@@ -140,7 +140,7 @@ class VehicleActionsTest {
         val stored = pins.stored
         assertFalse(actions.undo(again))
         assertEquals(stored, pins.stored)
-        assertEquals(2, mine.size)
+        assertEquals(2, tracked.size)
     }
 
     @Test
@@ -196,11 +196,10 @@ class VehicleActionsTest {
         assertEquals("a guess", listOf(SwapOption.New), actions.swapOptions(2).first())
 
         assertNull(actions.swap(2, SwapOption.Other(car)))
-        assertNull(actions.swap(2, SwapOption.NotMine))
         assertNull(actions.swap(1, SwapOption.New))
 
         assertEquals(listOf(car, driven), pins.stored.takeLast(2).map { it.copy(vehicle = null) })
-        assertTrue(mine.isEmpty())
+        assertTrue(tracked.isEmpty())
         assertEquals(0, edits)
     }
 
@@ -208,7 +207,7 @@ class VehicleActionsTest {
     fun aVehicleCanBeAddedWithoutAPlace() = runTest {
         actions.add(Vehicle(0, Transport.VEHICLE, 5, "Red car"))
 
-        assertEquals(listOf("Red car" to true), vehicles.stored.map { it.name to it.isOwn })
+        assertEquals(listOf("Red car" to true), vehicles.stored.map { it.name to it.isTracked })
         assertEquals(1, edits)
     }
 
@@ -240,12 +239,12 @@ class VehicleActionsTest {
     @Test
     fun aFormerVehicleStaysAsItWas() = runTest {
         actions.edit(7) { it.copy(name = "Gazelle") }
-        actions.remove(vehicles.stored.single { it.isOwn }.id)
+        actions.remove(vehicles.stored.single { it.isTracked }.id)
 
         actions.edit(7) { it.copy(name = null) }
         actions.edit(7) { it.copy(name = "Old Gazelle") }
 
-        assertEquals("Gazelle" to false, pins.stored.first { it.id == 7L }.vehicle?.let { it.name to it.isOwn })
+        assertEquals("Gazelle" to false, pins.stored.first { it.id == 7L }.vehicle?.let { it.name to it.isTracked })
     }
 
     @Test
@@ -253,14 +252,14 @@ class VehicleActionsTest {
         actions.edit(7) { it.copy(name = "Gazelle") }
         pins.apply(PinChanges(mapOf(7L to 250L), emptySet(), emptyList()))
 
-        actions.remove(vehicles.stored.single { it.isOwn }.id)
+        actions.remove(vehicles.stored.single { it.isTracked }.id)
 
         assertEquals(PinRemoval(250, PinRemoval.By.CORRECTION), pins.stored.first { it.id == 7L }.removal)
     }
 
-    /** A trip took the car, which then was removed, and ended where the van stands now, or so I said; but that was not mine. */
+    /** A trip took the car, which then was removed, and ended where the van stands now, or so it was said; but it was yet another. */
     @Test
-    fun notMineDoesNotPutARemovedVehicleBack() = runTest {
+    fun aSwapDoesNotPutARemovedVehicleBack() = runTest {
         pins.addPin(car)
         actions.edit(1) { it.copy(name = "Red car") }
         pins.apply(PinChanges(mapOf(1L to 150L), emptySet(), emptyList()))
@@ -268,7 +267,7 @@ class VehicleActionsTest {
         pins.addPin(driven)
         actions.edit(2) { it.copy(name = "Van") }
 
-        actions.swap(2, SwapOption.NotMine)
+        actions.swap(2, SwapOption.New)
 
         val gone = pins.stored.first { it.id == 1L }
         assertEquals("Red car" to true, gone.vehicle?.name to (gone.removal != null))

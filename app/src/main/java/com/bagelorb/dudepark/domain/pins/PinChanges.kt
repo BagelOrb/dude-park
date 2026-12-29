@@ -5,7 +5,7 @@ import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
 
 /**
- * A pin to store, of the user's vehicle with [vehicleId], or of the one that its trip tells; with [takenMillis] one that a later trip
+ * A pin to store, of the tracked vehicle with [vehicleId], or of the one that its trip tells; with [takenMillis] one that a later trip
  * has already taken again.
  */
 data class NewPin(
@@ -18,7 +18,7 @@ data class NewPin(
 
 /**
  * The stored pins that go, by id with the time of the trip that takes them; those whose removal is taken back; the new ones; and the ids
- * of the user's vehicles of stored pins that had none, by that of the pin.
+ * of the tracked vehicles of stored pins that had none, by that of the pin.
  */
 data class PinChanges(
     val removed: Map<Long, Long>,
@@ -42,7 +42,7 @@ data class OpenPeriod(
 
 /**
  * What the [trips] (all of the log at hand, oldest first) change about the stored [pins], the removed ones among them. The same trips
- * give no more changes once these are stored. A trip takes the vehicle of its pin along, and leaves the user's vehicles where it arrives
+ * give no more changes once these are stored. A trip takes the vehicle of its pin along, and leaves the tracked vehicles where it arrives
  * alone. One that took no pin leaves a guess.
  */
 fun pinChanges(
@@ -70,10 +70,10 @@ private class TransportPins(
     private val rules: ParkPinRules,
     private val open: OpenPeriod,
 ) {
-    /** A pin, stored ([pin]) or new, found at [place]. Its [vehicleId] is of one of the user's own vehicles, null for a guess. */
+    /** A pin, stored ([pin]) or new, found at [place]. Its [vehicleId] is of a tracked vehicle, null for a guess. */
     private class Spot(val timeMillis: Long, val place: Place, var vehicleId: Long?, val pin: ParkPin? = null) {
         /** Of a new pin too, whose trip was with the vehicle of a pin that the user removed on the way: the pins don't show that. */
-        var otherVehicleId: Long? = pin?.vehicle?.takeIf { !it.isOwn }?.id
+        var otherVehicleId: Long? = pin?.vehicle?.takeIf { !it.isTracked }?.id
 
         /** Differs from [place] when the user moved it. */
         val standsAt: Place = pin?.standsAt ?: place
@@ -87,7 +87,7 @@ private class TransportPins(
         fun isSaidAfter(atMillis: Long): Boolean = pin?.saidMillis.let { it != null && it > atMillis }
     }
 
-    private val spots = stored.map { Spot(it.timeMillis, it.foundAt, it.ownVehicle?.id, it) }
+    private val spots = stored.map { Spot(it.timeMillis, it.foundAt, it.trackedVehicle?.id, it) }
 
     /** What these did is final as a whole, also where it is dated just after the open period began. */
     private val doneTrips = trips.filter { it.endMillis <= open.tripsAfterMillis }
@@ -112,7 +112,7 @@ private class TransportPins(
             added = new.filter { it in here || it.hasStood() }
                 .map { NewPin(transport, it.timeMillis, it.place, takenAt[it], it.vehicleId ?: it.otherVehicleId) },
             vehicles = spots.mapNotNull { spot ->
-                val pin = spot.pin?.takeIf { it.ownVehicle == null } ?: return@mapNotNull null
+                val pin = spot.pin?.takeIf { it.trackedVehicle == null } ?: return@mapNotNull null
                 spot.vehicleId?.let { pin.id to it }
             }.toMap(),
         )
@@ -153,7 +153,7 @@ private class TransportPins(
         val removedSince = gone.filter { spot -> spot.pin?.removal.let { it != null && it.atMillis > trip.startMillis } }
         val closest = (here.filterNot { it.isSaidAfter(leftBy) || hasMovedOn(it, trip) } + removedSince)
             .filter { it.timeMillis <= trip.startMillis && metersToStart(it.standsAt, trip) <= rules.reachMeters }
-            .closest(rules.nearMeters, isOwn = { it.vehicleId != null }) { metersBetween(it.standsAt, trip.starts.first()) }
+            .closest(rules.nearMeters, isTracked = { it.vehicleId != null }) { metersBetween(it.standsAt, trip.starts.first()) }
         take(trip.startMillis, saidUntil = leftBy) { it == closest }
         return closest?.takeIf { it !in gone || it.pin?.removal?.by == PinRemoval.By.USER }
     }
@@ -249,10 +249,10 @@ private class TransportPins(
     private fun isNear(place: Place, other: Place): Boolean = metersBetween(place, other) <= rules.nearMeters
 }
 
-/** The closest by [meters], but one of the user's own vehicles rather than a guess that is less than [nearMeters] closer. */
-private fun <T> List<T>.closest(nearMeters: Double, isOwn: (T) -> Boolean, meters: (T) -> Double): T? {
-    val (own, guesses) = partition(isOwn)
-    val vehicle = own.minByOrNull(meters)
+/** The closest by [meters], but a tracked vehicle rather than a guess that is less than [nearMeters] closer. */
+private fun <T> List<T>.closest(nearMeters: Double, isTracked: (T) -> Boolean, meters: (T) -> Double): T? {
+    val (tracked, guesses) = partition(isTracked)
+    val vehicle = tracked.minByOrNull(meters)
     val guess = guesses.minByOrNull(meters)
     if (vehicle == null || guess == null) return vehicle ?: guess
     return if (meters(guess) + nearMeters < meters(vehicle)) guess else vehicle

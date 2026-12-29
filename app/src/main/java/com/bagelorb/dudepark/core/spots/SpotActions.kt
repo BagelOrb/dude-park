@@ -22,7 +22,7 @@ data class SpotUndo(val placed: PinsUndo? = null, val removedPin: Long? = null, 
 }
 
 /**
- * What the user says about where a vehicle is parked, which makes it their own; one with id 0 is new. Each returns how to take it back,
+ * What the user says about where a vehicle is parked, which makes it a tracked one; one with id 0 is new. Each returns how to take it back,
  * or null when nothing could be changed.
  */
 interface SpotActions {

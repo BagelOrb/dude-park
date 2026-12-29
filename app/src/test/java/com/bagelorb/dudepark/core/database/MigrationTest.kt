@@ -159,7 +159,7 @@ class MigrationTest {
         }
     }
 
-    /** [after] the migration from version [from] holds the rows of [before]; what is from before a column has null in it, but any vehicle was the user's and no pin was set. */
+    /** [after] the migration from version [from] holds the rows of [before]; what is from before a column has null in it, but any vehicle was tracked and no pin was set. */
     private fun assertSameRows(from: Int, before: Map<String, Rows>, after: Map<String, Rows>) {
         for ((table, rows) in before) {
             val expected = when {
