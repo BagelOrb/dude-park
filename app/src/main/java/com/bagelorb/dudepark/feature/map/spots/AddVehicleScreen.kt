@@ -23,6 +23,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,7 +41,6 @@ import com.bagelorb.dudepark.core.location.PlaceAnswer
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.ui.PinBadge
 import com.bagelorb.dudepark.domain.pins.Place
-import com.bagelorb.dudepark.domain.pins.metersBetween
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.feature.map.CameraTarget
 import com.bagelorb.dudepark.feature.map.GeoPoint
@@ -123,17 +123,23 @@ internal fun addCameraOf(
     sought: PlaceAnswer.Found?,
     onSought: () -> Unit,
 ): CameraTarget? {
-    val surroundingsOf = { point: GeoPoint -> around(point, state.mapMeters.toDouble()) }
-    var start by remember { mutableStateOf<CameraTarget?>(map.before?.let(surroundingsOf)) }
-    // The loc that the map went to last; kept when the screen is turned, to still tell whether the user moved it since.
-    var followed by rememberSaveable(stateSaver = GeoPointSaver) { mutableStateOf(null) }
+    var start by remember { mutableStateOf(map.before) }
+    var isCloseUp by rememberSaveable { mutableStateOf(false) }
+    var isDragged by rememberSaveable { mutableStateOf(false) }
     var isSought by rememberSaveable { mutableStateOf(false) }
     // The newest loc of the button when the place was sought: only a newer one says that the user went on from there.
     var askedBefore by rememberSaveable(stateSaver = GeoPointSaver) { mutableStateOf(null) }
+    DisposableEffect(map) {
+        // A map without a start shows no surroundings yet, so dragging that doesn't keep the first loc away.
+        val onPan = { if (start != null) isDragged = true }
+        map.panListeners += onPan
+        onDispose { map.panListeners -= onPan }
+    }
     LaunchedEffect(sought) {
         if (sought == null) return@LaunchedEffect
         val point = sought.place.toGeoPoint()
-        start = if (sought.isExact) CameraTarget.Single(point) else surroundingsOf(point)
+        start = point
+        isCloseUp = sought.isExact
         isSought = true
         askedBefore = asked
         map.goTo(point)
@@ -143,29 +149,22 @@ internal fun addCameraOf(
         if (isSought && asked == askedBefore) return@LaunchedEffect
         if (asked != null) {
             // While the map shows the chosen place this doesn't move it; it is where to go back to.
-            if (start == null || state.chosen != null) start = surroundingsOf(asked)
+            if (start == null || state.chosen != null) {
+                start = asked
+                isCloseUp = false
+            }
             return@LaunchedEffect
         }
-        if (me == null || isMoved(followed, map.centre() ?: map.before, state.mapMeters)) return@LaunchedEffect
-        followed = me
-        start = surroundingsOf(me)
+        if (me != null && !isDragged) start = me
     }
-    return state.chosen?.let { CameraTarget.Single(it.place.toGeoPoint()) } ?: start
+    return state.chosen?.let { CameraTarget.Single(it.place.toGeoPoint()) }
+        ?: start?.let { if (isCloseUp) CameraTarget.Single(it) else around(it, state.mapMeters.toDouble()) }
 }
-
-/** Whether the user moved a map of [mapMeters] wide that went to the loc [followed] and has its [centre] here now. */
-internal fun isMoved(followed: GeoPoint?, centre: GeoPoint?, mapMeters: Int): Boolean =
-    followed != null && centre != null && metersBetween(followed.toPlace(), centre.toPlace()) > mapMeters / MOVED_PART
-
-/** The part of the map's width that it has to be off its start to count as moved by hand. */
-private const val MOVED_PART = 50
 
 private val GeoPointSaver = listSaver<GeoPoint?, Double>(
     save = { point -> point?.let { listOf(it.latitude, it.longitude) }.orEmpty() },
     restore = { if (it.isEmpty()) null else GeoPoint(it[0], it[1]) },
 )
-
-private fun GeoPoint.toPlace() = Place(latitude, longitude)
 
 /** The square with [me] in the middle and sides of [meters]. */
 internal fun around(me: GeoPoint, meters: Double): CameraTarget.Fit {

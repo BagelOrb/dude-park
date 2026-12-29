@@ -1,7 +1,9 @@
 package com.bagelorb.dudepark.feature.map.spots
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import com.bagelorb.dudepark.core.location.PlaceAnswer
 import com.bagelorb.dudepark.core.model.Transport
@@ -32,11 +34,27 @@ class AddCameraTest {
     private var sought by mutableStateOf<PlaceAnswer.Found?>(null)
     private var camera: CameraTarget? = null
 
+    private var isShown by mutableStateOf(true)
+
     private fun host() = ComposeHost {
+        val saved = rememberSaveableStateHolder()
+        if (isShown) saved.SaveableStateProvider("map") { Camera() }
+    }
+
+    @Composable
+    private fun Camera() {
         camera = addCameraOf(state, me, asked, map, sought) {
             sought = null
             state = state.copy(chosen = null)
         }
+    }
+
+    /** Makes the screen anew, with what it saved. */
+    private fun ComposeHost.turn() {
+        isShown = false
+        idle()
+        isShown = true
+        idle()
     }
 
     private val town = Place(51.5, 4.5)
@@ -45,6 +63,44 @@ class AddCameraTest {
     private fun ComposeHost.find(place: Place, isExact: Boolean) {
         sought = PlaceAnswer.Found(place, isExact)
         idle()
+    }
+
+    /** Also a little, as on a map that was zoomed in: *Add here* would be off by it. */
+    @Test
+    fun aBetterLocDoesNotMoveAMapThatTheUserDragged() {
+        me = first
+        val host = host()
+
+        map.onPan()
+        map.before = GeoPoint(52.00001, 5.0)
+        me = better
+        host.idle()
+        assertEquals(around(first, 1000.0), camera)
+
+        host.turn()
+        assertEquals(around(GeoPoint(52.00001, 5.0), 1000.0), camera)
+    }
+
+    @Test
+    fun aMapDraggedBeforeItHadAStartStillGoesToTheFirstLoc() {
+        val host = host()
+        map.onPan()
+
+        me = first
+        host.idle()
+
+        assertEquals(around(first, 1000.0), camera)
+    }
+
+    @Test
+    fun turningTheScreenKeepsASoughtAddressCloseUp() {
+        val host = host()
+        host.find(town, isExact = true)
+
+        me = first
+        host.turn()
+
+        assertEquals(CameraTarget.Single(GeoPoint(51.5, 4.5)), camera)
     }
 
     @Test
