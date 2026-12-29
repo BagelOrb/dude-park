@@ -57,10 +57,10 @@ the emulated SDK to 35.
 Robolectric downloads its Android jar (200 MB; `LocationMappingTest` also needs the 89 MB one of SDK 25) the first time and
 keeps it in `~/.m2/repository/org/robolectric`. Maven Central answers busy machines with a 429, so `app/build.gradle.kts`
 points Robolectric (`robolectric.dependency.repo.url`) at Google's mirror,
-`https://maven-central.storage-download.googleapis.com/maven2`. The machine running the tests needs access to that host for
-these jars, not to `repo1.maven.org`; Gradle's own dependencies still come from Maven Central. CI caches the folder between
-runs. The setup script of the `dude-park` cloud environment can put the SDK 35 jar there beforehand; when a new Robolectric
-or SDK version needs another jar, update the version and hash in that script (until then the tests download it from the mirror).
+`https://maven-central.storage-download.googleapis.com/maven2`, on every machine: the tests need access to that host for
+these jars, not to `repo1.maven.org`. CI caches the folder between runs, and [cloud sessions](build.md#cloud-sessions) get the
+SDK 35 jar beforehand. When a new Robolectric or SDK version needs another jar, update the version and hash in their setup
+script; until then the tests download it from the mirror.
 
 ## Composables
 Keep logic out of composables, so that plain tests reach it. Where a gesture or a dialog's text has to be pinned down, `ComposeHost`

@@ -4,7 +4,10 @@ import com.bagelorb.dudepark.core.data.ParkPinRepository
 import com.bagelorb.dudepark.core.data.VehicleRepository
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.Vehicle
+import com.bagelorb.dudepark.domain.pins.ParkPinRules
+import com.bagelorb.dudepark.domain.pins.StandsAt
 import com.bagelorb.dudepark.domain.pins.SwapOption
+import com.bagelorb.dudepark.domain.pins.placeVehicle
 import com.bagelorb.dudepark.domain.pins.swapOptions
 import com.bagelorb.dudepark.domain.pins.swapVehicle
 import java.time.Clock
@@ -15,32 +18,32 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** What a swap changed, enough to take it back: the pins [before] and [after] it, the vehicles it [made], and the ids of all pins then. */
-data class SwapUndo(val before: List<ParkPin>, val after: List<ParkPin>, val made: List<Vehicle>, val known: Set<Long>)
+/** What the user's word changed, enough to take it back: pins [before] and [after], the vehicles [made], and the ids of all pins then. */
+data class PinsUndo(val before: List<ParkPin>, val after: List<ParkPin>, val made: List<Vehicle>, val known: Set<Long>)
 
 /**
- * What the user says about the car or bicycle at a park pin, stored in [vehicles] and [parkPins]. A pin gets a vehicle when something is
- * first said about it. [afterEdit] is told about every change, so it can back the database up.
+ * What the user says about the car or bicycle at a park pin, stored in [vehicles] and [parkPins]. All parkings of a vehicle point to
+ * the one that is stored, so a change is one change of that. [afterEdit] is told about every change, so it can back the database up.
  */
 class VehicleActions(
     private val vehicles: VehicleRepository,
     private val parkPins: ParkPinRepository,
-    /** Within how many metres a trip looks for its pin. */
-    private val reachMeters: () -> Double,
+    private val rules: () -> ParkPinRules,
     private val clock: Clock,
     private val afterEdit: () -> Unit,
 ) {
-    /** One at a time, or two quick first changes would each make a vehicle. */
+    /** One at a time, or of two quick changes one would be lost. */
     private val editing = Mutex()
 
     /** Changes the vehicle at the pin with [pinId], wherever else it stands or stood too; does nothing when that pin is gone. */
     suspend fun edit(pinId: Long, change: (Vehicle) -> Vehicle) = editing.withLock {
+        parkPins.linkVehicles(rules().reachMeters) // the pin can be there only just
         val pin = parkPins.observeAll().first().firstOrNull { it.id == pinId } ?: return@withLock
-        val known = pin.vehicle
-        val changed = change(known ?: Vehicle(0, pin.transport, clock.millis()))
-        if (changed == known) return@withLock
-        val isStored = if (known == null) parkPins.giveVehicle(pinId, changed) else vehicles.update(changed)
-        if (isStored) afterEdit()
+        val vehicle = pin.vehicle ?: return@withLock
+        val changed = change(vehicle)
+        if (changed == vehicle) return@withLock
+        parkPins.claim(pinId)
+        if (vehicles.update(changed.copy(isOwn = true))) afterEdit()
     }
 
     /** What the pin can be of instead, as things are now. */
@@ -48,29 +51,58 @@ class VehicleActions(
         pins.firstOrNull { it.id == pinId }?.let { swapOptions(pins, all, it) }.orEmpty()
     }.distinctUntilChanged()
 
+    /**
+     * [vehicle], a new one when its id is 0, stands [at] a place: see [placeVehicle]. Returns how to take it back, or null when the pins
+     * have changed meanwhile.
+     */
+    suspend fun place(vehicle: Vehicle, at: StandsAt): PinsUndo? = editing.withLock {
+        parkPins.linkVehicles(rules().reachMeters)
+        val pins = parkPins.observeAll().first()
+        val stored = vehicles.observeAll().first()
+        val current = if (vehicle.id == 0L) vehicle.copy(id = NEW) else stored.firstOrNull { it.id == vehicle.id } ?: return@withLock null
+        val there = at.copy(pin = pins.firstOrNull { it.id == at.pin?.id })
+        store(pins, stored, placeVehicle(pins, current, there, rules().nearMeters, clock.millis()))
+    }
+
     /** The pin is of [option]: see [swapVehicle]. Returns how to take it back, or null when it is no longer an option. */
-    suspend fun swap(pinId: Long, option: SwapOption): SwapUndo? = editing.withLock {
+    suspend fun swap(pinId: Long, option: SwapOption): PinsUndo? = editing.withLock {
+        parkPins.linkVehicles(rules().reachMeters) // or undoing it couldn't tell which pins were linked by it
         val pins = parkPins.observeAll().first()
         val pin = pins.firstOrNull { it.id == pinId } ?: return@withLock null
         val stored = vehicles.observeAll().first()
-        if (option !in swapOptions(pins, stored, pin)) return@withLock null
-        val changed = swapVehicle(pins, pin, option, reachMeters(), clock.millis())
+        val current = swapOptions(pins, stored, pin).firstOrNull { isSame(it, option) } ?: return@withLock null
+        store(pins, stored, swapVehicle(pins, pin, current, rules(), clock.millis()))
+    }
+
+    private suspend fun store(pins: List<ParkPin>, stored: List<Vehicle>, changed: List<ParkPin>): PinsUndo? {
         val ids = changed.map { it.id }
         val known = pins.map { it.id }.toSet()
         val before = pins.filter { it.id in ids }
-        val after = parkPins.replace(before, changed, known) ?: return@withLock null
+        val after = parkPins.replace(before, changed, known) ?: return null
         afterEdit()
         val made = after.mapNotNull { it.vehicle }.distinct().filter { vehicle -> stored.none { it.id == vehicle.id } }
-        SwapUndo(before, after, made, known)
+        return PinsUndo(before, after, made, known + after.map { it.id })
+    }
+
+    /** Whether they are the same choice, also when the vehicle has been linked or named since. */
+    private fun isSame(one: SwapOption, other: SwapOption): Boolean = when (one) {
+        is SwapOption.Other -> other is SwapOption.Other && one.pin.id == other.pin.id && one.isUnderWay == other.isUnderWay
+        is SwapOption.Own -> other is SwapOption.Own && one.vehicle.id == other.vehicle.id
+        SwapOption.New, SwapOption.NotMine -> one == other
     }
 
     /** False when nothing was put back, as a trip or the user has changed one of the pins since, or a trip has left another one. */
-    suspend fun undo(undo: SwapUndo): Boolean = editing.withLock {
+    suspend fun undo(undo: PinsUndo): Boolean = editing.withLock {
         parkPins.replace(undo.after, undo.before, undo.known) ?: return@withLock false
         // One that has got a name or a look by now is worth keeping.
         val unused = vehicles.observeAll().first().filter { it in undo.made }
         unused.forEach { vehicles.delete(it.id) }
         afterEdit()
         true
+    }
+
+    private companion object {
+        /** Tells a vehicle that is still to be stored from the stored ones. */
+        const val NEW = -1L
     }
 }

@@ -30,7 +30,7 @@ object SettingKeys {
     val MAP_SHOW_RAW_DATA = SettingKey<Boolean>("map.showRawData")
 
     val PINS_AUTOMATIC = SettingKey<Boolean>("pins.automatic")
-    val PINS_ONLY_MOVE = SettingKey<Boolean>("pins.onlyMove")
+    val PINS_SHOW_GUESSES = SettingKey<Boolean>("pins.showGuesses")
     val PINS_VEHICLE_ICON = SettingKey<String>("pins.vehicleIcon")
     val PINS_VEHICLE_COLOR = SettingKey<String>("pins.vehicleColor")
     val PINS_BICYCLE_ICON = SettingKey<String>("pins.bicycleIcon")
@@ -47,6 +47,7 @@ object SettingKeys {
     val PINS_CANDIDATE_HOURS = SettingKey<Int>("pins.candidateHours")
     val PINS_STORY_MINUTES = SettingKey<Int>("pins.storyMinutes")
     val PINS_VEHICLE_PICTURE_PIXELS = SettingKey<Int>("pins.vehiclePicturePixels")
+    val PINS_SPOT_PHOTO_PIXELS = SettingKey<Int>("pins.spotPhotoPixels")
     val PINS_PICTURE_QUALITY = SettingKey<Int>("pins.pictureQuality")
 
     val ACCURACY_LIMIT_METERS = SettingKey<Int>("detection.accuracyLimitMeters")

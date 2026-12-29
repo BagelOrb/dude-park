@@ -1,7 +1,9 @@
 package com.bagelorb.dudepark.core.export
 
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.model.ClassCorrection
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
@@ -51,7 +53,12 @@ class ExportFile(
     val estimates: List<ActivityEstimate>,
     /** Version 2 and later; empty for a version 1 file. The ids are not in the file: they are 0. */
     val parkingMarks: List<ParkingMark> = emptyList(),
+    /** Optional; the ids are 0, as those of the marks. */
+    val classCorrections: List<ClassCorrection> = emptyList(),
 )
 
 /** The key of an activity type in the file: the name of its database column (`in_vehicle`, `on_foot`, …). */
 internal val ActivityType.exportKey: String get() = name.lowercase(Locale.ROOT)
+
+/** An activity class in the file (`vehicle`, `on_foot`, …). */
+internal val ActivityClass.exportKey: String get() = name.lowercase(Locale.ROOT)

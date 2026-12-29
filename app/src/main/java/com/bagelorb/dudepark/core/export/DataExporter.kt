@@ -37,7 +37,7 @@ class DataExporter(
     private val locs = own.locs
     private val estimates = own.estimates
     private val settings = own.settings
-    private val writer = ExportWriter(own.locs, own.estimates, own.parkingMarks)
+    private val writer = ExportWriter(own.locs, own.estimates, own.parkingMarks, own.classCorrections)
 
     /**
      * The name to offer for an export of [filter] made now: `dudepark-export-<first day>_<last day>.json` (local days, both included).

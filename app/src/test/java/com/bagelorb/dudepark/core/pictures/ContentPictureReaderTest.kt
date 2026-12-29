@@ -94,4 +94,16 @@ class ContentPictureReaderTest {
         assertNull(read("file://${text.path}", PictureFormat(90, 90)))
         assertNull(read("file:///nowhere.jpg", PictureFormat(90, 90)))
     }
+
+    @Test
+    fun aPictureThatWouldBeTooLargeToStoreGetsALowerQuality() {
+        val noise = Bitmap.createBitmap(2048, 1536, Bitmap.Config.ARGB_8888)
+        val random = java.util.Random(1)
+        noise.setPixels(IntArray(2048 * 1536) { random.nextInt() or (0xFF shl 24) }, 0, 2048, 0, 0, 2048, 1536)
+        val file = File(context.cacheDir, "noise.png").apply { outputStream().use { noise.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+
+        val picture = checkNotNull(runBlocking { reader.read("file://${file.path}", PictureFormat(2048, 100)) })
+
+        assertTrue("${picture.jpeg.size}", picture.jpeg.size <= 1_900_000)
+    }
 }

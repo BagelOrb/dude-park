@@ -9,17 +9,20 @@ import com.bagelorb.dudepark.domain.detection.TrackPiece
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.pins.ParkPinRules
 import com.bagelorb.dudepark.domain.pins.Place
+import com.bagelorb.dudepark.domain.pins.foundAt
+import com.bagelorb.dudepark.domain.pins.lastPinOf
 import com.bagelorb.dudepark.domain.pins.metersBetween
+import com.bagelorb.dudepark.domain.pins.standsAt
 import java.time.Duration
 
 /** A stored pin as a spot; none if nothing [stood][ParkPin.stood] there. */
 internal fun ParkPin.toSpot(): ParkingSpot? {
     if (!stood) return null
-    val place = Place(latitude, longitude)
-    return ParkingSpot(SpotSource.Pin(id), timeMillis, place, transport, leftMillis = removal?.atMillis, vehicle = vehicle)
+    return ParkingSpot(SpotSource.Pin(id), timeMillis, standsAt, transport, leftMillis = removal?.atMillis, vehicle = vehicle, note = note)
 }
 
-internal fun ParkingMark.toSpot() = ParkingSpot(SpotSource.Mark(id), timeMillis, Place(latitude, longitude), transport = null)
+internal fun ParkingMark.toSpot() =
+    ParkingSpot(SpotSource.Mark(id), timeMillis, Place(latitude, longitude), transport = null, note = note)
 
 /**
  * Every place in the track of [points] and the [pieces] between them where a drive or a bicycle ride may have ended, oldest first: it
@@ -53,7 +56,7 @@ internal fun TrackPoint.place(): Place = when (this) {
 }
 
 /**
- * Where it may be instead of at the [shown] spots, the newest first: the other parked pins, whatever their age, and the marks, left pins
+ * Where it may be instead of at the [shown] spots, the newest first: the other parked pins, whatever their age, and the marks, pins left
  * and [rides] since [sinceMillis]. Spots within [ParkPinRules.nearMeters] are one place, for which the user's word goes before a pin and
  * a pin before a ride. A ride whose pin the user has removed is not offered again.
  */
@@ -71,16 +74,20 @@ fun otherSpots(
         rides.filterNot { ride -> refused.any { it.isEndOf(ride, rules) } }.newestFirst()
     val others = mutableListOf<ParkingSpot>()
     byTrust.forEach { spot ->
-        val isStillThere = spot.source is SpotSource.Pin && spot.leftMillis == null
+        val isStillThere = spot.source is SpotSource.Pin && spot.leftMillis == null && !hasMovedOn(spot, pins)
         val isRecent = isStillThere || spot.timeMillis >= sinceMillis
         if (isRecent && (shown + others).none { it.isNear(spot, rules.nearMeters) }) others += spot
     }
     return others.newestFirst()
 }
 
+/** Whether the vehicle at [spot], one of the user's own, stood somewhere else since. */
+private fun hasMovedOn(spot: ParkingSpot, pins: List<ParkPin>): Boolean = spot.vehicle?.takeIf { it.isOwn }
+    ?.let { lastPinOf(pins, it.id) }.let { last -> last != null && spot.source != SpotSource.Pin(last.id) }
+
 private fun ParkPin.isEndOf(ride: ParkingSpot, rules: ParkPinRules): Boolean = transport == ride.transport &&
     Math.abs(timeMillis - ride.timeMillis) < rules.minStop.toMillis() &&
-    metersBetween(Place(latitude, longitude), ride.place) <= rules.nearMeters
+    metersBetween(foundAt, ride.place) <= rules.nearMeters
 
 /** Every spot that was ever set, by the app or by the user, the newest first; a place marked twice for the same moment counts once. */
 fun spotHistory(pins: List<ParkPin>, marks: List<ParkingMark>): List<ParkingSpot> {

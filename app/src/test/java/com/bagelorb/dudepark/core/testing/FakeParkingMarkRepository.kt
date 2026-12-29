@@ -37,7 +37,7 @@ class FakeParkingMarkRepository(private val now: () -> Long = { 0 }) : ParkingMa
 
     override suspend fun move(id: Long, timeMillis: Long, latitude: Double, longitude: Double): Boolean = change(id) { it.copy(timeMillis = timeMillis, latitude = latitude, longitude = longitude) }
 
-    override suspend fun setNote(id: Long, note: String?): Boolean = change(id) { it.copy(note = note) }
+    override suspend fun setNote(id: Long, note: String?): Boolean = change(id) { it.copy(note = note?.takeIf(String::isNotBlank)) }
 
     private fun change(id: Long, edit: (ParkingMark) -> ParkingMark): Boolean {
         if (marks.value.none { it.id == id }) return false

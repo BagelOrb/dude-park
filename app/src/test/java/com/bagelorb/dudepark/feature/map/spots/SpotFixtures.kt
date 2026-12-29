@@ -3,12 +3,17 @@ package com.bagelorb.dudepark.feature.map.spots
 import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.model.Vehicle
+import com.bagelorb.dudepark.core.settings.parkPinRulesOf
+import com.bagelorb.dudepark.core.spots.ParkingDetails
 import com.bagelorb.dudepark.core.spots.SpotFinder
 import com.bagelorb.dudepark.core.spots.StoredSpotActions
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
+import com.bagelorb.dudepark.core.testing.FakeClassCorrectionRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkPinRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
+import com.bagelorb.dudepark.core.testing.FakeSpotPhotoRepository
 import com.bagelorb.dudepark.core.testing.FakeVehicleRepository
 import com.bagelorb.dudepark.core.testing.SimulatedLog
 import com.bagelorb.dudepark.core.testing.TestClock
@@ -27,9 +32,11 @@ internal class SpotDay(start: java.time.Instant = java.time.Instant.parse("2026-
     val settings = testSettingsRepository()
     val clock = TestClock(log.now)
     val marks = FakeParkingMarkRepository(clock::millis)
-    val finder = SpotFinder(OwnData(locs, estimates, marks, settings), pins, clock, Dispatchers.Unconfined)
-    val actions = StoredSpotActions(marks, pins) {}
-    val vehicleActions = VehicleActions(vehicles, pins, { 500.0 }, clock) {}
+    val finder = SpotFinder(OwnData(locs, estimates, marks, settings, FakeClassCorrectionRepository()), pins, clock, Dispatchers.Unconfined)
+    val photos = FakeSpotPhotoRepository()
+    val details = ParkingDetails(pins, marks, photos) {}
+    val vehicleActions = VehicleActions(vehicles, pins, { parkPinRulesOf(settings.settings.value) }, clock) {}
+    val actions = StoredSpotActions(vehicleActions, marks, pins, photos) {}
 
     suspend fun record() {
         log.locs.forEach { locs.save(it) }
@@ -37,9 +44,9 @@ internal class SpotDay(start: java.time.Instant = java.time.Instant.parse("2026-
     }
 
     /** The pin at the end of the last drive. */
-    fun addPin(id: Long = 1, east: Double = 12_000.0, transport: Transport = Transport.VEHICLE, minutesAgo: Long = 35) {
+    fun addPin(id: Long = 1, east: Double = 12_000.0, transport: Transport = Transport.VEHICLE, minutesAgo: Long = 35, vehicle: Vehicle? = null) {
         val time = log.now.minus(Duration.ofMinutes(minutesAgo)).toEpochMilli()
-        pins.addPin(ParkPin(id, time, SimulatedLog.latitudeOf(0.0), SimulatedLog.longitudeOf(east), transport, createdMillis = 0))
+        pins.addPin(ParkPin(id, time, SimulatedLog.latitudeOf(0.0), SimulatedLog.longitudeOf(east), transport, createdMillis = 0, vehicle = vehicle))
     }
 
     fun homeViewModel() = HomeViewModel(finder, actions, locs.observeLatest(), settings, clock)

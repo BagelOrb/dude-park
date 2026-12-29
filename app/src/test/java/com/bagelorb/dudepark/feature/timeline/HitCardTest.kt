@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.dp
@@ -12,6 +14,7 @@ import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.testing.ComposeHost
 import com.bagelorb.dudepark.domain.classification.ActivityPeriod
+import com.bagelorb.dudepark.domain.classification.PeriodEdits
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Instant
 import org.junit.Assert.assertEquals
@@ -57,6 +60,29 @@ class HitCardTest {
         assertTrue(heights.toString(), heights.all { it > 0 })
     }
 
+    @Test
+    fun theCardNamesWhatCanBeMergedIntoWhat() {
+        val hit = TimelineHit(1_800_000, estimate = null, mark = null, event)
+        val merged = mutableListOf<Pair<ActivityPeriod, ActivityClass>>()
+        val host = ComposeHost {
+            MaterialTheme {
+                HitCard(
+                    hit, onShowOnMap = { _, _ -> }, onSelect = {}, edits = PeriodEdits(event, listOf(ActivityClass.VEHICLE), isMerged = true),
+                    onMerge = { period, into -> merged += period to into },
+                )
+            }
+        }
+        val buttons = host.nodes().filter { SemanticsActions.OnClick in it.config }
+        fun textOf(node: SemanticsNode): String = node.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString { it.text } +
+            node.children.joinToString("", transform = ::textOf)
+
+        val merge = buttons.single { textOf(it).startsWith("Merge Bicycle ") && textOf(it).endsWith(" into Vehicle") }
+        assertEquals(1, buttons.count { textOf(it).startsWith("Undo merges in Bicycle ") })
+
+        merge.config[SemanticsActions.OnClick].action?.invoke()
+
+        assertEquals(listOf(event to ActivityClass.VEHICLE), merged)
+    }
     private fun lines(hit: TimelineHit): List<String> {
         val host = ComposeHost { MaterialTheme { HitCard(hit, onShowOnMap = { _, _ -> }, onSelect = {}) } }
         return host.nodes().flatMap { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } }

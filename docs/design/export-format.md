@@ -1,6 +1,6 @@
 # Export file format (`dudepark-export`, version 2)
 
-One plain UTF-8 JSON file holds a time range of the recorded data (with the parking marks), the settings that were in force and the app version, so
+One plain UTF-8 JSON file holds a time range of the recorded data (with the parking marks and class corrections), the settings that were in force and the app version, so
 another phone can open it ([spec](../specs/data-export.md)) and a person or Claude can read it in a chat. Code: `ExportWriter`
 (writes), `ExportReader` (reads), both in `core.export`; the byte-exact example is
 `app/src/test/resources/export/golden-v2.json`.
@@ -77,6 +77,11 @@ not finite) is read as absent.
 `t` (the moment), `lat`, `lon`, `note` (optional) and `created` (falls back to `t`). Marks with `t` inside the range are written.
 Database ids are not exported.
 
+### Class correction record (version 2, optional)
+`from`, `to`, `class` (`vehicle`, `bicycle`, `on_foot`, `still`) and `created` (falls back to `to`): what the user said that time was, by
+merging activity periods. The array `classCorrections` has those of some time inside the range, the one made last at the end, and is left out
+when there are none.
+
 ## Times
 Every time is ISO-8601 to the millisecond (`range` and the records) or the second (`exportedAt`) with a UTC offset. The database
 stores only epoch milliseconds, so the offset is the one `timeZone` had **at that instant** (daylight saving included), applied
@@ -92,5 +97,6 @@ the clock of the exporting phone's zone, not necessarily where the person was. E
   track would pass for the sender's.
 
 ## Reading it by hand
-The numbers behind a map are `fixes` plus the `detection.*` values in `settings`: that is everything the detection ran on. To
+The numbers behind a map are `fixes` plus the `detection.*` values in `settings`: that is everything the detection ran on. The classes also follow
+`classCorrections`. To
 check one stop, take the locs between two times and read `acc` as the 68 % radius of each loc.

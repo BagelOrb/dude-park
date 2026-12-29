@@ -61,13 +61,13 @@ class SnapshotBackupTest {
         }
         val beforeSnapshot: suspend (DudeParkDatabase) -> Unit = { db ->
             val mirror = RoomSettingsMirror(db.settingsSnapshotDao(), Clock.systemUTC(), CoroutineScope(Dispatchers.Unconfined)) { }
-            mirror.write("""{"version":1,"values":{}}""")
+            mirror.write("""{"version":2,"values":{}}""")
             mirror.flush()
         }
 
         withBackup(target, beforeSnapshot) { it.backUp() }
 
-        assertEquals("""{"version":1,"values":{}}""", rowInSnapshot)
+        assertEquals("""{"version":2,"values":{}}""", rowInSnapshot)
     }
 
     @Test

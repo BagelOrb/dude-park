@@ -1,13 +1,20 @@
 package com.bagelorb.dudepark.core.settings
 
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 
 /** The step that turns the values of a file of version [from] into those of version `from + 1`. Pure; each step has a test. */
 data class SettingsMigration(val from: Int, val migrate: (Map<String, JsonElement>) -> Map<String, JsonElement>)
 
 object SettingsMigrations {
-    /** The version-by-version steps of the real format. Version 1 is the first, so there are none yet. */
-    val STEPS: List<SettingsMigration> = emptyList()
+    /** The version-by-version steps of the real format; version 1 is the first. */
+    val STEPS: List<SettingsMigration> = listOf(SettingsMigration(from = 1, ::hideGuessesInsteadOfOnlyMoving))
+
+    /** Who wanted no pins but those of their vehicles sees no guesses. */
+    private fun hideGuessesInsteadOfOnlyMoving(values: Map<String, JsonElement>): Map<String, JsonElement> {
+        val rest = values - "pins.onlyMove"
+        return if (values["pins.onlyMove"] == JsonPrimitive(true)) rest + ("pins.showGuesses" to JsonPrimitive(false)) else rest
+    }
 
     /**
      * The [values] of a file of [fromVersion] as version [target] means them, or null when a step is missing.

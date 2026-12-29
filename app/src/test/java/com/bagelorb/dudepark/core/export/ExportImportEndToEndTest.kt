@@ -5,11 +5,13 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
+import com.bagelorb.dudepark.core.data.RoomClassCorrectionRepository
 import com.bagelorb.dudepark.core.data.RoomLocRepository
 import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.datasource.DataSource
 import com.bagelorb.dudepark.core.datasource.OpenResult
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.Loc
@@ -18,6 +20,7 @@ import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
+import com.bagelorb.dudepark.core.testing.FakeClassCorrectionRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.FakeSettingsDocuments
@@ -72,7 +75,7 @@ class ExportImportEndToEndTest {
 
     private fun exporter(locs: RoomLocRepository, estimates: RoomActivityEstimateRepository, settings: SettingsRepository, out: ByteArrayOutputStream) =
         DataExporter(
-            OwnData(locs, estimates, RoomParkingMarkRepository(senderDatabase.parkingMarkDao(), clock), settings), ExportApp("0.2-abc", 1, "abc", 2), ExportDevice("Pixel 9", 35), clock, folder.newFolder(),
+            OwnData(locs, estimates, RoomParkingMarkRepository(senderDatabase.parkingMarkDao(), clock), settings, RoomClassCorrectionRepository(senderDatabase.classCorrectionDao(), clock)), ExportApp("0.2-abc", 1, "abc", 2), ExportDevice("Pixel 9", 35), clock, folder.newFolder(),
             { Duration.ofMinutes(2) }, openOutput = { out }, log = { }, dispatcher = Dispatchers.Unconfined,
         )
 
@@ -87,6 +90,10 @@ class ExportImportEndToEndTest {
         estimates.save(sentEstimate)
         val hour = 3_600_000L
         RoomParkingMarkRepository(senderDatabase.parkingMarkDao(), clock).add(clock.millis() - hour, 52.5, 4.5, "garage")
+        val corrections = RoomClassCorrectionRepository(senderDatabase.classCorrectionDao(), clock)
+        val now = clock.millis()
+        corrections.add(now - 60 * hour, now - 50 * hour, ActivityClass.STILL) // outside the range
+        val sentCorrection = corrections.add(now - 25 * hour, now - 23 * hour, ActivityClass.ON_FOOT)
         val out = ByteArrayOutputStream()
         val senderSettings = testSettingsRepository()
         assertTrue(exporter(locs, estimates, senderSettings, out).writeToDocument(TimeFilter.Last24Hours, "content://out"))
@@ -95,7 +102,7 @@ class ExportImportEndToEndTest {
         val documents = FakeSettingsDocuments().also { it.files["content://in/dudepark.json"] = out.toString(Charsets.UTF_8) }
         val receiverSettings = testSettingsRepository(documents = documents)
         val source = DataSource(
-            own = OwnData(FakeLocRepository(), FakeActivityEstimateRepository(), FakeParkingMarkRepository(), receiverSettings),
+            own = OwnData(FakeLocRepository(), FakeActivityEstimateRepository(), FakeParkingMarkRepository(), receiverSettings, FakeClassCorrectionRepository()),
             store = RoomImportStore(context, directory), reader = ExportReader(testSettingsSpec) { }, documents = documents,
             displayName = { "dudepark.json" }, log = { }, scope = CoroutineScope(Dispatchers.Unconfined), dispatcher = Dispatchers.Unconfined,
         )
@@ -106,6 +113,9 @@ class ExportImportEndToEndTest {
         assertEquals(listOf(sentEstimate), source.estimates.observeAll().first())
         assertTrue(File(directory, "imported.db").isFile)
         assertEquals(listOf("garage"), source.parkingMarks.observeBetween(TimeWindow(null, null)).first().map { it.note })
+        assertEquals(listOf(sentCorrection.copy(id = 1)), source.classCorrections.observeAll().first())
+        assertEquals(null, source.classCorrections.add(0, 1, ActivityClass.STILL))
+        assertFalse(source.classCorrections.deleteOverlapping(0, now))
 
         source.close()
         assertFalse(File(directory, "imported.db").exists())

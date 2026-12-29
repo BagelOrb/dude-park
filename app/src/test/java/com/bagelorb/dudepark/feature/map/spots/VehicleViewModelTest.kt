@@ -45,7 +45,7 @@ class VehicleViewModelTest {
     fun aPinWithoutAVehicleLooksAsTheSettingsSayAndMakesNoneByBeingLookedAt() = runTest {
         day.addPin()
 
-        assertEquals(VehicleUiState.Shown("", PinLook(PinIcon.CAR, PinColor.BLUE)), watched().uiState.value)
+        assertEquals(VehicleUiState("", PinLook(PinIcon.CAR, PinColor.BLUE)), watched().uiState.value)
         assertEquals(0, day.vehicles.stored.size)
     }
 
@@ -59,7 +59,7 @@ class VehicleViewModelTest {
         vm.chooseColor(PinColor.RED)
         vm.usePicture("content://photo")
 
-        assertEquals(VehicleUiState.Shown("Volvo", PinLook(PinIcon.VAN, PinColor.RED, photo)), vm.uiState.value)
+        assertEquals(VehicleUiState("Volvo", PinLook(PinIcon.VAN, PinColor.RED, photo)), vm.uiState.value)
         assertEquals(1, day.vehicles.stored.size)
         assertEquals(listOf(PictureFormat(maxPixels = 256, quality = 85, isSquare = true)), formats)
     }
@@ -87,12 +87,12 @@ class VehicleViewModelTest {
         val vm = watched()
         vm.usePicture("content://photo")
         vm.chooseIcon(PinIcon.STAR)
-        assertEquals(PinLook(PinIcon.STAR, PinColor.BLUE), (vm.uiState.value as VehicleUiState.Shown).look)
+        assertEquals(PinLook(PinIcon.STAR, PinColor.BLUE), vm.uiState.value?.look)
 
         vm.usePicture("content://photo")
         vm.removePicture()
 
-        assertEquals(PinLook(PinIcon.STAR, PinColor.BLUE), (vm.uiState.value as VehicleUiState.Shown).look)
+        assertEquals(PinLook(PinIcon.STAR, PinColor.BLUE), vm.uiState.value?.look)
     }
 
     @Test
@@ -102,11 +102,11 @@ class VehicleViewModelTest {
 
         vm.usePicture("content://gone")
 
-        assertEquals(VehicleUiState.Shown("", PinLook(PinIcon.CAR, PinColor.BLUE), isPictureRefused = true), vm.uiState.value)
+        assertEquals(VehicleUiState("", PinLook(PinIcon.CAR, PinColor.BLUE), isPictureRefused = true), vm.uiState.value)
     }
 
     @Test
-    fun aPinThatIsNotThereIsGone() = runTest {
-        assertEquals(VehicleUiState.Gone, watched(pinId = 5).uiState.value)
+    fun aPinThatIsNotThereHasNothingToChange() = runTest {
+        assertEquals(null, watched(pinId = 5).uiState.value)
     }
 }

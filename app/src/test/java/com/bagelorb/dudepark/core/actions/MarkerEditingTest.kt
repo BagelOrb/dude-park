@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.core.actions
 
 import app.cash.turbine.test
 import app.cash.turbine.turbineScope
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.Transport
@@ -10,6 +11,7 @@ import com.bagelorb.dudepark.core.selection.SelectionKind
 import com.bagelorb.dudepark.core.selection.SelectionStore
 import com.bagelorb.dudepark.core.testing.FakeMarkerActions
 import com.bagelorb.dudepark.core.testing.FakeMarkerActions.Call
+import com.bagelorb.dudepark.domain.classification.ActivityPeriod
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -100,5 +102,16 @@ class MarkerEditingTest {
             assertEquals(EditOutcome.Refused, onMap.awaitItem())
             onTimeline.expectNoEvents()
         }
+    }
+
+    @Test
+    fun mergingAndUndoingMergesArePassedOn() = edit {
+        val ride = ActivityPeriod(1000, 2000, ActivityClass.BICYCLE)
+        val editing = editing()
+
+        editing.mergePeriod(ride, ActivityClass.VEHICLE)
+        editing.undoMerges(ride)
+
+        assertEquals(listOf(Call.MergePeriod(ride, ActivityClass.VEHICLE), Call.UndoMerges(ride)), actions.calls)
     }
 }

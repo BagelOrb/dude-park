@@ -1,16 +1,21 @@
 package com.bagelorb.dudepark.core.testing
 
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
+import com.bagelorb.dudepark.core.data.ClassCorrectionRepository
 import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.data.ParkPinRepository
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.pins.ParkPinKeeper
 import com.bagelorb.dudepark.core.settings.SettingsRepository
+import com.bagelorb.dudepark.core.settings.parkPinRulesOf
+import com.bagelorb.dudepark.domain.pins.ParkPinRules
 import com.bagelorb.dudepark.domain.pins.PinChanges
+import com.bagelorb.dudepark.domain.pins.vehicleLinks
 import java.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,7 +27,22 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
 /** In-memory [ParkPinRepository] for tests of code that uses the pins (the real one is tested on Room); ids count up from 1. */
-class FakeParkPinRepository(private val vehicles: FakeVehicleRepository = FakeVehicleRepository()) : ParkPinRepository {
+class FakeParkPinRepository(
+    private val vehicles: FakeVehicleRepository = FakeVehicleRepository(),
+    private val clock: Clock = TestClock(),
+) : ParkPinRepository {
+    override suspend fun move(id: Long, place: LatLon) = edit(id) {
+        it.copy(movedTo = place.takeIf { to -> to != LatLon(it.latitude, it.longitude) }, saidMillis = if (it.removal == null) clock.millis() else it.saidMillis)
+    }
+
+    override suspend fun setNote(id: Long, note: String?) = edit(id) { it.copy(note = note?.takeIf(String::isNotBlank)) }
+
+    private fun edit(id: Long, change: (ParkPin) -> ParkPin): Boolean {
+        if (stored.none { it.id == id }) return false
+        pins.update { all -> all.map { if (it.id == id) change(it) else it } }
+        return true
+    }
+
     private val pins = MutableStateFlow<List<ParkPin>>(emptyList())
 
     /** Every pin, the removed ones too. */
@@ -43,7 +63,7 @@ class FakeParkPinRepository(private val vehicles: FakeVehicleRepository = FakeVe
     override suspend fun parkedOrSince(fromMillis: Long) = stored.filter { pin -> pin.timeMillis >= fromMillis || pin.removal.let { it == null || it.atMillis >= fromMillis } }
 
     override suspend fun apply(changes: PinChanges) {
-        changes.vehicles.forEach { (id, vehicleId) -> setVehicle(id, vehicleId) }
+        changes.vehicles.forEach { (id, vehicleId) -> setOwnVehicle(id, vehicleId) }
         changes.removed.forEach { (id, at) -> change(id, from = null, to = PinRemoval(at, PinRemoval.By.TRIP)) }
         changes.restored.forEach { change(it, from = PinRemoval.By.TRIP, to = null) }
         changes.added.forEach { new ->
@@ -53,10 +73,21 @@ class FakeParkPinRepository(private val vehicles: FakeVehicleRepository = FakeVe
         }
     }
 
-    override suspend fun giveVehicle(id: Long, vehicle: Vehicle): Boolean {
-        if (stored.none { it.id == id && it.vehicle == null }) return false
-        setVehicle(id, vehicles.add(vehicle))
-        return true
+    override suspend fun linkVehicles(reachMeters: Double) = vehicleLinks(stored, vehicles.stored, reachMeters).forEach { link ->
+        val id = link.vehicle.id.takeIf { it != 0L } ?: vehicles.add(link.vehicle)
+        val merged = stored.filter { it.id in link.pinIds }.mapNotNull { it.vehicle }.distinct()
+        link.pinIds.forEach { setVehicle(it, id) }
+        merged.forEach { vehicles.delete(it.id) }
+    }
+
+    /** As the real one, it leaves the other pins of an unknown vehicle without one. */
+    private suspend fun setOwnVehicle(id: Long, vehicleId: Long) {
+        val unknown = stored.firstOrNull { it.id == id }?.vehicle?.takeIf { !it.isOwn }
+        if (unknown != null) {
+            pins.update { all -> all.map { if (it.vehicle?.id == unknown.id) it.copy(vehicle = null) else it } }
+            vehicles.delete(unknown.id)
+        }
+        setVehicle(id, vehicleId)
     }
 
     private fun setVehicle(id: Long, vehicleId: Long) = pins.update { all ->
@@ -64,13 +95,31 @@ class FakeParkPinRepository(private val vehicles: FakeVehicleRepository = FakeVe
         all.map { pin -> if (pin.id == id) pin.copy(vehicle = vehicle) else pin }
     }
 
+    override suspend fun claim(id: Long): Boolean {
+        val vehicle = stored.firstOrNull { it.id == id }?.vehicle?.takeIf { !it.isOwn } ?: return false
+        pins.update { all -> all.map { if (it.id == id && it.removal == null) it.copy(saidMillis = clock.millis()) else it } }
+        return vehicles.update(vehicle.copy(isOwn = true))
+    }
+
     override suspend fun replace(before: List<ParkPin>, after: List<ParkPin>, known: Set<Long>): List<ParkPin>? {
-        fun ParkPin.row() = copy(vehicle = null) to vehicle?.id
+        fun ParkPin.row() = copy(vehicle = null, movedTo = null, note = null, saidMillis = null, hasPhoto = false) to vehicle?.id
         if (!stored.map { it.row() }.containsAll(before.map { it.row() })) return null
         if (stored.any { pin -> pin.id !in known && before.any { it.transport == pin.transport } }) return null
         val made = after.mapNotNull { it.vehicle }.filter { it.id < 0 }.distinct().associate { it.id to it.copy(id = vehicles.add(it)) }
-        val now = after.map { pin -> pin.copy(vehicle = made[pin.vehicle?.id] ?: pin.vehicle) }
-        pins.update { all -> all.map { pin -> now.firstOrNull { it.id == pin.id } ?: pin } }
+        after.mapNotNull { it.vehicle }.distinct().forEach { given ->
+            val vehicle = vehicles.stored.firstOrNull { it.id == given.id } ?: return@forEach
+            val isPlain = vehicle == Vehicle(vehicle.id, vehicle.transport, vehicle.createdMillis, isOwn = vehicle.isOwn)
+            vehicles.update(vehicle.copy(isOwn = given.isOwn || !isPlain))
+        }
+        var lastId = stored.maxOfOrNull { it.id } ?: 0
+        val now = after.map { pin -> pin.copy(id = if (pin.id == 0L) ++lastId else pin.id, vehicle = made[pin.vehicle?.id] ?: pin.vehicle) }
+        pins.update { all ->
+            val gone = before.map { it.id } - now.map { it.id }.toSet()
+            val added = now.filter { pin -> before.none { it.id == pin.id } }
+            all.filter { it.id !in gone }.map { pin ->
+                now.firstOrNull { it.id == pin.id }?.withDetailsOf(pin, expected = before.first { it.id == pin.id }) ?: pin
+            } + added
+        }
         return now
     }
 
@@ -85,6 +134,9 @@ class FakeParkPinRepository(private val vehicles: FakeVehicleRepository = FakeVe
     }
 }
 
+/** The rules by default. */
+val testParkPinRules: ParkPinRules = parkPinRulesOf(testSettingsRepository().settings.value)
+
 /** A [ParkPinKeeper] whose looks run at once on the calling thread and fails a test that makes it log an error. */
 fun testParkPinKeeper(
     locs: LocRepository = FakeLocRepository(),
@@ -93,5 +145,13 @@ fun testParkPinKeeper(
     settings: SettingsRepository = testSettingsRepository(),
     clock: Clock = TestClock(),
     marks: ParkingMarkRepository = NoParkingMarks,
+    corrections: ClassCorrectionRepository = FakeClassCorrectionRepository(),
     log: (String, Throwable) -> Unit = { message, error -> throw AssertionError(message, error) },
-) = ParkPinKeeper(OwnData(locs, estimates, marks, settings), pins, clock, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), Dispatchers.Unconfined, log)
+) = ParkPinKeeper(OwnData(locs, estimates, marks, settings, corrections), pins, clock, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), Dispatchers.Unconfined, log)
+
+private fun ParkPin.withDetailsOf(stored: ParkPin, expected: ParkPin) = copy(
+    movedTo = if (stored.movedTo == expected.movedTo) movedTo else stored.movedTo,
+    note = if (stored.note == expected.note) note else stored.note,
+    saidMillis = if (stored.saidMillis == expected.saidMillis) saidMillis else stored.saidMillis,
+    hasPhoto = stored.hasPhoto,
+)

@@ -1,0 +1,42 @@
+package com.bagelorb.dudepark.core.database
+
+import androidx.room.Dao
+import androidx.room.Query
+import androidx.room.Transaction
+
+/** What the user adds to a park pin; the rest of the table is the [ParkPinDao]'s. */
+@Dao
+interface PinDetailsDao {
+    @Query("SELECT * FROM park_pins WHERE id = :id")
+    suspend fun get(id: Long): ParkPinEntity?
+
+    /**
+     * Moves the pin on the map; null for both is where it was found. The user said at [saidMillis] that it stands there, unless it is
+     * gone. How many there were with that id.
+     */
+    @Query(
+        "UPDATE park_pins SET moved_lat = :lat, moved_lon = :lon, " +
+            "said_millis = CASE WHEN removed_millis IS NULL THEN :saidMillis ELSE said_millis END WHERE id = :id",
+    )
+    suspend fun move(id: Long, lat: Double?, lon: Double?, saidMillis: Long?): Int
+
+    @Query("UPDATE park_pins SET note = :note WHERE id = :id")
+    suspend fun setNote(id: Long, note: String?): Int
+
+    /**
+     * Makes the vehicle at the pin the user's own, unless it is, and stores that they saw it there at [nowMillis], if it still is.
+     * Returns whether it wasn't theirs.
+     */
+    @Transaction
+    suspend fun claim(pinId: Long, nowMillis: Long): Boolean {
+        val isClaimed = setOwnAt(pinId) > 0
+        if (isClaimed) setSaid(pinId, nowMillis)
+        return isClaimed
+    }
+
+    @Query("UPDATE park_pins SET said_millis = :nowMillis WHERE id = :pinId AND removed_millis IS NULL")
+    suspend fun setSaid(pinId: Long, nowMillis: Long)
+
+    @Query("UPDATE vehicles SET is_known = 1 WHERE is_known = 0 AND id = (SELECT vehicle_id FROM park_pins WHERE id = :pinId)")
+    suspend fun setOwnAt(pinId: Long): Int
+}

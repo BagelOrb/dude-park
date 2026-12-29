@@ -11,8 +11,9 @@ interface ParkingMarkDao {
     @Insert
     suspend fun insert(entity: ParkingMarkEntity): Long
 
+    /** Returns their ids, in the same order. */
     @Insert
-    suspend fun insertAll(entities: List<ParkingMarkEntity>)
+    suspend fun insertAll(entities: List<ParkingMarkEntity>): List<Long>
 
     @Update
     suspend fun update(entity: ParkingMarkEntity)

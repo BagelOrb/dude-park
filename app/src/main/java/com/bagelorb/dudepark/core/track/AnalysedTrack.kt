@@ -1,9 +1,9 @@
 package com.bagelorb.dudepark.core.track
 
-import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
-import com.bagelorb.dudepark.core.data.LocRepository
+import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
+import com.bagelorb.dudepark.core.model.ClassCorrection
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.model.TimeWindow
@@ -38,7 +38,7 @@ fun tuningOf(settings: Settings) =
 
 /**
  * The part of the log that is analysed: the [locs] and [estimates] of [window], both sorted by time. [time] is the filter the window
- * was made for, and [source] tells whose log it is (null: my own).
+ * was made for, and [source] tells whose log it is (null: my own). The [corrections] are those of all time, the one made last at the end.
  */
 data class TrackLog(
     val source: Any?,
@@ -46,15 +46,17 @@ data class TrackLog(
     val window: TimeWindow,
     val locs: List<Loc>,
     val estimates: List<ActivityEstimate>,
+    val corrections: List<ClassCorrection> = emptyList(),
 )
 
-/** Reads the part of my own log inside [window] once, with the estimates that [tuning] can match to its locs. */
-suspend fun readTrackLog(locs: LocRepository, estimates: ActivityEstimateRepository, window: TimeWindow, tuning: Tuning) = TrackLog(
+/** Reads the part of my [own] log inside [window] once, with the estimates that [tuning] can match to its locs. */
+suspend fun readTrackLog(own: OwnData, window: TimeWindow, tuning: Tuning) = TrackLog(
     source = null,
     TimeFilter.All,
     window,
-    locs.observeBetween(window).first().sortedBy { it.time },
-    estimates.observeBetween(window, tuning.detection.estimateMaxAge).first().sortedBy { it.time },
+    own.locs.observeBetween(window).first().sortedBy { it.time },
+    own.estimates.observeBetween(window, tuning.detection.estimateMaxAge).first().sortedBy { it.time },
+    own.classCorrections.observeAll().first(),
 )
 
 /**
@@ -79,11 +81,12 @@ class AnalysedTrack(
 
 /**
  * Runs the detection and the classification over [log]; [checkCancelled] throws to abandon a run that a newer one has overtaken.
- * The track that [previous] found is taken over, and only classified again, when it is of the same log and detection settings.
+ * The track that [previous] found is taken over, and only classified again, when it is of the same locs, estimates and detection settings.
  */
 fun analyseTrack(log: TrackLog, tuning: Tuning, previous: AnalysedTrack? = null, checkCancelled: () -> Unit = {}): AnalysedTrack {
     val found = previous?.takeIf {
-        it.log === log && it.tuning.detection == tuning.detection && it.tuning.mergeStationary == tuning.mergeStationary
+        it.log.locs === log.locs && it.log.estimates === log.estimates &&
+            it.tuning.detection == tuning.detection && it.tuning.mergeStationary == tuning.mergeStationary
     }
     val track = when {
         found != null -> found.points.map { it.point }
@@ -96,7 +99,7 @@ fun analyseTrack(log: TrackLog, tuning: Tuning, previous: AnalysedTrack? = null,
 /** The classes, pieces and periods of the track points a detection found in [log]. */
 fun classifyTrack(log: TrackLog, tuning: Tuning, track: List<TrackPoint>, checkCancelled: () -> Unit = {}): AnalysedTrack {
     val inOrder = track.sortedBy { it.time }
-    val classification = classifyActivity(inOrder, log.estimates, tuning.classification, checkCancelled)
+    val classification = classifyActivity(inOrder, log.estimates, tuning.classification, log.corrections, checkCancelled)
     val points = inOrder.mapIndexed { i, point ->
         AnalysedPoint(point, classification.pointClasses[i], log.estimates.matchedAt(point.time, tuning.detection.estimateMaxAge))
     }

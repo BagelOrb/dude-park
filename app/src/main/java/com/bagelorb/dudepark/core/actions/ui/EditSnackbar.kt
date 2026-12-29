@@ -19,7 +19,7 @@ import java.time.format.FormatStyle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 
-/** "Parking mark added at 14:02 · Undo" after each edit of the action sheet or of a card on the map. */
+/** "Parking mark added at 14:02 · Undo" after each edit of the action sheet or of a card. */
 @Composable
 fun EditSnackbar(edits: Flow<EditOutcome>, host: SnackbarHostState, onUndo: (Undo) -> Unit) {
     val context = LocalContext.current
@@ -42,6 +42,8 @@ private fun messageOf(context: Context, outcome: EditOutcome, at: (Long) -> Stri
         EditKind.PARKING_ADDED -> context.getString(R.string.map_edit_parking_added, at(outcome.timeMillis))
         EditKind.PARKING_DELETED -> context.getString(R.string.map_edit_parking_deleted)
         EditKind.PIN_DELETED -> context.getString(R.string.map_edit_pin_deleted)
+        EditKind.PERIOD_MERGED -> context.getString(R.string.map_edit_period_merged)
+        EditKind.MERGES_UNDONE -> context.getString(R.string.map_edit_merges_undone)
     }
 }
 

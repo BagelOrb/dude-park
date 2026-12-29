@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.core.testing
 
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
+import com.bagelorb.dudepark.core.data.ClassCorrectionRepository
 import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.data.ParkedPins
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
@@ -41,10 +42,12 @@ fun testViewedData(
     estimates: ActivityEstimateRepository = FakeActivityEstimateRepository(),
     settings: SettingsAccess = testSettingsRepository(),
     parkingMarks: ParkingMarkRepository = NoParkingMarks,
+    classCorrections: ClassCorrectionRepository = FakeClassCorrectionRepository(),
 ): ViewedData = object : ViewedData {
     override val locs = locs
     override val estimates = estimates
     override val parkingMarks = parkingMarks
+    override val classCorrections = classCorrections
     override val settings = settings
     override val readOnly: Flow<Boolean> = flowOf(false)
     override val current: StateFlow<Current> = settings.settings.mapState { Current(null, it) }

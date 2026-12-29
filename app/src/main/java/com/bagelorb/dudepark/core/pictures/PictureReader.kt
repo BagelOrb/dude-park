@@ -17,7 +17,10 @@ import kotlinx.coroutines.withContext
 /** Of the provider that hands this app's own files to other apps, as in the manifest. */
 fun fileAuthorityOf(context: Context): String = "${context.packageName}.fileprovider"
 
-/** How a picture is stored: its longest side is at most [maxPixels], [quality] (1–100) is that of the JPEG file. */
+/**
+ * How a picture is stored: its longest side is at most [maxPixels], [quality] (1–100) is that of the JPEG file, or lower where that would
+ * be too large to store.
+ */
 data class PictureFormat(val maxPixels: Int, val quality: Int, val isSquare: Boolean = false)
 
 /** Reads a picture the user chose or took. */
@@ -83,8 +86,20 @@ class ContentPictureReader(
     }
 
     private fun encode(bitmap: Bitmap, format: PictureFormat): Picture {
+        var quality = format.quality
         val bytes = ByteArrayOutputStream()
-        bitmap.compress(Bitmap.CompressFormat.JPEG, format.quality, bytes)
+        do {
+            bytes.reset()
+            bitmap.compress(Bitmap.CompressFormat.JPEG, quality, bytes)
+            quality -= QUALITY_STEP
+        } while (bytes.size() > MAX_BYTES && quality > 0)
         return Picture(bytes.toByteArray())
+    }
+
+    private companion object {
+        /** Android can't read a database row of more than 2 MB back; a little is left for what else is in it. */
+        const val MAX_BYTES = 1_900_000
+
+        const val QUALITY_STEP = 10
     }
 }

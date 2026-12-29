@@ -1,8 +1,10 @@
 package com.bagelorb.dudepark.core.actions
 
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.selection.SelectionStore
+import com.bagelorb.dudepark.domain.classification.ActivityPeriod
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -10,8 +12,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 
 /**
- * A screen's edits of parking marks and park pins, some of them at the shared selection: each runs [actions] in [scope]. Each
- * ViewModel has its own, so only the screen that edited shows the outcome.
+ * A screen's edits of parking marks, park pins and activity periods, some of them at the shared selection: each runs [actions] in
+ * [scope]. Each ViewModel has its own, so only the screen that edited shows the outcome.
  */
 class MarkerEditing(private val actions: MarkerActions, private val selections: SelectionStore, private val scope: CoroutineScope) {
     private val results = MutableSharedFlow<EditOutcome>(extraBufferCapacity = 8)
@@ -36,6 +38,10 @@ class MarkerEditing(private val actions: MarkerActions, private val selections: 
     fun deleteParkingMark(mark: ParkingMark) = edit { actions.deleteParkingMark(mark.id, mark.timeMillis) }
 
     fun deleteParkPin(pin: ParkPin) = edit { actions.deleteParkPin(pin.id, pin.timeMillis) }
+
+    fun mergePeriod(period: ActivityPeriod, into: ActivityClass) = edit { actions.mergePeriod(period, into) }
+
+    fun undoMerges(period: ActivityPeriod) = edit { actions.undoMerges(period) }
 
     /** Takes an edit back; this has no outcome of its own. */
     fun undo(undo: Undo) {

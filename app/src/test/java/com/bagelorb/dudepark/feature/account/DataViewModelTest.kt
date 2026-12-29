@@ -19,6 +19,7 @@ import com.bagelorb.dudepark.core.settings.SettingsSnapshot
 import com.bagelorb.dudepark.core.settings.SettingsSpec
 import com.bagelorb.dudepark.core.settings.set
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
+import com.bagelorb.dudepark.core.testing.FakeClassCorrectionRepository
 import com.bagelorb.dudepark.core.testing.FakeDatabaseRestore
 import com.bagelorb.dudepark.core.testing.FakeImportStore
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
@@ -74,12 +75,12 @@ class DataViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private val dataSource = DataSource(
-        OwnData(locs, estimates, FakeParkingMarkRepository(), settings), store, ExportReader(testSettingsSpec) { }, documents,
+        OwnData(locs, estimates, FakeParkingMarkRepository(), settings, FakeClassCorrectionRepository()), store, ExportReader(testSettingsSpec) { }, documents,
         displayName = { it.substringAfterLast('/') }, log = { }, scope = CoroutineScope(Dispatchers.Unconfined), dispatcher = Dispatchers.Unconfined,
     )
 
     private fun exporter(cacheDir: File = folder.newFolder()) = DataExporter(
-        OwnData(locs, estimates, FakeParkingMarkRepository(), settings), ExportApp("0.2-abc", 1, "abc", 2), ExportDevice("Pixel 9", 35), clock, cacheDir, { Duration.ofMinutes(2) },
+        OwnData(locs, estimates, FakeParkingMarkRepository(), settings, FakeClassCorrectionRepository()), ExportApp("0.2-abc", 1, "abc", 2), ExportDevice("Pixel 9", 35), clock, cacheDir, { Duration.ofMinutes(2) },
         openOutput = { uri -> File(folder.root, uri.substringAfterLast('/')).outputStream() }, log = { }, dispatcher = Dispatchers.Unconfined,
     )
 
@@ -342,7 +343,7 @@ class DataViewModelTest {
     // --- Settings carry over ---
 
     private val saved = Instant.parse("2026-12-20T08:00:00Z")
-    private val backupSettings = SettingsSnapshot("""{"version":1,"values":{"detection.maxGapMinutes":9}}""", saved)
+    private val backupSettings = SettingsSnapshot("""{"version":2,"values":{"detection.maxGapMinutes":9}}""", saved)
 
     private fun restoredWith(snapshot: SettingsSnapshot?) {
         restore.result = RestoreResult.Restored(1, 0, 0, 0, snapshot)
@@ -452,15 +453,15 @@ class DataViewModelTest {
 
     @Test
     fun aBackupWhoseSettingsAreOlderRunsTheMigrationChain() = runTest {
-        val specV2 = SettingsSpec(testSettingsSpec.version + 1, testSettingsSpec.defs)
-        val rename = SettingsMigration(from = 1) { old -> old.mapKeys { (key, _) -> if (key == "old.gap") "detection.maxGapMinutes" else key } }
-        val v2 = testSettingsRepository(spec = specV2, migrations = listOf(rename))
-        val vm = DataViewModel(restore, true, dataSource, exporter(), v2) { _, _ -> }
-        restoredWith(SettingsSnapshot("""{"version":1,"values":{"old.gap":9}}""", saved))
+        val nextSpec = SettingsSpec(testSettingsSpec.version + 1, testSettingsSpec.defs)
+        val rename = SettingsMigration(from = testSettingsSpec.version) { old -> old.mapKeys { (key, _) -> if (key == "old.gap") "detection.maxGapMinutes" else key } }
+        val settings = testSettingsRepository(spec = nextSpec, migrations = listOf(rename))
+        val vm = DataViewModel(restore, true, dataSource, exporter(), settings) { _, _ -> }
+        restoredWith(SettingsSnapshot("""{"version":2,"values":{"old.gap":9}}""", saved))
 
         restoreAndSettle(vm)
 
-        assertEquals(9, v2.settings.value[SettingKeys.MAX_GAP_MINUTES])
+        assertEquals(9, settings.settings.value[SettingKeys.MAX_GAP_MINUTES])
     }
 
     @Test

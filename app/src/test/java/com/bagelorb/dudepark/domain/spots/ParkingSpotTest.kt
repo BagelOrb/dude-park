@@ -19,7 +19,8 @@ class ParkingSpotTest {
 
     private fun mark(id: Long, time: Long, place: Int = id.toInt(), created: Long = time) = ParkingMark(id, time, at(place), 5.0, null, created)
 
-    private fun current(pins: List<ParkPin>, marks: List<ParkingMark> = emptyList()) = currentSpots(pins, marks, nearMeters = 100.0)
+    private fun current(pins: List<ParkPin>, marks: List<ParkingMark> = emptyList(), showsGuesses: Boolean = true) =
+        currentSpots(pins, marks, nearMeters = 100.0, showsGuesses)
 
     private val CurrentSpots.sources get() = parked.map { it.source }
 
@@ -45,6 +46,50 @@ class ParkingSpotTest {
         assertEquals(listOf(SpotSource.Pin(4), SpotSource.Pin(3)), current(cars).sources)
         assertEquals(listOf(SpotSource.Pin(5), SpotSource.Pin(4), SpotSource.Pin(3)), current(cars + pin(5, 500)).sources)
         assertEquals(listOf(volvo, fiat), current(cars).parked.map { it.vehicle })
+    }
+
+    private val myCar = Vehicle(1, Transport.VEHICLE, 0, "Red car")
+
+    @Test
+    fun withoutGuessesOnlyMyVehiclesAreShown() {
+        val mine = pin(1, 100).copy(vehicle = myCar)
+        val left = mine.copy(removal = PinRemoval(150, PinRemoval.By.TRIP))
+
+        assertEquals(listOf(SpotSource.Pin(1)), current(listOf(mine, pin(2, 200)), showsGuesses = false).sources)
+        assertTrue(current(listOf(pin(2, 200)), showsGuesses = false).isEmpty)
+        assertEquals("where the car left from", 150L, current(listOf(left, pin(2, 200)), showsGuesses = false).left?.leftMillis)
+        assertTrue(current(listOf(pin(2, 200, removal = PinRemoval(250, PinRemoval.By.TRIP))), showsGuesses = false).isEmpty)
+    }
+
+    @Test
+    fun aGuessBesideMyCarIsNotShownTwice() {
+        val mine = pin(1, 100).copy(vehicle = myCar)
+
+        assertEquals(listOf(SpotSource.Pin(1)), current(listOf(mine, pin(2, 200, place = 1))).sources)
+        assertEquals(2, current(listOf(mine, pin(2, 200, place = 1, transport = Transport.BICYCLE))).sources.size)
+    }
+
+    @Test
+    fun myCarIsOnlyWhereItWasLast() {
+        val old = pin(1, 100).copy(vehicle = myCar)
+        val left = pin(2, 200, removal = PinRemoval(250, PinRemoval.By.TRIP)).copy(vehicle = myCar)
+
+        assertEquals(emptyList<SpotSource>(), current(listOf(old, left)).sources)
+    }
+
+    @Test
+    fun aPlaceTheUserSetsEndsAnEarlierMarkButNotALaterOne() {
+        val set = pin(1, 100).copy(vehicle = myCar, isSet = true, saidMillis = 300)
+
+        assertEquals(listOf(SpotSource.Pin(1)), current(listOf(set), listOf(mark(5, 200))).sources)
+        assertEquals(listOf(SpotSource.Mark(5), SpotSource.Pin(1)), current(listOf(set), listOf(mark(5, 200, created = 400))).sources)
+    }
+
+    @Test
+    fun anOlderPinOfAVehicleThatNothingWasSaidAboutIsNotShown() {
+        val cars = listOf(1L, 2L).map { pin(it, it * 100).copy(vehicle = Vehicle(it, Transport.VEHICLE, it, isOwn = false)) }
+
+        assertEquals(listOf(SpotSource.Pin(2)), current(cars).sources)
     }
 
     @Test

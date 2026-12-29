@@ -1,27 +1,28 @@
 package com.bagelorb.dudepark.core.pins
 
 import com.bagelorb.dudepark.core.data.LocRepository
+import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
+import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.set
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
+import com.bagelorb.dudepark.core.testing.FakeClassCorrectionRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkPinRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
-import com.bagelorb.dudepark.core.testing.FakeVehicleRepository
 import com.bagelorb.dudepark.core.testing.SimulatedLog
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.testParkPinKeeper
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
-import com.bagelorb.dudepark.core.vehicles.VehicleActions
 import com.bagelorb.dudepark.domain.detection.distanceMeters
-import com.bagelorb.dudepark.domain.pins.SwapOption
 import java.time.Duration
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -36,6 +37,7 @@ class ParkPinKeeperTest {
     private val estimates = FakeActivityEstimateRepository()
     private val pins = FakeParkPinRepository()
     private val marks = FakeParkingMarkRepository()
+    private val corrections = FakeClassCorrectionRepository()
     private val settings = testSettingsRepository()
     private var log = SimulatedLog()
     private val clock = TestClock(log.now)
@@ -43,9 +45,9 @@ class ParkPinKeeperTest {
 
     private fun keeper(from: LocRepository = locs, errors: MutableList<Throwable>? = null) =
         if (errors == null) {
-            testParkPinKeeper(from, estimates, pins, settings, clock, marks)
+            testParkPinKeeper(from, estimates, pins, settings, clock, marks, corrections)
         } else {
-            testParkPinKeeper(from, estimates, pins, settings, clock, marks) { _, error -> errors += error }
+            testParkPinKeeper(from, estimates, pins, settings, clock, marks, corrections) { _, error -> errors += error }
         }
 
     /** Records what [block] adds to the log, with a look after each loc. */
@@ -483,8 +485,19 @@ class ParkPinKeeperTest {
         }
     }
 
-    private fun addPinAt(east: Double) =
-        pins.addPin(ParkPin(100 + east.toLong(), 0, SimulatedLog.latitudeOf(0.0), SimulatedLog.longitudeOf(east), Transport.VEHICLE, 0))
+    private fun addPinAt(east: Double, vehicle: Vehicle? = null, isSet: Boolean = false) = pins.addPin(
+        ParkPin(
+            100 + east.toLong(), 0, SimulatedLog.latitudeOf(0.0), SimulatedLog.longitudeOf(east), Transport.VEHICLE, 0,
+            vehicle = vehicle, isSet = isSet,
+        ),
+    )
+
+    private val myCar = Vehicle(9, Transport.VEHICLE, 0, "Red car")
+
+    private fun assertMyCarAt(east: Double) {
+        val mine = pins.parked.single { it.vehicle?.id == myCar.id }
+        assertTrue("$mine", mine.metersFrom(east) < 100)
+    }
 
     @Test
     fun drivingOffTakesOnlyTheClosestOfTwoPinsAlsoAfterARestart() = runTest {
@@ -515,58 +528,49 @@ class ParkPinKeeperTest {
     }
 
     @Test
-    fun onlyMovingPinsTwoDrivesFirstSeenTogetherMoveThePin() = runTest {
-        settings.set(SettingKeys.PINS_ONLY_MOVE, true)
-        addPinAt(east = 0.0)
+    fun twoDrivesFirstSeenTogetherMoveMyCar() = runTest {
+        addPinAt(east = 0.0, myCar)
         recordUnseen { stay(20).drive(10).stay(60).drive(4) }
         record { drive(16).stay(60) }
 
-        assertParked(Transport.VEHICLE to 18_000.0)
+        assertMyCarAt(18_000.0)
+        assertEquals(1, pins.parked.size)
     }
 
     @Test
-    fun onlyMovingPinsADriveWithoutOneLeavesNone() = runTest {
-        settings.set(SettingKeys.PINS_ONLY_MOVE, true)
+    fun myCarFollowsItsDrivesAllDayAndABusFromElsewhereLeavesAGuess() = runTest {
+        addPinAt(east = 0.0, myCar, isSet = true)
         record { stay(20).drive(10).stay(60) }
-
-        assertEquals(emptyList<ParkPin>(), pins.stored)
-    }
-
-    @Test
-    fun onlyMovingPinsTheCarsPinFollowsItAllDayAndABusFromElsewhereLeavesNone() = runTest {
-        settings.set(SettingKeys.PINS_ONLY_MOVE, true)
-        addPinAt(east = 0.0)
-        record { stay(20).drive(10).stay(60) }
-        assertParked(Transport.VEHICLE to 6000.0)
+        assertMyCarAt(6000.0)
 
         record { drive(10).walk(12).stay(60) }
-        assertParked(Transport.VEHICLE to 12_000.0)
+        assertMyCarAt(12_000.0)
 
         record { drive(10).stay(60) }
         restart()
         keeper.lookSoon()
-        assertParked(Transport.VEHICLE to 12_000.0)
+        assertMyCarAt(12_000.0)
+        assertEquals(listOf(null), pins.parked.filter { it.vehicle?.id != myCar.id }.map { it.ownVehicle })
     }
 
     @Test
-    fun onlyMovingPinsADriveAfterTheTrackingWasStoppedOnTheWayStillMovesThePin() = runTest {
-        settings.set(SettingKeys.PINS_ONLY_MOVE, true)
-        addPinAt(east = 0.0)
+    fun aBusThatStopsBesideMyCarLeavesItWhereItIs() = runTest {
+        addPinAt(east = 6000.0, myCar)
+        record { stay(20).drive(10).stay(60) }
+
+        assertMyCarAt(6000.0)
+        assertEquals("not moved to where the bus stopped", 0L, pins.parked.first { it.vehicle?.id == myCar.id }.timeMillis)
+    }
+
+    @Test
+    fun aDriveAfterTheTrackingWasStoppedOnTheWayStillMovesMyCar() = runTest {
+        addPinAt(east = 0.0, myCar)
         record { stay(20).drive(10) }
         stopTracking()
         restart()
         record { unrecorded(2, eastMeters = 1200.0).drive(10).stay(60) }
 
-        assertParked(Transport.VEHICLE to 13_200.0)
-    }
-
-    @Test
-    fun onlyMovingPinsADriveFromASpotSetByHandLeavesAPin() = runTest {
-        settings.set(SettingKeys.PINS_ONLY_MOVE, true)
-        marks.addMark(ParkingMark(1, 0, SimulatedLog.latitudeOf(0.0), SimulatedLog.longitudeOf(0.0), null, 0))
-        record { stay(20).drive(10).stay(60) }
-
-        assertParked(Transport.VEHICLE to 6000.0)
+        assertMyCarAt(13_200.0)
     }
 
     @Test
@@ -680,6 +684,19 @@ class ParkPinKeeperTest {
     }
 
     @Test
+    fun pinsAreLinkedAlsoWhenTheLogCannotBeRead() = runTest {
+        record { stay(20).drive(10) }
+        val broken = object : LocRepository by locs {
+            override fun observeBetween(window: TimeWindow) = error("disk full")
+        }
+        addPinAt(east = 0.0)
+
+        keeper(broken, mutableListOf()).onTrackingStopped()
+
+        assertEquals(listOf(false), pins.stored.map { it.vehicle?.isOwn })
+    }
+
+    @Test
     fun aRestoredPinThatWasLeftSinceGoesAgain() = runTest {
         record { stay(20).drive(10).stay(120) }
         pins.addPin(ParkPin(99, 0, SimulatedLog.latitudeOf(0.0), SimulatedLog.longitudeOf(0.0), Transport.VEHICLE, 0))
@@ -691,12 +708,33 @@ class ParkPinKeeperTest {
     @Test
     fun aRestoredPinGivesItsVehicleToTheOneThatWasLeftSince() = runTest {
         record { stay(20).drive(10).stay(120) }
-        val volvo = Vehicle(1, Transport.VEHICLE, 0, "Volvo")
+        val volvo = Vehicle(7, Transport.VEHICLE, 0, "Volvo")
         pins.addPin(ParkPin(99, 0, SimulatedLog.latitudeOf(0.0), SimulatedLog.longitudeOf(0.0), Transport.VEHICLE, 0, vehicle = volvo))
         keeper.startOver()
 
         assertParked(Transport.VEHICLE to 6000.0)
         assertEquals(volvo, pins.parked.single().vehicle)
+    }
+
+    @Test
+    fun theHistoryFromBeforeIsLinkedToTheCarThatWasNamedAlsoWhenSwitchedOff() = runTest {
+        settings.set(SettingKeys.PINS_AUTOMATIC, false)
+        val volvo = Vehicle(7, Transport.VEHICLE, 0, "Volvo")
+        fun parking(id: Long, east: Double, taken: Long?, vehicle: Vehicle? = null) =
+            ParkPin(id, id * 10, SimulatedLog.latitudeOf(0.0), SimulatedLog.longitudeOf(east), Transport.VEHICLE, 0, taken?.let { PinRemoval(it, PinRemoval.By.TRIP) }, vehicle)
+        listOf(parking(1, 0.0, taken = 15), parking(2, 6000.0, taken = 25), parking(3, 0.0, taken = null, volvo)).forEach(pins::addPin)
+
+        keeper.lookSoon()
+
+        assertEquals(listOf(volvo, volvo, volvo), pins.stored.map { it.vehicle })
+    }
+
+    @Test
+    fun aDriveLeavesTheCarWithTheVehicleItHadWhereItLeft() = runTest {
+        record { stay(20).drive(10).stay(60).drive(10).stay(60) }
+
+        assertEquals(2, pins.stored.size)
+        assertEquals("nothing is known about it", listOf(false), pins.stored.map { it.vehicle }.distinct().map { it?.isOwn })
     }
 
     @Test
@@ -706,12 +744,12 @@ class ParkPinKeeperTest {
             pins.addPin(ParkPin(id, id, SimulatedLog.latitudeOf(north), SimulatedLog.longitudeOf(6000.0), Transport.VEHICLE, 0, vehicle = vehicle))
         }
         record { stay(20).drive(10).stay(40).drive(10).stay(120) }
-        assertEquals(setOf(98L, 99L), pins.parked.map { it.vehicle?.id }.toSet())
+        assertEquals(listOf(98L, 99L), pins.parked.mapNotNull { it.ownVehicle?.id }.sorted())
 
         restart()
         record { stay(5) }
 
-        assertEquals(setOf(98L, 99L), pins.parked.map { it.vehicle?.id }.toSet())
+        assertEquals(listOf(98L, 99L), pins.parked.mapNotNull { it.ownVehicle?.id }.sorted())
     }
 
     @Test
@@ -736,71 +774,47 @@ class ParkPinKeeperTest {
         assertParked(Transport.VEHICLE to 6000.0)
     }
 
-    private val vehicles = FakeVehicleRepository()
-    private val twoCars = FakeParkPinRepository(vehicles)
+    @Test
+    fun mergingABicycleRideIntoTheDriveAfterItTakesItsPinAwayAndUndoBringsItBack() = runTest {
+        record { stay(20).drive(10).stay(60).cycle(10).drive(10).stay(60) }
+        val before = pins.parked.map { it.transport to it.timeMillis }
+        assertTrue("$before", before.any { it.first == Transport.BICYCLE })
+        val start = log.locs.first().time.toEpochMilli()
 
-    private fun carsAt() = twoCars.parked.associate { it.vehicle?.name to Math.round(it.metersFrom(0.0) / 1000) }
+        val correction = corrections.add(start + 89 * 60_000L, start + 100 * 60_000L, ActivityClass.VEHICLE)
+        keeper.onClassesChanged(correction.startMillis)
 
-    /** The Volvo and the Fiat 30 m from each other at 6 km, where the user has just come home with the Volvo. */
-    private suspend fun comeHomeToTheFiat() {
-        keeper = testParkPinKeeper(locs, estimates, twoCars, settings, clock, marks)
-        for ((id, name) in listOf(1L to "Volvo", 2L to "Fiat")) {
-            vehicles.add(Vehicle(0, Transport.VEHICLE, id, name))
-            val east = if (name == "Volvo") 0.0 else 6000.0
-            twoCars.addPin(ParkPin(id, 0, SimulatedLog.latitudeOf(30.0), SimulatedLog.longitudeOf(east), Transport.VEHICLE, 0, vehicle = vehicles.stored.last()))
-        }
-        record { stay(20).drive(10).stay(60) }
-        assertEquals(mapOf("Fiat" to 6L, "Volvo" to 6L), carsAt())
-    }
+        assertParked(Transport.VEHICLE to 14_500.0)
 
-    private suspend fun swap(from: String, to: String) {
-        val swaps = VehicleActions(vehicles, twoCars, { 500.0 }, clock) {}
-        val pin = twoCars.parked.first { it.vehicle?.name == from }
-        val option = swaps.swapOptions(pin.id).first().first { it is SwapOption.Other && it.pin.vehicle?.name == to }
-        checkNotNull(swaps.swap(pin.id, option))
+        corrections.delete(correction.id)
+        keeper.onClassesChanged(correction.startMillis)
+
+        assertEquals(before, pins.parked.map { it.transport to it.timeMillis })
     }
 
     @Test
-    fun aSwapAfterTheTripLastsThroughLaterLooksTripsAndARestart() = runTest {
-        comeHomeToTheFiat()
-        record { drive(10).stay(10) }
-        assertEquals("the closest was the Volvo", mapOf("Fiat" to 6L, "Volvo" to 12L), carsAt())
+    fun undoingAMergeWhileALookIsStillWorkingItOutBringsThePinsBack() = runTest {
+        record { stay(20).drive(10).stay(60).cycle(10).drive(10).stay(180) }
+        val before = pins.parked.map { it.transport to it.timeMillis }
+        assertTrue("$before", before.any { it.first == Transport.BICYCLE })
+        val start = log.locs.first().time.toEpochMilli()
+        val gate = CompletableDeferred<Unit>()
+        // Counting the locs before the window comes after reading the corrections.
+        keeper = keeper(
+            object : LocRepository by locs {
+                override suspend fun count(window: TimeWindow): Int {
+                    gate.await()
+                    return locs.count(window)
+                }
+            },
+        )
 
-        swap("Volvo", "Fiat")
-        keeper.lookSoon()
-        assertEquals(mapOf("Volvo" to 6L, "Fiat" to 12L), carsAt())
+        val correction = corrections.add(start + 89 * 60_000L, start + 100 * 60_000L, ActivityClass.VEHICLE)
+        keeper.onClassesChanged(correction.startMillis)
+        corrections.delete(correction.id)
+        keeper.onClassesChanged(correction.startMillis)
+        gate.complete(Unit)
 
-        keeper = testParkPinKeeper(locs, estimates, twoCars, settings, clock, marks)
-        record { stay(60) }
-        assertEquals("after a restart", mapOf("Volvo" to 6L, "Fiat" to 12L), carsAt())
-
-        record { drive(10).stay(60) }
-        assertEquals("the next trip is the Fiat's too", mapOf("Volvo" to 6L, "Fiat" to 18L), carsAt())
-    }
-
-    @Test
-    fun aSwapOnTheWayGivesTheNewPinTheRightVehicle() = runTest {
-        comeHomeToTheFiat()
-        record { drive(6) }
-        assertEquals(mapOf("Fiat" to 6L), carsAt())
-
-        swap("Fiat", "Volvo")
-        assertEquals(mapOf("Volvo" to 6L), carsAt())
-
-        record { drive(4).stay(60) }
-        assertEquals(mapOf("Volvo" to 6L, "Fiat" to 12L), carsAt())
-    }
-
-    @Test
-    fun swappingBackLastsToo() = runTest {
-        comeHomeToTheFiat()
-        record { drive(10).stay(10) }
-        swap("Volvo", "Fiat")
-        keeper.lookSoon()
-        swap("Fiat", "Volvo")
-
-        record { stay(60) }
-
-        assertEquals(mapOf("Fiat" to 6L, "Volvo" to 12L), carsAt())
+        assertEquals(before, pins.parked.map { it.transport to it.timeMillis })
     }
 }

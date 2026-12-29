@@ -79,15 +79,19 @@ class TrackAnalysis(
     private fun views(query: Query): Flow<TrackView> {
         val window = query.time.window(clock)
         val estimatesInWindow = data.estimates.observeBetween(window, query.estimateMaxAge)
-        val log = combine(data.locs.observeBetween(window), estimatesInWindow) { locs, estimates ->
+        val recorded = combine(data.locs.observeBetween(window), estimatesInWindow) { locs, estimates ->
             TrackLog(query.source, query.time, window, locs.sortedBy { it.time }, estimates.sortedBy { it.time })
         }.distinctUntilChanged()
+        // Added last, so that a correction leaves the lists the same ones and the track is only classified again.
+        val log = combine(recorded, data.classCorrections.observeAll().distinctUntilChanged()) { rows, corrections ->
+            rows.copy(corrections = corrections)
+        }
         // Settings that ask for another query are for the chain that replaces this one: they start no run here.
         val tuning = data.current
             .filter { queryOf(it) == query }
             .map { tuningOf(it.settings) }
             .distinctUntilChanged()
-        var previous: AnalysedTrack? = null // for a change of the classification settings alone
+        var previous: AnalysedTrack? = null // for a change of the classification settings or corrections alone
         val track = combine(log, tuning, ::Pair).mapLatest { (log, tuning) ->
             // mapLatest starts this on the thread that brings the next input: let go of it, or nothing could overtake the run.
             yield()

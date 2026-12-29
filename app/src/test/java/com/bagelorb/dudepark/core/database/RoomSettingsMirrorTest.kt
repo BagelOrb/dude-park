@@ -71,12 +71,12 @@ class RoomSettingsMirrorTest {
     fun theTextAndTheTimeAreWrittenAsTheOneRow() = runBlocking {
         val mirror = mirror()
 
-        mirror.write("""{"version":1,"values":{}}""")
+        mirror.write("""{"version":2,"values":{}}""")
         mirror.flush()
 
         val row = db.settingsSnapshotDao().get()
         assertEquals(1, row?.id)
-        assertEquals("""{"version":1,"values":{}}""", row?.json)
+        assertEquals("""{"version":2,"values":{}}""", row?.json)
         assertEquals(now.toEpochMilli(), row?.savedAt)
     }
 

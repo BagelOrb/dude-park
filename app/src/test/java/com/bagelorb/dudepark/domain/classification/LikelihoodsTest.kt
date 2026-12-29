@@ -92,8 +92,8 @@ class LikelihoodsTest {
         val vehicle = steps.logFrom(3, seconds = 1200.0)
 
         assertArrayEquals(doubleArrayOf(-0.6426259804912114, -1.8449695065069724, -1.8449695065069724, -1.8449695065069724), still, 1e-9)
-        // Staying is as likely as for any class; going straight to the bicycle is a tenth as likely as another change.
-        assertArrayEquals(doubleArrayOf(-1.4882945625682402, -1.4882945625682402, -3.790879655562286, -0.6426259804912114), vehicle, 1e-9)
+        // Staying is as likely as for any class; going straight to the bicycle is a fiftieth as likely as another change.
+        assertArrayEquals(doubleArrayOf(-1.4494547292519762, -1.4494547292519762, -5.361477734680122, -0.6426259804912114), vehicle, 1e-9)
     }
 
     private fun estimateOf(vararg confidences: Pair<ActivityType, Int>) = ActivityEstimate(Instant.EPOCH, confidences.toMap())

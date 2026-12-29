@@ -3,9 +3,11 @@ package com.bagelorb.dudepark.feature.map.spots
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.bagelorb.dudepark.feature.map.CameraMove
@@ -17,12 +19,27 @@ import com.bagelorb.dudepark.feature.map.maplibre.SpotMapEffects
 import com.bagelorb.dudepark.feature.map.maplibre.rememberMapCameraDriver
 import com.bagelorb.dudepark.feature.map.maplibre.rememberMapHost
 
-/** Lets a screen ask its [SpotMap] where it looks. */
-class SpotMapState {
+/** Lets a screen ask its [SpotMap] where it looks. Saved with [Saver] it knows where that was [before] the screen was made anew. */
+class SpotMapState(internal var before: GeoPoint? = null) {
     internal var driver: MapCameraDriver? = null
+    internal var returns by mutableIntStateOf(0)
+        private set
 
     /** The place in the middle of the uncovered map; null until the map is loaded. */
     fun centre(): GeoPoint? = driver?.centre()
+
+    /** Back to the camera that the map was given, away from where the user moved it. */
+    fun goBack() {
+        before = null
+        returns++
+    }
+
+    companion object {
+        val Saver = listSaver<SpotMapState, Double>(
+            save = { state -> (state.centre() ?: state.before)?.let { listOf(it.latitude, it.longitude) }.orEmpty() },
+            restore = { SpotMapState(if (it.isEmpty()) null else GeoPoint(it[0], it[1])) },
+        )
+    }
 }
 
 /**
@@ -46,13 +63,13 @@ internal fun SpotMap(
     SpotMapEffects(host, markers, me, way) { index -> currentMarkers.getOrNull(index)?.let(currentOnTap) }
     val driver = rememberMapCameraDriver(host)
     state.driver = driver
-    var shown by remember(driver) { mutableStateOf<Pair<CameraTarget, Float>?>(null) }
-    LaunchedEffect(driver, camera, coveredPx) {
+    var shown by remember(driver) { mutableStateOf<Triple<CameraTarget, Float, Int>?>(null) }
+    LaunchedEffect(driver, camera, coveredPx, state.returns) {
         if (driver == null) return@LaunchedEffect
         // Also without anything to look at: the pin one places by hand is in the middle of what is left uncovered.
         driver.setBottomPadding(coveredPx)
         if (camera == null) return@LaunchedEffect
-        val wanted = camera to coveredPx
+        val wanted = Triple(camera, coveredPx, state.returns)
         if (shown != wanted) driver.execute(CameraMove.Show(camera))
         shown = wanted
     }

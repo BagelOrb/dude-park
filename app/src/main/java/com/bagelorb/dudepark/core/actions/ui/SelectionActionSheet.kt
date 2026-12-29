@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.actions.MarkerEditing
 import com.bagelorb.dudepark.core.actions.SelectionActions
+import com.bagelorb.dudepark.core.model.ActivityClass
+import com.bagelorb.dudepark.domain.classification.ActivityPeriod
 
 /**
  * What the sheet's buttons do. [onZoom] and [onShowInTimeline] belong to the screen that hosts the sheet; a screen
@@ -28,6 +30,8 @@ import com.bagelorb.dudepark.core.actions.SelectionActions
  */
 class SelectionSheetCallbacks(
     val onParkingMark: () -> Unit,
+    val onMergePeriod: (ActivityPeriod, ActivityClass) -> Unit,
+    val onUndoMerges: (ActivityPeriod) -> Unit,
     val onClose: () -> Unit,
     val onZoom: (() -> Unit)? = null,
     val onShowInTimeline: (() -> Unit)? = null,
@@ -44,6 +48,8 @@ fun sheetCallbacks(
     onShowOnMap: (() -> Unit)? = null,
 ) = SelectionSheetCallbacks(
     onParkingMark = editing::markParking,
+    onMergePeriod = editing::mergePeriod,
+    onUndoMerges = editing::undoMerges,
     onClose = onClose,
     onZoom = onZoom,
     onShowInTimeline = onShowInTimeline,
@@ -77,6 +83,7 @@ fun SelectionActionSheet(
                 callbacks.onShowInTimeline?.let { Action(R.string.selection_show_in_timeline, it) }
                 callbacks.onShowOnMap?.let { Action(R.string.timeline_show_on_map, it) }
             }
+            actions.period?.let { PeriodEditButtons(it, callbacks.onMergePeriod, callbacks.onUndoMerges) }
         }
     }
 }

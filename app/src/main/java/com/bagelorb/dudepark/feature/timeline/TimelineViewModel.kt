@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.bagelorb.dudepark.core.actions.MarkerActions
 import com.bagelorb.dudepark.core.actions.MarkerEditing
 import com.bagelorb.dudepark.core.actions.SelectionActions
+import com.bagelorb.dudepark.core.actions.editsOf
 import com.bagelorb.dudepark.core.actions.selectionActions
 import com.bagelorb.dudepark.core.location.LocationPrerequisites
 import com.bagelorb.dudepark.core.model.ActivityEstimate
@@ -23,6 +24,7 @@ import com.bagelorb.dudepark.core.track.TrackAnalysis
 import com.bagelorb.dudepark.core.track.TrackView
 import com.bagelorb.dudepark.core.track.withTrackData
 import com.bagelorb.dudepark.domain.classification.ActivityPeriod
+import com.bagelorb.dudepark.domain.classification.PeriodEdits
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.detection.countedLocs
 import java.time.Clock
@@ -65,6 +67,8 @@ data class TimelineData(
     val window: TimeWindow = TimeWindow(null, null),
     /** The sorted times of the locs and of the edges of the track points, which a dragged handle snaps to. */
     val snapTimes: LongArray = LongArray(0),
+    /** The analysed track all this is of. */
+    val track: AnalysedTrack? = null,
 )
 
 /** [data] is null until the log has been read the first time. [viewport] is the scroll and zoom, already clamped to the data. */
@@ -293,7 +297,12 @@ class TimelineViewModel(
     fun showOnMap(focus: MapFocus) = selections.requestMap(MapRequest.Place(focus))
 
     /** What the action sheet offers for the selection. */
-    fun actionsFor(state: TimelineUiState, selection: Selection): SelectionActions = selectionActions(selection, state.readOnly)
+    fun actionsFor(state: TimelineUiState, selection: Selection): SelectionActions =
+        selectionActions(selection, state.readOnly, state.data?.track)
+
+    /** How the tapped [event] can be corrected; null when it can't, as when the track has changed since the tap. */
+    fun editsOf(state: TimelineUiState, event: ActivityPeriod): PeriodEdits? =
+        state.data?.track?.takeUnless { state.readOnly }?.editsOf(event)
 
     companion object {
         private const val STOP_TIMEOUT_MILLIS = 5_000L
@@ -324,6 +333,7 @@ private fun timelineData(track: AnalysedTrack): TimelineData {
         maxGap = detection.maxGap,
         window = track.log.window,
         snapTimes = snap,
+        track = track,
     )
 }
 

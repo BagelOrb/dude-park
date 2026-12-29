@@ -28,9 +28,8 @@ says how it is built and how to add a setting.
   is logged, and is dropped from the file at the next save;
 - a file of an older `version` goes through `SettingsMigrations` first: one
   pure function per version step (`SettingsMigration(from)`), each with a test.
-  A newer file is read by its known keys. Version 1 is the first, so
-  `SettingsMigrations.STEPS` is empty; the framework is tested with an identity
-  step and a rename step.
+  A newer file is read by its known keys. The steps are in `SettingsMigrations.STEPS`:
+  - 1 → 2: `pins.onlyMove` goes; where it was on, `pins.showGuesses` is off.
 
 ### A damaged file
 A file whose content isn't a settings object, or has a version that can't be migrated, is replaced at start by the backup's
@@ -122,7 +121,7 @@ Drawing constants (dot sizes, zoom, style URL), identifiers (channel IDs,
 routes), definitions (the 68 % of Android's accuracy and what derives from it,
 `RADIUS_PER_SIGMA` = 1.510) and plumbing (`MapViewModel.STOP_TIMEOUT_MILLIS`).
 
-## Keys (version 1)
+## Keys (version 2)
 | Key | Type | Default | Range | Unit |
 |-----|------|---------|-------|------|
 | `tracking.fixIntervalSeconds` | int | 60 | 10–3600 | s |
@@ -138,7 +137,7 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `map.showDetection`, `map.showParking`, `map.showSegments` | bool | true | | |
 | `map.showParkPins`, `map.showRawData` | bool | true | | |
 | `pins.automatic` | bool | true | | |
-| `pins.onlyMove` | bool | false | | |
+| `pins.showGuesses` | bool | true | | |
 | `pins.takeMeters` | int | 500 | 10–100000 | m |
 | `pins.nearMeters` | int | 100 | 10–1000 | m |
 | `pins.minTripMeters` | int | 300 | 50–5000 | m |
@@ -153,6 +152,7 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `pins.candidateHours` | int | 24 | 1–168 | h |
 | `pins.storyMinutes` | int | 60 | 10–720 | min |
 | `pins.vehiclePicturePixels` | int | 256 | 64–1024 | px |
+| `pins.spotPhotoPixels` | int | 1280 | 320–2048 | px |
 | `pins.pictureQuality` | int | 85 | 10–100 | % |
 | `detection.accuracyLimitMeters` | int | 50 | 5–500 | m |
 | `detection.significancePercent` | double | 5.0 | 0.1–20 | % |
@@ -187,6 +187,6 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `classification.evidenceMinutes` | double | 1.0 | 0.1–30 | min |
 | `classification.distanceWindowMinutes` | double | 2.0 | 0–30 | min |
 | `classification.typicalPeriodMinutes` | int | 20 | 1–240 | min |
-| `classification.directRideChangePercent` | double | 10.0 | 0.1–100 | % |
+| `classification.directRideChangePercent` | double | 2.0 | 0.1–100 | % |
 | `classification.minPeriodMinutes` | double | 2.0 | 0–30 | min |
 | `app.developerMode` | bool | false | | |

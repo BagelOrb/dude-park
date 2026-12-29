@@ -65,7 +65,7 @@ class SelectionsTest {
     fun aTappedLinePieceSelectsFromTheFirstPointsEndToTheSecondsStart() {
         val drawn = features(points, ActivityClass.STILL, ActivityClass.STILL)
 
-        assertEquals(Selection(100_000, 200_000, SelectionKind.LINE), selectionOfPiece(drawn, 0))
+        assertEquals(Selection(100_000, 200_000, SelectionKind.LINE, tappedMillis = 150_000), selectionOfPiece(drawn, 0))
         assertNull(selectionOfPiece(drawn, 2))
     }
 
@@ -79,9 +79,9 @@ class SelectionsTest {
             camera = CameraTarget.Default,
         )
 
-        assertEquals(Selection(100_000, 200_000, SelectionKind.LINE), selectionOfPiece(drawn, 0))
-        assertEquals(Selection(200_000, 320_000, SelectionKind.MOVE), selectionOfPiece(drawn, 1))
-        assertEquals(Selection(200_000, 320_000, SelectionKind.MOVE), selectionOfPiece(drawn, 2))
+        assertEquals(Selection(100_000, 200_000, SelectionKind.LINE, tappedMillis = 150_000), selectionOfPiece(drawn, 0))
+        assertEquals(Selection(200_000, 320_000, SelectionKind.MOVE, tappedMillis = 230_000), selectionOfPiece(drawn, 1))
+        assertEquals(Selection(200_000, 320_000, SelectionKind.MOVE, tappedMillis = 290_000), selectionOfPiece(drawn, 2))
     }
 
     @Test

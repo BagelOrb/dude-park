@@ -18,8 +18,6 @@ object Routes {
     const val HISTORY = "history"
     const val SPOT_ARGUMENT = "source"
     const val SPOT = "spot/{$SPOT_ARGUMENT}"
-    const val PIN_ARGUMENT = "pin"
-    const val VEHICLE = "vehicle/{$PIN_ARGUMENT}"
     const val SETTINGS = "settings"
     const val TRACKING = "tracking"
     const val DATA = "data"
@@ -34,9 +32,6 @@ object Routes {
     fun settingsPage(page: SettingsPage) = "settings-${page.name.lowercase()}"
 
     fun spot(source: SpotSource) = "spot/${spotArgument(source)}"
-
-    /** The vehicle at the park pin with [pinId]. */
-    fun vehicle(pinId: Long) = "vehicle/$pinId"
 }
 
 /** [source] as one piece of a route; it holds all there is to know, so the details can be opened again after the app was closed. */

@@ -11,6 +11,7 @@ import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.settings.SettingsSpec
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
+import com.bagelorb.dudepark.core.testing.FakeClassCorrectionRepository
 import com.bagelorb.dudepark.core.testing.FakeImportStore
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
@@ -58,7 +59,7 @@ class DataSourceTest {
     private val logged = mutableListOf<String>()
 
     private fun TestScope.dataSource(mine: SettingsRepository = ownSettings, spec: SettingsSpec = exportTestSpec) = DataSource(
-        OwnData(ownLocs, ownEstimates, ownMarks, mine), store, ExportReader(spec) { logged += it }, documents,
+        OwnData(ownLocs, ownEstimates, ownMarks, mine, FakeClassCorrectionRepository()), store, ExportReader(spec) { logged += it }, documents,
         displayName = { uri -> uri.substringAfterLast('/') }, log = { logged += it },
         scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)), dispatcher = UnconfinedTestDispatcher(testScheduler),
     )
@@ -66,7 +67,7 @@ class DataSourceTest {
     private suspend fun exportText(vararg locs: Loc): String {
         val log = FakeLocRepository().also { repo -> locs.forEach { repo.save(it) } }
         return StringBuilder().also {
-            ExportWriter(log, FakeActivityEstimateRepository(), FakeParkingMarkRepository()).write(it, anExportHeader(), exportTestSettings(), Duration.ZERO)
+            ExportWriter(log, FakeActivityEstimateRepository(), FakeParkingMarkRepository(), FakeClassCorrectionRepository()).write(it, anExportHeader(), exportTestSettings(), Duration.ZERO)
         }.toString()
     }
 
@@ -108,7 +109,7 @@ class DataSourceTest {
     private suspend fun exportTextWith(mark: ParkingMark): String {
         val marks = FakeParkingMarkRepository().also { it.addMark(mark) }
         return StringBuilder().also {
-            ExportWriter(FakeLocRepository(), FakeActivityEstimateRepository(), marks).write(it, anExportHeader(range = ExportRange(null, null, "all")), exportTestSettings(), Duration.ZERO)
+            ExportWriter(FakeLocRepository(), FakeActivityEstimateRepository(), marks, FakeClassCorrectionRepository()).write(it, anExportHeader(range = ExportRange(null, null, "all")), exportTestSettings(), Duration.ZERO)
         }.toString()
     }
 
@@ -405,7 +406,7 @@ class DataSourceTest {
     fun anOpenedExportShowsItsDataEvenWhenTheSenderOrIHadItOff() = runTest {
         val mine = testSettingsRepository(overrides = mapOf(SettingKeys.MAP_SHOW_RAW_DATA.name to false))
         documents.files["content://x/a.json"] = StringBuilder().also {
-            ExportWriter(FakeLocRepository(), FakeActivityEstimateRepository(), FakeParkingMarkRepository())
+            ExportWriter(FakeLocRepository(), FakeActivityEstimateRepository(), FakeParkingMarkRepository(), FakeClassCorrectionRepository())
                 .write(it, anExportHeader(), mine.settings.value, Duration.ZERO)
         }.toString()
         val source = dataSource(mine, testSettingsSpec)

@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.core.track
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.model.ClassCorrection
 import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.testing.aLoc
@@ -129,7 +130,7 @@ class AnalyseTrackTest {
 
         val otherSetting = tuning.copy(detection = tuning.detection.copy(maxGap = Duration.ofMinutes(9)))
         assertNotSame(point, analyseTrack(log, otherSetting, first).points.single().point)
-        val sameLocs = TrackLog(null, log.time, log.window, log.locs, log.estimates)
+        val sameLocs = TrackLog(null, log.time, log.window, log.locs.toList(), log.estimates)
         assertNotSame(point, analyseTrack(sameLocs, tuning, first).points.single().point)
     }
 
@@ -138,5 +139,18 @@ class AnalyseTrackTest {
         val (log, tuning) = stillLog(mergeStationary = false)
 
         assertThrows(CancellationException::class.java) { analyseTrack(log, tuning) { throw CancellationException() } }
+    }
+
+    @Test
+    fun aCorrectionAloneKeepsTheDetectedTrack() {
+        val (log, tuning) = stillLog(mergeStationary = true)
+        val first = analyseTrack(log, tuning)
+        val period = first.periods.single()
+
+        val correction = ClassCorrection(1, period.startMillis, period.endMillis, ActivityClass.VEHICLE, 0)
+        val second = analyseTrack(log.copy(corrections = listOf(correction)), tuning, first)
+
+        assertSame(first.points.single().point, second.points.single().point)
+        assertEquals(listOf(period.copy(activityClass = ActivityClass.VEHICLE)), second.periods)
     }
 }

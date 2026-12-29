@@ -50,7 +50,7 @@ class SpotFinder(
     private val marks = own.parkingMarks.observeBetween(ALWAYS)
 
     val current: Flow<CurrentSpots> = combine(parkPins.observeAll(), marks, own.settings.settings) { pins, marks, settings ->
-        currentSpots(pins, marks, parkPinRulesOf(settings).nearMeters)
+        currentSpots(pins, marks, parkPinRulesOf(settings).nearMeters, settings[SettingKeys.PINS_SHOW_GUESSES])
     }.distinctUntilChanged()
 
     /** Every spot ever set, the newest first. */
@@ -106,7 +106,7 @@ class SpotFinder(
     private suspend fun analyse(window: TimeWindow, settings: Settings): AnalysedTrack {
         // Stops are merged as for the pins, whatever the raw map shows.
         val tuning = tuningOf(settings).copy(mergeStationary = true)
-        val log = readTrackLog(own.locs, own.estimates, window, tuning)
+        val log = readTrackLog(own, window, tuning)
         val context = currentCoroutineContext()
         return analyseTrack(log, tuning, checkCancelled = { context.ensureActive() })
     }

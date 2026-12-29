@@ -135,7 +135,7 @@ class MapViewModelTimeFilterTest {
         viewModel().setTimeFilter(custom)
 
         assertEquals(custom, viewModel().uiState.value.filters.time)
-        assertEquals("""{"version":1,"values":{"map.customFirstDay":"2026-03-03","map.customLastDay":"2026-03-05","map.timeRange":"custom"}}""", store.text)
+        assertEquals("""{"version":2,"values":{"map.customFirstDay":"2026-03-03","map.customLastDay":"2026-03-05","map.timeRange":"custom"}}""", store.text)
     }
 
     @Test
