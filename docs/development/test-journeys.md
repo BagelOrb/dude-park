@@ -27,7 +27,7 @@ GPS tracks from 2007–2012, mostly in Beijing, of which 69 people wrote down ho
 Its licence allows any non-commercial use but no passing on, also of what is made from them: **never commit them**, put them or their
 report in a PR, or let CI upload or cache them.
 
-**In CI** the job `real-tracks` downloads them from Microsoft on every PR, scores 841 days, with a loc every 20 s and every 60 s, and fails when a way of travelling, the park
+**In CI** the job `real-tracks` downloads them from Microsoft on `main` and on every PR that [chooses](testing.md#choosing-tests) these tests, scores 841 days, with a loc every 20 s and every 60 s, and fails when a way of travelling, the park
 pins or the covered time gets worse than the minimums in `RealTracksTest`. The table is in the summary of the run. If only the download
 fails, run the job again.
 

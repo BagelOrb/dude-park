@@ -13,8 +13,10 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.testing.ComposeHost
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -22,6 +24,7 @@ import org.robolectric.annotation.Config
 /** What a finger on the control bar's scrubber reports. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w400dp-h800dp-mdpi")
+@Category(TestKind.Screen::class)
 class ScrubberGestureTest {
     private val calls = mutableListOf<String>()
     private var controls by mutableStateOf(MapControls(selection = rangeSelection(2_000, 8_000)))

@@ -4,12 +4,15 @@ import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.settings.SettingKeys
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** What each overlay hides when it is off. */
+@Category(TestKind.Logic::class)
 class ParkPinOverlayTest {
     private val pin = ParkPin(1, 1000, 52.0, 4.0, Transport.VEHICLE, 0)
     private val mark = ParkingMark(7, 1000, 52.0, 4.0, "p", 0)

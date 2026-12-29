@@ -1,12 +1,15 @@
 package com.bagelorb.dudepark.feature.timeline
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** The time gutter: where the date rules and the ticks go, in the device's zone, across DST changes. */
+@Category(TestKind.Logic::class)
 class TimeGridTest {
     private fun millis(instant: String) = Instant.parse(instant).toEpochMilli()
 

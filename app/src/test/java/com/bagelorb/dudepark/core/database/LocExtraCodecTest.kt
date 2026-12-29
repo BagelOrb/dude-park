@@ -1,10 +1,13 @@
 package com.bagelorb.dudepark.core.database
 
 import com.bagelorb.dudepark.core.model.LocExtra
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class LocExtraCodecTest {
     @Test
     fun theSpeedAccuracyIsWrittenAsAJsonKey() {

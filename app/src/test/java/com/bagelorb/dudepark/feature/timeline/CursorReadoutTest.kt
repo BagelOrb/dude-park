@@ -3,12 +3,15 @@ package com.bagelorb.dudepark.feature.timeline
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.domain.classification.ActivityPeriod
 import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class CursorReadoutTest {
     private val estimate = ActivityEstimate(Instant.ofEpochMilli(1_000), mapOf(ActivityType.WALKING to 80))
     private val estimates = estimateSpans(listOf(estimate), Duration.ofMinutes(2))

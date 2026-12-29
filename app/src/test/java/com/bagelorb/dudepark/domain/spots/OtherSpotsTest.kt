@@ -8,6 +8,7 @@ import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.settings.parkPinRulesOf
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.domain.detection.TrackPiece
 import com.bagelorb.dudepark.domain.detection.TrackPoint
@@ -16,7 +17,9 @@ import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class OtherSpotsTest {
     private val rules = parkPinRulesOf(testSettingsRepository().settings.value)
     private val minute = 60_000L

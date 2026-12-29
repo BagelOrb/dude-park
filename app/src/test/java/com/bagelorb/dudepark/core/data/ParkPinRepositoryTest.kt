@@ -11,6 +11,7 @@ import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.testing.TestClock
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testParkPinRules
 import com.bagelorb.dudepark.core.vehicles.VehicleActions
 import com.bagelorb.dudepark.domain.pins.NewPin
@@ -25,11 +26,13 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /** The park pins on a real in-memory Room database. */
 @RunWith(RobolectricTestRunner::class)
+@Category(TestKind.Database::class)
 class ParkPinRepositoryTest {
     private lateinit var database: DudeParkDatabase
     private lateinit var pins: RoomParkPinRepository

@@ -1,10 +1,13 @@
 package com.bagelorb.dudepark.domain.spots
 
 import com.bagelorb.dudepark.core.model.ActivityClass
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.domain.classification.ActivityPeriod
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class SpotStoryTest {
     private val drive = ActivityPeriod(100, 200, ActivityClass.VEHICLE)
     private val walk = ActivityPeriod(210, 300, ActivityClass.ON_FOOT)

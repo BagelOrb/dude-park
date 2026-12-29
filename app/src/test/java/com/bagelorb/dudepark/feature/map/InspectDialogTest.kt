@@ -8,6 +8,7 @@ import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.LocExtra
 import com.bagelorb.dudepark.core.testing.ComposeHost
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.analysedTrackOf
 import com.bagelorb.dudepark.domain.detection.TrackPoint
@@ -19,12 +20,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.shadows.ShadowDialog
 
 /** The lines of the loc inspector. */
 @RunWith(RobolectricTestRunner::class)
+@Category(TestKind.Screen::class)
 class InspectDialogTest {
     private val zone = TimeZone.getDefault()
     private val time = Instant.parse("2026-03-10T15:00:00Z")

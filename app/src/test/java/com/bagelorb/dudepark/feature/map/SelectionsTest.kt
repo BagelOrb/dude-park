@@ -4,13 +4,16 @@ import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.selection.SelectionKind
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.domain.detection.TrackMove
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class SelectionsTest {
     private val points = listOf(stop(0, 100, 52.0), loc(200, 52.01), loc(300, 52.02))
 

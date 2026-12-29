@@ -1,9 +1,12 @@
 package com.bagelorb.dudepark.core.settings
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class ParkPinRulesOfTest {
     @Test
     fun theRunningPaceIsNeverBelowTheWalkingPace() {

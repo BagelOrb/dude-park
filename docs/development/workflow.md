@@ -23,9 +23,9 @@ them in its closing message.
 3. **Update the docs in the same PR**: architecture, glossary, TODO, and the
    spec's status. A PR that changes behaviour without the docs is not done.
    The [decision log](../decisions.md) gets a row only for a real decision; most PRs have none.
-4. **Run the fast checks locally**: `scripts/lint.sh` and the test classes the change affects
-   (`./gradlew testDebugUnitTest --tests '*NameOfTest'`). The full checks run once per push, in CI; run them
-   locally only to reproduce a CI failure.
+4. **Run `scripts/lint.sh`, and decide which tests are worth running**: none, some or all
+   ([choosing tests](testing.md#choosing-tests)). Write the choice on the PR's `Tests:` line: CI runs those tests, with
+   Android lint and the debug build. What CI runs needn't be run locally too.
 5. **Open a PR** using the template (summary visual, evidence, merge danger)
    and `Closes #<issue>`. An agent that was asked to build, change or fix something does this without asking the owner first.
    Then watch CI: a red `checks` or `lint` is the author's to fix, also while the review is running.

@@ -6,6 +6,7 @@ import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeClassCorrectionRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.anExportHeader
 import com.bagelorb.dudepark.core.testing.exportTestSettings
 import java.time.Duration
@@ -16,11 +17,13 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /**
  * "Streams" means: the writer asks for the next chunk only after it has written the previous one, so it never holds more than one
  * chunk. The test counts rows (delivered minus written), not heap size.
  */
+@Category(TestKind.Logic::class)
 class ExportWriterMemoryTest {
     /** A log of [total] locs made up on demand (nothing is stored), that counts how many rows are held by the reader at a time. */
     private class GeneratedLocs(private val total: Int, private val written: () -> Int) : LocRepository {

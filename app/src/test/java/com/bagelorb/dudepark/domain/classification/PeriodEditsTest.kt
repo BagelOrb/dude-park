@@ -5,11 +5,14 @@ import com.bagelorb.dudepark.core.model.ActivityClass.BICYCLE
 import com.bagelorb.dudepark.core.model.ActivityClass.ON_FOOT
 import com.bagelorb.dudepark.core.model.ActivityClass.VEHICLE
 import com.bagelorb.dudepark.core.model.ClassCorrection
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** Which periods can be merged, and what a correction makes of the periods. */
+@Category(TestKind.Logic::class)
 class PeriodEditsTest {
     private val walk = ActivityPeriod(0, 10, ON_FOOT)
     private val ride = ActivityPeriod(10, 20, BICYCLE)

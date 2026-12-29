@@ -10,9 +10,9 @@
 
 ## CI
 **PR checks**: `.github/workflows/checks.yml` runs on every pull request (and
-on `main`). The `lint` job runs `scripts/lint.sh` and the scripts' unit tests; the `checks` job runs the full Gradle
-checks: unit tests, Android lint and a debug build. In a [docs-only PR](workflow.md#docs-only-prs) `checks` skips
-Gradle and passes in seconds. On `main` everything always runs. A PR is merged only when both are green.
+on `main`). The `lint` job runs `scripts/lint.sh` and the scripts' unit tests; the `checks` job runs Android lint,
+a debug build and the unit tests that the PR [chooses](testing.md#choosing-tests). In a [docs-only PR](workflow.md#docs-only-prs) `checks` skips
+Gradle and passes in seconds. On `main` everything always runs, all tests too. A PR is merged only when both are green.
 
 **Speed**: `gradle.properties` switches on Gradle's build cache and configuration cache. The unit tests run in one
 process on purpose: 2 or 4 (`maxParallelForks`) made the full checks no faster on CI's 4 cores (median 223 s with one,

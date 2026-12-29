@@ -4,6 +4,7 @@ import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.Loc
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.analysedTrackOf
 import com.bagelorb.dudepark.core.testing.testDetection
@@ -15,7 +16,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class MapFeaturesTest {
     private fun featuresOf(locs: List<Loc>, estimates: List<ActivityEstimate> = emptyList()) =
         buildMapFeatures(locs.map { TrackPoint.Single(it) }, estimates, testDetection.estimateMaxAge, testDetection.maxGap)

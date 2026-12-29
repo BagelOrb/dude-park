@@ -10,6 +10,7 @@ Closes #
 
 ## Evidence
 
+- **Tests:** <!-- what CI runs: none, all, or kinds and areas (logic database in core.data), then a dash and why; docs/development/testing.md#choosing-tests -->
 - **Before:** <!-- failing test run / screenshot / output -->
 - **After:** <!-- passing test run (command + output) / screenshot -->
 

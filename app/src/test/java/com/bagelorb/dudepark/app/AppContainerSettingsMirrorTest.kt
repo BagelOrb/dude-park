@@ -11,11 +11,13 @@ import com.bagelorb.dudepark.core.database.SettingsSnapshotEntity
 import com.bagelorb.dudepark.core.export.RoomImportStore
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.set
+import com.bagelorb.dudepark.core.testing.TestKind
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -23,6 +25,7 @@ import org.robolectric.annotation.Config
 /** App start: the container is built and nothing else happens (Settings is never opened). */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class) // the real one would build a second container on the same files
+@Category(TestKind.Database::class)
 class AppContainerSettingsMirrorTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 

@@ -9,6 +9,7 @@ import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.ClassCorrection
 import com.bagelorb.dudepark.core.model.Loc
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Duration
 import java.time.Instant
@@ -18,8 +19,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** The classification of hand-written tracks: positions are metres north of a fixed point, times seconds after a fixed moment. */
+@Category(TestKind.Logic::class)
 class ClassifyActivityTest {
     private val start = Instant.parse("2026-03-01T08:00:00Z")
 

@@ -10,6 +10,7 @@ import com.bagelorb.dudepark.core.testing.FakeParkPinRepository
 import com.bagelorb.dudepark.core.testing.FakeVehicleRepository
 import com.bagelorb.dudepark.core.testing.SimulatedLog
 import com.bagelorb.dudepark.core.testing.TestClock
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testParkPinKeeper
 import com.bagelorb.dudepark.core.testing.testParkPinRules
 import com.bagelorb.dudepark.core.vehicles.VehicleActions
@@ -20,8 +21,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** Two cars that stand close together at home, each with its own pin, and what the user says about them. */
+@Category(TestKind.Logic::class)
 class TwoCarsTest {
     private val locs = FakeLocRepository()
     private val estimates = FakeActivityEstimateRepository()

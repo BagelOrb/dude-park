@@ -1,12 +1,15 @@
 package com.bagelorb.dudepark.feature.timeline
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.domain.detection.distanceMeters
 import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class SpeedSeriesTest {
     private val start = Instant.parse("2026-03-10T10:00:00Z")
     private val maxGap = Duration.ofMinutes(5)

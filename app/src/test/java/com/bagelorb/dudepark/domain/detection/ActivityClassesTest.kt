@@ -10,13 +10,16 @@ import com.bagelorb.dudepark.core.model.ActivityType.RUNNING
 import com.bagelorb.dudepark.core.model.ActivityType.STILL
 import com.bagelorb.dudepark.core.model.ActivityType.TILTING
 import com.bagelorb.dudepark.core.model.ActivityType.WALKING
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.domain.detection.activityClass
 import com.bagelorb.dudepark.domain.detection.classConfidences
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class ActivityClassTest {
     private val base = Instant.parse("2026-01-01T10:00:00Z")
 

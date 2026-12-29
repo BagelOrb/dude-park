@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.RoomSettingsMirror
+import com.bagelorb.dudepark.core.testing.TestKind
 import java.io.File
 import java.time.Clock
 import kotlinx.coroutines.CoroutineScope
@@ -15,10 +16,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
+@Category(TestKind.Database::class)
 class SnapshotBackupTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val cacheFile = File(context.cacheDir, "snapshot-backup-test.db")

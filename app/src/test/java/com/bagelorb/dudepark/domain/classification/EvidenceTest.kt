@@ -4,6 +4,7 @@ import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.LocExtra
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Duration
 import java.time.Instant
@@ -12,8 +13,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** The units of a track, their distance windows and the weight of each piece of evidence, at points worked out by hand. */
+@Category(TestKind.Logic::class)
 class EvidenceTest {
     private fun at(seconds: Int): Instant = Instant.EPOCH.plusSeconds(seconds.toLong())
 

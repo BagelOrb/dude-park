@@ -9,6 +9,7 @@ import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
 import java.io.File
 import java.time.Instant
@@ -22,12 +23,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /** The real store: a Room database file `imported.db`, written as `imported.db.tmp` first and renamed when complete. */
 @RunWith(RobolectricTestRunner::class)
+@Category(TestKind.Database::class)
 class RoomImportStoreTest {
     @get:Rule
     val folder = TemporaryFolder()

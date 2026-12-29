@@ -87,6 +87,7 @@ start() { # <name> <command…>: runs it in the background, with its output kept
 start ktlint ktlint --relative
 start detekt detekt
 start architecture python3 scripts/check-architecture.py
+start test-kinds python3 scripts/check-test-kinds.py
 start docs python3 scripts/check-doc-links.py
 start ruff python_lint
 

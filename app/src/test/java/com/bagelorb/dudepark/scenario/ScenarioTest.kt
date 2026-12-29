@@ -1,13 +1,16 @@
 package com.bagelorb.dudepark.scenario
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import java.time.Instant
 import java.util.Locale
 import java.util.stream.Collectors
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** Made-up days through the detection, classification and park pins of the app, against what really happened in them. */
+@Category(TestKind.Simulation::class)
 class ScenarioTest {
     @Test
     fun everyScenarioIsAsRightAsItWas() = runTest {

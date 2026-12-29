@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.bagelorb.dudepark.core.model.Picture
 import com.bagelorb.dudepark.core.pictures.PictureFormat
 import com.bagelorb.dudepark.core.pictures.PictureReader
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.ui.PinColor
 import com.bagelorb.dudepark.core.ui.PinIcon
 import com.bagelorb.dudepark.core.ui.PinLook
@@ -21,8 +22,10 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@Category(TestKind.ViewModel::class)
 class VehicleViewModelTest {
     private val day = SpotDay()
     private val photo = Picture(byteArrayOf(1, 2, 3))

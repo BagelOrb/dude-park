@@ -1,9 +1,12 @@
 package com.bagelorb.dudepark.domain.detection
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class StatisticsTest {
     @Test
     fun sigmaIsTheAccuracyDividedByTheRayleighFactorOf1Point510() {

@@ -7,6 +7,7 @@ import com.bagelorb.dudepark.core.testing.FakeClassCorrectionRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.FakeSettingsDocuments
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.anExportHeader
 import com.bagelorb.dudepark.core.testing.exportTestSettings
 import com.bagelorb.dudepark.core.testing.exportTestSpec
@@ -15,11 +16,13 @@ import java.time.Duration
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /**
  * *Load from file…* in Settings takes a real export: only the non-default, non-`map.*` values of the sender are
  * applied to mine. The file here is made by the real [ExportWriter].
  */
+@Category(TestKind.Logic::class)
 class ExportSettingsLoadTest {
     private val documents = FakeSettingsDocuments()
 

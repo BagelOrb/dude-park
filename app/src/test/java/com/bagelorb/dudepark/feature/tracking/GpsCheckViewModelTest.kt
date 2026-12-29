@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.feature.tracking
 import app.cash.turbine.test
 import com.bagelorb.dudepark.core.location.LocResult
 import com.bagelorb.dudepark.core.testing.FakeLocationSource
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import java.time.Clock
@@ -23,8 +24,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@Category(TestKind.ViewModel::class)
 class GpsCheckViewModelTest {
     private val now = Instant.parse("2026-01-01T12:00:10Z")
     private val clock = Clock.fixed(now, ZoneOffset.UTC)

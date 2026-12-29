@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.domain.detection
 
 import com.bagelorb.dudepark.core.model.Loc
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testDetection
 import java.time.Duration
@@ -8,11 +9,13 @@ import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /**
  * [mergeStationaryPeriods]: segmentation, then bridging, as track points. The expectations are those of `scripts/segmentation/bridge.py`
  * on the same input.
  */
+@Category(TestKind.Logic::class)
 class StationaryPeriodsTest {
     private val t0 = Instant.parse("2026-01-01T10:00:00Z")
 

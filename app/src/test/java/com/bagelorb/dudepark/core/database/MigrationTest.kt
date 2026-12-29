@@ -4,10 +4,12 @@ import android.database.Cursor
 import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.platform.app.InstrumentationRegistry
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -19,6 +21,7 @@ private typealias Rows = List<Map<String, String?>>
  * When the version is raised, add a seeder for the new version to [seeders]; the loop covers the rest.
  */
 @RunWith(RobolectricTestRunner::class)
+@Category(TestKind.Database::class)
 class MigrationTest {
     @get:Rule
     val helper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), DudeParkDatabase::class.java)

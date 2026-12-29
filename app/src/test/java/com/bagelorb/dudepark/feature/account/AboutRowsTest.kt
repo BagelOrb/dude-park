@@ -3,11 +3,14 @@ package com.bagelorb.dudepark.feature.account
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.location.LocationAccess
 import com.bagelorb.dudepark.core.model.AppVersion
+import com.bagelorb.dudepark.core.testing.TestKind
 import java.time.Instant
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class AboutRowsTest {
     private val texts = AboutTexts(
         missing = "—", never = "never", none = "none", available = "available", noPlayServices = "no-play-services", notGranted = "not-granted",

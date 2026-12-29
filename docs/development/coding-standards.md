@@ -43,6 +43,7 @@ SDK; `scripts/lint.sh --fix` formats first.
 | ktlint | Formatting, import order | `.editorconfig` |
 | detekt | Function size, complexity, parameter count, swallowed exceptions, lines over 140 characters | `config/detekt/detekt.yml` |
 | `check-architecture.py` | Package dependency rules | the script; [architecture](../design/architecture.md) |
+| `check-test-kinds.py` | Every test class has one kind, and the right one | the script; [testing](testing.md#kinds-of-tests) |
 | `check-doc-links.py` | Broken links and unreachable docs | the script |
 | ruff | Python scripts: lint, format, Google-style docstrings | `ruff.toml` |
 
@@ -54,7 +55,7 @@ when it refuses, run `scripts/lint.sh --fix`, stage and commit again. The hook i
 **No baseline.** Every finding fails: fix it, or `@Suppress` it with a comment that says why.
 
 **Compiler and Android lint warnings fail the build.** `scripts/lint.sh` doesn't compile, so it can't see them;
-`./gradlew testDebugUnitTest lintDebug assembleDebug` (the `checks` job) does:
+the `checks` job (`./gradlew testDebugUnitTest lintDebug assembleDebug`) does, whichever tests it runs:
 - Kotlin compiler warnings, in main and test code (`allWarningsAsErrors`). A deprecated API with no replacement for our
   `minSdk` gets a `@Suppress` with the reason.
 - Android lint warnings (`warningsAsErrors`). The checks that change when something new is released (dependency, plugin

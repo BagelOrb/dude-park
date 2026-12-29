@@ -3,13 +3,16 @@ package com.bagelorb.dudepark.core.settings
 import com.bagelorb.dudepark.core.testing.FakeSettingsDocuments
 import com.bagelorb.dudepark.core.testing.FakeSettingsMirror
 import com.bagelorb.dudepark.core.testing.InMemorySettingsStore
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** A settings file that can't be used: neither it nor the copy kept for the backup is destroyed while it may be good. */
+@Category(TestKind.Logic::class)
 class SettingsRecoveryTest {
     private val broken = """{"version":2,"values":{"tracking.fixIntervalSec"""
     private val good = """{"version":2,"values":{"tracking.fixIntervalSeconds":300}}"""

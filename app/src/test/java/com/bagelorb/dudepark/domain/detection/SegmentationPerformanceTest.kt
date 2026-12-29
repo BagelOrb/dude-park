@@ -1,10 +1,13 @@
 package com.bagelorb.dudepark.domain.detection
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import java.util.concurrent.ForkJoinPool
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** docs/specs/track-segmentation.md: a day in one block (1 440 locs) segments in under 1 s on the JVM test machine. */
+@Category(TestKind.Simulation::class)
 class SegmentationPerformanceTest {
     @Test
     fun aDayOfLocsSegmentsInUnderASecond() {

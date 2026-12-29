@@ -7,10 +7,12 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.testing.ComposeHost
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.render
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
@@ -18,6 +20,7 @@ import org.robolectric.annotation.GraphicsMode
 /** The sample of a class in a legend, at one pixel per dp. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Category(TestKind.Screen::class)
 class ActivitySampleTest {
     @Test
     fun itIsADotOnALineBothInTheClassColour() {
