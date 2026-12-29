@@ -32,7 +32,8 @@ How a change gets from idea to `main`. Applies to humans and coding agents.
 7. Fix review findings with new commits on the branch; review again until it's
    approved.
 8. **Squash-merge** once the review is approved and the `checks` workflow is green (`checks` and `lint`, on the
-   reviewed commit); `real-tracks` too, unless only its download keeps failing.
+   reviewed commit); `real-tracks` too, unless only its download keeps failing. An agent does this for its own PRs
+   without asking the owner first.
    The squash commit title is the PR title (Conventional Commits style:
    `feat: record a loc every minute`). Delete the branch.
 9. **After a big new feature**, an agent builds the APK from the merged, clean `main`
