@@ -98,7 +98,12 @@ private fun SettingsMessage.textRes() = when (this) {
 }
 
 /** Where developer mode leads. */
-class DeveloperLinks(val onRawData: () -> Unit, val onMapSettings: () -> Unit, val onGpsCheck: () -> Unit)
+class DeveloperLinks(
+    val onRawData: () -> Unit,
+    val onMapSettings: () -> Unit,
+    val onGpsCheck: () -> Unit,
+    val onBattery: () -> Unit,
+)
 
 /** What developer mode adds above the advanced settings; nothing while it is off. */
 @Composable
@@ -109,6 +114,7 @@ fun DeveloperEntries(state: SettingsUiState, links: DeveloperLinks) {
         LinkEntry(R.string.settings_open_raw_data, R.string.settings_open_raw_data_summary, links.onRawData)
         LinkEntry(R.string.settings_page_map, R.string.settings_page_map_summary, links.onMapSettings)
         LinkEntry(R.string.home_open_gps_check, R.string.settings_open_gps_check_summary, links.onGpsCheck)
+        LinkEntry(R.string.battery_title, R.string.battery_summary, links.onBattery)
     }
 }
 

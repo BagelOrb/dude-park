@@ -91,6 +91,10 @@ object SettingKeys {
     val DIRECT_RIDE_CHANGE_PERCENT = SettingKey<Double>("classification.directRideChangePercent")
     val MIN_PERIOD_MINUTES = SettingKey<Double>("classification.minPeriodMinutes")
 
+    val BATTERY_CAPACITY_MAH = SettingKey<Int>("battery.capacityMah")
+    val BATTERY_MAH_PER_LOC = SettingKey<Double>("battery.mahPerLoc")
+    val BATTERY_MAH_PER_ESTIMATE = SettingKey<Double>("battery.mahPerEstimate")
+
     val DEVELOPER_MODE = SettingKey<Boolean>("app.developerMode")
 
     /** The keys of the map filters: view state of this phone, which an import from another phone never changes. */

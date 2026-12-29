@@ -81,6 +81,10 @@
     {"key": "classification.directRideChangePercent", "type": "double", "unit": "%", "default": 2.0, "min": 0.1, "max": 100, "group": "classification"},
     {"key": "classification.minPeriodMinutes", "type": "double", "unit": "min", "default": 2.0, "min": 0, "max": 30, "group": "classification"},
 
+    {"key": "battery.capacityMah", "type": "int", "unit": "mAh", "default": 4500, "min": 500, "max": 30000, "group": "battery"},
+    {"key": "battery.mahPerLoc", "type": "double", "unit": "mAh", "default": 0.1, "min": 0, "max": 10, "group": "battery"},
+    {"key": "battery.mahPerEstimate", "type": "double", "unit": "mAh", "default": 0.005, "min": 0, "max": 10, "group": "battery"},
+
     {"key": "app.developerMode", "type": "bool", "default": false, "group": "app"}
   ]
 }

@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.core.environment
 
 import android.content.Context
 import android.content.pm.PackageInfo
+import android.os.BatteryManager
 import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertEquals
@@ -34,5 +35,26 @@ class AndroidDeviceEnvironmentTest {
         shadowOf(context.packageManager).installPackage(playServices)
 
         assertEquals("24.1", environment.playServicesVersion())
+    }
+
+    private fun capacityAt(chargeMicroAmpHours: Int, percent: Int): Int? {
+        shadowOf(context.getSystemService(BatteryManager::class.java)).apply {
+            setIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER, chargeMicroAmpHours)
+            setIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY, percent)
+        }
+        return environment.batteryCapacityMah()
+    }
+
+    @Test
+    fun theBatteryCapacityFollowsFromTheChargeLeft() {
+        assertEquals(5000, capacityAt(chargeMicroAmpHours = 2_500_000, percent = 50))
+    }
+
+    @Test
+    fun anUnknownOrImpossibleChargeGivesNoCapacity() {
+        assertNull(capacityAt(chargeMicroAmpHours = Int.MIN_VALUE, percent = 50))
+        assertNull(capacityAt(chargeMicroAmpHours = 0, percent = 50))
+        assertNull(capacityAt(chargeMicroAmpHours = 2_500, percent = 50)) // in mAh
+        assertNull(capacityAt(chargeMicroAmpHours = 2_500_000, percent = 0))
     }
 }

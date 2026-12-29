@@ -1,6 +1,6 @@
 package com.bagelorb.dudepark.core.environment
 
-/** What differs from device to device and install to install, as far as the About overview shows it. */
+/** What differs from device to device and install to install, as far as the About overview and the battery use show it. */
 interface DeviceEnvironment {
     val deviceModel: String
     val androidRelease: String
@@ -20,4 +20,7 @@ interface DeviceEnvironment {
 
     /** Size of the database file in bytes, or null if there is none. */
     fun databaseSizeBytes(): Long?
+
+    /** What this phone's battery holds when full, about, or null if the phone doesn't tell. */
+    fun batteryCapacityMah(): Int?
 }
