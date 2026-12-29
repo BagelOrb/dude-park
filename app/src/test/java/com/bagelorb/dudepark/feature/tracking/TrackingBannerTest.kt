@@ -22,6 +22,6 @@ class TrackingBannerTest {
 
     @Test
     fun itOffersToStartWhenTrackingIsOff() {
-        assertTrue(textsOf(TrackingUiState(isLoaded = true)).containsAll(listOf("Start tracking", "Details")))
+        assertTrue(textsOf(TrackingUiState(isLoaded = true)).containsAll(listOf("Start tracking", "Tracking details")))
     }
 }

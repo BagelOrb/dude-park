@@ -101,8 +101,8 @@ internal fun Moving(onDone: () -> Unit, onCancel: () -> Unit, modifier: Modifier
     Column(modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.details_moving), style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onDone) { Text(stringResource(R.string.details_move_done)) }
-            TextButton(onClick = onCancel) { Text(stringResource(R.string.swap_cancel)) }
+            Button(onClick = onDone) { Text(stringResource(R.string.place_set)) }
+            TextButton(onClick = onCancel) { Text(stringResource(R.string.settings_cancel)) }
         }
     }
 }

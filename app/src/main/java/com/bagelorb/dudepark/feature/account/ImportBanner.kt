@@ -73,7 +73,7 @@ fun ImportBanner(view: DataView.Imported, onUseMySettingsChanged: (Boolean) -> U
                     )
                 }
             }
-            TextButton(onClick = onClose) { Text(stringResource(R.string.import_banner_close)) }
+            TextButton(onClick = onClose) { Text(stringResource(R.string.data_close_export)) }
         }
     }
 }

@@ -72,7 +72,7 @@ class HomeLinks(
 )
 
 /**
- * The home screen: a map with what is parked and a sheet about one of them on it. Pulling the sheet up, or *Not here?*, lists the other
+ * The home screen: a map with what is parked and a sheet about one of them on it. Pulling the sheet up, or *Other places*, lists the other
  * places, which appear on the same map. [banner] is what must be said above it all, such as that tracking is off; it gets whether the
  * app knows of nothing yet, so that the sheet offers to start it.
  */

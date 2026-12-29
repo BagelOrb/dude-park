@@ -103,9 +103,10 @@ internal fun addCameraOf(state: AddVehicleUiState, me: GeoPoint?, asked: GeoPoin
     var start by remember { mutableStateOf(map.before) }
     // The loc that the map went to last; kept when the screen is turned, to still tell whether the user moved it since.
     var followed by rememberSaveable(stateSaver = GeoPointSaver) { mutableStateOf(null) }
-    LaunchedEffect(me, asked) {
+    LaunchedEffect(me, asked, state.chosen) {
         if (asked != null) {
-            if (start == null) start = asked
+            // While the map shows the chosen place this doesn't move it; it is where to go back to.
+            if (start == null || state.chosen != null) start = asked
             return@LaunchedEffect
         }
         if (me == null || isMoved(followed, map.centre() ?: map.before, state.mapMeters)) return@LaunchedEffect

@@ -25,6 +25,8 @@ subagent yourself, explore directly.
   `Closes #<issue>`.
 - A request to build, change or fix something includes opening the PR and carrying it through to the merge: the owner's
   standing request, in every conversation, so don't stop to ask. A question or a request for a plan doesn't.
+- **"Go."** from the owner means: start the implementation and in principle continue with the whole process until the PR is
+  approved and merged, without requiring further human interaction.
 - Test-first: red → green, one vertical slice at a time
   (`docs/development/testing.md`). Show test output as evidence in the PR.
 - A reviewer with fresh context reviews every PR (`docs/development/code-review.md`)
@@ -45,13 +47,16 @@ subagent yourself, explore directly.
   in `docs/design/architecture.md` (`feature` → `core`, never `feature` → `feature`).
 - KDoc: prose with `[references]`, no `@param` lists, no ticket numbers. Fix lint findings; a `@Suppress` needs a reason.
 - Use the words in `docs/glossary.md`.
+- UI: icons instead of text where a well-known icon exists, no full sentences for what the app shows, edit in place
+  (`docs/development/coding-standards.md`, *User interface*).
 - A GPS position reading is a *loc* (plural *locs*), never a "fix". User-facing sentences may say "location".
 - Tunable numbers are settings in `assets/settings/defaults.json`, never constants in code
   (`docs/design/settings.md`).
 
 ## Documentation
-- Update docs in the same PR as the code: architecture, `docs/decisions.md`,
-  glossary, `TODO.md`, the spec's status, and the code map when an entry point moves.
+- Update docs in the same PR as the code: architecture, glossary, `TODO.md`, the spec's status, and the code map when an
+  entry point moves.
+- `docs/decisions.md` gets a row only for a real decision, not for every PR; its first lines say what counts.
 - Every doc must be reachable from the home `README.md`, directly or through a
   chain of links (normally via `docs/README.md`). When you add, rename or move
   a doc, update the links so this stays true.

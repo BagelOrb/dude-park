@@ -13,6 +13,9 @@ Reviewers check changes against this page (the *Standards* axis of
   composables are stateless where possible (state hoisting) and get a
   `Modifier` parameter.
 - User-visible text in `strings.xml`.
+- A button says what it does, in one or two words where that is clear: *Remove spot*, not *Nothing is parked here*. It is no
+  question and doesn't describe when to use it. The same action has the same label everywhere; a button that only opens a
+  screen or list may have its name (*Other places*).
 - No `!!` outside tests. Handle errors explicitly at adapters (permissions,
   provider off, I/O) and turn them into states the UI can show.
 - Catch the specific exceptions and let programming errors crash. A broad `catch` is for a boundary that must not fail
@@ -20,6 +23,16 @@ Reviewers check changes against this page (the *Standards* axis of
   the UI state or the log, and rethrow `CancellationException`. No location data or file contents in logs. A clean-up
   that must also run on failure is a `finally`, not a `catch` that rethrows.
 - Time comes from an injected `java.time.Clock`/`Instant`, never `System.currentTimeMillis()` in logic.
+
+## User interface
+The owner's taste, for every new or changed screen:
+- **Icons, not text, for an action with a well-known icon**, such as choosing, taking or removing a photo. The icon button
+  has a content description for screen readers.
+- **No full sentences to say what the app shows or knows.** The icon, the name and the look of the pin say it: *Red car*,
+  not "You said your red car is here". An explanation is for a dialog, an error, an empty screen or a setting's summary.
+- **Edit in place.** Something is changed where it is shown, by tapping it, not on a separate screen or tab.
+
+How the screens apply this is in [user interface](../design/ui.md).
 
 ## Automatic checks
 `scripts/lint.sh` runs them all in about 10 seconds, without Gradle or the Android
@@ -58,7 +71,7 @@ The style the code already uses, which is also the one in the Kotlin conventions
 - At most about five lines on a class; longer explanations go in `docs/design/` with a link.
 
 ## Docs
-- One home per fact: the *why* in `decisions.md`, the *what* in the spec, the *how* in KDoc,
+- One home per fact: the *why* of a real decision in `decisions.md`, the *what* in the spec, the *how* in KDoc,
   the *where* in the [code map](../design/code-map.md). Link instead of repeating.
 - `docs/design/` describes the present, by subject, not ticket by ticket.
 - A spec is history once built: put its status at the top and stop editing it, except for that.

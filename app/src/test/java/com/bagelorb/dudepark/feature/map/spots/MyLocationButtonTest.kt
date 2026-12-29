@@ -53,7 +53,7 @@ class MyLocationButtonTest {
     fun itSaysThatItIsLookingAndWhyItFoundNothing() {
         val host = host()
         host.shoot("my-location")
-        assertEquals("Go to my location", host.label())
+        assertEquals("My location", host.label())
 
         host.press()
         host.shoot("my-location-searching")
@@ -61,7 +61,7 @@ class MyLocationButtonTest {
 
         source.respond(LocResult.GpsOff)
         host.idle()
-        assertEquals("Go to my location", host.label())
+        assertEquals("My location", host.label())
         assertEquals("GPS is switched off. Turn on Location in quick settings.", ShadowToast.getTextOfLatestToast())
     }
 

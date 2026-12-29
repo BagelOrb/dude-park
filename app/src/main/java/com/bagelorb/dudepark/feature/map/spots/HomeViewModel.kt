@@ -171,7 +171,7 @@ class HomeViewModel(
         this.mode.value = mode
     }
 
-    /** "It was here": what is shown stands at [spot] instead. */
+    /** What is shown stands at [spot] instead. */
     fun correctTo(spot: ParkingSpot) = correct(spot) { vehicle -> actions.confirm(vehicle, spot) }
 
     /** The user pointed out where it is parked now. */
