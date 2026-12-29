@@ -14,11 +14,11 @@ import org.junit.experimental.categories.Category
 /** A settings file that can't be used: neither it nor the copy kept for the backup is destroyed while it may be good. */
 @Category(TestKind.Logic::class)
 class SettingsRecoveryTest {
-    private val broken = """{"version":2,"values":{"tracking.fixIntervalSec"""
-    private val good = """{"version":2,"values":{"tracking.fixIntervalSeconds":300}}"""
-    private val copy = """{"version":2,"values":{"tracking.fixIntervalSeconds":120}}"""
-    private val defaults = """{"version":2,"values":{}}"""
-    private val changed = """{"version":2,"values":{"detection.maxGapMinutes":9}}"""
+    private val broken = """{"version":3,"values":{"tracking.fixIntervalSec"""
+    private val good = """{"version":3,"values":{"tracking.fixIntervalSeconds":300}}"""
+    private val copy = """{"version":3,"values":{"tracking.fixIntervalSeconds":120}}"""
+    private val defaults = """{"version":3,"values":{}}"""
+    private val changed = """{"version":3,"values":{"detection.maxGapMinutes":9}}"""
     private val store = InMemorySettingsStore(broken)
     private val mirror = FakeSettingsMirror()
     private val logged = mutableListOf<String>()

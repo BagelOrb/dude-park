@@ -109,10 +109,10 @@ class ParkPinRepositoryTest {
         val linked = pins.observeAll().first().map { it.vehicle }
         pins.linkVehicles(500.0) // a second time changes nothing
         assertEquals(linked, pins.observeAll().first().map { it.vehicle })
-        val car = Vehicle(1, Transport.VEHICLE, 1000, isOwn = false)
-        assertEquals(listOf(car, car, Vehicle(2, Transport.BICYCLE, 2000, isOwn = false)), linked)
+        val car = Vehicle(1, Transport.VEHICLE, 1000, isTracked = false)
+        assertEquals(listOf(car, car, Vehicle(2, Transport.BICYCLE, 2000, isTracked = false)), linked)
 
-        vehicles.update(car.copy(name = "Volvo", isOwn = true))
+        vehicles.update(car.copy(name = "Volvo", isTracked = true))
         assertEquals(listOf("Volvo", "Volvo", null), pins.observeAll().first().map { it.vehicle?.name })
     }
 
@@ -130,7 +130,7 @@ class ParkPinRepositoryTest {
     }
 
     @Test
-    fun twoUnownVehiclesThatTurnOutToBeOneBecomeOneRow() = runBlocking {
+    fun twoUntrackedVehiclesThatTurnOutToBeOneBecomeOneRow() = runBlocking {
         add(new(1000), NewPin(Transport.VEHICLE, 2000, Place(52.9, 4.5)))
         pins.linkVehicles(500.0)
         assertEquals(2, vehicles.observeAll().first().size)
@@ -143,7 +143,7 @@ class ParkPinRepositoryTest {
     }
 
     @Test
-    fun aSwapRightAfterARestoreHasForgottenTheUnownVehiclesStillWorksAndCanBeUndone() = runBlocking {
+    fun aSwapRightAfterARestoreHasForgottenTheUntrackedVehiclesStillWorksAndCanBeUndone() = runBlocking {
         add(new(1000).copy(takenMillis = 1500), new(2000))
         pins.linkVehicles(500.0)
         val actions = VehicleActions(vehicles, pins, { testParkPinRules }, clock) {}
@@ -152,26 +152,26 @@ class ParkPinRepositoryTest {
 
         val undo = checkNotNull(actions.swap(2, shown.single()))
         pins.linkVehicles(500.0)
-        assertEquals(listOf(true, true), pins.observeAll().first().map { it.vehicle?.isOwn })
+        assertEquals(listOf(true, true), pins.observeAll().first().map { it.vehicle?.isTracked })
 
         assertTrue(actions.undo(undo))
         pins.linkVehicles(500.0)
-        assertEquals(listOf(false), vehicles.observeAll().first().map { it.isOwn })
+        assertEquals(listOf(false), vehicles.observeAll().first().map { it.isTracked })
     }
 
     @Test
-    fun replacingPinsStoresWhetherTheirVehiclesAreMineButOneWithALookStaysThat() = runBlocking {
+    fun replacingPinsStoresWhetherTheirVehiclesAreTrackedButOneWithALookStaysThat() = runBlocking {
         add(new(1000), new(2000))
         pins.linkVehicles(500.0)
         val before = parked()
-        val after = before.map { it.copy(vehicle = it.vehicle?.copy(isOwn = true)) }
+        val after = before.map { it.copy(vehicle = it.vehicle?.copy(isTracked = true)) }
 
         assertEquals(after, pins.replace(before, after, known = setOf(1, 2)))
         assertEquals(after, parked())
 
         vehicles.update(checkNotNull(after[0].vehicle).copy(color = "red"))
         pins.replace(after, before, known = setOf(1, 2))
-        assertEquals(listOf(true, false), parked().map { it.vehicle?.isOwn })
+        assertEquals(listOf(true, false), parked().map { it.vehicle?.isTracked })
     }
 
     @Test
@@ -205,12 +205,12 @@ class ParkPinRepositoryTest {
     }
 
     @Test
-    fun claimingAPinMakesItsVehicleMineOnAllItsParkingsOnce() = runBlocking {
+    fun claimingAPinTracksItsVehicleOnAllItsParkingsOnce() = runBlocking {
         add(new(1000).copy(takenMillis = 1500), new(2000))
         pins.linkVehicles(500.0)
 
         assertTrue(pins.claim(2))
-        assertEquals(listOf(true, true), pins.observeAll().first().map { it.vehicle?.isOwn })
+        assertEquals(listOf(true, true), pins.observeAll().first().map { it.vehicle?.isTracked })
         assertFalse(pins.claim(2))
     }
 

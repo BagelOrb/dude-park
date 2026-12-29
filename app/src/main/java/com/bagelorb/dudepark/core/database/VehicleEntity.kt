@@ -17,11 +17,11 @@ class VehicleEntity(
     val icon: String?,
     val color: String?,
     val picture: ByteArray?,
-    /** Whether it is the user's own; all from before this column are. */
-    @ColumnInfo(name = "is_known", defaultValue = "1") val isOwn: Boolean,
+    /** Whether it is tracked; all from before this column are. */
+    @ColumnInfo(name = "is_known", defaultValue = "1") val isTracked: Boolean,
 )
 
-internal fun Vehicle.toEntity() = VehicleEntity(id, transport.name, createdMillis, name, icon, color, picture?.jpeg, isOwn)
+internal fun Vehicle.toEntity() = VehicleEntity(id, transport.name, createdMillis, name, icon, color, picture?.jpeg, isTracked)
 
 internal fun VehicleEntity.toModel() =
-    Vehicle(id, Transport.valueOf(transport), createdMillis, name, icon, color, picture?.let(::Picture), isOwn)
+    Vehicle(id, Transport.valueOf(transport), createdMillis, name, icon, color, picture?.let(::Picture), isTracked)

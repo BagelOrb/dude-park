@@ -5,8 +5,8 @@ import java.util.UUID
 /**
  * A car or bicycle, on all its parkings. What is null hasn't been chosen, and is as for any pin of its [transport].
  * [icon] and [color] are the stored values of the options, [picture] goes before the logo. [id] is the database id, 0 before it is
- * stored. It is the user's [own][isOwn] once they have told the app about it, also when it is rented; until then it can be a bus, or one
- * that is their own already.
+ * stored. It [is tracked][isTracked] once the user has told the app about it, whoever owns it; until then it can be a bus, or one that
+ * is tracked already.
  */
 data class Vehicle(
     val id: Long,
@@ -16,17 +16,17 @@ data class Vehicle(
     val icon: String? = null,
     val color: String? = null,
     val picture: Picture? = null,
-    val isOwn: Boolean = true,
+    val isTracked: Boolean = true,
 ) {
     /**
-     * Whether it was the user's own and they removed it: it keeps its name and look on the parkings it had, and gets no new ones. One
-     * without either is not told from those that were never theirs.
+     * Whether it was tracked until the user removed it: it keeps its name and look on the parkings it had, and gets no new ones. One
+     * without either is not told from those that never were.
      */
-    val isFormer: Boolean get() = !isOwn && (name != null || icon != null || color != null || picture != null)
+    val isFormer: Boolean get() = !isTracked && (name != null || icon != null || color != null || picture != null)
 }
 
 /** Whether it is one the user has never said anything about. */
-val Vehicle?.isGuess: Boolean get() = this == null || !(isOwn || isFormer)
+val Vehicle?.isGuess: Boolean get() = this == null || !(isTracked || isFormer)
 
 /** A picture as the bytes of a JPEG file; two with the same bytes are equal. The [jpeg] is never changed. */
 class Picture(val jpeg: ByteArray) {

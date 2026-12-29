@@ -63,7 +63,7 @@ class FakeParkPinRepository(
     override suspend fun parkedOrSince(fromMillis: Long) = stored.filter { pin -> pin.timeMillis >= fromMillis || pin.removal.let { it == null || it.atMillis >= fromMillis } }
 
     override suspend fun apply(changes: PinChanges) {
-        changes.vehicles.forEach { (id, vehicleId) -> setOwnVehicle(id, vehicleId) }
+        changes.vehicles.forEach { (id, vehicleId) -> setTrackedVehicle(id, vehicleId) }
         changes.removed.forEach { (id, at) -> change(id, from = null, to = PinRemoval(at, PinRemoval.By.TRIP)) }
         changes.restored.forEach { change(it, from = PinRemoval.By.TRIP, to = null) }
         changes.added.forEach { new ->
@@ -81,8 +81,8 @@ class FakeParkPinRepository(
     }
 
     /** As the real one, it leaves the other pins of an unknown vehicle without one. */
-    private suspend fun setOwnVehicle(id: Long, vehicleId: Long) {
-        val unknown = stored.firstOrNull { it.id == id }?.vehicle?.takeIf { !it.isOwn && !it.isFormer }
+    private suspend fun setTrackedVehicle(id: Long, vehicleId: Long) {
+        val unknown = stored.firstOrNull { it.id == id }?.vehicle?.takeIf { !it.isTracked && !it.isFormer }
         if (unknown != null) {
             pins.update { all -> all.map { if (it.vehicle?.id == unknown.id) it.copy(vehicle = null) else it } }
             vehicles.delete(unknown.id)
@@ -96,9 +96,9 @@ class FakeParkPinRepository(
     }
 
     override suspend fun claim(id: Long): Boolean {
-        val vehicle = stored.firstOrNull { it.id == id }?.vehicle?.takeIf { !it.isOwn && !it.isFormer } ?: return false
+        val vehicle = stored.firstOrNull { it.id == id }?.vehicle?.takeIf { !it.isTracked && !it.isFormer } ?: return false
         pins.update { all -> all.map { if (it.id == id && it.removal == null) it.copy(saidMillis = clock.millis()) else it } }
-        return vehicles.update(vehicle.copy(isOwn = true))
+        return vehicles.update(vehicle.copy(isTracked = true))
     }
 
     override suspend fun replace(before: List<ParkPin>, after: List<ParkPin>, known: Set<Long>): List<ParkPin>? {
@@ -108,8 +108,8 @@ class FakeParkPinRepository(
         val made = after.mapNotNull { it.vehicle }.filter { it.id < 0 }.distinct().associate { it.id to it.copy(id = vehicles.add(it)) }
         after.mapNotNull { it.vehicle }.distinct().forEach { given ->
             val vehicle = vehicles.stored.firstOrNull { it.id == given.id } ?: return@forEach
-            val isPlain = vehicle == Vehicle(vehicle.id, vehicle.transport, vehicle.createdMillis, isOwn = vehicle.isOwn)
-            vehicles.update(vehicle.copy(isOwn = given.isOwn || !isPlain))
+            val isPlain = vehicle == Vehicle(vehicle.id, vehicle.transport, vehicle.createdMillis, isTracked = vehicle.isTracked)
+            vehicles.update(vehicle.copy(isTracked = given.isTracked || !isPlain))
         }
         var lastId = stored.maxOfOrNull { it.id } ?: 0
         val now = after.map { pin -> pin.copy(id = if (pin.id == 0L) ++lastId else pin.id, vehicle = made[pin.vehicle?.id] ?: pin.vehicle) }

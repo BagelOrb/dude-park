@@ -31,7 +31,7 @@ object SettingKeys {
 
     val PINS_AUTOMATIC = SettingKey<Boolean>("pins.automatic")
     val PINS_SHOW_GUESSES = SettingKey<Boolean>("pins.showGuesses")
-    val PINS_ASK_ONLY_OWN = SettingKey<Boolean>("pins.askOnlyOwn")
+    val PINS_ASK_ABOUT_GUESSES = SettingKey<Boolean>("pins.askAboutGuesses")
     val PINS_VEHICLE_ICON = SettingKey<String>("pins.vehicleIcon")
     val PINS_VEHICLE_COLOR = SettingKey<String>("pins.vehicleColor")
     val PINS_BICYCLE_ICON = SettingKey<String>("pins.bicycleIcon")

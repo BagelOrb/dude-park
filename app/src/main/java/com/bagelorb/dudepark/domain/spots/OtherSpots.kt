@@ -56,10 +56,10 @@ internal fun TrackPoint.place(): Place = when (this) {
 }
 
 /**
- * Where it may be instead of at the [shown] spots, the newest first: the user's own vehicles that are parked, whatever the age of their
- * pins, parked guesses since [guessesSinceMillis], and the marks, pins left and [rides] since [sinceMillis]. Spots within
- * [ParkPinRules.nearMeters] are one place, for which the user's word goes before a pin and a pin before a ride. A ride whose pin the
- * user has removed is not offered again.
+ * Where it may be instead of at the [shown] spots, the newest first: the tracked vehicles that are parked, whatever the age of their
+ * pins, parked guesses since [guessesSinceMillis], and since [sinceMillis] the marks, the [rides] and the pins that were left: a vehicle
+ * can still be where it stood for days, when the trip that seemed to take it was by bus. Spots within [ParkPinRules.nearMeters] are one
+ * place, for which the user's word goes before a pin and a pin before a ride. A ride whose pin the user has removed is not offered again.
  */
 fun otherSpots(
     shown: List<ParkingSpot>,
@@ -78,14 +78,14 @@ fun otherSpots(
     byTrust.forEach { spot ->
         val isStillThere = spot.source is SpotSource.Pin && spot.leftMillis == null && !hasMovedOn(spot, pins)
         val canBeOlder = isStillThere && (!spot.isGuess || spot.timeMillis >= guessesSinceMillis)
-        val isRecent = canBeOlder || spot.timeMillis >= sinceMillis
+        val isRecent = canBeOlder || (spot.leftMillis ?: spot.timeMillis) >= sinceMillis
         if (isRecent && (shown + others).none { it.isNear(spot, rules.nearMeters) }) others += spot
     }
     return others.newestFirst()
 }
 
-/** Whether the vehicle at [spot], one of the user's own, stood somewhere else since. */
-private fun hasMovedOn(spot: ParkingSpot, pins: List<ParkPin>): Boolean = spot.vehicle?.takeIf { it.isOwn }
+/** Whether the vehicle at [spot] is tracked and stood somewhere else since. */
+private fun hasMovedOn(spot: ParkingSpot, pins: List<ParkPin>): Boolean = spot.vehicle?.takeIf { it.isTracked }
     ?.let { lastPinOf(pins, it.id) }.let { last -> last != null && spot.source != SpotSource.Pin(last.id) }
 
 private fun ParkPin.isEndOf(ride: ParkingSpot, rules: ParkPinRules): Boolean = transport == ride.transport &&

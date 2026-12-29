@@ -104,6 +104,14 @@ class OtherSpotsTest {
     }
 
     @Test
+    fun whereAVehicleLeftJustNowIsOfferedHoweverLongItStoodThere() {
+        val left = pin(1, 1, 1, PinRemoval(12 * minute, PinRemoval.By.TRIP))
+
+        assertEquals(listOf(SpotSource.Pin(1)), others(pins = listOf(left), sinceMinute = 10))
+        assertEquals(emptyList<SpotSource>(), others(pins = listOf(left), sinceMinute = 13))
+    }
+
+    @Test
     fun anOldGuessIsNotOfferedButMyCarIsHoweverLongItStands() {
         val pins = listOf(pin(1, 1, 1), pin(2, 2, 2).copy(vehicle = Vehicle(1, Transport.VEHICLE, 0)), pin(3, 6, 3))
 

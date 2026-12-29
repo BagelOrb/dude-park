@@ -50,7 +50,7 @@ interface ParkPinRepository : ParkedPins {
     suspend fun move(id: Long, place: LatLon): Boolean
 
     /**
-     * Makes the vehicle at the pin the user's own, on all its parkings, which says that it stands there; false if it is that already, or
+     * Makes the vehicle at the pin a tracked one, on all its parkings, which says that it stands there; false if it is already, or
      * was and has been removed.
      */
     suspend fun claim(id: Long): Boolean
@@ -60,7 +60,7 @@ interface ParkPinRepository : ParkedPins {
 
     /**
      * Stores [after] in place of the pins [before], all or none: one with id 0 is new, and one that isn't in it any more is deleted. A
-     * vehicle in it with a negative id is new and stored too, and of another is stored whether it is the user's own, but one with a name
+     * vehicle in it with a negative id is new and stored too, and of another is stored whether it is tracked, but one with a name
      * or a look stays that. Returns [after] as stored, or null when one of the pins is no longer as given (but for what the user added to
      * it since, which it keeps), or a pin of their transport was added that is not among the [known] ids.
      */

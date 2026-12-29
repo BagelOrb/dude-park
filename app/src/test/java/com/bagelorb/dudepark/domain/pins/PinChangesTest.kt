@@ -239,7 +239,7 @@ class PinChangesTest {
 
     @Test
     fun soIsAVehicleThatNothingWasSaidAbout() {
-        val unknown = Vehicle(7, Transport.VEHICLE, 0, isOwn = false)
+        val unknown = Vehicle(7, Transport.VEHICLE, 0, isTracked = false)
 
         assertEquals(listOf<Long?>(7), changes(listOf(pin(1, 5, 0, removed = 15).copy(vehicle = unknown)), trip(10, 20, 0, 5000)).added.map { it.vehicleId })
     }
@@ -313,9 +313,7 @@ class PinChangesTest {
                 val swap = swapVehicle(stored, tapped, option, rules, nowMillis = 200 * 60_000L).associateBy { it.id }
                 val swapped = stored.map { swap[it.id] ?: it }
                 val changes = changes(swapped, *trips, since = since)
-                // One that isn't the user's can still give way to what arrived beside it.
-                val isJustGone = option == SwapOption.NotMine && changes.removed.keys == setOf(tapped.id) && changes.restored.isEmpty()
-                changes(stored, *trips, since = since).isEmpty && !changes.isEmpty && !isJustGone
+                changes(stored, *trips, since = since).isEmpty && !changes.isEmpty
             }
             assertEquals("open since $since", emptyList<Int>(), changed)
         }
@@ -394,7 +392,7 @@ class PinChangesTest {
 
     /** Whether saying that [tapped] is of a vehicle that stands nowhere makes any vehicle stand at two places. */
     private fun List<ParkPin>.parksTwice(tapped: ParkPin): Boolean = mapNotNull { it.vehicle }.distinct().let { vehicles ->
-        swapOptions(this, vehicles, tapped).filterIsInstance<SwapOption.Own>().any { option ->
+        swapOptions(this, vehicles, tapped).filterIsInstance<SwapOption.Unparked>().any { option ->
             val swap = swapVehicle(this, tapped, option, rules, nowMillis = 200 * 60_000L).associateBy { it.id }
             val parked = map { swap[it.id] ?: it }.filter { it.removal == null }.mapNotNull { it.vehicle?.id }
             parked.count { it == option.vehicle.id } != 1

@@ -67,7 +67,7 @@ log and reads **trips** from the track, for Vehicle and Bicycle apart. So a ride
 | Event | Effect |
 |-------|--------|
 | A trip ended | A pin of its class at the end place. It replaces pins of that class within `pins.nearMeters` (100). |
-| A trip started | The pin of its class closest to its likeliest start is removed (a guess has to be clearly closer than an own vehicle), among those within `pins.takeMeters` (500) of a place where it can have begun. Only that one. |
+| A trip started | The pin of its class closest to its likeliest start is removed (a guess has to be clearly closer than a tracked vehicle), among those within `pins.takeMeters` (500) of a place where it can have begun. Only that one. |
 | A trip went on after a pin was set (tracking was stopped and started) | The pin inside the trip is removed. |
 | *Delete* on a pin | It is removed and doesn't come back; *Undo* brings it back. |
 
@@ -91,7 +91,7 @@ log and reads **trips** from the track, for Vehicle and Bicycle apart. So a ride
   trip in the first 40 minutes of a log that is cut there does nothing: its beginning may be missing. A look analyses nothing when all its locs are within half of `pins.minTripMeters` of the first, as
   no trip can be in them. Looks run beside the recording, one at a time, so a slow one
   holds up no loc; when tracking stops, a running one is abandoned for the last. A failure is logged and never stops tracking.
-- **Own vehicles first:** which pin a trip takes also depends on whether it is of an [own vehicle](own-vehicles.md#which-vehicle-a-trip-was-with-t49).
+- **Tracked vehicles first:** which pin a trip takes also depends on whether it is of a [tracked vehicle](tracked-vehicles.md#which-vehicle-a-trip-was-with-t49).
 - **A pin set by hand** needs no trip that ended there. It stays until a trip takes it, the user removes it, or they say that its vehicle is elsewhere.
 - `pins.automatic` (on) switches it off; the pins that exist stay until deleted.
 

@@ -553,7 +553,7 @@ class ParkPinKeeperTest {
         restart()
         keeper.lookSoon()
         assertMyCarAt(12_000.0)
-        assertEquals(listOf(null), pins.parked.filter { it.vehicle?.id != myCar.id }.map { it.ownVehicle })
+        assertEquals(listOf(null), pins.parked.filter { it.vehicle?.id != myCar.id }.map { it.trackedVehicle })
     }
 
     @Test
@@ -696,7 +696,7 @@ class ParkPinKeeperTest {
 
         keeper(broken, mutableListOf()).onTrackingStopped()
 
-        assertEquals(listOf(false), pins.stored.map { it.vehicle?.isOwn })
+        assertEquals(listOf(false), pins.stored.map { it.vehicle?.isTracked })
     }
 
     @Test
@@ -737,7 +737,7 @@ class ParkPinKeeperTest {
         record { stay(20).drive(10).stay(60).drive(10).stay(60) }
 
         assertEquals(2, pins.stored.size)
-        assertEquals("nothing is known about it", listOf(false), pins.stored.map { it.vehicle }.distinct().map { it?.isOwn })
+        assertEquals("nothing is known about it", listOf(false), pins.stored.map { it.vehicle }.distinct().map { it?.isTracked })
     }
 
     @Test
@@ -747,12 +747,12 @@ class ParkPinKeeperTest {
             pins.addPin(ParkPin(id, id, SimulatedLog.latitudeOf(north), SimulatedLog.longitudeOf(6000.0), Transport.VEHICLE, 0, vehicle = vehicle))
         }
         record { stay(20).drive(10).stay(40).drive(10).stay(120) }
-        assertEquals(listOf(98L, 99L), pins.parked.mapNotNull { it.ownVehicle?.id }.sorted())
+        assertEquals(listOf(98L, 99L), pins.parked.mapNotNull { it.trackedVehicle?.id }.sorted())
 
         restart()
         record { stay(5) }
 
-        assertEquals(listOf(98L, 99L), pins.parked.mapNotNull { it.ownVehicle?.id }.sorted())
+        assertEquals(listOf(98L, 99L), pins.parked.mapNotNull { it.trackedVehicle?.id }.sorted())
     }
 
     @Test

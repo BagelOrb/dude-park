@@ -59,8 +59,8 @@ enum class PinColor(val option: String, val argb: Int) {
  */
 data class PinLook(val icon: PinIcon, val color: PinColor, val picture: Picture? = null, val isGuess: Boolean = false) {
     /**
-     * This look with what was chosen for [vehicle] in place of what is of its transport; a guess unless it is or was one of the user's
-     * own.
+     * This look with what was chosen for [vehicle] in place of what is of its transport; a guess unless it is or was
+     * tracked.
      */
     fun of(vehicle: Vehicle?): PinLook = PinLook(
         PinIcon.find(vehicle?.icon) ?: icon, PinColor.find(vehicle?.color) ?: color, vehicle?.picture, isGuess = vehicle.isGuess,

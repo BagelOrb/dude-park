@@ -14,7 +14,7 @@ class SettingsSpecTest {
     fun theRealDefaultsFileParses() {
         val spec = SettingsSpec.parse(DEFAULTS_JSON)
 
-        assertEquals(2, spec.version)
+        assertEquals(3, spec.version)
         assertEquals(60, spec.def("tracking.fixIntervalSeconds").default)
     }
 
