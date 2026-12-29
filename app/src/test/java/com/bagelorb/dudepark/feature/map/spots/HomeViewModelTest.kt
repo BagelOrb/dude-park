@@ -20,6 +20,7 @@ import com.bagelorb.dudepark.feature.map.cameraFor
 import java.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -72,8 +73,6 @@ class HomeViewModelTest {
 
         vm.setMode(HomeMode.CHANGE_LOCATION)
         assertEquals(1, vm.state.others?.size)
-        val spot = checkNotNull(vm.state.shown).place.toGeoPoint()
-        assertEquals("the pin starts where it is", CameraTarget.Single(spot, minMeters = 40.0), cameraOf(vm.state, null))
         assertEquals(listOf(SpotMarker.Numbered::class, SpotMarker.Pin::class), markersOf(vm.state).map { it::class })
         assertNull("the ring is there instead", markersOf(vm.state).last().accuracyMeters)
 
@@ -377,11 +376,6 @@ class HomeViewModelTest {
         vm.setMode(HomeMode.DETAILS)
         assertEquals(cameraFor(way), cameraOf(vm.state, null, way))
         assertEquals("no trip", CameraTarget.Single(spot), cameraOf(vm.state, null))
-
-        vm.setMode(HomeMode.CHANGE_LOCATION)
-        assertEquals(CameraTarget.Single(spot, minMeters = 40.0), cameraOf(vm.state, null, way))
-        val turned = SpotMapState(before = way[0], ringMeters = 200f)
-        assertEquals("turned meanwhile", CameraTarget.Single(way[0], minMeters = 800.0), cameraOf(vm.state, null, way, turned))
     }
 
     @Test
@@ -595,6 +589,77 @@ class HomeViewModelTest {
         vm.setMode(HomeMode.CHANGE_LOCATION)
         assertEquals(HomeMode.DETAILS, vm.state.back)
         assertNull(vm.state.picked)
+    }
+
+    private suspend fun optionsOf(pin: Long) = day.vehicleActions.swapOptions(pin).first()
+
+    @Test
+    fun choosingAnotherVehicleInsteadSwapsThemAndStaysWithTheOneThatWasToGoElsewhere() = runTest {
+        twoTracked()
+        val vm = watched()
+        val (one, other) = vm.state.answers
+        val before = vm.state.answers.map { it.key to it.place }.toSet()
+        vm.choose(one)
+        vm.setMode(HomeMode.CHANGE_LOCATION)
+
+        vm.outcomes.test {
+            vm.chooseInstead(other, optionsOf((one.source as SpotSource.Pin).id))
+
+            assertEquals(one.key to HomeMode.DETAILS, vm.state.shown?.key to vm.state.mode)
+            assertEquals(setOf(one.key to other.place, other.key to one.place), vm.state.answers.map { it.key to it.place }.toSet())
+            val edit = awaitItem()
+            assertEquals(SpotEdit.Kind.SWAPPED, edit.kind)
+            vm.undo(edit)
+        }
+        assertEquals(before, vm.state.answers.map { it.key to it.place }.toSet())
+        assertEquals(one.key to HomeMode.DETAILS, vm.state.shown?.key to vm.state.mode)
+    }
+
+    @Test
+    fun afterASwapWhileChangingTheLocationTheSameVehicleIsRestoredAlsoWhenUndone() = runTest {
+        twoTracked()
+        val saved = SavedStateHandle()
+        val vm = watched(day.homeViewModel(saved))
+        val (one, other) = vm.state.answers
+        vm.choose(one)
+        vm.setMode(HomeMode.CHANGE_LOCATION)
+        var swaps = 0
+
+        vm.outcomes.test {
+            vm.chooseInstead(other, optionsOf((one.source as SpotSource.Pin).id), onSwap = { swaps++ })
+            assertEquals(one.key, watched(day.homeViewModel(saved)).state.shown?.key)
+
+            vm.undo(awaitItem())
+        }
+        assertEquals(one.key to HomeMode.DETAILS, watched(day.homeViewModel(saved)).state.let { it.shown?.key to it.mode })
+        assertEquals(1, swaps)
+    }
+
+    @Test
+    fun choosingTheSameVehicleLeavesAsIfItsLocationWasNeverToChange() = runTest {
+        twoTracked()
+        val vm = watched()
+        vm.choose(vm.state.answers[1])
+        val before = vm.state
+        vm.setMode(HomeMode.CHANGE_LOCATION)
+        vm.pick(ride())
+
+        vm.chooseInstead(checkNotNull(vm.state.shown), optionsOf(2))
+
+        assertEquals(before, vm.state.copy(picked = null, back = before.back))
+    }
+
+    @Test
+    fun aBicycleIsNoCarToSwapWith() = runTest {
+        day.addPin(1)
+        day.addPin(2, transport = Transport.BICYCLE)
+        val vm = watched()
+        vm.choose(vm.state.answers.first { it.transport == Transport.VEHICLE })
+        vm.setMode(HomeMode.CHANGE_LOCATION)
+
+        vm.chooseInstead(vm.state.answers.first { it.transport == Transport.BICYCLE }, optionsOf(1))
+
+        assertEquals(HomeMode.CHANGE_LOCATION, vm.state.mode)
     }
 
     private fun ride(): ParkingSpot {

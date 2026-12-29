@@ -66,13 +66,16 @@ abstract class DudeParkDatabase : RoomDatabase() {
 
 /**
  * What was parked before accuracies were stored gets that of the loc it was made from: a trip ends at the time of a loc, and a parking
- * mark is set at one. What the user pointed out was not made from a loc, so its accuracy stays unknown.
+ * mark is set at one. A mark can have been moved since, so it must still be exactly there. The accuracy of the rest stays unknown.
  */
 internal class AccuracyFromLog : AutoMigrationSpec {
-    override fun onPostMigrate(db: SupportSQLiteDatabase) = listOf("park_pins", "parking_marks").forEach { table ->
-        db.execSQL(
-            "UPDATE $table SET accuracy_meters = (SELECT l.accuracy_meters FROM location_fix l " +
-                "WHERE l.time_millis = $table.time_millis AND l.accuracy_meters > 0)",
-        )
+    override fun onPostMigrate(db: SupportSQLiteDatabase) {
+        val isThere = "l.latitude = parking_marks.lat AND l.longitude = parking_marks.lon"
+        listOf("park_pins" to "1", "parking_marks" to isThere).forEach { (table, condition) ->
+            db.execSQL(
+                "UPDATE $table SET accuracy_meters = (SELECT l.accuracy_meters FROM location_fix l " +
+                    "WHERE l.time_millis = $table.time_millis AND l.accuracy_meters > 0 AND $condition)",
+            )
+        }
     }
 }

@@ -14,12 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.viewinterop.AndroidView
-import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.testing.ComposeHost
 import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.domain.pins.Place
-import com.bagelorb.dudepark.domain.spots.ParkingSpot
-import com.bagelorb.dudepark.domain.spots.SpotSource
 import com.bagelorb.dudepark.feature.map.CameraMove
 import com.bagelorb.dudepark.feature.map.GeoPoint
 import org.junit.Assert.assertEquals
@@ -59,7 +56,7 @@ class AccuracyRingTest {
         it.driver = camera
         it.metersPerPx = 0.1
     }
-    private val ring = RingOnMap(map, 10f, testRingRules)
+    private val ring = RingOnMap(map, testRingRules)
     private val mapTouches = mutableListOf<Int>()
 
     @SuppressLint("ClickableViewAccessibility")
@@ -163,15 +160,5 @@ class AccuracyRingTest {
     fun aSmallRingLeavesTheMiddleToTheMap() {
         assertFalse(isOnRing(distance = 5f, radius = 14f, reach = 24f))
         assertTrue(isOnRing(distance = 30f, radius = 14f, reach = 24f))
-    }
-
-    @Test
-    fun theRingStartsAtWhatTheUserSaidBeforeAndNotAtWhatATripTold() {
-        val told = ParkingSpot(SpotSource.Pin(1), 0, Place(52.0, 5.0, 30f), Transport.VEHICLE)
-
-        assertEquals(10f, testRingRules.startOf(told))
-        assertEquals(30f, testRingRules.startOf(told.copy(isByHand = true)))
-        assertEquals("it stands somewhere else now", 10f, testRingRules.startOf(told.copy(isByHand = true, leftMillis = 9)))
-        assertEquals(10f, testRingRules.startOf(null))
     }
 }

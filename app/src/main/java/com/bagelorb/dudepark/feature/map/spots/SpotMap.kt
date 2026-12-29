@@ -45,8 +45,8 @@ class SpotMapState(internal var before: GeoPoint? = null, ringMeters: Float? = n
     /** The radius that the user gave the accuracy ring; null while they haven't. */
     internal var ringMeters by mutableStateOf(ringMeters)
 
-    /** The [ringMeters] from before the screen was made anew. */
-    internal var ringBefore: Float? = ringMeters
+    /** The [ringMeters] from when the screen was made anew or the map was last sent elsewhere. */
+    internal var ringBefore by mutableStateOf(ringMeters)
         private set
     internal var returns by mutableIntStateOf(0)
         private set
@@ -89,6 +89,7 @@ class SpotMapState(internal var before: GeoPoint? = null, ringMeters: Float? = n
     /** To a camera with [point] in its middle that the map is given now, also if it was given that before and was moved since. */
     internal fun goTo(point: GeoPoint) {
         returns++
+        ringBefore = ringMeters
         before = point // where it is, should the screen be made anew before the map is loaded
     }
 

@@ -43,14 +43,6 @@ import kotlin.math.roundToInt
 data class RingRules(val startMeters: Float, val range: ClosedFloatingPointRange<Float>, val viewRatio: Double) {
     /** How accurate [spot] is; where that is not known, as one that is pointed out. */
     fun accuracyOf(spot: ParkingSpot): Float = spot.place.accuracyMeters ?: startMeters
-
-    /** What the ring starts with when the location of [spot] is changed: what the user said before, but not what a trip told. */
-    fun startOf(spot: ParkingSpot?): Float =
-        spot?.takeIf { it.isByHand && it.leftMillis == null }?.place?.accuracyMeters?.coerceIn(range) ?: startMeters
-
-    /** Close to [point], with the whole ring for [spot] in view, or the one that was on the [map] before the screen was made anew. */
-    internal fun cameraAt(point: GeoPoint, map: SpotMapState?, spot: ParkingSpot?) =
-        CameraTarget.Single(point, minMeters = (map?.ringBefore ?: startOf(spot)) * viewRatio)
 }
 
 fun ringRulesOf(settings: Settings): RingRules {
@@ -59,13 +51,16 @@ fun ringRulesOf(settings: Settings): RingRules {
     return RingRules(settings[SettingKeys.PINS_HAND_ACCURACY_METERS].toFloat(), range, settings[SettingKeys.PINS_RING_VIEW_RATIO])
 }
 
-/** The ring on one [map], which has [startMeters] until it is dragged. */
-internal data class RingOnMap(val map: SpotMapState, val startMeters: Float, val rules: RingRules) {
+/** The ring on one [map], which starts by the [rules] until it is dragged. */
+internal data class RingOnMap(val map: SpotMapState, val rules: RingRules) {
     var meters: Float
-        get() = map.ringMeters ?: startMeters
+        get() = map.ringMeters ?: rules.startMeters
         set(value) {
             map.ringMeters = value.roundToInt().toFloat().coerceIn(rules.range)
         }
+
+    /** How wide a map that goes close up must be to have the whole ring in view; this stays the same while it is dragged. */
+    val beginMeters: Double get() = (map.ringBefore ?: rules.startMeters) * rules.viewRatio
 
     /** Null until the map is loaded. */
     val radiusPx: Float? get() = map.metersPerPx?.let { (meters / it).toFloat() }

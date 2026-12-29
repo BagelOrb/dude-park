@@ -46,21 +46,23 @@ internal fun pinOf(spot: ParkingSpot, looks: Map<Transport, PinLook>, accuracyMe
 internal fun markersOf(state: HomeUiState): List<SpotMarker> {
     val others = state.others.orEmpty()
     val answers = state.current?.spots.orEmpty().filter { answer -> others.none { it.source == answer.source } }
-    return others.mapIndexed { index, spot -> SpotMarker.Numbered(spot.place.toGeoPoint(), state.ring.accuracyOf(spot), index + 1) } +
-        answers.map { answer ->
-            val isChanged = state.mode == HomeMode.CHANGE_LOCATION && answer.source == state.shown?.source
-            pinOf(answer, state.looks, state.ring.accuracyOf(answer).takeUnless { isChanged })
-        }
+    return numbered(others, state.ring) + answers.map { answer ->
+        val isChanged = state.mode == HomeMode.CHANGE_LOCATION && answer.source == state.shown?.source
+        pinOf(answer, state.looks, state.ring.accuracyOf(answer).takeUnless { isChanged })
+    }
 }
+
+/** The detected [places], with the numbers they have in the list and their accuracy by [rules]. */
+internal fun numbered(places: List<ParkingSpot>, rules: RingRules): List<SpotMarker.Numbered> =
+    places.mapIndexed { index, spot -> SpotMarker.Numbered(spot.place.toGeoPoint(), rules.accuracyOf(spot), index + 1) }
 
 /**
  * What the home map looks at: the shown spot, with the whole [way] of its last trip in its details, or [me] when there is no spot at all.
- * The pin of *Change location* starts at the spot, or where it was on the [map] before the screen was made anew, with its ring in view.
+ * *Change location* has the camera of its [LocationChooser].
  */
-internal fun cameraOf(state: HomeUiState, me: GeoPoint?, way: List<GeoPoint> = emptyList(), map: SpotMapState? = null): CameraTarget? {
+internal fun cameraOf(state: HomeUiState, me: GeoPoint?, way: List<GeoPoint> = emptyList()): CameraTarget? {
     if (state.current == null) return null
     val spot = state.shown?.place?.toGeoPoint()
-    if (state.mode == HomeMode.CHANGE_LOCATION) return (map?.before ?: spot ?: me)?.let { state.ring.cameraAt(it, map, state.shown) }
     if (spot != null && state.mode == HomeMode.DETAILS) return cameraFor(way + spot)
     return cameraFor(listOfNotNull(spot ?: me))
 }

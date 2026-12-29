@@ -21,12 +21,11 @@ internal fun ParkPin.toSpot(): ParkingSpot? {
     if (!stood) return null
     return ParkingSpot(
         SpotSource.Pin(id), timeMillis, standsAt, transport, leftMillis = removal?.atMillis, vehicle = vehicle, note = note,
-        isByHand = isSet || movedTo != null,
     )
 }
 
 internal fun ParkingMark.toSpot() =
-    ParkingSpot(SpotSource.Mark(id), timeMillis, Place(latitude, longitude, accuracyMeters), transport = null, note = note, isByHand = true)
+    ParkingSpot(SpotSource.Mark(id), timeMillis, Place(latitude, longitude, accuracyMeters), transport = null, note = note)
 
 /**
  * Every place in the track of [points] and the [pieces] between them where a drive or a bicycle ride may have ended, oldest first: it

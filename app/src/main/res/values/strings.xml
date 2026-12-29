@@ -527,8 +527,6 @@
     <string name="add_title">Add vehicle</string>
     <string name="add_name">Name (optional)</string>
     <string name="add_here">Add here</string>
-    <string name="add_places">Or choose a place</string>
-    <string name="add_unchoose">Clear place</string>
     <string name="add_refused">Something changed meanwhile. Try again.</string>
     <string name="remove_vehicle">Remove vehicle</string>
     <string name="remove_vehicle_title">Remove %1$s?</string>

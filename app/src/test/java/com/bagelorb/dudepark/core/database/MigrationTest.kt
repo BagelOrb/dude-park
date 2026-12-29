@@ -120,13 +120,13 @@ class MigrationTest {
         helper.createDatabase("accuracies", 12).use { db ->
             seedEverythingWithAPinSetByHand(db) // none at the time of a loc
             db.execSQL("INSERT INTO park_pins (time_millis, lat, lon, transport, created_millis) VALUES ($time, 52.1, 4.5, 'VEHICLE', 5)")
-            db.execSQL("INSERT INTO parking_marks (time_millis, lat, lon, created_millis) VALUES ($time, 52.1, 4.5, 5)")
+            db.execSQL("INSERT INTO parking_marks (time_millis, lat, lon, created_millis) VALUES ($time, 52.1, 4.5, 5), ($time, 52.1001, 4.5, 5)")
         }
 
         helper.runMigrationsAndValidate("accuracies", DudeParkDatabase.VERSION, true).use { db ->
             val rows = rowsByTable(db)
             assertEquals(listOf(null, null, "3.5"), rows.getValue("park_pins").map { it["accuracy_meters"] })
-            assertEquals(listOf(null, "3.5"), rows.getValue("parking_marks").map { it["accuracy_meters"] })
+            assertEquals("the last was moved", listOf(null, "3.5", null), rows.getValue("parking_marks").map { it["accuracy_meters"] })
         }
     }
 

@@ -136,23 +136,3 @@ private fun NoSpot(actions: HomeSheetActions) {
         }
     }
 }
-
-/** A detected place, with its [number] on the map. */
-@Composable
-internal fun NumberedSpot(number: Int, spot: ParkingSpot, onClick: () -> Unit, isChosen: Boolean = false) {
-    val background = if (isChosen) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
-    Row(
-        Modifier.fillMaxWidth().background(background).selectable(isChosen, onClick = onClick).padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(28.dp).dashedCircle(MaterialTheme.colorScheme.onSurfaceVariant), contentAlignment = Alignment.Center) {
-            Text(number.toString())
-        }
-        Column(Modifier.weight(1f)) {
-            Text(momentText(spot.timeMillis), style = MaterialTheme.typography.bodyLarge)
-            val about = listOfNotNull(nameText(spot), stayText(spot)).joinToString(" · ")
-            Text(about, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}

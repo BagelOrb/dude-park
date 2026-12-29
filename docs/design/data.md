@@ -176,7 +176,7 @@ KB, are also packaged in the debug APK).
 | 10 | column `is_known` on `vehicles` (1 for those from before) | `AutoMigration(9, 10)` |
 | 11 | `class_corrections` table | `AutoMigration(10, 11)` |
 | 12 | column `set_by_hand` on `park_pins` (0 for those from before) | `AutoMigration(11, 12)` |
-| 13 | nullable columns `accuracy_meters` and `moved_accuracy_meters` on `park_pins`, and `accuracy_meters` on `parking_marks`; pins and marks at the time of a loc get its accuracy | `AutoMigration(12, 13)` with `AccuracyFromLog` |
+| 13 | nullable columns `accuracy_meters` and `moved_accuracy_meters` on `park_pins`, and `accuracy_meters` on `parking_marks`; pins at the time of a loc get its accuracy, as do marks that are also still at its place | `AutoMigration(12, 13)` with `AccuracyFromLog` |
 
 Which app versions and commits use which database version:
 [versions](../development/build.md#versions).
