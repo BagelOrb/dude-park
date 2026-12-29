@@ -75,7 +75,7 @@ class VehicleActions(
 
     /**
      * The vehicle with [vehicleId] is no longer tracked and leaves from where it stands. Its parkings stay in the history, with its
-     * name and look. False when the pins have changed meanwhile or there is no such vehicle.
+     * name, look and number plate. False when the pins have changed meanwhile or there is no such vehicle.
      */
     suspend fun remove(vehicleId: Long): Boolean = editing.withLock {
         parkPins.linkVehicles(rules().reachMeters)
@@ -126,7 +126,7 @@ class VehicleActions(
     /** False when nothing was put back, as a trip or the user has changed one of the pins since, or a trip has left another one. */
     suspend fun undo(undo: PinsUndo): Boolean = editing.withLock {
         parkPins.replace(undo.after, undo.before, undo.known) ?: return@withLock false
-        // One that has got a name or a look by now is worth keeping.
+        // One that has got a name, a look or a number plate by now is worth keeping.
         val unused = vehicles.observeAll().first().filter { it in undo.made }
         unused.forEach { vehicles.delete(it.id) }
         afterEdit()
