@@ -52,13 +52,14 @@ flowchart LR
 ```
 
 ## Home
-The `+`, History and Settings buttons are there in every state of Home.
+The `+`, History and Settings buttons are there in every state of Home but `m_location`. `m_location`, `m_spot_move` and the map of `s_add` are
+the same [location chooser](ui.md#location-chooser-locationchooser).
 
 ```mermaid
 flowchart TD
   m_answer(["The answer: sheet low"])
   m_details(["Details: sheet raised"])
-  m_location(["Location: crosshair, detected places, Set / Cancel"])
+  m_location(["Location: crosshair, address bar, detected places, Set / Cancel"])
   o_places{{"Detected places (expandable list)"}}
   o_hide_guesses{{"Hide guesses?"}}
   x_maps[["Maps app"]]
@@ -78,6 +79,9 @@ flowchart TD
   m_location -->|"Set spot [moves what is there]"| m_details
   m_location -->|"Cancel or back [opened from the answer]"| m_answer
   m_location -->|"Cancel or back [opened from the details]"| m_details
+  m_location -->|"map pin of the vehicle it is about [opened from the details]"| m_details
+  m_location -->|"map pin of another [same transport]: swaps them, Undo offered"| m_details
+  m_location -->|"address bar: centres the map there"| m_location
   m_location -->|"expand [places found]"| o_places
   o_places -->|"tap a row: centres the map and chooses it"| m_location
   m_location -->|"tap a numbered marker: the same"| m_location
@@ -94,8 +98,8 @@ flowchart TD
 |------|---------|------|---------|------|
 | `m_answer` | Where is it, since when, how far? | leaves the app | 0 | `HomeScreen`, `HomeAnswer` in `HomeSheet.kt` |
 | `m_details` | How did it get there, and what can I add or correct? | `m_answer` | 1 | `SpotAbout` in `SpotScreen.kt` |
-| `m_location` | Where is it really? | where it was opened from | 2; 1 with nothing to show | `ChangeLocation.kt` |
-| `o_places` | Where did the app see something being left? | folds, stays in `m_location` | 3; 2 with nothing to show | `ChangeLocation.kt` |
+| `m_location` | Where is it really? | where it was opened from | 2; 1 with nothing to show | `ChangeLocation.kt`, `LocationChooser.kt` |
+| `o_places` | Where did the app see something being left? | folds, stays in `m_location` | 3; 2 with nothing to show | `DetectedPlaces` in `LocationChooser.kt` |
 | `o_hide_guesses` | Keep seeing guesses? | closes, guesses kept | by itself | `HideGuessesDialog` |
 
 ## Spot details, add and history
@@ -123,7 +127,8 @@ flowchart TD
   s_history -->|"tap a spot"| s_spot
   s_history -->|"Guesses chip [there are guesses]"| s_history
   s_spot -->|"Change location [spot is there]: moves only this spot"| m_spot_move
-  m_spot_move -->|"Set, Cancel or back"| s_spot
+  m_spot_move -->|"Set, Cancel, back or its own pin"| s_spot
+  m_spot_move -->|"address bar: centres the map there"| m_spot_move
   m_spot_move -->|"my-location button [permission missing]"| x_location_perm
   s_spot -->|"my-location button [permission missing]"| x_location_perm
   s_spot -->|"Show trip / Show spot [a trip is known]"| s_spot
@@ -137,6 +142,7 @@ flowchart TD
   o_editor -->|"choose or take picture"| x_picture
   o_editor -->|"Remove vehicle [tracked]"| o_remove_vehicle
   s_add -->|"Add here: shows the new vehicle"| m_answer
+  s_add -->|"address bar, or a detected place in the list or on the map: centres the map there"| s_add
   s_add -->|"opens [permission missing, asks once]"| x_location_perm
   s_add -->|"my-location button [permission missing]"| x_location_perm
 ```

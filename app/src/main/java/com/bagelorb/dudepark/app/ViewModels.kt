@@ -35,7 +35,7 @@ fun AppContainer.homeViewModel(saved: SavedStateHandle) =
 
 fun AppContainer.myLocationViewModel() = MyLocationViewModel(locationSource, locRepository.observeLatest(), settingsRepository)
 
-fun AppContainer.placeSearchViewModel() = PlaceSearchViewModel(placeFinder)
+fun AppContainer.placeSearchViewModel() = PlaceSearchViewModel(placeFinder, settingsRepository)
 
 fun AppContainer.addVehicleViewModel() = AddVehicleViewModel(
     spotFinder, spotActions, vehicleActions, locationSource, locRepository.observeLatest(), settingsRepository, clock,
