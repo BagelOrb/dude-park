@@ -7,6 +7,8 @@ import android.net.Uri
 import android.text.format.DateUtils
 import android.widget.Toast
 import androidx.annotation.StringRes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,6 +39,12 @@ internal fun nameText(spot: ParkingSpot): String =
 
 @Composable
 internal fun nameText(vehicle: Vehicle?, transport: Transport?): String = vehicle?.name ?: stringResource(kindOf(transport))
+
+/** The number plate of what is parked there, if the user entered it. */
+@Composable
+internal fun PlateText(spot: ParkingSpot) {
+    spot.vehicle?.plate?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+}
 
 @StringRes
 private fun kindOf(transport: Transport?): Int = when (transport) {

@@ -4,7 +4,8 @@ import java.util.UUID
 
 /**
  * A car or bicycle, on all its parkings. What is null hasn't been chosen, and is as for any pin of its [transport].
- * [icon] and [color] are the stored values of the options, [picture] goes before the logo. [id] is the database id, 0 before it is
+ * [icon] and [color] are the stored values of the options, [picture] goes before the logo. [plate] is
+ * the number plate, only there for the user to look up. [id] is the database id, 0 before it is
  * stored. It [is tracked][isTracked] once the user has told the app about it, whoever owns it; until then it can be a bus, or one that
  * is tracked already.
  */
@@ -17,12 +18,14 @@ data class Vehicle(
     val color: String? = null,
     val picture: Picture? = null,
     val isTracked: Boolean = true,
+    val plate: String? = null,
 ) {
     /**
-     * Whether it was tracked until the user removed it: it keeps its name and look on the parkings it had, and gets no new ones. One
-     * without either is not told from those that never were.
+     * Whether it was tracked until the user removed it: it keeps its name, look and number plate on the parkings it had, and gets no
+     * new ones. One without any of these is not told from those that never were.
      */
-    val isFormer: Boolean get() = !isTracked && (name != null || icon != null || color != null || picture != null)
+    val isFormer: Boolean
+        get() = !isTracked && listOf(name, icon, color, picture, plate).any { it != null }
 }
 
 /** Whether it is one the user has never said anything about. */

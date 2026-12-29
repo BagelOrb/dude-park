@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,6 +42,8 @@ import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
@@ -55,6 +59,7 @@ import com.bagelorb.dudepark.core.ui.stringByName
 class VehicleEdits(
     val state: VehicleUiState,
     val onRename: (String) -> Unit,
+    val onPlate: (String) -> Unit,
     val onIcon: (PinIcon) -> Unit,
     val onColor: (PinColor) -> Unit,
     val onRemovePicture: () -> Unit,
@@ -70,7 +75,8 @@ internal fun vehicleEditsOf(viewModel: VehicleViewModel): VehicleEdits? {
     val picker = rememberPicturePicker(viewModel::usePicture)
     return state?.let {
         VehicleEdits(
-            it, viewModel::rename, viewModel::chooseIcon, viewModel::chooseColor, viewModel::removePicture, viewModel::remove, picker,
+            it, viewModel::rename, viewModel::setPlate, viewModel::chooseIcon, viewModel::chooseColor, viewModel::removePicture,
+            viewModel::remove, picker,
         )
     }
 }
@@ -103,14 +109,14 @@ internal fun EditablePinBadge(look: PinLook, isFaded: Boolean, isOpen: Boolean, 
 }
 
 /**
- * The name, logo, colour and picture of the vehicle at a pin, which is called [name] now. Every choice counts at once, so [onClose] only
- * folds this away.
+ * The name, number plate, logo, colour and picture of the vehicle at a pin, which is called [name] now. Every choice counts at once, so
+ * [onClose] only folds this away.
  */
 @Composable
 internal fun VehicleEditor(edits: VehicleEdits, name: String, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Name(edits.state.name, edits.onRename)
+        NameAndPlate({ Name(edits.state.name, edits.onRename, it) }, { Plate(edits.state.plate, edits.onPlate, it) })
         Pictures(edits)
         Icons(edits.state.look, edits.onIcon)
         Colors(edits.state.look, edits.onColor)
@@ -126,18 +132,55 @@ internal fun VehicleEditor(edits: VehicleEdits, name: String, onClose: () -> Uni
     }
 }
 
+/** The [name] and the number [plate] of a vehicle next to each other, each given its part of the width. */
 @Composable
-private fun Name(name: String, onRename: (String) -> Unit) {
-    // What is typed is kept here: the stored name comes back later, and without the space one has just typed.
-    var typed by rememberSaveable { mutableStateOf(name) }
+internal fun NameAndPlate(name: @Composable (Modifier) -> Unit, plate: @Composable (Modifier) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        name(Modifier.weight(NAME_WEIGHT))
+        plate(Modifier.weight(PLATE_WEIGHT))
+    }
+}
+
+private const val NAME_WEIGHT = 0.55f
+private const val PLATE_WEIGHT = 0.45f
+
+@Composable
+private fun Name(name: String, onRename: (String) -> Unit, modifier: Modifier) {
+    var typed by rememberTyped(name)
     OutlinedTextField(
         value = typed,
         onValueChange = {
             typed = it
             onRename(it)
         },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier,
         label = { Text(stringResource(R.string.vehicle_name)) },
+        singleLine = true,
+    )
+}
+
+@Composable
+private fun Plate(plate: String, onPlate: (String) -> Unit, modifier: Modifier) {
+    var typed by rememberTyped(plate)
+    val onChange = { text: String ->
+        typed = text
+        onPlate(text)
+    }
+    PlateField(typed, onChange, modifier)
+}
+
+/** What is typed is kept here: what is [stored] comes back later, and without the space one has just typed. */
+@Composable
+private fun rememberTyped(stored: String): MutableState<String> = rememberSaveable { mutableStateOf(stored) }
+
+@Composable
+internal fun PlateField(plate: String, onPlate: (String) -> Unit, modifier: Modifier = Modifier) {
+    OutlinedTextField(
+        value = plate,
+        onValueChange = onPlate,
+        modifier = modifier,
+        label = { Text(stringResource(R.string.vehicle_plate), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
         singleLine = true,
     )
 }

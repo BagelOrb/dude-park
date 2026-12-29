@@ -4,8 +4,10 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
 
-/** A vehicle that the user has said nothing about: neither tracked, nor removed by them, which still has its name or look. */
-internal const val IS_OTHER = "is_known = 0 AND COALESCE(name, icon, color, picture) IS NULL"
+private const val HAS_NOTHING = "COALESCE(name, icon, color, picture, plate) IS NULL"
+
+/** A vehicle that the user has said nothing about: neither tracked, nor removed by them, which still has its name, look or number plate. */
+internal const val IS_OTHER = "is_known = 0 AND $HAS_NOTHING"
 private const val OF_OTHER_VEHICLE = "vehicle_id IN (SELECT id FROM vehicles WHERE $IS_OTHER)"
 
 /** Also one of a vehicle that was forgotten. */
@@ -70,7 +72,7 @@ interface VehicleLinkDao {
     @Query("UPDATE vehicles SET is_known = 1 WHERE id = :id")
     suspend fun setTracked(id: Long)
 
-    /** Not for one that has got a name or a look. */
-    @Query("UPDATE vehicles SET is_known = 0 WHERE id = :id AND COALESCE(name, icon, color, picture) IS NULL")
+    /** Not for one that has got a name, a look or a number plate. */
+    @Query("UPDATE vehicles SET is_known = 0 WHERE id = :id AND $HAS_NOTHING")
     suspend fun setOther(id: Long)
 }

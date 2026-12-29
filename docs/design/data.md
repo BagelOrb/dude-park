@@ -56,17 +56,18 @@ app, for *Undo*. No photo is larger than 1.9 MB: Android can't read a row of mor
 `set_by_hand` is 1 for a pin that the user set, or claimed: it needs no trip that ended there.
 
 ## Vehicles
-`vehicles(id, transport, created_millis, name, icon, color, picture, is_known)`: cars and bicycles ([spec](../specs/vehicles.md)).
+`vehicles(id, transport, created_millis, name, icon, color, picture, is_known, plate)`: cars and bicycles ([spec](../specs/vehicles.md)).
 All parkings of one vehicle point to its one row, and nothing about it is copied to them: a new name is one change of that row.
 `is_known` (in code `isTracked`) is 1 for a [tracked vehicle](../specs/tracked-vehicles.md) and 0 while the user has said nothing about it. Then it can be a bus, so the lists don't
 offer it, its pins are guesses, and which pins are of it is only what the app thinks. `domain.pins.vehicleLinks` works that out for the pins without a vehicle, by the trips that took one pin and
 left the next: with a tracked vehicle, before or after it, or else a new one that isn't. Two of those that such a pin connects become one. The keeper does so after
 each look, so also at the first start after an update and after a restore. Saying something about it makes it a tracked one, for all its parkings. `icon` and
 `color` are options of `pins.carIcon` and the like; `null`, or an option this version doesn't know, means the one in the settings.
+`plate` is the number plate as the user typed it, only for them to look up: nothing is matched by it.
 `picture` is a small square JPEG in the table itself, so that the backup copy holds it. A photo that is being taken waits in
-`cache/camera/` and is deleted once it is read. A tracked vehicle that the user removed (`Vehicle.isFormer`) has `is_known` 0 but still its name or look, which one that the user
+`cache/camera/` and is deleted once it is read. A tracked vehicle that the user removed (`Vehicle.isFormer`) has `is_known` 0 but still its name, look or number plate, which one that the user
 never said anything about can't have: its pins are no guesses, and it is neither linked, offered, claimed nor forgotten.
-A vehicle is always stored together with a pin. One without a name or look that a swap leaves without a place is no longer tracked. It is only deleted when *Undo* takes back what made it (a swap, or saying where it stands),
+A vehicle is always stored together with a pin. One without a name, look or number plate that a swap leaves without a place is no longer tracked. It is only deleted when *Undo* takes back what made it (a swap, or saying where it stands),
 and never while a pin is of it.
 
 ## Backup copy and restore
@@ -97,9 +98,9 @@ and never while a pin is of it.
   older versions) and inserts, in one transaction, every loc and activity
   estimate whose time doesn't exist in the live database (new ids). Parking marks are added unless the same one exists (its
   time, and its place or when it was made, as it can have been moved since). Park pins too (class, time and place), whether the stored one was removed or not; the keeper then looks at the log anew.
-  An older backup brings back a vehicle that was removed since and has no name or look.
+  An older backup brings back a vehicle that was removed since and has no name, look or number plate.
   Vehicles that aren't and never were tracked are left out, and those here forgotten: the keeper links their pins anew, now that there are more. Tracked
-  vehicles are added unless one of the same transport and creation time exists, which then keeps its own name and look; the added pins point to the ids they have here,
+  vehicles are added unless one of the same transport and creation time exists, which then keeps its own name, look and number plate; the added pins point to the ids they have here,
   and a stored pin without a vehicle gets that of the backup, but not what a swap said in it. So does a stored pin or mark get the note, the photo and,
   for a pin, the user's place if it has none itself. Label rows of the backup that the live
   table lacks (same start, end and class: already there) are copied as they are, and the result message doesn't count them. A file that
@@ -176,7 +177,8 @@ KB, are also packaged in the debug APK).
 | 10 | column `is_known` on `vehicles` (1 for those from before) | `AutoMigration(9, 10)` |
 | 11 | `class_corrections` table | `AutoMigration(10, 11)` |
 | 12 | column `set_by_hand` on `park_pins` (0 for those from before) | `AutoMigration(11, 12)` |
-| 13 | nullable columns `accuracy_meters` and `moved_accuracy_meters` on `park_pins`, and `accuracy_meters` on `parking_marks`; pins at the time of a loc get its accuracy, as do marks that are also still at its place | `AutoMigration(12, 13)` with `AccuracyFromLog` |
+| 13 | nullable column `plate` on `vehicles` | `AutoMigration(12, 13)` |
+| 14 | nullable columns `accuracy_meters` and `moved_accuracy_meters` on `park_pins`, and `accuracy_meters` on `parking_marks`; pins at the time of a loc get its accuracy, as do marks that are also still at its place | `AutoMigration(13, 14)` with `AccuracyFromLog` |
 
 Which app versions and commits use which database version:
 [versions](../development/build.md#versions).

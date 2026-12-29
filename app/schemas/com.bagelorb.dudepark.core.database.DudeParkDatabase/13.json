@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 13,
-    "identityHash": "f72292995d6c09f16b4a0105dab3c358",
+    "identityHash": "97dc46c38ccb91f1361d59e5a1616337",
     "entities": [
       {
         "tableName": "location_fix",
@@ -253,7 +253,7 @@
       },
       {
         "tableName": "parking_marks",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `time_millis` INTEGER NOT NULL, `lat` REAL NOT NULL, `lon` REAL NOT NULL, `note` TEXT, `created_millis` INTEGER NOT NULL, `accuracy_meters` REAL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `time_millis` INTEGER NOT NULL, `lat` REAL NOT NULL, `lon` REAL NOT NULL, `note` TEXT, `created_millis` INTEGER NOT NULL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -289,11 +289,6 @@
             "columnName": "created_millis",
             "affinity": "INTEGER",
             "notNull": true
-          },
-          {
-            "fieldPath": "accuracyMeters",
-            "columnName": "accuracy_meters",
-            "affinity": "REAL"
           }
         ],
         "primaryKey": {
@@ -316,7 +311,7 @@
       },
       {
         "tableName": "park_pins",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `time_millis` INTEGER NOT NULL, `lat` REAL NOT NULL, `lon` REAL NOT NULL, `transport` TEXT NOT NULL, `created_millis` INTEGER NOT NULL, `removed_millis` INTEGER, `removed_by` TEXT, `vehicle_id` INTEGER, `kept_millis` INTEGER, `said_millis` INTEGER, `moved_lat` REAL, `moved_lon` REAL, `note` TEXT, `set_by_hand` INTEGER NOT NULL DEFAULT 0, `accuracy_meters` REAL, `moved_accuracy_meters` REAL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `time_millis` INTEGER NOT NULL, `lat` REAL NOT NULL, `lon` REAL NOT NULL, `transport` TEXT NOT NULL, `created_millis` INTEGER NOT NULL, `removed_millis` INTEGER, `removed_by` TEXT, `vehicle_id` INTEGER, `kept_millis` INTEGER, `said_millis` INTEGER, `moved_lat` REAL, `moved_lon` REAL, `note` TEXT, `set_by_hand` INTEGER NOT NULL DEFAULT 0)",
         "fields": [
           {
             "fieldPath": "id",
@@ -400,16 +395,6 @@
             "affinity": "INTEGER",
             "notNull": true,
             "defaultValue": "0"
-          },
-          {
-            "fieldPath": "accuracyMeters",
-            "columnName": "accuracy_meters",
-            "affinity": "REAL"
-          },
-          {
-            "fieldPath": "movedAccuracyMeters",
-            "columnName": "moved_accuracy_meters",
-            "affinity": "REAL"
           }
         ],
         "primaryKey": {
@@ -432,7 +417,7 @@
       },
       {
         "tableName": "vehicles",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `transport` TEXT NOT NULL, `created_millis` INTEGER NOT NULL, `name` TEXT, `icon` TEXT, `color` TEXT, `picture` BLOB, `is_known` INTEGER NOT NULL DEFAULT 1)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `transport` TEXT NOT NULL, `created_millis` INTEGER NOT NULL, `name` TEXT, `icon` TEXT, `color` TEXT, `picture` BLOB, `is_known` INTEGER NOT NULL DEFAULT 1, `plate` TEXT)",
         "fields": [
           {
             "fieldPath": "id",
@@ -478,6 +463,11 @@
             "affinity": "INTEGER",
             "notNull": true,
             "defaultValue": "1"
+          },
+          {
+            "fieldPath": "plate",
+            "columnName": "plate",
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -563,7 +553,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'f72292995d6c09f16b4a0105dab3c358')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '97dc46c38ccb91f1361d59e5a1616337')"
     ]
   }
 }

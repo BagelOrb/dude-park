@@ -47,12 +47,14 @@ class AddVehicleViewModelTest {
         val vm = viewModel()
         vm.chooseTransport(Transport.BICYCLE)
         vm.rename(" Gazelle ")
+        vm.setPlate(" AB-123-C ")
 
         vm.addAt(here)
 
         val pin = day.pins.stored.single()
         assertEquals(here, Place(pin.latitude, pin.longitude))
         assertEquals(Triple("Gazelle", Transport.BICYCLE, true), pin.vehicle?.let { Triple(it.name, it.transport, it.isTracked) })
+        assertEquals("AB-123-C", pin.vehicle?.plate)
         assertTrue(vm.state.isDone)
     }
 
@@ -72,6 +74,18 @@ class AddVehicleViewModelTest {
         assertEquals(listOf("Gazelle", "Gazelle"), day.pins.stored.map { it.vehicle?.name })
         assertTrue(day.pins.stored.all { it.vehicle?.isTracked == true })
         assertTrue(vm.state.isDone)
+    }
+
+    @Test
+    fun aChosenGuessGetsANumberPlateWithoutAName() = runTest {
+        day.addPin(1)
+        val vm = viewModel()
+        vm.choose(vm.state.places?.single())
+        vm.setPlate("AB-123-C")
+
+        vm.addAt(here)
+
+        assertEquals(listOf(null to "AB-123-C"), day.pins.stored.map { it.vehicle?.name to it.vehicle?.plate })
     }
 
     @Test

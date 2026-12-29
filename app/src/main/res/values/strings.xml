@@ -618,6 +618,7 @@
     <string name="details_photo_remove">Remove photo</string>
     <string name="vehicle_edit">Edit vehicle</string>
     <string name="vehicle_name">Name</string>
+    <string name="vehicle_plate">Number plate</string>
     <string name="vehicle_picture">Picture</string>
     <string name="vehicle_picture_choose">Choose picture</string>
     <string name="vehicle_picture_take">Take picture</string>

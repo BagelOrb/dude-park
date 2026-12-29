@@ -308,7 +308,7 @@ class BackupRestorerTest {
     @Test
     fun aRestoredPinKeepsItsVehicleAlsoWhenThatHasAnotherIdHere() = runBlocking {
         val bike = Vehicle(1, Transport.BICYCLE, createdMillis = 9, name = "Gazelle")
-        val volvo = Vehicle(1, Transport.VEHICLE, createdMillis = 5, name = "Volvo", picture = Picture(byteArrayOf(1, 2)))
+        val volvo = Vehicle(1, Transport.VEHICLE, createdMillis = 5, name = "Volvo", picture = Picture(byteArrayOf(1, 2)), plate = "AB-123-C")
         live.vehicleDao().insert(bike.toEntity())
         val name = backupWith("b", emptyList(), emptyList(), listOf(pin(0).copy(vehicle = volvo), pin(5)), listOf(volvo))
 
