@@ -13,11 +13,14 @@ import com.bagelorb.dudepark.domain.spots.SpotSource
 import com.bagelorb.dudepark.domain.spots.StoryStep
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -152,5 +155,26 @@ class SpotViewModelTest {
         vm.remove()
 
         assertNotNull(vm.uiState.first { it.removal != null }.removal)
+    }
+
+    @Test
+    fun comingBackKeepsTheTripInViewWhileTheLogIsReadAgain() = runTest {
+        day.record()
+        day.addPin()
+        val vm = SpotViewModel(SpotSource.Pin(1), day.finder, day.actions, day.vehicleActions, day.locs.observeLatest(), day.settings)
+        val trips = mutableListOf<TripSearch>()
+        suspend fun visit() {
+            val seeing = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect { trips += it.trip } }
+            seeing.cancelAndJoin()
+        }
+        visit()
+        assertTrue(trips.last() is TripSearch.Done)
+        trips.clear()
+        delay(6_000)
+        runCurrent()
+
+        visit()
+
+        assertTrue("$trips", trips.isNotEmpty() && trips.all { it is TripSearch.Done })
     }
 }

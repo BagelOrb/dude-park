@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.feature.map.spots
 import android.app.Application
 import android.content.Intent
 import android.graphics.Bitmap
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +11,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
@@ -22,9 +26,12 @@ import com.bagelorb.dudepark.core.ui.PinIcon
 import com.bagelorb.dudepark.core.ui.PinLook
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.spots.CurrentSpots
+import com.bagelorb.dudepark.domain.spots.LastTrip
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
 import java.time.Duration
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -53,8 +60,18 @@ class HomeContentTest {
 
     private var state by mutableStateOf(stateOf(CurrentSpots(listOf(car))))
     private val calls = mutableListOf<String>()
+    private val snackbar = SnackbarHostState()
 
     private fun stateOf(spots: CurrentSpots) = HomeUiState(spots, looks = looks).let { it.copy(shown = it.answers.firstOrNull()) }
+
+    private val trip = LastTrip(now - 9_000_000, now - 7_200_000, listOf(Place(52.0, 5.0), Place(52.1, 5.0)))
+
+    private fun aboutOf(spot: ParkingSpot): AboutSpot {
+        val vehicle = VehicleEdits(VehicleUiState("Red car", PinLook(PinIcon.CAR, PinColor.RED)), {}, {}, {}, {}, {}, PicturePicker({}, {}))
+        val details = DetailsEdits({ calls += "move" }, {}, {}, {}, PicturePicker({}, {}))
+        val edits = SpotEdits({ calls += "remove spot" }, {}, SwapEdits({}, {}), details, vehicle)
+        return AboutSpot(SpotUiState(spot, emptyList(), TripSearch.Done(trip), looks = looks), DetailsUiState(), edits, SpotLinks({}, {}))
+    }
 
     private fun host() = ComposeHost {
         DudeParkTheme(darkTheme = false) {
@@ -67,14 +84,15 @@ class HomeContentTest {
                         state = state.copy(mode = it, others = listOf(ride).takeIf { _ -> it == HomeMode.OTHERS })
                     },
                     onItWasHere = { calls += "was ${it.timeMillis}" },
-                    onDetails = { calls += "details" },
-                    onParkHere = { calls += "park" },
+                    onOther = { calls += "other" },
+                    onSet = { calls += "park" },
                     onAdd = { calls += "add" },
                     onFind = { calls += "find" },
                     onRemove = { calls += "remove ${it.name}" },
                 ),
-                HomeLinks({}, { calls += "add" }, { calls += "history" }, { calls += "settings" }, null),
-                SnackbarHostState(),
+                HomeLinks({}, { calls += "add" }, { calls += "history" }, { calls += "settings" }, null, SpotLinks({}, {})),
+                snackbar,
+                state.shownSpot?.let(::aboutOf),
             ) {}
         }
     }
@@ -107,6 +125,53 @@ class HomeContentTest {
         assertEquals(HomeMode.OTHERS, state.mode)
         host.press("Choose")
         assertEquals("was ${ride.timeMillis}", calls.last())
+    }
+
+    @Test
+    fun theDetailsWithTheLastTripAreTheRaisedSheetAndNotAnotherScreen() {
+        val host = host()
+        assertFalse("Details" in host.texts())
+
+        host.press("Show details")
+        host.shoot("home-details")
+
+        assertEquals(HomeMode.DETAILS, state.mode)
+        assertTrue(host.texts().containsAll(listOf("Last trip", "30 min · 11.1 km", "Move pin", "Remove spot", "Why this spot?")))
+        assertEquals("said once", 1, host.texts().count { it == "Navigate" })
+        assertFalse("the sheet does that", "Show spot" in host.texts())
+        host.press("Move pin")
+        assertEquals("move", calls.last())
+        host.press("Hide details")
+        assertEquals(HomeMode.ANSWER, state.mode)
+    }
+
+    @Test
+    fun theIconOnTheAnswerRaisesTheSheetWithTheEditorAndBackClosesThatFirst() {
+        val host = host()
+
+        host.press("Edit vehicle")
+        host.shoot("home-vehicle")
+        assertEquals(HomeMode.DETAILS, state.mode)
+        assertTrue("Colour" in host.texts())
+
+        host.back()
+        assertEquals(HomeMode.DETAILS to false, state.mode to ("Colour" in host.texts()))
+        host.back()
+        assertEquals(HomeMode.ANSWER, state.mode)
+    }
+
+    @Test
+    fun aPinIsMovedUnderTheLoweredSheetAndBackLeadsToTheDetails() {
+        val host = host()
+        state = state.copy(mode = HomeMode.MOVING)
+        host.idle()
+        host.shoot("home-moving")
+        assertFalse("Last trip" in host.texts())
+        host.press("Set spot")
+        assertEquals("park", calls.last())
+
+        host.back()
+        assertEquals(HomeMode.DETAILS, state.mode)
     }
 
     @Test
@@ -223,5 +288,34 @@ class HomeContentTest {
         assertEquals(listOf(ride, null), chosen)
         assertEquals(listOf("BICYCLE", "add", "no spot"), calls)
         assertEquals(listOf(SpotMarker.Pin::class, SpotMarker.Numbered::class), addMarkersOf(adding).map { it::class })
+    }
+
+    /** The scaffold puts it at the edge of the screen while the sheet is up. */
+    @Test
+    fun theSnackbarOfTheRaisedSheetIsAboveTheNavigationBar() {
+        val host = host()
+        val bars = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, 96)).build()
+        ViewCompat.dispatchApplyWindowInsets(host.view, bars)
+        host.press("Show details")
+
+        MainScope().launch { snackbar.showSnackbar("Vehicle changed", "Undo", duration = SnackbarDuration.Indefinite) }
+        host.idle()
+
+        val undo = host.nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Undo" } }
+        assertTrue("${undo.boundsInWindow}", undo.boundsInWindow.bottom <= host.view.height - 96)
+    }
+
+    @Test
+    fun loweringTheSheetEndsTypingTheNote() {
+        val host = host()
+        fun focused() = host.nodes().any { it.config.getOrNull(SemanticsProperties.Focused) == true && it.config.contains(SemanticsActions.SetText) }
+        host.press("Show details")
+        host.nodes().first { it.config.contains(SemanticsActions.SetText) }.config[SemanticsActions.RequestFocus].action!!.invoke()
+        host.idle()
+        assertTrue(focused())
+
+        host.press("Hide details")
+
+        assertFalse(focused())
     }
 }

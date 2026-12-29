@@ -12,9 +12,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,31 +40,36 @@ class HomeSheetActions(
     val onChoose: (HomeAnswer) -> Unit,
     val onMode: (HomeMode) -> Unit,
     val onItWasHere: (ParkingSpot) -> Unit,
-    val onDetails: (ParkingSpot) -> Unit,
-    /** The place in the middle of the map is where it is parked. */
-    val onParkHere: () -> Unit,
+    /** One of the other places, on a page of its own. */
+    val onOther: (ParkingSpot) -> Unit,
+    /** The place in the middle of the map is where it is parked, or where the pin that is being moved stands exactly. */
+    val onSet: () -> Unit,
     val onAdd: () -> Unit,
     /** Starts looking for where a drive or ride ends; null while the app does that already. */
     val onFind: (() -> Unit)?,
     val onRemove: (Vehicle) -> Unit,
 )
 
+/** The editor of the shown vehicle, which its icon opens and closes; [onToggle] is null for what can't be edited. */
+internal class VehicleToggle(val isOpen: Boolean, val onToggle: (() -> Unit)?)
+
 /** The part of the sheet that is always in view: the answer and what one does with it, or how to point out the place. */
 @Composable
-internal fun HomeAnswer(state: HomeUiState, actions: HomeSheetActions, modifier: Modifier = Modifier) {
+internal fun HomeAnswer(state: HomeUiState, actions: HomeSheetActions, vehicle: VehicleToggle, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val shown = state.shown
         when {
             state.mode == HomeMode.PLACING -> Placing(actions)
+            state.mode == HomeMode.MOVING -> Moving(actions.onSet, onCancel = { actions.onMode(HomeMode.DETAILS) })
             state.current == null -> Text(stringResource(R.string.home_loading))
             shown == null -> NoSpot(actions)
-            else -> Answer(state, shown, actions)
+            else -> Answer(state, shown, actions, vehicle)
         }
     }
 }
 
 @Composable
-private fun Answer(state: HomeUiState, shown: HomeAnswer, actions: HomeSheetActions) {
+private fun Answer(state: HomeUiState, shown: HomeAnswer, actions: HomeSheetActions, vehicle: VehicleToggle) {
     if (state.answers.size > 1) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             state.answers.forEach { answer ->
@@ -73,18 +83,32 @@ private fun Answer(state: HomeUiState, shown: HomeAnswer, actions: HomeSheetActi
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        PinBadge(shown.look(state.looks), isFaded = shown.isLeft)
-        Column {
+        val look = shown.look(state.looks)
+        val onIcon = vehicle.onToggle
+        if (onIcon == null) PinBadge(look, isFaded = shown.isLeft) else EditablePinBadge(look, shown.isLeft, vehicle.isOpen, onIcon)
+        Column(Modifier.weight(1f)) {
             Text(nameText(shown), style = MaterialTheme.typography.titleLarge)
             when (shown) {
                 is HomeAnswer.At -> Text(sinceText(shown.spot), style = MaterialTheme.typography.bodyLarge)
                 is HomeAnswer.NoPlace -> Text(stringResource(R.string.home_unplaced), style = MaterialTheme.typography.bodyLarge)
             }
         }
+        if (shown is HomeAnswer.At) DetailsButton(isOpen = state.mode == HomeMode.DETAILS, actions.onMode)
     }
     when (shown) {
         is HomeAnswer.At -> At(state, shown.spot, actions)
         is HomeAnswer.NoPlace -> PointOut(shown.vehicle, actions)
+    }
+}
+
+/** Does what dragging the sheet does, for who doesn't think of that or can't. */
+@Composable
+private fun DetailsButton(isOpen: Boolean, onMode: (HomeMode) -> Unit) {
+    IconButton(onClick = { onMode(if (isOpen) HomeMode.ANSWER else HomeMode.DETAILS) }) {
+        Icon(
+            if (isOpen) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
+            stringResource(if (isOpen) R.string.home_details_hide else R.string.home_details_show),
+        )
     }
 }
 
@@ -110,7 +134,6 @@ private fun At(state: HomeUiState, spot: ParkingSpot, actions: HomeSheetActions)
         Button(onClick = { context.navigateTo(spot) }) { Text(stringResource(R.string.spot_navigate)) }
         if (spot.leftMillis != null) TextButton(onClick = { actions.onItWasHere(spot) }) { Text(stringResource(R.string.home_mark_parked)) }
         TextButton(onClick = { actions.onMode(HomeMode.OTHERS) }) { Text(stringResource(R.string.home_others)) }
-        TextButton(onClick = { actions.onDetails(spot) }) { Text(stringResource(R.string.home_details)) }
     }
 }
 
@@ -146,7 +169,7 @@ private fun NoSpot(actions: HomeSheetActions) {
 private fun Placing(actions: HomeSheetActions) {
     Text(stringResource(R.string.home_placing), style = MaterialTheme.typography.titleLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = actions.onParkHere) { Text(stringResource(R.string.place_set)) }
+        Button(onClick = actions.onSet) { Text(stringResource(R.string.place_set)) }
         TextButton(onClick = { actions.onMode(HomeMode.ANSWER) }) { Text(stringResource(R.string.settings_cancel)) }
     }
 }
@@ -164,7 +187,7 @@ internal fun OtherSpots(state: HomeUiState, actions: HomeSheetActions, modifier:
         }
         Text(stringResource(title), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
         others.orEmpty().forEachIndexed { index, spot ->
-            NumberedSpot(index + 1, spot, onClick = { actions.onDetails(spot) }) {
+            NumberedSpot(index + 1, spot, onClick = { actions.onOther(spot) }) {
                 TextButton(onClick = { actions.onItWasHere(spot) }) { Text(stringResource(R.string.home_choose)) }
             }
         }

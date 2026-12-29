@@ -47,9 +47,15 @@ internal fun markersOf(state: HomeUiState): List<SpotMarker> {
         answers.map { pinOf(it, state.looks) }
 }
 
-/** What the home map looks at: the shown spot, all possibilities while they are listed, or [me] when there is no spot at all. */
-internal fun cameraOf(state: HomeUiState, me: GeoPoint?): CameraTarget? {
+/**
+ * What the home map looks at: the shown spot, with the whole [way] of its last trip in its details; all possibilities while they are
+ * listed; or [me] when there is no spot at all. A pin that is being moved starts in the middle, or where it was [before] the screen was
+ * made anew.
+ */
+internal fun cameraOf(state: HomeUiState, me: GeoPoint?, way: List<GeoPoint> = emptyList(), before: GeoPoint? = null): CameraTarget? {
     if (state.current == null) return null
-    val places = listOfNotNull(state.shownSpot?.place) + state.others.orEmpty().map { it.place }
-    return cameraFor(places.map { it.toGeoPoint() }.ifEmpty { listOfNotNull(me) })
+    val spot = state.shownSpot?.place?.toGeoPoint()
+    if (spot != null && state.mode == HomeMode.MOVING) return CameraTarget.Single(before ?: spot)
+    if (spot != null && state.mode == HomeMode.DETAILS) return cameraFor(way + spot)
+    return cameraFor((listOfNotNull(spot) + state.others.orEmpty().map { it.place.toGeoPoint() }).ifEmpty { listOfNotNull(me) })
 }

@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.app
 
 import android.util.Log
+import androidx.lifecycle.SavedStateHandle
 import com.bagelorb.dudepark.core.model.SystemZoneClock
 import com.bagelorb.dudepark.domain.spots.SpotSource
 import com.bagelorb.dudepark.feature.account.AboutViewModel
@@ -28,8 +29,8 @@ import kotlinx.coroutines.Dispatchers
 
 fun AppContainer.importBannerViewModel() = ImportBannerViewModel(dataSource)
 
-fun AppContainer.homeViewModel() =
-    HomeViewModel(spotFinder, spotActions, vehicleActions, locRepository.observeLatest(), settingsRepository, clock)
+fun AppContainer.homeViewModel(saved: SavedStateHandle) =
+    HomeViewModel(spotFinder, spotActions, vehicleActions, locRepository.observeLatest(), settingsRepository, clock, saved)
 
 fun AppContainer.myLocationViewModel() = MyLocationViewModel(locationSource, locRepository.observeLatest(), settingsRepository)
 

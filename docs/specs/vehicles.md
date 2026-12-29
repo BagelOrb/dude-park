@@ -13,8 +13,8 @@ trip and lets me manage it.
 - Vehicles for spots set by hand: a parking mark doesn't tell what is parked there.
 
 ## User stories
-1. I tap a pin on the home map and see the details of what is parked there.
-2. I see the last trip: when, how long, how far, and its way on the map.
+1. I choose a vehicle on the home map, by its pin or its chip, and see its details right there, not on another screen.
+2. I see the last trip without asking for it: when, how long, how far, and its whole way on the map.
 3. I give my car a name and its own pin: a logo and a colour, a picture I have, or one I take now. It keeps them wherever it is parked.
 4. Two cars stood close together and the app moved the wrong one. I say which one it was, and both pins are right again.
 5. The pin is a little off. I put it exactly where the car is, and driving off still takes it.
@@ -31,7 +31,8 @@ trip and lets me manage it.
 - **Two vehicles can stand side by side.** A new pin replaces the pins within `pins.nearMeters`, but not that of another vehicle than its own.
 - Home shows the newest pin of each own vehicle, and a guess only while it is the newest of its transport and `pins.showGuesses` is on: that may
   be a bus.
-- **Last trip:** the trip that ended at the pin, read from the log as the keeper does, over the `pins.catchUpHours` before it.
+- **Last trip:** the trip that ended at the pin, read from the log as the keeper does, over the `pins.catchUpHours` before it. The map
+  shows all of it as soon as the details open.
 - Pictures are cut to a square and scaled to `pins.vehiclePicturePixels`, and stored in the database, so that the backup holds them.
 
 ## It was another one (T47)

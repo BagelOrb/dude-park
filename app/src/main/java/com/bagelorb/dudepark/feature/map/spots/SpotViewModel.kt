@@ -17,6 +17,7 @@ import com.bagelorb.dudepark.domain.spots.LastTrip
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
 import com.bagelorb.dudepark.domain.spots.StoryStep
+import com.bagelorb.dudepark.feature.map.GeoPoint
 import com.bagelorb.dudepark.feature.map.pinLooksOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -47,6 +48,9 @@ data class SpotUiState(
 ) {
     /** A pin that a trip took is history, and the end of a ride was never set: only what is said to stand there can be removed. */
     val canRemove: Boolean get() = spot != null && spot.leftMillis == null && spot.source !is SpotSource.RideEnd
+
+    /** The way of the last trip, empty while it is looked up and when there is none. */
+    val way: List<GeoPoint> get() = (trip as? TripSearch.Done)?.trip?.way.orEmpty().map { it.toGeoPoint() }
 }
 
 /** What the pin can be of instead: its [options], none for a spot without a pin, and what came of choosing one. */
@@ -77,6 +81,9 @@ class SpotViewModel(
 
     private val done = MutableStateFlow(Done())
 
+    /** What was told last, and of which time: it stays in view while the log is read again. */
+    private var lastTold: Pair<Long, Told>? = null
+
     private val swapOptions: Flow<List<SwapOption>> =
         (source as? SpotSource.Pin)?.let { vehicles.swapOptions(it.id) } ?: flowOf(emptyList())
 
@@ -86,11 +93,14 @@ class SpotViewModel(
     @OptIn(ExperimentalCoroutinesApi::class)
     private val told: Flow<Told> = spot.distinctUntilChangedBy { it?.timeMillis }.flatMapLatest { spot ->
         flow {
-            emit(Told())
+            val before = lastTold?.takeIf { (timeMillis, _) -> timeMillis == spot?.timeMillis }?.second ?: Told()
+            emit(before)
             if (spot == null) return@flow
             val story = spots.story(spot)
-            emit(Told(story))
-            emit(Told(story, TripSearch.Done(spots.lastTrip(spot))))
+            emit(before.copy(story = story))
+            val told = Told(story, TripSearch.Done(spots.lastTrip(spot)))
+            lastTold = spot.timeMillis to told
+            emit(told)
         }
     }
 
