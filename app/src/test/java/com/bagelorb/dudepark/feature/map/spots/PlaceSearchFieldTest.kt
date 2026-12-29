@@ -10,6 +10,7 @@ import com.bagelorb.dudepark.core.testing.ComposeHost
 import com.bagelorb.dudepark.core.testing.FakePlaceFinder
 import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.render
+import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.core.ui.DudeParkTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,7 +29,7 @@ import org.robolectric.shadows.ShadowToast
 @Category(TestKind.Screen::class)
 class PlaceSearchFieldTest {
     private val finder = FakePlaceFinder()
-    private val viewModel = PlaceSearchViewModel(finder)
+    private val viewModel = PlaceSearchViewModel(finder, testSettingsRepository())
     private val map = SpotMapState()
     private var searches = 0
 

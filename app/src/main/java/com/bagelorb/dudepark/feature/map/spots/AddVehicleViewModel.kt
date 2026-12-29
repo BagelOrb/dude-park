@@ -8,7 +8,6 @@ import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.model.isGuess
-import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.SettingsAccess
 import com.bagelorb.dudepark.core.spots.SpotActions
 import com.bagelorb.dudepark.core.spots.SpotFinder
@@ -43,17 +42,12 @@ data class AddVehicleUiState(
     val chosen: ParkingSpot? = null,
     val latestLoc: Loc? = null,
     val looks: Map<Transport, PinLook>,
-    /** How wide the map around the phone is. */
-    val mapMeters: Int,
     /** The screen should show the system permission dialog, then call [AddVehicleViewModel.onPermissionPromptShown]. */
     val permissionPromptPending: Boolean = false,
     val isRefused: Boolean = false,
     /** It has been added, so there is nothing left to do here. */
     val isDone: Boolean = false,
-) {
-    /** What it looks like on the map once it is added. */
-    val look: PinLook get() = looks.getValue(transport)
-}
+)
 
 /** Adding a car or bicycle: where the user points on the map or at one of the places the app found. */
 class AddVehicleViewModel(
@@ -65,9 +59,7 @@ class AddVehicleViewModel(
     settings: SettingsAccess,
     private val clock: Clock,
 ) : ViewModel() {
-    private val local = settings.settings.value.let {
-        MutableStateFlow(AddVehicleUiState(looks = pinLooksOf(it), mapMeters = it[SettingKeys.PINS_ADD_MAP_METERS]))
-    }
+    private val local = MutableStateFlow(AddVehicleUiState(looks = pinLooksOf(settings.settings.value)))
     private var isAdding = false
 
     private val places: Flow<List<ParkingSpot>?> = flow {

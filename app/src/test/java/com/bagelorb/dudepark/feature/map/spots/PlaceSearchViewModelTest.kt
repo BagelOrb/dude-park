@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.feature.map.spots
 import com.bagelorb.dudepark.core.location.PlaceAnswer
 import com.bagelorb.dudepark.core.testing.FakePlaceFinder
 import com.bagelorb.dudepark.core.testing.TestKind
+import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.domain.pins.Place
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,7 +21,7 @@ import org.junit.experimental.categories.Category
 class PlaceSearchViewModelTest {
     private val finder = FakePlaceFinder()
     private val dam = PlaceAnswer.Found(Place(52.373, 4.893), isExact = true)
-    private val vm by lazy { PlaceSearchViewModel(finder) }
+    private val vm by lazy { PlaceSearchViewModel(finder, testSettingsRepository()) }
     private val state get() = vm.uiState.value
 
     @Before
@@ -61,5 +62,16 @@ class PlaceSearchViewModelTest {
         finder.respond(dam)
 
         assertEquals(PlaceSearchUiState("Dam"), state)
+    }
+
+    @Test
+    fun theNextOneToLookForAPlaceBeginsAnew() {
+        vm.edit("Dam")
+        vm.search()
+        finder.respond(dam)
+
+        vm.clear()
+
+        assertEquals(PlaceSearchUiState(), state)
     }
 }

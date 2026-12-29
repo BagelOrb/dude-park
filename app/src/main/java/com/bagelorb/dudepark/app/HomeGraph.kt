@@ -14,6 +14,7 @@ import com.bagelorb.dudepark.core.ui.SubScreen
 import com.bagelorb.dudepark.domain.spots.SpotSource
 import com.bagelorb.dudepark.feature.map.spots.AddVehicleScreen
 import com.bagelorb.dudepark.feature.map.spots.AddVehicleViewModel
+import com.bagelorb.dudepark.feature.map.spots.ChooserViewModels
 import com.bagelorb.dudepark.feature.map.spots.HistoryScreen
 import com.bagelorb.dudepark.feature.map.spots.HistoryViewModel
 import com.bagelorb.dudepark.feature.map.spots.HomeLinks
@@ -30,7 +31,7 @@ import com.bagelorb.dudepark.feature.tracking.TrackingViewModel
 fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavController) {
     composable(Routes.HOME) {
         val viewModel: HomeViewModel = viewModel { container.homeViewModel(createSavedStateHandle()) }
-        val myLocation: MyLocationViewModel = viewModel { container.myLocationViewModel() }
+        val choosing = container.chooserViewModels()
         val tracking: TrackingViewModel = viewModel { container.trackingViewModel() }
         val trackingState by tracking.uiState.collectAsStateWithLifecycle()
         val links = HomeLinks(
@@ -39,16 +40,15 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
             onSettings = { navController.navigate(Routes.SETTINGS) },
             onFind = tracking::onStartClicked.takeIf { trackingState.isLoaded && !trackingState.isTracking },
         )
-        HomeScreen(viewModel, myLocation, links, viewModelsOf = { container.spotViewModels(it, myLocation) }) { isFirst ->
+        HomeScreen(viewModel, choosing, links, viewModelsOf = { container.spotViewModels(it, choosing) }) { isFirst ->
             TrackingBanner(tracking, onDetails = { navController.navigate(Routes.TRACKING) }, isOffered = isFirst)
         }
     }
     composable(Routes.ADD_VEHICLE) {
         val viewModel: AddVehicleViewModel = viewModel { container.addVehicleViewModel() }
-        val myLocation: MyLocationViewModel = viewModel { container.myLocationViewModel() }
-        val search: PlaceSearchViewModel = viewModel { container.placeSearchViewModel() }
+        val choosing = container.chooserViewModels()
         SubScreen(stringResource(R.string.add_title), navController::navigateUp) {
-            AddVehicleScreen(viewModel, myLocation, search, onDone = navController::navigateUp)
+            AddVehicleScreen(viewModel, choosing, onDone = navController::navigateUp)
         }
     }
     composable(Routes.HISTORY) {
@@ -59,21 +59,25 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
     }
     composable(Routes.SPOT) { entry ->
         val source = spotSourceOf(checkNotNull(entry.arguments?.getString(Routes.SPOT_ARGUMENT)))
-        val myLocation: MyLocationViewModel = viewModel { container.myLocationViewModel() }
+        val choosing = container.chooserViewModels()
         SubScreen(stringResource(R.string.spot_details_title), navController::navigateUp) {
-            SpotScreen(container.spotViewModels(source, myLocation))
+            SpotScreen(container.spotViewModels(source, choosing))
         }
     }
 }
 
+@Composable
+private fun AppContainer.chooserViewModels() =
+    ChooserViewModels(viewModel<MyLocationViewModel> { myLocationViewModel() }, viewModel<PlaceSearchViewModel> { placeSearchViewModel() })
+
 /** What the details of the spot at [source] are shown from. Home shows one after the other, so each has its own. */
 @Composable
-private fun AppContainer.spotViewModels(source: SpotSource, myLocation: MyLocationViewModel): SpotViewModels {
+private fun AppContainer.spotViewModels(source: SpotSource, choosing: ChooserViewModels): SpotViewModels {
     val key = spotArgument(source)
     return SpotViewModels(
         spot = viewModel(key = "spot_$key") { spotViewModel(source) },
         details = viewModel(key = "details_$key") { detailsViewModel(source) },
         vehicle = (source as? SpotSource.Pin)?.let { pin -> viewModel(key = "vehicle_$key") { vehicleViewModel(pin.id) } },
-        myLocation,
+        choosing,
     )
 }
