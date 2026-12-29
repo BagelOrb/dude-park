@@ -116,7 +116,7 @@ class SettingsFormatTest {
         val text = SettingsFormat.write(settings)
 
         assertEquals(
-            """{"version":1,"values":{"detection.maxGapMinutes":10,"map.customFirstDay":"2026-03-01"}}""",
+            """{"version":2,"values":{"detection.maxGapMinutes":10,"map.customFirstDay":"2026-03-01"}}""",
             text,
         )
     }
@@ -132,7 +132,7 @@ class SettingsFormatTest {
     fun anInvalidValueIsNotWrittenBack() {
         val settings = read(file(""""tracking.fixIntervalSeconds": 9, "removed.key": 1"""))
 
-        assertEquals("""{"version":1,"values":{}}""", SettingsFormat.write(settings))
+        assertEquals("""{"version":2,"values":{}}""", SettingsFormat.write(settings))
     }
 
     @Test

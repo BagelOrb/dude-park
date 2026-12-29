@@ -31,7 +31,7 @@ class ParkingDetails(
     fun photo(source: SpotSource): Flow<Picture?> = photographed(source)?.let { photos.observe(it) } ?: flowOf(null)
 
     /** Puts [spot] at [place]; false if it isn't stored any more. */
-    suspend fun move(spot: ParkingSpot, place: Place): Boolean = edit {
+    suspend fun move(spot: ParkingSpot, place: Place): Boolean = edit(spot.source) {
         when (val source = spot.source) {
             is SpotSource.Pin -> parkPins.move(source.id, LatLon(place.latitude, place.longitude))
             is SpotSource.Mark -> parkingMarks.move(source.id, spot.timeMillis, place.latitude, place.longitude)
@@ -39,7 +39,7 @@ class ParkingDetails(
         }
     }
 
-    suspend fun setNote(source: SpotSource, note: String): Boolean = edit {
+    suspend fun setNote(source: SpotSource, note: String): Boolean = edit(source) {
         when (source) {
             is SpotSource.Pin -> parkPins.setNote(source.id, note)
             is SpotSource.Mark -> parkingMarks.setNote(source.id, note)
@@ -48,11 +48,17 @@ class ParkingDetails(
     }
 
     /** Null takes the photo away. */
-    suspend fun setPhoto(source: SpotSource, photo: Picture?): Boolean = edit {
+    suspend fun setPhoto(source: SpotSource, photo: Picture?): Boolean = edit(source) {
         photographed(source)?.let { photos.set(it, photo) } != null
     }
 
-    private suspend fun edit(change: suspend () -> Boolean): Boolean = editing.withLock { change().also { if (it) afterEdit() } }
+    /** One doesn't do this for a bus, so the vehicle at a pin becomes the user's own with it. */
+    private suspend fun edit(source: SpotSource, change: suspend () -> Boolean): Boolean = editing.withLock {
+        val isChanged = change()
+        if (isChanged && source is SpotSource.Pin) parkPins.claim(source.id)
+        if (isChanged) afterEdit()
+        isChanged
+    }
 }
 
 /** What a photo of the spot is stored with; null for one that isn't stored itself. */

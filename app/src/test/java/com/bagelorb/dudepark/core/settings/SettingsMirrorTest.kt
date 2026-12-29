@@ -26,7 +26,7 @@ class SettingsMirrorTest {
 
         repository.set("tracking.fixIntervalSeconds", 120)
 
-        assertEquals(listOf("""{"version":1,"values":{"tracking.fixIntervalSeconds":120}}"""), mirror.written)
+        assertEquals(listOf("""{"version":2,"values":{"tracking.fixIntervalSeconds":120}}"""), mirror.written)
         assertEquals(store.text, mirror.written.last())
     }
 
@@ -37,7 +37,7 @@ class SettingsMirrorTest {
 
         repository.reset("tracking.fixIntervalSeconds")
 
-        assertEquals("""{"version":1,"values":{}}""", mirror.written.last())
+        assertEquals("""{"version":2,"values":{}}""", mirror.written.last())
         assertEquals(store.text, mirror.written.last())
     }
 
@@ -48,18 +48,18 @@ class SettingsMirrorTest {
 
         repository.resetAll()
 
-        assertEquals("""{"version":1,"values":{}}""", mirror.written.last())
+        assertEquals("""{"version":2,"values":{}}""", mirror.written.last())
         assertEquals(store.text, mirror.written.last())
     }
 
     @Test
     fun loadingAFileWritesTheMirror() {
-        documents.files["content://f"] = """{"version":1,"values":{"detection.maxGapMinutes":9}}"""
+        documents.files["content://f"] = """{"version":2,"values":{"detection.maxGapMinutes":9}}"""
         val repository = repository()
 
         assertEquals(ImportResult.Imported, repository.importFrom("content://f"))
 
-        assertEquals("""{"version":1,"values":{"detection.maxGapMinutes":9}}""", mirror.written.last())
+        assertEquals("""{"version":2,"values":{"detection.maxGapMinutes":9}}""", mirror.written.last())
         assertEquals(store.text, mirror.written.last())
     }
 
@@ -71,17 +71,17 @@ class SettingsMirrorTest {
         assertTrue(repository.set("tracking.fixIntervalSeconds", 120))
 
         assertEquals(120, repository.settings.value[SettingKeys.LOC_INTERVAL_SECONDS])
-        assertEquals("""{"version":1,"values":{"tracking.fixIntervalSeconds":120}}""", store.text)
+        assertEquals("""{"version":2,"values":{"tracking.fixIntervalSeconds":120}}""", store.text)
         assertTrue(logged.any { "mirror" in it })
     }
 
     @Test
     fun syncMirrorWritesTheCurrentTextWithoutAnyChange() {
-        store.text = """{"version":1,"values":{"detection.maxGapMinutes":9}}"""
+        store.text = """{"version":2,"values":{"detection.maxGapMinutes":9}}"""
 
         repository().syncMirror()
 
-        assertEquals(listOf("""{"version":1,"values":{"detection.maxGapMinutes":9}}"""), mirror.written)
+        assertEquals(listOf("""{"version":2,"values":{"detection.maxGapMinutes":9}}"""), mirror.written)
     }
 
     @Test
@@ -90,7 +90,7 @@ class SettingsMirrorTest {
 
         repository.flushMirror()
 
-        assertEquals(listOf("""{"version":1,"values":{}}"""), mirror.written)
+        assertEquals(listOf("""{"version":2,"values":{}}"""), mirror.written)
         assertEquals(1, mirror.flushes)
     }
 
@@ -101,11 +101,11 @@ class SettingsMirrorTest {
         val repository = repository()
         repository.set("tracking.fixIntervalSeconds", 120)
 
-        repository.replaceAll(checkNotNull(repository.readText("""{"version":1,"values":{"detection.maxGapMinutes":9}}""")))
+        repository.replaceAll(checkNotNull(repository.readText("""{"version":2,"values":{"detection.maxGapMinutes":9}}""")))
 
         assertEquals(60, repository.settings.value[SettingKeys.LOC_INTERVAL_SECONDS])
         assertEquals(9, repository.settings.value[SettingKeys.MAX_GAP_MINUTES])
-        assertEquals("""{"version":1,"values":{"detection.maxGapMinutes":9}}""", store.text)
+        assertEquals("""{"version":2,"values":{"detection.maxGapMinutes":9}}""", store.text)
         assertEquals(store.text, mirror.written.last())
     }
 
@@ -113,7 +113,7 @@ class SettingsMirrorTest {
     fun readTextIgnoresUnknownKeysAndFallsBackOnInvalidValues() {
         val repository = repository()
 
-        repository.replaceAll(checkNotNull(repository.readText("""{"version":1,"values":{"no.such.key":1,"tracking.fixIntervalSeconds":9,"detection.maxGapMinutes":9}}""")))
+        repository.replaceAll(checkNotNull(repository.readText("""{"version":2,"values":{"no.such.key":1,"tracking.fixIntervalSeconds":9,"detection.maxGapMinutes":9}}""")))
 
         assertEquals(60, repository.settings.value[SettingKeys.LOC_INTERVAL_SECONDS])
         assertEquals(9, repository.settings.value[SettingKeys.MAX_GAP_MINUTES])
@@ -154,13 +154,13 @@ class SettingsMirrorTest {
 
     @Test
     fun readTextOfAnOlderVersionRunsTheMigrationChain() {
-        val specV2 = SettingsSpec(testSettingsSpec.version + 1, testSettingsSpec.defs)
-        val rename = SettingsMigration(from = 1) { old -> old.mapKeys { (key, _) -> if (key == "old.gap") "detection.maxGapMinutes" else key } }
-        val repository = SettingsRepository(specV2, store, documents, mirror, listOf(rename)) { logged += it }
+        val nextSpec = SettingsSpec(testSettingsSpec.version + 1, testSettingsSpec.defs)
+        val rename = SettingsMigration(from = testSettingsSpec.version) { old -> old.mapKeys { (key, _) -> if (key == "old.gap") "detection.maxGapMinutes" else key } }
+        val repository = SettingsRepository(nextSpec, store, documents, mirror, listOf(rename)) { logged += it }
 
-        repository.replaceAll(checkNotNull(repository.readText("""{"version":1,"values":{"old.gap":9}}""")))
+        repository.replaceAll(checkNotNull(repository.readText("""{"version":2,"values":{"old.gap":9}}""")))
 
         assertEquals(9, repository.settings.value[SettingKeys.MAX_GAP_MINUTES])
-        assertEquals("""{"version":2,"values":{"detection.maxGapMinutes":9}}""", mirror.written.last())
+        assertEquals("""{"version":3,"values":{"detection.maxGapMinutes":9}}""", mirror.written.last())
     }
 }

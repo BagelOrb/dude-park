@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "settings": [
     {"key": "tracking.fixIntervalSeconds", "type": "int", "unit": "s", "default": 60, "min": 10, "max": 3600, "group": "tracking"},
     {"key": "tracking.activityIntervalSeconds", "type": "int", "unit": "s", "default": 60, "min": 10, "max": 3600, "group": "tracking"},
@@ -20,7 +20,7 @@
     {"key": "map.showRawData", "type": "bool", "default": true, "group": "map"},
 
     {"key": "pins.automatic", "type": "bool", "default": true, "group": "pins"},
-    {"key": "pins.onlyMove", "type": "bool", "default": false, "group": "pins"},
+    {"key": "pins.showGuesses", "type": "bool", "default": true, "group": "pins"},
     {"key": "pins.vehicleIcon", "type": "enum", "default": "car", "options": ["car", "electricCar", "van", "truck", "bus", "train", "motorcycle", "moped", "scooter", "bicycle", "cyclist", "electricBicycle", "parking", "star", "heart"], "group": "pins"},
     {"key": "pins.vehicleColor", "type": "enum", "default": "blue", "options": ["blue", "green", "orange", "red", "purple", "pink", "brown", "grey"], "group": "pins"},
     {"key": "pins.bicycleIcon", "type": "enum", "default": "bicycle", "options": ["car", "electricCar", "van", "truck", "bus", "train", "motorcycle", "moped", "scooter", "bicycle", "cyclist", "electricBicycle", "parking", "star", "heart"], "group": "pins"},

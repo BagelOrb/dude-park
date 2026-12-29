@@ -32,7 +32,7 @@ export is open. The sheet has one of these (`HomeMode`):
   marks in that time, newest first, numbered in the list and on the map, which zooms out to hold them all. *It was here* makes one the answer;
 - **placing** (*Somewhere else*): the map moves under a fixed pin; *Parked here* stores its place.
 
-Corrections are parking marks and have *Undo* in a snackbar. The other spots are only looked for while they are listed. The camera
+Corrections are about the vehicle that was shown: it stands there now, as a park pin set by hand. They have *Undo* in a snackbar. The other spots are only looked for while they are listed. The camera
 moves when the answer, the mode or the height of the sheet changes, and keeps clear of the sheet. Back leads from the others or placing
 to the answer.
 

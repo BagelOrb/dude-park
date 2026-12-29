@@ -44,4 +44,12 @@ class SettingsMigrationTest {
     fun aNewerFileIsLeftAsItIs() {
         assertEquals(values, SettingsMigrations.migrate(9, values, target = 1, steps = emptyList()))
     }
+
+    @Test
+    fun whoOnlyMovedPinsSeesNoGuessesAndTheOldKeyGoes() {
+        fun migrate(isOnly: Boolean) = SettingsMigrations.migrate(1, mapOf("pins.onlyMove" to JsonPrimitive(isOnly)) + values, target = 2)
+
+        assertEquals(values + ("pins.showGuesses" to JsonPrimitive(false)), migrate(isOnly = true))
+        assertEquals(values, migrate(isOnly = false))
+    }
 }

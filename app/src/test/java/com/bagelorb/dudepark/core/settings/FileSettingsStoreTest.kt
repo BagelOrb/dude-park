@@ -24,9 +24,9 @@ class FileSettingsStoreTest {
 
     @Test
     fun whatIsWrittenIsReadBackByANewStore() {
-        store().write("""{"version":1,"values":{}}""")
+        store().write("""{"version":2,"values":{}}""")
 
-        assertEquals("""{"version":1,"values":{}}""", store().read())
+        assertEquals("""{"version":2,"values":{}}""", store().read())
     }
 
     @Test
@@ -40,7 +40,7 @@ class FileSettingsStoreTest {
 
     @Test
     fun aHalfWrittenTemporaryFileFromACrashIsNotRead() {
-        File(folder.root, "settings.json.tmp").writeText("""{"version":1,"val""")
+        File(folder.root, "settings.json.tmp").writeText("""{"version":2,"val""")
 
         assertNull(store().read())
     }

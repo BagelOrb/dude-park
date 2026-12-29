@@ -344,11 +344,11 @@ class BackupRestorerTest {
 
     @Test
     fun whatTheUserSaidNothingAboutIsLinkedAnewWithThePinsOfTheBackup() = runBlocking {
-        val unknown = Vehicle(1, Transport.VEHICLE, createdMillis = 5, isKnown = false)
+        val unknown = Vehicle(1, Transport.VEHICLE, createdMillis = 5, isOwn = false)
         live.vehicleDao().insert(unknown.toEntity())
         live.parkPinDao().insertAll(listOf(pin(5).copy(vehicle = unknown).toEntity()))
         val volvo = Vehicle(1, Transport.VEHICLE, createdMillis = 5, name = "Volvo")
-        val other = Vehicle(2, Transport.VEHICLE, createdMillis = 6, isKnown = false)
+        val other = Vehicle(2, Transport.VEHICLE, createdMillis = 6, isOwn = false)
 
         restorer.restore(backupWith("b", emptyList(), emptyList(), listOf(pin(0).copy(vehicle = other), pin(5).copy(vehicle = volvo)), listOf(volvo, other)))
 
@@ -391,7 +391,7 @@ class BackupRestorerTest {
     @Test
     fun theSettingsOfTheBackupAreCarriedInTheResult() = runBlocking {
         val saved = Instant.parse("2026-12-20T08:00:00Z")
-        val json = """{"version":1,"values":{"detection.maxGapMinutes":9}}"""
+        val json = """{"version":2,"values":{"detection.maxGapMinutes":9}}"""
 
         val result = restorer.restore(backupFile("b", locTimes = listOf(1), settings = SettingsSnapshotEntity(json = json, savedAt = saved.toEpochMilli())))
 

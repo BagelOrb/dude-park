@@ -10,8 +10,8 @@ enum class Transport(val activityClass: ActivityClass) {
 }
 
 /**
- * Where the app thinks a [transport] was left at [timeMillis]: the end of a trip. [removal] is null while it is parked there. [id] is
- * the database id, 0 before it is stored.
+ * Where a [transport] was left at [timeMillis]: where the app found the end of a trip, or where the user [set][isSet] it. [removal] is
+ * null while it is parked there. [id] is the database id, 0 before it is stored.
  */
 data class ParkPin(
     val id: Long,
@@ -32,9 +32,11 @@ data class ParkPin(
     val note: String? = null,
     /** Whether there is a photo of how it stands. */
     val hasPhoto: Boolean = false,
+    /** Whether the user said that it stands here, so that no trip has to end here for it to stay. */
+    val isSet: Boolean = false,
 ) {
-    /** The [vehicle] if the user has said something about it, and so can tell it from others. */
-    val knownVehicle: Vehicle? get() = vehicle?.takeIf { it.isKnown }
+    /** The [vehicle] if it is one of the user's own; null for a guess. */
+    val ownVehicle: Vehicle? get() = vehicle?.takeIf { it.isOwn }
 
     /** Whether the user has added something to this very parking, which must not get lost. */
     val hasDetails: Boolean get() = movedTo != null || note != null || hasPhoto

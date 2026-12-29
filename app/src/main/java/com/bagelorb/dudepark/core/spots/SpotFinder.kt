@@ -50,7 +50,7 @@ class SpotFinder(
     private val marks = own.parkingMarks.observeBetween(ALWAYS)
 
     val current: Flow<CurrentSpots> = combine(parkPins.observeAll(), marks, own.settings.settings) { pins, marks, settings ->
-        currentSpots(pins, marks, parkPinRulesOf(settings).nearMeters)
+        currentSpots(pins, marks, parkPinRulesOf(settings).nearMeters, settings[SettingKeys.PINS_SHOW_GUESSES])
     }.distinctUntilChanged()
 
     /** Every spot ever set, the newest first. */

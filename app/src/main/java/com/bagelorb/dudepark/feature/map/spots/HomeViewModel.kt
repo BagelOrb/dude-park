@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.settings.SettingsAccess
 import com.bagelorb.dudepark.core.spots.SpotActions
 import com.bagelorb.dudepark.core.spots.SpotFinder
@@ -100,24 +101,26 @@ class HomeViewModel(
         this.mode.value = mode
     }
 
-    /** "It was here": [spot] is right and the shown one, if it says that something is parked, is wrong. */
-    fun correctTo(spot: ParkingSpot) = correct { wrong -> actions.confirm(spot, instead = wrong) }
+    /** "It was here": what is shown stands at [spot] instead. */
+    fun correctTo(spot: ParkingSpot) = correct(spot) { vehicle -> actions.confirm(vehicle, spot) }
 
     /** The user pointed out where it is parked now. */
-    fun placeAt(place: Place) = correct { wrong -> actions.parkedAt(place, clock.millis(), instead = wrong) }
+    fun placeAt(place: Place) = correct { vehicle -> actions.parkedAt(vehicle, place, clock.millis()) }
 
-    private fun correct(edit: suspend (wrong: ParkingSpot?) -> SpotUndo?) {
-        val wrong = uiState.value.shown?.takeIf { it.leftMillis == null }
+    private fun correct(spot: ParkingSpot? = null, edit: suspend (Vehicle) -> SpotUndo?) {
+        val shown = uiState.value.shown
+        // Without anything to go by it is most likely a car.
+        val vehicle = shown?.vehicle ?: spot?.vehicle ?: Vehicle(0, spot?.transport ?: Transport.VEHICLE, clock.millis())
         mode.value = HomeMode.ANSWER
         viewModelScope.launch {
-            val undo = edit(wrong)
-            undo?.added?.let { chosen.value = SpotSource.Mark(it) }
+            val undo = edit(vehicle)
+            undo?.placedPin?.let { chosen.value = SpotSource.Pin(it) }
             edits.emit(SpotEdit(undo))
         }
     }
 
     fun undo(undo: SpotUndo) {
-        viewModelScope.launch { actions.undo(undo) }
+        viewModelScope.launch { if (!actions.undo(undo)) edits.emit(SpotEdit(null)) }
     }
 
     private companion object {

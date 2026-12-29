@@ -11,6 +11,7 @@ import com.bagelorb.dudepark.core.testing.FakeVehicleRepository
 import com.bagelorb.dudepark.core.testing.SimulatedLog
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.testParkPinKeeper
+import com.bagelorb.dudepark.core.testing.testParkPinRules
 import com.bagelorb.dudepark.core.vehicles.VehicleActions
 import com.bagelorb.dudepark.domain.detection.distanceMeters
 import com.bagelorb.dudepark.domain.pins.SwapOption
@@ -65,7 +66,7 @@ class TwoCarsTest {
     }
 
     private suspend fun swap(from: String, to: String) {
-        val swaps = VehicleActions(vehicles, twoCars, { 500.0 }, clock) {}
+        val swaps = VehicleActions(vehicles, twoCars, { testParkPinRules }, clock) {}
         val pin = twoCars.parked.first { it.vehicle?.name == from }
         val option = swaps.swapOptions(pin.id).first().first { it is SwapOption.Other && it.pin.vehicle?.name == to }
         checkNotNull(swaps.swap(pin.id, option))

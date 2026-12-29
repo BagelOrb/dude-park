@@ -30,11 +30,13 @@ data class ParkPinEntity(
     @ColumnInfo(name = "moved_lat") val movedLat: Double? = null,
     @ColumnInfo(name = "moved_lon") val movedLon: Double? = null,
     val note: String? = null,
+    /** Whether the user set it, and not the end of a trip. */
+    @ColumnInfo(name = "set_by_hand", defaultValue = "0") val setByHand: Boolean = false,
 )
 
 internal fun ParkPin.toEntity() = ParkPinEntity(
     id, timeMillis, latitude, longitude, transport.name, createdMillis, removal?.atMillis, removal?.by?.name, vehicle?.id,
-    keptMillis, saidMillis, movedTo?.latitude, movedTo?.longitude, note,
+    keptMillis, saidMillis, movedTo?.latitude, movedTo?.longitude, note, isSet,
 )
 
 /** To tell whether a trip or a swap changed the row: without what the user can add to the pin at any time. */
@@ -55,6 +57,6 @@ internal fun ParkPinEntity.toModel(vehicles: Map<Long, Vehicle>, photographed: S
     val movedTo = if (movedLat != null && movedLon != null) LatLon(movedLat, movedLon) else null
     return ParkPin(
         id, timeMillis, lat, lon, Transport.valueOf(transport), createdMillis, removal, vehicle, keptMillis, saidMillis, movedTo, note,
-        hasPhoto = id in photographed,
+        hasPhoto = id in photographed, isSet = setByHand,
     )
 }

@@ -221,8 +221,8 @@
     <string name="setting_map_mergeStationary_summary">Show a period of standing still as one point.</string>
     <string name="setting_pins_automatic_title">Automatic park pins</string>
     <string name="setting_pins_automatic_summary">Set a pin where a drive or a bicycle ride ends, and remove it when the next one starts there.</string>
-    <string name="setting_pins_onlyMove_title">Only move existing pins</string>
-    <string name="setting_pins_onlyMove_summary">Make no new pins: a drive or a bicycle ride only leaves a pin where it ends if it took one, or left a spot you set by hand. A bus ride from elsewhere then leaves nothing.</string>
+    <string name="setting_pins_showGuesses_title">Show guesses</string>
+    <string name="setting_pins_showGuesses_summary">Also show where something else than your own vehicles may have been parked, such as after a bus ride. When off, you find those under \"Not here?\".</string>
     <string name="setting_pins_vehicleIcon_title">Car pin logo</string>
     <string name="setting_pins_vehicleIcon_summary">The logo of the pin where a drive ended.</string>
     <string name="setting_pins_vehicleIcon_option_car">Car</string>
@@ -571,6 +571,8 @@
     <string name="swap_known">Not parked anywhere</string>
     <string name="swap_new">Another one</string>
     <string name="swap_new_explained">One the app doesn\'t know yet</string>
+    <string name="swap_not_mine">Not mine</string>
+    <string name="swap_not_mine_explained">A bus, or somebody else\'s</string>
     <string name="details_move">Move the pin</string>
     <string name="details_moving">Move the map until the pin is where it stands</string>
     <string name="details_move_done">It is here</string>

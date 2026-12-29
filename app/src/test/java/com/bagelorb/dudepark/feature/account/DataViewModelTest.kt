@@ -343,7 +343,7 @@ class DataViewModelTest {
     // --- Settings carry over ---
 
     private val saved = Instant.parse("2026-12-20T08:00:00Z")
-    private val backupSettings = SettingsSnapshot("""{"version":1,"values":{"detection.maxGapMinutes":9}}""", saved)
+    private val backupSettings = SettingsSnapshot("""{"version":2,"values":{"detection.maxGapMinutes":9}}""", saved)
 
     private fun restoredWith(snapshot: SettingsSnapshot?) {
         restore.result = RestoreResult.Restored(1, 0, 0, 0, snapshot)
@@ -453,15 +453,15 @@ class DataViewModelTest {
 
     @Test
     fun aBackupWhoseSettingsAreOlderRunsTheMigrationChain() = runTest {
-        val specV2 = SettingsSpec(testSettingsSpec.version + 1, testSettingsSpec.defs)
-        val rename = SettingsMigration(from = 1) { old -> old.mapKeys { (key, _) -> if (key == "old.gap") "detection.maxGapMinutes" else key } }
-        val v2 = testSettingsRepository(spec = specV2, migrations = listOf(rename))
-        val vm = DataViewModel(restore, true, dataSource, exporter(), v2) { _, _ -> }
-        restoredWith(SettingsSnapshot("""{"version":1,"values":{"old.gap":9}}""", saved))
+        val nextSpec = SettingsSpec(testSettingsSpec.version + 1, testSettingsSpec.defs)
+        val rename = SettingsMigration(from = testSettingsSpec.version) { old -> old.mapKeys { (key, _) -> if (key == "old.gap") "detection.maxGapMinutes" else key } }
+        val settings = testSettingsRepository(spec = nextSpec, migrations = listOf(rename))
+        val vm = DataViewModel(restore, true, dataSource, exporter(), settings) { _, _ -> }
+        restoredWith(SettingsSnapshot("""{"version":2,"values":{"old.gap":9}}""", saved))
 
         restoreAndSettle(vm)
 
-        assertEquals(9, v2.settings.value[SettingKeys.MAX_GAP_MINUTES])
+        assertEquals(9, settings.settings.value[SettingKeys.MAX_GAP_MINUTES])
     }
 
     @Test

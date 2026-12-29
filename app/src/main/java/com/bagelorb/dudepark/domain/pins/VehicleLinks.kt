@@ -5,15 +5,15 @@ import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
 
 /**
- * The pins with [pinIds], which were of none or of an unknown vehicle that turns out to be the same, are of [vehicle]. That is still to
+ * The pins with [pinIds], which were of none or of a vehicle that turns out to be the same, are of [vehicle]. That is still to
  * be stored when its id is 0.
  */
 data class VehicleLink(val vehicle: Vehicle, val pinIds: Set<Long>)
 
 /**
- * The vehicles of those [pins] that have none yet: that of the pins which trips connect them with, or else a new one that nothing is
- * [known][Vehicle.isKnown] about. So what the user says about one parking later is said about all of them. A pin keeps the known
- * vehicle it has; one between two goes with the earlier. Two unknown vehicles that such a pin connects are one. [vehicles] are all
+ * The vehicles of those [pins] that have none yet: that of the pins which trips connect them with, or else a new one that isn't
+ * the user's [own][Vehicle.isOwn] yet. So what the user says about one parking later is said about all of them. A pin keeps the own
+ * vehicle it has; one between two goes with the earlier. Two others that such a pin connects are one. [vehicles] are all
  * there are, [reachMeters] is how far a trip looks for its pin.
  */
 fun vehicleLinks(pins: List<ParkPin>, vehicles: List<Vehicle>, reachMeters: Double): List<VehicleLink> =
@@ -22,14 +22,14 @@ fun vehicleLinks(pins: List<ParkPin>, vehicles: List<Vehicle>, reachMeters: Doub
         groupsOf(pins.filter { it.transport == transport }, reachMeters).map { group ->
             // As old as its first pin; a restore knows a vehicle by that moment, so no two have the same.
             val vehicle = group.vehicle
-                ?: Vehicle(0, transport, generateSequence(group.pins.minOf { it.timeMillis }) { it + 1 }.first(taken::add), isKnown = false)
+                ?: Vehicle(0, transport, generateSequence(group.pins.minOf { it.timeMillis }) { it + 1 }.first(taken::add), isOwn = false)
             VehicleLink(vehicle, group.pins.filter { it.vehicle?.id != group.vehicle?.id || it.vehicle == null }.map { it.id }.toSet())
         }
     }
 
 private class Group(val pins: List<ParkPin>, val vehicle: Vehicle?) {
     fun canJoin(other: Group): Boolean =
-        this !== other && (vehicle == null || other.vehicle == null || (!vehicle.isKnown && !other.vehicle.isKnown))
+        this !== other && (vehicle == null || other.vehicle == null || (!vehicle.isOwn && !other.vehicle.isOwn))
 }
 
 /** The groups of [pins] of one transport that are of the same vehicle, but only those with a pin that has none yet. */

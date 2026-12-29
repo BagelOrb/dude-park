@@ -51,16 +51,18 @@ from its new place. `note` is the user's, about this parking.
 (`MARK`). Its own table, so that reading lists of pins doesn't read photos. The photo of a deleted mark stays until the next start of the
 app, for *Undo*. No photo is larger than 1.9 MB: Android can't read a row of more than 2 MB back.
 
+`set_by_hand` is 1 for a pin that the user set, or claimed: it needs no trip that ended there.
+
 ## Vehicles
 `vehicles(id, transport, created_millis, name, icon, color, picture, is_known)`: my cars and bicycles ([spec](../specs/vehicles.md)).
 All parkings of one vehicle point to its one row, and nothing about it is copied to them: a new name is one change of that row.
-`is_known` is 0 while the user has said nothing about it. Such an unknown vehicle can be a bus, so the lists don't offer it, and which pins
-are of it is only what the app thinks. `domain.pins.vehicleLinks` works that out for the pins without a vehicle, by the trips that took one pin and
-left the next: with a vehicle that is known already, before or after it, or else a new unknown one. Two unknown ones that such a pin connects become one. The keeper does so after
-each look, so also at the first start after an update and after a restore. Saying something about it makes it known, for all its parkings. `icon` and
+`is_known` (in code `isOwn`) is 1 for an own vehicle and 0 while the user has said nothing about it. Then it can be a bus, so the lists don't
+offer it, its pins are guesses, and which pins are of it is only what the app thinks. `domain.pins.vehicleLinks` works that out for the pins without a vehicle, by the trips that took one pin and
+left the next: with an own vehicle, before or after it, or else a new one that isn't. Two of those that such a pin connects become one. The keeper does so after
+each look, so also at the first start after an update and after a restore. Saying something about it makes it the user's own, for all its parkings. `icon` and
 `color` are options of `pins.carIcon` and the like; `null`, or an option this version doesn't know, means the one in the settings.
 `picture` is a small square JPEG in the table itself, so that the backup copy holds it. A photo that is being taken waits in
-`cache/camera/` and is deleted once it is read. A vehicle is only deleted when *Undo* takes back the swap that made it,
+`cache/camera/` and is deleted once it is read. A vehicle is only deleted when *Undo* takes back what made it (a swap, or saying where it stands),
 and never while a pin is of it.
 
 ## Backup copy and restore
@@ -91,7 +93,7 @@ and never while a pin is of it.
   older versions) and inserts, in one transaction, every loc and activity
   estimate whose time doesn't exist in the live database (new ids). Parking marks are added unless the same one exists (its
   time, and its place or when it was made, as it can have been moved since). Park pins too (class, time and place), whether the stored one was removed or not; the keeper then looks at the log anew.
-  Unknown vehicles are left out, and those here forgotten: the keeper links their pins anew, now that there are more. Known
+  Vehicles that aren't the user's own are left out, and those here forgotten: the keeper links their pins anew, now that there are more. Own
   vehicles are added unless one of the same transport and creation time exists, which then keeps its own name and look; the added pins point to the ids they have here,
   and a stored pin without a vehicle gets that of the backup, but not what a swap said in it. So does a stored pin or mark get the note, the photo and,
   for a pin, the user's place if it has none itself. Label rows of the backup that the live
@@ -168,6 +170,7 @@ KB, are also packaged in the debug APK).
 | 9 | `spot_photos` table; nullable columns `moved_lat`, `moved_lon` and `note` on `park_pins` | `AutoMigration(8, 9)` |
 | 10 | column `is_known` on `vehicles` (1 for those from before) | `AutoMigration(9, 10)` |
 | 11 | `class_corrections` table | `AutoMigration(10, 11)` |
+| 12 | column `set_by_hand` on `park_pins` (0 for those from before) | `AutoMigration(11, 12)` |
 
 Which app versions and commits use which database version:
 [versions](../development/build.md#versions).

@@ -2,7 +2,6 @@ package com.bagelorb.dudepark.domain.pins
 
 import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.ParkPin
-import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
@@ -15,7 +14,7 @@ import org.junit.Test
 /** What trips do to the pins. Times are minutes; places are metres north of one point. */
 class PinChangesTest {
     private val rules = ParkPinRules(
-        minTripMeters = 300.0, nearMeters = 100.0, takeMeters = 500.0, onlyMove = false, minStop = Duration.ofMinutes(5),
+        minTripMeters = 300.0, nearMeters = 100.0, takeMeters = 500.0, minStop = Duration.ofMinutes(5),
         maxGap = Duration.ofMinutes(5), maxBridgeGap = Duration.ofMinutes(30), walkMetersPerMinute = 120.0, runMetersPerMinute = 300.0,
         estimateLag = Duration.ofMinutes(3), lateStartWalk = Duration.ofMinutes(1),
     )
@@ -29,8 +28,8 @@ class PinChangesTest {
         ParkPin(id, minute * 60_000L, place(north).latitude, place(north).longitude, transport, 0, removed?.let { PinRemoval(it * 60_000L, by) })
 
     /** [since] is the minute from which decisions are open. */
-    private fun changes(pins: List<ParkPin>, vararg trips: Trip, since: Int = 1000, marks: List<ParkingMark> = emptyList(), rules: ParkPinRules = this.rules) =
-        pinChanges(pins, marks, trips.toList(), rules, OpenPeriod(0, since * 60_000L))
+    private fun changes(pins: List<ParkPin>, vararg trips: Trip, since: Int = 1000) =
+        pinChanges(pins, trips.toList(), rules, OpenPeriod(0, since * 60_000L))
 
     private fun added(minute: Int, north: Int, transport: Transport = Transport.VEHICLE, taken: Int? = null) =
         NewPin(transport, minute * 60_000L, place(north), taken?.let { it * 60_000L })
@@ -206,18 +205,6 @@ class PinChangesTest {
     }
 
     @Test
-    fun aTripThatTookNothingIsThatOfTheNewestVehicleWhereItArrives() {
-        val pins = listOf(pin(1, 3, 5050).of(7), pin(2, 4, 5020).of(8))
-
-        val changes = changes(pins, trip(10, 20, 0, 5000))
-
-        assertEquals(setOf(2L), changes.removed.keys)
-        assertEquals(listOf<Long?>(8), changes.added.map { it.vehicleId })
-        val stored = listOf(pins[0], pin(2, 4, 5020, removed = 20, by = PinRemoval.By.TRIP).of(8), pin(3, 20, 5000).of(8))
-        assertEquals("a next look", PinChanges(emptyMap(), emptySet(), emptyList()), changes(stored, trip(10, 20, 0, 5000), since = 10))
-    }
-
-    @Test
     fun aTripWhosePinIsGoneTakesNoOtherVehiclesPinAtALaterLook() {
         val trips = arrayOf(trip(10, 20, null, 5000), trip(60, 70, 5000, 9000))
         val volvo = pin(1, 3, 5050).of(7)
@@ -249,7 +236,7 @@ class PinChangesTest {
 
     @Test
     fun soIsAVehicleThatNothingWasSaidAbout() {
-        val unknown = Vehicle(7, Transport.VEHICLE, 0, isKnown = false)
+        val unknown = Vehicle(7, Transport.VEHICLE, 0, isOwn = false)
 
         assertEquals(listOf<Long?>(7), changes(listOf(pin(1, 5, 0, removed = 15).copy(vehicle = unknown)), trip(10, 20, 0, 5000)).added.map { it.vehicleId })
     }
@@ -320,9 +307,12 @@ class PinChangesTest {
                 val stored = before.after(changes(before, *trips, since = since))
                 val tapped = stored.filter { it.removal == null }.random(random)
                 val option = swapOptions(stored, emptyList(), tapped).random(random)
-                val swap = swapVehicle(stored, tapped, option, rules.takeMeters, nowMillis = 200 * 60_000L).associateBy { it.id }
+                val swap = swapVehicle(stored, tapped, option, rules, nowMillis = 200 * 60_000L).associateBy { it.id }
                 val swapped = stored.map { swap[it.id] ?: it }
-                changes(stored, *trips, since = since).isEmpty && !changes(swapped, *trips, since = since).isEmpty
+                val changes = changes(swapped, *trips, since = since)
+                // One that isn't the user's can still give way to what arrived beside it.
+                val isJustGone = option == SwapOption.NotMine && changes.removed.keys == setOf(tapped.id) && changes.restored.isEmpty()
+                changes(stored, *trips, since = since).isEmpty && !changes.isEmpty && !isJustGone
             }
             assertEquals("open since $since", emptyList<Int>(), changed)
         }
@@ -341,10 +331,16 @@ class PinChangesTest {
             val day = before.after(changes(before, *trips.toTypedArray()))
             val stored = day.map { if (it.id > before.size) it.saidSomethingAbout(random, trip) else it }
             val tapped = stored.first { it.timeMillis == trip.endMillis }
-            val back = swapVehicle(stored, tapped, SwapOption.New, rules.takeMeters, nowMillis = 200 * 60_000L)
+            val back = swapVehicle(stored, tapped, SwapOption.New, rules, nowMillis = 200 * 60_000L)
                 .filter { it.removal == null && it.id != tapped.id }.map { it.id }
             val taken = stored.goneAt(trip.startMillis)
-            val isRight = if (taken.isEmpty()) back.size <= 1 && stored.goneAt(trip.endMillis).containsAll(back) else back == taken
+            val isRight = if (tapped.vehicle == null) {
+                back.isEmpty()
+            } else if (taken.isEmpty()) {
+                back.size <= 1 && stored.goneAt(trip.endMillis).containsAll(back)
+            } else {
+                back == taken
+            }
             "$seed: $back of $taken".takeIf { !isRight || stored.parksTwice(tapped) }
         }
         assertEquals(emptyList<String>(), wrong)
@@ -352,8 +348,8 @@ class PinChangesTest {
 
     /** Whether saying that [tapped] is of a vehicle that stands nowhere makes any vehicle stand at two places. */
     private fun List<ParkPin>.parksTwice(tapped: ParkPin): Boolean = mapNotNull { it.vehicle }.distinct().let { vehicles ->
-        swapOptions(this, vehicles, tapped).filterIsInstance<SwapOption.Known>().any { option ->
-            val swap = swapVehicle(this, tapped, option, rules.takeMeters, nowMillis = 200 * 60_000L).associateBy { it.id }
+        swapOptions(this, vehicles, tapped).filterIsInstance<SwapOption.Own>().any { option ->
+            val swap = swapVehicle(this, tapped, option, rules, nowMillis = 200 * 60_000L).associateBy { it.id }
             val parked = map { swap[it.id] ?: it }.filter { it.removal == null }.mapNotNull { it.vehicle?.id }
             parked.count { it == option.vehicle.id } != 1
         }
@@ -407,66 +403,90 @@ class PinChangesTest {
         val pins = listOf(volvo, nearby, pin(3, 130, 9000).of(3))
 
         assertTrue(changes(pins, trip(101, 130, 0, 9000), since = 90).isEmpty)
-        assertTrue(changes(pins, trip(101, 130, 0, 9000), since = 90, rules = onlyMove).isEmpty)
         assertEquals("a later trip takes it as ever", setOf(1L), changes(pins, trip(101, 130, 0, 9000), trip(200, 230, 0, 9000), since = 90).removed.keys)
     }
 
-    private val onlyMove = rules.copy(onlyMove = true)
-
-    private fun mark(minute: Int, north: Int, made: Int = minute) =
-        ParkingMark(1, minute * 60_000L, place(north).latitude, place(north).longitude, null, made * 60_000L)
+    private fun setByHand(id: Long, minute: Int, north: Int, vehicle: Long, said: Int = minute) =
+        pin(id, minute, north).of(vehicle).copy(isSet = true, saidMillis = said * 60_000L)
 
     @Test
-    fun onlyMovingATripThatTookNoPinLeavesNoneAndReplacesNoneWhereItEnds() {
-        val pins = listOf(pin(1, 5, 5050))
+    fun aGuessALittleCloserThanMyCarLeavesItsTripToMyCar() {
+        val pins = listOf(pin(1, 5, 150).of(7), pin(2, 6, 60))
 
-        assertEquals(PinChanges(emptyMap(), emptySet(), emptyList()), changes(pins, trip(10, 20, 0, 5000), rules = onlyMove))
+        assertEquals(setOf(1L), changes(pins, trip(10, 20, 0, 5000)).removed.keys)
     }
 
     @Test
-    fun onlyMovingATripThatTookAPinLeavesOne() {
-        val changes = changes(listOf(pin(1, 5, 300)), trip(10, 20, 0, 5000), rules = onlyMove)
+    fun aGuessMuchCloserThanMyCarKeepsItWhereItIs() {
+        val pins = listOf(pin(1, 5, 200).of(7), pin(2, 6, 20))
 
-        assertEquals(PinChanges(mapOf(1L to 10 * 60_000L), emptySet(), listOf(added(20, 5000))), changes)
+        val changes = changes(pins, trip(10, 20, 0, 5000))
+
+        assertEquals(setOf(2L), changes.removed.keys)
+        assertEquals(listOf<Long?>(null), changes.added.map { it.vehicleId })
     }
 
     @Test
-    fun onlyMovingATripWhosePinWasTakenForGoodStillLeavesOne() {
-        val pins = listOf(pin(1, 5, 0, removed = 10, by = PinRemoval.By.TRIP))
+    fun aTripThatTookNothingIsWithNoneOfMyVehiclesAlsoWhereItEndsBesideOne() {
+        val pins = listOf(pin(1, 3, 5050).of(7))
 
-        assertEquals(listOf(added(20, 5000)), changes(pins, trip(10, 20, 0, 5000), rules = onlyMove).added)
+        val changes = changes(pins, trip(10, 20, 0, 5000))
+
+        assertEquals(emptySet<Long>(), changes.removed.keys)
+        assertEquals(listOf<Long?>(null), changes.added.map { it.vehicleId })
     }
 
     @Test
-    fun onlyMovingAPinGoesWhenTheOneItCameFromComesBack() {
-        val pins = listOf(pin(1, 5, 0, removed = 10, by = PinRemoval.By.TRIP), pin(2, 20, 5000))
+    fun aTripFromAnOldPlaceOfACarThatStandsElsewhereLeavesItAlone() {
+        val pins = listOf(pin(1, 3, 0).of(7), pin(2, 6, 9000).of(7))
 
-        // The trip turns out to have begun somewhere else.
-        val changes = changes(pins, trip(10, 20, 2000, 5000), since = 10, rules = onlyMove)
+        val changes = changes(pins, trip(10, 20, 0, 5000))
 
-        assertEquals(PinChanges(mapOf(2L to 20 * 60_000L), setOf(1L), emptyList()), changes)
+        assertEquals(emptySet<Long>(), changes.removed.keys)
+        assertEquals(listOf<Long?>(null), changes.added.map { it.vehicleId })
     }
 
     @Test
-    fun switchingToOnlyMovingLeavesThePinsThatAreThere() {
-        val changes = changes(listOf(pin(1, 20, 5000)), trip(10, 20, 0, 5000), since = 10, rules = onlyMove)
+    fun aRecentPinSetByHandStaysWithoutATripAndTheNextTripTakesIt() {
+        val byHand = setByHand(1, 15, 0, vehicle = 7)
 
-        assertEquals(PinChanges(emptyMap(), emptySet(), emptyList()), changes)
+        assertTrue(changes(listOf(byHand), since = 10).isEmpty)
+        val changes = changes(listOf(byHand), trip(30, 40, 50, 5000), since = 10)
+        assertEquals(setOf(1L), changes.removed.keys)
+        assertEquals(listOf<Long?>(7), changes.added.map { it.vehicleId })
     }
 
     @Test
-    fun onlyMovingATripFromTheLastMarkLeavesAPin() {
-        assertEquals(listOf(added(20, 5000)), changes(emptyList(), trip(10, 20, 0, 5000), marks = listOf(mark(5, 300)), rules = onlyMove).added)
+    fun aPinSetByHandWhereATripHasJustEndedIsThePinOfThatTrip() {
+        assertTrue(changes(listOf(setByHand(1, 21, 5030, vehicle = 7)), trip(10, 20, 0, 5000), since = 5).isEmpty)
     }
 
     @Test
-    fun onlyMovingAMarkThatIsFarOrOutOfDateLeavesNoPin() {
-        val trip = trip(10, 20, 0, 5000)
+    fun aTripInAnotherCarStillLeavesThatWhereOneWasSetByHand() {
+        val pins = listOf(pin(1, 4, 0).of(8), setByHand(2, 21, 5030, vehicle = 7))
 
-        assertEquals("far", emptyList<NewPin>(), changes(emptyList(), trip, marks = listOf(mark(5, 600)), rules = onlyMove).added)
-        assertEquals("a later mark", emptyList<NewPin>(), changes(emptyList(), trip, marks = listOf(mark(5, 0), mark(6, 2000)), rules = onlyMove).added)
-        assertEquals("made after", emptyList<NewPin>(), changes(emptyList(), trip, marks = listOf(mark(5, 0, made = 15)), rules = onlyMove).added)
-        val driven = ParkPin(2, 8 * 60_000L, place(3000).latitude, place(3000).longitude, Transport.VEHICLE, 9 * 60_000L)
-        assertEquals("driven on since", emptyList<NewPin>(), changes(listOf(driven), trip, marks = listOf(mark(5, 0)), rules = onlyMove).added)
+        val changes = changes(pins, trip(10, 20, 0, 5000), since = 5)
+
+        assertEquals(setOf(1L), changes.removed.keys)
+        assertEquals(listOf<Long?>(8), changes.added.map { it.vehicleId })
+    }
+
+    /** The bus had taken the car's pin; on the way the user said that the car stands somewhere. */
+    @Test
+    fun aTripDuringWhichTheUserSaidWhereTheCarStandsWasWithSomethingElse() {
+        val taken = pin(1, 5, 0, removed = 10, by = PinRemoval.By.CORRECTION).of(7)
+        val said = setByHand(2, 15, 3000, vehicle = 7).copy(keptMillis = 10 * 60_000L)
+
+        val changes = changes(listOf(taken, said), trip(10, 40, 0, 9000), since = 5)
+
+        assertEquals(emptySet<Long>(), changes.removed.keys)
+        assertEquals(listOf<Long?>(null), changes.added.map { it.vehicleId })
+    }
+
+    @Test
+    fun aPinSetByHandThatATripTookComesBackWhenThereIsNoSuchTrip() {
+        val taken = setByHand(1, 15, 0, vehicle = 7).copy(removal = PinRemoval(30 * 60_000L, PinRemoval.By.TRIP))
+
+        assertEquals(setOf(1L), changes(listOf(taken), since = 10).restored)
     }
 }

@@ -7,6 +7,7 @@ import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.testing.FakeParkPinRepository
 import com.bagelorb.dudepark.core.testing.FakeVehicleRepository
 import com.bagelorb.dudepark.core.testing.TestClock
+import com.bagelorb.dudepark.core.testing.testParkPinRules
 import com.bagelorb.dudepark.domain.pins.NewPin
 import com.bagelorb.dudepark.domain.pins.PinChanges
 import com.bagelorb.dudepark.domain.pins.Place
@@ -28,16 +29,16 @@ class VehicleActionsTest {
     }
     private val clock = TestClock()
     private var edits = 0
-    private val actions = VehicleActions(vehicles, pins, { 500.0 }, clock) { edits++ }
+    private val actions = VehicleActions(vehicles, pins, { testParkPinRules }, clock) { edits++ }
 
     @Test
-    fun theFirstWordAboutAPinMakesItsVehicleKnownAndLaterOnesChangeIt() = runTest {
+    fun theFirstWordAboutAPinMakesItsVehicleMineAndLaterOnesChangeIt() = runTest {
         actions.edit(7) { it.copy(name = "Gazelle") }
         actions.edit(7) { it.copy(color = "red") }
 
         val bike = Vehicle(1, Transport.BICYCLE, 100, name = "Gazelle", color = "red")
-        assertEquals(listOf(bike), vehicles.stored.filter { it.isKnown })
-        assertEquals("no trip connects the two", listOf(bike, null), pins.stored.map { it.knownVehicle })
+        assertEquals(listOf(bike), vehicles.stored.filter { it.isOwn })
+        assertEquals("no trip connects the two", listOf(bike, null), pins.stored.map { it.ownVehicle })
         assertEquals(2, edits)
     }
 
@@ -67,7 +68,7 @@ class VehicleActionsTest {
         launch { actions.edit(7) { it.copy(color = "red") } }
         testScheduler.advanceUntilIdle()
 
-        assertEquals(listOf("Gazelle" to "red"), vehicles.stored.filter { it.isKnown }.map { it.name to it.color })
+        assertEquals(listOf("Gazelle" to "red"), vehicles.stored.filter { it.isOwn }.map { it.name to it.color })
     }
 
     @Test
@@ -76,11 +77,11 @@ class VehicleActionsTest {
         actions.edit(7) { it.copy(name = "Gazelle") }
         actions.edit(7) { it.copy(name = "Gazelle") }
 
-        assertEquals(1, vehicles.stored.count { it.isKnown })
+        assertEquals(1, vehicles.stored.count { it.isOwn })
         assertEquals(1, edits)
     }
 
-    private val known get() = vehicles.stored.filter { it.isKnown }
+    private val mine get() = vehicles.stored.filter { it.isOwn }
 
     private val car = ParkPin(1, 100, 52.0, 5.0, Transport.VEHICLE, 0, PinRemoval(150, PinRemoval.By.TRIP))
     private val driven = ParkPin(2, 200, 52.5, 5.0, Transport.VEHICLE, 0)
@@ -89,19 +90,19 @@ class VehicleActionsTest {
     fun aSwapStoresTheVehiclesItMadeAndUndoTakesAllBack() = runTest {
         pins.addPin(car)
         pins.addPin(driven)
-
         pins.linkVehicles(500.0)
+        pins.claim(2)
         val before = pins.stored
 
         val undo = checkNotNull(actions.swap(2, SwapOption.New))
 
-        assertEquals(2, known.size)
-        assertEquals(known.toSet(), pins.stored.takeLast(2).map { it.vehicle }.toSet())
+        assertEquals(2, mine.size)
+        assertEquals(mine.toSet(), pins.stored.takeLast(2).map { it.vehicle }.toSet())
         assertEquals(listOf(7L, 8L, 1L, 2L), pins.stored.filter { it.removal == null }.map { it.id })
 
         assertTrue(actions.undo(undo))
         assertEquals(before, pins.stored)
-        assertTrue(known.isEmpty())
+        assertEquals(1, mine.size)
         assertEquals(2, edits)
     }
 
@@ -115,24 +116,27 @@ class VehicleActionsTest {
         assertFalse(actions.undo(undo))
 
         assertEquals(PinRemoval(300, PinRemoval.By.TRIP), pins.stored.last().removal)
-        assertEquals(2, known.size)
+        assertEquals(1, mine.size)
     }
 
     @Test
     fun undoIsTooLateOnceTheTripHasLeftAPin() = runTest {
-        pins.addPin(car)
-        pins.addPin(driven.copy(timeMillis = 120))
-        val undo = checkNotNull(actions.swap(2, SwapOption.Other(car)))
+        val volvo = Vehicle(vehicles.add(Vehicle(0, Transport.VEHICLE, 0, "Volvo")), Transport.VEHICLE, 0, "Volvo")
+        val mazda = Vehicle(vehicles.add(Vehicle(0, Transport.VEHICLE, 1, "Mazda")), Transport.VEHICLE, 1, "Mazda")
+        val underWay = car.copy(vehicle = volvo)
+        pins.addPin(underWay)
+        pins.addPin(driven.copy(timeMillis = 120, vehicle = mazda))
+        val undo = checkNotNull(actions.swap(2, SwapOption.Other(underWay)))
         val fiat = pins.stored.last().vehicle?.id
         pins.apply(PinChanges(emptyMap(), emptySet(), listOf(NewPin(Transport.BICYCLE, 400, Place(52.9, 5.0)))))
         assertTrue("one of another transport doesn't matter", actions.undo(undo))
 
-        val again = checkNotNull(actions.swap(2, SwapOption.Other(car)))
+        val again = checkNotNull(actions.swap(2, SwapOption.Other(underWay)))
         pins.apply(PinChanges(emptyMap(), emptySet(), listOf(NewPin(Transport.VEHICLE, 500, Place(52.9, 5.0), fiat))))
         val stored = pins.stored
         assertFalse(actions.undo(again))
         assertEquals(stored, pins.stored)
-        assertEquals(2, known.size)
+        assertEquals(2, mine.size)
     }
 
     @Test
@@ -151,19 +155,23 @@ class VehicleActionsTest {
     @Test
     fun undoKeepsAVehicleThatGotANameMeanwhile() = runTest {
         pins.addPin(driven)
+        pins.linkVehicles(500.0)
+        pins.claim(2)
+        val before = pins.stored.last().vehicle
         val undo = checkNotNull(actions.swap(2, SwapOption.New))
         actions.edit(2) { it.copy(name = "Fiat") }
 
         assertTrue(actions.undo(undo))
 
         assertEquals(listOf("Fiat"), vehicles.stored.mapNotNull { it.name })
-        assertEquals(null, pins.stored.last().knownVehicle)
+        assertEquals(before, pins.stored.last().vehicle)
     }
 
     @Test
     fun aSwapKeepsTheEarlierParkingsWithWhatTheAppHadThoughtItWasAndUndoForgetsWhatItLearned() = runTest {
         driveOn()
         pins.linkVehicles(500.0)
+        pins.claim(3)
         val before = pins.stored
         val unsaid = vehicles.stored
 
@@ -181,13 +189,14 @@ class VehicleActionsTest {
     fun whatIsNoLongerAnOptionChangesNothing() = runTest {
         pins.addPin(car)
         pins.addPin(driven)
-        assertEquals(listOf(SwapOption.New), actions.swapOptions(2).first())
+        assertEquals("a guess", listOf(SwapOption.New), actions.swapOptions(2).first())
 
         assertNull(actions.swap(2, SwapOption.Other(car)))
+        assertNull(actions.swap(2, SwapOption.NotMine))
         assertNull(actions.swap(1, SwapOption.New))
 
         assertEquals(listOf(car, driven), pins.stored.takeLast(2).map { it.copy(vehicle = null) })
-        assertTrue(known.isEmpty())
+        assertTrue(mine.isEmpty())
         assertEquals(0, edits)
     }
 }
