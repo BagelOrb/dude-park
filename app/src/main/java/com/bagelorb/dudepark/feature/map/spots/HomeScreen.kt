@@ -138,10 +138,14 @@ fun HomeScreen(
                     state.mode != HomeMode.CHANGE_LOCATION -> onChoose(spot)
                 }
             }
-            if (state.mode == HomeMode.CHANGE_LOCATION) {
-                val corner = Modifier.align(Alignment.BottomEnd).padding(8.dp)
-                MyLocationButton(myLocation, map, corner, onLocate = { viewModel.pick(null) })
-            }
+            val isChanging = state.mode == HomeMode.CHANGE_LOCATION
+            MyLocationButton(
+                myLocation, map,
+                Modifier.align(Alignment.BottomEnd).padding(bottom = with(LocalDensity.current) { coveredPx.toDp() }).padding(8.dp),
+                about = Triple(state.mode, shown?.source, shown?.place),
+                keepsZoom = isChanging,
+                onLocate = { if (isChanging) viewModel.pick(null) },
+            )
         }
     }
 }

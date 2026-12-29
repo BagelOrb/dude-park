@@ -13,4 +13,7 @@ sealed interface MapRequest {
 
     /** The place at [timeMillis], keeping the zoom: previous and next. */
     class ShowPlayhead(val timeMillis: Long) : MapRequest
+
+    /** Where the phone is, close up. */
+    class MyLocation(val latitude: Double, val longitude: Double) : MapRequest
 }

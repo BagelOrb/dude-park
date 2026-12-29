@@ -83,10 +83,12 @@ fun SpotScreen(viewModels: SpotViewModels, modifier: Modifier = Modifier) {
             }
             Box(Modifier.fillMaxWidth().weight(if (details.isMoving) 1f else MAP_SHARE)) {
                 SpotMap(listOf(pinOf(spot, state.looks)), me, camera, Modifier.fillMaxSize(), map, way = state.way)
-                if (details.isMoving) {
-                    Crosshair(Modifier.align(Alignment.Center))
-                    MyLocationButton(viewModels.myLocation, map, Modifier.align(Alignment.BottomEnd).padding(8.dp))
-                }
+                if (details.isMoving) Crosshair(Modifier.align(Alignment.Center))
+                MyLocationButton(
+                    viewModels.myLocation, map, Modifier.align(Alignment.BottomEnd).padding(8.dp),
+                    about = Triple(details.isMoving, showsTrip, place),
+                    keepsZoom = details.isMoving,
+                )
             }
             if (details.isMoving) {
                 val onDone = { map.centre()?.let { detailsViewModel.move(spot, Place(it.latitude, it.longitude)) } ?: Unit }

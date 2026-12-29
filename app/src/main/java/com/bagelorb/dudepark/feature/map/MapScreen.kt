@@ -32,11 +32,18 @@ import com.bagelorb.dudepark.feature.map.maplibre.MapLayerEffects
 import com.bagelorb.dudepark.feature.map.maplibre.ParkPinEffect
 import com.bagelorb.dudepark.feature.map.maplibre.rememberMapCameraDriver
 import com.bagelorb.dudepark.feature.map.maplibre.rememberMapHost
+import com.bagelorb.dudepark.feature.map.spots.MyLocationButton
+import com.bagelorb.dudepark.feature.map.spots.MyLocationViewModel
 import java.time.Instant
 
 /** The map screen: the map with its overlays (with a selection, the action sheet among them) and the control bar under it. */
 @Composable
-fun MapScreen(viewModel: MapViewModel, modifier: Modifier = Modifier, onShowInTimeline: () -> Unit = {}) {
+fun MapScreen(
+    viewModel: MapViewModel,
+    myLocation: MyLocationViewModel,
+    modifier: Modifier = Modifier,
+    onShowInTimeline: () -> Unit = {},
+) {
     val ui = viewModel.uiState.collectAsStateWithLifecycle()
     val state by ui
     val controls by viewModel.controls.collectAsStateWithLifecycle()
@@ -49,7 +56,7 @@ fun MapScreen(viewModel: MapViewModel, modifier: Modifier = Modifier, onShowInTi
     val cover = screen.sheetCover()
     val bottomPadding = cameraBottomPadding(sheetOpen = selection != null, cover)
 
-    MapHostEffects(host, screen.gestures(viewModel) { currentFeatures })
+    MapHostEffects(host, screen.gestures(viewModel, onMove = myLocation::stop) { currentFeatures })
     val range = features?.points?.let(::scrubberRange)
     val input = viewModel.cameraInput(state, controls)
     val driver = rememberMapCameraDriver(host)
@@ -64,15 +71,22 @@ fun MapScreen(viewModel: MapViewModel, modifier: Modifier = Modifier, onShowInTi
 
     val sheetActions = SheetActions(
         onClose = viewModel::clearSelection,
-        onZoom = viewModel::zoomToSelection,
+        onZoom = {
+            myLocation.stop()
+            viewModel.zoomToSelection()
+        },
         onShowInTimeline = onShowInTimeline,
     )
     Column(modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).onSizeChanged { screen.mapHeight = it.height }) {
             MapHostView(host, Modifier.fillMaxSize())
             MapOverlays(viewModel, state, controls, screen, snackbar, cover, sheetActions)
+            // Above the action sheet. Another time range is fitted, which a late loc must not undo.
+            val covered = with(LocalDensity.current) { if (selection == null) 0.dp else cover.covered.toDp() }
+            val corner = Modifier.align(Alignment.BottomEnd).padding(bottom = covered).padding(8.dp)
+            MyLocationButton(myLocation, viewModel::showMyLocation, corner, about = state.window)
         }
-        if (range != null && overlays.rawData) MapControlBar(viewModel, range, controls, state.tracking)
+        if (range != null && overlays.rawData) MapControlBar(viewModel, range, controls, state.tracking, onMove = myLocation::stop)
     }
 
     screen.inspection?.let { InspectDialog(it, onClose = { screen.inspection = null }) }
@@ -97,24 +111,31 @@ internal class MapScreenState(tappedMark: TappedMark? = null, showFilters: Boole
         sheetCover(mapHeight.toFloat(), SHEET_MAX_HEIGHT.toPx(), SHEET_BOTTOM_GAP.toPx(), SHEET_MIN_HEIGHT.toPx())
     }
 
-    fun gestures(viewModel: MapViewModel, features: () -> MapFeatures?) = MapGestures(
-        features = features,
-        onTap = { hit, place ->
-            tappedMark = hit.mark?.let { TappedMark(it, logTag(viewModel.uiState.value.window?.log)) }
-            tappedPin = hit.pin
-            if (hit.selection == null) {
-                viewModel.onNothingTapped()
-            } else {
-                viewModel.onUserPan() // following would take the tapped place away
-                viewModel.select(hit.selection)
-                // Cards and the sheet are about to open: once they are laid out, the tapped place is moved clear of them.
-                lastTap = Tap(place)
-            }
-        },
-        onDragStart = viewModel::onUserPan, // following would move the track under the finger
-        onDragSelect = viewModel::select,
-        onPan = viewModel::onUserPan,
-    )
+    /** The gestures on the map; [onMove] is called when one of them takes over the camera. */
+    fun gestures(viewModel: MapViewModel, onMove: () -> Unit, features: () -> MapFeatures?): MapGestures {
+        val onUserPan = {
+            onMove()
+            viewModel.onUserPan()
+        }
+        return MapGestures(
+            features = features,
+            onTap = { hit, place ->
+                tappedMark = hit.mark?.let { TappedMark(it, logTag(viewModel.uiState.value.window?.log)) }
+                tappedPin = hit.pin
+                if (hit.selection == null) {
+                    viewModel.onNothingTapped()
+                } else {
+                    onUserPan() // following would take the tapped place away
+                    viewModel.select(hit.selection)
+                    // Cards and the sheet are about to open: once they are laid out, the tapped place is moved clear of them.
+                    lastTap = Tap(place)
+                }
+            },
+            onDragStart = onUserPan, // following would move the track under the finger
+            onDragSelect = viewModel::select,
+            onPan = onUserPan,
+        )
+    }
 
     companion object {
         /** What of it survives a rotation and a visit to the Timeline. */
@@ -128,16 +149,32 @@ internal class MapScreenState(tappedMark: TappedMark? = null, showFilters: Boole
     }
 }
 
+/** The control bar; [onMove] is called when it takes over the camera. */
 @Composable
-private fun MapControlBar(viewModel: MapViewModel, range: Pair<Long, Long>, controls: MapControls, tracking: Boolean) {
+private fun MapControlBar(
+    viewModel: MapViewModel,
+    range: Pair<Long, Long>,
+    controls: MapControls,
+    tracking: Boolean,
+    onMove: () -> Unit,
+) {
     ControlBar(
         range.first, range.second, controls, tracking,
         timeText = { TIME_FORMAT.format(Instant.ofEpochMilli(it)) },
         actions = ControlActions(
-            onTogglePlay = { viewModel.togglePlay(range.first, range.second) },
+            onTogglePlay = {
+                onMove()
+                viewModel.togglePlay(range.first, range.second)
+            },
             onSpeed = viewModel::setSpeed,
-            onFollow = viewModel::follow,
-            onNavigate = { viewModel.navigate(it) },
+            onFollow = {
+                onMove()
+                viewModel.follow()
+            },
+            onNavigate = {
+                onMove()
+                viewModel.navigate(it)
+            },
             onPlayhead = viewModel::movePlayhead,
             onSelect = viewModel::select,
         ),

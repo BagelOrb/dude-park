@@ -89,10 +89,9 @@ fun AddVehicleScreen(
             SpotMap(addMarkersOf(state), newestOf(state.latestLoc, mine.loc), camera, Modifier.fillMaxSize(), map) { marker ->
                 if (marker is SpotMarker.Numbered) choose(state.places?.getOrNull(marker.number - 1))
             }
-            if (state.chosen == null) {
-                Crosshair(Modifier.align(Alignment.Center))
-                MyLocationButton(myLocation, map, Modifier.align(Alignment.BottomEnd).padding(8.dp))
-            }
+            if (state.chosen == null) Crosshair(Modifier.align(Alignment.Center))
+            val corner = Modifier.align(Alignment.BottomEnd).padding(8.dp)
+            MyLocationButton(myLocation, map, corner, about = state.chosen?.source, keepsZoom = true)
             // The end stays free for the compass.
             PlaceSearchField(search, map, myLocation::stop, Modifier.align(Alignment.TopStart).padding(8.dp).padding(end = 48.dp))
         }

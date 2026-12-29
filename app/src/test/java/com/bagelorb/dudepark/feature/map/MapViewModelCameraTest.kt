@@ -132,6 +132,16 @@ class MapViewModelCameraTest {
     }
 
     @Test
+    fun myLocationAsksForThatPlace() {
+        val vm = viewModel()
+
+        vm.showMyLocation(GeoPoint(51.0, 4.0))
+
+        val request = vm.controls.value.request as MapRequest.MyLocation
+        assertEquals(GeoPoint(51.0, 4.0), GeoPoint(request.latitude, request.longitude))
+    }
+
+    @Test
     fun zoomToSelectionAsksForTheSelectionAndThePlayhead() {
         val vm = viewModel()
         val selection = Selection(1, 2, SelectionKind.RANGE)

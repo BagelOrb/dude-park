@@ -30,10 +30,12 @@ export is open. The sheet has one of these (`HomeMode`):
   the point under the pin, where what is still there keeps its parking and what has left, or a first vehicle, is parked now. *Cancel* and back lead to
   where one came from; back first folds an open list.
 
-**My location** (`MyLocationButton` + `MyLocationViewModel`): wherever the map moves under a fixed pin (*Change location*, *Add vehicle*), a
-circled dot at the bottom right brings the map to the phone and keeps the zoom. It goes to the newest loc there is at once and to a new one as soon as GPS has it, for
-at most `tracking.gpsSearchTimeoutSeconds`; the dot is missing from the circle meanwhile. Dragging the map or leaving it ends the search, so a late loc never moves a pin that was just put right. A map that
-had no place to start from gets its usual zoom with the first loc. It asks for the location permission when that is missing, and a toast says why there is no new loc.
+**My location** (`MyLocationButton` + `MyLocationViewModel`): on every map, the raw data's too, a circled dot at the bottom right, above a raised
+sheet, brings the map to the phone. It zooms in to street level when the map is further out; where a pin is put in the right place
+(*Change location*, *Add vehicle*) it keeps the zoom. It goes to the newest loc there is at once and to a new one as soon as GPS has it, for at most
+`tracking.gpsSearchTimeoutSeconds`; the dot is missing from the circle meanwhile. Dragging the map, leaving it or going to something else on it
+(a vehicle, the details, playback) ends the search, so a late loc never moves a pin that was just put right. A map that had no place to start from
+gets its usual zoom with the first loc. It asks for the location permission when that is missing, and a toast says why there is no new loc.
 
 Corrections are about the vehicle that was shown: it stands there now, as a park pin set by hand. They have *Undo* in a snackbar, as have *Remove spot* and *Change vehicle* in the details. The places are only detected while the location is changed. The camera
 moves when the answer, the mode or the height of the sheet changes, and keeps clear of the sheet. The details that were open are open again when Android ended the app behind the camera app.
@@ -161,7 +163,8 @@ view (the Netherlands) and a card "No locs recorded yet."
 **Camera** (`MapCamera`). Every move is instant. A time range of a log not fitted yet is fitted first; on top of that, one of
 these moves the camera, the first that applies:
 1. a request: *Show on map* from the Timeline (a place at street zoom; a selection's track, else the playhead), *Zoom to
-   selection* (the same) and previous/next (the playhead, zoom kept). It waits until the Map shows the chosen time range; one
+   selection* (the same), previous/next (the playhead, zoom kept) and [*My location*](#home-homescreen--homeviewmodel) (the phone, also with an
+   opened export). It waits until the Map shows the chosen time range; one
    with something to show stops playback and *Follow*, one without is dropped;
 2. playback: centred on the cursor dot;
 3. follow live, while tracking and not turned off: centred on the newest loc, zoom kept (also right after a fit).
