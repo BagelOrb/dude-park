@@ -59,6 +59,9 @@ class DetailsViewModel(
         }
     }
 
+    /** The details are closed: what was done in them is no longer to be undone or told. */
+    fun forget() = edited.update { DetailsUiState() }
+
     fun setNote(note: String) = store { details.setNote(source, note.trim()) }
 
     fun usePhoto(uri: String) = store {

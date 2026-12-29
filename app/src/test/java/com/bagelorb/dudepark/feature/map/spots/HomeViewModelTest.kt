@@ -93,7 +93,7 @@ class HomeViewModelTest {
             assertEquals(right.place, vm.state.shownSpot?.place)
             assertEquals(1, vm.state.answers.size)
             assertEquals(HomeMode.ANSWER, vm.state.mode)
-            vm.undo(awaitItem().undo!!)
+            vm.undo(awaitItem())
         }
         assertEquals(SpotSource.Pin(1), vm.state.shownSpot?.source)
     }
@@ -327,7 +327,7 @@ class HomeViewModelTest {
             vm.correctTo(checkNotNull(vm.state.shownSpot))
             assertTrue(vm.state.asksOnlyOwn)
 
-            vm.undo(awaitItem().undo!!)
+            vm.undo(awaitItem())
         }
 
         assertFalse(vm.state.asksOnlyOwn)
@@ -386,7 +386,7 @@ class HomeViewModelTest {
 
             assertEquals(HomeMode.ANSWER, vm.state.mode)
             assertTrue(vm.state.current!!.spots.none { it.source == SpotSource.Pin(2) })
-            vm.undo(awaitItem().undo!!)
+            vm.undo(awaitItem())
         }
         assertEquals(SpotSource.Pin(2), vm.state.shownSpot?.source)
     }
@@ -402,7 +402,7 @@ class HomeViewModelTest {
 
             assertEquals(SpotSource.Pin(2) to HomeMode.DETAILS, vm.shows)
             assertFalse(vm.state.shown?.vehicle?.name == "Van")
-            vm.undo(awaitItem().undo!!)
+            vm.undo(awaitItem())
         }
         assertEquals(SpotSource.Pin(2) to HomeMode.DETAILS, vm.shows)
         assertEquals("Van", vm.state.shown?.vehicle?.name)
@@ -436,5 +436,21 @@ class HomeViewModelTest {
         assertEquals(SpotSource.Pin(2) to HomeMode.DETAILS, watched(day.homeViewModel(saved)).shows)
         vm.setMode(HomeMode.ANSWER)
         assertEquals(HomeMode.ANSWER, watched(day.homeViewModel(saved)).state.mode)
+    }
+
+    @Test
+    fun undoingAPlaceInTheDetailsStaysWithTheVehicle() = runTest {
+        twoOfMine()
+        val vm = watched()
+        vm.choose(vm.state.answers[1])
+
+        vm.outcomes.test {
+            vm.placeAt(Place(52.5, 5.5))
+            vm.setMode(HomeMode.DETAILS)
+
+            vm.undo(awaitItem())
+        }
+
+        assertEquals("Van" to SpotSource.Pin(2), vm.state.shown?.vehicle?.name to vm.state.shownSpot?.source)
     }
 }

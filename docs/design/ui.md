@@ -65,7 +65,8 @@ The same content in two places (`SpotAbout`): in Home's sheet for what is shown 
 history or *Other places*. The page has above it what is parked there: its pin, its name (or *Car*, *Bicycle*) and the time, with *Navigate*.
 
 **Last trip** comes first: from when to when, how long and how far. The map opens on its whole way; on the page *Show spot* zooms to the spot and *Show trip* back.
-Without locs of it in the log it says so. *Change vehicle* (only for a
+Without locs of it in the log it says so. Home looks it up while the sheet is still low, so that it is there on opening, and keeps the last
+outcome while it reads the log again. *Change vehicle* (only for a
 pin that is there) lists what it can be instead: the other parked ones of that transport, the one under way, the other vehicles and *New vehicle*; the
 choice can be undone.
 **Why this spot?** is the **story**: the activity periods of the `pins.storyMinutes` before the spot and what came

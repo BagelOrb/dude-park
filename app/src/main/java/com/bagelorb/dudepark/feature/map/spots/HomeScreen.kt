@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.rememberBottomSheetScaffoldState
@@ -50,12 +51,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
-import com.bagelorb.dudepark.core.spots.SpotUndo
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
@@ -103,21 +104,18 @@ fun HomeScreen(
         viewModel.setMode(HomeMode.ANSWER) // what is added is what Home is about then
         links.onAdd()
     }
+    // Closing the details, or going to those of another, is the end of what was done in them.
+    val onChoose = { answer: HomeAnswer ->
+        if (answer.source != shown?.source) viewModels?.details?.forget()
+        viewModel.choose(answer)
+    }
+    ForgetsWhenClosed(viewModels?.details, isOpen = state.mode.isAboutShown)
     val actions = HomeSheetActions(
-        onChoose = viewModel::choose,
+        onChoose = onChoose,
         onMode = viewModel::setMode,
         onItWasHere = viewModel::correctTo,
         onOther = { links.onSpot(it.source) },
-        onSet = {
-            map.centre()?.let { Place(it.latitude, it.longitude) }?.let { place ->
-                if (state.mode != HomeMode.MOVING) {
-                    viewModel.placeAt(place)
-                } else {
-                    if (shown != null) viewModels?.details?.move(shown, place)
-                    viewModel.setMode(HomeMode.DETAILS)
-                }
-            }
-        },
+        onSet = { map.centre()?.let { viewModel.setAt(Place(it.latitude, it.longitude), viewModels?.details) } },
         onAdd = onAdd,
         onFind = links.onFind,
         onRemove = viewModel::remove,
@@ -135,13 +133,21 @@ fun HomeScreen(
             val way = about?.state?.way.orEmpty().takeIf { state.mode != HomeMode.OTHERS }.orEmpty()
             SpotMap(markers, me, cameraOf(state, start, way, map.before), Modifier.fillMaxSize(), map, coveredPx, way) { marker ->
                 val spot = spotOf(marker, state)?.takeUnless { state.mode.isPointing } ?: return@SpotMap
-                if (marker is SpotMarker.Pin) viewModel.choose(HomeAnswer.At(spot)) else links.onSpot(spot.source)
+                if (marker is SpotMarker.Pin) onChoose(HomeAnswer.At(spot)) else links.onSpot(spot.source)
             }
             if (state.mode.isPointing) {
                 MyLocationButton(myLocation, map, Modifier.align(Alignment.BottomEnd).padding(8.dp))
             }
         }
     }
+}
+
+/** What was pointed out on the map: with *Move pin* the exact place of the shown pin, whose [details] these are, or else a new one. */
+private fun HomeViewModel.setAt(place: Place, details: DetailsViewModel?) {
+    val state = uiState.value
+    if (state.mode != HomeMode.MOVING) return placeAt(place)
+    state.shownSpot?.let { details?.move(it, place) }
+    setMode(HomeMode.DETAILS)
 }
 
 /** Whether the map moves under a fixed pin. */
@@ -192,9 +198,7 @@ internal fun HomeContent(
     val scaffold = rememberBottomSheetScaffoldState(snackbarHostState = snackbar)
     val spot = state.shownSpot
     SheetFollowsMode(scaffold, state.mode, pulledUp = if (spot != null) HomeMode.DETAILS else HomeMode.OTHERS, actions.onMode)
-    BackHandler(enabled = state.mode != HomeMode.ANSWER) {
-        actions.onMode(if (state.mode == HomeMode.MOVING) HomeMode.DETAILS else HomeMode.ANSWER)
-    }
+    LeavingMode(state.mode, actions.onMode)
     val editsVehicle = key(spot?.source) { rememberSaveable { mutableStateOf(false) } }
     val isVehicleOpen = editsVehicle.value && state.mode == HomeMode.DETAILS
     val onIcon = {
@@ -226,6 +230,8 @@ internal fun HomeContent(
         },
         modifier = modifier,
         scaffoldState = scaffold,
+        // It is above the lowered sheet, but at the edge of the screen while that is up.
+        snackbarHost = { SnackbarHost(it, if (state.mode.isRaised) Modifier.navigationBarsPadding() else Modifier) },
         sheetPeekHeight = with(density) { peekPx.toDp() },
         sheetDragHandle = null,
         sheetSwipeEnabled = !state.mode.isPointing,
@@ -248,6 +254,22 @@ internal fun HomeContent(
 
 /** Whether the sheet is up. */
 private val HomeMode.isRaised: Boolean get() = this == HomeMode.DETAILS || this == HomeMode.OTHERS
+
+@Composable
+private fun ForgetsWhenClosed(details: DetailsViewModel?, isOpen: Boolean) {
+    LaunchedEffect(details, isOpen) { if (!isOpen) details?.forget() }
+}
+
+/**
+ * Back goes up one level, and closing the details ends typing in them: they are below the screen then, and the keyboard would cover the
+ * answer.
+ */
+@Composable
+private fun LeavingMode(mode: HomeMode, onMode: (HomeMode) -> Unit) {
+    val focus = LocalFocusManager.current
+    LaunchedEffect(mode) { if (mode != HomeMode.DETAILS) focus.clearFocus() }
+    BackHandler(enabled = mode != HomeMode.ANSWER) { onMode(if (mode == HomeMode.MOVING) HomeMode.DETAILS else HomeMode.ANSWER) }
+}
 
 /** The share of the screen that what is below the answer may take, so that the map stays in view above it. */
 private const val BELOW_SHARE = 0.4f
@@ -296,7 +318,7 @@ private fun SheetFollowsMode(scaffold: BottomSheetScaffoldState, mode: HomeMode,
 private fun SpotEditSnackbar(
     outcomes: Flow<SpotEdit>,
     snackbar: SnackbarHostState,
-    onUndo: (SpotUndo) -> Unit,
+    onUndo: (SpotEdit) -> Unit,
 ) {
     val context = LocalContext.current
     LaunchedEffect(outcomes, snackbar) {
@@ -310,7 +332,7 @@ private fun SpotEditSnackbar(
             val message = context.getString(if (undo == null) R.string.map_edit_refused else done)
             val label = undo?.let { context.getString(R.string.map_edit_undo) }
             val result = snackbar.showSnackbar(message, label, duration = SnackbarDuration.Long)
-            if (undo != null && result == SnackbarResult.ActionPerformed) onUndo(undo)
+            if (undo != null && result == SnackbarResult.ActionPerformed) onUndo(edit)
         }
     }
 }

@@ -81,6 +81,9 @@ class SpotViewModel(
 
     private val done = MutableStateFlow(Done())
 
+    /** What was told last, and of which time: it stays in view while the log is read again. */
+    private var lastTold: Pair<Long, Told>? = null
+
     private val swapOptions: Flow<List<SwapOption>> =
         (source as? SpotSource.Pin)?.let { vehicles.swapOptions(it.id) } ?: flowOf(emptyList())
 
@@ -90,11 +93,14 @@ class SpotViewModel(
     @OptIn(ExperimentalCoroutinesApi::class)
     private val told: Flow<Told> = spot.distinctUntilChangedBy { it?.timeMillis }.flatMapLatest { spot ->
         flow {
-            emit(Told())
+            val before = lastTold?.takeIf { (timeMillis, _) -> timeMillis == spot?.timeMillis }?.second ?: Told()
+            emit(before)
             if (spot == null) return@flow
             val story = spots.story(spot)
-            emit(Told(story))
-            emit(Told(story, TripSearch.Done(spots.lastTrip(spot))))
+            emit(before.copy(story = story))
+            val told = Told(story, TripSearch.Done(spots.lastTrip(spot)))
+            lastTold = spot.timeMillis to told
+            emit(told)
         }
     }
 

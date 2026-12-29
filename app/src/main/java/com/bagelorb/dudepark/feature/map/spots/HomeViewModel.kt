@@ -284,12 +284,15 @@ class HomeViewModel(
         }
     }
 
-    fun undo(undo: SpotUndo) {
-        // Back to the spot it was about, whichever vehicle that is of then.
-        chosen.update { if (it?.source == null) it else it.copy(key = null) }
+    fun undo(edit: SpotEdit) {
+        val undo = edit.undo ?: return
+        val before = chosen.value
+        // Back to the spot whose vehicle was changed. Any other correction is about the vehicle, and what is shown may be gone now.
+        if (edit.kind == SpotEdit.Kind.SWAPPED) chosen.update { if (it?.source == null) it else it.copy(key = null) }
         viewModelScope.launch {
             val isUndone = actions.undo(undo)
             followVehicle()
+            if (chosen.value?.key == null) chosen.value = before
             if (!isUndone) edits.emit(SpotEdit(null))
         }
     }

@@ -114,4 +114,18 @@ class DetailsViewModelTest {
 
         assertEquals(DetailsUiState(photo, isPhotoRefused = true), vm.uiState.value)
     }
+
+    @Test
+    fun closedDetailsForgetWhatWasDoneInThem() = runTest {
+        val source = aPinAndAMark().first()
+        val vm = watched(source)
+        vm.move(spot(source), Place(52.3, 5.3))
+        vm.usePhoto("bad")
+        assertTrue(vm.uiState.value.let { it.movedFrom != null && it.isPhotoRefused })
+
+        vm.forget()
+
+        assertEquals(DetailsUiState(), vm.uiState.value)
+        assertEquals("the pin stays", Place(52.3, 5.3), spot(source).place)
+    }
 }

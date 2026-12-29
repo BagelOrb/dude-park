@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.feature.map.spots
 import android.app.Application
 import android.content.Intent
 import android.graphics.Bitmap
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +11,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
@@ -26,6 +30,8 @@ import com.bagelorb.dudepark.domain.spots.LastTrip
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
 import java.time.Duration
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -54,6 +60,7 @@ class HomeContentTest {
 
     private var state by mutableStateOf(stateOf(CurrentSpots(listOf(car))))
     private val calls = mutableListOf<String>()
+    private val snackbar = SnackbarHostState()
 
     private fun stateOf(spots: CurrentSpots) = HomeUiState(spots, looks = looks).let { it.copy(shown = it.answers.firstOrNull()) }
 
@@ -84,7 +91,7 @@ class HomeContentTest {
                     onRemove = { calls += "remove ${it.name}" },
                 ),
                 HomeLinks({}, { calls += "add" }, { calls += "history" }, { calls += "settings" }, null, SpotLinks({}, {})),
-                SnackbarHostState(),
+                snackbar,
                 state.shownSpot?.let(::aboutOf),
             ) {}
         }
@@ -281,5 +288,34 @@ class HomeContentTest {
         assertEquals(listOf(ride, null), chosen)
         assertEquals(listOf("BICYCLE", "add", "no spot"), calls)
         assertEquals(listOf(SpotMarker.Pin::class, SpotMarker.Numbered::class), addMarkersOf(adding).map { it::class })
+    }
+
+    /** The scaffold puts it at the edge of the screen while the sheet is up. */
+    @Test
+    fun theSnackbarOfTheRaisedSheetIsAboveTheNavigationBar() {
+        val host = host()
+        val bars = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, 96)).build()
+        ViewCompat.dispatchApplyWindowInsets(host.view, bars)
+        host.press("Show details")
+
+        MainScope().launch { snackbar.showSnackbar("Vehicle changed", "Undo", duration = SnackbarDuration.Indefinite) }
+        host.idle()
+
+        val undo = host.nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Undo" } }
+        assertTrue("${undo.boundsInWindow}", undo.boundsInWindow.bottom <= host.view.height - 96)
+    }
+
+    @Test
+    fun loweringTheSheetEndsTypingTheNote() {
+        val host = host()
+        fun focused() = host.nodes().any { it.config.getOrNull(SemanticsProperties.Focused) == true && it.config.contains(SemanticsActions.SetText) }
+        host.press("Show details")
+        host.nodes().first { it.config.contains(SemanticsActions.SetText) }.config[SemanticsActions.RequestFocus].action!!.invoke()
+        host.idle()
+        assertTrue(focused())
+
+        host.press("Hide details")
+
+        assertFalse(focused())
     }
 }
