@@ -54,7 +54,7 @@ Room (`LocRepositoryTest`) and `Location.toLoc()`
 (`LocationMappingTest`). `app/src/test/resources/robolectric.properties` pins
 the emulated SDK to 35. Robolectric downloads its Android jars from Maven
 Central the first time, so the machine running the tests needs access to
-`repo1.maven.org` (CI and cloud agent sessions have it).
+`repo1.maven.org` (CI has it; [cloud sessions](build.md#cloud-sessions) get the jar beforehand).
 
 ## Composables
 Keep logic out of composables, so that plain tests reach it. Where a gesture or a dialog's text has to be pinned down, `ComposeHost`
