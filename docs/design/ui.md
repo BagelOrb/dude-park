@@ -78,7 +78,7 @@ permission. A picture goes before the logo; the third removes it, which brings t
 *Remove vehicle*, for a tracked one, asks first: it leaves from where it stands and its parkings stay in the history with its name, which can't be edited any more.
 
 ## History (`HistoryScreen`)
-All spots by day, newest first; each opens its details. The chip *Guesses*, there when there are any, shows or hides them; it starts as `pins.showGuesses`.
+All spots by day, newest first; each opens its details. A spot says *still parked* while its vehicle stands there, wherever the phone is, and else when it left. The chip *Guesses*, there when there are any, shows or hides them; it starts as `pins.showGuesses`.
 
 ## Tracking (`TrackingScreen` + `TrackingViewModel`)
 In Settings. `TrackingBanner` is the short form on the home screen: only there when tracking is off or something needs action; not that it is off when Home itself offers to start it.
