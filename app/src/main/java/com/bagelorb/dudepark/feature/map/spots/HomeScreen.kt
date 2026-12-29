@@ -73,8 +73,6 @@ class HomeLinks(
     val onSettings: () -> Unit,
     /** Starts looking for where a drive or ride ends; null while the app does that already. */
     val onFind: (() -> Unit)?,
-    /** Where the details of what is shown lead. */
-    val spot: SpotLinks,
 )
 
 /**
@@ -99,7 +97,7 @@ fun HomeScreen(
     SpotEditSnackbar(viewModel.outcomes, snackbar, viewModel::undo)
     val shown = state.shownSpot
     val viewModels = shown?.let { key(it.source) { viewModelsOf(it.source) } }
-    val about = viewModels?.let { key(shown.source) { aboutOf(shown, it, viewModel, map, links.spot) } }
+    val about = viewModels?.let { key(shown.source) { aboutOf(shown, it, viewModel, map) } }
     val onAdd = {
         viewModel.setMode(HomeMode.ANSWER) // what is added is what Home is about then
         links.onAdd()
@@ -155,7 +153,7 @@ private val HomeMode.isPointing: Boolean get() = this == HomeMode.PLACING || thi
 
 /** All about [spot]. What is taken away or changed there is [home]'s to do, as that may be about another spot afterwards. */
 @Composable
-private fun aboutOf(spot: ParkingSpot, viewModels: SpotViewModels, home: HomeViewModel, map: SpotMapState, links: SpotLinks): AboutSpot {
+private fun aboutOf(spot: ParkingSpot, viewModels: SpotViewModels, home: HomeViewModel, map: SpotMapState): AboutSpot {
     val state by viewModels.spot.uiState.collectAsStateWithLifecycle()
     val details by viewModels.details.uiState.collectAsStateWithLifecycle()
     val detailsEdits = DetailsEdits(
@@ -170,7 +168,7 @@ private fun aboutOf(spot: ParkingSpot, viewModels: SpotViewModels, home: HomeVie
     val edits = SpotEdits(
         home::removeSpot, onUndo = {}, SwapEdits(home::swap, onUndo = {}), detailsEdits, viewModels.vehicle?.let { vehicleEditsOf(it) },
     )
-    return AboutSpot(state, details, edits, links)
+    return AboutSpot(state, details, edits)
 }
 
 private fun spotOf(marker: SpotMarker, state: HomeUiState): ParkingSpot? = when (marker) {

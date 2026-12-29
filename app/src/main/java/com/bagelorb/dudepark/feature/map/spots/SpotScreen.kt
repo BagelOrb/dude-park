@@ -44,9 +44,6 @@ import com.bagelorb.dudepark.domain.spots.StoryStep
 import com.bagelorb.dudepark.feature.map.CameraTarget
 import com.bagelorb.dudepark.feature.map.cameraFor
 
-/** Where the details of a spot lead. */
-class SpotLinks(val onAdjustDetection: () -> Unit)
-
 /** What can be done to the spot here, and taken back. Only a park pin has a [vehicle]. */
 class SpotEdits(
     val onRemove: () -> Unit,
@@ -66,7 +63,7 @@ class SpotViewModels(
 
 /** The details of one spot: what stands there and its last trip, what was done around parking it, and what to do when it is wrong. */
 @Composable
-fun SpotScreen(viewModels: SpotViewModels, links: SpotLinks, modifier: Modifier = Modifier) {
+fun SpotScreen(viewModels: SpotViewModels, modifier: Modifier = Modifier) {
     val viewModel = viewModels.spot
     val detailsViewModel = viewModels.details
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -111,7 +108,7 @@ fun SpotScreen(viewModels: SpotViewModels, links: SpotLinks, modifier: Modifier 
         )
         val swaps = SwapEdits(viewModel::swap, viewModel::undoSwap)
         val edits = SpotEdits(viewModel::remove, viewModel::undoRemoval, swaps, detailsEdits, vehicle)
-        SpotContent(state, details, edits, links, TripOnMap(showsTrip) { showsTrip = it }, Modifier.weight(1f))
+        SpotContent(state, details, edits, TripOnMap(showsTrip) { showsTrip = it }, Modifier.weight(1f))
     }
 }
 
@@ -126,7 +123,6 @@ internal fun SpotContent(
     state: SpotUiState,
     details: DetailsUiState,
     edits: SpotEdits,
-    links: SpotLinks,
     tripOnMap: TripOnMap,
     modifier: Modifier = Modifier,
 ) {
@@ -146,12 +142,12 @@ internal fun SpotContent(
         val onIcon = { isVehicleOpen = !isVehicleOpen }
         PinAndName(state, spot, isVehicleOpen, onIcon.takeIf { edits.vehicleAt(spot) != null })
         Parked(state, spot)
-        SpotAbout(AboutSpot(state, details, edits, links), spot, isVehicleOpen, onCloseVehicle = { isVehicleOpen = false }, tripOnMap)
+        SpotAbout(AboutSpot(state, details, edits), spot, isVehicleOpen, onCloseVehicle = { isVehicleOpen = false }, tripOnMap)
     }
 }
 
 /** What is known of a spot, what can be done to it and where it leads. */
-class AboutSpot(val state: SpotUiState, val details: DetailsUiState, val edits: SpotEdits, val links: SpotLinks)
+class AboutSpot(val state: SpotUiState, val details: DetailsUiState, val edits: SpotEdits)
 
 /** Only the vehicle at a pin can be edited. */
 internal fun SpotEdits.vehicleAt(spot: ParkingSpot): VehicleEdits? = vehicle?.takeIf { spot.source is SpotSource.Pin }
@@ -187,7 +183,7 @@ internal fun SpotAbout(about: AboutSpot, spot: ParkingSpot, isVehicleOpen: Boole
         HorizontalDivider()
         Story(state.story)
         HorizontalDivider()
-        SpotEnds(state, edits.onRemove, about.links)
+        if (state.canRemove) TextButton(onClick = edits.onRemove) { Text(stringResource(R.string.spot_remove)) }
     }
 }
 
@@ -226,16 +222,6 @@ private fun Trip(search: TripSearch, onMap: TripOnMap?) {
     if (onMap == null) return
     TextButton(onClick = { onMap.onChange(!onMap.isShown) }) {
         Text(stringResource(if (onMap.isShown) R.string.spot_trip_hide else R.string.spot_trip_show))
-    }
-}
-
-/** What leads on from here: correcting it, and one level deeper the settings. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun SpotEnds(state: SpotUiState, onRemove: () -> Unit, links: SpotLinks) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (state.canRemove) TextButton(onClick = onRemove) { Text(stringResource(R.string.spot_remove)) }
-        TextButton(onClick = links.onAdjustDetection) { Text(stringResource(R.string.settings_page_parking)) }
     }
 }
 

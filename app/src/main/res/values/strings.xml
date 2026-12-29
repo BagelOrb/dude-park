@@ -165,7 +165,7 @@
     <string name="settings_section_tracking">Tracking</string>
     <string name="settings_section_map">Map</string>
     <string name="settings_section_pins">Park pins</string>
-    <string name="settings_section_detection">Detection (advanced)</string>
+    <string name="settings_section_detection">Stops and moves (advanced)</string>
     <string name="settings_section_classification">Classification (advanced)</string>
     <string name="settings_value_with_unit">%1$s %2$s</string>
     <string name="settings_value_not_set">not set</string>
@@ -489,7 +489,7 @@
     <string name="map_edit_undo">Undo</string>
 
     <!-- The settings menu and its pages -->
-    <string name="settings_page_parking">Parking detection</string>
+    <string name="settings_page_parking">Detection settings</string>
     <string name="settings_page_parking_summary">When a parking spot is set, and how it looks</string>
     <string name="settings_page_tracking">Tracking</string>
     <string name="settings_page_tracking_summary">Start or stop recording, and what it needs</string>
@@ -498,7 +498,7 @@
     <string name="settings_page_data_summary">Export, open an export, restore and back up</string>
     <string name="settings_page_backup">Backup settings</string>
     <string name="settings_page_advanced">Advanced</string>
-    <string name="settings_page_advanced_summary">Fine-tune the detection; developer mode</string>
+    <string name="settings_page_advanced_summary">Fine-tune stops and moves; developer mode</string>
     <string name="settings_page_map">Raw map display</string>
     <string name="settings_page_map_summary">What the raw data map draws</string>
     <string name="settings_page_about_summary">Version, permissions and stored amounts</string>

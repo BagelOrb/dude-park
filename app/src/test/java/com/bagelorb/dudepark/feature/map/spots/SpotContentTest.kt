@@ -65,7 +65,7 @@ class SpotContentTest {
     @Composable
     private fun Content(state: SpotUiState, details: DetailsUiState = DetailsUiState()) {
         val edits = SpotEdits({}, {}, SwapEdits({}, {}), DetailsEdits({}, {}, {}, {}, PicturePicker({}, {})), vehicle)
-        SpotContent(state, details, edits, SpotLinks({}), TripOnMap(false) {})
+        SpotContent(state, details, edits, TripOnMap(false) {})
     }
 
     private fun detailsOf(state: SpotUiState) = textsOf("spot") { Content(state) }
@@ -99,7 +99,8 @@ class SpotContentTest {
 
         val texts = detailsOf(SpotUiState(volvo, story, TripSearch.Done(trip), looks = looks))
 
-        assertTrue(texts.containsAll(listOf("Volvo", "Last trip", "1 h 30 min · 11.1 km", "Show trip", "Remove spot", "Parking detection")))
+        assertTrue(texts.containsAll(listOf("Volvo", "Last trip", "1 h 30 min · 11.1 km", "Show trip", "Remove spot")))
+        assertTrue("Detection settings" !in texts)
         assertTrue("No trip to this spot was recorded." in detailsOf(SpotUiState(volvo, story, TripSearch.Done(null), looks = looks)))
         val mark = car.copy(source = SpotSource.Mark(1), transport = null)
         assertTrue(detailsOf(SpotUiState(mark, story, TripSearch.Done(null), looks = looks)).none { it == "Last trip" })

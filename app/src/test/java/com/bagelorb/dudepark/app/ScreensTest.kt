@@ -72,7 +72,7 @@ class ScreensTest {
         val host = host()
         host.shoot("settings")
         val entries = mapOf(
-            "Parking detection" to Routes.settingsPage(SettingsPage.PARKING), "Tracking" to Routes.TRACKING,
+            "Detection settings" to Routes.settingsPage(SettingsPage.PARKING), "Tracking" to Routes.TRACKING,
             "Data & storage" to Routes.DATA, "Advanced" to Routes.settingsPage(SettingsPage.ADVANCED), "About" to Routes.ABOUT,
         )
         entries.forEach { (label, route) ->

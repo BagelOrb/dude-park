@@ -90,7 +90,7 @@ the current ones; anything else changes nothing.
 - `ParkPinKeeper` reads the `pins.*` rules (`core.settings.parkPinRulesOf`) at every look (live).
 
 ## Settings screen
-One screen per `SettingsPage` (`SettingsScreen`, `SettingsViewModel`): Parking detection, Tracking, Backup, the raw data's map, and
+One screen per `SettingsPage` (`SettingsScreen`, `SettingsViewModel`): Detection settings, Tracking, Backup, the raw data's map, and
 Advanced. `settingsPageOf` gives each setting its page, by group; `SettingsPageTest` holds it to exactly one. A row shows title, summary, the
 value with its unit and a dot when it differs from the default. A number or
 date opens a dialog (range, *Reset to default*); a boolean is a switch; an enum

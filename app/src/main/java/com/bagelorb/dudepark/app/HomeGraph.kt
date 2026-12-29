@@ -12,7 +12,6 @@ import androidx.navigation.compose.composable
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.ui.SubScreen
 import com.bagelorb.dudepark.domain.spots.SpotSource
-import com.bagelorb.dudepark.feature.account.SettingsPage
 import com.bagelorb.dudepark.feature.map.spots.AddVehicleScreen
 import com.bagelorb.dudepark.feature.map.spots.AddVehicleViewModel
 import com.bagelorb.dudepark.feature.map.spots.HistoryScreen
@@ -21,7 +20,6 @@ import com.bagelorb.dudepark.feature.map.spots.HomeLinks
 import com.bagelorb.dudepark.feature.map.spots.HomeScreen
 import com.bagelorb.dudepark.feature.map.spots.HomeViewModel
 import com.bagelorb.dudepark.feature.map.spots.MyLocationViewModel
-import com.bagelorb.dudepark.feature.map.spots.SpotLinks
 import com.bagelorb.dudepark.feature.map.spots.SpotScreen
 import com.bagelorb.dudepark.feature.map.spots.SpotViewModels
 import com.bagelorb.dudepark.feature.tracking.TrackingBanner
@@ -40,7 +38,6 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
             onHistory = { navController.navigate(Routes.HISTORY) },
             onSettings = { navController.navigate(Routes.SETTINGS) },
             onFind = tracking::onStartClicked.takeIf { trackingState.isLoaded && !trackingState.isTracking },
-            spot = spotLinks(navController),
         )
         HomeScreen(viewModel, myLocation, links, viewModelsOf = { container.spotViewModels(it, myLocation) }) { isFirst ->
             TrackingBanner(tracking, onDetails = { navController.navigate(Routes.TRACKING) }, isOffered = isFirst)
@@ -63,7 +60,7 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
         val source = spotSourceOf(checkNotNull(entry.arguments?.getString(Routes.SPOT_ARGUMENT)))
         val myLocation: MyLocationViewModel = viewModel { container.myLocationViewModel() }
         SubScreen(stringResource(R.string.spot_details_title), navController::navigateUp) {
-            SpotScreen(container.spotViewModels(source, myLocation), spotLinks(navController))
+            SpotScreen(container.spotViewModels(source, myLocation))
         }
     }
 }
@@ -79,6 +76,3 @@ private fun AppContainer.spotViewModels(source: SpotSource, myLocation: MyLocati
         myLocation,
     )
 }
-
-private fun spotLinks(navController: NavController) =
-    SpotLinks(onAdjustDetection = { navController.navigate(Routes.settingsPage(SettingsPage.PARKING)) })
