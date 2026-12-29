@@ -5,6 +5,7 @@ The [POC spec](../specs/poc-location-log.md) records a loc every 60 s with the
 fused location provider (`PRIORITY_HIGH_ACCURACY`) from a foreground service
 of type `location`, started while the app is visible, so starting needs no
 background-location permission (it helps resuming, see [below](#keeps-running)). Every loc is stored unfiltered.
+GPS rests while the user [is still](#still).
 **This drains the battery: see [battery](battery.md), a must-fix.**
 
 ### As built
@@ -94,6 +95,28 @@ at or before the loc, at most 2 minutes earlier (`estimateFor`).
 location permissions; without it tracking still runs, `start()` only logs the
 refusal, and the tracking screen says activity isn't recorded. Only these
 estimates are built so far; the transition API below is still planned.
+
+## <a id="still"></a>No GPS while still
+`StillSkippingSource` sits between the location source and the recorder.
+- **Rest:** once every estimate has been at least `tracking.stillConfidencePercent`
+  sure of `STILL` for `tracking.stillMinutes`, and a loc came in meanwhile, it
+  removes the location request. A traffic light is too short for that.
+- **Go on:** the first estimate that isn't sure requests locs again, also
+  *Unknown* or *Tilting*. The start of a ride is noticed as late as Google notices it.
+- **Meanwhile** the most accurate loc of the standstill is repeated at the loc
+  interval, with the provider `still`. So park pins, stops, the Timeline and
+  the backup need no knowledge of the rest, and a ride starts where the
+  vehicle stood. A repeated loc is written when an estimate comes in.
+- **Locs that move apart** by more than `pins.nearMeters` beyond their accuracy keep GPS on, whatever the estimates
+  say: in a smooth train Google can be sure of *Still*.
+- **Silence:** Play services may stop giving estimates during a long
+  standstill, on phones that can wake on significant motion, and begins again
+  on movement. So GPS keeps resting without estimates, and the repeated locs of that
+  time are written on a timer, up to one estimate interval ago. The timer stands still while the phone sleeps and
+  catches up after that, so stopping right after a sleep can lose it.
+- **Start:** each run begins with GPS on, and estimates from before it don't
+  count. Without the permission or Play services there are no estimates, so
+  GPS never rests.
 
 ## Activity Recognition transitions (planned)
 Google Play Services' Activity Recognition Transition API reports when the user

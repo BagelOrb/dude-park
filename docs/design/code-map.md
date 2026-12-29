@@ -10,6 +10,7 @@ How the user gets from one screen or dialog to another, and UX questions: [navig
 |------------|------|
 | **Recording** |  |
 | What is recorded, how often | [`LocationRecorder`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/LocationRecorder.kt) |
+| When GPS rests because the user is still | [`StillSkippingSource`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/StillSkippingSource.kt) |
 | The foreground service and its notification | [`TrackingService`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/TrackingService.kt), [`TrackingNotifications`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/TrackingNotifications.kt); what it gets from the application: [`TrackingHost`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/TrackingHost.kt) |
 | How a position is obtained | [`FusedLocationSource`](../../app/src/main/java/com/bagelorb/dudepark/core/location/FusedLocationSource.kt) (tracking), [`GpsLocationSource`](../../app/src/main/java/com/bagelorb/dudepark/core/location/GpsLocationSource.kt) (GPS check) |
 | Activity estimates coming in | [`GoogleActivityUpdates`](../../app/src/main/java/com/bagelorb/dudepark/core/activity/GoogleActivityUpdates.kt) → [`ActivityEstimateReceiver`](../../app/src/main/java/com/bagelorb/dudepark/app/ActivityEstimateReceiver.kt) |
