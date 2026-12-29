@@ -222,7 +222,7 @@
     <string name="setting_pins_automatic_title">Automatic park pins</string>
     <string name="setting_pins_automatic_summary">Set a pin where a drive or a bicycle ride ends, and remove it when the next one starts there.</string>
     <string name="setting_pins_showGuesses_title">Show guesses</string>
-    <string name="setting_pins_showGuesses_summary">Also show where something else than your own vehicles may have been parked, such as after a bus ride. When off, you find those under \"Other places\".</string>
+    <string name="setting_pins_showGuesses_summary">Also show where something else than your own vehicles may have been parked, such as after a bus ride. When off, you find those under \"Detected places\".</string>
     <string name="setting_pins_vehicleIcon_title">Car pin logo</string>
     <string name="setting_pins_vehicleIcon_summary">The logo of the pin where a drive ended.</string>
     <string name="setting_pins_vehicleIcon_option_car">Car</string>
@@ -300,9 +300,9 @@
     <string name="setting_pins_addMapMeters_title">Width of the map to add a vehicle</string>
     <string name="setting_pins_addMapMeters_summary">How much of the surroundings you see when you add a vehicle.</string>
     <string name="setting_pins_guessDays_title">Guesses from the last</string>
-    <string name="setting_pins_guessDays_summary">How old a place that is only a guess can be to still be listed under \"Other places\".</string>
+    <string name="setting_pins_guessDays_summary">How old a place that is only a guess can be to still be listed under \"Detected places\".</string>
     <string name="setting_pins_candidateHours_title">Other spots from the last</string>
-    <string name="setting_pins_candidateHours_summary">How far back \"Other places\" looks for where you may have parked.</string>
+    <string name="setting_pins_candidateHours_summary">How far back \"Detected places\" looks for where you may have parked.</string>
     <string name="setting_pins_storyMinutes_title">Story around a spot</string>
     <string name="setting_pins_storyMinutes_summary">How long before and after parking the details of a spot tell what you did.</string>
     <string name="setting_pins_spotPhotoPixels_title">Size of a photo of the parking</string>
@@ -512,14 +512,14 @@
     <string name="banner_tracking_off">Tracking is off, so new parking spots are not noticed.</string>
     <string name="banner_details">Tracking details</string>
 
-    <!-- Home: the parking spot, the other places, the history and the details of a spot -->
+    <!-- Home: the parking spot, changing it, the history and the details of a spot -->
     <string name="home_loading">Looking up your parking spot…</string>
     <string name="home_unplaced">No spot yet</string>
     <string name="home_mark_parked">Mark as parked</string>
     <string name="home_no_spot">No parking spot yet</string>
     <string name="home_no_spot_explained">Add your car or bicycle, or let Dude Park find where a drive or a bicycle ride ends.</string>
     <string name="only_own_title">Hide guesses?</string>
-    <string name="only_own_explained">Dude Park also shows its guesses of where something was parked. Without them your map is calmer. You can still find them under \"Other places\".</string>
+    <string name="only_own_explained">Dude Park also shows its guesses of where something was parked. Without them your map is calmer. You can still find them under \"Detected places\".</string>
     <string name="only_own_yes">Hide guesses</string>
     <string name="only_own_no">Show guesses</string>
     <string name="only_own_never">Don\'t ask again</string>
@@ -534,14 +534,15 @@
     <string name="remove_vehicle_title">Remove %1$s?</string>
     <string name="remove_vehicle_explained">Where it was parked stays in the history.</string>
     <string name="remove_vehicle_yes">Remove</string>
-    <string name="home_pick_on_map">Pick on map</string>
     <string name="home_details_show">Show details</string>
     <string name="home_details_hide">Hide details</string>
-    <string name="home_others">Other places</string>
-    <string name="home_others_searching">Looking for other places…</string>
-    <string name="home_others_none">No other places found</string>
-    <string name="home_choose">Choose</string>
-    <string name="home_placing">Move the map until the pin is at the spot</string>
+    <string name="change_location">Change location</string>
+    <string name="set_location">Set location</string>
+    <string name="detected_places">Detected places</string>
+    <string name="detected_searching">Searching…</string>
+    <string name="detected_none">None</string>
+    <string name="detected_show">Show detected places</string>
+    <string name="detected_hide">Hide detected places</string>
     <string name="my_location">My location</string>
     <string name="my_location_searching">Looking for your location…</string>
     <string name="my_location_denied">Location permission denied. Allow it in Settings › Apps › Dude Park › Permissions.</string>
@@ -595,7 +596,6 @@
     <string name="swap_new_explained">One the app doesn\'t know yet</string>
     <string name="swap_not_mine">Not mine</string>
     <string name="swap_not_mine_explained">A bus, or somebody else\'s</string>
-    <string name="details_move">Move pin</string>
     <string name="details_moving">Move the map until the pin is where it stands</string>
     <string name="details_moved">You moved the pin.</string>
     <string name="details_note">Note, such as the level or the row</string>

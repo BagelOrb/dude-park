@@ -54,6 +54,8 @@ class SpotEdits(
     val swaps: SwapEdits,
     val details: DetailsEdits,
     val vehicle: VehicleEdits?,
+    /** Whether the location of what has left can be changed too, as on Home. */
+    val changesWhatLeft: Boolean = false,
 )
 
 /** What the details of a spot are shown from; the [vehicle] only for a park pin. */
@@ -181,8 +183,10 @@ internal fun SpotAbout(about: AboutSpot, spot: ParkingSpot, isVehicleOpen: Boole
             },
         )
         VehicleSwap(state, spot, swaps)
-        // What isn't there any more, or was never set, has no place to correct.
-        if (state.canRemove) TextButton(onClick = edits.details.onMove) { Text(stringResource(R.string.details_move)) }
+        // What isn't there any more, or was never set, has no place to correct, but on Home it can be parked elsewhere.
+        if (state.canRemove || edits.changesWhatLeft) {
+            TextButton(onClick = edits.details.onMove) { Text(stringResource(R.string.change_location)) }
+        }
         if (spot.source !is SpotSource.RideEnd) Details(about.details, spot, edits.details)
         HorizontalDivider()
         Story(state.story)

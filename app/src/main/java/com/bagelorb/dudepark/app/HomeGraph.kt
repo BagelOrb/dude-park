@@ -37,7 +37,6 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
         val tracking: TrackingViewModel = viewModel { container.trackingViewModel() }
         val trackingState by tracking.uiState.collectAsStateWithLifecycle()
         val links = HomeLinks(
-            onSpot = { navController.navigate(Routes.spot(it)) },
             onAdd = { navController.navigate(Routes.ADD_VEHICLE) },
             onHistory = { navController.navigate(Routes.HISTORY) },
             onSettings = { navController.navigate(Routes.SETTINGS) },
