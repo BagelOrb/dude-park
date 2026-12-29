@@ -87,13 +87,17 @@ internal fun HistoryContent(
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
         }
-        if (spots.isEmpty()) Text(stringResource(R.string.history_empty), Modifier.padding(16.dp))
+        if (spots.isEmpty()) {
+            // Then those there are, are hidden.
+            val text = if (state.showsGuesses == null) R.string.history_empty else R.string.history_only_guesses
+            Text(stringResource(text), Modifier.padding(16.dp))
+        }
         LazyColumn(Modifier.fillMaxSize()) {
             items(spots) { spot ->
                 ListItem(
                     headlineContent = { Text(momentText(spot.timeMillis)) },
                     supportingContent = { Text(nameText(spot) + endText(spot, isParked = spot.source in state.parked)) },
-                    leadingContent = { PinBadge(spot.look(state.looks)) },
+                    leadingContent = { PinBadge(spot.look(state.looks), isFaded = spot.leftMillis != null) },
                     modifier = Modifier.clickable { onSpot(spot.source) },
                 )
                 HorizontalDivider()

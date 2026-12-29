@@ -596,6 +596,7 @@
     <string name="vehicle_done">Done</string>
     <string name="history_title">Parking history</string>
     <string name="history_guesses">Guesses</string>
+    <string name="history_only_guesses">Only guesses so far.</string>
     <string name="history_empty">No parking spots yet.</string>
     <string name="history_parked_now">here now</string>
     <string name="history_left">left %1$s</string>

@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
@@ -26,14 +27,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.core.model.Picture
 
-/** The head of a pin with this [look], for beside its name. */
+/** The head of a pin with this [look], for beside its name; [isFaded] when it has left. */
 @Composable
-fun PinBadge(look: PinLook, modifier: Modifier = Modifier, size: Dp = 40.dp) {
+fun PinBadge(look: PinLook, modifier: Modifier = Modifier, size: Dp = 40.dp, isFaded: Boolean = false) {
     val color = Color(look.color.argb)
     val veil = Color.White.copy(alpha = VEIL)
     val disc = Modifier.background(if (look.isGuess) veil else color, CircleShape)
     val head = if (look.isGuess) disc.dashedCircle(color) else disc
-    Box(modifier.size(size).then(head), contentAlignment = Alignment.Center) {
+    Box(modifier.size(size).alpha(if (isFaded) SEEN_THROUGH else 1f).then(head), contentAlignment = Alignment.Center) {
         val picture = look.picture?.let { rememberBitmap(it) }
         if (picture != null) {
             val shape = Modifier.fillMaxSize().padding(2.dp).clip(CircleShape)

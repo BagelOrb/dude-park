@@ -36,10 +36,16 @@ internal fun HomeAnswer.look(looks: Map<Transport, PinLook>): PinLook = when (th
 internal fun pinOf(spot: ParkingSpot, looks: Map<Transport, PinLook>) =
     SpotMarker.Pin(spot.place.toGeoPoint(), spot.look(looks), isFaded = spot.leftMillis != null)
 
-/** What the home map draws: the numbered others below, so that the answers are never covered. */
-internal fun markersOf(state: HomeUiState): List<SpotMarker> =
-    state.others.orEmpty().mapIndexed { index, spot -> SpotMarker.Numbered(spot.place.toGeoPoint(), index + 1) } +
-        state.current?.spots.orEmpty().map { pinOf(it, state.looks) }
+/**
+ * What the home map draws: the numbered others below, so that the answers are never covered. A guess that is among the others only has its
+ * number.
+ */
+internal fun markersOf(state: HomeUiState): List<SpotMarker> {
+    val others = state.others.orEmpty()
+    val answers = state.current?.spots.orEmpty().filter { answer -> others.none { it.source == answer.source } }
+    return others.mapIndexed { index, spot -> SpotMarker.Numbered(spot.place.toGeoPoint(), index + 1) } +
+        answers.map { pinOf(it, state.looks) }
+}
 
 /** What the home map looks at: the shown spot, all possibilities while they are listed, or [me] when there is no spot at all. */
 internal fun cameraOf(state: HomeUiState, me: GeoPoint?): CameraTarget? {

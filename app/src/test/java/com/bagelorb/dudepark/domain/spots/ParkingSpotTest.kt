@@ -45,7 +45,7 @@ class ParkingSpotTest {
         val cars = listOf(pin(1, 100).copy(vehicle = volvo), pin(2, 200), pin(3, 300).copy(vehicle = fiat), pin(4, 400).copy(vehicle = volvo))
 
         assertEquals(listOf(SpotSource.Pin(4), SpotSource.Pin(3)), current(cars).sources)
-        assertEquals(listOf(SpotSource.Pin(5), SpotSource.Pin(4), SpotSource.Pin(3)), current(cars + pin(5, 500)).sources)
+        assertEquals(listOf(SpotSource.Pin(4), SpotSource.Pin(3), SpotSource.Pin(5)), current(cars + pin(5, 500)).sources)
         assertEquals(listOf(volvo, fiat), current(cars).parked.map { it.vehicle })
     }
 
@@ -120,7 +120,7 @@ class ParkingSpotTest {
     fun aMarkMadeNowForAnEarlierTimeHoldsAgainstThePinsOfThen() {
         val spots = current(listOf(pin(1, 300, transport = Transport.BICYCLE)), listOf(mark(5, time = 200, created = 400)))
 
-        assertEquals(listOf(SpotSource.Pin(1), SpotSource.Mark(5)), spots.sources)
+        assertEquals(listOf(SpotSource.Mark(5), SpotSource.Pin(1)), spots.sources)
     }
 
     @Test

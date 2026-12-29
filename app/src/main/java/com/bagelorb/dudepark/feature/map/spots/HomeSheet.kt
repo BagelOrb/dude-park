@@ -62,13 +62,13 @@ private fun Answer(state: HomeUiState, shown: HomeAnswer, actions: HomeSheetActi
                     selected = answer.key == shown.key,
                     onClick = { actions.onChoose(answer) },
                     label = { Text(nameText(answer)) },
-                    leadingIcon = { PinBadge(answer.look(state.looks), size = 24.dp) },
+                    leadingIcon = { PinBadge(answer.look(state.looks), size = 24.dp, isFaded = answer.isLeft) },
                 )
             }
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        PinBadge(shown.look(state.looks))
+        PinBadge(shown.look(state.looks), isFaded = shown.isLeft)
         Column {
             Text(nameText(shown), style = MaterialTheme.typography.titleLarge)
             when (shown) {
@@ -82,6 +82,8 @@ private fun Answer(state: HomeUiState, shown: HomeAnswer, actions: HomeSheetActi
         is HomeAnswer.NoPlace -> PointOut(actions)
     }
 }
+
+private val HomeAnswer.isLeft: Boolean get() = this is HomeAnswer.At && spot.leftMillis != null
 
 @Composable
 private fun nameText(answer: HomeAnswer): String = when (answer) {

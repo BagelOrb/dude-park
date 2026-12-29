@@ -14,6 +14,7 @@ import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.spots.CurrentSpots
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
+import com.bagelorb.dudepark.domain.spots.isGuess
 import com.bagelorb.dudepark.feature.map.pinLooksOf
 import java.time.Clock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -68,11 +69,16 @@ data class HomeUiState(
 ) {
     /** What is parked, what has left and what has no place yet, in that order. */
     val answers: List<HomeAnswer>
-        get() = current?.let { now -> now.spots.map(HomeAnswer::At) + now.unplaced.map(HomeAnswer::NoPlace) }.orEmpty()
+        get() = current?.answers.orEmpty()
     val shownSpot: ParkingSpot? get() = (shown as? HomeAnswer.At)?.spot
 }
 
 internal val CurrentSpots.spots: List<ParkingSpot> get() = parked + left
+
+private val CurrentSpots.answers: List<HomeAnswer> get() = spots.map(HomeAnswer::At) + unplaced.map(HomeAnswer::NoPlace)
+
+private fun shownOf(answers: List<HomeAnswer>, chosen: Any?): HomeAnswer? =
+    answers.firstOrNull { it.key == chosen } ?: answers.firstOrNull()
 
 /** How a correction ended, for the snackbar; [undo] is null when nothing could be changed. */
 data class SpotEdit(val undo: SpotUndo?)
@@ -98,10 +104,14 @@ class HomeViewModel(
     @OptIn(ExperimentalCoroutinesApi::class)
     private val others: Flow<List<ParkingSpot>?> = mode.map { it == HomeMode.OTHERS }.distinctUntilChanged().flatMapLatest { listed ->
         if (!listed) return@flatMapLatest flowOf(null)
-        spots.current.flatMapLatest { current ->
+        combine(spots.current, chosen) { current, chosen ->
+            // A guess on Home can be where the shown vehicle is.
+            val shown = shownOf(current.answers, chosen)
+            current.answers.filterIsInstance<HomeAnswer.At>().filter { it == shown || !it.spot.isGuess }.map { it.spot }
+        }.distinctUntilChanged().flatMapLatest { taken ->
             flow {
                 emit(null)
-                emitAll(spots.others(shown = current.spots))
+                emitAll(spots.others(shown = taken))
             }
         }
     }
@@ -110,7 +120,7 @@ class HomeViewModel(
         combine(spots.current, chosen, ::Pair), others, latestLoc, mode, settings.settings.map(::pinLooksOf),
     ) { (current, chosen), others, loc, mode, looks ->
         val state = HomeUiState(current, shown = null, others, loc, mode, looks)
-        state.copy(shown = state.answers.firstOrNull { it.key == chosen } ?: state.answers.firstOrNull())
+        state.copy(shown = shownOf(state.answers, chosen))
     }.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), HomeUiState(looks = pinLooksOf(settings.settings.value)),
     )
@@ -132,8 +142,9 @@ class HomeViewModel(
 
     private fun correct(spot: ParkingSpot? = null, edit: suspend (Vehicle) -> SpotUndo?) {
         val state = uiState.value
-        // A parking mark doesn't tell what stands there, but with one vehicle it is that.
-        val only = state.answers.mapNotNull { it.vehicle }.singleOrNull { it.isOwn }?.takeIf { state.shownSpot?.source is SpotSource.Mark }
+        // A parking mark doesn't tell what stands there, but with one vehicle that it can be it is that.
+        val only = state.answers.mapNotNull { it.vehicle }.filter { it.isOwn && it.transport == (spot?.transport ?: it.transport) }
+            .singleOrNull()?.takeIf { state.shownSpot?.source is SpotSource.Mark }
         // Without anything to go by it is most likely a car.
         val vehicle = state.shown?.vehicle ?: only ?: spot?.vehicle ?: Vehicle(0, spot?.transport ?: Transport.VEHICLE, clock.millis())
         mode.value = HomeMode.ANSWER

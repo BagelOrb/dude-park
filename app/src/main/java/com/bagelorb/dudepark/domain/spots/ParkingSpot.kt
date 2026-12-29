@@ -46,7 +46,7 @@ val ParkingSpot.isGuess: Boolean get() = transport != null && vehicle?.isOwn != 
 
 /**
  * The answer to "where did I park?", for each of the user's own vehicles: what is [parked] now and what has [left] its last place, each
- * the newest first, and those [without a place][unplaced] yet. Guesses and a parking mark can be among them.
+ * the newest first, and those [without a place][unplaced] yet. A parking mark can be among what is parked, and guesses come last.
  */
 data class CurrentSpots(val parked: List<ParkingSpot>, val left: List<ParkingSpot> = emptyList(), val unplaced: List<Vehicle> = emptyList())
 
@@ -72,7 +72,7 @@ fun currentSpots(
     val guesses = (if (showsGuesses) newestGuesses(pins, parkedOwn, nearMeters) else emptyList()).mapNotNull { it.toSpot() }
         .filterNot { mark != null && it.isNear(mark, nearMeters) }
     val current = CurrentSpots(
-        (ownSpots + guesses + listOfNotNull(mark)).sortedByDescending { it.timeMillis },
+        (ownSpots + listOfNotNull(mark)).sortedByDescending { it.timeMillis } + guesses.sortedByDescending { it.timeMillis },
         leftOwn.mapNotNull { it.toSpot() }.sortedByDescending { it.leftMillis },
         unplaced.map { it.first },
     )

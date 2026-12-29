@@ -204,4 +204,38 @@ class HomeViewModelTest {
         assertEquals(listOf("Red car"), day.vehicles.stored.map { it.name })
         assertEquals("Red car", vm.state.shownSpot?.vehicle?.name)
     }
+
+    /** The app missed a drive of my car: its trip got a pin of its own. */
+    @Test
+    fun theGuessOnHomeIsAmongTheOtherPlacesOfMyVehicles() = runTest {
+        day.vehicles.add(Vehicle(0, Transport.VEHICLE, 0, "Red car"))
+        day.vehicles.add(Vehicle(0, Transport.BICYCLE, 0, "Gazelle"))
+        day.addPin(1, east = 0.0, minutesAgo = 600, vehicle = day.vehicles.stored.first())
+        day.addPin(2)
+        val vm = watched()
+        assertEquals("mine first", SpotSource.Pin(1), vm.state.shownSpot?.source)
+
+        vm.setMode(HomeMode.OTHERS)
+        assertEquals(listOf(SpotSource.Pin(2)), vm.state.others?.map { it.source })
+        assertEquals("and once on the map", 2, markersOf(vm.state).size)
+
+        vm.choose(vm.state.answers.last())
+        assertEquals("without a place", listOf(SpotSource.Pin(2)), vm.state.others?.map { it.source })
+        vm.choose(vm.state.answers.first { it.vehicle?.isOwn != true })
+        assertEquals("not beside itself", emptyList<SpotSource>(), vm.state.others?.map { it.source })
+    }
+
+    @Test
+    fun theEndOfADriveIsNotWhereMyOnlyBicycleStands() = runTest {
+        day.vehicles.add(Vehicle(0, Transport.BICYCLE, 0, "Gazelle"))
+        day.addPin(1)
+        day.marks.add(day.clock.millis(), 52.1, 5.1, note = null)
+        val vm = watched()
+        vm.choose(vm.state.answers.first { (it as? HomeAnswer.At)?.spot?.source is SpotSource.Mark })
+
+        vm.correctTo(checkNotNull(vm.state.current?.spots?.first { it.source == SpotSource.Pin(1) }))
+
+        assertEquals(Transport.VEHICLE to true, vm.state.shownSpot?.vehicle?.let { it.transport to it.isOwn })
+        assertEquals(listOf(Transport.BICYCLE), vm.state.current?.unplaced?.map { it.transport })
+    }
 }
