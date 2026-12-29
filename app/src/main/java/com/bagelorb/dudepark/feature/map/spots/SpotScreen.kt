@@ -81,25 +81,27 @@ fun SpotScreen(viewModels: SpotViewModels, modifier: Modifier = Modifier) {
             val place = spot.place.toGeoPoint()
             val ring = RingOnMap(map, state.ring)
             val shownRing = ring.takeIf { details.isMoving }
+            val begin = ChooserBegin(place, isCloseUp = true, ring.beginMeters)
             val camera = when {
-                details.isMoving -> {
-                    val begin = ChooserBegin(place, isCloseUp = true, ring.beginMeters)
-                    chooserCameraOf(begin, null, map, viewModels.choosing, onLetGo = {})
-                }
+                details.isMoving -> chooserCameraOf(begin, null, map, viewModels.choosing) {}
                 showsTrip -> cameraFor(state.way + place)
                 else -> CameraTarget.Single(place)
             }
             Box(Modifier.fillMaxWidth().weight(if (details.isMoving) 1f else MAP_SHARE)) {
-                val marker = pinOf(spot, state.looks, state.ring.accuracyOf(spot).takeUnless { details.isMoving })
-                SpotMap(listOf(marker), me, camera, Modifier.fillMaxSize().dragsRing(shownRing), map, way = state.way) {
+                val markers = markersOf(state, details.isMoving)
+                SpotMap(markers, me, camera, Modifier.fillMaxSize().dragsRing(shownRing), map, way = state.way) { marker ->
                     // Its own pin: it is where it was, as on Home.
-                    if (details.isMoving) onStopMoving()
+                    if (details.isMoving && marker == markers.last()) onStopMoving()
                 }
-                if (details.isMoving) LocationChooser(map, shownRing, viewModels.choosing, onLetGo = {})
+                if (details.isMoving) {
+                    LocationChooser(map, shownRing, viewModels.choosing, onLetGo = {})
+                } else {
+                    val corner = Modifier.align(Alignment.BottomEnd).padding(8.dp)
+                    MyLocationButton(viewModels.choosing.myLocation, map, corner, about = showsTrip to place)
+                }
             }
             if (details.isMoving) {
-                val onDone = { ring.place()?.let { detailsViewModel.move(spot, it) } ?: Unit }
-                Moving(onDone, onStopMoving, Modifier.padding(16.dp))
+                Moving({ ring.place()?.let { detailsViewModel.move(spot, it) } }, onStopMoving, Modifier.padding(16.dp))
                 return@Column
             }
         }

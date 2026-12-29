@@ -52,6 +52,14 @@ internal fun markersOf(state: HomeUiState): List<SpotMarker> {
     }
 }
 
+/**
+ * What the map of one spot draws: the other vehicles, and the spot itself last. That has no circle while it [is moved][isMoving], as the
+ * ring tells how accurate it becomes.
+ */
+internal fun markersOf(state: SpotUiState, isMoving: Boolean): List<SpotMarker> =
+    state.others.map { pinOf(it, state.looks, state.ring.accuracyOf(it)) } +
+        listOfNotNull(state.spot).map { pinOf(it, state.looks, state.ring.accuracyOf(it).takeUnless { isMoving }) }
+
 /** The detected [places], with the numbers they have in the list and their accuracy by [rules]. */
 internal fun numbered(places: List<ParkingSpot>, rules: RingRules): List<SpotMarker.Numbered> =
     places.mapIndexed { index, spot -> SpotMarker.Numbered(spot.place.toGeoPoint(), rules.accuracyOf(spot), index + 1) }

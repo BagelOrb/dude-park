@@ -85,7 +85,7 @@ internal fun LocationChooser(
     Box(modifier.fillMaxSize()) {
         ring?.let { AccuracyRing(it) }
         Crosshair(Modifier.align(Alignment.Center))
-        MyLocationButton(myLocation, map, Modifier.align(Alignment.BottomEnd).padding(8.dp), onLocate = onLetGo)
+        MyLocationButton(myLocation, map, Modifier.align(Alignment.BottomEnd).padding(8.dp), keepsZoom = true, onLocate = onLetGo)
         // The end stays free for the compass.
         val top = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(8.dp).padding(end = 48.dp)
         PlaceSearchField(search, map, myLocation::stop, top)

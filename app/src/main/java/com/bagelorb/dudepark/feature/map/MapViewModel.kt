@@ -227,6 +227,9 @@ class MapViewModel(
         selections.requestMap(MapRequest.ShowSelection(selection, selections.playhead.value))
     }
 
+    /** Asks the camera for [place], where the phone is; also with an opened export. */
+    fun showMyLocation(place: GeoPoint) = selections.requestMap(MapRequest.MyLocation(place.latitude, place.longitude))
+
     /** The edits of the action sheet and the parking card. */
     val editing = MarkerEditing(actions, selections, viewModelScope)
 
