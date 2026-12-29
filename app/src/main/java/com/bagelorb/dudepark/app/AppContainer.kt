@@ -51,8 +51,10 @@ import com.bagelorb.dudepark.core.export.RoomImportStore
 import com.bagelorb.dudepark.core.export.displayNameOf
 import com.bagelorb.dudepark.core.location.AndroidLocationPrerequisites
 import com.bagelorb.dudepark.core.location.FusedLocationSource
+import com.bagelorb.dudepark.core.location.GeocoderPlaceFinder
 import com.bagelorb.dudepark.core.location.LocationPrerequisites
 import com.bagelorb.dudepark.core.location.LocationSource
+import com.bagelorb.dudepark.core.location.PlaceFinder
 import com.bagelorb.dudepark.core.model.AppVersion
 import com.bagelorb.dudepark.core.model.SystemZoneClock
 import com.bagelorb.dudepark.core.pictures.ContentPictureReader
@@ -102,6 +104,7 @@ class AppContainer(context: Context) {
         SettingsSpec.parse(appContext.assets.open("settings/defaults.json").use { it.readBytes().toString(Charsets.UTF_8) })
     private val documents = ContentResolverSettingsDocuments(appContext.contentResolver)
     val locationSource: LocationSource = FusedLocationSource(appContext)
+    val placeFinder: PlaceFinder = GeocoderPlaceFinder(appContext)
 
     private val database = Room.databaseBuilder(appContext, DudeParkDatabase::class.java, DudeParkDatabase.FILE_NAME).build()
     val locRepository: LocRepository = RoomLocRepository(database.locDao())

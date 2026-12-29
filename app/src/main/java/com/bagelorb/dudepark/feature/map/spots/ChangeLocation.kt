@@ -74,8 +74,9 @@ internal fun HomeViewModel.pickOn(map: SpotMapState, spot: ParkingSpot) {
 @Composable
 internal fun UnpicksWhenPanned(map: SpotMapState, viewModel: HomeViewModel) {
     DisposableEffect(map, viewModel) {
-        map.onUserPan = { viewModel.pick(null) }
-        onDispose { map.onUserPan = {} }
+        val unpick = { viewModel.pick(null) }
+        map.panListeners += unpick
+        onDispose { map.panListeners -= unpick }
     }
 }
 

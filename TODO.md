@@ -40,6 +40,7 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
 - [ ] Activity updates: granting the permission while tracking doesn't start updates until the next Start.
 
 ## 5. Next features (see [brainstorm](docs/product/brainstorm.md))
+- [ ] Reserve a vehicle: the next trip takes the reserved vehicle's pin instead of the closest one, for where several stand together, such as at home. *Navigate* to a vehicle reserves it automatically, with a setting to turn that off. Needs a spec first (how long a reservation lasts, how to see and cancel it)
 - [ ] Mode-of-transport change detection (activity estimates + transitions + GPS track)
 - [ ] [Data levels](docs/specs/data-levels.md) (draft spec, not scheduled): answer its open questions with the owner, then make tickets of:
   - [ ] Store periods as level 2, nothing deleted (after T43, #124)

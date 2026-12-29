@@ -26,10 +26,9 @@ class SpotMapState(internal var before: GeoPoint? = null) {
         private set
 
     /** What to do when the user drags the map. */
-    internal var onPan: () -> Unit = {}
+    internal val panListeners = mutableListOf<() -> Unit>()
 
-    /** The same, for the screen itself: [onPan] belongs to [MyLocationButton]. */
-    internal var onUserPan: () -> Unit = {}
+    internal fun onPan() = panListeners.toList().forEach { it() }
 
     /** The place in the middle of the uncovered map; null until the map is loaded. */
     fun centre(): GeoPoint? = driver?.centre()
@@ -43,6 +42,12 @@ class SpotMapState(internal var before: GeoPoint? = null) {
     fun goBack() {
         before = null
         returns++
+    }
+
+    /** To a camera with [point] in its middle that the map is given now, also if it was given that before and was moved since. */
+    internal fun goTo(point: GeoPoint) {
+        goBack()
+        before = point // where it is, should the screen be made anew before the map is loaded
     }
 
     companion object {
@@ -71,10 +76,7 @@ internal fun SpotMap(
     val host = rememberMapHost()
     val currentMarkers by rememberUpdatedState(markers)
     val currentOnTap by rememberUpdatedState(onTap)
-    SpotMapEffects(host, markers, me, way, onPan = {
-        state.onPan()
-        state.onUserPan()
-    }) { index -> currentMarkers.getOrNull(index)?.let(currentOnTap) }
+    SpotMapEffects(host, markers, me, way, onPan = state::onPan) { index -> currentMarkers.getOrNull(index)?.let(currentOnTap) }
     val driver = rememberMapCameraDriver(host)
     state.driver = driver
     var shown by remember(driver) { mutableStateOf<Triple<CameraTarget, Float, Int>?>(null) }

@@ -20,6 +20,7 @@ import com.bagelorb.dudepark.feature.map.spots.HomeLinks
 import com.bagelorb.dudepark.feature.map.spots.HomeScreen
 import com.bagelorb.dudepark.feature.map.spots.HomeViewModel
 import com.bagelorb.dudepark.feature.map.spots.MyLocationViewModel
+import com.bagelorb.dudepark.feature.map.spots.PlaceSearchViewModel
 import com.bagelorb.dudepark.feature.map.spots.SpotScreen
 import com.bagelorb.dudepark.feature.map.spots.SpotViewModels
 import com.bagelorb.dudepark.feature.tracking.TrackingBanner
@@ -45,8 +46,9 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
     composable(Routes.ADD_VEHICLE) {
         val viewModel: AddVehicleViewModel = viewModel { container.addVehicleViewModel() }
         val myLocation: MyLocationViewModel = viewModel { container.myLocationViewModel() }
+        val search: PlaceSearchViewModel = viewModel { container.placeSearchViewModel() }
         SubScreen(stringResource(R.string.add_title), navController::navigateUp) {
-            AddVehicleScreen(viewModel, myLocation, onDone = navController::navigateUp)
+            AddVehicleScreen(viewModel, myLocation, search, onDone = navController::navigateUp)
         }
     }
     composable(Routes.HISTORY) {

@@ -140,14 +140,4 @@ class AddVehicleViewModelTest {
 
         assertEquals(1, day.vehicles.stored.size)
     }
-
-    @Test
-    fun theMapIsMovedOnceTheUserPutItSomewhereElse() {
-        val start = GeoPoint(52.0, 5.0)
-
-        assertFalse("before it is loaded", isMoved(start, null, 1000))
-        assertFalse("nearly there", isMoved(start, GeoPoint(52.00001, 5.0), 1000))
-        assertTrue(isMoved(start, GeoPoint(52.001, 5.0), 1000))
-        assertFalse("it went nowhere yet", isMoved(null, GeoPoint(52.001, 5.0), 1000))
-    }
 }

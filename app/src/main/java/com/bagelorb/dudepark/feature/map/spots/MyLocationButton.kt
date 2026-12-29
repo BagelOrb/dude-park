@@ -42,9 +42,10 @@ internal fun MyLocationButton(
         }
     }
     DisposableEffect(viewModel, map) {
-        map.onPan = viewModel::stop
+        val stop = viewModel::stop
+        map.panListeners += stop
         onDispose {
-            map.onPan = {}
+            map.panListeners -= stop
             viewModel.stop()
         }
     }

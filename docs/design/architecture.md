@@ -34,7 +34,7 @@ One Gradle module (`:app`), sources under `app/src/main/java/com/bagelorb/dudepa
 | `core.pictures` | reading a picture the user gave and making it small |
 | `core.settings` | the [settings](settings.md) |
 | `core.export`, `core.backup` | the export file and `imported.db`; the backup copy and restore |
-| `core.location`, `core.activity` | positions and activity estimates from the platform |
+| `core.location`, `core.activity` | positions, places by name and activity estimates from the platform |
 | `core.environment`, `core.ui` | facts about the device; theme and shared composables |
 | `feature.tracking` | the tracking screen and its banner, the GPS check, the recording service |
 | `feature.map` | the raw data's Map; `feature.map.spots`: home, history, the details of a spot and its vehicle; `feature.map.maplibre` is the map view of both |
