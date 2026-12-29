@@ -186,4 +186,11 @@ class SpotViewModelTest {
         val easts = listOf(6_000.0, 0.0).map { SimulatedLog.longitudeOf(it) }
         assertEquals(easts, markers.map { it.position.longitude })
     }
+
+    @Test
+    fun aMarkIsOnItsMapOnce() = runTest {
+        val mark = checkNotNull(day.marks.add(1_000, 52.1, 5.1, null))
+
+        assertEquals(1, markersOf(watched(SpotSource.Mark(mark.id)).uiState.value).size)
+    }
 }

@@ -40,7 +40,7 @@ data class SpotUiState(
     /** Set after the spot was removed here. */
     val removal: SpotUndo? = null,
     val swap: SwapState = SwapState(),
-    /** What stands elsewhere now, without the vehicle of this spot. */
+    /** What Home shows, without this spot and its vehicle. */
     val others: List<ParkingSpot> = emptyList(),
 ) {
     /** A pin that a trip took is history, and the end of a ride was never set: only what is said to stand there can be removed. */
