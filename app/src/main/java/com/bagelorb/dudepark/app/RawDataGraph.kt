@@ -25,7 +25,7 @@ import com.bagelorb.dudepark.feature.account.ImportBanner
 import com.bagelorb.dudepark.feature.account.ImportBannerViewModel
 import com.bagelorb.dudepark.feature.map.MapScreen
 import com.bagelorb.dudepark.feature.map.MapViewModel
-import com.bagelorb.dudepark.feature.map.spots.MyLocationViewModel
+import com.bagelorb.dudepark.feature.map.parkings.MyLocationViewModel
 import com.bagelorb.dudepark.feature.timeline.TimelineScreen
 import com.bagelorb.dudepark.feature.timeline.TimelineViewModel
 

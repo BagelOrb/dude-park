@@ -11,23 +11,23 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.ui.SubScreen
-import com.bagelorb.dudepark.domain.spots.SpotSource
-import com.bagelorb.dudepark.feature.map.spots.AddVehicleScreen
-import com.bagelorb.dudepark.feature.map.spots.AddVehicleViewModel
-import com.bagelorb.dudepark.feature.map.spots.ChooserViewModels
-import com.bagelorb.dudepark.feature.map.spots.HistoryScreen
-import com.bagelorb.dudepark.feature.map.spots.HistoryViewModel
-import com.bagelorb.dudepark.feature.map.spots.HomeLinks
-import com.bagelorb.dudepark.feature.map.spots.HomeScreen
-import com.bagelorb.dudepark.feature.map.spots.HomeViewModel
-import com.bagelorb.dudepark.feature.map.spots.MyLocationViewModel
-import com.bagelorb.dudepark.feature.map.spots.PlaceSearchViewModel
-import com.bagelorb.dudepark.feature.map.spots.SpotScreen
-import com.bagelorb.dudepark.feature.map.spots.SpotViewModels
+import com.bagelorb.dudepark.domain.parkings.ParkingSource
+import com.bagelorb.dudepark.feature.map.parkings.AddVehicleScreen
+import com.bagelorb.dudepark.feature.map.parkings.AddVehicleViewModel
+import com.bagelorb.dudepark.feature.map.parkings.ChooserViewModels
+import com.bagelorb.dudepark.feature.map.parkings.HistoryScreen
+import com.bagelorb.dudepark.feature.map.parkings.HistoryViewModel
+import com.bagelorb.dudepark.feature.map.parkings.HomeLinks
+import com.bagelorb.dudepark.feature.map.parkings.HomeScreen
+import com.bagelorb.dudepark.feature.map.parkings.HomeViewModel
+import com.bagelorb.dudepark.feature.map.parkings.MyLocationViewModel
+import com.bagelorb.dudepark.feature.map.parkings.ParkingScreen
+import com.bagelorb.dudepark.feature.map.parkings.ParkingViewModels
+import com.bagelorb.dudepark.feature.map.parkings.PlaceSearchViewModel
 import com.bagelorb.dudepark.feature.tracking.TrackingBanner
 import com.bagelorb.dudepark.feature.tracking.TrackingViewModel
 
-/** The answer and what lies right behind it: the home screen, the history, the details of a spot. */
+/** The answer and what lies right behind it: the home screen, the history, the details of a parking. */
 fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavController) {
     composable(Routes.HOME) {
         val viewModel: HomeViewModel = viewModel { container.homeViewModel(createSavedStateHandle()) }
@@ -40,7 +40,7 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
             onSettings = { navController.navigate(Routes.SETTINGS) },
             onFind = tracking::onStartClicked.takeIf { trackingState.isLoaded && !trackingState.isTracking },
         )
-        HomeScreen(viewModel, choosing, links, viewModelsOf = { container.spotViewModels(it, choosing) }) { isFirst ->
+        HomeScreen(viewModel, choosing, links, viewModelsOf = { container.parkingViewModels(it, choosing) }) { isFirst ->
             TrackingBanner(tracking, onDetails = { navController.navigate(Routes.TRACKING) }, isOffered = isFirst)
         }
     }
@@ -54,14 +54,14 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
     composable(Routes.HISTORY) {
         val viewModel: HistoryViewModel = viewModel { container.historyViewModel() }
         SubScreen(stringResource(R.string.history_title), navController::navigateUp) {
-            HistoryScreen(viewModel, onSpot = { navController.navigate(Routes.spot(it)) })
+            HistoryScreen(viewModel, onParking = { navController.navigate(Routes.parking(it)) })
         }
     }
-    composable(Routes.SPOT) { entry ->
-        val source = spotSourceOf(checkNotNull(entry.arguments?.getString(Routes.SPOT_ARGUMENT)))
+    composable(Routes.PARKING) { entry ->
+        val source = parkingSourceOf(checkNotNull(entry.arguments?.getString(Routes.PARKING_ARGUMENT)))
         val choosing = container.chooserViewModels()
-        SubScreen(stringResource(R.string.spot_details_title), navController::navigateUp) {
-            SpotScreen(container.spotViewModels(source, choosing))
+        SubScreen(stringResource(R.string.parking_details_title), navController::navigateUp) {
+            ParkingScreen(container.parkingViewModels(source, choosing))
         }
     }
 }
@@ -70,14 +70,14 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
 private fun AppContainer.chooserViewModels() =
     ChooserViewModels(viewModel<MyLocationViewModel> { myLocationViewModel() }, viewModel<PlaceSearchViewModel> { placeSearchViewModel() })
 
-/** What the details of the spot at [source] are shown from. Home shows one after the other, so each has its own. */
+/** What the details of the parking at [source] are shown from. Home shows one after the other, so each has its own. */
 @Composable
-private fun AppContainer.spotViewModels(source: SpotSource, choosing: ChooserViewModels): SpotViewModels {
-    val key = spotArgument(source)
-    return SpotViewModels(
-        spot = viewModel(key = "spot_$key") { spotViewModel(source) },
+private fun AppContainer.parkingViewModels(source: ParkingSource, choosing: ChooserViewModels): ParkingViewModels {
+    val key = parkingArgument(source)
+    return ParkingViewModels(
+        parking = viewModel(key = "parking_$key") { parkingViewModel(source) },
         details = viewModel(key = "details_$key") { detailsViewModel(source) },
-        vehicle = (source as? SpotSource.Pin)?.let { pin -> viewModel(key = "vehicle_$key") { vehicleViewModel(pin.id) } },
+        vehicle = (source as? ParkingSource.Pin)?.let { pin -> viewModel(key = "vehicle_$key") { vehicleViewModel(pin.id) } },
         choosing,
     )
 }

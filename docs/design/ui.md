@@ -3,7 +3,7 @@
 Jetpack Compose with Material 3 (`DudeParkTheme`, dynamic colour on Android 12+).
 The reasoning is in the [spec](../specs/spot-first-ui.md).
 
-## Layout: the spot first
+## Layout: where it is parked first
 There are no tabs but one stack: **Home** at the bottom, and on top of it what one digs into. Back goes up one level.
 
 Which screen, mode or dialog leads to which, and by what, is in [Navigation](navigation.md).
@@ -17,14 +17,14 @@ export is open. The sheet has one of these (`HomeMode`):
 - **the answer:** the icon and name of a tracked vehicle, or of a **guess** with a question mark (*Car?*), its number plate if entered, and since when it is there or when it left;
   **Navigate** (a `geo:` link to any maps app) and, for what left, *Mark as parked*. Chips choose between the tracked vehicles, each where
   it is or was last, those that are parked first, then what else is shown; `pins.showGuesses` adds the newest guess of each transport.
-  One without any spot, as when its only pin was deleted in the raw data, isn't there; pointing out a place puts it back when it is the only one, and *Change vehicle* at another spot offers it. When there is nothing at all, as at the first open,
+  One without any parking, as when its only pin was deleted in the raw data, isn't there; pointing out a place puts it back when it is the only one, and *Change vehicle* at another parking offers it. When there is nothing at all, as at the first open,
   Home offers *Add vehicle* and *Start tracking* (*Set location* when that runs already);
-- **the details** (drag the sheet up, the arrow, a chip or a pin on the map): below the answer all of the [spot details](#spot-details-spotscreen--spotviewmodel),
-  and on the map above it the whole last trip. Lowering the sheet, the arrow or back goes to the answer, where the map shows the spot close by. So
+- **the details** (drag the sheet up, the arrow, a chip or a pin on the map): below the answer all of the [parking details](#parking-details-parkingscreen--parkingviewmodel),
+  and on the map above it the whole last trip. Lowering the sheet, the arrow or back goes to the answer, where the map shows the parking close by. So
   opening the app tells where it is, and choosing a vehicle tells all about it, without another screen;
 - **change location** (*Change location* in the details, *Set location* when nothing is known yet): the map has the
-  [location chooser](#location-chooser-locationchooser), which begins close up at the spot. The `+`, *History*, *Settings* and the banner are away meanwhile. Below the map are *Set spot*, *Cancel* and the detected
-  places. *Set spot* takes the picked place with its time; else the point under the pin, where what is still there keeps its parking and what has
+  [location chooser](#location-chooser-locationchooser), which begins close up where it is parked. The `+`, *History*, *Settings* and the banner are away meanwhile. Below the map are *Set here*, *Cancel* and the detected
+  places. *Set here* takes the picked place with its time; else the point under the pin, where what is still there keeps its parking and what has
   left, or a first vehicle, is parked now. *Cancel* and back lead to where one came from; back first folds an open list. The pins of the vehicles
   are there to tap too: the one it is about does what *Cancel* does, and another one of its transport is swapped with it as by *Change vehicle*, with *Undo*,
   after which the sheet is still about the vehicle one came for.
@@ -47,10 +47,10 @@ off) or *Show guesses*, with *Don't ask again* (`pins.askAboutGuesses` off). It 
 Around each is a shaded circle of its accuracy, as around the locs of the raw data: that of the end of the trip, or what the user said. Where it isn't known the circle is `pins.handAccuracyMeters`.
 
 ## Location chooser (`LocationChooser`)
-The one way to point out where a vehicle is: in *Add vehicle*, in *Change location* on Home and on the page of a parking spot. The map moves under a fixed pin
+The one way to point out where a vehicle is: in *Add vehicle*, in *Change location* on Home and on the page of a parking. The map moves under a fixed pin
 in its middle, with the address bar over it and [*My location*](#home-homescreen--homeviewmodel) at the bottom right.
 
-The **detected places** are numbered on the map (not on the page of a spot, which moves only the pin of that parking): where drives and rides of the last `pins.candidateHours` ended, older pins and marks in that time, where a trip
+The **detected places** are numbered on the map (not on the page of a parking, which moves only the pin of that parking): where drives and rides of the last `pins.candidateHours` ended, older pins and marks in that time, where a trip
 took a tracked vehicle in that time however long it had stood there (it may have been a bus), and guesses of the last `pins.guessDays`, shown on Home or not
 (but for the one it is about). The row *Detected places* below the map has their number (or *Searching…*, *None*) and unfolds their list,
 newest first, while the map stays in use. A tap on a row or a marker puts that place under the pin and picks it; whatever moves the map lets go of it.
@@ -64,28 +64,28 @@ place becomes, with the metres below it. It always starts at `pins.handAccuracyM
 wider or narrower; letting go zooms the map to `pins.ringViewRatio` (4) times its radius, so that it can be dragged both ways again. The map never moves with it, a pinch
 that begins on it zooms as anywhere else, and a tap on it is for the pin below it. It is on scale, so on a map that is far out it is too small to see until one zooms in. A picked detected place has no ring: it keeps its own accuracy.
 
-The map follows where it begins (the phone, or the spot) only while the user hasn't moved it or asked for something.
+The map follows where it begins (the phone, or the parking) only while the user hasn't moved it or asked for something.
 
 ## Add vehicle (`AddVehicleScreen` + `AddVehicleViewModel`)
 The [location chooser](#location-chooser-locationchooser) on a map `pins.addMapMeters` wide around the phone. Below it are *Car* or *Bicycle*, a name and next to it a number plate if wanted,
 *Add here* and the detected places. A picked guess becomes the vehicle, so its earlier parkings come along. It asks for the location permission once; without
 it one moves the map.
 
-## Spot details (`SpotScreen` + `SpotViewModel`)
-The same content in two places (`SpotAbout`): in Home's sheet for what is shown there, and on a page of its own, with a small map, for one from the
+## Parking details (`ParkingScreen` + `ParkingViewModel`)
+The same content in two places (`ParkingAbout`): in Home's sheet for what is shown there, and on a page of its own, with a small map, for one from the
 history. The page has above it what is parked there: its pin, its name (or *Car*, *Bicycle*), its number plate if entered and the time, with *Navigate*.
 Its map also has the other pins that Home has, each where it is or was last, but doesn't zoom out to them; tapping one does nothing. Where the
-vehicle of the spot itself stands now isn't on it.
+vehicle of the parking itself stands now isn't on it.
 
-**Last trip** comes first: from when to when, how long and how far. While the vehicle is under way it is the **Current trip**, from the spot it left
-to the newest loc; it grows with each loc, and the map keeps it whole in view, also in Home's answer, until the user moves the map or taps *My location*. The map opens on its whole way; on the page *Show spot* zooms to the spot and *Show trip* back.
+**Last trip** comes first: from when to when, how long and how far. While the vehicle is under way it is the **Current trip**, from the parking it left
+to the newest loc; it grows with each loc, and the map keeps it whole in view, also in Home's answer, until the user moves the map or taps *My location*. The map opens on its whole way; on the page *Show location* zooms to where it is parked and *Show trip* back.
 Without locs of it in the log it says so. Home looks it up while the sheet is still low, so that it is there on opening, and keeps the last
 outcome while it reads the log again. *Change vehicle* (only for a
 pin that is there) lists what it can be instead: the other parked ones of that transport, the one under way, the other vehicles and *New vehicle*; the
 choice can be undone.
-A spot can't be removed: when it is wrong, one says where the vehicle is or which one it was.
+A parking can't be removed: when it is wrong, one says where the vehicle is or which one it was.
 
-*Change location* (on the page only for what is there) opens the [location chooser](#location-chooser-locationchooser) until *Set spot*; on Home that is the mode above, on the page it
+*Change location* (on the page only for what is there) opens the [location chooser](#location-chooser-locationchooser) until *Set here*; on Home that is the mode above, on the page it
 moves the pin of this parking, without detected places, and a tap on that pin does what *Cancel* does. *Undo* puts a moved pin back. Below it, under *Parking situation*, a
 **photo** and a **note**. The photo is taken or chosen with the same icon buttons as the picture below, for a pin or a parking mark; tapping the photo shows it over the whole screen. They belong to this parking
 and stay with it in the history.
@@ -98,7 +98,7 @@ permission. A picture goes before the logo; the third removes it, which brings t
 *Remove vehicle*, for a tracked one, asks first: it leaves from where it stands and its parkings stay in the history with its name, which can't be edited any more.
 
 ## History (`HistoryScreen`)
-All spots by day, newest first; each opens its details. A spot says *still parked* while its vehicle stands there, wherever the phone is, and else when it left. The chip *Guesses*, there when there are any, shows or hides them; it starts as `pins.showGuesses`.
+All parkings by day, newest first; each opens its details. A parking says *still parked* while its vehicle stands there, wherever the phone is, and else when it left. The chip *Guesses*, there when there are any, shows or hides them; it starts as `pins.showGuesses`.
 
 ## Tracking (`TrackingScreen` + `TrackingViewModel`)
 In Settings. `TrackingBanner` is the short form on the home screen: only there when tracking is off or something needs action; not that it is off when Home itself offers to start it.
@@ -119,7 +119,7 @@ ended the app, another notification says so.
 
 ## Raw data
 Two views of all that was recorded, with a switch between them that keeps the state of the other: the **Map** and the **Timeline**, for my own log or an
-opened export. The only way there is Settings › Advanced in developer mode (`app.developerMode`, off by default), none from Home or a spot;
+opened export. The only way there is Settings › Advanced in developer mode (`app.developerMode`, off by default), none from Home or a parking;
 opening an export shows them by itself.
 
 ### Map (`MapScreen` + `MapViewModel`)
@@ -152,7 +152,7 @@ default. With it on,
 stationary point: a larger dot (10 px against 6 px) at the weighted mean position, with an accuracy circle of the period's
 combined accuracy: the 68 % radius of σ_period, which shrinks as the stop gets
 more locs spread over more time (`StillPeriod`, [spec](../specs/still-period-gaps.md)).
-The locs of a move stay single dots, each in the class of its activity period. Stops at one spot are bridged across gaps of up to 30 minutes when no loc and
+The locs of a move stay single dots, each in the class of its activity period. Stops in one place are bridged across gaps of up to 30 minutes when no loc and
 no moving activity estimate in the gap shows movement (`bridgePeriods`). The
 pipeline is time window, then merging (it sees the hidden inaccurate locs as
 evidence), then hiding for the display. Its tap card shows start and end time, the number of merged

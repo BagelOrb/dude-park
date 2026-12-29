@@ -154,7 +154,7 @@ class MapViewModelFiltersTest {
 
     @Test
     fun hiddenInaccurateLocsAreNotShownNorCountedButShownOnesBecomeOutliers() = runTest {
-        // 150 m is too vague to be fitted: between two stops at one spot it is a bridged outlier when shown; hidden, it is not counted.
+        // 150 m is too vague to be fitted: between two stops in one place it is a bridged outlier when shown; hidden, it is not counted.
         listOf(0L, 1L, 2L, 10L, 11L, 12L).forEach { locs.save(aLoc(time = t0.plusSeconds(60 * it))) }
         locs.save(aLoc(accuracyMeters = 150f, time = t0.plusSeconds(6 * 60)))
         val vm = viewModel()
@@ -267,14 +267,14 @@ class MapViewModelFiltersTest {
         }
     }
 
-    /** Two stops at one spot, 20 minutes apart (like the phone's 17:28–17:46 and 18:04–18:10). */
+    /** Two stops in one place, 20 minutes apart (like the phone's 17:28–17:46 and 18:04–18:10). */
     private suspend fun saveTwoStopsWithAGap() {
         repeat(4) { locs.save(aLoc(accuracyMeters = 10f, time = t0.plusSeconds(60L * it))) }
         repeat(4) { locs.save(aLoc(accuracyMeters = 10f, time = t0.plusSeconds(60L * (23 + it)))) }
     }
 
     @Test
-    fun twoStopsAtOneSpotMergeAcrossAGapAndTheCircleUsesTheCombinedAccuracy() = runTest {
+    fun twoStopsInOnePlaceMergeAcrossAGapAndTheCircleUsesTheCombinedAccuracy() = runTest {
         saveTwoStopsWithAGap()
 
         viewModel().uiState.test {

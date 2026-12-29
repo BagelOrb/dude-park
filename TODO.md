@@ -5,15 +5,15 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
 
 ## 1. Follow-ups
 - [ ] Later (owner's call): T19 [short pauses](docs/specs/track-segmentation.md) (#42), filtering traffic-light stops between stretches of the same transport; specced, not scheduled. Since T43 such a stop mostly has the class of the ride around it; what is left is not drawing it as a stop
-- [ ] Follow-up: estimate τ (`detection.errorCorrelationMinutes`) from the user's still periods; check that long stops' shrunk σ doesn't keep separate visits to one spot apart too often
+- [ ] Follow-up: estimate τ (`detection.errorCorrelationMinutes`) from the user's still periods; check that long stops' shrunk σ doesn't keep separate visits to one place apart too often
 - [ ] Segmentation speed for long blocks: a week recorded without a 5-minute gap takes several seconds on a 4-core JVM (estimated from a day, 50 times; longer on the phone), and a new loc restarts it, so *Last 7 days* or *All* may never finish while tracking. Keeping the last result per block (exact) first; a bounded segment length or cutting blocks needs the owner's approval
 - [ ] Timeline accessibility: per-item semantics for the Canvas (it only has a summary contentDescription now)
 - [ ] Segmentation: once the owner exports a real walk (Settings › Data & storage › Export), add it as a regression fixture
 - [ ] Segmentation: evaluate Activity Recognition as evidence in the segment-type likelihood; the main candidate for the false Stops in a stroll with correlated noise
 
 - [ ] Saying where one vehicle stands can, rarely (15 of 40,000 random days), let an earlier trip take another tracked vehicle beside its start at the next look: a pin has room for one `keptMillis` only, and a new pin beside the one a trip took lets that trip choose again (`placeVehicle`). Keep the start of the trip on the pin it left from (`PinChain.stoodElsewhere` must look there too), and let the random-day test check that the other vehicles stay put
-- [ ] Parking spots: a notification when the app thinks you parked, with *Change location*; and a home-screen widget
-- [ ] Parking spots: on a map without a network the marker isn't drawn either (see the style-load item in section 4)
+- [ ] Parkings: a notification when the app thinks you parked, with *Change location*; and a home-screen widget
+- [ ] Parkings: on a map without a network the marker isn't drawn either (see the style-load item in section 4)
 
 ## 2. Owner setup (can't be done by agents)
 - [ ] `main` is protected, but require the `checks` and `lint` status checks there

@@ -1,0 +1,108 @@
+package com.bagelorb.dudepark.feature.map.parkings
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.bagelorb.dudepark.R
+import com.bagelorb.dudepark.core.ui.rememberBitmap
+import com.bagelorb.dudepark.domain.parkings.Parking
+
+/** What can be added to a parking. */
+class DetailsEdits(
+    val onMove: () -> Unit,
+    val onUndoMove: () -> Unit,
+    val onNote: (String) -> Unit,
+    val onRemovePhoto: () -> Unit,
+    val picker: PicturePicker,
+)
+
+/** The photo and the note of [parking]. */
+@Composable
+internal fun Details(state: DetailsUiState, parking: Parking, edits: DetailsEdits) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (state.movedFrom != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.details_moved))
+                TextButton(onClick = edits.onUndoMove) { Text(stringResource(R.string.map_edit_undo)) }
+            }
+        }
+        // Words and picture say the same thing: how it stands there. The buttons come first, as they have no other words.
+        Text(stringResource(R.string.details_photo), style = MaterialTheme.typography.titleMedium)
+        Photo(state, edits)
+        Note(parking.note.orEmpty(), edits.onNote)
+    }
+}
+
+@Composable
+private fun Note(note: String, onNote: (String) -> Unit) {
+    // What is typed is kept here: the stored note comes back later, and without the space one has just typed.
+    var typed by rememberSaveable { mutableStateOf(note) }
+    OutlinedTextField(
+        value = typed,
+        onValueChange = {
+            typed = it
+            onNote(it)
+        },
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(stringResource(R.string.details_note)) },
+    )
+}
+
+@Composable
+private fun Photo(state: DetailsUiState, edits: DetailsEdits) {
+    state.photo?.let { rememberBitmap(it) }?.let { PhotoImage(it) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PictureButton(R.drawable.ic_photo_library, R.string.details_photo_choose, edits.picker.choose)
+        PictureButton(R.drawable.ic_photo_camera, R.string.details_photo_take, edits.picker.take)
+        if (state.photo != null) PictureButton(R.drawable.ic_delete, R.string.details_photo_remove, edits.onRemovePhoto)
+    }
+    if (state.isPhotoRefused) Text(stringResource(R.string.vehicle_picture_refused), color = MaterialTheme.colorScheme.error)
+}
+
+/** The photo, and over the whole screen once tapped. */
+@Composable
+private fun PhotoImage(photo: ImageBitmap) {
+    val description = stringResource(R.string.details_photo_description)
+    var isLarge by rememberSaveable { mutableStateOf(false) }
+    Image(photo, description, Modifier.fillMaxWidth().heightIn(max = 240.dp).clickable { isLarge = true }, contentScale = ContentScale.Fit)
+    if (isLarge) {
+        Dialog(onDismissRequest = { isLarge = false }, DialogProperties(usePlatformDefaultWidth = false)) {
+            Image(photo, description, Modifier.fillMaxSize().clickable { isLarge = false }, contentScale = ContentScale.Fit)
+        }
+    }
+}
+
+/** What to do while the map moves under the pin. */
+@Composable
+internal fun Moving(onDone: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.details_moving), style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onDone) { Text(stringResource(R.string.place_set)) }
+            TextButton(onClick = onCancel) { Text(stringResource(R.string.settings_cancel)) }
+        }
+    }
+}

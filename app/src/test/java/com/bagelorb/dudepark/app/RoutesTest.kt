@@ -9,8 +9,8 @@ import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.set
 import com.bagelorb.dudepark.core.testing.TestKind
+import com.bagelorb.dudepark.domain.parkings.ParkingSource
 import com.bagelorb.dudepark.domain.pins.Place
-import com.bagelorb.dudepark.domain.spots.SpotSource
 import com.bagelorb.dudepark.feature.account.SettingsPage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -57,7 +57,7 @@ class RoutesTest {
 
     @Test
     fun backGoesUpOneLevelAtATime() {
-        navController.navigate(Routes.spot(SpotSource.Pin(3)))
+        navController.navigate(Routes.parking(ParkingSource.Pin(3)))
         navController.navigate(Routes.settingsPage(SettingsPage.PARKING))
 
         navController.popBackStack()
@@ -81,15 +81,15 @@ class RoutesTest {
     }
 
     @Test
-    fun aSpotSurvivesTheWayThroughItsRoute() {
+    fun aParkingSurvivesTheWayThroughItsRoute() {
         val sources = listOf(
-            SpotSource.Pin(3), SpotSource.Mark(4), SpotSource.RideEnd(Transport.BICYCLE, 1_767_261_600_000, Place(-0.00001, -5.25)),
-            SpotSource.RideEnd(Transport.VEHICLE, 5, Place(52.0, 5.0, 12.3f)),
+            ParkingSource.Pin(3), ParkingSource.Mark(4), ParkingSource.RideEnd(Transport.BICYCLE, 1_767_261_600_000, Place(-0.00001, -5.25)),
+            ParkingSource.RideEnd(Transport.VEHICLE, 5, Place(52.0, 5.0, 12.3f)),
         )
 
-        assertEquals(sources, sources.map { spotSourceOf(spotArgument(it)) })
-        navController.navigate(Routes.spot(sources[2]))
-        assertEquals(sources[2], spotSourceOf(checkNotNull(navController.currentBackStackEntry?.arguments?.getString("source"))))
+        assertEquals(sources, sources.map { parkingSourceOf(parkingArgument(it)) })
+        navController.navigate(Routes.parking(sources[2]))
+        assertEquals(sources[2], parkingSourceOf(checkNotNull(navController.currentBackStackEntry?.arguments?.getString("source"))))
     }
 
     @Test

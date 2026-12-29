@@ -9,7 +9,7 @@ current: docs change in the same PR as the code they describe.
 - [Spec: Map explore mode and the stationary filter](specs/map-explore.md): map modes; merge stationary periods
 - [Spec: Map time filter](specs/map-time-filter.md): show one time range on the map
 - [Spec: Accuracy filter and statistical stationary merging](specs/stationary-statistics.md): hide inaccurate locs; χ² tests at one significance level; bridging an outlier
-- [Spec: Combined stop accuracy and bridging gaps](specs/still-period-gaps.md): stop accuracy shrinks with more locs; stops at one spot merge across gaps
+- [Spec: Combined stop accuracy and bridging gaps](specs/still-period-gaps.md): stop accuracy shrinks with more locs; stops in one place merge across gaps
 - [Spec: Settings](specs/settings.md): settings file with defaults in the repo; Settings screen
 - [Spec: Settings carry over](specs/settings-carry-over.md): settings travel in the backup and come back with Restore
 - [Spec: Export and import](specs/data-export.md): share a time range as a JSON file; view someone else's file
@@ -22,7 +22,7 @@ current: docs change in the same PR as the code they describe.
 - [Spec: Keep tracking in the background](specs/keep-tracking.md): tracking resumes after Android ended the app; the notification stays
 - [Spec: Activity classification](specs/activity-classification.md): one class per moment from speed, distance and estimates; labels removed; one look on the Map and the Timeline
 - [Spec: Data levels](specs/data-levels.md) (draft): raw data becomes periods, then only park locs, then nothing; which data goes first
-- [Spec: The parking spot first](specs/spot-first-ui.md): home is the answer; possible spots, details and raw data lie behind it
+- [Spec: The parking spot first](specs/spot-first-ui.md): home is the answer; possible places, details and raw data lie behind it
 - [Spec: Vehicles](specs/vehicles.md): a pin stands for one car or bicycle; its last trip, name and picture; swapping; exact place, note, photo
 - [Spec: Tracked vehicles](specs/tracked-vehicles.md): the vehicles the app follows; guesses look like guesses and can be off; adding one by hand; tickets T49–T52
 - [Glossary](glossary.md): the words we use

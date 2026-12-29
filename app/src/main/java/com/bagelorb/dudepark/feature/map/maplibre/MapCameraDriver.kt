@@ -10,7 +10,7 @@ import com.bagelorb.dudepark.feature.map.CameraTarget
 import com.bagelorb.dudepark.feature.map.GeoPoint
 import com.bagelorb.dudepark.feature.map.centreY
 import com.bagelorb.dudepark.feature.map.fitMargin
-import com.bagelorb.dudepark.feature.map.spots.SpotCamera
+import com.bagelorb.dudepark.feature.map.parkings.ParkingCamera
 import com.bagelorb.dudepark.feature.map.tapShift
 import kotlin.math.log2
 import org.maplibre.android.camera.CameraPosition
@@ -37,7 +37,7 @@ fun rememberMapCameraDriver(host: MapHost): MapCameraDriver? {
  */
 class MapCameraDriver internal constructor(private val map: MapLibreMap, private val view: MapView) :
     CameraDriver,
-    SpotCamera {
+    ParkingCamera {
     private var bottomPadding = 0f
     private var onPlace: ((CameraPlace) -> Unit)? = null
     private var onScale: (Double) -> Unit = {}

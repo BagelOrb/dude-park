@@ -19,7 +19,7 @@ After a change, walk the graph:
 - **Depth:** is what is needed daily at most 1 press away, and nothing rare above it?
 - **Dead ends and traps:** can every node be left, by back and by something visible? Does back lead where one came from?
 - **Two ways:** two edges to one node from the same place, or two nodes answering the same question?
-- **Scope:** does anything on a spot or vehicle change something app-wide?
+- **Scope:** does anything on a parking or vehicle change something app-wide?
 - **Developer things:** can a node meant for development be reached without developer mode?
 - **Lost ways:** after removing an edge, is every node still reachable in every state (no vehicle, left, guess)?
 
@@ -33,7 +33,7 @@ flowchart LR
   s_home["Home"]
   s_add["Add vehicle"]
   s_history["History"]
-  s_spot["Parking spot"]
+  s_parking["Parking"]
   s_tracking["Tracking"]
   s_settings["Settings menu"]
   g_raw["Raw data: Map and Timeline"]
@@ -42,7 +42,7 @@ flowchart LR
   x_launcher -->|"tap"| s_home
   s_home -->|"+ button, or Add vehicle [nothing to show yet]"| s_add
   s_home -->|"History button"| s_history
-  s_history -->|"tap a spot"| s_spot
+  s_history -->|"tap a parking"| s_parking
   s_home -->|"banner: Tracking details [off or needs action]"| s_tracking
   s_home -->|"Settings button"| s_settings
   s_settings -->|"Tracking"| s_tracking
@@ -52,7 +52,7 @@ flowchart LR
 ```
 
 ## Home
-The `+`, History and Settings buttons are there in every state of Home but `m_location`. `m_location`, `m_spot_move` and the map of `s_add` are
+The `+`, History and Settings buttons are there in every state of Home but `m_location`. `m_location`, `m_parking_move` and the map of `s_add` are
 the same [location chooser](ui.md#location-chooser-locationchooser).
 
 ```mermaid
@@ -75,8 +75,8 @@ flowchart TD
   m_details -->|"Mark as parked [left]"| m_answer
   m_details -->|"Navigate"| x_maps
   m_details -->|"drag down, arrow or back"| m_answer
-  m_location -->|"Set spot [a detected place, or nothing was there]"| m_answer
-  m_location -->|"Set spot [moves what is there]"| m_details
+  m_location -->|"Set here [a detected place, or nothing was there]"| m_answer
+  m_location -->|"Set here [moves what is there]"| m_details
   m_location -->|"Cancel or back [opened from the answer]"| m_answer
   m_location -->|"Cancel or back [opened from the details]"| m_details
   m_location -->|"map pin of the vehicle it is about [opened from the details]"| m_details
@@ -98,21 +98,21 @@ flowchart TD
 | Node | Answers | Back | Presses | Code |
 |------|---------|------|---------|------|
 | `m_answer` | Where is it, since when, how far? | leaves the app | 0 | `HomeScreen`, `HomeAnswer` in `HomeSheet.kt` |
-| `m_details` | How did it get there, and what can I add or correct? | `m_answer` | 1 | `SpotAbout` in `SpotScreen.kt` |
+| `m_details` | How did it get there, and what can I add or correct? | `m_answer` | 1 | `ParkingAbout` in `ParkingScreen.kt` |
 | `m_location` | Where is it really? | where it was opened from | 2; 1 with nothing to show | `ChangeLocation.kt`, `LocationChooser.kt` |
 | `o_places` | Where did the app see something being left? | folds, stays in `m_location` | 3; 2 with nothing to show | `DetectedPlaces` in `LocationChooser.kt` |
 | `o_hide_guesses` | Keep seeing guesses? | closes, guesses kept | by itself | `HideGuessesDialog` |
 
-## Spot details, add and history
-`g_about` is the same content in Home's raised sheet and on the page of one spot.
+## Parking details, add and history
+`g_about` is the same content in Home's raised sheet and on the page of one parking.
 
 ```mermaid
 flowchart TD
   m_details(["Home: details"])
   s_history["History"]
-  s_spot["Parking spot (page)"]
-  g_about["All about a spot"]
-  m_spot_move(["Parking spot: moving the pin"])
+  s_parking["Parking (page)"]
+  g_about["All about a parking"]
+  m_parking_move(["Parking: moving the pin"])
   o_editor{{"Vehicle editor"}}
   o_swap{{"Change vehicle list"}}
   o_photo{{"Photo, full screen"}}
@@ -124,17 +124,17 @@ flowchart TD
   x_location_perm[["Location permission"]]
 
   m_details --- g_about
-  s_spot --- g_about
-  s_history -->|"tap a spot"| s_spot
+  s_parking --- g_about
+  s_history -->|"tap a parking"| s_parking
   s_history -->|"Guesses chip [there are guesses]"| s_history
-  s_spot -->|"Change location [spot is there]: moves only this spot"| m_spot_move
-  m_spot_move -->|"Set, Cancel, back or its own pin"| s_spot
-  m_spot_move -->|"address bar: centres the map there"| m_spot_move
-  m_spot_move -->|"drag the accuracy ring: zooms to it"| m_spot_move
-  m_spot_move -->|"my-location button [permission missing]"| x_location_perm
-  s_spot -->|"my-location button [permission missing]"| x_location_perm
-  s_spot -->|"Show trip / Show spot [a trip is known]"| s_spot
-  s_spot -->|"Navigate"| x_maps
+  s_parking -->|"Change location [parking is there]: moves only this parking"| m_parking_move
+  m_parking_move -->|"Set, Cancel, back or its own pin"| s_parking
+  m_parking_move -->|"address bar: centres the map there"| m_parking_move
+  m_parking_move -->|"drag the accuracy ring: zooms to it"| m_parking_move
+  m_parking_move -->|"my-location button [permission missing]"| x_location_perm
+  s_parking -->|"my-location button [permission missing]"| x_location_perm
+  s_parking -->|"Show trip / Show location [a trip is known]"| s_parking
+  s_parking -->|"Navigate"| x_maps
   g_about -->|"vehicle icon [park pin]"| o_editor
   g_about -->|"Change vehicle [park pin with another option]"| o_swap
   g_about -->|"Parking situation: choose or take [park pin or mark]"| x_picture
@@ -148,14 +148,14 @@ flowchart TD
   s_add -->|"my-location button [permission missing]"| x_location_perm
 ```
 
-The note is edited in place. A spot of a ride end (no park pin or mark) has no note, photo or editor.
+The note is edited in place. A parking of a ride end (no park pin or mark) has no note, photo or editor.
 
 | Node | Answers | Back | Presses | Code |
 |------|---------|------|---------|------|
 | `s_add` | What else do I track, and where is it? | Home | 1 | `AddVehicleScreen` |
 | `s_history` | Where was it before? | Home | 1 | `HistoryScreen` |
-| `s_spot` | All about one past or present spot | `s_history` | 2 | `SpotScreen` |
-| `m_spot_move` | Where exactly did this one stand? | `s_spot` | 3 | `SpotScreen` |
+| `s_parking` | All about one past or present parking | `s_history` | 2 | `ParkingScreen` |
+| `m_parking_move` | Where exactly did this one stand? | `s_parking` | 3 | `ParkingScreen` |
 | `o_editor` | What is this vehicle called and like? | closes it (also *Done*, the icon) | 1 | `VehicleEditor` |
 | `o_swap` | Which vehicle was it really? | leaves the details or page (*Cancel* closes it) | 2 | `VehicleSwap` |
 | `o_remove_vehicle` | Sure? It can't be undone | closes | 2 | `RemoveVehicle` |
@@ -225,7 +225,7 @@ and battery sections start folded. `s_data` has *Close export* while one is open
 |------|---------|------|---------|------|
 | `s_settings` | What can I change or manage? | Home | 1 | `SettingsMenuScreen` |
 | `o_settings_all` | Reset, save or load all settings | closes | 2 | `AllSettingsMenu` in `SettingsMenuScreen.kt` |
-| `s_detection` | When is a spot set, how does it look? | `s_settings` | 2 | `SettingsScreen`, page `PARKING` |
+| `s_detection` | When is a parking set, how does it look? | `s_settings` | 2 | `SettingsScreen`, page `PARKING` |
 | `s_tracking` | Is it recording, and what does it lack? | `s_settings`, or Home from the banner | 2; 1 by the banner | `TrackingScreen` |
 | `s_recording` | What is recorded, how often? | `s_tracking` | 3; 2 by the banner | `SettingsScreen`, page `TRACKING` |
 | `s_data` | Export, open, restore, back up | `s_settings` | 2 | `DataScreen` |

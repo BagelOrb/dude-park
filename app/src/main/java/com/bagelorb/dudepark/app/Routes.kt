@@ -1,8 +1,8 @@
 package com.bagelorb.dudepark.app
 
 import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.domain.parkings.ParkingSource
 import com.bagelorb.dudepark.domain.pins.Place
-import com.bagelorb.dudepark.domain.spots.SpotSource
 import com.bagelorb.dudepark.feature.account.SettingsPage
 
 /** The destinations. [HOME] is the root; every other one lies on top of what it was opened from. */
@@ -10,8 +10,10 @@ object Routes {
     const val HOME = "home"
     const val ADD_VEHICLE = "add-vehicle"
     const val HISTORY = "history"
-    const val SPOT_ARGUMENT = "source"
-    const val SPOT = "spot/{$SPOT_ARGUMENT}"
+    const val PARKING_ARGUMENT = "source"
+
+    /** Still says spot: Android can bring back a screen that was open before an update by this name. */
+    const val PARKING = "spot/{$PARKING_ARGUMENT}"
     const val SETTINGS = "settings"
     const val TRACKING = "tracking"
     const val DATA = "data"
@@ -26,27 +28,27 @@ object Routes {
 
     fun settingsPage(page: SettingsPage) = "settings-${page.name.lowercase()}"
 
-    fun spot(source: SpotSource) = "spot/${spotArgument(source)}"
+    fun parking(source: ParkingSource) = "spot/${parkingArgument(source)}"
 }
 
 /** [source] as one piece of a route; it holds all there is to know, so the details can be opened again after the app was closed. */
-internal fun spotArgument(source: SpotSource): String = when (source) {
-    is SpotSource.Pin -> "pin_${source.id}"
-    is SpotSource.Mark -> "mark_${source.id}"
-    is SpotSource.RideEnd -> with(source.place) {
+internal fun parkingArgument(source: ParkingSource): String = when (source) {
+    is ParkingSource.Pin -> "pin_${source.id}"
+    is ParkingSource.Mark -> "mark_${source.id}"
+    is ParkingSource.RideEnd -> with(source.place) {
         listOfNotNull("ride", source.transport, source.timeMillis, latitude, longitude, accuracyMeters).joinToString("_")
     }
 }
 
-/** The inverse of [spotArgument]. */
-internal fun spotSourceOf(argument: String): SpotSource {
+/** The inverse of [parkingArgument]. */
+internal fun parkingSourceOf(argument: String): ParkingSource {
     val parts = argument.split("_")
     return when (parts[0]) {
-        "pin" -> SpotSource.Pin(parts[1].toLong())
-        "mark" -> SpotSource.Mark(parts[1].toLong())
+        "pin" -> ParkingSource.Pin(parts[1].toLong())
+        "mark" -> ParkingSource.Mark(parts[1].toLong())
         else -> {
             val place = Place(parts[3].toDouble(), parts[4].toDouble(), parts.getOrNull(5)?.toFloat())
-            SpotSource.RideEnd(Transport.valueOf(parts[1]), parts[2].toLong(), place)
+            ParkingSource.RideEnd(Transport.valueOf(parts[1]), parts[2].toLong(), place)
         }
     }
 }
