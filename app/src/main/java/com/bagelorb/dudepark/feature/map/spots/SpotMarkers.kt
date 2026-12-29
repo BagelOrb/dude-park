@@ -43,6 +43,9 @@ internal fun markersOf(state: HomeUiState): List<SpotMarker> {
     return numbered(others) + answers.map { pinOf(it, state.looks) }
 }
 
+/** What the map of one spot draws: the other vehicles, and the spot itself last. */
+internal fun markersOf(state: SpotUiState): List<SpotMarker> = (state.others + listOfNotNull(state.spot)).map { pinOf(it, state.looks) }
+
 /** The detected [places], with the numbers they have in the list. */
 internal fun numbered(places: List<ParkingSpot>): List<SpotMarker.Numbered> =
     places.mapIndexed { index, spot -> SpotMarker.Numbered(spot.place.toGeoPoint(), index + 1) }
