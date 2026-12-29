@@ -15,7 +15,7 @@ Reviewers check changes against this page (the *Standards* axis of
 - User-visible text in `strings.xml`.
 - A button says what it does, in one or two words where that is clear: *Remove spot*, not *Nothing is parked here*. It is no
   question and doesn't describe when to use it. The same action has the same label everywhere; a button that only opens a
-  screen or list may have its name (*Other places*).
+  screen or list may have its name (*Detected places*).
 - No `!!` outside tests. Handle errors explicitly at adapters (permissions,
   provider off, I/O) and turn them into states the UI can show.
 - Catch the specific exceptions and let programming errors crash. A broad `catch` is for a boundary that must not fail

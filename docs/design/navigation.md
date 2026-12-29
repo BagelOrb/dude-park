@@ -69,11 +69,13 @@ flowchart TD
   m_answer -->|"drag up or arrow [has a place]"| m_details
   m_answer -->|"vehicle chip or map pin [has a place]"| m_details
   m_answer -->|"vehicle icon [park pin]: editor open"| m_details
-  m_answer -->|"Set location [vehicle without a place, or nothing to show]"| m_location
-  m_details -->|"Change location [spot is there: not left, not a ride end]"| m_location
+  m_answer -->|"Set location [vehicle without a place, or nothing to show while tracking]"| m_location
+  m_details -->|"Change location"| m_location
   m_details -->|"drag down, arrow or back"| m_answer
-  m_location -->|"Set, Cancel or back [opened from the answer]"| m_answer
-  m_location -->|"Set, Cancel or back [opened from the details]"| m_details
+  m_location -->|"Set spot [a detected place, or nothing was there]"| m_answer
+  m_location -->|"Set spot [moves what is there]"| m_details
+  m_location -->|"Cancel or back [opened from the answer]"| m_answer
+  m_location -->|"Cancel or back [opened from the details]"| m_details
   m_location -->|"expand"| o_places
   o_places -->|"tap a row: centres the map and chooses it"| m_location
   m_location -->|"tap a numbered marker: the same"| m_location
@@ -89,8 +91,8 @@ flowchart TD
 |------|---------|------|---------|------|
 | `m_answer` | Where is it, since when, how far? | leaves the app | 0 | `HomeScreen`, `HomeAnswer` in `HomeSheet.kt` |
 | `m_details` | How did it get there, and what can I add or correct? | `m_answer` | 1 | `SpotAbout` in `SpotScreen.kt` |
-| `m_location` | Where is it really? | where it was opened from | 2; 1 without a place | `HomeScreen`, `HomeSheet.kt` |
-| `o_places` | Where did the app see something being left? | collapses or leaves `m_location` | 3; 2 without a place | `HomeSheet.kt` |
+| `m_location` | Where is it really? | where it was opened from | 2; 1 without a place | `ChangeLocation.kt` |
+| `o_places` | Where did the app see something being left? | folds, stays in `m_location` | 3; 2 without a place | `ChangeLocation.kt` |
 | `o_hide_guesses` | Keep seeing guesses? | closes, guesses kept | by itself | `HideGuessesDialog` |
 | `o_remove_vehicle` | Sure? It can't be undone | closes | 1 (on the answer) | `RemoveVehicle` |
 

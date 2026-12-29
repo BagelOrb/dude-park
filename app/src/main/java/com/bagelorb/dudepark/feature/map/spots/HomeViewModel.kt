@@ -43,20 +43,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/**
- * How deep the home screen is: the answer, all about it, the other possibilities, pointing the place out on the map, or moving the pin of
- * the answer to exactly where it stands.
- */
+/** How deep the home screen is: the answer, all about it, or changing the location of what is shown. */
 enum class HomeMode {
     ANSWER,
     DETAILS,
-    OTHERS,
-    PLACING,
-    MOVING,
-    ;
-
-    /** Whether it makes sense only for the spot it was opened for. */
-    val isAboutShown: Boolean get() = this == DETAILS || this == MOVING
+    CHANGE_LOCATION,
 }
 
 /** What the home screen can be about: where something is parked or was left, or a tracked vehicle [without a place][NoPlace]. */
@@ -82,19 +73,29 @@ data class HomeUiState(
     val current: CurrentSpots? = null,
     /** The one chosen among the [answers], else the first. */
     val shown: HomeAnswer? = null,
-    /** Where it may be instead; null while they are not looked for or not found yet. */
+    /** The detected places where it may be instead; null while they are not looked for or not found yet. */
     val others: List<ParkingSpot>? = null,
     val latestLoc: Loc? = null,
     val mode: HomeMode = HomeMode.ANSWER,
     val looks: Map<Transport, PinLook>,
     /** Whether to ask if guesses can go, now that the user has said something about a vehicle. */
     val asksToHideGuesses: Boolean = false,
+    /** Where back and *Cancel* lead from *Change location*. */
+    val back: HomeMode = HomeMode.ANSWER,
+    /** The one of the [others] that was chosen in *Change location*, or null for the point under the pin. */
+    val picked: ParkingSpot? = null,
 ) {
+    /** Whether the mode makes sense only for the spot it was opened for. */
+    val isAboutShown: Boolean get() = isAboutShown(mode, back)
+
     /** What is parked, what has left and what has no place yet, and then the guesses. */
     val answers: List<HomeAnswer>
         get() = current?.answers.orEmpty()
     val shownSpot: ParkingSpot? get() = (shown as? HomeAnswer.At)?.spot
 }
+
+private fun isAboutShown(mode: HomeMode, back: HomeMode): Boolean =
+    mode == HomeMode.DETAILS || (mode == HomeMode.CHANGE_LOCATION && back == HomeMode.DETAILS)
 
 internal val CurrentSpots.spots: List<ParkingSpot> get() = parked + left + guesses
 
@@ -122,8 +123,8 @@ data class SpotEdit(val undo: SpotUndo?, val kind: Kind = Kind.PLACED) {
 }
 
 /**
- * The home screen: where it is parked, and one step deeper where it may be instead. The other spots are looked for only while they are
- * listed, as that analyses the log.
+ * The home screen: where it is parked, and one step deeper changing that. The other places are detected only while the location is changed,
+ * as that analyses the log.
  */
 class HomeViewModel(
     private val spots: SpotFinder,
@@ -137,6 +138,8 @@ class HomeViewModel(
     private val chosen = MutableStateFlow(savedSource()?.let { Chosen(null, it) })
     private val mode = MutableStateFlow(if (chosen.value == null) HomeMode.ANSWER else HomeMode.DETAILS)
 
+    private val change = MutableStateFlow(LocationChange())
+
     /** The ids of the vehicles that were first tracked here, until the question about guesses is answered. */
     private val newVehicles = MutableStateFlow(emptySet<Long>())
     private val edits = MutableSharedFlow<SpotEdit>(extraBufferCapacity = 8)
@@ -144,9 +147,11 @@ class HomeViewModel(
     /** How each correction ended. */
     val outcomes: SharedFlow<SpotEdit> = edits.asSharedFlow()
 
+    private val isChanging = mode.map { it == HomeMode.CHANGE_LOCATION }.distinctUntilChanged()
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val others: Flow<List<ParkingSpot>?> = mode.map { it == HomeMode.OTHERS }.distinctUntilChanged().flatMapLatest { listed ->
-        if (!listed) return@flatMapLatest flowOf(null)
+    private val others: Flow<List<ParkingSpot>?> = isChanging.flatMapLatest { asked ->
+        if (!asked) return@flatMapLatest flowOf(null)
         combine(spots.current, chosen) { current, chosen ->
             // A guess on Home can be where the shown vehicle is.
             val shown = shownOf(current.answers, chosen)
@@ -160,13 +165,16 @@ class HomeViewModel(
     }
 
     val uiState: StateFlow<HomeUiState> = combine(
-        combine(spots.current, chosen, ::Pair), others, latestLoc, mode, combine(settings.settings, newVehicles, ::Pair),
-    ) { (current, chosen), others, loc, mode, (now, newVehicles) ->
+        combine(spots.current, chosen, ::Pair), others, latestLoc, combine(mode, change, ::Pair),
+        combine(settings.settings, newVehicles, ::Pair),
+    ) { (current, chosen), others, loc, (mode, change), (now, newVehicles) ->
         val asks = newVehicles.isNotEmpty() && now[SettingKeys.PINS_SHOW_GUESSES] && now[SettingKeys.PINS_ASK_ABOUT_GUESSES]
-        val state = HomeUiState(current, shown = null, others, loc, mode, pinLooksOf(now))
+        // One that is not detected any more can't be set.
+        val picked = change.picked?.takeIf { picked -> others == null || others.any { it.source == picked.source } }
+        val state = HomeUiState(current, shown = null, others, loc, mode, pinLooksOf(now), back = change.back, picked = picked)
         // What was chosen can be gone, and the details of something else are not what the user opened.
         val isOpen = chosen?.among(state.answers) is HomeAnswer.At
-        val shownMode = if (isOpen || !mode.isAboutShown) mode else HomeMode.ANSWER
+        val shownMode = if (isOpen || !isAboutShown(mode, change.back)) mode else HomeMode.ANSWER
         state.copy(shown = shownOf(state.answers, chosen), mode = shownMode, asksToHideGuesses = asks && shownMode == HomeMode.ANSWER)
     }.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), HomeUiState(looks = pinLooksOf(settings.settings.value)),
@@ -179,7 +187,7 @@ class HomeViewModel(
             spots.current.map { it.answers }.distinctUntilChangedBy { trackedIdsOf(it) }.collect { answers ->
                 val now = trackedIdsOf(answers)
                 val new = known?.let { now - it }.orEmpty()
-                val isOpen = mode.value == HomeMode.DETAILS && chosen.value?.among(answers) != null
+                val isOpen = mode.value != HomeMode.ANSWER && chosen.value?.among(answers) != null
                 if (new.isNotEmpty() && !isOpen) chosen.value = Chosen(new.last())
                 // One taken back or removed is nothing to ask about any more.
                 newVehicles.value = (newVehicles.value + new).intersect(now)
@@ -195,7 +203,7 @@ class HomeViewModel(
             }
         }
         viewModelScope.launch {
-            combine(mode, chosen) { mode, chosen -> chosen?.source.takeIf { mode.isAboutShown } }
+            combine(mode, change, chosen) { mode, change, chosen -> chosen?.source.takeIf { isAboutShown(mode, change.back) } }
                 .collect(::save)
         }
     }
@@ -237,10 +245,15 @@ class HomeViewModel(
     }
 
     fun setMode(mode: HomeMode) {
-        // The details stay those of what is shown now, also when a newer one comes in.
-        if (mode == HomeMode.DETAILS) uiState.value.shown?.let { chosen.value = Chosen(it) }
+        // The details and the changes stay those of what is shown now, also when a newer one comes in.
+        if (mode != HomeMode.ANSWER) uiState.value.shown?.let { chosen.value = Chosen(it) }
+        val from = uiState.value.mode
+        if (mode == HomeMode.CHANGE_LOCATION && from != mode) change.value = LocationChange(back = from)
         this.mode.value = mode
     }
+
+    /** The detected place that *Set* will take; null for the point under the pin. */
+    fun pick(spot: ParkingSpot?) = change.update { it.copy(picked = spot) }
 
     /** What is shown stands at [spot] instead. */
     fun correctTo(spot: ParkingSpot) = correct(spot) { vehicle -> actions.confirm(vehicle, spot) }

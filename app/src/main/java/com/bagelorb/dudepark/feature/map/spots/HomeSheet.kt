@@ -1,6 +1,6 @@
 package com.bagelorb.dudepark.feature.map.spots
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,12 +12,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +26,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -40,8 +41,8 @@ class HomeSheetActions(
     val onChoose: (HomeAnswer) -> Unit,
     val onMode: (HomeMode) -> Unit,
     val onItWasHere: (ParkingSpot) -> Unit,
-    /** One of the other places, on a page of its own. */
-    val onOther: (ParkingSpot) -> Unit,
+    /** One of the detected places was chosen in *Change location*. */
+    val onPick: (ParkingSpot) -> Unit,
     /** The place in the middle of the map is where it is parked, or where the pin that is being moved stands exactly. */
     val onSet: () -> Unit,
     val onAdd: () -> Unit,
@@ -53,14 +54,13 @@ class HomeSheetActions(
 /** The editor of the shown vehicle, which its icon opens and closes; [onToggle] is null for what can't be edited. */
 internal class VehicleToggle(val isOpen: Boolean, val onToggle: (() -> Unit)?)
 
-/** The part of the sheet that is always in view: the answer and what one does with it, or how to point out the place. */
+/** The part of the sheet that is always in view: the answer and what one does with it, or *Change location*. */
 @Composable
 internal fun HomeAnswer(state: HomeUiState, actions: HomeSheetActions, vehicle: VehicleToggle, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val shown = state.shown
         when {
-            state.mode == HomeMode.PLACING -> Placing(actions)
-            state.mode == HomeMode.MOVING -> Moving(actions.onSet, onCancel = { actions.onMode(HomeMode.DETAILS) })
+            state.mode == HomeMode.CHANGE_LOCATION -> ChangeLocation(state, actions)
             state.current == null -> Text(stringResource(R.string.home_loading))
             shown == null -> NoSpot(actions)
             else -> Answer(state, shown, actions, vehicle)
@@ -133,7 +133,6 @@ private fun At(state: HomeUiState, spot: ParkingSpot, actions: HomeSheetActions)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = { context.navigateTo(spot) }) { Text(stringResource(R.string.spot_navigate)) }
         if (spot.leftMillis != null) TextButton(onClick = { actions.onItWasHere(spot) }) { Text(stringResource(R.string.home_mark_parked)) }
-        TextButton(onClick = { actions.onMode(HomeMode.OTHERS) }) { Text(stringResource(R.string.home_others)) }
     }
 }
 
@@ -142,8 +141,7 @@ private fun At(state: HomeUiState, spot: ParkingSpot, actions: HomeSheetActions)
 @Composable
 private fun PointOut(vehicle: Vehicle, actions: HomeSheetActions) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { actions.onMode(HomeMode.PLACING) }) { Text(stringResource(R.string.home_pick_on_map)) }
-        TextButton(onClick = { actions.onMode(HomeMode.OTHERS) }) { Text(stringResource(R.string.home_others)) }
+        Button(onClick = { actions.onMode(HomeMode.CHANGE_LOCATION) }) { Text(stringResource(R.string.set_location)) }
         RemoveVehicle(nameText(vehicle, vehicle.transport)) { actions.onRemove(vehicle) }
     }
 }
@@ -159,49 +157,17 @@ private fun NoSpot(actions: HomeSheetActions) {
         if (actions.onFind != null) {
             TextButton(onClick = actions.onFind) { Text(stringResource(R.string.home_start)) }
         } else {
-            TextButton(onClick = { actions.onMode(HomeMode.OTHERS) }) { Text(stringResource(R.string.home_others)) }
+            TextButton(onClick = { actions.onMode(HomeMode.CHANGE_LOCATION) }) { Text(stringResource(R.string.set_location)) }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** A detected place, with its [number] on the map. */
 @Composable
-private fun Placing(actions: HomeSheetActions) {
-    Text(stringResource(R.string.home_placing), style = MaterialTheme.typography.titleLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = actions.onSet) { Text(stringResource(R.string.place_set)) }
-        TextButton(onClick = { actions.onMode(HomeMode.ANSWER) }) { Text(stringResource(R.string.settings_cancel)) }
-    }
-}
-
-/** The part of the sheet below the answer: the other places, numbered and dashed as on the map. */
-@Composable
-internal fun OtherSpots(state: HomeUiState, actions: HomeSheetActions, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth()) {
-        HorizontalDivider()
-        val others = state.others
-        val title = when {
-            others == null -> R.string.home_others_searching
-            others.isEmpty() -> R.string.home_others_none
-            else -> R.string.home_others
-        }
-        Text(stringResource(title), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
-        others.orEmpty().forEachIndexed { index, spot ->
-            NumberedSpot(index + 1, spot, onClick = { actions.onOther(spot) }) {
-                TextButton(onClick = { actions.onItWasHere(spot) }) { Text(stringResource(R.string.home_choose)) }
-            }
-        }
-        TextButton(onClick = { actions.onMode(HomeMode.PLACING) }, Modifier.padding(horizontal = 8.dp)) {
-            Text(stringResource(R.string.home_pick_on_map))
-        }
-    }
-}
-
-/** One of the other places, with its [number] on the map, and [trailing] what else one can do with it. */
-@Composable
-internal fun NumberedSpot(number: Int, spot: ParkingSpot, onClick: () -> Unit, trailing: @Composable () -> Unit = {}) {
+internal fun NumberedSpot(number: Int, spot: ParkingSpot, onClick: () -> Unit, isChosen: Boolean = false) {
+    val background = if (isChosen) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 4.dp),
+        Modifier.fillMaxWidth().background(background).selectable(isChosen, onClick = onClick).padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -213,6 +179,5 @@ internal fun NumberedSpot(number: Int, spot: ParkingSpot, onClick: () -> Unit, t
             val about = listOfNotNull(nameText(spot), stayText(spot)).joinToString(" · ")
             Text(about, style = MaterialTheme.typography.bodyMedium)
         }
-        trailing()
     }
 }
