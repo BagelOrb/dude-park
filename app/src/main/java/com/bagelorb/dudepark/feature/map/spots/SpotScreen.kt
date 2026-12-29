@@ -89,7 +89,12 @@ fun SpotScreen(viewModels: SpotViewModels, modifier: Modifier = Modifier) {
                     // Its own pin: it is where it was, as on Home.
                     if (details.isMoving && marker == pinOf(spot, state.looks)) onStopMoving()
                 }
-                if (details.isMoving) LocationChooser(map, viewModels.choosing, onLetGo = {})
+                if (details.isMoving) {
+                    LocationChooser(map, viewModels.choosing, onLetGo = {})
+                } else {
+                    val corner = Modifier.align(Alignment.BottomEnd).padding(8.dp)
+                    MyLocationButton(viewModels.choosing.myLocation, map, corner, about = showsTrip to place)
+                }
             }
             if (details.isMoving) {
                 val onDone = { map.centre()?.let { detailsViewModel.move(spot, it.toPlace()) } ?: Unit }

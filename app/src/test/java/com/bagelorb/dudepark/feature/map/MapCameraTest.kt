@@ -205,6 +205,14 @@ class MapCameraTest {
         assertTrue(step.taken)
     }
 
+    @Test
+    fun myLocationIsShownCloseUpAlsoOnAnEmptyWindow() {
+        val step = camera.next(empty(request = MapRequest.MyLocation(51.0, 4.0)))
+
+        assertEquals(CameraMove.CloseUp(GeoPoint(51.0, 4.0)), step.moves.last())
+        assertTrue(step.taken)
+    }
+
     // Priority: request, then playback, then follow live; a new window is fitted first.
 
     @Test

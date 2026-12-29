@@ -25,6 +25,7 @@ import com.bagelorb.dudepark.feature.account.ImportBanner
 import com.bagelorb.dudepark.feature.account.ImportBannerViewModel
 import com.bagelorb.dudepark.feature.map.MapScreen
 import com.bagelorb.dudepark.feature.map.MapViewModel
+import com.bagelorb.dudepark.feature.map.spots.MyLocationViewModel
 import com.bagelorb.dudepark.feature.timeline.TimelineScreen
 import com.bagelorb.dudepark.feature.timeline.TimelineViewModel
 
@@ -32,9 +33,11 @@ import com.bagelorb.dudepark.feature.timeline.TimelineViewModel
 fun NavGraphBuilder.rawDataGraph(container: AppContainer, navController: NavController) {
     composable(Routes.RAW_MAP) {
         val viewModel: MapViewModel = viewModel { container.mapViewModel() }
+        val myLocation: MyLocationViewModel = viewModel(key = "my_location") { container.myLocationViewModel() }
         RawDataFrame(container, navController, Routes.RAW_MAP) {
             MapScreen(
                 viewModel,
+                myLocation,
                 onShowInTimeline = {
                     container.selectionStore.requestTimeline()
                     switchRawData(navController, Routes.RAW_TIMELINE)

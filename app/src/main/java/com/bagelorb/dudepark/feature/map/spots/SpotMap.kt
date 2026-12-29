@@ -38,6 +38,11 @@ class SpotMapState(internal var before: GeoPoint? = null) {
         driver?.execute(CameraMove.Centre(point))
     }
 
+    /** Puts [point] in the middle of the uncovered map, close up. Nothing happens until the map is loaded. */
+    fun closeUpOn(point: GeoPoint) {
+        driver?.execute(CameraMove.CloseUp(point))
+    }
+
     /** Back to the camera that the map was given, away from where the user moved it. */
     fun goBack() {
         before = null

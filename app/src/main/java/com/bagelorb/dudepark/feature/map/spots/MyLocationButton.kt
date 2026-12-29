@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -20,34 +21,52 @@ import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.feature.map.GeoPoint
 
 /**
- * Brings [map] to where the phone is, at the zoom it has; [onLocate] is told that it was asked for. The dot in its circle is missing while
- * the phone is looked for.
+ * Brings [map] to where the phone is, close up or, when it [keepsZoom], at the zoom it has; [onLocate] is told that it was asked for.
+ * Dragging the map ends the search, and so does another value of [about], which is what the map is about.
  */
 @Composable
 internal fun MyLocationButton(
     viewModel: MyLocationViewModel,
     map: SpotMapState,
     modifier: Modifier = Modifier,
+    about: Any? = null,
+    keepsZoom: Boolean = false,
     onLocate: () -> Unit = {},
 ) {
+    DisposableEffect(viewModel, map) {
+        val stop = viewModel::stop
+        map.panListeners += stop
+        onDispose { map.panListeners -= stop }
+    }
+    MyLocationButton(viewModel, if (keepsZoom) map::centreOn else map::closeUpOn, modifier, about, onLocate)
+}
+
+/**
+ * Looks for the phone; [onFound] gets where it is, maybe twice: the newest loc there is and then a new one. The search ends when the button
+ * is gone or [about], which is what the map is about, changes. The dot in its circle is missing while the phone is looked for.
+ */
+@Composable
+internal fun MyLocationButton(
+    viewModel: MyLocationViewModel,
+    onFound: (GeoPoint) -> Unit,
+    modifier: Modifier = Modifier,
+    about: Any? = null,
+    onLocate: () -> Unit = {},
+) {
+    val currentOnFound by rememberUpdatedState(onFound)
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LocationPermission(state.permissionPromptPending, viewModel::onPermissionPromptShown, viewModel::onPermissionResult)
-    LaunchedEffect(viewModel, map, context) {
+    LaunchedEffect(viewModel, context) {
         viewModel.answers.collect { answer ->
             when (answer) {
-                is MyLocationAnswer.Found -> map.centreOn(GeoPoint(answer.loc.latitude, answer.loc.longitude))
+                is MyLocationAnswer.Found -> currentOnFound(GeoPoint(answer.loc.latitude, answer.loc.longitude))
                 is MyLocationAnswer.Problem -> Toast.makeText(context, textOf(answer), Toast.LENGTH_LONG).show()
             }
         }
     }
-    DisposableEffect(viewModel, map) {
-        val stop = viewModel::stop
-        map.panListeners += stop
-        onDispose {
-            map.panListeners -= stop
-            viewModel.stop()
-        }
+    DisposableEffect(viewModel, about) {
+        onDispose { viewModel.stop() }
     }
     val locate = {
         onLocate()
