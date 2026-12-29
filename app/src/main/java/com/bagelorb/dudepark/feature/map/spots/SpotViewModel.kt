@@ -5,9 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.settings.SettingsAccess
-import com.bagelorb.dudepark.core.spots.SpotActions
 import com.bagelorb.dudepark.core.spots.SpotFinder
-import com.bagelorb.dudepark.core.spots.SpotUndo
 import com.bagelorb.dudepark.core.ui.PinLook
 import com.bagelorb.dudepark.core.vehicles.PinsUndo
 import com.bagelorb.dudepark.core.vehicles.VehicleActions
@@ -32,20 +30,18 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class SpotUiState(
-    /** Null until it has been read and once it is removed. */
+    /** Null until it has been read and once it is gone. */
     val spot: ParkingSpot? = null,
     val trip: TripSearch = TripSearch.Running,
     val latestLoc: Loc? = null,
     val looks: Map<Transport, PinLook>,
     val ring: RingRules,
-    /** Set after the spot was removed here. */
-    val removal: SpotUndo? = null,
     val swap: SwapState = SwapState(),
     /** What Home shows, without this spot and its vehicle. */
     val others: List<ParkingSpot> = emptyList(),
 ) {
-    /** A pin that a trip took is history, and the end of a ride was never set: only what is said to stand there can be removed. */
-    val canRemove: Boolean get() = spot != null && spot.leftMillis == null && spot.source !is SpotSource.RideEnd
+    /** A pin that a trip took is history, and the end of a ride was never set: only what is said to stand there can be moved. */
+    val canMove: Boolean get() = spot != null && spot.leftMillis == null && spot.source !is SpotSource.RideEnd
 
     /** Whether the [trip] is the one that the vehicle is making now. */
     val isUnderWay: Boolean get() = (trip as? TripSearch.Done)?.trip?.isUnderWay == true
@@ -73,13 +69,12 @@ private fun ParkingSpot.isSameAs(spot: ParkingSpot): Boolean =
 class SpotViewModel(
     private val source: SpotSource,
     spots: SpotFinder,
-    private val actions: SpotActions,
     private val vehicles: VehicleActions,
     latestLoc: Flow<Loc?>,
     settings: SettingsAccess,
 ) : ViewModel() {
     /** What was done here, enough to take it back. */
-    private data class Done(val removal: SpotUndo? = null, val swap: PinsUndo? = null, val isTooLateToUndo: Boolean = false)
+    private data class Done(val swap: PinsUndo? = null, val isTooLateToUndo: Boolean = false)
 
     private val done = MutableStateFlow(Done())
 
@@ -108,36 +103,20 @@ class SpotViewModel(
     /** When it came and when it left: what decides which trip there is to tell about. */
     private val ParkingSpot.times: Any get() = timeMillis to leftMillis
 
-    private val edited = combine(swapOptions, done) { options, done ->
-        done.removal to SwapState(options, done.swap, done.isTooLateToUndo)
-    }
+    private val swap = combine(swapOptions, done) { options, done -> SwapState(options, done.swap, done.isTooLateToUndo) }
 
     private val spotAndOthers = combine(spot, spots.current) { spot, current ->
         spot to current.spots.filter { spot != null && !it.isSameAs(spot) }
     }
 
     val uiState: StateFlow<SpotUiState> = combine(
-        spotAndOthers, trip, latestLoc, settings.settings, edited,
-    ) { (spot, others), trip, loc, current, (removal, swap) ->
-        SpotUiState(spot, trip, loc, pinLooksOf(current), ringRulesOf(current), removal, swap, others)
+        spotAndOthers, trip, latestLoc, settings.settings, swap,
+    ) { (spot, others), trip, loc, current, swap ->
+        SpotUiState(spot, trip, loc, pinLooksOf(current), ringRulesOf(current), swap, others)
     }.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
         settings.settings.value.let { SpotUiState(looks = pinLooksOf(it), ring = ringRulesOf(it)) },
     )
-
-    fun remove() {
-        val spot = uiState.value.spot ?: return
-        // A second tap finds nothing to remove any more, and must not lose how to undo the first.
-        viewModelScope.launch { actions.remove(spot)?.let { undo -> done.update { it.copy(removal = undo) } } }
-    }
-
-    fun undoRemoval() {
-        val undo = done.value.removal ?: return
-        viewModelScope.launch {
-            actions.undo(undo)
-            done.update { it.copy(removal = null) }
-        }
-    }
 
     /** The pin is of [option]. One that is no longer an option by now does nothing: the new ones are on their way. */
     fun swap(option: SwapOption) {

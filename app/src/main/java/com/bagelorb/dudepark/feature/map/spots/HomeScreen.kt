@@ -196,7 +196,7 @@ private fun aboutOf(spot: ParkingSpot, viewModels: SpotViewModels, onMode: (Home
     )
     // Undoing these is in the snackbar.
     val edits = SpotEdits(
-        home::removeSpot, onUndo = {}, SwapEdits(home::swap, onUndo = {}), detailsEdits, viewModels.vehicle?.let { vehicleEditsOf(it) },
+        SwapEdits(home::swap, onUndo = {}), detailsEdits, viewModels.vehicle?.let { vehicleEditsOf(it) },
         changesWhatLeft = true,
     )
     return AboutSpot(state, details, edits)
@@ -344,7 +344,6 @@ private fun SpotEditSnackbar(
             val undo = edit.undo
             val done = when (edit.kind) {
                 SpotEdit.Kind.PLACED -> R.string.home_corrected
-                SpotEdit.Kind.REMOVED -> R.string.home_removed
                 SpotEdit.Kind.SWAPPED -> R.string.home_swapped
             }
             val message = context.getString(if (undo == null) R.string.map_edit_refused else done)

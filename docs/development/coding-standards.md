@@ -13,7 +13,7 @@ Reviewers check changes against this page (the *Standards* axis of
   composables are stateless where possible (state hoisting) and get a
   `Modifier` parameter.
 - User-visible text in `strings.xml`.
-- A button says what it does, in one or two words where that is clear: *Remove spot*, not *Nothing is parked here*. It is no
+- A button says what it does, in one or two words where that is clear: *Change location*, not *It is somewhere else*. It is no
   question and doesn't describe when to use it. The same action has the same label everywhere; a button that only opens a
   screen or list may have its name (*Detected places*).
 - No `!!` outside tests. Handle errors explicitly at adapters (permissions,

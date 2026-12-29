@@ -11,8 +11,6 @@ import kotlinx.coroutines.flow.flowOf
 object NoParkingMarks : ParkingMarkRepository {
     override suspend fun add(timeMillis: Long, place: LatLon, note: String?): ParkingMark? = null
 
-    override suspend fun restore(mark: ParkingMark): Boolean = false
-
     override suspend fun move(id: Long, timeMillis: Long, place: LatLon): Boolean = false
 
     override suspend fun setNote(id: Long, note: String?): Boolean = false

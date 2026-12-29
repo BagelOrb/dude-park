@@ -37,7 +37,7 @@ internal class SpotDay(start: java.time.Instant = java.time.Instant.parse("2026-
     val photos = FakeSpotPhotoRepository()
     val details = ParkingDetails(pins, marks, photos) {}
     val vehicleActions = VehicleActions(vehicles, pins, { parkPinRulesOf(settings.settings.value) }, clock) {}
-    val actions = StoredSpotActions(vehicleActions, marks, pins, photos) {}
+    val actions = StoredSpotActions(vehicleActions, pins, photos) {}
 
     suspend fun record() {
         log.locs.forEach { locs.save(it) }

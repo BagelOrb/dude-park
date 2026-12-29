@@ -72,7 +72,7 @@ The parking spots, on the home screen, the history and the details:
 own park pins, parking marks ──▶ SpotFinder.current ──▶ HomeViewModel ──▶ HomeScreen
 own log ──▶ readTrackLog ──────▶ SpotFinder.others, .trip
 
-screen ──▶ SpotActions ──▶ VehicleActions ──▶ park pins, vehicles; parking marks (own data only)
+screen ──▶ SpotActions ──▶ VehicleActions ──▶ park pins, vehicles (own data only)
 details of a spot ──▶ ParkingDetails ──▶ place and note on own parking marks, park pins; spot photos
 vehicle screen ──▶ VehicleActions ──▶ vehicles ──▶ own park pins (each carries its vehicle)
 ```

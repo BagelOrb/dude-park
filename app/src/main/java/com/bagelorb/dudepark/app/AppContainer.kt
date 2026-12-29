@@ -153,7 +153,7 @@ class AppContainer(context: Context) {
 
     private val vehicleRepository: VehicleRepository = RoomVehicleRepository(database.vehicleDao())
     private val spotPhotoRepository: SpotPhotoRepository = RoomSpotPhotoRepository(database.spotPhotoDao()).also { photos ->
-        // What was deleted before this start can't be undone any more.
+        // A deletion of a mark leaves its photo until here.
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { photos.deleteOfDeletedMarks() }
     }
     val parkPinRepository: ParkPinRepository =
@@ -220,7 +220,7 @@ class AppContainer(context: Context) {
 
     /** What the user says about the parking spots; unlike [markerActions] it works while an export is open, on my own data. */
     val spotActions: SpotActions =
-        StoredSpotActions(vehicleActions, parkingMarkRepository, parkPinRepository, spotPhotoRepository, editBackup::onDataEdited)
+        StoredSpotActions(vehicleActions, parkPinRepository, spotPhotoRepository, editBackup::onDataEdited)
 
     val pictureReader: PictureReader = ContentPictureReader(appContext.contentResolver, fileAuthorityOf(appContext)) { message, error ->
         Log.w("Pictures", message, error)

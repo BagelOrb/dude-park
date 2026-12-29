@@ -39,7 +39,7 @@ class SpotActionsTest {
     private val clock = TestClock(Instant.ofEpochMilli(900))
     private var edits = 0
     private val actions =
-        StoredSpotActions(VehicleActions(vehicles, pins, { testParkPinRules }, clock) { edits++ }, marks, pins, photos) { edits++ }
+        StoredSpotActions(VehicleActions(vehicles, pins, { testParkPinRules }, clock) { edits++ }, pins, photos) { edits++ }
     private val guessSpot = ParkingSpot(SpotSource.Pin(7), 100, Place(52.0, 5.0), Transport.VEHICLE)
     private val photo = Picture(byteArrayOf(1))
 
@@ -108,18 +108,6 @@ class SpotActionsTest {
     }
 
     @Test
-    fun aDeletedMarkComesBackExactlyAsItWas() = runTest {
-        val mark = ParkingMark(3, 100, 52.0, 5.0, "level 2", 60)
-        marks.addMark(mark)
-
-        val undo = checkNotNull(actions.remove(ParkingSpot(SpotSource.Mark(3), 100, Place(52.0, 5.0), null)))
-        assertEquals(emptyList<ParkingMark>(), allMarks())
-        actions.undo(undo)
-
-        assertEquals(listOf(mark), allMarks())
-    }
-
-    @Test
     fun aCarThatIsNotThereAnyMoreCannotBeParked() = runTest {
         addGuess()
 
@@ -136,14 +124,5 @@ class SpotActionsTest {
 
         assertFalse(actions.undo(undo))
         assertEquals(1, pins.stored.size)
-    }
-
-    @Test
-    fun whatIsAlreadyGoneChangesNothing() = runTest {
-        addGuess()
-        pins.remove(7)
-
-        assertNull(actions.remove(guessSpot))
-        assertEquals(0, edits)
     }
 }

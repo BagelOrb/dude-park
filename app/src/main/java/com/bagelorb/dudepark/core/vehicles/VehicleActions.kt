@@ -38,7 +38,7 @@ class VehicleActions(
     /** One at a time, or of two quick changes one would be lost. */
     private val editing = Mutex()
 
-    /** The tracked vehicles, also one whose only spot was removed. */
+    /** The tracked vehicles, also one without any spot. */
     val tracked: Flow<List<Vehicle>> = vehicles.observeAll().map { all -> all.filter { it.isTracked } }.distinctUntilChanged()
 
     /**
