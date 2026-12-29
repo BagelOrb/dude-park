@@ -49,7 +49,10 @@ interface ParkPinRepository : ParkedPins {
      */
     suspend fun move(id: Long, place: LatLon): Boolean
 
-    /** Makes the vehicle at the pin the user's own, on all its parkings, which says that it stands there; false if it is that already. */
+    /**
+     * Makes the vehicle at the pin the user's own, on all its parkings, which says that it stands there; false if it is that already, or
+     * was and has been removed.
+     */
     suspend fun claim(id: Long): Boolean
 
     /** A blank [note] is none; false if there is no such pin. */

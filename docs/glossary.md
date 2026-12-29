@@ -60,6 +60,7 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Pruning** | Deleting locs that are unlikely to matter once the log gets too big; the draft spec [data levels](specs/data-levels.md) works it out. *Planned.* |
 | **Data level** | How coarse stored data is: 1 raw (locs and estimates), 2 periods, 3 park locs. *Planned.* |
 | **Vehicle** | One car or bicycle of the user, with a name, a logo, a colour and possibly a picture. All park pins that trips connect are of the same vehicle. It is an **own vehicle** once the user has told the app about it (`isOwn`), also when it is rented or borrowed; until then it can be a bus. Code: `core.model.Vehicle`. Avoid: known, registered. Not the activity class *Vehicle*, which is any motor traffic. |
+| **Former vehicle** | One that was the user's own until they removed it. Its parkings keep its name and look in the history; nothing new is linked to it. Code: `Vehicle.isFormer`. |
 | **Guess** | A park pin of something that isn't one of the user's own vehicles, as far as the app knows: where one *has* parked, perhaps. Setting `pins.showGuesses`; code: `ParkPin.ownVehicle` is null, `ParkingSpot.isGuess`, `PinLook.isGuess`. Avoid: suggestion, possible parking spot (as if one could park there). |
 | **Set by hand** | Of a park pin: the user said that the vehicle stands there, so no trip has to end there. Code: `ParkPin.isSet`, `placeVehicle`. |
 | **Last trip** | The trip that ended at a park pin, as the details of the spot show it. Code: `domain.spots.LastTrip`. |

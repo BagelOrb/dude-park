@@ -221,7 +221,7 @@ class BackupRestorer(
     private suspend fun mergeVehicles(vehicles: List<VehicleEntity>): Map<Long, Long> {
         live.parkPinDao().forgetAllOthers()
         val known = live.vehicleDao().getAll().associateTo(mutableMapOf()) { identityOf(it) to it.id }
-        return vehicles.filter { it.isOwn }.associate { vehicle ->
+        return vehicles.filter { it.isOwn || it.toModel().isFormer }.associate { vehicle ->
             vehicle.id to known.getOrPut(identityOf(vehicle)) { live.vehicleDao().insert(vehicle.toModel().copy(id = 0).toEntity()) }
         }
     }

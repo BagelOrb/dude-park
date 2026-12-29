@@ -17,11 +17,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
 
-/** Says on another screen that nothing is recorded, why, and starts it; nothing while tracking runs. [onDetails] opens [TrackingScreen]. */
+/**
+ * Says on another screen that nothing is recorded, why, and starts it; nothing while tracking runs. [onDetails] opens [TrackingScreen].
+ * When it [is offered][isOffered] on that screen already, it only says what is wrong. It asks for the permissions in any case.
+ */
 @Composable
-fun TrackingBanner(viewModel: TrackingViewModel, onDetails: () -> Unit, modifier: Modifier = Modifier) {
+fun TrackingBanner(viewModel: TrackingViewModel, onDetails: () -> Unit, isOffered: Boolean, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     TrackingPermissions(viewModel, state)
+    if (isOffered && state.problem == null && state.failure == null) return
     TrackingBannerContent(state, viewModel::onStartClicked, onDetails, modifier)
 }
 

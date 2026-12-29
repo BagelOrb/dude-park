@@ -5,11 +5,14 @@ import androidx.lifecycle.viewModelScope
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
+import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.SettingsAccess
+import com.bagelorb.dudepark.core.settings.set
 import com.bagelorb.dudepark.core.spots.SpotActions
 import com.bagelorb.dudepark.core.spots.SpotFinder
 import com.bagelorb.dudepark.core.spots.SpotUndo
 import com.bagelorb.dudepark.core.ui.PinLook
+import com.bagelorb.dudepark.core.vehicles.VehicleActions
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.spots.CurrentSpots
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
@@ -66,6 +69,8 @@ data class HomeUiState(
     val latestLoc: Loc? = null,
     val mode: HomeMode = HomeMode.ANSWER,
     val looks: Map<Transport, PinLook>,
+    /** Whether to ask if guesses can go, now that the user has said something about a vehicle of their own. */
+    val asksOnlyOwn: Boolean = false,
 ) {
     /** What is parked, what has left and what has no place yet, and then the guesses. */
     val answers: List<HomeAnswer>
@@ -91,12 +96,16 @@ data class SpotEdit(val undo: SpotUndo?)
 class HomeViewModel(
     private val spots: SpotFinder,
     private val actions: SpotActions,
+    private val vehicles: VehicleActions,
     latestLoc: Flow<Loc?>,
-    settings: SettingsAccess,
+    private val settings: SettingsAccess,
     private val clock: Clock,
 ) : ViewModel() {
     private val mode = MutableStateFlow(HomeMode.ANSWER)
     private val chosen = MutableStateFlow<Any?>(null)
+
+    /** The ids of the vehicles that became the user's own here, until the question about guesses is answered. */
+    private val newVehicles = MutableStateFlow(emptySet<Long>())
     private val edits = MutableSharedFlow<SpotEdit>(extraBufferCapacity = 8)
 
     /** How each correction ended. */
@@ -118,13 +127,40 @@ class HomeViewModel(
     }
 
     val uiState: StateFlow<HomeUiState> = combine(
-        combine(spots.current, chosen, ::Pair), others, latestLoc, mode, settings.settings.map(::pinLooksOf),
-    ) { (current, chosen), others, loc, mode, looks ->
-        val state = HomeUiState(current, shown = null, others, loc, mode, looks)
+        combine(spots.current, chosen, ::Pair), others, latestLoc, mode, combine(settings.settings, newVehicles, ::Pair),
+    ) { (current, chosen), others, loc, mode, (now, newVehicles) ->
+        val asks = newVehicles.isNotEmpty() && now[SettingKeys.PINS_SHOW_GUESSES] && now[SettingKeys.PINS_ASK_ONLY_OWN]
+        val state = HomeUiState(current, shown = null, others, loc, mode, pinLooksOf(now), asks)
         state.copy(shown = shownOf(state.answers, chosen))
     }.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), HomeUiState(looks = pinLooksOf(settings.settings.value)),
     )
+
+    init {
+        viewModelScope.launch {
+            var known: Set<Long>? = null
+            // However the user made it their own: added here, or by saying something about a guess.
+            spots.current.map { current -> current.answers.mapNotNull { it.vehicle }.filter { it.isOwn }.map { it.id }.toSet() }
+                .distinctUntilChanged().collect { now ->
+                    val new = known?.let { now - it }.orEmpty()
+                    if (new.isNotEmpty()) chosen.value = new.last()
+                    // One taken back or removed is nothing to ask about any more.
+                    newVehicles.value = (newVehicles.value + new).intersect(now)
+                    known = now
+                }
+        }
+    }
+
+    /** The answer to whether to show only the user's own vehicles. */
+    fun showOnlyOwn(isOnlyOwn: Boolean, asksAgain: Boolean) {
+        newVehicles.value = emptySet()
+        if (isOnlyOwn) settings.set(SettingKeys.PINS_SHOW_GUESSES, false)
+        if (!asksAgain) settings.set(SettingKeys.PINS_ASK_ONLY_OWN, false)
+    }
+
+    fun remove(vehicle: Vehicle) {
+        viewModelScope.launch { vehicles.remove(vehicle.id) }
+    }
 
     /** Shows another one of the answers. */
     fun choose(answer: HomeAnswer) {

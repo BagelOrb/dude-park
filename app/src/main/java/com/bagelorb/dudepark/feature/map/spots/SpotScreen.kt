@@ -139,7 +139,7 @@ internal fun SpotContent(
         val vehicle = edits.vehicle?.takeIf { spot.source is SpotSource.Pin }
         val onIcon = { isVehicleOpen = !isVehicleOpen }
         PinAndName(state, spot, isVehicleOpen, onIcon.takeIf { vehicle != null })
-        if (vehicle != null && isVehicleOpen) VehicleEditor(vehicle, onClose = { isVehicleOpen = false })
+        if (vehicle != null && isVehicleOpen) VehicleEditor(vehicle, nameText(spot), onClose = { isVehicleOpen = false })
         Parked(state, spot, edits.details.onMove)
         val swaps = SwapEdits(
             onSwap = {

@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.BottomSheetDefaults
@@ -61,14 +62,27 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 
 /** Where the home screen leads. */
-class HomeLinks(val onSpot: (SpotSource) -> Unit, val onHistory: () -> Unit, val onSettings: () -> Unit)
+class HomeLinks(
+    val onSpot: (SpotSource) -> Unit,
+    val onAdd: () -> Unit,
+    val onHistory: () -> Unit,
+    val onSettings: () -> Unit,
+    /** Starts looking for where a drive or ride ends; null while the app does that already. */
+    val onFind: (() -> Unit)?,
+)
 
 /**
  * The home screen: a map with what is parked and a sheet about one of them on it. Pulling the sheet up, or *Not here?*, lists the other
- * places, which appear on the same map. [banner] is what must be said above it all, such as that tracking is off.
+ * places, which appear on the same map. [banner] is what must be said above it all, such as that tracking is off; it gets whether the
+ * app knows of nothing yet, so that the sheet offers to start it.
  */
 @Composable
-fun HomeScreen(viewModel: HomeViewModel, links: HomeLinks, modifier: Modifier = Modifier, banner: @Composable () -> Unit = {}) {
+fun HomeScreen(
+    viewModel: HomeViewModel,
+    links: HomeLinks,
+    modifier: Modifier = Modifier,
+    banner: @Composable (isFirst: Boolean) -> Unit = {},
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val map = remember { SpotMapState() }
     val snackbar = remember { SnackbarHostState() }
@@ -79,8 +93,13 @@ fun HomeScreen(viewModel: HomeViewModel, links: HomeLinks, modifier: Modifier = 
         onItWasHere = viewModel::correctTo,
         onDetails = { links.onSpot(it.source) },
         onParkHere = { map.centre()?.let { viewModel.placeAt(Place(it.latitude, it.longitude)) } },
+        onAdd = links.onAdd,
+        onFind = links.onFind,
+        onRemove = viewModel::remove,
     )
-    HomeContent(state, actions, links, snackbar, modifier, banner) { coveredPx ->
+    // Not over the Undo of what made it the user's own.
+    if (state.asksOnlyOwn && snackbar.currentSnackbarData == null) OnlyOwnDialog(viewModel::showOnlyOwn)
+    HomeContent(state, actions, links, snackbar, modifier, { banner(state.current != null && state.shown == null) }) { coveredPx ->
         // Without any spot the map starts where the phone was, but doesn't follow it: the user may be looking around.
         var start by remember { mutableStateOf<GeoPoint?>(null) }
         val me = state.latestLoc?.let { GeoPoint(it.latitude, it.longitude) }
@@ -148,6 +167,7 @@ internal fun HomeContent(
             Column(Modifier.fillMaxWidth().statusBarsPadding().padding(8.dp)) {
                 banner()
                 Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MapButton(Icons.Filled.Add, R.string.add_title, links.onAdd)
                     MapButton(Icons.AutoMirrored.Filled.List, R.string.history_title, links.onHistory)
                     MapButton(Icons.Filled.Settings, R.string.settings_title, links.onSettings)
                 }

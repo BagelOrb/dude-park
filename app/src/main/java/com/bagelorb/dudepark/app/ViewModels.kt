@@ -9,6 +9,7 @@ import com.bagelorb.dudepark.feature.account.ImportBannerViewModel
 import com.bagelorb.dudepark.feature.account.SettingsPage
 import com.bagelorb.dudepark.feature.account.SettingsViewModel
 import com.bagelorb.dudepark.feature.map.MapViewModel
+import com.bagelorb.dudepark.feature.map.spots.AddVehicleViewModel
 import com.bagelorb.dudepark.feature.map.spots.DetailsViewModel
 import com.bagelorb.dudepark.feature.map.spots.HistoryViewModel
 import com.bagelorb.dudepark.feature.map.spots.HomeViewModel
@@ -26,7 +27,12 @@ import kotlinx.coroutines.Dispatchers
 
 fun AppContainer.importBannerViewModel() = ImportBannerViewModel(dataSource)
 
-fun AppContainer.homeViewModel() = HomeViewModel(spotFinder, spotActions, locRepository.observeLatest(), settingsRepository, clock)
+fun AppContainer.homeViewModel() =
+    HomeViewModel(spotFinder, spotActions, vehicleActions, locRepository.observeLatest(), settingsRepository, clock)
+
+fun AppContainer.addVehicleViewModel() = AddVehicleViewModel(
+    spotFinder, spotActions, vehicleActions, locationSource, locRepository.observeLatest(), settingsRepository, clock,
+)
 
 fun AppContainer.spotViewModel(source: SpotSource) =
     SpotViewModel(source, spotFinder, spotActions, vehicleActions, locRepository.observeLatest(), settingsRepository)

@@ -29,7 +29,8 @@ fun vehicleLinks(pins: List<ParkPin>, vehicles: List<Vehicle>, reachMeters: Doub
 
 private class Group(val pins: List<ParkPin>, val vehicle: Vehicle?) {
     fun canJoin(other: Group): Boolean =
-        this !== other && (vehicle == null || other.vehicle == null || (!vehicle.isOwn && !other.vehicle.isOwn))
+        this !== other && vehicle?.isFormer != true && other.vehicle?.isFormer != true &&
+            (vehicle == null || other.vehicle == null || (!vehicle.isOwn && !other.vehicle.isOwn))
 }
 
 /** The groups of [pins] of one transport that are of the same vehicle, but only those with a pin that has none yet. */

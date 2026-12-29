@@ -82,7 +82,7 @@ class FakeParkPinRepository(
 
     /** As the real one, it leaves the other pins of an unknown vehicle without one. */
     private suspend fun setOwnVehicle(id: Long, vehicleId: Long) {
-        val unknown = stored.firstOrNull { it.id == id }?.vehicle?.takeIf { !it.isOwn }
+        val unknown = stored.firstOrNull { it.id == id }?.vehicle?.takeIf { !it.isOwn && !it.isFormer }
         if (unknown != null) {
             pins.update { all -> all.map { if (it.vehicle?.id == unknown.id) it.copy(vehicle = null) else it } }
             vehicles.delete(unknown.id)
@@ -96,7 +96,7 @@ class FakeParkPinRepository(
     }
 
     override suspend fun claim(id: Long): Boolean {
-        val vehicle = stored.firstOrNull { it.id == id }?.vehicle?.takeIf { !it.isOwn } ?: return false
+        val vehicle = stored.firstOrNull { it.id == id }?.vehicle?.takeIf { !it.isOwn && !it.isFormer } ?: return false
         pins.update { all -> all.map { if (it.id == id && it.removal == null) it.copy(saidMillis = clock.millis()) else it } }
         return vehicles.update(vehicle.copy(isOwn = true))
     }

@@ -39,8 +39,13 @@ internal class PinChain(private val pins: List<ParkPin>, private val reachMeters
     private fun earlierOf(pin: ParkPin): List<ParkPin> {
         val vehicle = pin.ownVehicle?.id
 
-        // One nothing was said about too: the user can have said what one of the two is of since the trip.
-        fun isSame(other: ParkPin) = vehicle == null || other.ownVehicle.let { it == null || it.id == vehicle }
+        // One nothing was said about too: the user can have said what one of the two is of since the trip. What is or was of a removed
+        // vehicle is known.
+        fun isSame(other: ParkPin) = if (pin.vehicle?.isFormer == true || other.vehicle?.isFormer == true) {
+            pin.vehicle?.id == other.vehicle?.id
+        } else {
+            vehicle == null || other.ownVehicle.let { it == null || it.id == vehicle }
+        }
         return pins.filter { it.stood && it.timeMillis < pin.timeMillis && isSame(it) }
     }
 

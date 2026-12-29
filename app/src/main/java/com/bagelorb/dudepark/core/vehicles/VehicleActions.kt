@@ -7,6 +7,7 @@ import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.domain.pins.ParkPinRules
 import com.bagelorb.dudepark.domain.pins.StandsAt
 import com.bagelorb.dudepark.domain.pins.SwapOption
+import com.bagelorb.dudepark.domain.pins.pinsWithout
 import com.bagelorb.dudepark.domain.pins.placeVehicle
 import com.bagelorb.dudepark.domain.pins.swapOptions
 import com.bagelorb.dudepark.domain.pins.swapVehicle
@@ -35,11 +36,14 @@ class VehicleActions(
     /** One at a time, or of two quick changes one would be lost. */
     private val editing = Mutex()
 
-    /** Changes the vehicle at the pin with [pinId], wherever else it stands or stood too; does nothing when that pin is gone. */
+    /**
+     * Changes the vehicle at the pin with [pinId], wherever else it stands or stood too; does nothing when that pin is gone or the vehicle
+     * was removed.
+     */
     suspend fun edit(pinId: Long, change: (Vehicle) -> Vehicle) = editing.withLock {
         parkPins.linkVehicles(rules().reachMeters) // the pin can be there only just
         val pin = parkPins.observeAll().first().firstOrNull { it.id == pinId } ?: return@withLock
-        val vehicle = pin.vehicle ?: return@withLock
+        val vehicle = pin.vehicle?.takeUnless { it.isFormer } ?: return@withLock
         val changed = change(vehicle)
         if (changed == vehicle) return@withLock
         parkPins.claim(pinId)
@@ -62,6 +66,28 @@ class VehicleActions(
         val current = if (vehicle.id == 0L) vehicle.copy(id = NEW) else stored.firstOrNull { it.id == vehicle.id } ?: return@withLock null
         val there = at.copy(pin = pins.firstOrNull { it.id == at.pin?.id })
         store(pins, stored, placeVehicle(pins, current, there, rules().nearMeters, clock.millis()))
+    }
+
+    /** Stores [vehicle], a new one of the user's own, without a place yet. */
+    suspend fun add(vehicle: Vehicle) = editing.withLock {
+        vehicles.add(vehicle.copy(isOwn = true))
+        afterEdit()
+    }
+
+    /**
+     * The vehicle with [vehicleId] is no longer the user's own and leaves from where it stands. Its parkings stay in the history, with its
+     * name and look; without any it is deleted. False when the pins have changed meanwhile or there is no such vehicle.
+     */
+    suspend fun remove(vehicleId: Long): Boolean = editing.withLock {
+        parkPins.linkVehicles(rules().reachMeters)
+        val pins = parkPins.observeAll().first()
+        val vehicle = vehicles.observeAll().first().firstOrNull { it.id == vehicleId && it.isOwn } ?: return@withLock false
+        val gone = pinsWithout(pins, vehicleId, clock.millis())
+        val before = pins.filter { pin -> gone.any { it.id == pin.id } }
+        parkPins.replace(before, gone, pins.map { it.id }.toSet()) ?: return@withLock false
+        if (pins.none { it.vehicle?.id == vehicleId }) vehicles.delete(vehicleId) else vehicles.update(vehicle.copy(isOwn = false))
+        afterEdit()
+        true
     }
 
     /** The pin is of [option]: see [swapVehicle]. Returns how to take it back, or null when it is no longer an option. */

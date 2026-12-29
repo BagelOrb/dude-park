@@ -2,8 +2,10 @@ package com.bagelorb.dudepark.domain.spots
 
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
+import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
+import com.bagelorb.dudepark.core.model.isGuess
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.isWithin
 import com.bagelorb.dudepark.domain.pins.lastPinOf
@@ -42,7 +44,7 @@ data class ParkingSpot(
 )
 
 /** Whether the app only thinks that something was parked here, as far as it knows none of the user's own vehicles. */
-val ParkingSpot.isGuess: Boolean get() = transport != null && vehicle?.isOwn != true
+val ParkingSpot.isGuess: Boolean get() = transport != null && vehicle.isGuess
 
 /**
  * The answer to "where did I park?", for each of the user's own vehicles: what is [parked] now, which can be a parking mark too, and what
@@ -82,16 +84,16 @@ fun currentSpots(
         unplaced.map { it.first },
         guesses.sortedByDescending { it.timeMillis },
     )
-    val isEmpty = current == CurrentSpots()
-    val last = pins.mapNotNull { it.toSpot() }.maxByOrNull { it.timeMillis }?.takeIf { it.leftMillis != null }
-    return if (isEmpty && showsGuesses) current.copy(guesses = listOfNotNull(last)) else current
+    if (current != CurrentSpots() || !showsGuesses) return current
+    val last = pins.filter { it.stood }.maxByOrNull { it.timeMillis }
+    return current.copy(guesses = listOfNotNull(last?.takeIf { it.removal?.by == PinRemoval.By.TRIP && it.vehicle.isGuess }?.toSpot()))
 }
 
 /** For each transport its newest parked pin, if that is a guess, later than the last ones of my [own] vehicles and not beside one. */
 private fun newestGuesses(pins: List<ParkPin>, own: List<ParkPin>, nearMeters: Double): List<ParkPin> = Transport.entries.mapNotNull {
     pins.filter { pin -> pin.transport == it && pin.removal == null }.maxByOrNull { pin -> pin.timeMillis }
 }.filter { guess ->
-    guess.ownVehicle == null && own.filter { it.transport == guess.transport }.none {
+    guess.vehicle.isGuess && own.filter { it.transport == guess.transport }.none {
         it.timeMillis > guess.timeMillis || (it.removal == null && it.isWithin(nearMeters, guess.standsAt))
     }
 }

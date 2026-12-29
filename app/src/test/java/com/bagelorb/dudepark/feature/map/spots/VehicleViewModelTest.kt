@@ -59,7 +59,7 @@ class VehicleViewModelTest {
         vm.chooseColor(PinColor.RED)
         vm.usePicture("content://photo")
 
-        assertEquals(VehicleUiState("Volvo", PinLook(PinIcon.VAN, PinColor.RED, photo)), vm.uiState.value)
+        assertEquals(VehicleUiState("Volvo", PinLook(PinIcon.VAN, PinColor.RED, photo), ownId = 1), vm.uiState.value)
         assertEquals(1, day.vehicles.stored.size)
         assertEquals(listOf(PictureFormat(maxPixels = 256, quality = 85, isSquare = true)), formats)
     }
@@ -108,5 +108,19 @@ class VehicleViewModelTest {
     @Test
     fun aPinThatIsNotThereHasNothingToChange() = runTest {
         assertEquals(null, watched(pinId = 5).uiState.value)
+    }
+
+    @Test
+    fun aVehicleOfMyOwnCanBeRemovedAndIsThenNotToEdit() = runTest {
+        day.addPin()
+        val vm = watched()
+        vm.remove()
+        assertEquals("not mine", 0, day.vehicles.stored.count { it.isFormer })
+        vm.rename("Volvo")
+
+        vm.remove()
+
+        assertEquals(listOf("Volvo" to true), day.vehicles.stored.map { it.name to it.isFormer })
+        assertEquals(null, vm.uiState.value)
     }
 }

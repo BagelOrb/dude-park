@@ -23,8 +23,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** [name] is what the user called it, "" when that is nothing yet. */
-data class VehicleUiState(val name: String, val look: PinLook, val isPictureRefused: Boolean = false)
+/** [name] is what the user called it, "" when that is nothing yet; [ownId] is its id if it is one of their own. */
+data class VehicleUiState(val name: String, val look: PinLook, val isPictureRefused: Boolean = false, val ownId: Long? = null)
 
 /** The name and the look of the vehicle at one pin. Every choice is stored at once. */
 class VehicleViewModel(
@@ -36,10 +36,13 @@ class VehicleViewModel(
 ) : ViewModel() {
     private val isPictureRefused = MutableStateFlow(false)
 
-    /** Null until the pin has been read, and when it is gone. */
+    /** Null until the pin has been read, and when it is gone or its vehicle was removed. */
     val uiState: StateFlow<VehicleUiState?> =
         combine(spots.spot(SpotSource.Pin(pinId)), settings.settings, isPictureRefused) { spot, current, isRefused ->
-            spot?.let { VehicleUiState(it.vehicle?.name.orEmpty(), it.look(pinLooksOf(current)), isRefused) }
+            spot?.takeUnless { it.vehicle?.isFormer == true }?.let {
+                val ownId = it.vehicle?.takeIf(Vehicle::isOwn)?.id
+                VehicleUiState(it.vehicle?.name.orEmpty(), it.look(pinLooksOf(current)), isRefused, ownId)
+            }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     fun rename(name: String) = edit { it.copy(name = name.trim().ifEmpty { null }) }
@@ -50,6 +53,11 @@ class VehicleViewModel(
     fun chooseColor(color: PinColor) = edit { it.copy(color = color.option) }
 
     fun removePicture() = edit { it.copy(picture = null) }
+
+    fun remove() {
+        val id = uiState.value?.ownId ?: return
+        store { actions.remove(id) }
+    }
 
     fun usePicture(uri: String) {
         store {

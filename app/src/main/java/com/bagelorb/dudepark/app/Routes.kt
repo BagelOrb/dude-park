@@ -15,6 +15,7 @@ import java.time.Instant
 /** The destinations. [HOME] is the root; every other one lies on top of what it was opened from. */
 object Routes {
     const val HOME = "home"
+    const val ADD_VEHICLE = "add-vehicle"
     const val HISTORY = "history"
     const val SPOT_ARGUMENT = "source"
     const val SPOT = "spot/{$SPOT_ARGUMENT}"

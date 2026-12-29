@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.model.Picture
 import com.bagelorb.dudepark.core.model.Vehicle
+import com.bagelorb.dudepark.core.model.isGuess
 
 /** The logos a park pin can have; [option] is the stored value of the `pins.*Icon` settings. */
 enum class PinIcon(val option: String, @param:DrawableRes val drawable: Int) {
@@ -57,8 +58,11 @@ enum class PinColor(val option: String, val argb: Int) {
  * see-through with a dashed outline.
  */
 data class PinLook(val icon: PinIcon, val color: PinColor, val picture: Picture? = null, val isGuess: Boolean = false) {
-    /** This look with what was chosen for [vehicle] in place of what is of its transport; a guess unless it is one of the user's own. */
+    /**
+     * This look with what was chosen for [vehicle] in place of what is of its transport; a guess unless it is or was one of the user's
+     * own.
+     */
     fun of(vehicle: Vehicle?): PinLook = PinLook(
-        PinIcon.find(vehicle?.icon) ?: icon, PinColor.find(vehicle?.color) ?: color, vehicle?.picture, isGuess = vehicle?.isOwn != true,
+        PinIcon.find(vehicle?.icon) ?: icon, PinColor.find(vehicle?.color) ?: color, vehicle?.picture, isGuess = vehicle.isGuess,
     )
 }

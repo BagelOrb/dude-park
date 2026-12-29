@@ -37,6 +37,6 @@ interface PinDetailsDao {
     @Query("UPDATE park_pins SET said_millis = :nowMillis WHERE id = :pinId AND removed_millis IS NULL")
     suspend fun setSaid(pinId: Long, nowMillis: Long)
 
-    @Query("UPDATE vehicles SET is_known = 1 WHERE is_known = 0 AND id = (SELECT vehicle_id FROM park_pins WHERE id = :pinId)")
+    @Query("UPDATE vehicles SET is_known = 1 WHERE $IS_OTHER AND id = (SELECT vehicle_id FROM park_pins WHERE id = :pinId)")
     suspend fun setOwnAt(pinId: Long): Int
 }

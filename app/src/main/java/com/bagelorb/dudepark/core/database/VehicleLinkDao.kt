@@ -4,7 +4,9 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
 
-private const val OF_OTHER_VEHICLE = "vehicle_id IN (SELECT id FROM vehicles WHERE is_known = 0)"
+/** A vehicle that the user has said nothing about: neither their own, nor one they removed, which still has its name or look. */
+internal const val IS_OTHER = "is_known = 0 AND COALESCE(name, icon, color, picture) IS NULL"
+private const val OF_OTHER_VEHICLE = "vehicle_id IN (SELECT id FROM vehicles WHERE $IS_OTHER)"
 
 /** Also one of a vehicle that was forgotten. */
 private const val WITHOUT_VEHICLE = "(vehicle_id IS NULL OR vehicle_id NOT IN (SELECT id FROM vehicles))"
@@ -45,14 +47,14 @@ interface VehicleLinkDao {
         }
     }
 
-    @Query("SELECT id FROM vehicles WHERE is_known = 0 AND id = (SELECT vehicle_id FROM park_pins WHERE id = :pinId)")
+    @Query("SELECT id FROM vehicles WHERE $IS_OTHER AND id = (SELECT vehicle_id FROM park_pins WHERE id = :pinId)")
     suspend fun otherVehicleOf(pinId: Long): Long?
 
-    @Query("DELETE FROM vehicles WHERE id = :id AND is_known = 0")
+    @Query("DELETE FROM vehicles WHERE id = :id AND $IS_OTHER")
     suspend fun forgetOther(id: Long)
 
     /** Leaves the pins of them without a vehicle, until they are linked anew. */
-    @Query("DELETE FROM vehicles WHERE is_known = 0")
+    @Query("DELETE FROM vehicles WHERE $IS_OTHER")
     suspend fun forgetAllOthers()
 
     /**

@@ -22,6 +22,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -119,7 +120,7 @@ class HomeViewModelTest {
         val refusing = object : SpotActions by day.actions {
             override suspend fun parkedAt(vehicle: Vehicle, place: Place, timeMillis: Long): SpotUndo? = null
         }
-        val vm = watched(HomeViewModel(day.finder, refusing, day.locs.observeLatest(), day.settings, day.clock))
+        val vm = watched(HomeViewModel(day.finder, refusing, day.vehicleActions, day.locs.observeLatest(), day.settings, day.clock))
 
         vm.outcomes.test {
             vm.placeAt(Place(52.5, 5.5))
@@ -252,5 +253,74 @@ class HomeViewModelTest {
         day.pins.apply(PinChanges(mapOf(1L to day.clock.millis()), emptySet(), emptyList()))
         assertEquals(listOf("Red car", null), vm.state.answers.map { it.vehicle?.name })
         assertEquals("left", day.clock.millis(), vm.state.shownSpot?.leftMillis)
+    }
+
+    private suspend fun add(name: String) = day.vehicleActions.add(Vehicle(0, Transport.VEHICLE, 0, name))
+
+    @Test
+    fun aVehicleThatWasThereAlreadyIsNothingToAskAboutButANewOneIsShownAndIs() = runTest {
+        add("Van")
+        val vm = watched()
+        assertFalse(vm.state.asksOnlyOwn)
+
+        add("Red car")
+
+        assertTrue(vm.state.asksOnlyOwn)
+        assertEquals("Red car", vm.state.shown?.vehicle?.name)
+    }
+
+    @Test
+    fun onlyMyVehiclesHidesGuessesAndIsNotAskedAnyMore() = runTest {
+        day.addPin()
+        val vm = watched()
+        add("Red car")
+
+        vm.showOnlyOwn(isOnlyOwn = true, asksAgain = true)
+
+        assertEquals(listOf("Red car"), vm.state.answers.map { it.vehicle?.name })
+        add("Van")
+        assertFalse("there are no guesses", vm.state.asksOnlyOwn)
+    }
+
+    @Test
+    fun guessesCanStayWithoutBeingAskedAgain() = runTest {
+        day.addPin()
+        val vm = watched()
+        add("Red car")
+        vm.showOnlyOwn(isOnlyOwn = false, asksAgain = false)
+
+        add("Van")
+
+        assertFalse(vm.state.asksOnlyOwn)
+        assertEquals("the guess is still there", 3, vm.state.answers.size)
+    }
+
+    @Test
+    fun claimingAGuessAsksTooAndARemovedVehicleIsGone() = runTest {
+        day.addPin()
+        val vm = watched()
+        vm.correctTo(checkNotNull(vm.state.shownSpot))
+        assertTrue(vm.state.asksOnlyOwn)
+
+        vm.remove(checkNotNull(vm.state.shown?.vehicle))
+
+        assertFalse(vm.state.asksOnlyOwn)
+        assertTrue(vm.state.answers.none { it.vehicle?.isOwn == true })
+    }
+
+    @Test
+    fun takingBackAClaimIsNothingToAskAboutAlsoWithAnotherVehicle() = runTest {
+        add("Van")
+        day.addPin()
+        val vm = watched()
+        vm.choose(vm.state.answers.last())
+        vm.outcomes.test {
+            vm.correctTo(checkNotNull(vm.state.shownSpot))
+            assertTrue(vm.state.asksOnlyOwn)
+
+            vm.undo(awaitItem().undo!!)
+        }
+
+        assertFalse(vm.state.asksOnlyOwn)
     }
 }

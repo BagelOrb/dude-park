@@ -31,6 +31,7 @@ object SettingKeys {
 
     val PINS_AUTOMATIC = SettingKey<Boolean>("pins.automatic")
     val PINS_SHOW_GUESSES = SettingKey<Boolean>("pins.showGuesses")
+    val PINS_ASK_ONLY_OWN = SettingKey<Boolean>("pins.askOnlyOwn")
     val PINS_VEHICLE_ICON = SettingKey<String>("pins.vehicleIcon")
     val PINS_VEHICLE_COLOR = SettingKey<String>("pins.vehicleColor")
     val PINS_BICYCLE_ICON = SettingKey<String>("pins.bicycleIcon")
@@ -46,6 +47,7 @@ object SettingKeys {
     val PINS_CATCH_UP_HOURS = SettingKey<Int>("pins.catchUpHours")
     val PINS_CANDIDATE_HOURS = SettingKey<Int>("pins.candidateHours")
     val PINS_GUESS_DAYS = SettingKey<Int>("pins.guessDays")
+    val PINS_ADD_MAP_METERS = SettingKey<Int>("pins.addMapMeters")
     val PINS_STORY_MINUTES = SettingKey<Int>("pins.storyMinutes")
     val PINS_VEHICLE_PICTURE_PIXELS = SettingKey<Int>("pins.vehiclePicturePixels")
     val PINS_SPOT_PHOTO_PIXELS = SettingKey<Int>("pins.spotPhotoPixels")

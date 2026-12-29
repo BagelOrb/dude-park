@@ -51,7 +51,8 @@ fun placeVehicle(pins: List<ParkPin>, vehicle: Vehicle, at: StandsAt, nearMeters
 
 /** Whether [pin] is there, or only the app thought that a trip took it. */
 private fun canStillStand(pin: ParkPin): Boolean =
-    pin.removal == null || (pin.ownVehicle == null && pin.stood && pin.removal.by == PinRemoval.By.TRIP)
+    pin.removal == null ||
+        (pin.ownVehicle == null && pin.vehicle?.isFormer != true && pin.stood && pin.removal.by == PinRemoval.By.TRIP)
 
 private fun StandsAt.isAt(other: ParkPin, nearMeters: Double): Boolean =
     other.id == pin?.id || (!isFound && other.isWithin(nearMeters, place))
@@ -83,3 +84,17 @@ private fun removalOf(wrong: ParkPin, last: ParkPin?, at: StandsAt, nowMillis: L
         else -> PinRemoval(nowMillis, PinRemoval.By.USER)
     }
 }
+
+/**
+ * The [pins] that change as the user removes the vehicle with [vehicleId]: it leaves from wherever it stands. That a trip took it from
+ * somewhere is final too, or it would be back there when that turns out to be no trip.
+ */
+fun pinsWithout(pins: List<ParkPin>, vehicleId: Long, nowMillis: Long): List<ParkPin> =
+    pins.filter { it.vehicle?.id == vehicleId }.mapNotNull { pin ->
+        when (pin.removal?.by) {
+            null -> PinRemoval(maxOf(nowMillis, pin.timeMillis + 1), PinRemoval.By.CORRECTION)
+                .let { pin.copy(removal = it, keptMillis = null, saidMillis = null) }
+            PinRemoval.By.TRIP -> pin.copy(removal = pin.removal.copy(by = PinRemoval.By.CORRECTION))
+            PinRemoval.By.USER, PinRemoval.By.CORRECTION -> null
+        }
+    }

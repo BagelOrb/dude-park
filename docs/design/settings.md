@@ -151,6 +151,8 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `pins.vehicleColor`, `pins.bicycleColor` | enum | `blue`, `green` | the colours of `PinColor` | |
 | `pins.candidateHours` | int | 24 | 1–168 | h |
 | `pins.guessDays` | int | 14 | 1–365 | d |
+| `pins.addMapMeters` | int | 1000 | 200–50000 | m |
+| `pins.askOnlyOwn` | bool | true | | |
 | `pins.storyMinutes` | int | 60 | 10–720 | min |
 | `pins.vehiclePicturePixels` | int | 256 | 64–1024 | px |
 | `pins.spotPhotoPixels` | int | 1280 | 320–2048 | px |

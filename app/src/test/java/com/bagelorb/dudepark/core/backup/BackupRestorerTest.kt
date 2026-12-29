@@ -316,6 +316,15 @@ class BackupRestorerTest {
         assertEquals(listOf("Volvo", null), livePins.map { it.vehicle?.name })
     }
 
+    @Test
+    fun aFormerVehicleKeepsItsNameInTheHistory() = runBlocking {
+        val rental = Vehicle(1, Transport.VEHICLE, createdMillis = 5, name = "Rental", isOwn = false)
+
+        restorer.restore(backupWith("b", emptyList(), emptyList(), listOf(pin(0, removedMillis = 77).copy(vehicle = rental)), listOf(rental)))
+
+        assertEquals(listOf(rental), livePins.map { it.vehicle })
+    }
+
     private fun livePhoto(kind: String, id: Long) = runBlocking { live.spotPhotoDao().get(kind, id)?.toList() }
 
     @Test
