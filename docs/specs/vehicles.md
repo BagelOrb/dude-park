@@ -35,6 +35,8 @@ trip and lets me manage it.
   be a bus.
 - **Last trip:** the trip that ended at the pin, read from the log as the keeper does, over the `pins.catchUpHours` before it. The map
   shows all of it as soon as the details open.
+- **Current trip:** once a trip took the pin, and the vehicle stood nowhere else since, it is that trip instead: from the spot to the newest
+  loc. It grows with each loc, and Home shows all of it without opening the details.
 - Pictures are cut to a square and scaled to `pins.vehiclePicturePixels`, and stored in the database, so that the backup holds them.
 
 ## It was another one (T47)

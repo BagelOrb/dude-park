@@ -3,7 +3,9 @@ package com.bagelorb.dudepark.core.spots
 import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
+import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeClassCorrectionRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
@@ -16,18 +18,25 @@ import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.metersBetween
+import com.bagelorb.dudepark.domain.spots.LastTrip
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
+import java.time.Duration
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.experimental.categories.Category
 
 /** Over a day in which a drive ends 6 km east, a second one 12 km east and a walk follows. */
+@OptIn(ExperimentalCoroutinesApi::class)
 @Category(TestKind.Logic::class)
 class SpotFinderTest {
     private val locs = FakeLocRepository()
@@ -36,11 +45,11 @@ class SpotFinderTest {
     private val pins = FakeParkPinRepository()
     private val log = SimulatedLog().apply { stay(20).drive(10).stay(20).drive(10).walk(5).stay(30) }
 
-    private fun finder(settings: Map<String, Any?> = emptyMap()) = SpotFinder(
-        OwnData(locs, estimates, marks, testSettingsRepository(overrides = settings), FakeClassCorrectionRepository()), pins, FakeVehicleRepository(), TestClock(log.now), Dispatchers.Unconfined,
+    private fun finder(settings: Map<String, Any?> = emptyMap(), clock: TestClock = TestClock(log.now)) = SpotFinder(
+        OwnData(locs, estimates, marks, testSettingsRepository(overrides = settings), FakeClassCorrectionRepository()), pins, FakeVehicleRepository(), clock, Dispatchers.Unconfined,
     )
 
-    private suspend fun record() {
+    private suspend fun record(log: SimulatedLog = this.log) {
         log.locs.forEach { locs.save(it) }
         log.estimates.forEach { estimates.save(it) }
     }
@@ -105,6 +114,74 @@ class SpotFinderTest {
         assertNull(finder().lastTrip(spot.copy(transport = Transport.BICYCLE)))
         assertNull(finder().lastTrip(spot.copy(timeMillis = spot.timeMillis - 86_400_000)))
         assertNull(finder().lastTrip(spot.copy(transport = null)))
+    }
+
+    /** The car that stood 6 km east since the first drive, which left again for the second one. */
+    private fun leftPin(id: Long = 1) = pin(id, 6_000.0).copy(
+        timeMillis = minute(30), vehicle = car, removal = PinRemoval(minute(50), PinRemoval.By.TRIP),
+    )
+
+    private val car = Vehicle(1, Transport.VEHICLE, 0, "Car")
+
+    /** The first drive ends in minute 30, the second one begins in minute 50. */
+    private fun minute(number: Long) = log.locs.first().time.plus(Duration.ofMinutes(number - 1)).toEpochMilli()
+
+    private suspend fun spotOf(finder: SpotFinder, id: Long = 1) = checkNotNull(finder.spot(SpotSource.Pin(id)).first())
+
+    @Test
+    fun aVehicleThatIsUnderWayHasTheTripFromItsSpotToTheNewestLoc() = runTest {
+        val driving = SimulatedLog().apply { stay(20).drive(10).stay(20).drive(5) }
+        record(driving)
+        pins.addPin(leftPin())
+        val clock = TestClock(driving.now)
+        val finder = finder(clock = clock)
+        val trips = mutableListOf<LastTrip?>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { finder.trip(spotOf(finder)).collect { trips += it } }
+
+        val trip = checkNotNull(trips.last())
+        assertTrue(trip.isUnderWay)
+        assertEquals(place(6_000.0), trip.way.first())
+        assertTrue(metersBetween(place(9_000.0), trip.way.last()) < 100)
+        assertEquals(3_000.0, trip.meters, 200.0)
+
+        val before = driving.locs.size
+        driving.drive(2)
+        clock.advance(Duration.ofMinutes(2))
+        driving.locs.drop(before).forEach { locs.save(it) }
+        assertTrue("it grows", metersBetween(place(10_200.0), checkNotNull(trips.last()).way.last()) < 100)
+    }
+
+    @Test
+    fun aTripThatIsOverIsNotUnderWay() = runTest {
+        record()
+        pins.addPin(leftPin())
+        val finder = finder()
+
+        val trip = checkNotNull(finder.trip(spotOf(finder)).first())
+
+        assertFalse(trip.isUnderWay)
+        assertTrue(metersBetween(place(12_000.0), trip.way.last()) < 100)
+    }
+
+    @Test
+    fun aSpotThatIsNotTheLastOfItsVehicleKeepsTheTripThatEndedThere() = runTest {
+        record()
+        pins.addPin(leftPin())
+        pins.addPin(pin(2, 12_000.0).copy(vehicle = car))
+        val finder = finder()
+
+        val trip = checkNotNull(finder.trip(spotOf(finder)).first())
+
+        assertTrue(metersBetween(place(6_000.0), trip.way.last()) < 100)
+    }
+
+    @Test
+    fun aVehicleWhoseTripIsNotInTheLogHasTheOneThatEndedAtItsSpot() = runTest {
+        record()
+        pins.addPin(leftPin().copy(removal = PinRemoval(minute(40), PinRemoval.By.TRIP)))
+        val finder = finder()
+
+        assertTrue(metersBetween(place(6_000.0), checkNotNull(finder.trip(spotOf(finder)).first()).way.last()) < 100)
     }
 
     @Test

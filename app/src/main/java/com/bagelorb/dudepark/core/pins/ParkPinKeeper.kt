@@ -40,9 +40,9 @@ import kotlinx.coroutines.withContext
 /**
  * Keeps the park pins up with my [own] log: a trip that ended leaves a pin, one that starts takes the closest away. Each look
  * runs the detection over the recent log, or at the first look over the last `pins.catchUpHours`. What trips did in the last
- * [lookback], or since the start of one that went on in it, is decided anew each time, as the class of a ride can still turn. So a
- * restart needs no memory. After each look every pin is of a vehicle, also those that a restore or an older version left without. A
- * failure goes to [log] and is never thrown, so it can't stop tracking.
+ * [ParkPinRules.lookback], or since the start of one that went on in it, is decided anew each time, as the class of a ride can still
+ * turn. So a restart needs no memory. After each look every pin is of a vehicle, also those that a restore or an older version left
+ * without. A failure goes to [log] and is never thrown, so it can't stop tracking.
  */
 class ParkPinKeeper(
     private val own: OwnData,
@@ -118,7 +118,7 @@ class ParkPinKeeper(
     private suspend fun update(current: Settings, closed: Boolean) {
         val rules = parkPinRulesOf(current)
         val now = clock.instant()
-        val lookback = lookback(rules)
+        val lookback = rules.lookback
         val catchUp = maxOf(Duration.ofHours(current[SettingKeys.PINS_CATCH_UP_HOURS].toLong()), lookback.multipliedBy(2))
         if (isStartingOver.getAndSet(false)) settledUntil = null
         val settled = settledUntil
@@ -146,9 +146,6 @@ class ParkPinKeeper(
     /** From when on the pins are open again after a change of classes; a trip begins and ends only about where its class changes. */
     private fun reopenedSince(changed: ClassChange?, rules: ParkPinRules): Instant =
         if (changed == null) Instant.MAX else Instant.ofEpochMilli(changed.sinceMillis) - rules.minStop.multipliedBy(2)
-
-    /** How long something can still turn out otherwise, and how much of the log before a trip its start needs. */
-    private fun lookback(rules: ParkPinRules): Duration = rules.maxBridgeGap + rules.minStop.multipliedBy(2)
 
     /**
      * The track since [from] and whether the log goes on before it; null when it can hold no trip: every loc is within half of

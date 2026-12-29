@@ -370,6 +370,7 @@ class HomeViewModelTest {
         val spot = checkNotNull(vm.state.shown).place.toGeoPoint()
         val way = listOf(GeoPoint(spot.latitude + 0.1, spot.longitude), spot)
         assertEquals(CameraTarget.Single(spot), cameraOf(vm.state, null, way))
+        assertEquals("under way", cameraFor(way), cameraOf(vm.state, null, way, isUnderWay = true))
 
         vm.setMode(HomeMode.DETAILS)
         assertEquals(cameraFor(way), cameraOf(vm.state, null, way))

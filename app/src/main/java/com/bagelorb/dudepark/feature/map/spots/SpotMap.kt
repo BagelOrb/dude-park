@@ -28,6 +28,9 @@ class SpotMapState(internal var before: GeoPoint? = null) {
     /** What to do when the user drags the map. */
     internal val panListeners = mutableListOf<() -> Unit>()
 
+    /** Whether the user moved or zoomed the map since it last went to a camera. */
+    internal var isMoved = false
+
     internal fun onPan() = panListeners.toList().forEach { it() }
 
     /** The place in the middle of the uncovered map; null until the map is loaded. */
@@ -60,7 +63,8 @@ class SpotMapState(internal var before: GeoPoint? = null) {
 
 /**
  * A map with [markers], the place the phone was last at ([me]) and the [way] of a trip. It goes to [camera] whenever that or the sheet
- * changes and is the user's in between; [coveredPx] at its bottom are under a sheet.
+ * changes and is the user's in between; [coveredPx] at its bottom are under a sheet. A camera that [follows] something, such as a trip that
+ * is still growing, no longer does so once the user has moved the map.
  */
 @Composable
 internal fun SpotMap(
@@ -71,23 +75,38 @@ internal fun SpotMap(
     state: SpotMapState = remember { SpotMapState() },
     coveredPx: Float = 0f,
     way: List<GeoPoint> = emptyList(),
+    follows: Any? = null,
     onTap: (SpotMarker) -> Unit = {},
 ) {
     val host = rememberMapHost()
     val currentMarkers by rememberUpdatedState(markers)
     val currentOnTap by rememberUpdatedState(onTap)
-    SpotMapEffects(host, markers, me, way, onPan = state::onPan) { index -> currentMarkers.getOrNull(index)?.let(currentOnTap) }
+    SpotMapEffects(host, markers, me, way, state::onPan, onMove = { state.isMoved = true }) { index ->
+        currentMarkers.getOrNull(index)?.let(currentOnTap)
+    }
     val driver = rememberMapCameraDriver(host)
     state.driver = driver
-    var shown by remember(driver) { mutableStateOf<Triple<CameraTarget, Float, Int>?>(null) }
-    LaunchedEffect(driver, camera, coveredPx, state.returns) {
+    var shown by remember(driver) { mutableStateOf<ShownCamera?>(null) }
+    LaunchedEffect(driver, camera, coveredPx, state.returns, follows) {
         if (driver == null) return@LaunchedEffect
         // Also without anything to look at: the pin one places by hand is in the middle of what is left uncovered.
         driver.setBottomPadding(coveredPx)
         if (camera == null) return@LaunchedEffect
-        val wanted = Triple(camera, coveredPx, state.returns)
-        if (shown != wanted) driver.execute(CameraMove.Show(camera))
+        val wanted = ShownCamera(camera, coveredPx, state.returns, follows)
+        if (wanted.isDueAfter(shown, state.isMoved)) {
+            driver.execute(CameraMove.Show(camera))
+            state.isMoved = false
+        }
         shown = wanted
     }
     MapHostView(host, modifier)
+}
+
+/** What a [SpotMap] was brought to, and why it can have to go there again. */
+internal data class ShownCamera(val target: CameraTarget, val coveredPx: Float, val returns: Int, val follows: Any?) {
+    /** Whether the map must go here after the [last] one: not when the user [has moved it][isMoved] and only what it follows went on. */
+    fun isDueAfter(last: ShownCamera?, isMoved: Boolean): Boolean {
+        val isSameFollowed = follows != null && copy(target = last?.target ?: target) == last
+        return this != last && !(isMoved && isSameFollowed)
+    }
 }
