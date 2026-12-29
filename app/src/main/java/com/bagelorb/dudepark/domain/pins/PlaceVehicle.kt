@@ -85,8 +85,16 @@ private fun removalOf(wrong: ParkPin, last: ParkPin?, at: StandsAt, nowMillis: L
     }
 }
 
-/** The [pins] that change as the user removes the vehicle with [vehicleId]: it leaves from wherever it stands. */
+/**
+ * The [pins] that change as the user removes the vehicle with [vehicleId]: it leaves from wherever it stands. That a trip took it from
+ * somewhere is final too, or it would be back there when that turns out to be no trip.
+ */
 fun pinsWithout(pins: List<ParkPin>, vehicleId: Long, nowMillis: Long): List<ParkPin> =
-    pins.filter { it.vehicle?.id == vehicleId && it.removal == null }.map {
-        it.copy(removal = PinRemoval(maxOf(nowMillis, it.timeMillis + 1), PinRemoval.By.CORRECTION), keptMillis = null, saidMillis = null)
+    pins.filter { it.vehicle?.id == vehicleId }.mapNotNull { pin ->
+        when (pin.removal?.by) {
+            null -> PinRemoval(maxOf(nowMillis, pin.timeMillis + 1), PinRemoval.By.CORRECTION)
+                .let { pin.copy(removal = it, keptMillis = null, saidMillis = null) }
+            PinRemoval.By.TRIP -> pin.copy(removal = pin.removal.copy(by = PinRemoval.By.CORRECTION))
+            PinRemoval.By.USER, PinRemoval.By.CORRECTION -> null
+        }
     }

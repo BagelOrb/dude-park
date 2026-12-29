@@ -126,4 +126,25 @@ class AddVehicleViewModelTest {
         assertEquals(1000.0, metersBetween(Place(52.0, box.west), Place(52.0, box.east)), 5.0)
         assertEquals(1000.0, metersBetween(Place(box.south, 5.0), Place(box.north, 5.0)), 5.0)
     }
+
+    @Test
+    fun tappingTwiceAddsOne() = runTest {
+        val vm = viewModel()
+
+        vm.addWithoutPlace()
+        vm.addWithoutPlace()
+        vm.addAt(here)
+
+        assertEquals(1, day.vehicles.stored.size)
+    }
+
+    @Test
+    fun theMapIsMovedOnceTheUserPutItSomewhereElse() {
+        val start = GeoPoint(52.0, 5.0)
+
+        assertFalse("before it is loaded", isMoved(start, null, 1000))
+        assertFalse("nearly there", isMoved(start, GeoPoint(52.00001, 5.0), 1000))
+        assertTrue(isMoved(start, GeoPoint(52.001, 5.0), 1000))
+        assertFalse("it went nowhere yet", isMoved(null, GeoPoint(52.001, 5.0), 1000))
+    }
 }

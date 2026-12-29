@@ -36,10 +36,10 @@ class VehicleViewModel(
 ) : ViewModel() {
     private val isPictureRefused = MutableStateFlow(false)
 
-    /** Null until the pin has been read, and when it is gone. */
+    /** Null until the pin has been read, and when it is gone or its vehicle was removed. */
     val uiState: StateFlow<VehicleUiState?> =
         combine(spots.spot(SpotSource.Pin(pinId)), settings.settings, isPictureRefused) { spot, current, isRefused ->
-            spot?.let {
+            spot?.takeUnless { it.vehicle?.isFormer == true }?.let {
                 val ownId = it.vehicle?.takeIf(Vehicle::isOwn)?.id
                 VehicleUiState(it.vehicle?.name.orEmpty(), it.look(pinLooksOf(current)), isRefused, ownId)
             }

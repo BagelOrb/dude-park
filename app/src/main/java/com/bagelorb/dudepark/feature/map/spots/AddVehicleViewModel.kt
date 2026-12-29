@@ -128,7 +128,7 @@ class AddVehicleViewModel(
         viewModelScope.launch {
             // Leaving the screen at once doesn't stop it.
             val isDone = withContext(NonCancellable) { store(state, vehicle) }
-            isAdding = false
+            isAdding = isDone // once is enough, also while the screen is still closing
             local.update { it.copy(isDone = isDone, isRefused = !isDone) }
         }
     }

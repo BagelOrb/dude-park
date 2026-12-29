@@ -93,7 +93,7 @@ fun currentSpots(
 private fun newestGuesses(pins: List<ParkPin>, own: List<ParkPin>, nearMeters: Double): List<ParkPin> = Transport.entries.mapNotNull {
     pins.filter { pin -> pin.transport == it && pin.removal == null }.maxByOrNull { pin -> pin.timeMillis }
 }.filter { guess ->
-    guess.ownVehicle == null && own.filter { it.transport == guess.transport }.none {
+    guess.vehicle.isGuess && own.filter { it.transport == guess.transport }.none {
         it.timeMillis > guess.timeMillis || (it.removal == null && it.isWithin(nearMeters, guess.standsAt))
     }
 }

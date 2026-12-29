@@ -109,4 +109,18 @@ class VehicleViewModelTest {
     fun aPinThatIsNotThereHasNothingToChange() = runTest {
         assertEquals(null, watched(pinId = 5).uiState.value)
     }
+
+    @Test
+    fun aVehicleOfMyOwnCanBeRemovedAndIsThenNotToEdit() = runTest {
+        day.addPin()
+        val vm = watched()
+        vm.remove()
+        assertEquals("not mine", 0, day.vehicles.stored.count { it.isFormer })
+        vm.rename("Volvo")
+
+        vm.remove()
+
+        assertEquals(listOf("Volvo" to true), day.vehicles.stored.map { it.name to it.isFormer })
+        assertEquals(null, vm.uiState.value)
+    }
 }

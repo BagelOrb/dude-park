@@ -95,6 +95,7 @@ and never while a pin is of it.
   older versions) and inserts, in one transaction, every loc and activity
   estimate whose time doesn't exist in the live database (new ids). Parking marks are added unless the same one exists (its
   time, and its place or when it was made, as it can have been moved since). Park pins too (class, time and place), whether the stored one was removed or not; the keeper then looks at the log anew.
+  An older backup brings back a vehicle that was removed since and has no name or look, or no parkings.
   Vehicles that aren't and never were the user's own are left out, and those here forgotten: the keeper links their pins anew, now that there are more. Own
   vehicles are added unless one of the same transport and creation time exists, which then keeps its own name and look; the added pins point to the ids they have here,
   and a stored pin without a vehicle gets that of the backup, but not what a swap said in it. So does a stored pin or mark get the note, the photo and,

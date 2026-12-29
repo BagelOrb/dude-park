@@ -195,4 +195,11 @@ class ParkingSpotTest {
 
         assertEquals(listOf(SpotSource.Mark(5)), current(listOf(removed), listOf(mark(5, 200))).sources)
     }
+
+    @Test
+    fun aVehicleThatIRemovedIsNoGuessOnHomeEither() {
+        val former = myCar.copy(name = "Rental", isOwn = false)
+
+        assertTrue(current(listOf(pin(1, 100).copy(vehicle = former))).isEmpty)
+    }
 }

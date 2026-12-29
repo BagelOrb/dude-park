@@ -39,7 +39,7 @@ moves when the answer, the mode or the height of the sheet changes, and keeps cl
 to the answer.
 
 When a vehicle has just become the user's own, added or claimed, it is the one shown and, while guesses are shown, a dialog offers *Only my vehicles* (`pins.showGuesses`
-off) or *Keep showing guesses*, with *Don't ask again* (`pins.askOnlyOwn` off).
+off) or *Keep showing guesses*, with *Don't ask again* (`pins.askOnlyOwn` off). It waits until the snackbar with *Undo* is gone.
 
 **Pins show what is known, without words:** one of my vehicles is a solid pin, a guess and a numbered other place are see-through with a dashed outline
 (`PinLook.isGuess`), and what has left is faded. Badges in lists (`PinBadge`) look the same. No sentence says how sure the app is or who set a pin.
@@ -68,7 +68,7 @@ Tapping the icon of a park pin, which has a small pencil on it, opens the name, 
 the icon again, *Done* or back closes them, and so does a swap. The icon and the name above show the result. Every choice is stored at once, there
 is no *Save*. Three icon buttons are for the picture: one opens the system's photo picker and one the camera app, so neither needs a
 permission. A picture goes before the logo; the third removes it, which brings the logo back. An unreadable one says so and changes nothing.
-*Remove vehicle*, for one of my own, asks first: it leaves from where it stands and its parkings stay in the history with its name.
+*Remove vehicle*, for one of my own, asks first: it leaves from where it stands and its parkings stay in the history with its name, which can't be edited any more.
 
 ## History (`HistoryScreen`)
 All spots by day, newest first; each opens its details. The chip *Guesses*, there when there are any, shows or hides them; it starts as `pins.showGuesses`.

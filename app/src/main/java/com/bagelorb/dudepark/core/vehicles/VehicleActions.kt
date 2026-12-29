@@ -36,15 +36,18 @@ class VehicleActions(
     /** One at a time, or of two quick changes one would be lost. */
     private val editing = Mutex()
 
-    /** Changes the vehicle at the pin with [pinId], wherever else it stands or stood too; does nothing when that pin is gone. */
+    /**
+     * Changes the vehicle at the pin with [pinId], wherever else it stands or stood too; does nothing when that pin is gone or the vehicle
+     * was removed.
+     */
     suspend fun edit(pinId: Long, change: (Vehicle) -> Vehicle) = editing.withLock {
         parkPins.linkVehicles(rules().reachMeters) // the pin can be there only just
         val pin = parkPins.observeAll().first().firstOrNull { it.id == pinId } ?: return@withLock
-        val vehicle = pin.vehicle ?: return@withLock
+        val vehicle = pin.vehicle?.takeUnless { it.isFormer } ?: return@withLock
         val changed = change(vehicle)
         if (changed == vehicle) return@withLock
         parkPins.claim(pinId)
-        if (vehicles.update(changed.copy(isOwn = !vehicle.isFormer))) afterEdit()
+        if (vehicles.update(changed.copy(isOwn = true))) afterEdit()
     }
 
     /** What the pin can be of instead, as things are now. */
@@ -80,8 +83,8 @@ class VehicleActions(
         val pins = parkPins.observeAll().first()
         val vehicle = vehicles.observeAll().first().firstOrNull { it.id == vehicleId && it.isOwn } ?: return@withLock false
         val gone = pinsWithout(pins, vehicleId, clock.millis())
-        val standing = pins.filter { pin -> gone.any { it.id == pin.id } }
-        parkPins.replace(standing, gone, pins.map { it.id }.toSet()) ?: return@withLock false
+        val before = pins.filter { pin -> gone.any { it.id == pin.id } }
+        parkPins.replace(before, gone, pins.map { it.id }.toSet()) ?: return@withLock false
         if (pins.none { it.vehicle?.id == vehicleId }) vehicles.delete(vehicleId) else vehicles.update(vehicle.copy(isOwn = false))
         afterEdit()
         true

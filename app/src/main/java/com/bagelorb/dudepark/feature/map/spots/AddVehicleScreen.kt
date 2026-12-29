@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -94,22 +95,27 @@ internal fun addMarkersOf(state: AddVehicleUiState): List<SpotMarker> = state.pl
 @Composable
 private fun addCameraOf(state: AddVehicleUiState, me: GeoPoint?, map: SpotMapState): CameraTarget? {
     var start by remember { mutableStateOf(map.before) }
-    val isRestored = remember { map.before != null }
+    // The loc that the map went to last; kept when the screen is turned, to still tell whether the user moved it since.
+    var followed by rememberSaveable(stateSaver = GeoPointSaver) { mutableStateOf(null) }
     LaunchedEffect(me) {
-        val before = start
-        val centre = map.centre()
-        val isMoved = when {
-            before == null -> false
-            centre == null -> isRestored
-            else -> metersBetween(before.toPlace(), centre.toPlace()) > state.mapMeters / MOVED_PART
-        }
-        if (me != null && !isMoved) start = me
+        if (me == null || isMoved(followed, map.centre() ?: map.before, state.mapMeters)) return@LaunchedEffect
+        followed = me
+        start = me
     }
     return state.chosen?.let { CameraTarget.Single(it.place.toGeoPoint()) } ?: start?.let { around(it, state.mapMeters.toDouble()) }
 }
 
+/** Whether the user moved a map of [mapMeters] wide that went to the loc [followed] and has its [centre] here now. */
+internal fun isMoved(followed: GeoPoint?, centre: GeoPoint?, mapMeters: Int): Boolean =
+    followed != null && centre != null && metersBetween(followed.toPlace(), centre.toPlace()) > mapMeters / MOVED_PART
+
 /** The part of the map's width that it has to be off its start to count as moved by hand. */
 private const val MOVED_PART = 50
+
+private val GeoPointSaver = listSaver<GeoPoint?, Double>(
+    save = { point -> point?.let { listOf(it.latitude, it.longitude) }.orEmpty() },
+    restore = { if (it.isEmpty()) null else GeoPoint(it[0], it[1]) },
+)
 
 private fun GeoPoint.toPlace() = Place(latitude, longitude)
 

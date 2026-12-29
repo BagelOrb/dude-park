@@ -235,12 +235,39 @@ class VehicleActionsTest {
     }
 
     @Test
-    fun namingAFormerVehicleDoesNotBringItBack() = runTest {
+    fun aFormerVehicleStaysAsItWas() = runTest {
         actions.edit(7) { it.copy(name = "Gazelle") }
         actions.remove(vehicles.stored.single { it.isOwn }.id)
 
+        actions.edit(7) { it.copy(name = null) }
         actions.edit(7) { it.copy(name = "Old Gazelle") }
 
-        assertEquals("Old Gazelle" to false, pins.stored.first { it.id == 7L }.vehicle?.let { it.name to it.isOwn })
+        assertEquals("Gazelle" to false, pins.stored.first { it.id == 7L }.vehicle?.let { it.name to it.isOwn })
+    }
+
+    @Test
+    fun aTripThatTurnsOutToBeNoneDoesNotBringARemovedVehicleBack() = runTest {
+        actions.edit(7) { it.copy(name = "Gazelle") }
+        pins.apply(PinChanges(mapOf(7L to 250L), emptySet(), emptyList()))
+
+        actions.remove(vehicles.stored.single { it.isOwn }.id)
+
+        assertEquals(PinRemoval(250, PinRemoval.By.CORRECTION), pins.stored.first { it.id == 7L }.removal)
+    }
+
+    /** A trip took the car, which then was removed, and ended where the van stands now, or so I said; but that was not mine. */
+    @Test
+    fun notMineDoesNotPutARemovedVehicleBack() = runTest {
+        pins.addPin(car)
+        actions.edit(1) { it.copy(name = "Red car") }
+        pins.apply(PinChanges(mapOf(1L to 150L), emptySet(), emptyList()))
+        actions.remove(vehicles.stored.single { it.name == "Red car" }.id)
+        pins.addPin(driven)
+        actions.edit(2) { it.copy(name = "Van") }
+
+        actions.swap(2, SwapOption.NotMine)
+
+        val gone = pins.stored.first { it.id == 1L }
+        assertEquals("Red car" to true, gone.vehicle?.name to (gone.removal != null))
     }
 }
