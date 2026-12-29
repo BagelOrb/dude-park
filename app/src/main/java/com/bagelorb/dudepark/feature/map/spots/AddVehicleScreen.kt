@@ -75,8 +75,7 @@ fun AddVehicleScreen(
     )
     Column(modifier.fillMaxSize().imePadding()) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            // What the button finds only sets the width of the map when nothing did before; after that the zoom is the user's.
-            val camera = addCameraOf(state, newestOf(state.latestLoc ?: mine.loc), map)
+            val camera = addCameraOf(state, newestOf(state.latestLoc), newestOf(mine.loc), map)
             SpotMap(addMarkersOf(state), newestOf(state.latestLoc, mine.loc), camera, Modifier.fillMaxSize(), map) { marker ->
                 if (marker is SpotMarker.Numbered) viewModel.choose(state.places?.getOrNull(marker.number - 1))
             }
@@ -97,14 +96,18 @@ internal fun addMarkersOf(state: AddVehicleUiState): List<SpotMarker> = state.pl
 
 /**
  * The chosen place, or [AddVehicleUiState.mapMeters] around [me]. A better loc only moves the map as long as the user hasn't, and neither
- * does turning the screen.
+ * does turning the screen. Once the user [asked] for their location the map is theirs: that only sets where a map without a start begins.
  */
 @Composable
-private fun addCameraOf(state: AddVehicleUiState, me: GeoPoint?, map: SpotMapState): CameraTarget? {
+internal fun addCameraOf(state: AddVehicleUiState, me: GeoPoint?, asked: GeoPoint?, map: SpotMapState): CameraTarget? {
     var start by remember { mutableStateOf(map.before) }
     // The loc that the map went to last; kept when the screen is turned, to still tell whether the user moved it since.
     var followed by rememberSaveable(stateSaver = GeoPointSaver) { mutableStateOf(null) }
-    LaunchedEffect(me) {
+    LaunchedEffect(me, asked) {
+        if (asked != null) {
+            if (start == null) start = asked
+            return@LaunchedEffect
+        }
         if (me == null || isMoved(followed, map.centre() ?: map.before, state.mapMeters)) return@LaunchedEffect
         followed = me
         start = me
