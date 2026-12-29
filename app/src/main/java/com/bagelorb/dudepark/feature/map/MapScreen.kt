@@ -46,15 +46,16 @@ fun MapScreen(viewModel: MapViewModel, modifier: Modifier = Modifier, onShowInTi
     val currentFeatures by rememberUpdatedState(features.takeIf { overlays.rawData })
     val host = rememberMapHost()
     val screen = rememberSaveable(saver = MapScreenState.Saver) { MapScreenState() }
-    val cover = screen.sheetCover()
-    val bottomPadding = cameraBottomPadding(sheetOpen = selection != null, cover)
+    val maxSheet = screen.maxSheetHeight()
+    val bottomPadding = cameraBottomPadding(sheetOpen = selection != null, maxSheet)
 
-    MapHostEffects(host, screen.gestures(viewModel) { currentFeatures })
+    val ornamentsLift = if (selection != null) screen.sheetHeight else 0
+    MapHostEffects(host, screen.gestures(viewModel) { currentFeatures }, ornamentsLift)
     val range = features?.points?.let(::scrubberRange)
     val input = viewModel.cameraInput(state, controls)
     val driver = rememberMapCameraDriver(host)
     CameraEffect(driver, viewModel.camera, input, bottomPadding, viewModel::requestHandled)
-    TapShiftEffect(driver, screen.lastTap, cover) { screen.topCardsBottom }
+    TapShiftEffect(driver, screen.lastTap, maxSheet) { screen.topCardsBottom }
     MapLayerEffects(host, ui, overlays.rawData, selection, input.cursor)
     ParkPinEffect(host, overlays)
     PlaybackTicker(controls.playing, range?.second, viewModel::advance)
@@ -70,7 +71,7 @@ fun MapScreen(viewModel: MapViewModel, modifier: Modifier = Modifier, onShowInTi
     Column(modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).onSizeChanged { screen.mapHeight = it.height }) {
             MapHostView(host, Modifier.fillMaxSize())
-            MapOverlays(viewModel, state, controls, screen, snackbar, cover, sheetActions)
+            MapOverlays(viewModel, state, controls, screen, snackbar, maxSheet, sheetActions)
         }
         if (range != null && overlays.rawData) MapControlBar(viewModel, range, controls, state.tracking)
     }
@@ -91,11 +92,12 @@ internal class MapScreenState(tappedMark: TappedMark? = null, showFilters: Boole
     var topCardsBottom by mutableFloatStateOf(0f)
     var mapHeight by mutableIntStateOf(0)
 
-    /** The action sheet's share of the map as measured; with a selection the camera centres above it. */
+    /** How high the action sheet was when it was last laid out: often lower than it may be. */
+    var sheetHeight by mutableIntStateOf(0)
+
+    /** How high the action sheet may be on the map as measured, in pixels; with a selection the camera centres above that. */
     @Composable
-    fun sheetCover(): SheetCover = with(LocalDensity.current) {
-        sheetCover(mapHeight.toFloat(), SHEET_MAX_HEIGHT.toPx(), SHEET_BOTTOM_GAP.toPx(), SHEET_MIN_HEIGHT.toPx())
-    }
+    fun maxSheetHeight(): Float = with(LocalDensity.current) { maxSheetHeight(mapHeight.toFloat(), SHEET_MAX_HEIGHT.toPx()) }
 
     fun gestures(viewModel: MapViewModel, features: () -> MapFeatures?) = MapGestures(
         features = features,
@@ -158,9 +160,3 @@ private fun FiltersDialog(viewModel: MapViewModel, state: MapUiState, onDismiss:
 }
 
 private val SHEET_MAX_HEIGHT = 240.dp
-
-/** On a short map the gap under the sheet shrinks before the sheet gets lower than this. */
-private val SHEET_MIN_HEIGHT = 120.dp
-
-/** Where there is room, the sheet stops above the logo and attribution button, which must stay visible. */
-private val SHEET_BOTTOM_GAP = 48.dp

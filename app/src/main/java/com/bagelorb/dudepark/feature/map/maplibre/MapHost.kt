@@ -61,9 +61,12 @@ internal interface MapContent {
     fun onStyleLoaded(style: Style, context: Context)
 }
 
-/** The raw data's map: the track with its [gestures] and layers. Compose it before the effects that use [host]. */
+/**
+ * The raw data's map: the track with its [gestures] and layers, its logo and attribution [ornamentsLift] pixels up. Compose it before the
+ * effects that use [host].
+ */
 @Composable
-fun MapHostEffects(host: MapHost, gestures: MapGestures) {
+fun MapHostEffects(host: MapHost, gestures: MapGestures, ornamentsLift: Int = 0) {
     val tapRadiusPx = with(LocalDensity.current) { TAP_RADIUS.toPx() }
     val content = object : MapContent {
         override fun onMapLoaded(view: MapView, map: MapLibreMap) = installGestures(view, map, tapRadiusPx, gestures)
@@ -73,26 +76,29 @@ fun MapHostEffects(host: MapHost, gestures: MapGestures) {
             ParkPinLayer.add(style)
         }
     }
-    MapContentEffects(host, content)
+    MapContentEffects(host, content, ornamentsLift)
 }
 
-/** Keeps the map's ornaments clear of the system bars, and loads the map once, with the [content] of that moment. */
+/**
+ * Keeps the map's ornaments clear of the system bars and of a sheet that covers the bottom [ornamentsLift] pixels, and loads the map
+ * once, with the [content] of that moment.
+ */
 @Composable
-internal fun MapContentEffects(host: MapHost, content: MapContent) {
+internal fun MapContentEffects(host: MapHost, content: MapContent, ornamentsLift: Int = 0) {
     // Edge-to-edge: the MapView sits under the status bar, so keep its compass clear of it (the control bar covers the navigation bar).
     val context = LocalContext.current
     val map = host.map
     val density = LocalDensity.current
     val bars = WindowInsets.systemBars
     val layoutDirection = LocalLayoutDirection.current
-    LaunchedEffect(map, bars, density, layoutDirection) {
+    LaunchedEffect(map, bars, density, layoutDirection, ornamentsLift) {
         val readyMap = map ?: return@LaunchedEffect
         with(density) {
             val left = bars.getLeft(this, layoutDirection)
             val top = bars.getTop(this)
             val right = bars.getRight(this, layoutDirection)
             // The bars below the map cover the system navigation bar, so it is not under the map.
-            val bottom = 0
+            val bottom = ornamentsLift
             val margin = MAP_CONTROL_MARGIN.roundToPx()
             val attributionStart = ATTRIBUTION_START_MARGIN.roundToPx()
             readyMap.uiSettings.setLogoMargins(left + margin, 0, 0, bottom + margin)
