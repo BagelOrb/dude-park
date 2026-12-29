@@ -176,6 +176,45 @@ class SpotFinderTest {
     }
 
     @Test
+    fun aSpotThatAnotherTripArrivedAtKeepsItsOwnTrip() = runTest {
+        record()
+        // The second drive ended beside it and took its pin then.
+        pins.addPin(leftPin().copy(removal = PinRemoval(minute(60), PinRemoval.By.TRIP)))
+        val finder = finder()
+
+        assertTrue(metersBetween(place(6_000.0), checkNotNull(finder.trip(spotOf(finder)).first()).way.last()) < 100)
+    }
+
+    @Test
+    fun aSpotWhereTrackingWasStoppedOnTheWayHasTheRestOfTheDrive() = runTest {
+        record()
+        pins.addPin(leftPin().copy(timeMillis = minute(55), longitude = place(9_000.0).longitude, removal = PinRemoval(minute(57), PinRemoval.By.TRIP)))
+        val finder = finder()
+
+        val trip = checkNotNull(finder.trip(spotOf(finder)).first())
+
+        assertEquals(minute(55), trip.startMillis)
+        assertEquals(3_000.0, trip.meters, 200.0)
+    }
+
+    @Test
+    fun theLogIsNoLongerFollowedWhenTheTripMustBeOver() = runTest {
+        record()
+        pins.addPin(leftPin())
+        val clock = TestClock(log.now)
+        val finder = finder(clock = clock)
+        clock.advance(Duration.ofDays(2))
+
+        val trips = mutableListOf<LastTrip?>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { finder.trip(spotOf(finder)).collect { trips += it } }
+        val readBefore = locs.windowsRead
+        locs.save(log.locs.last().copy(time = clock.instant()))
+
+        assertTrue(metersBetween(place(12_000.0), checkNotNull(trips.single()).way.last()) < 100)
+        assertEquals(readBefore, locs.windowsRead)
+    }
+
+    @Test
     fun aVehicleWhoseTripIsNotInTheLogHasTheOneThatEndedAtItsSpot() = runTest {
         record()
         pins.addPin(leftPin().copy(removal = PinRemoval(minute(40), PinRemoval.By.TRIP)))

@@ -40,6 +40,7 @@ class MigrationTest {
         10 to ::seedEverythingWithAGuessedVehicle,
         11 to ::seedEverythingWithAClassCorrection,
         12 to ::seedEverythingWithAPinSetByHand,
+        13 to ::seedEverythingWithANumberPlate,
     )
 
     private fun seedLocs(db: SupportSQLiteDatabase) {
@@ -106,6 +107,12 @@ class MigrationTest {
         db.execSQL("UPDATE park_pins SET set_by_hand = 1, said_millis = 1000 WHERE transport = 'BICYCLE'")
     }
 
+    /** Version 13 rows: those of before, and the number plate of a vehicle. */
+    private fun seedEverythingWithANumberPlate(db: SupportSQLiteDatabase) {
+        seedEverythingWithAPinSetByHand(db)
+        db.execSQL("UPDATE vehicles SET plate = 'AB-123-C' WHERE name = 'Volvo'")
+    }
+
     private fun seedPins(db: SupportSQLiteDatabase) {
         db.execSQL("INSERT INTO park_pins (time_millis, lat, lon, transport, created_millis, removed_millis, removed_by) VALUES (1000, 52.5, 4.5, 'BICYCLE', 5, NULL, NULL)")
         db.execSQL("INSERT INTO park_pins (time_millis, lat, lon, transport, created_millis, removed_millis, removed_by) VALUES (2000, 52.6, 4.5, 'VEHICLE', 5, 9, 'USER')")
@@ -166,7 +173,8 @@ class MigrationTest {
                 table == "location_fix" && from < EXTRA_VERSION -> rows.map { it + ("extra" to null) }
                 table == "park_pins" -> rows.map { row -> PIN_COLUMNS_SINCE.filterKeys { from < it }.values.flatten().fold(row) { all, column -> all + (column to null) } }
                     .map { row -> if (from < SET_BY_HAND_VERSION) row + ("set_by_hand" to "0") else row }
-                table == "vehicles" && from < KNOWN_VERSION -> rows.map { it + ("is_known" to "1") }
+                table == "vehicles" -> rows.map { row -> if (from < KNOWN_VERSION) row + ("is_known" to "1") else row }
+                    .map { row -> if (from < PLATE_VERSION) row + ("plate" to null) else row }
                 else -> rows
             }
             assertEquals("$table migrated from version $from", expected, after[table])
@@ -273,6 +281,9 @@ class MigrationTest {
 
         /** The version that added vehicles that the user has said nothing about. */
         const val KNOWN_VERSION = 10
+
+        /** The version that added the number plate of a vehicle. */
+        const val PLATE_VERSION = 13
 
         /** The columns that `park_pins` got in each version. */
         val PIN_COLUMNS_SINCE = mapOf(

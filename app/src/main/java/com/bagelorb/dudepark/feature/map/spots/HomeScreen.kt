@@ -171,7 +171,12 @@ private fun HomeMap(
             val spot = spotOf(marker, state) ?: return@SpotMap
             if (marker is SpotMarker.Numbered) actions.onPick(spot) else actions.onChoose(spot)
         }
-        if (isChanging) LocationChooser(map, choosing, onLetGo)
+        if (isChanging) {
+            LocationChooser(map, choosing, onLetGo)
+        } else {
+            val aboveSheet = Modifier.align(Alignment.BottomEnd).padding(bottom = with(LocalDensity.current) { coveredPx.toDp() })
+            MyLocationButton(choosing.myLocation, map, aboveSheet.padding(8.dp), about = Triple(state.mode, shown?.source, shown?.place))
+        }
     }
 }
 

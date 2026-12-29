@@ -28,7 +28,7 @@ class SpotMapState(internal var before: GeoPoint? = null) {
     /** What to do when the user drags the map. */
     internal val panListeners = mutableListOf<() -> Unit>()
 
-    /** Whether the user moved or zoomed the map since it last went to a camera. */
+    /** Whether the user moved or zoomed the map, or had it brought to a place, since it last went to a camera. */
     internal var isMoved = false
 
     internal fun onPan() = panListeners.toList().forEach { it() }
@@ -39,6 +39,13 @@ class SpotMapState(internal var before: GeoPoint? = null) {
     /** Puts [point] in the middle of the uncovered map, at the zoom it has. Nothing happens until the map is loaded. */
     fun centreOn(point: GeoPoint) {
         driver?.execute(CameraMove.Centre(point))
+        isMoved = true
+    }
+
+    /** Puts [point] in the middle of the uncovered map, close up. Nothing happens until the map is loaded. */
+    fun closeUpOn(point: GeoPoint) {
+        driver?.execute(CameraMove.CloseUp(point))
+        isMoved = true
     }
 
     /** Back to the camera that the map was given, away from where the user moved it. */

@@ -56,7 +56,7 @@ class SpotContentTest {
         return host.nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
     }
 
-    private val vehicle = VehicleEdits(VehicleUiState("Volvo", PinLook(PinIcon.VAN, PinColor.RED)), {}, {}, {}, {}, {}, PicturePicker({}, {}))
+    private val vehicle = VehicleEdits(VehicleUiState("Volvo", PinLook(PinIcon.VAN, PinColor.RED)), {}, {}, {}, {}, {}, {}, PicturePicker({}, {}))
 
     @Composable
     private fun Content(state: SpotUiState, details: DetailsUiState = DetailsUiState()) {
@@ -120,6 +120,13 @@ class SpotContentTest {
     }
 
     @Test
+    fun theNumberPlateIsReadWithoutOpeningTheEditor() {
+        val volvo = car.copy(vehicle = Vehicle(1, Transport.VEHICLE, 0, name = "Volvo", plate = "AB-123-C"))
+
+        assertTrue("AB-123-C" in detailsOf(SpotUiState(volvo, looks = looks)))
+    }
+
+    @Test
     fun aPinOffersToChangeItsVehicleAndListsTheOthers() {
         val fiat = ParkPin(2, parkedAt - 60_000, 52.001, 5.0, Transport.VEHICLE, 0, vehicle = Vehicle(2, Transport.VEHICLE, 0, "Fiat"))
         val van = SwapOption.Unparked(Vehicle(3, Transport.VEHICLE, 0, "Van", icon = "van", color = "purple"))
@@ -157,7 +164,7 @@ class SpotContentTest {
 
     @Test
     fun theIconOpensTheNameLogoColourAndPictureRightThere() {
-        val offers = listOf("Name", "Picture", "Logo", "Colour")
+        val offers = listOf("Name", "Number plate", "Picture", "Logo", "Colour")
         val host = ComposeHost { DudeParkTheme(darkTheme = false) { Content(SpotUiState(car, looks = looks)) } }
         assertTrue(host.texts().none { it in offers })
 

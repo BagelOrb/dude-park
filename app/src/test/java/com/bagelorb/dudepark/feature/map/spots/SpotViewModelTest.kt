@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.feature.map.spots
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.spots.SpotActions
+import com.bagelorb.dudepark.core.testing.SimulatedLog
 import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.domain.pins.PinChanges
 import com.bagelorb.dudepark.domain.pins.Place
@@ -188,5 +189,28 @@ class SpotViewModelTest {
         visit()
 
         assertTrue("$trips", trips.isNotEmpty() && trips.all { it is TripSearch.Done })
+    }
+
+    @Test
+    fun theOtherVehiclesAreOnTheMapBesideTheSpot() = runTest {
+        val mine = Vehicle(1, Transport.VEHICLE, createdMillis = 0, name = "Volvo")
+        val other = Vehicle(2, Transport.VEHICLE, createdMillis = 0, name = "Fiat")
+        listOf(mine, other).forEach { day.vehicles.add(it) }
+        day.addPin(id = 1, east = 0.0, minutesAgo = 90, vehicle = mine)
+        day.addPin(id = 2, east = 6_000.0, minutesAgo = 60, vehicle = other)
+        day.addPin(id = 3, vehicle = mine)
+
+        val markers = markersOf(watched(SpotSource.Pin(1)).uiState.value)
+
+        // Where the vehicle of the spot itself stands now is no other vehicle.
+        val easts = listOf(6_000.0, 0.0).map { SimulatedLog.longitudeOf(it) }
+        assertEquals(easts, markers.map { it.position.longitude })
+    }
+
+    @Test
+    fun aMarkIsOnItsMapOnce() = runTest {
+        val mark = checkNotNull(day.marks.add(1_000, 52.1, 5.1, null))
+
+        assertEquals(1, markersOf(watched(SpotSource.Mark(mark.id)).uiState.value).size)
     }
 }

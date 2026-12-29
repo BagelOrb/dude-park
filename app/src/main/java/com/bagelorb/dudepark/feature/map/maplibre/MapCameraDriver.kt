@@ -76,6 +76,10 @@ class MapCameraDriver internal constructor(private val map: MapLibreMap, private
     override fun execute(move: CameraMove): Unit = when (move) {
         is CameraMove.Show -> show(move.target)
         is CameraMove.Centre -> move(CameraUpdateFactory.newLatLng(LatLng(move.on.latitude, move.on.longitude)))
+        is CameraMove.CloseUp -> {
+            val zoom = maxOf(map.cameraPosition.zoom, SINGLE_POINT_ZOOM)
+            move(CameraUpdateFactory.newLatLngZoom(LatLng(move.on.latitude, move.on.longitude), zoom))
+        }
     }
 
     /**

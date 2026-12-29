@@ -206,6 +206,20 @@ class ParkPinRepositoryTest {
     }
 
     @Test
+    fun aFormerVehicleWithOnlyANumberPlateIsNotForgotten() = runBlocking {
+        val id = database.vehicleDao().insert(Vehicle(0, Transport.VEHICLE, 5, isTracked = false, plate = "AB-123-C").toEntity())
+        add(new(1000).copy(vehicleId = id))
+
+        database.parkPinDao().forgetAllOthers()
+        database.parkPinDao().setTracked(id)
+        database.parkPinDao().setOther(id)
+
+        val vehicle = pins.observeAll().first().single().vehicle
+        assertEquals("setOther leaves it tracked", "AB-123-C" to true, vehicle?.let { it.plate to it.isTracked })
+        assertTrue("once removed", checkNotNull(vehicle).copy(isTracked = false).isFormer)
+    }
+
+    @Test
     fun claimingAPinTracksItsVehicleOnAllItsParkingsOnce() = runBlocking {
         add(new(1000).copy(takenMillis = 1500), new(2000))
         pins.linkVehicles(500.0)
@@ -284,7 +298,7 @@ class ParkPinRepositoryTest {
 
     @Test
     fun aPinHasItsVehicleAsItIsNow() = runBlocking {
-        val volvo = Vehicle(0, Transport.VEHICLE, 5, "Volvo", "van", "red", Picture(byteArrayOf(1, 2)))
+        val volvo = Vehicle(0, Transport.VEHICLE, 5, "Volvo", "van", "red", Picture(byteArrayOf(1, 2)), plate = "AB-123-C")
         val id = database.vehicleDao().insert(volvo.toEntity())
         add(new(1000).copy(vehicleId = id), new(2000))
         assertEquals(listOf(volvo.copy(id = id), null), parked().map { it.vehicle })

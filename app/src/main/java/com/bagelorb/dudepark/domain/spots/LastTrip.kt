@@ -32,9 +32,12 @@ fun lastTripTo(spot: ParkingSpot, trips: List<Trip>, points: List<TrackPoint>, t
 fun tripFrom(spot: ParkingSpot, trips: List<Trip>, points: List<TrackPoint>, tolerance: Duration): LastTrip? {
     val leftMillis = spot.leftMillis ?: return null
     val trip = trips.lastOrNull {
-        it.transport == spot.transport && it.startMillis < leftMillis + tolerance.toMillis() && it.endMillis >= leftMillis
+        // Set where the tracking was stopped on the way, after which the trip went on.
+        val isOnTheWay = spot.timeMillis > it.startMillis && spot.timeMillis < it.endMillis && leftMillis <= it.endMillis
+        // Not a trip that ended here: it can have taken what stood here as well.
+        val isLeft = Math.abs(it.startMillis - leftMillis) < tolerance.toMillis()
+        it.transport == spot.transport && (isLeft || isOnTheWay)
     } ?: return null
-    // A trip that went on after the tracking was stopped can have begun before the spot.
     val startMillis = maxOf(trip.startMillis, spot.timeMillis)
     val ridden = points.filter {
         it.endTime.toEpochMilli() > startMillis && (!trip.ended || it.time.toEpochMilli() <= trip.endMillis)

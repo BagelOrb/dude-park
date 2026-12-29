@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.merge
 /**
  * A [LocationSource] whose [locs] leave the GPS of [source] alone while the [estimates] are sure that the user is still: from
  * `tracking.stillMinutes` of nothing but sure *Still* until the first estimate that isn't. Meanwhile the most accurate loc of that
- * standstill is repeated at the loc interval, with [REPEATED] as its provider, so what reads the log sees someone who stays, not a
+ * standstill is repeated at the loc interval, with [Loc.REPEATED] as its provider, so what reads the log sees someone who stays, not a
  * recording gap. Without estimates the GPS just goes on.
  */
 class StillSkippingSource(
@@ -80,11 +80,6 @@ class StillSkippingSource(
         class Polled(val loc: Loc) : Event
 
         class Estimated(val estimate: ActivityEstimate) : Event
-    }
-
-    companion object {
-        /** The provider of a loc that no GPS was asked for. */
-        const val REPEATED = "still"
     }
 }
 
@@ -147,7 +142,7 @@ private class Standstill(
         distanceMeters(a.latitude, a.longitude, b.latitude, b.longitude) > nearMeters + (a.accuracyMeters ?: 0f) + (b.accuracyMeters ?: 0f)
 
     private fun repeatUntil(end: Instant): List<Loc> {
-        val still = place?.copy(speedMetersPerSecond = null, bearingDegrees = null, provider = StillSkippingSource.REPEATED, extra = null)
+        val still = place?.copy(speedMetersPerSecond = null, bearingDegrees = null, provider = Loc.REPEATED, extra = null)
             ?: return emptyList()
         return generateSequence(lastLoc + locInterval) { it + locInterval }.takeWhile { it <= end }
             .map { still.copy(time = it) }.toList().also { locs -> locs.lastOrNull()?.let { lastLoc = it.time } }

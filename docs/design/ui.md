@@ -14,7 +14,7 @@ graphs in `app` link them.
 ## Home (`HomeScreen` + `HomeViewModel`)
 A map over the whole screen with a sheet over its bottom, and **+** (add a vehicle), History and Settings at the top right. Always my own data, also while an
 export is open. The sheet has one of these (`HomeMode`):
-- **the answer:** the icon and name of a tracked vehicle, or of a **guess** with a question mark (*Car?*), and since when it is there or when it left;
+- **the answer:** the icon and name of a tracked vehicle, or of a **guess** with a question mark (*Car?*), its number plate if entered, and since when it is there or when it left;
   **Navigate** (a `geo:` link to any maps app) and, for what left, *Mark as parked*. Chips choose between the tracked vehicles, each where
   it is or was last, those that are parked first, then what else is shown; `pins.showGuesses` adds the newest guess of each transport.
   One whose only spot was removed isn't there; pointing out a place puts it back when it is the only one, and *Change vehicle* at another spot offers it. When there is nothing at all, as at the first open,
@@ -29,10 +29,12 @@ export is open. The sheet has one of these (`HomeMode`):
   are there to tap too: the one it is about does what *Cancel* does, and another one of its transport is swapped with it as by *Change vehicle*, with *Undo*,
   after which the sheet is still about the vehicle one came for.
 
-**My location** (`MyLocationButton` + `MyLocationViewModel`): in every [location chooser](#location-chooser-locationchooser) a
-circled dot at the bottom right brings the map to the phone and keeps the zoom. It goes to the newest loc there is at once and to a new one as soon as GPS has it, for
-at most `tracking.gpsSearchTimeoutSeconds`; the dot is missing from the circle meanwhile. Dragging the map or leaving it ends the search, so a late loc never moves a pin that was just put right. A map that
-had no place to start from gets its usual zoom with the first loc. It asks for the location permission when that is missing, and a toast says why there is no new loc.
+**My location** (`MyLocationButton` + `MyLocationViewModel`): on every map, the raw data's too, a circled dot at the bottom right, above a raised
+sheet, brings the map to the phone. It zooms in to street level when the map is further out; in a
+[location chooser](#location-chooser-locationchooser) it keeps the zoom. It goes to the newest loc there is at once and to a new one as soon as GPS has it, for at most
+`tracking.gpsSearchTimeoutSeconds`; the dot is missing from the circle meanwhile. Dragging the map, leaving it or going to something else on it
+(a vehicle, the details, playback, another time range) ends the search, so a late loc never moves a pin that was just put right. A map that had no place to start from
+gets its usual zoom with the first loc. It asks for the location permission when that is missing, and a toast says why there is no new loc.
 
 Corrections are about the vehicle that was shown: it stands there now, as a park pin set by hand. They have *Undo* in a snackbar, as have *Remove spot* and *Change vehicle* in the details. The places are only detected while the location is changed. The camera
 moves when the answer, the mode or the height of the sheet changes, and keeps clear of the sheet. The details that were open are open again when Android ended the app behind the camera app.
@@ -59,16 +61,18 @@ found or there is no connection. It is empty each time one begins to choose.
 The map follows where it begins (the phone, or the spot) only while the user hasn't moved it or asked for something.
 
 ## Add vehicle (`AddVehicleScreen` + `AddVehicleViewModel`)
-The [location chooser](#location-chooser-locationchooser) on a map `pins.addMapMeters` wide around the phone. Below it are *Car* or *Bicycle*, a name if wanted,
+The [location chooser](#location-chooser-locationchooser) on a map `pins.addMapMeters` wide around the phone. Below it are *Car* or *Bicycle*, a name and next to it a number plate if wanted,
 *Add here* and the detected places. A picked guess becomes the vehicle, so its earlier parkings come along. It asks for the location permission once; without
 it one moves the map.
 
 ## Spot details (`SpotScreen` + `SpotViewModel`)
 The same content in two places (`SpotAbout`): in Home's sheet for what is shown there, and on a page of its own, with a small map, for one from the
-history. The page has above it what is parked there: its pin, its name (or *Car*, *Bicycle*) and the time, with *Navigate*.
+history. The page has above it what is parked there: its pin, its name (or *Car*, *Bicycle*), its number plate if entered and the time, with *Navigate*.
+Its map also has the other pins that Home has, each where it is or was last, but doesn't zoom out to them; tapping one does nothing. Where the
+vehicle of the spot itself stands now isn't on it.
 
 **Last trip** comes first: from when to when, how long and how far. While the vehicle is under way it is the **Current trip**, from the spot it left
-to the newest loc; it grows with each loc, and the map keeps it whole in view, also in Home's answer, until the user moves the map. The map opens on its whole way; on the page *Show spot* zooms to the spot and *Show trip* back.
+to the newest loc; it grows with each loc, and the map keeps it whole in view, also in Home's answer, until the user moves the map or taps *My location*. The map opens on its whole way; on the page *Show spot* zooms to the spot and *Show trip* back.
 Without locs of it in the log it says so. Home looks it up while the sheet is still low, so that it is there on opening, and keeps the last
 outcome while it reads the log again. *Change vehicle* (only for a
 pin that is there) lists what it can be instead: the other parked ones of that transport, the one under way, the other vehicles and *New vehicle*; the
@@ -81,7 +85,7 @@ moves the pin of this parking, without detected places, and a tap on that pin do
 and stay with it in the history.
 
 ### Edit vehicle (`VehicleEditor` + `VehicleViewModel`)
-Tapping the icon of a park pin, which has a small pencil on it, opens the name, the logo, the colour and a picture of its vehicle right below it;
+Tapping the icon of a park pin, which has a small pencil on it, opens the name with the number plate next to it, the logo, the colour and a picture of its vehicle right below it;
 the icon again, *Done* or back closes them, and so does a swap. The icon and the name above show the result. Every choice is stored at once, there
 is no *Save*. Three icon buttons are for the picture: one opens the system's photo picker and one the camera app, so neither needs a
 permission. A picture goes before the logo; the third removes it, which brings the logo back. An unreadable one says so and changes nothing.
@@ -171,7 +175,8 @@ view (the Netherlands) and a card "No locs recorded yet."
 **Camera** (`MapCamera`). Every move is instant. A time range of a log not fitted yet is fitted first; on top of that, one of
 these moves the camera, the first that applies:
 1. a request: *Show on map* from the Timeline (a place at street zoom; a selection's track, else the playhead), *Zoom to
-   selection* (the same) and previous/next (the playhead, zoom kept). It waits until the Map shows the chosen time range; one
+   selection* (the same), previous/next (the playhead, zoom kept) and [*My location*](#home-homescreen--homeviewmodel) (the phone, also with an
+   opened export). It waits until the Map shows the chosen time range; one
    with something to show stops playback and *Follow*, one without is dropped;
 2. playback: centred on the cursor dot;
 3. follow live, while tracking and not turned off: centred on the newest loc, zoom kept (also right after a fit).

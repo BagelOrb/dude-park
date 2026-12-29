@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.bagelorb.dudepark.core.model.SystemZoneClock
 import com.bagelorb.dudepark.domain.spots.SpotSource
 import com.bagelorb.dudepark.feature.account.AboutViewModel
+import com.bagelorb.dudepark.feature.account.BatteryViewModel
 import com.bagelorb.dudepark.feature.account.DataViewModel
 import com.bagelorb.dudepark.feature.account.ImportBannerViewModel
 import com.bagelorb.dudepark.feature.account.SettingsPage
@@ -97,3 +98,6 @@ fun AppContainer.aboutViewModel() = AboutViewModel(
     deviceEnvironment,
     importedFileName,
 )
+
+fun AppContainer.batteryViewModel() =
+    BatteryViewModel(locRepository, activityEstimateRepository, deviceEnvironment, settingsRepository, clock)

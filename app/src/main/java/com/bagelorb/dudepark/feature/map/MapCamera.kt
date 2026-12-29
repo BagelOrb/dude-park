@@ -29,6 +29,9 @@ sealed interface CameraMove {
 
     /** Centre on [on], keeping the zoom. */
     data class Centre(val on: GeoPoint) : CameraMove
+
+    /** Centre on [on], zooming in to street level from further out; closer by, the zoom stays. */
+    data class CloseUp(val on: GeoPoint) : CameraMove
 }
 
 /**
@@ -94,5 +97,6 @@ class MapCamera {
             target?.let(CameraMove::Show)
         }
         is MapRequest.ShowPlayhead -> cursorAt(points, request.timeMillis)?.let(CameraMove::Centre)
+        is MapRequest.MyLocation -> CameraMove.CloseUp(GeoPoint(request.latitude, request.longitude))
     }
 }

@@ -12,10 +12,13 @@ class FakeDeviceEnvironment(
     var playServicesVersion: String? = "24.30.12",
     var playServicesAvailable: Boolean = true,
     var databaseSizeBytes: Long? = 4096,
+    var batteryCapacityMah: Int? = 5000,
 ) : DeviceEnvironment {
     override fun playServicesVersion() = playServicesVersion
 
     override fun playServicesAvailable() = playServicesAvailable
 
     override fun databaseSizeBytes() = databaseSizeBytes
+
+    override fun batteryCapacityMah() = batteryCapacityMah
 }

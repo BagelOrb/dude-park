@@ -9,6 +9,8 @@ import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.ui.SubScreen
 import com.bagelorb.dudepark.feature.account.AboutScreen
 import com.bagelorb.dudepark.feature.account.AboutViewModel
+import com.bagelorb.dudepark.feature.account.BatteryScreen
+import com.bagelorb.dudepark.feature.account.BatteryViewModel
 import com.bagelorb.dudepark.feature.account.DataScreen
 import com.bagelorb.dudepark.feature.account.DataViewModel
 import com.bagelorb.dudepark.feature.account.DeveloperEntries
@@ -47,6 +49,7 @@ fun NavGraphBuilder.settingsGraph(container: AppContainer, navController: NavCon
                         onRawData = { openRawData(container, navController) },
                         onMapSettings = { open(SettingsPage.MAP) },
                         onGpsCheck = { navController.navigate(Routes.GPS_CHECK) },
+                        onBattery = { navController.navigate(Routes.BATTERY) },
                     )
                     DeveloperEntries(state, links)
                 }
@@ -68,6 +71,10 @@ fun NavGraphBuilder.settingsGraph(container: AppContainer, navController: NavCon
     composable(Routes.ABOUT) {
         val viewModel: AboutViewModel = viewModel { container.aboutViewModel() }
         SubScreen(stringResource(R.string.account_menu_about), navController::navigateUp) { AboutScreen(viewModel) }
+    }
+    composable(Routes.BATTERY) {
+        val viewModel: BatteryViewModel = viewModel { container.batteryViewModel() }
+        SubScreen(stringResource(R.string.battery_title), navController::navigateUp) { BatteryScreen(viewModel) }
     }
     composable(Routes.GPS_CHECK) {
         val viewModel: GpsCheckViewModel = viewModel { container.gpsCheckViewModel() }

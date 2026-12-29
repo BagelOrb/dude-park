@@ -84,13 +84,18 @@ fun SpotScreen(viewModels: SpotViewModels, modifier: Modifier = Modifier) {
                 showsTrip -> cameraFor(state.way + place)
                 else -> CameraTarget.Single(place)
             }
-            val follows = spot.source.takeIf { state.isUnderWay && showsTrip && !details.isMoving }
+            val follows = state.followed(showsTrip, details.isMoving)
             Box(Modifier.fillMaxWidth().weight(if (details.isMoving) 1f else MAP_SHARE)) {
-                SpotMap(listOf(pinOf(spot, state.looks)), me, camera, Modifier.fillMaxSize(), map, way = state.way, follows = follows) {
+                SpotMap(markersOf(state), me, camera, Modifier.fillMaxSize(), map, way = state.way, follows = follows) { marker ->
                     // Its own pin: it is where it was, as on Home.
-                    if (details.isMoving) onStopMoving()
+                    if (details.isMoving && marker == pinOf(spot, state.looks)) onStopMoving()
                 }
-                if (details.isMoving) LocationChooser(map, viewModels.choosing, onLetGo = {})
+                if (details.isMoving) {
+                    LocationChooser(map, viewModels.choosing, onLetGo = {})
+                } else {
+                    val corner = Modifier.align(Alignment.BottomEnd).padding(8.dp)
+                    MyLocationButton(viewModels.choosing.myLocation, map, corner, about = showsTrip to place)
+                }
             }
             if (details.isMoving) {
                 val onDone = { map.centre()?.let { detailsViewModel.move(spot, it.toPlace()) } ?: Unit }
@@ -112,6 +117,10 @@ fun SpotScreen(viewModels: SpotViewModels, modifier: Modifier = Modifier) {
         SpotContent(state, details, edits, TripOnMap(showsTrip) { showsTrip = it }, Modifier.weight(1f))
     }
 }
+
+/** What the camera follows: a trip that is still growing, while the map [shows][showsTrip] it. */
+private fun SpotUiState.followed(showsTrip: Boolean, isMoving: Boolean): Any? =
+    spot?.source?.takeIf { isUnderWay && showsTrip && !isMoving }
 
 /** The map's height as a share of that of the text below it. */
 private const val MAP_SHARE = 0.6f
@@ -195,7 +204,10 @@ private fun PinAndName(state: SpotUiState, spot: ParkingSpot, isOpen: Boolean, o
         val look = spot.look(state.looks)
         val isLeft = spot.leftMillis != null
         if (onIcon == null) PinBadge(look, size = 56.dp, isFaded = isLeft) else EditablePinBadge(look, isLeft, isOpen, onIcon)
-        Text(nameText(spot), style = MaterialTheme.typography.titleLarge)
+        Column {
+            Text(nameText(spot), style = MaterialTheme.typography.titleLarge)
+            PlateText(spot)
+        }
     }
 }
 

@@ -94,6 +94,12 @@ class ScreensTest {
         host.shoot("advanced-developer")
 
         assertTrue(host.texts().containsAll(listOf("Raw data", "GPS check")))
+        host.press("Battery use")
+        host.idle()
+        host.shoot("battery")
+        assertTrue(host.texts().containsAll(listOf("Last 24 hours", "4500 mAh")))
+        navController.popBackStack()
+        host.idle()
         host.press("Raw map display")
         assertEquals(Routes.settingsPage(SettingsPage.MAP), navController.currentDestination?.route)
     }

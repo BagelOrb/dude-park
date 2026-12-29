@@ -19,9 +19,10 @@ class VehicleEntity(
     val picture: ByteArray?,
     /** Whether it is tracked; all from before this column are. */
     @ColumnInfo(name = "is_known", defaultValue = "1") val isTracked: Boolean,
+    val plate: String?,
 )
 
-internal fun Vehicle.toEntity() = VehicleEntity(id, transport.name, createdMillis, name, icon, color, picture?.jpeg, isTracked)
+internal fun Vehicle.toEntity() = VehicleEntity(id, transport.name, createdMillis, name, icon, color, picture?.jpeg, isTracked, plate)
 
 internal fun VehicleEntity.toModel() =
-    Vehicle(id, Transport.valueOf(transport), createdMillis, name, icon, color, picture?.let(::Picture), isTracked)
+    Vehicle(id, Transport.valueOf(transport), createdMillis, name, icon, color, picture?.let(::Picture), isTracked, plate)
