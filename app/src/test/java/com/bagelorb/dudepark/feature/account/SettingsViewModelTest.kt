@@ -39,14 +39,14 @@ class SettingsViewModelTest {
 
     @Test
     fun sectionsFollowTheGroupsOfTheDefaultsFile() = runTest {
-        assertEquals(listOf("tracking", "map", "pins", "detection", "classification", "app"), viewModel().uiState.value.sections.map { it.group })
+        assertEquals(listOf("tracking", "map", "pins", "detection", "classification", "battery", "app"), viewModel().uiState.value.sections.map { it.group })
     }
 
     @Test
     fun everySettingHasARowWithItsValue() = runTest {
         val vm = viewModel()
 
-        assertEquals(78, vm.uiState.value.sections.sumOf { it.rows.size })
+        assertEquals(81, vm.uiState.value.sections.sumOf { it.rows.size })
         assertEquals(60, vm.row("tracking.fixIntervalSeconds").value)
         assertTrue(vm.row("tracking.fixIntervalSeconds").isDefault)
     }

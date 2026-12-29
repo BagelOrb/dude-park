@@ -133,7 +133,7 @@ private fun EditDialog(row: SettingRow, actions: SettingsActions, onClose: () ->
 }
 
 /** The sections that are advanced and start collapsed. */
-private val ADVANCED_GROUPS = setOf("detection", "classification")
+private val ADVANCED_GROUPS = setOf("detection", "classification", "battery")
 
 @Composable
 private fun SectionHeader(group: String, collapsible: Boolean, open: Boolean, onToggle: () -> Unit) {

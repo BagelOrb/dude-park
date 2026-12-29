@@ -196,4 +196,7 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `classification.typicalPeriodMinutes` | int | 20 | 1–240 | min |
 | `classification.directRideChangePercent` | double | 2.0 | 0.1–100 | % |
 | `classification.minPeriodMinutes` | double | 2.0 | 0–30 | min |
+| `battery.capacityMah` | int | 4500 | 500–30000 | mAh |
+| `battery.mahPerLoc` | double | 0.1 | 0–10 | mAh |
+| `battery.mahPerEstimate` | double | 0.005 | 0–10 | mAh |
 | `app.developerMode` | bool | false | | |

@@ -23,6 +23,8 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
 - [ ] GPS rests while the user is still, but polls at high accuracy every minute during
   all movement. Must be better before any real-world use. See
   [battery](docs/design/battery.md).
+- [ ] While GPS rests, *Stop* within a minute of waking the phone loses the locs still to be repeated
+  ([location](docs/design/location.md#still)): write them when the recording stops.
 - [ ] Later, a larger feature: adaptive GPS sampling, with the interval chosen
   from the activity estimate and from the movement the GPS itself shows
   (see [brainstorm](docs/product/brainstorm.md)).
