@@ -12,6 +12,8 @@ class SettingKey<T>(val name: String)
 object SettingKeys {
     val LOC_INTERVAL_SECONDS = SettingKey<Int>("tracking.fixIntervalSeconds")
     val ACTIVITY_INTERVAL_SECONDS = SettingKey<Int>("tracking.activityIntervalSeconds")
+    val STILL_MINUTES = SettingKey<Int>("tracking.stillMinutes")
+    val STILL_CONFIDENCE_PERCENT = SettingKey<Int>("tracking.stillConfidencePercent")
     val BACKUP_INTERVAL_MINUTES = SettingKey<Int>("tracking.backupIntervalMinutes")
     val GPS_SEARCH_TIMEOUT_SECONDS = SettingKey<Int>("tracking.gpsSearchTimeoutSeconds")
 
