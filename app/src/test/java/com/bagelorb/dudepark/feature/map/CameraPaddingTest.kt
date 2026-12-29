@@ -8,29 +8,21 @@ import org.junit.experimental.categories.Category
 /** Where the camera centres while the action sheet lies over the bottom of the map. Pixels, with y downwards. */
 @Category(TestKind.Logic::class)
 class CameraPaddingTest {
-    private fun cover(mapHeight: Float) = sheetCover(mapHeight, maxSheet = 240f, gap = 48f, minSheet = 120f)
-
     @Test
-    fun aTallMapGivesTheSheetItsFullHeightAboveTheGap() {
-        assertEquals(SheetCover(sheetHeight = 240f, gap = 48f), cover(800f))
+    fun aTallMapGivesTheSheetItsFullHeight() {
+        assertEquals(240f, maxSheetHeight(mapHeight = 800f, wanted = 240f))
     }
 
     @Test
-    fun theSheetAndItsGapCoverAtMostHalfTheMap() {
-        assertEquals(SheetCover(sheetHeight = 202f, gap = 48f), cover(500f))
+    fun theSheetCoversAtMostHalfTheMap() {
+        assertEquals(200f, maxSheetHeight(mapHeight = 400f, wanted = 240f))
+        assertEquals(0f, maxSheetHeight(mapHeight = 0f, wanted = 240f))
     }
 
     @Test
-    fun aShortMapGivesUpTheGapBeforeTheSheet() {
-        assertEquals(SheetCover(sheetHeight = 120f, gap = 20f), cover(280f))
-        assertEquals(SheetCover(sheetHeight = 80f, gap = 0f), cover(160f))
-        assertEquals(SheetCover(sheetHeight = 0f, gap = 0f), cover(0f))
-    }
-
-    @Test
-    fun theCameraIsPaddedOnlyWhileTheSheetIsOpen() {
-        assertEquals(250f, cameraBottomPadding(sheetOpen = true, cover(500f)))
-        assertEquals(0f, cameraBottomPadding(sheetOpen = false, cover(500f)))
+    fun theCameraIsPaddedByTheSheetAloneAndOnlyWhileItIsOpen() {
+        assertEquals(240f, cameraBottomPadding(sheetOpen = true, sheetHeight = 240f))
+        assertEquals(0f, cameraBottomPadding(sheetOpen = false, sheetHeight = 240f))
     }
 
     @Test

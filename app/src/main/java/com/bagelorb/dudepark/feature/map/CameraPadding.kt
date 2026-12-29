@@ -3,22 +3,10 @@ package com.bagelorb.dudepark.feature.map
 // Where the camera centres while the action sheet lies over the bottom of the map. MapLibre keeps a camera padding once set, so
 // it follows the sheet: cameraBottomPadding while it is open, zero when it closes. All lengths are pixels, y downwards.
 
-/** The action sheet over a map: at most [sheetHeight] high, [gap] above the bottom. */
-data class SheetCover(val sheetHeight: Float, val gap: Float) {
-    val covered: Float get() = sheetHeight + gap
-}
+/** The action sheet lies on the bottom of a map [mapHeight] high: at most [wanted] high, and never over more than half of it. */
+fun maxSheetHeight(mapHeight: Float, wanted: Float): Float = minOf(wanted, mapHeight / 2)
 
-/**
- * The sheet covers at most half of a map [mapHeight] high, its [gap] (which keeps the attribution in view) included. On a short
- * map the gap shrinks first, so the sheet keeps [minSheet] as long as half the map allows it.
- */
-fun sheetCover(mapHeight: Float, maxSheet: Float, gap: Float, minSheet: Float): SheetCover {
-    val covered = minOf(maxSheet + gap, mapHeight / 2)
-    val keptGap = (covered - minSheet).coerceIn(0f, gap)
-    return SheetCover(covered - keptGap, keptGap)
-}
-
-fun cameraBottomPadding(sheetOpen: Boolean, cover: SheetCover): Float = if (sheetOpen) cover.covered else 0f
+fun cameraBottomPadding(sheetOpen: Boolean, sheetHeight: Float): Float = if (sheetOpen) sheetHeight else 0f
 
 /** The y at which the camera's target is shown. */
 fun centreY(mapHeight: Float, bottomPadding: Float): Float = (mapHeight - bottomPadding) / 2
