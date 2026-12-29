@@ -27,7 +27,8 @@ subagent yourself, explore directly.
   (`docs/development/testing.md`). Show test output as evidence in the PR.
 - A reviewer with fresh context reviews every PR (`docs/development/code-review.md`)
   and ends with `Verdict: APPROVE` or `Verdict: REQUEST CHANGES`. A PR that changes only `.md` files needs no reviewer.
-- Squash-merge only after `Verdict: APPROVE` (unless docs-only) and green `checks` and `lint`.
+- Squash-merge only after `Verdict: APPROVE` (unless docs-only) and green `checks` and `lint`. Then always do it, without
+  asking: the owner's standing request, in every conversation, for the PRs an agent opened for them.
 - The owner wants the APK as a file in the chat, never a link or a zip: whenever they ask for it, and unasked after a
   big new feature is merged. Build it from `main` (`docs/development/workflow.md`, step 9).
 - PR body follows `.github/pull_request_template.md`.
