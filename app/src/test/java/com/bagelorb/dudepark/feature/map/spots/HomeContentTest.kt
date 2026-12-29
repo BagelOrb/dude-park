@@ -70,7 +70,7 @@ class HomeContentTest {
         val vehicle = VehicleEdits(VehicleUiState("Red car", PinLook(PinIcon.CAR, PinColor.RED)), {}, {}, {}, {}, {}, PicturePicker({}, {}))
         val details = DetailsEdits({ calls += "move" }, {}, {}, {}, PicturePicker({}, {}))
         val edits = SpotEdits({ calls += "remove spot" }, {}, SwapEdits({}, {}), details, vehicle)
-        return AboutSpot(SpotUiState(spot, emptyList(), TripSearch.Done(trip), looks = looks), DetailsUiState(), edits, SpotLinks({}, {}))
+        return AboutSpot(SpotUiState(spot, TripSearch.Done(trip), looks = looks), DetailsUiState(), edits, SpotLinks({}, {}))
     }
 
     private fun host() = ComposeHost {
@@ -136,7 +136,7 @@ class HomeContentTest {
         host.shoot("home-details")
 
         assertEquals(HomeMode.DETAILS, state.mode)
-        assertTrue(host.texts().containsAll(listOf("Last trip", "30 min · 11.1 km", "Move pin", "Remove spot", "Why this spot?")))
+        assertTrue(host.texts().containsAll(listOf("Last trip", "30 min · 11.1 km", "Move pin", "Remove spot")))
         assertEquals("said once", 1, host.texts().count { it == "Navigate" })
         assertFalse("the sheet does that", "Show spot" in host.texts())
         host.press("Move pin")

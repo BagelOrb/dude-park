@@ -17,7 +17,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import com.bagelorb.dudepark.R
-import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
@@ -117,14 +116,6 @@ internal fun stayText(spot: ParkingSpot): String? = spot.stayed?.let { stayed ->
     } else {
         stringResource(R.string.spot_stayed_minutes, stayed.toMinutes())
     }
-}
-
-@StringRes
-internal fun storyText(activityClass: ActivityClass): Int = when (activityClass) {
-    ActivityClass.VEHICLE -> R.string.spot_story_vehicle
-    ActivityClass.BICYCLE -> R.string.spot_story_bicycle
-    ActivityClass.ON_FOOT -> R.string.spot_story_on_foot
-    ActivityClass.STILL -> R.string.spot_story_still
 }
 
 /** The place for any maps app, with [label] at the pin. Plain numbers: a maps app needn't read an exponent. */

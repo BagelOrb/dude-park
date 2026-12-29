@@ -69,8 +69,7 @@ Without locs of it in the log it says so. Home looks it up while the sheet is st
 outcome while it reads the log again. *Change vehicle* (only for a
 pin that is there) lists what it can be instead: the other parked ones of that transport, the one under way, the other vehicles and *New vehicle*; the
 choice can be undone.
-**Why this spot?** is the **story**: the activity periods of the `pins.storyMinutes` before the spot and what came
-after, with the moment of parking between them. Below it *Remove spot* (with Undo; not for a mere possibility),
+Below that are *Remove spot* (with Undo; not for a mere possibility),
 *Parking detection* and, in developer mode, *Show raw data*, which opens at that place and time (and closes an
 opened export, as the spot is in your own data).
 
