@@ -57,7 +57,6 @@ internal fun VehicleSwap(state: SpotUiState, spot: ParkingSpot, edits: SwapEdits
 internal fun SwapOptions(state: SpotUiState, spot: ParkingSpot, onChosen: (SwapOption?) -> Unit) {
     val transport = spot.transport ?: return
     Text(stringResource(R.string.swap_title), style = MaterialTheme.typography.titleMedium)
-    Text(stringResource(R.string.swap_explained), style = MaterialTheme.typography.bodyMedium)
     state.swap.options.forEach { option ->
         val vehicle = vehicleOf(option)
         ListItem(
