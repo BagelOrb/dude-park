@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -33,7 +34,6 @@ import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.feature.map.CameraTarget
 import com.bagelorb.dudepark.feature.map.GeoPoint
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -95,8 +95,8 @@ internal fun AccuracyRing(ring: RingOnMap, modifier: Modifier = Modifier) {
 }
 
 /**
- * Lets a finger drag the [ring] wider and narrower, before the map gets the touch: put it on the map itself. All other touches are the
- * map's. Without a ring nothing changes.
+ * Lets a finger drag the [ring] wider and narrower instead of the map below it: put it on the map itself. A tap on the ring and all
+ * other touches are the map's, as there can be a pin below it. Without a ring nothing changes.
  */
 internal fun Modifier.dragsRing(ring: RingOnMap?): Modifier = if (ring == null) {
     this
@@ -107,20 +107,34 @@ internal fun Modifier.dragsRing(ring: RingOnMap?): Modifier = if (ring == null) 
             val radius = ring.radiusPx ?: return@awaitEachGesture
             val from = distanceToCentre(down.position)
             if (radius < MIN_RADIUS.toPx() || !isOnRing(from, radius, REACH.toPx())) return@awaitEachGesture
-            down.consume()
-            ring.map.onRingHeld()
+            val centre = ring.map.centre()
+            if (!becomesDrag(down)) return@awaitEachGesture
+            ring.map.onRingHeld(centre)
             val before = ring.map.ringMeters
-            val isDragged = drag(down.id, from) { distance ->
+            val isLifted = drag(down.id) { distance ->
                 ring.meters = ((distance - from + radius) * checkNotNull(ring.map.metersPerPx)).toFloat()
             }
-            when (isDragged) {
-                true -> ring.map.zoomTo(ring.meters * ring.rules.viewRatio)
-                false -> Unit
-                null -> {
-                    ring.map.ringMeters = before
-                    pinch(ring.map::zoomBy)
-                }
+            if (isLifted) {
+                ring.map.zoomTo(ring.meters * ring.rules.viewRatio)
+            } else {
+                ring.map.ringMeters = before
+                pinch(ring.map::zoomBy)
             }
+        }
+    }
+}
+
+/**
+ * Whether the finger that went [down] goes anywhere, before it is lifted or a second one comes down. The map gets all of it until then,
+ * and a cancel once the first event is consumed.
+ */
+private suspend fun AwaitPointerEventScope.becomesDrag(down: PointerInputChange): Boolean {
+    while (true) {
+        val changes = awaitPointerEvent(PointerEventPass.Initial).changes
+        val change = changes.singleOrNull()?.takeIf { it.id == down.id && it.pressed } ?: return false
+        if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+            change.consume()
+            return true
         }
     }
 }
@@ -128,24 +142,19 @@ internal fun Modifier.dragsRing(ring: RingOnMap?): Modifier = if (ring == null) 
 private fun AwaitPointerEventScope.distanceToCentre(position: Offset): Float =
     (position - Offset(size.width / 2f, size.height / 2f)).getDistance()
 
-/**
- * Follows the [finger], which went down at the distance [from], with its distance to the centre. Whether it went anywhere until it was
- * lifted; null when a second finger came down, which makes it a pinch.
- */
-private suspend fun AwaitPointerEventScope.drag(finger: PointerId, from: Float, onDistance: (Float) -> Unit): Boolean? {
-    var isDragged = false
+/** Follows the [finger] with its distance to the centre until it is lifted; false when a second one came down, which makes it a pinch. */
+private suspend fun AwaitPointerEventScope.drag(finger: PointerId, onDistance: (Float) -> Unit): Boolean {
+    onDistance(distanceToCentre(currentEvent.changes.first { it.id == finger }.position))
     while (true) {
         val changes = awaitPointerEvent(PointerEventPass.Initial).changes
         changes.forEach { it.consume() }
-        if (changes.count { it.pressed } > 1) return null
-        val change = changes.firstOrNull { it.id == finger && it.pressed } ?: return isDragged
-        val distance = distanceToCentre(change.position)
-        if (abs(distance - from) > viewConfiguration.touchSlop) isDragged = true
-        if (isDragged) onDistance(distance)
+        if (changes.count { it.pressed } > 1) return false
+        val change = changes.firstOrNull { it.id == finger && it.pressed } ?: return true
+        onDistance(distanceToCentre(change.position))
     }
 }
 
-/** The map doesn't know of the first finger, so it can't do this by itself. Until all fingers are lifted. */
+/** The map no longer has the first finger, so it can't do this by itself. Until all fingers are lifted. */
 private suspend fun AwaitPointerEventScope.pinch(onZoom: (Float) -> Unit) {
     do {
         val event = awaitPointerEvent(PointerEventPass.Initial)

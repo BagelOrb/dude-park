@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.feature.map.spots
 import android.annotation.SuppressLint
 import android.os.SystemClock
 import android.view.MotionEvent
+import android.view.MotionEvent.ACTION_CANCEL
 import android.view.MotionEvent.ACTION_DOWN
 import android.view.MotionEvent.ACTION_MOVE
 import android.view.MotionEvent.ACTION_UP
@@ -38,7 +39,11 @@ class AccuracyRingTest {
 
         override fun centre() = GeoPoint(52.0, 5.0)
 
-        override fun execute(move: CameraMove) = Unit
+        val moves = mutableListOf<CameraMove>()
+
+        override fun execute(move: CameraMove) {
+            moves += move
+        }
 
         override fun settle() = Unit
 
@@ -98,7 +103,8 @@ class AccuracyRingTest {
 
         assertEquals(listOf("to 60.0"), camera.zooms)
         assertEquals(Place(52.0, 5.0, 15f), ring.place())
-        assertEquals("the map doesn't move with it", emptyList<Int>(), mapTouches)
+        assertEquals("the map no longer has the finger", listOf(ACTION_DOWN, ACTION_CANCEL), mapTouches)
+        assertEquals("and is where it was", listOf(CameraMove.Centre(GeoPoint(52.0, 5.0))), camera.moves)
     }
 
     @Test
@@ -123,9 +129,12 @@ class AccuracyRingTest {
     }
 
     @Test
-    fun aTapOnTheRingChangesNothing() {
+    fun aTapOnTheRingIsForThePinBelowIt() {
         touch(ACTION_DOWN, 110f)
-        touch(ACTION_UP, 110f)
+        touch(ACTION_MOVE, 112f)
+        touch(ACTION_UP, 112f)
+
+        assertEquals(listOf(ACTION_DOWN, ACTION_MOVE, ACTION_UP), mapTouches)
 
         assertEquals(10f to emptyList<String>(), ring.meters to camera.zooms)
     }

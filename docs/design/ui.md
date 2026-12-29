@@ -59,8 +59,8 @@ found or there is no connection. It is empty each time one begins to choose.
 
 **Accuracy ring** (`AccuracyRing`): a ring around the tip of the pin shows how accurate the
 place becomes, with the metres below it. It always starts at `pins.handAccuracyMeters` (10 m). Dragging it anywhere on its edge makes it
-wider or narrower; letting go zooms the map to `pins.ringViewRatio` (4) times its radius, so that it can be dragged both ways again. The map never moves with it, and a pinch
-that begins on it zooms as anywhere else. It is on scale, so on a map that is far out it is too small to see until one zooms in. A picked detected place has no ring: it keeps its own accuracy.
+wider or narrower; letting go zooms the map to `pins.ringViewRatio` (4) times its radius, so that it can be dragged both ways again. The map never moves with it, a pinch
+that begins on it zooms as anywhere else, and a tap on it is for the pin below it. It is on scale, so on a map that is far out it is too small to see until one zooms in. A picked detected place has no ring: it keeps its own accuracy.
 
 The map follows where it begins (the phone, or the spot) only while the user hasn't moved it or asked for something.
 

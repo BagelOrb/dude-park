@@ -64,9 +64,13 @@ class SpotMapState(internal var before: GeoPoint? = null, ringMeters: Float? = n
         driver?.execute(CameraMove.Centre(point))
     }
 
-    /** Whoever holds the ring is choosing here, as by dragging the map, so nothing else should move that. */
-    internal fun onRingHeld() {
+    /**
+     * Whoever drags the ring is choosing here, as by dragging the map, so nothing else should move that. The map goes back to [centre]:
+     * it can have moved a little before it was clear that the finger is not dragging the map.
+     */
+    internal fun onRingHeld(centre: GeoPoint?) {
         driver?.settle()
+        centre?.let(::centreOn)
         onPan()
     }
 
