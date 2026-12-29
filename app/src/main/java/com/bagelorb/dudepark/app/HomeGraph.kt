@@ -20,6 +20,7 @@ import com.bagelorb.dudepark.feature.map.spots.HistoryViewModel
 import com.bagelorb.dudepark.feature.map.spots.HomeLinks
 import com.bagelorb.dudepark.feature.map.spots.HomeScreen
 import com.bagelorb.dudepark.feature.map.spots.HomeViewModel
+import com.bagelorb.dudepark.feature.map.spots.MyLocationViewModel
 import com.bagelorb.dudepark.feature.map.spots.SpotLinks
 import com.bagelorb.dudepark.feature.map.spots.SpotScreen
 import com.bagelorb.dudepark.feature.map.spots.SpotViewModel
@@ -33,6 +34,7 @@ import kotlinx.coroutines.launch
 fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavController) {
     composable(Routes.HOME) {
         val viewModel: HomeViewModel = viewModel { container.homeViewModel() }
+        val myLocation: MyLocationViewModel = viewModel { container.myLocationViewModel() }
         val tracking: TrackingViewModel = viewModel { container.trackingViewModel() }
         val trackingState by tracking.uiState.collectAsStateWithLifecycle()
         val links = HomeLinks(
@@ -42,14 +44,15 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
             onSettings = { navController.navigate(Routes.SETTINGS) },
             onFind = tracking::onStartClicked.takeIf { trackingState.isLoaded && !trackingState.isTracking },
         )
-        HomeScreen(viewModel, links) { isFirst ->
+        HomeScreen(viewModel, myLocation, links) { isFirst ->
             TrackingBanner(tracking, onDetails = { navController.navigate(Routes.TRACKING) }, isOffered = isFirst)
         }
     }
     composable(Routes.ADD_VEHICLE) {
         val viewModel: AddVehicleViewModel = viewModel { container.addVehicleViewModel() }
+        val myLocation: MyLocationViewModel = viewModel { container.myLocationViewModel() }
         SubScreen(stringResource(R.string.add_title), navController::navigateUp) {
-            AddVehicleScreen(viewModel, onDone = navController::navigateUp)
+            AddVehicleScreen(viewModel, myLocation, onDone = navController::navigateUp)
         }
     }
     composable(Routes.HISTORY) {
@@ -64,6 +67,7 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
         val viewModel: SpotViewModel = viewModel { container.spotViewModel(source) }
         val details: DetailsViewModel = viewModel { container.detailsViewModel(source) }
         val vehicle: VehicleViewModel? = (source as? SpotSource.Pin)?.let { pin -> viewModel { container.vehicleViewModel(pin.id) } }
+        val myLocation: MyLocationViewModel = viewModel { container.myLocationViewModel() }
         val links = SpotLinks(
             onAdjustDetection = { navController.navigate(Routes.settingsPage(SettingsPage.PARKING)) },
             onRawData = { spot ->
@@ -74,7 +78,7 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
             },
         )
         SubScreen(stringResource(R.string.spot_details_title), navController::navigateUp) {
-            SpotScreen(SpotViewModels(viewModel, details, vehicle), links)
+            SpotScreen(SpotViewModels(viewModel, details, vehicle, myLocation), links)
         }
     }
 }

@@ -7,16 +7,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import com.bagelorb.dudepark.feature.map.GeoPoint
 import com.bagelorb.dudepark.feature.map.spots.SpotMarker
+import org.maplibre.android.gestures.MoveGestureDetector
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 
 /**
- * The map of the parking spots: [markers], [me], the [way] of a trip and [onTap] with the index of a tapped marker, which must read what
- * changes.
+ * The map of the parking spots: [markers], [me], the [way] of a trip, [onPan] and [onTap] with the index of a tapped marker, which must
+ * read what changes.
  */
 @Composable
-fun SpotMapEffects(host: MapHost, markers: List<SpotMarker>, me: GeoPoint?, way: List<GeoPoint>, onTap: (Int) -> Unit) {
+fun SpotMapEffects(host: MapHost, markers: List<SpotMarker>, me: GeoPoint?, way: List<GeoPoint>, onPan: () -> Unit, onTap: (Int) -> Unit) {
     val radiusPx = with(LocalDensity.current) { TAP_RADIUS.toPx() }
     val content = object : MapContent {
         override fun onMapLoaded(view: MapView, map: MapLibreMap) {
@@ -24,6 +25,7 @@ fun SpotMapEffects(host: MapHost, markers: List<SpotMarker>, me: GeoPoint?, way:
             map.uiSettings.isCompassEnabled = false
             map.uiSettings.isRotateGesturesEnabled = false
             map.uiSettings.isTiltGesturesEnabled = false
+            map.addOnMoveListener(PanListener(onPan))
             map.addOnMapClickListener { at ->
                 val area = pinTouchArea(map.projection.toScreenLocation(at), radiusPx)
                 val hit = map.queryRenderedFeatures(area, SpotLayer.LAYER).firstOrNull()
@@ -40,4 +42,13 @@ fun SpotMapEffects(host: MapHost, markers: List<SpotMarker>, me: GeoPoint?, way:
     LaunchedEffect(host.style, markers) { host.style?.let { SpotLayer.update(it, context, markers) } }
     LaunchedEffect(host.style, way) { host.style?.let { SpotLayer.updateWay(it, way) } }
     LaunchedEffect(host.style, me) { host.style?.let { SpotLayer.updateMe(it, me) } }
+}
+
+/** Calls [onPan] when a finger starts to drag the map; zooming in place isn't that. */
+private class PanListener(private val onPan: () -> Unit) : MapLibreMap.OnMoveListener {
+    override fun onMoveBegin(detector: MoveGestureDetector) = onPan()
+
+    override fun onMove(detector: MoveGestureDetector) = Unit
+
+    override fun onMoveEnd(detector: MoveGestureDetector) = Unit
 }
