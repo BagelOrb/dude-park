@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ParkPin
+import com.bagelorb.dudepark.core.model.Picture
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
@@ -27,6 +28,7 @@ import com.bagelorb.dudepark.domain.spots.LastTrip
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
 import com.bagelorb.dudepark.domain.spots.StoryStep
+import java.io.ByteArrayOutputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -92,6 +94,21 @@ class SpotContentTest {
         assertEquals(offers, offered(car))
         assertEquals(listOf("Take photo"), offered(car.copy(leftMillis = parkedAt + 1)))
         assertEquals(emptyList<String>(), offered(car.copy(source = SpotSource.RideEnd(Transport.VEHICLE, parkedAt, car.place))))
+    }
+
+    @Test
+    fun theNoteAndThePhotoAreUnderOneHeadingThatNamesThemBoth() {
+        val jpeg = ByteArrayOutputStream().also { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        val details = DetailsUiState(photo = Picture(jpeg.toByteArray()))
+        val host = ComposeHost { DudeParkTheme(darkTheme = false) { Content(SpotUiState(car, story, looks = looks), details) } }
+        fun top(label: String) = host.nodes().first { node ->
+            node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } ||
+                label in node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+        }.positionInWindow.y
+
+        val downwards = listOf("Parking situation", "Note, such as the level or the row", "Photo of the parking", "Take photo")
+
+        assertEquals(downwards, downwards.sortedBy(::top))
     }
 
     @Test
