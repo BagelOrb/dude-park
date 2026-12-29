@@ -37,6 +37,7 @@ current: docs change in the same PR as the code they describe.
 - [Export file format](design/export-format.md): the `dudepark-export` JSON file, so a person or Claude can read it
 - [Battery](design/battery.md): **must fix**: current drain and the plan
 - [User interface](design/ui.md): screens
+- [Navigation](design/navigation.md): the graph of screens, menus and dialogs and the interactions between them
 
 ## Development
 - [Workflow](development/workflow.md): specs, tickets, PRs, review, squash-merge
