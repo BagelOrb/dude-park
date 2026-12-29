@@ -110,6 +110,16 @@ class SpotContentTest {
     }
 
     @Test
+    fun theTripOfAVehicleThatIsUnderWayIsTheCurrentOne() {
+        val trip = LastTrip(parkedAt, parkedAt + 1_800_000, listOf(Place(52.0, 5.0), Place(52.1, 5.0)), isUnderWay = true)
+
+        val texts = detailsOf(SpotUiState(car.copy(leftMillis = parkedAt), TripSearch.Done(trip), looks = looks, ring = testRingRules))
+
+        assertTrue(texts.containsAll(listOf("Current trip", "30 min · 11.1 km")))
+        assertTrue("Last trip" !in texts)
+    }
+
+    @Test
     fun theNumberPlateIsReadWithoutOpeningTheEditor() {
         val volvo = car.copy(vehicle = Vehicle(1, Transport.VEHICLE, 0, name = "Volvo", plate = "AB-123-C"))
 

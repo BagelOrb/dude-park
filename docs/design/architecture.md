@@ -70,7 +70,7 @@ The parking spots, on the home screen, the history and the details:
 
 ```text
 own park pins, parking marks ──▶ SpotFinder.current ──▶ HomeViewModel ──▶ HomeScreen
-own log ──▶ readTrackLog ──────▶ SpotFinder.others, .lastTrip
+own log ──▶ readTrackLog ──────▶ SpotFinder.others, .trip
 
 screen ──▶ SpotActions ──▶ VehicleActions ──▶ park pins, vehicles; parking marks (own data only)
 details of a spot ──▶ ParkingDetails ──▶ place and note on own parking marks, park pins; spot photos
@@ -78,7 +78,7 @@ vehicle screen ──▶ VehicleActions ──▶ vehicles ──▶ own park pi
 ```
 
 `domain.spots` decides what counts as a spot and which one is current; `SpotFinder` only feeds it. The answer needs no analysis, so it
-is there at once; the log is analysed only when the other spots or a last trip are asked for, with the same `readTrackLog` as the
+is there at once; the log is analysed only when the other spots or a trip are asked for (again with each loc while the shown vehicle is under way), with the same `readTrackLog` as the
 `ParkPinKeeper`, so they can't disagree. A `SpotSource` says what a spot comes from; it is in the route, so the details survive the end of the process.
 
 Showing and editing the raw data, on the Map and the Timeline:

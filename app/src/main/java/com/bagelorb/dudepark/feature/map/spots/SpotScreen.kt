@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.feature.map.spots
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -87,18 +88,16 @@ fun SpotScreen(viewModels: SpotViewModels, modifier: Modifier = Modifier) {
                 showsTrip -> cameraFor(state.way + place)
                 else -> CameraTarget.Single(place)
             }
+            val follows = state.followed(showsTrip, details.isMoving)
             Box(Modifier.fillMaxWidth().weight(if (details.isMoving) 1f else MAP_SHARE)) {
                 val markers = markersOf(state, details.isMoving)
-                SpotMap(markers, me, camera, Modifier.fillMaxSize().dragsRing(shownRing), map, way = state.way) { marker ->
+                SpotMap(
+                    markers, me, camera, Modifier.fillMaxSize().dragsRing(shownRing), map, way = state.way, follows = follows,
+                ) { marker ->
                     // Its own pin: it is where it was, as on Home.
                     if (details.isMoving && marker == markers.last()) onStopMoving()
                 }
-                if (details.isMoving) {
-                    LocationChooser(map, shownRing, viewModels.choosing, onLetGo = {})
-                } else {
-                    val corner = Modifier.align(Alignment.BottomEnd).padding(8.dp)
-                    MyLocationButton(viewModels.choosing.myLocation, map, corner, about = showsTrip to place)
-                }
+                OverMap(map, shownRing, viewModels.choosing, about = showsTrip to place)
             }
             if (details.isMoving) {
                 Moving({ ring.place()?.let { detailsViewModel.move(spot, it) } }, onStopMoving, Modifier.padding(16.dp))
@@ -120,10 +119,24 @@ fun SpotScreen(viewModels: SpotViewModels, modifier: Modifier = Modifier) {
     }
 }
 
+/** What the camera follows: a trip that is still growing, while the map [shows][showsTrip] it. */
+private fun SpotUiState.followed(showsTrip: Boolean, isMoving: Boolean): Any? =
+    spot?.source?.takeIf { isUnderWay && showsTrip && !isMoving }
+
+/** What lies over the [map] of a spot: the chooser with its [ring] while the pin is moved, else only the button to where the phone is. */
+@Composable
+private fun BoxScope.OverMap(map: SpotMapState, ring: RingOnMap?, choosing: ChooserViewModels, about: Any) {
+    if (ring != null) {
+        LocationChooser(map, ring, choosing, onLetGo = {})
+    } else {
+        MyLocationButton(choosing.myLocation, map, Modifier.align(Alignment.BottomEnd).padding(8.dp), about = about)
+    }
+}
+
 /** The map's height as a share of that of the text below it. */
 private const val MAP_SHARE = 0.6f
 
-/** Whether the map shows all of the last trip instead of only the spot, and how to change that. */
+/** Whether the map shows all of the trip instead of only the spot, and how to change that. */
 internal class TripOnMap(val isShown: Boolean, val onChange: (Boolean) -> Unit)
 
 @Composable
@@ -219,11 +232,12 @@ private fun Parked(state: SpotUiState, spot: ParkingSpot) {
     Button(onClick = { context.navigateTo(spot) }) { Text(stringResource(R.string.spot_navigate)) }
 }
 
-/** The trip that ended here. */
+/** The trip that ended here, or that its vehicle is making now. */
 @Composable
 private fun Trip(search: TripSearch, onMap: TripOnMap?) {
-    Text(stringResource(R.string.spot_last_trip), style = MaterialTheme.typography.titleMedium)
     val trip = (search as? TripSearch.Done)?.trip
+    val title = if (trip?.isUnderWay == true) R.string.spot_current_trip else R.string.spot_last_trip
+    Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
     if (trip == null) {
         Text(stringResource(if (search is TripSearch.Running) R.string.spot_trip_searching else R.string.spot_trip_none))
         return

@@ -64,6 +64,7 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Guess** | A park pin of something that isn't a tracked vehicle, as far as the app knows: where one *has* parked, perhaps. Setting `pins.showGuesses`; code: `ParkPin.trackedVehicle` is null, `ParkingSpot.isGuess`, `PinLook.isGuess`. Avoid: suggestion, possible parking spot (as if one could park there). |
 | **Set by hand** | Of a park pin: the user said that the vehicle stands there, so no trip has to end there. Code: `ParkPin.isSet`, `placeVehicle`. |
 | **Last trip** | The trip that ended at a park pin, as the details of the spot show it. Code: `domain.spots.LastTrip`. |
+| **Current trip** | The trip that a vehicle which has left its last spot is making now: it is *under way*, from that spot to the newest loc. Code: `LastTrip.isUnderWay`, `tripFrom`. |
 | **Swap** | Saying that a park pin is of another vehicle than the app thought, which gives back the pin that its trip wrongly took. Code: `domain.pins.swapVehicle`, `SwapOption`. |
 | **Details** | What the user adds to one parking: its exact place and how accurate that is, a note and a photo. Code: `core.spots.ParkingDetails`. |
 | **Accuracy ring** | The ring around the fixed pin that the user drags to say how accurate a place they point out is, in the 68 % radius of a loc. Code: `AccuracyRing`, `RingRules`. The shaded circle around a parking spot shows the same but can't be dragged. |

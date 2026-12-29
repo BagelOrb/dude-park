@@ -591,6 +591,7 @@
     <string name="spot_remove">Remove spot</string>
     <string name="spot_removed">This spot was removed.</string>
     <string name="spot_last_trip">Last trip</string>
+    <string name="spot_current_trip">Current trip</string>
     <string name="spot_trip_searching">Looking up the trip…</string>
     <string name="spot_trip_none">No trip to this spot was recorded.</string>
     <string name="spot_trip_when">%1$s – %2$s</string>

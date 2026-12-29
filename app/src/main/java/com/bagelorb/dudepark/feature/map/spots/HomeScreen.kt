@@ -161,14 +161,17 @@ private fun HomeMap(
     Box(Modifier.fillMaxSize()) {
         // The numbered places are what the map is about while the location is changed.
         val way = about?.state?.way.orEmpty().takeIf { !isChanging }.orEmpty()
+        val isUnderWay = about?.state?.isUnderWay == true
         val onLetGo = { viewModel.pick(null) }
         val camera = if (isChanging) {
             val begin = ChooserBegin(shown?.place?.toGeoPoint() ?: start, isCloseUp = shown != null, ring.beginMeters)
             chooserCameraOf(begin, state.picked, map, choosing, onLetGo)
         } else {
-            cameraOf(state, start, way)
+            cameraOf(state, start, way, isUnderWay)
         }
-        SpotMap(markersOf(state), me, camera, Modifier.fillMaxSize().dragsRing(shownRing), map, coveredPx, way) { marker ->
+        // The camera of a trip that grows with each loc is still about the same.
+        val follows = shown?.source?.takeIf { isUnderWay && !isChanging }?.let { it to state.mode }
+        SpotMap(markersOf(state), me, camera, Modifier.fillMaxSize().dragsRing(shownRing), map, coveredPx, way, follows) { marker ->
             val spot = spotOf(marker, state) ?: return@SpotMap
             if (marker is SpotMarker.Numbered) actions.onPick(spot) else actions.onChoose(spot)
         }

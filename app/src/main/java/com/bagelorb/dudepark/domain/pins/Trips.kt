@@ -35,6 +35,9 @@ data class ParkPinRules(
 ) {
     /** How far a trip looks for its pin: what is the same place is always close enough to take. */
     val reachMeters: Double get() = maxOf(takeMeters, nearMeters)
+
+    /** How long something can still turn out otherwise, and how much of the log before a trip its start needs. */
+    val lookback: Duration get() = maxBridgeGap + minStop.multipliedBy(2)
 }
 
 /** A place and how accurate it is, as of a loc; null when that is not known. */
