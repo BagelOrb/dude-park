@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -50,7 +51,7 @@ internal fun BoxWithConstraintsScope.MapOverlays(
     controls: MapControls,
     screen: MapScreenState,
     snackbar: SnackbarHostState,
-    cover: SheetCover,
+    maxSheet: Float,
     sheetActions: SheetActions,
 ) {
     val overlays by viewModel.overlays.collectAsStateWithLifecycle()
@@ -93,10 +94,8 @@ internal fun BoxWithConstraintsScope.MapOverlays(
     }
     SheetOverlay(snackbar, Modifier.align(Alignment.BottomCenter)) {
         if (selection != null) {
-            val size = with(LocalDensity.current) {
-                Modifier.padding(bottom = cover.gap.toDp()).heightIn(max = cover.sheetHeight.toDp())
-            }
-            MapSelectionSheet(viewModel, state, selection, sheetActions, size)
+            val size = with(LocalDensity.current) { Modifier.heightIn(max = maxSheet.toDp()) }
+            MapSelectionSheet(viewModel, state, selection, sheetActions, size.onSizeChanged { screen.sheetHeight = it.height })
         }
     }
 }

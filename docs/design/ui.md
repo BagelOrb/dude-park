@@ -236,8 +236,8 @@ casing (`#1f1f1f` at 70 %) under a 3 dp line, with round caps and joins.
 ### Dashboard controls
 The screen is the map with the **control bar** under it. While something is selected the **action sheet**
 lies over the bottom of the map (the legend hides), so the map never changes size. The sheet covers at most
-half the map and scrolls inside; where there is room it stops above the attribution. While it is open the
-camera centres in the part above it, and a tapped place under the sheet or the tap card moves clear of both.
+half the map and scrolls inside. It lies directly on the control bar; the logo and attribution move up to
+just above it. While it is open the camera centres in the part above it, and a tapped place under the sheet or the tap card moves clear of both.
 The geometry and state rules are pure functions in `feature.map`; `MapViewModel` holds the state, and
 the selection and playhead live in `core.selection.SelectionStore`, shared with the Timeline.
 

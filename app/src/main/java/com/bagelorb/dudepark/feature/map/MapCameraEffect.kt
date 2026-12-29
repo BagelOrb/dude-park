@@ -61,15 +61,15 @@ internal fun CameraEffect(
 /** A tap that selected something; each one is new, also at the same place. */
 internal class Tap(val place: GeoPoint)
 
-/** Moves a tapped place clear of the cards, which reach [topCardsBottom] pixels down, and of the sheet of [cover]. */
+/** Moves a tapped place clear of the cards, which reach [topCardsBottom] pixels down, and of the sheet, at most [maxSheet] pixels high. */
 @Composable
-internal fun TapShiftEffect(driver: MapCameraDriver?, lastTap: Tap?, cover: SheetCover, topCardsBottom: () -> Float) {
+internal fun TapShiftEffect(driver: MapCameraDriver?, lastTap: Tap?, maxSheet: Float, topCardsBottom: () -> Float) {
     val currentDriver by rememberUpdatedState(driver)
     val marginPx = with(LocalDensity.current) { TAP_RADIUS.toPx() }
     LaunchedEffect(lastTap) {
         val place = lastTap?.place ?: return@LaunchedEffect
         val ready = currentDriver ?: return@LaunchedEffect
         repeat(2) { withFrameNanos {} } // the frame that composes the cards, and the one that has laid them out
-        ready.keepClear(place, cover.covered, topCardsBottom(), marginPx)
+        ready.keepClear(place, maxSheet, topCardsBottom(), marginPx)
     }
 }
