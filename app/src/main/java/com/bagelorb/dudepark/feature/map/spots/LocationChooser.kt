@@ -52,16 +52,26 @@ import kotlin.math.cos
 /** What brings the map of a [LocationChooser] somewhere else. */
 class ChooserViewModels(val myLocation: MyLocationViewModel, val search: PlaceSearchViewModel)
 
-/** Where a [LocationChooser] begins: close up, or with the surroundings. Without a [point] that is wherever the phone turns out to be. */
-internal data class ChooserBegin(val point: GeoPoint?, val isCloseUp: Boolean)
+/**
+ * Where a [LocationChooser] begins: close up, or with the surroundings. Without a [point] that is wherever the phone turns
+ * out to be. Close up is still at least [minMeters] wide.
+ */
+internal data class ChooserBegin(val point: GeoPoint?, val isCloseUp: Boolean, val minMeters: Double)
 
 /**
- * What lies over a [map] on which one points out where a vehicle is, wherever in the app that is: the pin in its middle, the search for
- * an address or place and the button to where the phone is. [chooserCameraOf] is the camera that goes with it. Whatever moves the map calls
- * [onLetGo]: the detected place that was picked is no longer under the pin then.
+ * What lies over a [map] on which one points out where a vehicle is, wherever in the app that is: the pin in its middle, the [ring] of how
+ * accurate that is, the search for an address or place and the button to where the phone is. A picked place has no ring, as it is as
+ * accurate as it was detected. [chooserCameraOf] is the camera that goes with it. Whatever moves the map calls [onLetGo]: the detected
+ * place that was picked is no longer under the pin then.
  */
 @Composable
-internal fun LocationChooser(map: SpotMapState, viewModels: ChooserViewModels, onLetGo: () -> Unit, modifier: Modifier = Modifier) {
+internal fun LocationChooser(
+    map: SpotMapState,
+    ring: RingOnMap?,
+    viewModels: ChooserViewModels,
+    onLetGo: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val (myLocation, search) = viewModels.myLocation to viewModels.search
     val currentOnLetGo by rememberUpdatedState(onLetGo)
     val mine by myLocation.uiState.collectAsStateWithLifecycle()
@@ -73,6 +83,7 @@ internal fun LocationChooser(map: SpotMapState, viewModels: ChooserViewModels, o
         onDispose { map.panListeners -= letGo }
     }
     Box(modifier.fillMaxSize()) {
+        ring?.let { AccuracyRing(it) }
         Crosshair(Modifier.align(Alignment.Center))
         MyLocationButton(myLocation, map, Modifier.align(Alignment.BottomEnd).padding(8.dp), keepsZoom = true, onLocate = onLetGo)
         // The end stays free for the compass.
@@ -147,7 +158,7 @@ internal fun chooserCameraOf(
         }
         if (begin.point != null && !isTheUsers) start = begin.point
     }
-    return start?.let { if (isCloseUp) CameraTarget.Single(it) else around(it, meters.toDouble()) }
+    return start?.let { if (isCloseUp) CameraTarget.Single(it, begin.minMeters) else around(it, meters.toDouble()) }
 }
 
 /** The square with [me] in the middle and sides of [meters]. */

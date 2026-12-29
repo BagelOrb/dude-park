@@ -19,12 +19,12 @@ class SelectionsTest {
 
     @Test
     fun aTappedLocSelectsItsMomentAndPlace() {
-        assertEquals(Selection(200_000, 200_000, SelectionKind.LOC, 52.01, 5.0), selectionOf(points[1]))
+        assertEquals(Selection(200_000, 200_000, SelectionKind.LOC, 52.01, 5.0, accuracyMeters = 5f), selectionOf(points[1]))
     }
 
     @Test
     fun aTappedStopSelectsItsPeriodAndMeanPosition() {
-        assertEquals(Selection(0, 100_000, SelectionKind.STOP, 52.0, 5.0), selectionOf(points[0]))
+        assertEquals(Selection(0, 100_000, SelectionKind.STOP, 52.0, 5.0, accuracyMeters = 5f), selectionOf(points[0]))
     }
 
     @Test

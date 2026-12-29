@@ -155,6 +155,8 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `pins.candidateHours` | int | 24 | 1–168 | h |
 | `pins.guessDays` | int | 14 | 1–365 | d |
 | `pins.addMapMeters` | int | 5000 | 200–50000 | m |
+| `pins.handAccuracyMeters` | int | 10 | 1–1000 (also of the ring itself) | m |
+| `pins.ringViewRatio` | double | 4.0 | 2.5–20 | |
 | `pins.askAboutGuesses` | bool | true | | |
 | `pins.vehiclePicturePixels` | int | 256 | 64–1024 | px |
 | `pins.spotPhotoPixels` | int | 1280 | 320–2048 | px |

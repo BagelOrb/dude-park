@@ -31,8 +31,8 @@ import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 
 /**
- * The parking spots on their own map: the pins that answer, the numbered other possibilities, the place the phone was last at and the
- * way of a trip.
+ * The parking spots on their own map: the pins that answer, the numbered other possibilities, how accurate each is,
+ * the place the phone was last at and the way of a trip.
  */
 internal object SpotLayer {
     const val LAYER = "dudepark-spots"
@@ -42,6 +42,8 @@ internal object SpotLayer {
     const val IMAGE_PROPERTY = "image"
     const val OPACITY_PROPERTY = "opacity"
     private const val SOURCE = "dudepark-spots-source"
+    private const val CIRCLES_SOURCE = "dudepark-spot-circles-source"
+    private const val CIRCLES_LAYER = "dudepark-spot-circles"
     private const val ME_SOURCE = "dudepark-me-source"
     private const val ME_LAYER = "dudepark-me"
     private const val WAY_SOURCE = "dudepark-way-source"
@@ -53,9 +55,11 @@ internal object SpotLayer {
     private const val NUMBER_COLOR = 0xFF5F6368.toInt()
 
     fun add(style: Style) {
+        style.addSource(GeoJsonSource(CIRCLES_SOURCE))
         style.addSource(GeoJsonSource(WAY_SOURCE))
         style.addSource(GeoJsonSource(ME_SOURCE))
         style.addSource(GeoJsonSource(SOURCE))
+        style.addLayer(AccuracyCircles.layer(CIRCLES_LAYER, CIRCLES_SOURCE))
         style.addLayer(
             LineLayer(WAY_LAYER, WAY_SOURCE).withProperties(
                 lineColor(ME_COLOR.toColorInt()), lineWidth(5f), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND),
@@ -81,7 +85,12 @@ internal object SpotLayer {
             if (style.getImage(name) == null) style.addImage(name, image(context, marker))
         }
         style.getSourceAs<GeoJsonSource>(SOURCE)?.setGeoJson(features(markers))
+        style.getSourceAs<GeoJsonSource>(CIRCLES_SOURCE)?.setGeoJson(circles(markers))
     }
+
+    /** How accurate each of the [markers] is, where it has that. */
+    fun circles(markers: List<SpotMarker>): FeatureCollection =
+        AccuracyCircles.around(markers.mapNotNull { marker -> marker.accuracyMeters?.let { marker.position to it } })
 
     /** Draws the way of a trip; none when [way] is empty. */
     fun updateWay(style: Style, way: List<GeoPoint>) {

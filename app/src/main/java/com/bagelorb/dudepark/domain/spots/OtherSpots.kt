@@ -12,17 +12,20 @@ import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.foundAt
 import com.bagelorb.dudepark.domain.pins.lastPinOf
 import com.bagelorb.dudepark.domain.pins.metersBetween
+import com.bagelorb.dudepark.domain.pins.place
 import com.bagelorb.dudepark.domain.pins.standsAt
 import java.time.Duration
 
 /** A stored pin as a spot; none if nothing [stood][ParkPin.stood] there. */
 internal fun ParkPin.toSpot(): ParkingSpot? {
     if (!stood) return null
-    return ParkingSpot(SpotSource.Pin(id), timeMillis, standsAt, transport, leftMillis = removal?.atMillis, vehicle = vehicle, note = note)
+    return ParkingSpot(
+        SpotSource.Pin(id), timeMillis, standsAt, transport, leftMillis = removal?.atMillis, vehicle = vehicle, note = note,
+    )
 }
 
 internal fun ParkingMark.toSpot() =
-    ParkingSpot(SpotSource.Mark(id), timeMillis, Place(latitude, longitude), transport = null, note = note)
+    ParkingSpot(SpotSource.Mark(id), timeMillis, Place(latitude, longitude, accuracyMeters), transport = null, note = note)
 
 /**
  * Every place in the track of [points] and the [pieces] between them where a drive or a bicycle ride may have ended, oldest first: it
@@ -49,11 +52,6 @@ fun rideEnds(points: List<TrackPoint>, pieces: List<TrackPiece>, rules: ParkPinR
     }
 
 private fun transportOf(activityClass: ActivityClass): Transport? = Transport.entries.firstOrNull { it.activityClass == activityClass }
-
-internal fun TrackPoint.place(): Place = when (this) {
-    is TrackPoint.Single -> Place(loc.latitude, loc.longitude)
-    is TrackPoint.Stationary -> Place(latitude, longitude)
-}
 
 /**
  * Where it may be instead of at the [shown] spots, the newest first: the tracked vehicles that are parked, whatever the age of their
@@ -110,7 +108,7 @@ fun spotHistory(pins: List<ParkPin>, marks: List<ParkingMark>): List<ParkingSpot
 
 /** The newest first; of a place marked twice for the same moment only the mark made last. */
 private fun List<ParkingMark>.asSpots(): List<ParkingSpot> = sortedByDescending { it.createdMillis }
-    .map { it.toSpot() }.distinctBy { it.timeMillis to it.place }
+    .map { it.toSpot() }.distinctBy { Triple(it.timeMillis, it.place.latitude, it.place.longitude) }
     .newestFirst()
 
 private fun List<ParkingSpot>.newestFirst() = sortedByDescending { it.timeMillis }

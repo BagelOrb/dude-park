@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.feature.map.spots
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -79,27 +80,27 @@ fun SpotScreen(viewModels: SpotViewModels, modifier: Modifier = Modifier) {
         if (spot != null) {
             val me = newestOf(state.latestLoc, mine.loc)
             val place = spot.place.toGeoPoint()
+            val ring = RingOnMap(map, state.ring)
+            val shownRing = ring.takeIf { details.isMoving }
+            val begin = ChooserBegin(place, isCloseUp = true, ring.beginMeters)
             val camera = when {
-                details.isMoving -> chooserCameraOf(ChooserBegin(place, isCloseUp = true), null, map, viewModels.choosing, onLetGo = {})
+                details.isMoving -> chooserCameraOf(begin, null, map, viewModels.choosing) {}
                 showsTrip -> cameraFor(state.way + place)
                 else -> CameraTarget.Single(place)
             }
             val follows = state.followed(showsTrip, details.isMoving)
             Box(Modifier.fillMaxWidth().weight(if (details.isMoving) 1f else MAP_SHARE)) {
-                SpotMap(markersOf(state), me, camera, Modifier.fillMaxSize(), map, way = state.way, follows = follows) { marker ->
+                val markers = markersOf(state, details.isMoving)
+                SpotMap(
+                    markers, me, camera, Modifier.fillMaxSize().dragsRing(shownRing), map, way = state.way, follows = follows,
+                ) { marker ->
                     // Its own pin: it is where it was, as on Home.
-                    if (details.isMoving && marker == pinOf(spot, state.looks)) onStopMoving()
+                    if (details.isMoving && marker == markers.last()) onStopMoving()
                 }
-                if (details.isMoving) {
-                    LocationChooser(map, viewModels.choosing, onLetGo = {})
-                } else {
-                    val corner = Modifier.align(Alignment.BottomEnd).padding(8.dp)
-                    MyLocationButton(viewModels.choosing.myLocation, map, corner, about = showsTrip to place)
-                }
+                OverMap(map, shownRing, viewModels.choosing, about = showsTrip to place)
             }
             if (details.isMoving) {
-                val onDone = { map.centre()?.let { detailsViewModel.move(spot, it.toPlace()) } ?: Unit }
-                Moving(onDone, onStopMoving, Modifier.padding(16.dp))
+                Moving({ ring.place()?.let { detailsViewModel.move(spot, it) } }, onStopMoving, Modifier.padding(16.dp))
                 return@Column
             }
         }
@@ -121,6 +122,16 @@ fun SpotScreen(viewModels: SpotViewModels, modifier: Modifier = Modifier) {
 /** What the camera follows: a trip that is still growing, while the map [shows][showsTrip] it. */
 private fun SpotUiState.followed(showsTrip: Boolean, isMoving: Boolean): Any? =
     spot?.source?.takeIf { isUnderWay && showsTrip && !isMoving }
+
+/** What lies over the [map] of a spot: the chooser with its [ring] while the pin is moved, else only the button to where the phone is. */
+@Composable
+private fun BoxScope.OverMap(map: SpotMapState, ring: RingOnMap?, choosing: ChooserViewModels, about: Any) {
+    if (ring != null) {
+        LocationChooser(map, ring, choosing, onLetGo = {})
+    } else {
+        MyLocationButton(choosing.myLocation, map, Modifier.align(Alignment.BottomEnd).padding(8.dp), about = about)
+    }
+}
 
 /** The map's height as a share of that of the text below it. */
 private const val MAP_SHARE = 0.6f

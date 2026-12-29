@@ -4,9 +4,9 @@ import com.bagelorb.dudepark.core.data.ParkPinRepository
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.data.Photographed
 import com.bagelorb.dudepark.core.data.SpotPhotoRepository
-import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.Picture
 import com.bagelorb.dudepark.domain.pins.Place
+import com.bagelorb.dudepark.domain.pins.toLatLon
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
 import kotlinx.coroutines.flow.Flow
@@ -33,8 +33,8 @@ class ParkingDetails(
     /** Puts [spot] at [place]; false if it isn't stored any more. */
     suspend fun move(spot: ParkingSpot, place: Place): Boolean = edit(spot.source) {
         when (val source = spot.source) {
-            is SpotSource.Pin -> parkPins.move(source.id, LatLon(place.latitude, place.longitude))
-            is SpotSource.Mark -> parkingMarks.move(source.id, spot.timeMillis, place.latitude, place.longitude)
+            is SpotSource.Pin -> parkPins.move(source.id, place.toLatLon())
+            is SpotSource.Mark -> parkingMarks.move(source.id, spot.timeMillis, place.toLatLon())
             is SpotSource.RideEnd -> false
         }
     }

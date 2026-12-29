@@ -14,6 +14,7 @@ import com.bagelorb.dudepark.core.datasource.OpenResult
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.LocExtra
 import com.bagelorb.dudepark.core.model.TimeFilter
@@ -92,7 +93,7 @@ class ExportImportEndToEndTest {
         val sentEstimate = ActivityEstimate(clock.instant().minusSeconds(3600), mapOf(ActivityType.WALKING to 80, ActivityType.ON_FOOT to 85))
         estimates.save(sentEstimate)
         val hour = 3_600_000L
-        RoomParkingMarkRepository(senderDatabase.parkingMarkDao(), clock).add(clock.millis() - hour, 52.5, 4.5, "garage")
+        RoomParkingMarkRepository(senderDatabase.parkingMarkDao(), clock).add(clock.millis() - hour, LatLon(52.5, 4.5), "garage")
         val corrections = RoomClassCorrectionRepository(senderDatabase.classCorrectionDao(), clock)
         val now = clock.millis()
         corrections.add(now - 60 * hour, now - 50 * hour, ActivityClass.STILL) // outside the range

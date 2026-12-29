@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.feature.map
 
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.selection.SelectionKind
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
@@ -51,7 +52,7 @@ class MapViewModelEditsTest {
         vm.select(Selection(10_000, 70_000, SelectionKind.STOP, 52.0, 5.0))
         vm.editing.markParking()
 
-        assertEquals(listOf<FakeMarkerActions.Call>(FakeMarkerActions.Call.AddParkingMark(10_000, 52.0, 5.0)), actions.calls)
+        assertEquals(listOf<FakeMarkerActions.Call>(FakeMarkerActions.Call.AddParkingMark(10_000, LatLon(52.0, 5.0))), actions.calls)
     }
 
     @Test

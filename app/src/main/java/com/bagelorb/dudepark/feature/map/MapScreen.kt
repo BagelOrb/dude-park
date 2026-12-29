@@ -63,7 +63,7 @@ fun MapScreen(
     val driver = rememberMapCameraDriver(host)
     CameraEffect(driver, viewModel.camera, input, bottomPadding, viewModel::requestHandled)
     TapShiftEffect(driver, screen.lastTap, maxSheet) { screen.topCardsBottom }
-    MapLayerEffects(host, ui, overlays.rawData, selection, input.cursor)
+    MapLayerEffects(host, ui, overlays, selection, input.cursor)
     ParkPinEffect(host, overlays)
     PlaybackTicker(controls.playing, range?.second, viewModel::advance)
 

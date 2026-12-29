@@ -66,11 +66,12 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Last trip** | The trip that ended at a park pin, as the details of the spot show it. Code: `domain.spots.LastTrip`. |
 | **Current trip** | The trip that a vehicle which has left its last spot is making now: it is *under way*, from that spot to the newest loc. Code: `LastTrip.isUnderWay`, `tripFrom`. |
 | **Swap** | Saying that a park pin is of another vehicle than the app thought, which gives back the pin that its trip wrongly took. Code: `domain.pins.swapVehicle`, `SwapOption`. |
-| **Details** | What the user adds to one parking: its exact place, a note and a photo. Code: `core.spots.ParkingDetails`. |
+| **Details** | What the user adds to one parking: its exact place and how accurate that is, a note and a photo. Code: `core.spots.ParkingDetails`. |
+| **Accuracy ring** | The ring around the fixed pin that the user drags to say how accurate a place they point out is, in the 68 % radius of a loc. Code: `AccuracyRing`, `RingRules`. The shaded circle around a parking spot shows the same but can't be dragged. |
 | **Photo** | How something is parked, kept with a park pin or parking mark. Not a picture, which stands for a vehicle. Code: `SpotPhotoRepository`. |
 | **Picture** | A small square image that stands for a vehicle in its pin. Code: `core.model.Picture`. |
 | **Parking spot** | Where something was left, as Home, the history and the details show it: a park pin, a parking mark, or the end of a drive or ride that became neither. Code: `domain.spots.ParkingSpot`, `SpotSource`. |
-| **Location chooser** | The map with a pin in its middle, the address bar, *My location* and the detected places, on which one points out where a vehicle is; the same in *Add vehicle* and *Change location*. Code: `LocationChooser`. |
+| **Location chooser** | The map with a pin in its middle, the accuracy ring, the address bar, *My location* and the detected places, on which one points out where a vehicle is; the same in *Add vehicle* and *Change location*. Code: `LocationChooser`. |
 | **Detected place** | A parking spot that the location chooser offers: another end of a drive or ride, or another pin or mark, or where a trip took a tracked vehicle, of the last `pins.candidateHours`, or a guess of the last `pins.guessDays`. Code: `otherSpots`. Avoid: other place, possible spot, candidate (a planned filter term). |
 | **Raw data** | All that was recorded or follows directly from it, on a map and a timeline. Reached through Settings › Advanced in developer mode, or by opening an export. |
 | **Developer mode** | The setting `app.developerMode` (off by default) that shows the ways to the raw data, its map settings, the GPS check and the battery use. |

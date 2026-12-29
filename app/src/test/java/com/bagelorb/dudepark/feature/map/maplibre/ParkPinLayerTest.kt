@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.PointF
 import android.graphics.RectF
 import androidx.test.core.app.ApplicationProvider
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.Picture
 import com.bagelorb.dudepark.core.model.Transport
@@ -22,6 +23,7 @@ import org.junit.Test
 import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.maplibre.geojson.Point
+import org.maplibre.geojson.Polygon
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -149,5 +151,18 @@ class ParkPinLayerTest {
 
         assertTrue(Color.alpha(image.getPixel(image.width / 2, bottom)) > 0)
         assertEquals(0, Color.alpha(image.getPixel(image.width / 4, bottom)))
+    }
+
+    @Test
+    fun theCircleOfAPinIsWhereItWasPutAndThatOfOneWithoutAnAccuracyIsTheUnknownOne() {
+        val pin = ParkPin(3, 0, 52.5, 4.5, Transport.VEHICLE, 0, accuracyMeters = 50f)
+        val pins = listOf(pin.copy(movedTo = LatLon(52.0, 5.0, 111.195f)), pin.copy(accuracyMeters = null))
+
+        val north = ParkPinLayer.circles(pins, 222.39f).features()!!.map { circle ->
+            (circle.geometry() as Polygon).coordinates().single().maxOf { it.latitude() }
+        }
+
+        assertEquals(52.001, north[0], 1e-6)
+        assertEquals(52.502, north[1], 1e-6)
     }
 }

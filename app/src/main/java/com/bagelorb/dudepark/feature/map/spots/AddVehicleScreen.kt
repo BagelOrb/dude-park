@@ -51,6 +51,8 @@ fun AddVehicleScreen(viewModel: AddVehicleViewModel, choosing: ChooserViewModels
     LaunchedEffect(state.isDone) { if (state.isDone) onDone() }
     LocationPermission(state.permissionPromptPending, viewModel::onPermissionPromptShown, viewModel::onPermissionResult)
     val map = rememberSaveable(saver = SpotMapState.Saver) { SpotMapState() }
+    val ring = RingOnMap(map, state.ring)
+    val shownRing = ring.takeIf { state.chosen == null }
     val onPick = { spot: ParkingSpot ->
         map.bringUnderPin(spot)
         viewModel.choose(spot)
@@ -58,18 +60,19 @@ fun AddVehicleScreen(viewModel: AddVehicleViewModel, choosing: ChooserViewModels
     val onLetGo = { viewModel.choose(null) }
     val actions = AddVehicleActions(
         viewModel::chooseTransport, viewModel::rename, viewModel::setPlate, onPick,
-        onAdd = { (map.centre()?.toPlace() ?: state.chosen?.place)?.let(viewModel::addAt) },
+        onAdd = { (state.chosen?.place ?: ring.place())?.let(viewModel::addAt) },
     )
     MapAndForm(
         modifier,
         map = {
-            val begin = ChooserBegin(newestOf(state.latestLoc), isCloseUp = false)
+            val begin = ChooserBegin(newestOf(state.latestLoc), isCloseUp = false, ring.beginMeters)
             val camera = chooserCameraOf(begin, state.chosen, map, choosing, onLetGo)
             val places = state.places.orEmpty()
-            SpotMap(numbered(places), newestOf(state.latestLoc, mine.loc), camera, Modifier.fillMaxSize(), map) { marker ->
+            val me = newestOf(state.latestLoc, mine.loc)
+            SpotMap(numbered(places, state.ring), me, camera, Modifier.fillMaxSize().dragsRing(shownRing), map) { marker ->
                 if (marker is SpotMarker.Numbered) places.getOrNull(marker.number - 1)?.let(onPick)
             }
-            LocationChooser(map, choosing, onLetGo)
+            LocationChooser(map, shownRing, choosing, onLetGo)
         },
         form = { AddVehicleContent(state, actions) },
     )

@@ -4,6 +4,7 @@ import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.Trip
 import com.bagelorb.dudepark.domain.pins.metersBetween
+import com.bagelorb.dudepark.domain.pins.place
 import java.time.Duration
 
 /**

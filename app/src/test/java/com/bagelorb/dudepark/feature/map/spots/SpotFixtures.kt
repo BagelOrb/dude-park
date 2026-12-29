@@ -62,3 +62,6 @@ internal class SpotDay(start: java.time.Instant = java.time.Instant.parse("2026-
     fun homeViewModel(saved: SavedStateHandle = SavedStateHandle()) =
         HomeViewModel(finder, actions, vehicleActions, locs.observeLatest(), settings, clock, saved)
 }
+
+/** The rules by default: a ring starts at 10 m, and the map becomes four times its radius wide. */
+internal val testRingRules = ringRulesOf(testSettingsRepository().settings.value)

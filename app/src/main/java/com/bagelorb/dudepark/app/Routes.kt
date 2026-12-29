@@ -33,7 +33,9 @@ object Routes {
 internal fun spotArgument(source: SpotSource): String = when (source) {
     is SpotSource.Pin -> "pin_${source.id}"
     is SpotSource.Mark -> "mark_${source.id}"
-    is SpotSource.RideEnd -> "ride_${source.transport}_${source.timeMillis}_${source.place.latitude}_${source.place.longitude}"
+    is SpotSource.RideEnd -> with(source.place) {
+        listOfNotNull("ride", source.transport, source.timeMillis, latitude, longitude, accuracyMeters).joinToString("_")
+    }
 }
 
 /** The inverse of [spotArgument]. */
@@ -42,6 +44,9 @@ internal fun spotSourceOf(argument: String): SpotSource {
     return when (parts[0]) {
         "pin" -> SpotSource.Pin(parts[1].toLong())
         "mark" -> SpotSource.Mark(parts[1].toLong())
-        else -> SpotSource.RideEnd(Transport.valueOf(parts[1]), parts[2].toLong(), Place(parts[3].toDouble(), parts[4].toDouble()))
+        else -> {
+            val place = Place(parts[3].toDouble(), parts[4].toDouble(), parts.getOrNull(5)?.toFloat())
+            SpotSource.RideEnd(Transport.valueOf(parts[1]), parts[2].toLong(), place)
+        }
     }
 }

@@ -8,6 +8,7 @@ import com.bagelorb.dudepark.core.data.RoomClassCorrectionRepository
 import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.model.ActivityClass
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.testing.FakeParkPinRepository
@@ -72,7 +73,7 @@ class MarkerActionsTest {
 
     @Test
     fun aParkingMarkIsAddedAndUndoDeletesIt() = runTest {
-        val outcome = actions.addParkingMark(5_000, 52.0, 5.0) as EditOutcome.Edited
+        val outcome = actions.addParkingMark(5_000, LatLon(52.0, 5.0)) as EditOutcome.Edited
 
         assertEquals(EditKind.PARKING_ADDED, outcome.kind)
         val mark = marks().single()
@@ -86,7 +87,7 @@ class MarkerActionsTest {
 
     @Test
     fun aParkingMarkCanBeDeleted() = runTest {
-        actions.addParkingMark(5_000, 52.0, 5.0)
+        actions.addParkingMark(5_000, LatLon(52.0, 5.0))
 
         val outcome = actions.deleteParkingMark(marks().single().id, 5_000) as EditOutcome.Edited
 
@@ -98,7 +99,7 @@ class MarkerActionsTest {
     fun aRefusedEditReportsItAndTriggersNothing() = runTest {
         val refusing = actionsOn(NoParkingMarks) // as while an export is open
 
-        assertEquals(EditOutcome.Refused, refusing.addParkingMark(5_000, 52.0, 5.0))
+        assertEquals(EditOutcome.Refused, refusing.addParkingMark(5_000, LatLon(52.0, 5.0)))
         assertEquals(EditOutcome.Refused, refusing.deleteParkingMark(1, 5_000))
         assertEquals(0, edits)
     }

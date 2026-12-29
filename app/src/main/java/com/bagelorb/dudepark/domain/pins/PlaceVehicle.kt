@@ -1,6 +1,5 @@
 package com.bagelorb.dudepark.domain.pins
 
-import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Vehicle
@@ -39,7 +38,7 @@ fun placeVehicle(pins: List<ParkPin>, vehicle: Vehicle, at: StandsAt, nearMeters
     val placed = when {
         stayed == null -> at.pin?.takeIf { it.transport == vehicle.transport && canStillStand(it) } ?: newPin(pins, vehicle, at, nowMillis)
         stayed.id == at.pin?.id -> stayed
-        else -> stayed.copy(movedTo = LatLon(at.place.latitude, at.place.longitude))
+        else -> stayed.copy(movedTo = at.place.toLatLon())
     }
     val standing = pins.filter { it.vehicle?.id == vehicle.id && it.removal == null }
     val wrong = (standing + listOfNotNull(last, left, there)).distinct().filter { it.id != placed.id }
@@ -61,7 +60,10 @@ private fun StandsAt.isAt(other: ParkPin, nearMeters: Double): Boolean =
 private fun newPin(pins: List<ParkPin>, vehicle: Vehicle, at: StandsAt, nowMillis: Long): ParkPin {
     val taken = pins.filter { it.transport == vehicle.transport }.map { it.timeMillis }.toSet()
     val timeMillis = generateSequence(at.timeMillis) { it + 1 }.first { it !in taken }
-    return ParkPin(0, timeMillis, at.place.latitude, at.place.longitude, vehicle.transport, nowMillis, note = at.note)
+    val place = at.place
+    return ParkPin(
+        0, timeMillis, place.latitude, place.longitude, vehicle.transport, nowMillis, note = at.note, accuracyMeters = place.accuracyMeters,
+    )
 }
 
 /** The pin that a trip took which was with another vehicle, now that this one is not at its [last] pin; null if there is none. */

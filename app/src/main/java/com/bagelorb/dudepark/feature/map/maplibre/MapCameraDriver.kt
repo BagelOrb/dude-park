@@ -10,7 +10,9 @@ import com.bagelorb.dudepark.feature.map.CameraTarget
 import com.bagelorb.dudepark.feature.map.GeoPoint
 import com.bagelorb.dudepark.feature.map.centreY
 import com.bagelorb.dudepark.feature.map.fitMargin
+import com.bagelorb.dudepark.feature.map.spots.SpotCamera
 import com.bagelorb.dudepark.feature.map.tapShift
+import kotlin.math.log2
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdate
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -33,9 +35,12 @@ fun rememberMapCameraDriver(host: MapHost): MapCameraDriver? {
  * The only code that moves the camera by itself, always at once (never an animation). MapLibre keeps the camera padding it was
  * given, also over later moves to a point. Main thread only.
  */
-class MapCameraDriver internal constructor(private val map: MapLibreMap, private val view: MapView) : CameraDriver {
+class MapCameraDriver internal constructor(private val map: MapLibreMap, private val view: MapView) :
+    CameraDriver,
+    SpotCamera {
     private var bottomPadding = 0f
     private var onPlace: ((CameraPlace) -> Unit)? = null
+    private var onScale: (Double) -> Unit = {}
 
     // What is on the screen doesn't move (a drag may be going on): the camera's target becomes what is already at the new centre.
     override fun setBottomPadding(px: Float) {
@@ -70,8 +75,37 @@ class MapCameraDriver internal constructor(private val map: MapLibreMap, private
         if (onPlace != null) move(CameraUpdateFactory.newLatLng(atCentre(bottomPadding)))
     }
 
+    /** Tells [onScale] how many metres a pixel in the middle is, now and whenever that may have changed. */
+    fun watchScale(onScale: (Double) -> Unit) {
+        this.onScale = onScale
+        map.addOnCameraMoveListener { reportScale() }
+        map.addOnCameraIdleListener { reportScale() }
+        reportScale()
+    }
+
+    override fun settle() = move(CameraUpdateFactory.newLatLng(atCentre(bottomPadding)))
+
+    override fun zoomTo(meters: Double) {
+        val across = minOf(view.width.toFloat(), view.height - bottomPadding)
+        if (across > 0f) zoomIn(metersPerPx() * across / meters)
+    }
+
+    override fun zoomBy(factor: Float) = zoomIn(factor.toDouble())
+
+    /** One zoom level is twice as large. */
+    private fun zoomIn(factor: Double) =
+        move(CameraUpdateFactory.newLatLngZoom(atCentre(bottomPadding), map.cameraPosition.zoom + log2(factor)))
+
+    private fun metersPerPx(): Double {
+        val y = centreY(view.height.toFloat(), bottomPadding)
+        val right = map.projection.fromScreenLocation(PointF(view.width.toFloat(), y))
+        return atCentre(bottomPadding).distanceTo(right) / (view.width / 2f)
+    }
+
+    private fun reportScale() = onScale(metersPerPx())
+
     /** The place in the middle of what the padding leaves of the map. */
-    fun centre(): GeoPoint = atCentre(bottomPadding).let { GeoPoint(it.latitude, it.longitude) }
+    override fun centre(): GeoPoint = atCentre(bottomPadding).let { GeoPoint(it.latitude, it.longitude) }
 
     override fun execute(move: CameraMove): Unit = when (move) {
         is CameraMove.Show -> show(move.target)
@@ -99,8 +133,10 @@ class MapCameraDriver internal constructor(private val map: MapLibreMap, private
     private fun show(target: CameraTarget) {
         when (target) {
             CameraTarget.Default -> move(CameraUpdateFactory.newLatLngZoom(DEFAULT_CENTER, DEFAULT_ZOOM))
-            is CameraTarget.Single ->
+            is CameraTarget.Single -> {
                 move(CameraUpdateFactory.newLatLngZoom(LatLng(target.point.latitude, target.point.longitude), SINGLE_POINT_ZOOM))
+                if (metersPerPx() * minOf(view.width.toFloat(), view.height - bottomPadding) < target.minMeters) zoomTo(target.minMeters)
+            }
             is CameraTarget.Fit -> {
                 val margin = fitMargin(view.width.toFloat(), view.height.toFloat(), bottomPadding, FIT_PADDING_PX)
                 val bounds = LatLngBounds.from(target.north, target.east, target.south, target.west)
@@ -117,6 +153,7 @@ class MapCameraDriver internal constructor(private val map: MapLibreMap, private
     private fun move(update: CameraUpdate) {
         map.moveCamera(update)
         report()
+        reportScale()
     }
 
     private fun report() {

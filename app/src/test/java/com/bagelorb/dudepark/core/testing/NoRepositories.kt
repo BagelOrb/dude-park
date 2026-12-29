@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.core.testing
 
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
 import kotlinx.coroutines.flow.Flow
@@ -8,11 +9,11 @@ import kotlinx.coroutines.flow.flowOf
 
 /** No parking marks, and none can be added. */
 object NoParkingMarks : ParkingMarkRepository {
-    override suspend fun add(timeMillis: Long, latitude: Double, longitude: Double, note: String?): ParkingMark? = null
+    override suspend fun add(timeMillis: Long, place: LatLon, note: String?): ParkingMark? = null
 
     override suspend fun restore(mark: ParkingMark): Boolean = false
 
-    override suspend fun move(id: Long, timeMillis: Long, latitude: Double, longitude: Double): Boolean = false
+    override suspend fun move(id: Long, timeMillis: Long, place: LatLon): Boolean = false
 
     override suspend fun setNote(id: Long, note: String?): Boolean = false
 

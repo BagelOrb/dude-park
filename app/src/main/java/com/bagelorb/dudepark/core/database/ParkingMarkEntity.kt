@@ -15,8 +15,10 @@ data class ParkingMarkEntity(
     val lon: Double,
     val note: String?,
     @ColumnInfo(name = "created_millis") val createdMillis: Long,
+    /** In metres; null when unknown. */
+    @ColumnInfo(name = "accuracy_meters") val accuracyMeters: Float? = null,
 )
 
-internal fun ParkingMark.toEntity() = ParkingMarkEntity(id, timeMillis, latitude, longitude, note, createdMillis)
+internal fun ParkingMark.toEntity() = ParkingMarkEntity(id, timeMillis, latitude, longitude, note, createdMillis, accuracyMeters)
 
-internal fun ParkingMarkEntity.toModel() = ParkingMark(id, timeMillis, lat, lon, note, createdMillis)
+internal fun ParkingMarkEntity.toModel() = ParkingMark(id, timeMillis, lat, lon, note, createdMillis, accuracyMeters)

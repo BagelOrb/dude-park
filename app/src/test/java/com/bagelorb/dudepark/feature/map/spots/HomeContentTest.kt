@@ -78,7 +78,7 @@ class HomeContentTest {
         PlaceSearchViewModel(FakePlaceFinder(), testSettingsRepository()),
     )
 
-    private fun stateOf(spots: CurrentSpots) = HomeUiState(spots, looks = looks).let { it.copy(shown = it.answers.firstOrNull()) }
+    private fun stateOf(spots: CurrentSpots) = HomeUiState(spots, looks = looks, ring = testRingRules).let { it.copy(shown = it.answers.firstOrNull()) }
 
     private val trip = LastTrip(now - 9_000_000, now - 7_200_000, listOf(Place(52.0, 5.0), Place(52.1, 5.0)))
 
@@ -86,7 +86,7 @@ class HomeContentTest {
         val vehicle = VehicleEdits(VehicleUiState("Red car", PinLook(PinIcon.CAR, PinColor.RED)), {}, {}, {}, {}, {}, {}, PicturePicker({}, {}))
         val details = DetailsEdits({ enter(HomeMode.CHANGE_LOCATION) }, {}, {}, {}, PicturePicker({}, {}))
         val edits = SpotEdits({ calls += "remove spot" }, {}, SwapEdits({}, {}), details, vehicle, changesWhatLeft = true)
-        return AboutSpot(SpotUiState(spot, TripSearch.Done(trip), looks = looks), DetailsUiState(), edits)
+        return AboutSpot(SpotUiState(spot, TripSearch.Done(trip), looks = looks, ring = testRingRules), DetailsUiState(), edits)
     }
 
     /** What the view model does on a change of mode. */
@@ -115,7 +115,11 @@ class HomeContentTest {
                 HomeLinks({ calls += "add" }, { calls += "history" }, { calls += "settings" }, null),
                 snackbar,
                 state.shown?.let(::aboutOf),
-            ) { if (state.mode == HomeMode.CHANGE_LOCATION) LocationChooser(map, choosing, onLetGo = { state = state.copy(picked = null) }) }
+            ) {
+                if (state.mode == HomeMode.CHANGE_LOCATION) {
+                    LocationChooser(map, RingOnMap(map, testRingRules), choosing, onLetGo = { state = state.copy(picked = null) })
+                }
+            }
         }
     }
 
@@ -232,7 +236,7 @@ class HomeContentTest {
 
     @Test
     fun atTheFirstOpenOneAddsAVehicleOrLetsTheAppFindIt() {
-        state = HomeUiState(CurrentSpots(), looks = looks)
+        state = HomeUiState(CurrentSpots(), looks = looks, ring = testRingRules)
         val host = host()
         host.shoot("home-empty")
 
@@ -244,7 +248,7 @@ class HomeContentTest {
 
     @Test
     fun aPlaceIsPickedOnTheMapWhenNothingIsKnown() {
-        state = HomeUiState(CurrentSpots(), looks = looks)
+        state = HomeUiState(CurrentSpots(), looks = looks, ring = testRingRules)
         val host = host(onFind = null)
 
         host.press("Set location")
@@ -286,7 +290,7 @@ class HomeContentTest {
 
     @Test
     fun whileTrackingRunsTheEmptyHomeCanSetALocation() {
-        state = HomeUiState(CurrentSpots(), looks = looks)
+        state = HomeUiState(CurrentSpots(), looks = looks, ring = testRingRules)
         val host = host(onFind = null)
         host.press("Set location")
         assertEquals(HomeMode.CHANGE_LOCATION, state.mode)
@@ -364,7 +368,7 @@ class HomeContentTest {
     @Test
     fun theMapOfAddingKeepsHalfOfWhatTheKeyboardLeaves() {
         val places = List(5) { car.copy(source = SpotSource.Pin(it + 3L), vehicle = null) }
-        val adding = AddVehicleUiState(places = places, looks = looks)
+        val adding = AddVehicleUiState(places = places, looks = looks, ring = testRingRules)
         var mapHeight = 0
         val host = ComposeHost {
             DudeParkTheme(darkTheme = false) {
@@ -387,7 +391,7 @@ class HomeContentTest {
     fun addingOffersTheDetectedPlacesAsChangingTheLocationDoes() {
         val guess = car.copy(source = SpotSource.Pin(3), vehicle = null)
         val picked = mutableListOf<ParkingSpot>()
-        val adding = AddVehicleUiState("Red car", places = listOf(guess, ride), chosen = guess, looks = looks)
+        val adding = AddVehicleUiState("Red car", places = listOf(guess, ride), chosen = guess, looks = looks, ring = testRingRules)
         val actions = AddVehicleActions({ calls += it.name }, {}, { calls += it }, { picked += it }, { calls += "add" })
         val host = ComposeHost { DudeParkTheme(darkTheme = false) { AddVehicleContent(adding, actions) } }
         assertFalse("collapsed", "Car? · stayed 6 min" in host.texts())

@@ -4,6 +4,7 @@ import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.export.ExportRange
 import com.bagelorb.dudepark.core.export.ExportReader
 import com.bagelorb.dudepark.core.export.ExportWriter
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
@@ -390,13 +391,13 @@ class DataSourceTest {
 
     @Test
     fun whileAnImportIsOpenParkingMarkWritesAreRefusedAndMineStayUntouched() = runTest {
-        val mine = ownMarks.add(5, 1.0, 1.0, "mine")!! // the sender's mark has the same id
+        val mine = ownMarks.add(5, LatLon(1.0, 1.0), "mine")!! // the sender's mark has the same id
         documents.files["content://x/l.json"] = exportTextWith(theirMark)
         val source = dataSource()
         source.open("content://x/l.json")
 
-        assertNull(source.parkingMarks.add(6, 2.0, 2.0, null))
-        assertFalse(source.parkingMarks.move(mine.id, 9, 9.0, 9.0))
+        assertNull(source.parkingMarks.add(6, LatLon(2.0, 2.0), null))
+        assertFalse(source.parkingMarks.move(mine.id, 9, LatLon(9.0, 9.0)))
         assertFalse(source.parkingMarks.setNote(mine.id, "theirs"))
         assertFalse(source.parkingMarks.delete(mine.id))
         assertEquals(listOf(mine), ownMarks.observeBetween(TimeWindow(null, null)).first())

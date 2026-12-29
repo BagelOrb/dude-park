@@ -4,6 +4,7 @@ import com.bagelorb.dudepark.core.data.ClassCorrectionRepository
 import com.bagelorb.dudepark.core.data.ParkedPins
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.model.ActivityClass
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.domain.classification.ActivityPeriod
 
 enum class EditKind { PARKING_ADDED, PARKING_DELETED, PIN_DELETED, PERIOD_MERGED, MERGES_UNDONE }
@@ -32,7 +33,7 @@ sealed interface EditOutcome {
 
 /** The edits of the action sheet and the cards: parking marks, park pins and the classes of activity periods. */
 interface MarkerActions {
-    suspend fun addParkingMark(timeMillis: Long, latitude: Double, longitude: Double): EditOutcome
+    suspend fun addParkingMark(timeMillis: Long, place: LatLon): EditOutcome
 
     suspend fun deleteParkingMark(id: Long, timeMillis: Long): EditOutcome
 
@@ -59,8 +60,8 @@ class StoredMarkerActions(
     private val onClassesChanged: (sinceMillis: Long) -> Unit,
     private val afterEdit: () -> Unit,
 ) : MarkerActions {
-    override suspend fun addParkingMark(timeMillis: Long, latitude: Double, longitude: Double): EditOutcome {
-        val mark = parkingMarks.add(timeMillis, latitude, longitude, note = null) ?: return EditOutcome.Refused
+    override suspend fun addParkingMark(timeMillis: Long, place: LatLon): EditOutcome {
+        val mark = parkingMarks.add(timeMillis, place, note = null) ?: return EditOutcome.Refused
         afterEdit()
         return EditOutcome.Edited(EditKind.PARKING_ADDED, timeMillis, Undo.Parking(mark.id))
     }

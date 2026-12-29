@@ -13,6 +13,7 @@ import com.bagelorb.dudepark.core.export.ImportStore
 import com.bagelorb.dudepark.core.export.ImportedLog
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.TimeWindow
@@ -249,13 +250,13 @@ class DataSource(
 
     /** Reads follow the view. Writes change my own marks, and are refused while an import is open: the ids on screen are the sender's. */
     private inner class ViewedParkingMarks : ParkingMarkRepository {
-        override suspend fun add(timeMillis: Long, latitude: Double, longitude: Double, note: String?) =
-            if (currentLog() != null) null else ownParkingMarks.add(timeMillis, latitude, longitude, note)
+        override suspend fun add(timeMillis: Long, place: LatLon, note: String?) =
+            if (currentLog() != null) null else ownParkingMarks.add(timeMillis, place, note)
 
         override suspend fun restore(mark: ParkingMark) = currentLog() == null && ownParkingMarks.restore(mark)
 
-        override suspend fun move(id: Long, timeMillis: Long, latitude: Double, longitude: Double) =
-            currentLog() == null && ownParkingMarks.move(id, timeMillis, latitude, longitude)
+        override suspend fun move(id: Long, timeMillis: Long, place: LatLon) =
+            currentLog() == null && ownParkingMarks.move(id, timeMillis, place)
 
         override suspend fun setNote(id: Long, note: String?) = currentLog() == null && ownParkingMarks.setNote(id, note)
 

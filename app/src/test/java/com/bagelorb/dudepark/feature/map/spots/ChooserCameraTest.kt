@@ -32,6 +32,9 @@ class ChooserCameraTest {
     private var isCloseUp = false
     private var camera: CameraTarget? = null
 
+    /** With the ring of 10 m in view. */
+    private fun closeUp(point: GeoPoint) = CameraTarget.Single(point, minMeters = 40.0)
+
     private var isShown by mutableStateOf(true)
 
     private fun host() = ComposeHost {
@@ -41,7 +44,7 @@ class ChooserCameraTest {
 
     @Composable
     private fun Camera() {
-        camera = chooserCameraOf(ChooserBegin(me, isCloseUp), ChooserAsks(picked, asked, sought), map, meters = 1000) {
+        camera = chooserCameraOf(ChooserBegin(me, isCloseUp, RingOnMap(map, testRingRules).beginMeters), ChooserAsks(picked, asked, sought), map, meters = 1000) {
             sought = null
             picked = null
         }
@@ -98,7 +101,7 @@ class ChooserCameraTest {
         me = first
         host.turn()
 
-        assertEquals(CameraTarget.Single(GeoPoint(51.5, 4.5)), camera)
+        assertEquals(closeUp(GeoPoint(51.5, 4.5)), camera)
     }
 
     @Test
@@ -110,7 +113,7 @@ class ChooserCameraTest {
         assertEquals(around(GeoPoint(51.5, 4.5), 1000.0), camera)
 
         host.find(town, isExact = true)
-        assertEquals(CameraTarget.Single(GeoPoint(51.5, 4.5)), camera)
+        assertEquals(closeUp(GeoPoint(51.5, 4.5)), camera)
     }
 
     @Test
@@ -132,7 +135,7 @@ class ChooserCameraTest {
         me = first
         host.idle()
 
-        assertEquals(CameraTarget.Single(GeoPoint(51.5, 4.5)), camera)
+        assertEquals(closeUp(GeoPoint(51.5, 4.5)), camera)
     }
 
     @Test
@@ -144,7 +147,7 @@ class ChooserCameraTest {
 
         host.find(town, isExact = true)
 
-        assertEquals(CameraTarget.Single(GeoPoint(51.5, 4.5)), camera)
+        assertEquals(closeUp(GeoPoint(51.5, 4.5)), camera)
         assertEquals(null, picked)
     }
 
@@ -165,13 +168,13 @@ class ChooserCameraTest {
         isCloseUp = true
         me = first
         val host = host()
-        assertEquals(CameraTarget.Single(first), camera)
+        assertEquals(closeUp(first), camera)
 
         map.onPan()
         map.before = better
         host.turn()
 
-        assertEquals(CameraTarget.Single(better), camera)
+        assertEquals(closeUp(better), camera)
     }
 
     @Test
@@ -213,5 +216,25 @@ class ChooserCameraTest {
         asked = better
         host.idle()
         assertEquals(around(first, 1000.0), camera)
+    }
+
+    @Test
+    fun draggingTheRingLeavesTheCameraButAnAddressSoughtAfterwardsHasAllOfItInView() {
+        isCloseUp = true
+        me = first
+        val host = host()
+
+        map.ringMeters = 200f
+        host.idle()
+        assertEquals(closeUp(first), camera)
+
+        host.find(town, isExact = true)
+        assertEquals(CameraTarget.Single(GeoPoint(51.5, 4.5), minMeters = 800.0), camera)
+    }
+
+    @Test
+    fun aRingFromBeforeTheScreenTurnedIsInViewToo() {
+        val turned = RingOnMap(SpotMapState(before = first, ringMeters = 200f), testRingRules)
+        assertEquals(800.0, turned.beginMeters, 0.0)
     }
 }

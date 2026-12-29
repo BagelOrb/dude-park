@@ -17,6 +17,8 @@ import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.ui.PinLook
 import com.bagelorb.dudepark.domain.pins.standsAt
+import com.bagelorb.dudepark.feature.map.GeoPoint
+import com.bagelorb.dudepark.feature.map.ShownOverlays
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.Property
@@ -36,6 +38,8 @@ internal object ParkPinLayer {
     const val ID_PROPERTY = "id"
     const val IMAGE_PROPERTY = "image"
     private const val SOURCE = "dudepark-park-pins-source"
+    private const val CIRCLES_LAYER = "dudepark-park-pin-circles"
+    private const val CIRCLES_SOURCE = "dudepark-park-pin-circles-source"
     private const val WIDTH = 34f
     private const val HEIGHT = 44f
     private const val LOGO_SIZE = 20f
@@ -50,6 +54,8 @@ internal object ParkPinLayer {
     /** Adds the (empty) pins to a style that has the track's layers: over all of them but the playhead's cursor. */
     fun add(style: Style) {
         style.addSource(GeoJsonSource(SOURCE))
+        style.addSource(GeoJsonSource(CIRCLES_SOURCE))
+        style.addLayerAbove(AccuracyCircles.layer(CIRCLES_LAYER, CIRCLES_SOURCE), MapLibreAdapter.CIRCLES_LAYER)
         style.addLayerBelow(
             SymbolLayer(LAYER, SOURCE).withProperties(
                 iconImage(Expression.get(IMAGE_PROPERTY)), iconAnchor(Property.ICON_ANCHOR_BOTTOM),
@@ -59,12 +65,19 @@ internal object ParkPinLayer {
         )
     }
 
-    fun update(style: Style, context: Context, pins: List<ParkPin>, looks: Map<Transport, PinLook>) {
+    fun update(style: Style, context: Context, overlays: ShownOverlays) {
+        val (pins, looks) = overlays.pins to overlays.looks
         // Images first: a pin that names a missing one isn't drawn.
         pins.map { lookOf(it, looks) }.distinct()
             .forEach { if (style.getImage(imageName(it)) == null) style.addImage(imageName(it), image(context, it)) }
         style.getSourceAs<GeoJsonSource>(SOURCE)?.setGeoJson(features(pins, looks))
+        style.getSourceAs<GeoJsonSource>(CIRCLES_SOURCE)?.setGeoJson(circles(pins, overlays.unknownAccuracyMeters))
     }
+
+    /** How accurate each of the [pins] is; [unknownAccuracyMeters] where that is not known. */
+    fun circles(pins: List<ParkPin>, unknownAccuracyMeters: Float): FeatureCollection = AccuracyCircles.around(
+        pins.map { it.standsAt }.map { GeoPoint(it.latitude, it.longitude) to (it.accuracyMeters ?: unknownAccuracyMeters) },
+    )
 
     fun features(pins: List<ParkPin>, looks: Map<Transport, PinLook>): FeatureCollection = FeatureCollection.fromFeatures(
         pins.map { pin ->

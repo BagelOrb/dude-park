@@ -35,7 +35,8 @@ keeps it complete (below).
 
 ## Park pins
 `park_pins(id, time_millis, lat, lon, transport, created_millis, removed_millis, removed_by, vehicle_id,
-kept_millis, said_millis, moved_lat, moved_lon, note)`: where a drive or ride ended ([spec](../specs/park-pins.md)),
+kept_millis, said_millis, moved_lat, moved_lon, note,
+set_by_hand, accuracy_meters, moved_accuracy_meters)`: where a drive or ride ended ([spec](../specs/park-pins.md)),
 `transport` stored by name (`VEHICLE`, `BICYCLE`). `core.pins.ParkPinKeeper` adds and removes them from the log. Removing sets
 `removed_millis` and `removed_by` (`TRIP`, `USER` or `CORRECTION`) and keeps the row, so a second look at the same log doesn't add the pin again; a removal by a
 trip can be taken back by a later look, one by the user only by *Undo*. A `CORRECTION` is a trip that
@@ -45,7 +46,8 @@ sees to it that every pin has one (below); `null` is only for the moment until i
 
 `moved_lat` and `moved_lon` are where the user put the pin, `null` while that is nowhere else: `lat` and `lon` stay where the app found
 it, by which the pin's trip is known. Moving it, also back, sets `said_millis`: no trip from before takes it
-from its new place. `note` is the user's, about this parking.
+from its new place. `accuracy_meters` is how accurate `lat` and `lon` are and `moved_accuracy_meters` the same of the user's place, as the
+`accuracy_meters` of a loc; `null` is unknown. Only another accuracy is a move too, to the same place. `note` is the user's, about this parking.
 
 `spot_photos(kind, spot_id, photo)`: the photo of one parking as a JPEG file, of a row in `park_pins` (`kind` is `PIN`) or `parking_marks`
 (`MARK`). Its own table, so that reading lists of pins doesn't read photos. The photo of a deleted mark stays until the next start of the
@@ -176,6 +178,7 @@ KB, are also packaged in the debug APK).
 | 11 | `class_corrections` table | `AutoMigration(10, 11)` |
 | 12 | column `set_by_hand` on `park_pins` (0 for those from before) | `AutoMigration(11, 12)` |
 | 13 | nullable column `plate` on `vehicles` | `AutoMigration(12, 13)` |
+| 14 | nullable columns `accuracy_meters` and `moved_accuracy_meters` on `park_pins`, and `accuracy_meters` on `parking_marks`; pins at the time of a loc get its accuracy, as do marks that are also still at its place | `AutoMigration(13, 14)` with `AccuracyFromLog` |
 
 Which app versions and commits use which database version:
 [versions](../development/build.md#versions).

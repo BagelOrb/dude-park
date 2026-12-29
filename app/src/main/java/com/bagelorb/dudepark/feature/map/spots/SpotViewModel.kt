@@ -37,6 +37,7 @@ data class SpotUiState(
     val trip: TripSearch = TripSearch.Running,
     val latestLoc: Loc? = null,
     val looks: Map<Transport, PinLook>,
+    val ring: RingRules,
     /** Set after the spot was removed here. */
     val removal: SpotUndo? = null,
     val swap: SwapState = SwapState(),
@@ -118,9 +119,10 @@ class SpotViewModel(
     val uiState: StateFlow<SpotUiState> = combine(
         spotAndOthers, trip, latestLoc, settings.settings, edited,
     ) { (spot, others), trip, loc, current, (removal, swap) ->
-        SpotUiState(spot, trip, loc, pinLooksOf(current), removal, swap, others)
+        SpotUiState(spot, trip, loc, pinLooksOf(current), ringRulesOf(current), removal, swap, others)
     }.stateIn(
-        viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SpotUiState(looks = pinLooksOf(settings.settings.value)),
+        viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+        settings.settings.value.let { SpotUiState(looks = pinLooksOf(it), ring = ringRulesOf(it)) },
     )
 
     fun remove() {

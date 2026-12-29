@@ -41,6 +41,7 @@ class MigrationTest {
         11 to ::seedEverythingWithAClassCorrection,
         12 to ::seedEverythingWithAPinSetByHand,
         13 to ::seedEverythingWithANumberPlate,
+        14 to ::seedEverythingWithAccuracies,
     )
 
     private fun seedLocs(db: SupportSQLiteDatabase) {
@@ -113,6 +114,29 @@ class MigrationTest {
         db.execSQL("UPDATE vehicles SET plate = 'AB-123-C' WHERE name = 'Volvo'")
     }
 
+    /** Version 14 rows: those of before, and how accurate each place is. */
+    private fun seedEverythingWithAccuracies(db: SupportSQLiteDatabase) {
+        seedEverythingWithANumberPlate(db)
+        db.execSQL("UPDATE park_pins SET accuracy_meters = 12.5, moved_accuracy_meters = 4 WHERE transport = 'BICYCLE'")
+        db.execSQL("UPDATE parking_marks SET accuracy_meters = 8")
+    }
+
+    @Test
+    fun whatWasParkedAtTheTimeOfALocGetsItsAccuracyAndTheRestStaysUnknown() {
+        val time = SAMPLE_LOCS.first().first
+        helper.createDatabase("accuracies", 13).use { db ->
+            seedEverythingWithAPinSetByHand(db) // none at the time of a loc
+            db.execSQL("INSERT INTO park_pins (time_millis, lat, lon, transport, created_millis) VALUES ($time, 52.1, 4.5, 'VEHICLE', 5)")
+            db.execSQL("INSERT INTO parking_marks (time_millis, lat, lon, created_millis) VALUES ($time, 52.1, 4.5, 5), ($time, 52.1001, 4.5, 5)")
+        }
+
+        helper.runMigrationsAndValidate("accuracies", DudeParkDatabase.VERSION, true).use { db ->
+            val rows = rowsByTable(db)
+            assertEquals(listOf(null, null, "3.5"), rows.getValue("park_pins").map { it["accuracy_meters"] })
+            assertEquals("the last was moved", listOf(null, "3.5", null), rows.getValue("parking_marks").map { it["accuracy_meters"] })
+        }
+    }
+
     private fun seedPins(db: SupportSQLiteDatabase) {
         db.execSQL("INSERT INTO park_pins (time_millis, lat, lon, transport, created_millis, removed_millis, removed_by) VALUES (1000, 52.5, 4.5, 'BICYCLE', 5, NULL, NULL)")
         db.execSQL("INSERT INTO park_pins (time_millis, lat, lon, transport, created_millis, removed_millis, removed_by) VALUES (2000, 52.6, 4.5, 'VEHICLE', 5, 9, 'USER')")
@@ -173,6 +197,7 @@ class MigrationTest {
                 table == "location_fix" && from < EXTRA_VERSION -> rows.map { it + ("extra" to null) }
                 table == "park_pins" -> rows.map { row -> PIN_COLUMNS_SINCE.filterKeys { from < it }.values.flatten().fold(row) { all, column -> all + (column to null) } }
                     .map { row -> if (from < SET_BY_HAND_VERSION) row + ("set_by_hand" to "0") else row }
+                table == "parking_marks" && from < ACCURACY_VERSION -> rows.map { it + ("accuracy_meters" to null) }
                 table == "vehicles" -> rows.map { row -> if (from < KNOWN_VERSION) row + ("is_known" to "1") else row }
                     .map { row -> if (from < PLATE_VERSION) row + ("plate" to null) else row }
                 else -> rows
@@ -268,6 +293,8 @@ class MigrationTest {
 
     private companion object {
         const val SET_BY_HAND_VERSION = 12
+        const val ACCURACY_VERSION = 14
+
         /** The version that added the labels and parking marks. */
         const val LABELS_VERSION = 4
 
@@ -288,6 +315,7 @@ class MigrationTest {
         /** The columns that `park_pins` got in each version. */
         val PIN_COLUMNS_SINCE = mapOf(
             7 to listOf("vehicle_id"), 8 to listOf("kept_millis", "said_millis"), 9 to listOf("moved_lat", "moved_lon", "note"),
+            14 to listOf("accuracy_meters", "moved_accuracy_meters"),
         )
 
         const val SAMPLE_EXTRA = """{"speedAccuracy":0.5,"of a newer app":1}"""

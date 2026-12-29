@@ -8,4 +8,6 @@ data class ParkingMark(
     val longitude: Double,
     val note: String?,
     val createdMillis: Long,
+    /** How accurate the place is; null when that is not known. */
+    val accuracyMeters: Float? = null,
 )

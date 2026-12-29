@@ -78,7 +78,7 @@ class ParkPinRepositoryTest {
     @Test
     fun thePhotoOfAMarkLastsUntilTheMarkIsDeletedForGood() = runBlocking {
         val marks = RoomParkingMarkRepository(database.parkingMarkDao(), clock)
-        val ids = listOf(1L, 2L).map { marks.add(it, 52.0, 5.0, null).id }
+        val ids = listOf(1L, 2L).map { marks.add(it, LatLon(52.0, 5.0), null).id }
         val all = ids.map { Photographed.Mark(it) } + Photographed.Pin(ids.first())
         all.forEach { photos.set(it, Picture(byteArrayOf(1))) }
         marks.delete(ids.first())
@@ -379,5 +379,18 @@ class ParkPinRepositoryTest {
         add(NewPin(Transport.VEHICLE, 1000, Place(52.5, 4.5), takenMillis = 1500))
 
         assertEquals(PinRemoval(1500, PinRemoval.By.TRIP), pins.parkedOrSince(0).single().removal)
+    }
+
+    @Test
+    fun aPinIsAsAccurateAsTheEndOfItsTripUntilTheUserSaysOtherwiseAndUndoingThatBringsItBack() = runBlocking {
+        val found = LatLon(52.5, 4.5, 17f)
+        add(NewPin(Transport.VEHICLE, 1000, found.let { Place(it.latitude, it.longitude, it.accuracyMeters) }))
+        assertEquals(17f, parked().single().accuracyMeters)
+
+        pins.move(1, found.copy(accuracyMeters = 5f))
+        assertEquals(found.copy(accuracyMeters = 5f) to 17f, parked().single().let { it.movedTo to it.accuracyMeters })
+
+        pins.move(1, found)
+        assertEquals(null to 17f, parked().single().let { it.movedTo to it.accuracyMeters })
     }
 }

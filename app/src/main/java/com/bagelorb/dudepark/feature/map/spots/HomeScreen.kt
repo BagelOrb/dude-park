@@ -120,23 +120,24 @@ fun HomeScreen(
         map.bringUnderPin(spot)
         viewModel.pick(spot)
     }
+    val ring = RingOnMap(map, state.ring)
     val actions = HomeSheetActions(
         onChoose = onChoose,
         onMode = onMode,
         onItWasHere = viewModel::correctTo,
         onPick = onPick,
-        onSet = { viewModel.setLocation(map.centre()?.toPlace()) { spot, place -> viewModels?.details?.move(spot, place) } },
+        onSet = { viewModel.setLocation(ring.place()) { spot, place -> viewModels?.details?.move(spot, place) } },
         onAdd = onAdd,
         onFind = links.onFind,
     )
     // Not over the Undo of what made it a tracked one.
     if (state.asksToHideGuesses && snackbar.currentSnackbarData == null) HideGuessesDialog(viewModel::answerHideGuesses)
     HomeContent(state, actions, links, snackbar, about, modifier, { banner(state.current != null && state.shown == null) }) { coveredPx ->
-        HomeMap(viewModel, state, actions, about, choosing, map, coveredPx)
+        HomeMap(viewModel, state, actions, about, choosing, ring, coveredPx)
     }
 }
 
-/** The map of Home, of which [coveredPx] at the bottom are under the sheet. */
+/** The map of Home, of which [coveredPx] at the bottom are under the sheet. It has the [ring] while the location is changed. */
 @Composable
 private fun HomeMap(
     viewModel: HomeViewModel,
@@ -144,9 +145,10 @@ private fun HomeMap(
     actions: HomeSheetActions,
     about: AboutSpot?,
     choosing: ChooserViewModels,
-    map: SpotMapState,
+    ring: RingOnMap,
     coveredPx: Float,
 ) {
+    val map = ring.map
     val mine by choosing.myLocation.uiState.collectAsStateWithLifecycle()
     val shown = state.shown
     // Without any spot the map starts where the phone was, but doesn't follow it: the user may be looking around.
@@ -154,25 +156,27 @@ private fun HomeMap(
     val me = newestOf(state.latestLoc, mine.loc)
     if (start == null) start = me
     val isChanging = state.mode == HomeMode.CHANGE_LOCATION
+    // A picked place is as accurate as it was detected.
+    val shownRing = ring.takeIf { isChanging && state.picked == null }
     Box(Modifier.fillMaxSize()) {
         // The numbered places are what the map is about while the location is changed.
         val way = about?.state?.way.orEmpty().takeIf { !isChanging }.orEmpty()
         val isUnderWay = about?.state?.isUnderWay == true
         val onLetGo = { viewModel.pick(null) }
         val camera = if (isChanging) {
-            val begin = ChooserBegin(shown?.place?.toGeoPoint() ?: start, isCloseUp = shown != null)
+            val begin = ChooserBegin(shown?.place?.toGeoPoint() ?: start, isCloseUp = shown != null, ring.beginMeters)
             chooserCameraOf(begin, state.picked, map, choosing, onLetGo)
         } else {
             cameraOf(state, start, way, isUnderWay)
         }
         // The camera of a trip that grows with each loc is still about the same.
         val follows = shown?.source?.takeIf { isUnderWay && !isChanging }?.let { it to state.mode }
-        SpotMap(markersOf(state), me, camera, Modifier.fillMaxSize(), map, coveredPx, way, follows) { marker ->
+        SpotMap(markersOf(state), me, camera, Modifier.fillMaxSize().dragsRing(shownRing), map, coveredPx, way, follows) { marker ->
             val spot = spotOf(marker, state) ?: return@SpotMap
             if (marker is SpotMarker.Numbered) actions.onPick(spot) else actions.onChoose(spot)
         }
         if (isChanging) {
-            LocationChooser(map, choosing, onLetGo)
+            LocationChooser(map, shownRing, choosing, onLetGo)
         } else {
             val aboveSheet = Modifier.align(Alignment.BottomEnd).padding(bottom = with(LocalDensity.current) { coveredPx.toDp() })
             MyLocationButton(choosing.myLocation, map, aboveSheet.padding(8.dp), about = Triple(state.mode, shown?.source, shown?.place))

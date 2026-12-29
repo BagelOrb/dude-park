@@ -42,6 +42,7 @@ data class AddVehicleUiState(
     val chosen: ParkingSpot? = null,
     val latestLoc: Loc? = null,
     val looks: Map<Transport, PinLook>,
+    val ring: RingRules,
     /** The screen should show the system permission dialog, then call [AddVehicleViewModel.onPermissionPromptShown]. */
     val permissionPromptPending: Boolean = false,
     val isRefused: Boolean = false,
@@ -59,7 +60,7 @@ class AddVehicleViewModel(
     settings: SettingsAccess,
     private val clock: Clock,
 ) : ViewModel() {
-    private val local = MutableStateFlow(AddVehicleUiState(looks = pinLooksOf(settings.settings.value)))
+    private val local = settings.settings.value.let { MutableStateFlow(AddVehicleUiState(looks = pinLooksOf(it), ring = ringRulesOf(it))) }
     private var isAdding = false
 
     private val places: Flow<List<ParkingSpot>?> = flow {

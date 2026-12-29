@@ -63,6 +63,7 @@ data class HomeUiState(
     val latestLoc: Loc? = null,
     val mode: HomeMode = HomeMode.ANSWER,
     val looks: Map<Transport, PinLook>,
+    val ring: RingRules,
     /** Whether to ask if guesses can go, now that the user has said something about a vehicle. */
     val asksToHideGuesses: Boolean = false,
     /** Where back and *Cancel* lead from *Change location*. */
@@ -154,13 +155,16 @@ class HomeViewModel(
         val asks = newVehicles.isNotEmpty() && now[SettingKeys.PINS_SHOW_GUESSES] && now[SettingKeys.PINS_ASK_ABOUT_GUESSES]
         // One that is not detected any more can't be set.
         val picked = change.picked?.takeIf { picked -> others == null || others.any { it.source == picked.source } }
-        val state = HomeUiState(current, shown = null, others, loc, mode, pinLooksOf(now), back = change.back, picked = picked)
+        val state = HomeUiState(
+            current, shown = null, others, loc, mode, pinLooksOf(now), ringRulesOf(now), back = change.back, picked = picked,
+        )
         // What was chosen can be gone, and the details of something else are not what the user opened.
         val isOpen = chosen?.among(state.answers) != null
         val shownMode = if (isOpen || !isAboutShown(mode, change.back)) mode else HomeMode.ANSWER
         state.copy(shown = shownOf(state.answers, chosen), mode = shownMode, asksToHideGuesses = asks && shownMode == HomeMode.ANSWER)
     }.stateIn(
-        viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), HomeUiState(looks = pinLooksOf(settings.settings.value)),
+        viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+        settings.settings.value.let { HomeUiState(looks = pinLooksOf(it), ring = ringRulesOf(it)) },
     )
 
     init {

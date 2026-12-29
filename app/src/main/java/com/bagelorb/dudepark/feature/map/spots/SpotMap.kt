@@ -13,15 +13,41 @@ import androidx.compose.ui.Modifier
 import com.bagelorb.dudepark.feature.map.CameraMove
 import com.bagelorb.dudepark.feature.map.CameraTarget
 import com.bagelorb.dudepark.feature.map.GeoPoint
-import com.bagelorb.dudepark.feature.map.maplibre.MapCameraDriver
 import com.bagelorb.dudepark.feature.map.maplibre.MapHostView
 import com.bagelorb.dudepark.feature.map.maplibre.SpotMapEffects
 import com.bagelorb.dudepark.feature.map.maplibre.rememberMapCameraDriver
 import com.bagelorb.dudepark.feature.map.maplibre.rememberMapHost
 
+/** What a [SpotMapState] asks of its map. */
+interface SpotCamera {
+    /** The place in the middle of the uncovered map. */
+    fun centre(): GeoPoint
+
+    fun execute(move: CameraMove)
+
+    /** Ends what the map is still doing by itself after a drag. */
+    fun settle()
+
+    /** Zooms so that [meters] fit across the shortest side of the uncovered map, around its middle. */
+    fun zoomTo(meters: Double)
+
+    /** Zooms in by [factor] around the middle of the uncovered map. */
+    fun zoomBy(factor: Float)
+}
+
 /** Lets a screen ask its [SpotMap] where it looks. Saved with [Saver] it knows where that was [before] the screen was made anew. */
-class SpotMapState(internal var before: GeoPoint? = null) {
-    internal var driver: MapCameraDriver? = null
+class SpotMapState(internal var before: GeoPoint? = null, ringMeters: Float? = null) {
+    internal var driver: SpotCamera? = null
+
+    /** The scale in the middle of the map; null until it is loaded. */
+    internal var metersPerPx by mutableStateOf<Double?>(null)
+
+    /** The radius that the user gave the accuracy ring; null while they haven't. */
+    internal var ringMeters by mutableStateOf(ringMeters)
+
+    /** The [ringMeters] from when the screen was made anew or the map was last sent elsewhere. */
+    internal var ringBefore by mutableStateOf(ringMeters)
+        private set
     internal var returns by mutableIntStateOf(0)
         private set
 
@@ -48,22 +74,45 @@ class SpotMapState(internal var before: GeoPoint? = null) {
         isMoved = true
     }
 
-    /** Back to the camera that the map was given, away from where the user moved it. */
+    /**
+     * Whoever drags the ring is choosing here, as by dragging the map, so nothing else should move that. The map goes back to [centre]:
+     * it can have moved a little before it was clear that the finger is not dragging the map.
+     */
+    internal fun onRingHeld(centre: GeoPoint?) {
+        driver?.settle()
+        centre?.let(::centreOn)
+        onPan()
+    }
+
+    internal fun zoomTo(meters: Double) {
+        driver?.zoomTo(meters)
+    }
+
+    internal fun zoomBy(factor: Float) {
+        driver?.zoomBy(factor)
+    }
+
+    /** Back to the camera and the ring that the map was given, away from what the user made of them. */
     fun goBack() {
         before = null
+        ringBefore = null
+        ringMeters = null
         returns++
     }
 
     /** To a camera with [point] in its middle that the map is given now, also if it was given that before and was moved since. */
     internal fun goTo(point: GeoPoint) {
-        goBack()
+        returns++
+        ringBefore = ringMeters
         before = point // where it is, should the screen be made anew before the map is loaded
     }
 
     companion object {
         val Saver = listSaver<SpotMapState, Double>(
-            save = { state -> (state.centre() ?: state.before)?.let { listOf(it.latitude, it.longitude) }.orEmpty() },
-            restore = { SpotMapState(if (it.isEmpty()) null else GeoPoint(it[0], it[1])) },
+            save = { state ->
+                (state.centre() ?: state.before)?.let { listOfNotNull(it.latitude, it.longitude, state.ringMeters?.toDouble()) }.orEmpty()
+            },
+            restore = { SpotMapState(if (it.isEmpty()) null else GeoPoint(it[0], it[1]), it.getOrNull(2)?.toFloat()) },
         )
     }
 }
@@ -93,6 +142,7 @@ internal fun SpotMap(
     }
     val driver = rememberMapCameraDriver(host)
     state.driver = driver
+    LaunchedEffect(driver, state) { driver?.watchScale { state.metersPerPx = it } }
     var shown by remember(driver) { mutableStateOf<ShownCamera?>(null) }
     LaunchedEffect(driver, camera, coveredPx, state.returns, follows) {
         if (driver == null) return@LaunchedEffect

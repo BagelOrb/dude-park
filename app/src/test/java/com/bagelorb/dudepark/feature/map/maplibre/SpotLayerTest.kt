@@ -10,6 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.experimental.categories.Category
 import org.maplibre.geojson.LineString
+import org.maplibre.geojson.Polygon
 
 @Category(TestKind.Logic::class)
 class SpotLayerTest {
@@ -27,9 +28,9 @@ class SpotLayerTest {
     fun eachMarkerNamesItsImageAndItsPlaceInTheListAndALeftSpotIsFaded() {
         val car = PinLook(PinIcon.CAR, PinColor.BLUE)
         val markers = listOf(
-            SpotMarker.Numbered(GeoPoint(52.1, 5.0), number = 1),
-            SpotMarker.Pin(GeoPoint(52.0, 5.0), car, isFaded = true),
-            SpotMarker.Pin(GeoPoint(52.2, 5.0), car, isFaded = false),
+            SpotMarker.Numbered(GeoPoint(52.1, 5.0), 10f, number = 1),
+            SpotMarker.Pin(GeoPoint(52.0, 5.0), 10f, car, isFaded = true),
+            SpotMarker.Pin(GeoPoint(52.2, 5.0), 10f, car, isFaded = false),
         )
 
         val features = SpotLayer.features(markers).features()!!
@@ -40,5 +41,16 @@ class SpotLayerTest {
             features.map { it.getStringProperty(SpotLayer.IMAGE_PROPERTY) },
         )
         assertEquals(listOf(1f, 0.5f, 1f), features.map { it.getNumberProperty(SpotLayer.OPACITY_PROPERTY).toFloat() })
+    }
+
+    @Test
+    fun eachMarkerHasACircleAsWideAsItIsInaccurateUnlessTheRingIsThere() {
+        val car = PinLook(PinIcon.CAR, PinColor.BLUE)
+        val markers = listOf(SpotMarker.Pin(GeoPoint(52.0, 5.0), null, car), SpotMarker.Numbered(GeoPoint(52.0, 5.0), 111.195f, number = 1))
+
+        val circle = SpotLayer.circles(markers).features()!!.single().geometry() as Polygon
+
+        // One thousandth of a degree of latitude is 111.195 m.
+        assertEquals(52.001, circle.coordinates().single().maxOf { it.latitude() }, 1e-6)
     }
 }
