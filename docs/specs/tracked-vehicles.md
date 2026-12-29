@@ -53,7 +53,7 @@ sees no guesses.
   that came back there since goes before that old pin.
 
 ## Home (T50)
-- Every tracked vehicle is always there: parked, left, or without a place yet.
+- Every tracked vehicle is there where it is parked or was last. One whose only spot was removed isn't, until it is put somewhere.
 - `pins.showGuesses` (on): also the newest guess of each transport, after the tracked vehicles, as long as it is the newest of its transport (also
   than the last place of a tracked vehicle that has left) and not beside a tracked
   vehicle. One that has left only when there is nothing else. Off, guesses are only under *Other places*, and in the history when asked for.
@@ -61,12 +61,11 @@ sees no guesses.
 
 ## Adding a vehicle (T51)
 - **+** on Home opens a map around where the phone is, `pins.addMapMeters` (1000) wide, with a pin in the middle to put in the right
-  place, and the guesses. Tapping a guess chooses that place. Car or bicycle, a name if wanted, or no place yet.
+  place, and the guesses. Tapping a guess chooses that place. Car or bicycle, and a name if wanted. A vehicle is never added without a place.
 - **First open:** without a vehicle and a guess, Home offers *Add vehicle* and *Start tracking*.
 - After adding or claiming one, while guesses are shown: *Hide guesses?*, which can be told not to ask again (`pins.askAboutGuesses`).
 - Removing a vehicle takes it off Home; its parkings stay in the history with its name and look, and no trip is linked to it any more. Without
-  either, its parkings are guesses again. One that never
-  parked is gone altogether.
+  either, its parkings are guesses again.
 
 ## Tickets
 - **T49: Trips follow the tracked vehicles, and so do spots set by hand.** Matching rules, database version 12, corrections.

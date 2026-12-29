@@ -97,7 +97,7 @@ fun HomeScreen(
     val map = rememberSaveable(saver = SpotMapState.Saver) { SpotMapState() }
     val snackbar = remember { SnackbarHostState() }
     SpotEditSnackbar(viewModel.outcomes, snackbar, viewModel::undo)
-    val shown = state.shownSpot
+    val shown = state.shown
     val viewModels = shown?.let { key(it.source) { viewModelsOf(it.source) } }
     val about = viewModels?.let { key(shown.source) { aboutOf(shown, it, viewModel, map, links.spot) } }
     val onAdd = {
@@ -105,7 +105,7 @@ fun HomeScreen(
         links.onAdd()
     }
     // Closing the details, or going to those of another, is the end of what was done in them.
-    val onChoose = { answer: HomeAnswer ->
+    val onChoose = { answer: ParkingSpot ->
         if (answer.source != shown?.source) viewModels?.details?.forget()
         viewModel.choose(answer)
     }
@@ -118,7 +118,6 @@ fun HomeScreen(
         onSet = { map.centre()?.let { viewModel.setAt(Place(it.latitude, it.longitude), viewModels?.details) } },
         onAdd = onAdd,
         onFind = links.onFind,
-        onRemove = viewModel::remove,
     )
     // Not over the Undo of what made it a tracked one.
     if (state.asksToHideGuesses && snackbar.currentSnackbarData == null) HideGuessesDialog(viewModel::answerHideGuesses)
@@ -133,7 +132,7 @@ fun HomeScreen(
             val way = about?.state?.way.orEmpty().takeIf { state.mode != HomeMode.OTHERS }.orEmpty()
             SpotMap(markers, me, cameraOf(state, start, way, map.before), Modifier.fillMaxSize(), map, coveredPx, way) { marker ->
                 val spot = spotOf(marker, state)?.takeUnless { state.mode.isPointing } ?: return@SpotMap
-                if (marker is SpotMarker.Pin) onChoose(HomeAnswer.At(spot)) else links.onSpot(spot.source)
+                if (marker is SpotMarker.Pin) onChoose(spot) else links.onSpot(spot.source)
             }
             if (state.mode.isPointing) {
                 MyLocationButton(myLocation, map, Modifier.align(Alignment.BottomEnd).padding(8.dp))
@@ -146,7 +145,7 @@ fun HomeScreen(
 private fun HomeViewModel.setAt(place: Place, details: DetailsViewModel?) {
     val state = uiState.value
     if (state.mode != HomeMode.MOVING) return placeAt(place)
-    state.shownSpot?.let { details?.move(it, place) }
+    state.shown?.let { details?.move(it, place) }
     setMode(HomeMode.DETAILS)
 }
 
@@ -196,7 +195,7 @@ internal fun HomeContent(
     var belowPx by remember { mutableIntStateOf(0) }
     val screenPx = LocalWindowInfo.current.containerSize.height
     val scaffold = rememberBottomSheetScaffoldState(snackbarHostState = snackbar)
-    val spot = state.shownSpot
+    val spot = state.shown
     SheetFollowsMode(scaffold, state.mode, pulledUp = if (spot != null) HomeMode.DETAILS else HomeMode.OTHERS, actions.onMode)
     LeavingMode(state.mode, actions.onMode)
     val editsVehicle = key(spot?.source) { rememberSaveable { mutableStateOf(false) } }

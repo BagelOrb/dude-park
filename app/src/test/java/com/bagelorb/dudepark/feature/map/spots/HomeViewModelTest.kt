@@ -55,11 +55,11 @@ class HomeViewModelTest {
         day.addPin()
         day.addPin(2, east = 6_000.0, transport = Transport.BICYCLE, minutesAgo = 50)
         val vm = watched()
-        assertEquals(SpotSource.Pin(1), vm.state.shownSpot?.source)
+        assertEquals(SpotSource.Pin(1), vm.state.shown?.source)
 
         vm.choose(vm.state.answers[1])
 
-        assertEquals(SpotSource.Pin(2), vm.state.shownSpot?.source)
+        assertEquals(SpotSource.Pin(2), vm.state.shown?.source)
     }
 
     @Test
@@ -90,12 +90,12 @@ class HomeViewModelTest {
         vm.outcomes.test {
             vm.correctTo(right)
 
-            assertEquals(right.place, vm.state.shownSpot?.place)
+            assertEquals(right.place, vm.state.shown?.place)
             assertEquals(1, vm.state.answers.size)
             assertEquals(HomeMode.ANSWER, vm.state.mode)
             vm.undo(awaitItem())
         }
-        assertEquals(SpotSource.Pin(1), vm.state.shownSpot?.source)
+        assertEquals(SpotSource.Pin(1), vm.state.shown?.source)
     }
 
     @Test
@@ -105,8 +105,8 @@ class HomeViewModelTest {
 
         vm.placeAt(Place(52.5, 5.5))
 
-        assertEquals(day.clock.millis(), vm.state.shownSpot?.timeMillis)
-        assertEquals(Place(52.5, 5.5), vm.state.shownSpot?.place)
+        assertEquals(day.clock.millis(), vm.state.shown?.timeMillis)
+        assertEquals(Place(52.5, 5.5), vm.state.shown?.place)
         assertEquals(HomeMode.ANSWER, vm.state.mode)
     }
 
@@ -115,7 +115,7 @@ class HomeViewModelTest {
         day.addPin()
         day.pins.apply(com.bagelorb.dudepark.domain.pins.PinChanges(mapOf(1L to day.clock.millis()), emptySet(), emptyList()))
         val vm = watched()
-        assertEquals(day.clock.millis(), vm.state.shownSpot?.leftMillis)
+        assertEquals(day.clock.millis(), vm.state.shown?.leftMillis)
 
         vm.placeAt(Place(52.5, 5.5))
 
@@ -147,7 +147,7 @@ class HomeViewModelTest {
 
         vm.placeAt(Place(52.5, 5.5))
 
-        assertEquals("Van" to Place(52.5, 5.5), vm.state.shownSpot?.let { it.vehicle?.name to it.place })
+        assertEquals("Van" to Place(52.5, 5.5), vm.state.shown?.let { it.vehicle?.name to it.place })
         assertEquals(setOf("Red car", "Van"), vm.state.answers.map { it.vehicle?.name }.toSet())
     }
 
@@ -182,55 +182,40 @@ class HomeViewModelTest {
         vm.choose(vm.state.answers[1])
 
         day.pins.apply(com.bagelorb.dudepark.domain.pins.PinChanges(mapOf(2L to day.clock.millis()), emptySet(), emptyList()))
-        assertEquals("Van" to day.clock.millis(), vm.state.shownSpot?.let { it.vehicle?.name to it.leftMillis })
+        assertEquals("Van" to day.clock.millis(), vm.state.shown?.let { it.vehicle?.name to it.leftMillis })
 
-        vm.correctTo(checkNotNull(vm.state.shownSpot))
-        assertEquals(SpotSource.Pin(2) to null, vm.state.shownSpot?.let { it.source to it.leftMillis })
-    }
-
-    @Test
-    fun aVehicleWithoutAPlaceIsPutWhereTheUserPoints() = runTest {
-        day.vehicles.add(Vehicle(0, Transport.BICYCLE, 0, "Gazelle"))
-        val vm = watched()
-        assertEquals(HomeAnswer.NoPlace(day.vehicles.stored.single()), vm.state.shown)
-
-        vm.placeAt(Place(52.5, 5.5))
-
-        assertEquals("Gazelle" to Place(52.5, 5.5), vm.state.shownSpot?.let { it.vehicle?.name to it.place })
-        assertEquals(1, vm.state.answers.size)
+        vm.correctTo(checkNotNull(vm.state.shown))
+        assertEquals(SpotSource.Pin(2) to null, vm.state.shown?.let { it.source to it.leftMillis })
     }
 
     /** From before the app asked which vehicle it was. */
     @Test
     fun correctingAParkingMarkIsAboutTheOnlyVehicleThereIs() = runTest {
-        day.vehicles.add(Vehicle(0, Transport.VEHICLE, 0, "Red car"))
+        add("Red car")
+        day.clock.advance(Duration.ofMinutes(1))
         day.marks.add(day.clock.millis(), 52.1, 5.1, note = null)
         val vm = watched()
-        assertEquals(null, vm.state.shown?.vehicle)
+        assertEquals(SpotSource.Mark(1), vm.state.shown?.source)
 
         vm.placeAt(Place(52.5, 5.5))
 
         assertEquals(listOf("Red car"), day.vehicles.stored.map { it.name })
-        assertEquals("Red car", vm.state.shownSpot?.vehicle?.name)
+        assertEquals("Red car", vm.state.shown?.vehicle?.name)
     }
 
     /** The app missed a drive of my car: its trip got a pin of its own. */
     @Test
     fun theGuessOnHomeIsAmongTheOtherPlacesOfMyVehicles() = runTest {
         day.vehicles.add(Vehicle(0, Transport.VEHICLE, 0, "Red car"))
-        day.vehicles.add(Vehicle(0, Transport.BICYCLE, 0, "Gazelle"))
         day.addPin(1, east = 0.0, minutesAgo = 600, vehicle = day.vehicles.stored.first())
         day.addPin(2)
         val vm = watched()
-        assertEquals("the tracked one first", SpotSource.Pin(1), vm.state.shownSpot?.source)
+        assertEquals("the tracked one first", SpotSource.Pin(1), vm.state.shown?.source)
 
         vm.setMode(HomeMode.OTHERS)
         assertEquals(listOf(SpotSource.Pin(2)), vm.state.others?.map { it.source })
         assertEquals("and once on the map", 2, markersOf(vm.state).size)
 
-        vm.choose(vm.state.answers.first { it is HomeAnswer.NoPlace })
-        vm.setMode(HomeMode.OTHERS)
-        assertEquals("without a place", listOf(SpotSource.Pin(2)), vm.state.others?.map { it.source })
         vm.choose(vm.state.answers.first { it.vehicle?.isTracked != true })
         vm.setMode(HomeMode.OTHERS)
         assertEquals("not beside itself", emptyList<SpotSource>(), vm.state.others?.map { it.source })
@@ -239,32 +224,35 @@ class HomeViewModelTest {
     @Test
     fun theEndOfADriveIsNotWhereMyOnlyBicycleStands() = runTest {
         day.vehicles.add(Vehicle(0, Transport.BICYCLE, 0, "Gazelle"))
+        day.addPin(3, east = 0.0, transport = Transport.BICYCLE, vehicle = day.vehicles.stored.single())
         day.addPin(1)
         day.marks.add(day.clock.millis(), 52.1, 5.1, note = null)
         val vm = watched()
-        vm.choose(vm.state.answers.first { (it as? HomeAnswer.At)?.spot?.source is SpotSource.Mark })
+        vm.choose(vm.state.answers.first { it.source is SpotSource.Mark })
 
         vm.correctTo(checkNotNull(vm.state.current?.spots?.first { it.source == SpotSource.Pin(1) }))
 
-        assertEquals(Transport.VEHICLE to true, vm.state.shownSpot?.vehicle?.let { it.transport to it.isTracked })
-        assertEquals(listOf(Transport.BICYCLE), vm.state.current?.unplaced?.map { it.transport })
+        assertEquals(Transport.VEHICLE to true, vm.state.shown?.vehicle?.let { it.transport to it.isTracked })
+        assertEquals(SpotSource.Pin(3), vm.state.answers.single { it.vehicle?.name == "Gazelle" }.source)
     }
 
     @Test
-    fun myVehicleComesBeforeAGuessAlsoWhenItLeftOrHasNoPlace() = runTest {
+    fun myVehicleComesBeforeAGuessAlsoWhenItLeft() = runTest {
         day.vehicles.add(Vehicle(0, Transport.VEHICLE, 0, "Red car"))
         day.addPin(2)
         val vm = watched()
-        assertEquals("no place", "Red car", vm.state.shown?.vehicle?.name)
-
         day.addPin(1, east = 0.0, minutesAgo = 600, vehicle = day.vehicles.stored.first { it.name == "Red car" })
         day.addPin(3, minutesAgo = 5)
         day.pins.apply(PinChanges(mapOf(1L to day.clock.millis()), emptySet(), emptyList()))
         assertEquals(listOf("Red car", null), vm.state.answers.map { it.vehicle?.name })
-        assertEquals("left", day.clock.millis(), vm.state.shownSpot?.leftMillis)
+        assertEquals("left", day.clock.millis(), vm.state.shown?.leftMillis)
     }
 
-    private suspend fun add(name: String) = day.vehicleActions.add(Vehicle(0, Transport.VEHICLE, 0, name))
+    /** Adds a car that stands since before the last drive, north of everything else and further on for each. */
+    private suspend fun add(name: String) {
+        val since = day.clock.millis() - Duration.ofHours(10).toMillis()
+        day.actions.parkedAt(Vehicle(0, Transport.VEHICLE, 0, name), Place(53.0 + day.vehicles.stored.size, 5.0), since)
+    }
 
     @Test
     fun aVehicleThatWasThereAlreadyIsNothingToAskAboutButANewOneIsShownAndIs() = runTest {
@@ -308,10 +296,10 @@ class HomeViewModelTest {
     fun claimingAGuessAsksTooAndARemovedVehicleIsGone() = runTest {
         day.addPin()
         val vm = watched()
-        vm.correctTo(checkNotNull(vm.state.shownSpot))
+        vm.correctTo(checkNotNull(vm.state.shown))
         assertTrue(vm.state.asksToHideGuesses)
 
-        vm.remove(checkNotNull(vm.state.shown?.vehicle))
+        day.vehicleActions.remove(checkNotNull(vm.state.shown?.vehicle).id)
 
         assertFalse(vm.state.asksToHideGuesses)
         assertTrue(vm.state.answers.none { it.vehicle?.isTracked == true })
@@ -324,7 +312,7 @@ class HomeViewModelTest {
         val vm = watched()
         vm.choose(vm.state.answers.last())
         vm.outcomes.test {
-            vm.correctTo(checkNotNull(vm.state.shownSpot))
+            vm.correctTo(checkNotNull(vm.state.shown))
             assertTrue(vm.state.asksToHideGuesses)
 
             vm.undo(awaitItem())
@@ -342,27 +330,23 @@ class HomeViewModelTest {
         day.addPin(2, east = 6_000.0, minutesAgo = 50, vehicle = van)
     }
 
-    private val HomeViewModel.shows get() = state.shownSpot?.source to state.mode
+    private val HomeViewModel.shows get() = state.shown?.source to state.mode
 
     @Test
-    fun choosingWhatIsParkedOpensItsDetailsAndAVehicleWithoutAPlaceHasNone() = runTest {
+    fun choosingWhatIsParkedOpensItsDetails() = runTest {
         twoTracked()
-        add("Lorry")
         val vm = watched()
         assertEquals("where it is comes first", HomeMode.ANSWER, vm.state.mode)
 
         vm.choose(vm.state.answers[1])
         assertEquals(SpotSource.Pin(2) to HomeMode.DETAILS, vm.shows)
-
-        vm.choose(vm.state.answers.first { it is HomeAnswer.NoPlace })
-        assertEquals(HomeMode.ANSWER, vm.state.mode)
     }
 
     @Test
     fun theDetailsShowTheWholeTripAndTheAnswerOnlyTheSpot() = runTest {
         day.addPin()
         val vm = watched()
-        val spot = checkNotNull(vm.state.shownSpot).place.toGeoPoint()
+        val spot = checkNotNull(vm.state.shown).place.toGeoPoint()
         val way = listOf(GeoPoint(spot.latitude + 0.1, spot.longitude), spot)
         assertEquals(CameraTarget.Single(spot), cameraOf(vm.state, null, way))
 
@@ -388,7 +372,54 @@ class HomeViewModelTest {
             assertTrue(vm.state.current!!.spots.none { it.source == SpotSource.Pin(2) })
             vm.undo(awaitItem())
         }
-        assertEquals(SpotSource.Pin(2), vm.state.shownSpot?.source)
+        assertEquals(SpotSource.Pin(2), vm.state.shown?.source)
+    }
+
+    @Test
+    fun aCarWhoseOnlySpotIsRemovedIsGoneAndUndoBringsItBackWithoutAskingAboutGuesses() = runTest {
+        twoTracked()
+        day.addPin(3, transport = Transport.BICYCLE)
+        val vm = watched()
+        vm.choose(vm.state.answers[1])
+
+        vm.outcomes.test {
+            vm.removeSpot()
+            assertEquals(listOf("Red car", null), vm.state.answers.map { it.vehicle?.name })
+
+            vm.undo(awaitItem())
+        }
+
+        assertEquals("Van", vm.state.shown?.vehicle?.name)
+        assertFalse("it is not a new one", vm.state.asksToHideGuesses)
+    }
+
+    @Test
+    fun theOnlyCarIsStillMeantAfterItsSpotIsRemoved() = runTest {
+        add("Red car")
+        val vm = watched()
+        vm.removeSpot()
+        assertNull(vm.state.shown)
+
+        vm.placeAt(Place(52.5, 5.5))
+
+        assertEquals("Red car" to Place(52.5, 5.5), vm.state.shown?.let { it.vehicle?.name to it.place })
+        assertEquals(1, day.vehicles.stored.size)
+    }
+
+    @Test
+    fun claimingAGuessAgainAfterUndoAsksAgain() = runTest {
+        day.addPin()
+        day.pins.linkVehicles(500.0)
+        val vm = watched()
+        vm.outcomes.test {
+            vm.correctTo(checkNotNull(vm.state.shown))
+            vm.undo(awaitItem())
+        }
+        assertFalse(vm.state.asksToHideGuesses)
+
+        vm.correctTo(checkNotNull(vm.state.shown))
+
+        assertTrue(vm.state.asksToHideGuesses)
     }
 
     @Test
@@ -451,7 +482,7 @@ class HomeViewModelTest {
             vm.undo(awaitItem())
         }
 
-        assertEquals("Van" to SpotSource.Pin(2), vm.state.shown?.vehicle?.name to vm.state.shownSpot?.source)
+        assertEquals("Van" to SpotSource.Pin(2), vm.state.shown?.vehicle?.name to vm.state.shown?.source)
     }
 
     /** What *Other places* is for when the app thought that the car made the trip of a bus. */
@@ -466,8 +497,8 @@ class HomeViewModelTest {
         vm.setMode(HomeMode.OTHERS)
         vm.correctTo(checkNotNull(vm.state.others?.single { it.source == SpotSource.Pin(1) }))
 
-        assertEquals(SpotSource.Pin(1) to "Red car", vm.state.shownSpot?.let { it.source to it.vehicle?.name })
-        assertEquals("it stands there", null, vm.state.shownSpot?.leftMillis)
+        assertEquals(SpotSource.Pin(1) to "Red car", vm.state.shown?.let { it.source to it.vehicle?.name })
+        assertEquals("it stands there", null, vm.state.shown?.leftMillis)
         assertEquals("once", 1, vm.state.answers.count { it.vehicle?.name == "Red car" })
     }
 }

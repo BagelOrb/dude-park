@@ -190,6 +190,21 @@ class VehicleActionsTest {
     }
 
     @Test
+    fun aNamelessVehicleThatASwapLeavesWithoutAPlaceIsNotTrackedUntilThatIsUndone() = runTest {
+        pins.addPin(driven)
+        pins.linkVehicles(500.0)
+        pins.claim(2)
+        val nameless = tracked.single()
+
+        val undo = checkNotNull(actions.swap(2, SwapOption.New))
+        assertFalse(nameless.id in tracked.map { it.id })
+
+        assertTrue(actions.undo(undo))
+        assertEquals(listOf(nameless), tracked)
+        assertEquals(nameless, pins.stored.last().vehicle)
+    }
+
+    @Test
     fun whatIsNoLongerAnOptionChangesNothing() = runTest {
         pins.addPin(car)
         pins.addPin(driven)
@@ -201,14 +216,6 @@ class VehicleActionsTest {
         assertEquals(listOf(car, driven), pins.stored.takeLast(2).map { it.copy(vehicle = null) })
         assertTrue(tracked.isEmpty())
         assertEquals(0, edits)
-    }
-
-    @Test
-    fun aVehicleCanBeAddedWithoutAPlace() = runTest {
-        actions.add(Vehicle(0, Transport.VEHICLE, 5, "Red car"))
-
-        assertEquals(listOf("Red car" to true), vehicles.stored.map { it.name to it.isTracked })
-        assertEquals(1, edits)
     }
 
     @Test
@@ -227,12 +234,7 @@ class VehicleActionsTest {
     }
 
     @Test
-    fun aVehicleThatWasNeverParkedGoesAltogether() = runTest {
-        actions.add(Vehicle(0, Transport.VEHICLE, 5, "Red car"))
-
-        assertTrue(actions.remove(vehicles.stored.single { it.name == "Red car" }.id))
-
-        assertTrue(vehicles.stored.none { it.name == "Red car" })
+    fun aVehicleThatIsNotThereIsNotRemoved() = runTest {
         assertFalse(actions.remove(99))
     }
 

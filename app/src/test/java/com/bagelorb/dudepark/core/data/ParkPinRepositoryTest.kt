@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
+import com.bagelorb.dudepark.core.database.toEntity
 import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.Picture
@@ -120,7 +121,7 @@ class ParkPinRepositoryTest {
     fun aPinThatTurnsOutToBeOfMyVehicleTakesThoseConnectedWithItAlong() = runBlocking {
         add(new(1000).copy(takenMillis = 1500), new(2000))
         pins.linkVehicles(500.0)
-        val volvo = vehicles.add(Vehicle(0, Transport.VEHICLE, 5, "Volvo"))
+        val volvo = database.vehicleDao().insert(Vehicle(0, Transport.VEHICLE, 5, "Volvo").toEntity())
 
         pins.apply(PinChanges(emptyMap(), emptySet(), emptyList(), vehicles = mapOf(1L to volvo)))
         pins.linkVehicles(500.0)
@@ -284,7 +285,7 @@ class ParkPinRepositoryTest {
     @Test
     fun aPinHasItsVehicleAsItIsNow() = runBlocking {
         val volvo = Vehicle(0, Transport.VEHICLE, 5, "Volvo", "van", "red", Picture(byteArrayOf(1, 2)))
-        val id = vehicles.add(volvo)
+        val id = database.vehicleDao().insert(volvo.toEntity())
         add(new(1000).copy(vehicleId = id), new(2000))
         assertEquals(listOf(volvo.copy(id = id), null), parked().map { it.vehicle })
         assertEquals(listOf(volvo.copy(id = id), null), pins.parkedOrSince(0).map { it.vehicle })

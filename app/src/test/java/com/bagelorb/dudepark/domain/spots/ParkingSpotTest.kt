@@ -74,16 +74,19 @@ class ParkingSpotTest {
     }
 
     @Test
-    fun eachOfMyVehiclesIsAlwaysThereAlsoWhenItLeftOrHasNoPlace() {
+    fun eachOfMyVehiclesIsWhereItIsOrWasLast() {
         val van = Vehicle(2, Transport.VEHICLE, 0, "Van")
         val bus = Vehicle(3, Transport.VEHICLE, 0, isTracked = false)
         val pins = listOf(pin(1, 100).copy(vehicle = myCar), pin(2, 200, removal = PinRemoval(250, PinRemoval.By.TRIP)).copy(vehicle = van))
-        val bicycle = Vehicle(4, Transport.BICYCLE, 0)
 
-        val spots = currentSpots(pins, emptyList(), listOf(myCar, van, bus, bicycle), nearMeters = 100.0, showsGuesses = true)
+        val spots = currentSpots(pins, emptyList(), listOf(myCar, van, bus), nearMeters = 100.0, showsGuesses = true)
 
         assertEquals(listOf(myCar) to listOf(van), spots.parked.map { it.vehicle } to spots.left.map { it.vehicle })
-        assertEquals(listOf(bicycle), spots.unplaced)
+    }
+
+    @Test
+    fun myCarIsNotShownOnceTheUserRemovedItsOnlySpot() {
+        assertTrue(current(listOf(pin(1, 100, removal = PinRemoval(150, PinRemoval.By.USER)).copy(vehicle = myCar))).isEmpty)
     }
 
     @Test

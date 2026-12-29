@@ -13,20 +13,15 @@ interface VehicleRepository {
     /** All of them, the one made first first; emits again on each change. */
     fun observeAll(): Flow<List<Vehicle>>
 
-    /** Stores a new [vehicle] and returns its id. */
-    suspend fun add(vehicle: Vehicle): Long
-
     /** Stores [vehicle] in place of the one with its id; false if there is none. */
     suspend fun update(vehicle: Vehicle): Boolean
 
-    /** Takes [add] back, for a vehicle that no pin is of; one that a pin is of stays. */
+    /** Deletes a vehicle that no pin is of; one that a pin is of stays. */
     suspend fun delete(id: Long)
 }
 
 class RoomVehicleRepository(private val dao: VehicleDao) : VehicleRepository {
     override fun observeAll(): Flow<List<Vehicle>> = dao.observeAll().map { rows -> rows.map(VehicleEntity::toModel) }
-
-    override suspend fun add(vehicle: Vehicle): Long = dao.insert(vehicle.copy(id = 0).toEntity())
 
     override suspend fun update(vehicle: Vehicle): Boolean = dao.update(vehicle.toEntity()) > 0
 

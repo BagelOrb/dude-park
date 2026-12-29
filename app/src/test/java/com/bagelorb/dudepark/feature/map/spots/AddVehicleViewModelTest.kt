@@ -57,17 +57,6 @@ class AddVehicleViewModelTest {
     }
 
     @Test
-    fun itCanHaveNoPlaceYet() = runTest {
-        val vm = viewModel()
-
-        vm.addWithoutPlace()
-
-        assertEquals(listOf(Transport.VEHICLE to null), day.vehicles.stored.map { it.transport to it.name })
-        assertEquals(0, day.pins.stored.size)
-        assertTrue(vm.state.isDone)
-    }
-
-    @Test
     fun aChosenGuessBecomesTheVehicleWithItsEarlierParkings() = runTest {
         day.vehicles.add(Vehicle(0, Transport.BICYCLE, 0, isTracked = false))
         val guess = day.vehicles.stored.single()
@@ -134,8 +123,7 @@ class AddVehicleViewModelTest {
     fun tappingTwiceAddsOne() = runTest {
         val vm = viewModel()
 
-        vm.addWithoutPlace()
-        vm.addWithoutPlace()
+        vm.addAt(here)
         vm.addAt(here)
 
         assertEquals(1, day.vehicles.stored.size)
