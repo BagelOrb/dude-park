@@ -17,7 +17,7 @@ export is open. The sheet has one of these (`HomeMode`):
 - **the answer:** the icon and name of a tracked vehicle, or of a **guess** with a question mark (*Car?*), its number plate if entered, and since when it is there or when it left;
   **Navigate** (a `geo:` link to any maps app) and, for what left, *Mark as parked*. Chips choose between the tracked vehicles, each where
   it is or was last, those that are parked first, then what else is shown; `pins.showGuesses` adds the newest guess of each transport.
-  One whose only spot was removed isn't there; pointing out a place puts it back when it is the only one, and *Change vehicle* at another spot offers it. When there is nothing at all, as at the first open,
+  One without any spot, as when its only pin was deleted in the raw data, isn't there; pointing out a place puts it back when it is the only one, and *Change vehicle* at another spot offers it. When there is nothing at all, as at the first open,
   Home offers *Add vehicle* and *Start tracking* (*Set location* when that runs already);
 - **the details** (drag the sheet up, the arrow, a chip or a pin on the map): below the answer all of the [spot details](#spot-details-spotscreen--spotviewmodel),
   and on the map above it the whole last trip. Lowering the sheet, the arrow or back goes to the answer, where the map shows the spot close by. So
@@ -36,7 +36,7 @@ sheet, brings the map to the phone. It zooms in to street level when the map is 
 (a vehicle, the details, playback, another time range) ends the search, so a late loc never moves a pin that was just put right. A map that had no place to start from
 gets its usual zoom with the first loc. It asks for the location permission when that is missing, and a toast says why there is no new loc.
 
-Corrections are about the vehicle that was shown: it stands there now, as a park pin set by hand. They have *Undo* in a snackbar, as have *Remove spot* and *Change vehicle* in the details. The places are only detected while the location is changed. The camera
+Corrections are about the vehicle that was shown: it stands there now, as a park pin set by hand. They have *Undo* in a snackbar, as has *Change vehicle* in the details. The places are only detected while the location is changed. The camera
 moves when the answer, the mode or the height of the sheet changes, and keeps clear of the sheet. The details that were open are open again when Android ended the app behind the camera app.
 
 When a vehicle has just become a tracked one, added or claimed, it is the one shown and, while guesses are shown, a dialog offers *Hide guesses* (`pins.showGuesses`
@@ -83,7 +83,7 @@ Without locs of it in the log it says so. Home looks it up while the sheet is st
 outcome while it reads the log again. *Change vehicle* (only for a
 pin that is there) lists what it can be instead: the other parked ones of that transport, the one under way, the other vehicles and *New vehicle*; the
 choice can be undone.
-Below that is *Remove spot* (with Undo; not for a mere possibility).
+A spot can't be removed: when it is wrong, one says where the vehicle is or which one it was.
 
 *Change location* (on the page only for what is there) opens the [location chooser](#location-chooser-locationchooser) until *Set spot*; on Home that is the mode above, on the page it
 moves the pin of this parking, without detected places, and a tap on that pin does what *Cancel* does. *Undo* puts a moved pin back. Below it, under *Parking situation*, a

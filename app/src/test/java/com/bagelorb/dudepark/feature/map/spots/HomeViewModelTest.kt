@@ -180,21 +180,6 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun undoingTheRemovalOfAnOldMarkLeavesTheAnswerAlone() = runTest {
-        val old = checkNotNull(day.marks.add(1_000, LatLon(52.1, 5.1), null))
-        day.clock.advance(Duration.ofMinutes(1))
-        val vm = watched()
-        vm.placeAt(Place(52.5, 5.5))
-        val answer = vm.state.answers
-
-        day.clock.advance(Duration.ofMinutes(1))
-        val undo = checkNotNull(day.actions.remove(ParkingSpot(SpotSource.Mark(old.id), 1_000, Place(52.1, 5.1), null)))
-        day.actions.undo(undo)
-
-        assertEquals(answer, vm.state.answers)
-    }
-
-    @Test
     fun aVehicleStaysTheOneShownWhenItLeavesAndCanBeSaidToBeThereStill() = runTest {
         day.vehicles.add(Vehicle(0, Transport.VEHICLE, 0, "Red car"))
         day.vehicles.add(Vehicle(0, Transport.VEHICLE, 1, "Van"))
@@ -380,44 +365,10 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun removingTheSpotClosesItsDetailsAndUndoBringsItBack() = runTest {
-        twoTracked()
-        val vm = watched()
-        vm.choose(vm.state.answers[1])
-
-        vm.outcomes.test {
-            vm.removeSpot()
-
-            assertEquals(HomeMode.ANSWER, vm.state.mode)
-            assertTrue(vm.state.current!!.spots.none { it.source == SpotSource.Pin(2) })
-            vm.undo(awaitItem())
-        }
-        assertEquals(SpotSource.Pin(2), vm.state.shown?.source)
-    }
-
-    @Test
-    fun aCarWhoseOnlySpotIsRemovedIsGoneAndUndoBringsItBackWithoutAskingAboutGuesses() = runTest {
-        twoTracked()
-        day.addPin(3, transport = Transport.BICYCLE)
-        val vm = watched()
-        vm.choose(vm.state.answers[1])
-
-        vm.outcomes.test {
-            vm.removeSpot()
-            assertEquals(listOf("Red car", null), vm.state.answers.map { it.vehicle?.name })
-
-            vm.undo(awaitItem())
-        }
-
-        assertEquals("Van", vm.state.shown?.vehicle?.name)
-        assertFalse("it is not a new one", vm.state.asksToHideGuesses)
-    }
-
-    @Test
     fun theOnlyCarIsStillMeantAfterItsSpotIsRemoved() = runTest {
         add("Red car")
         val vm = watched()
-        vm.removeSpot()
+        day.pins.remove(1)
         assertNull(vm.state.shown)
 
         vm.placeAt(Place(52.5, 5.5))

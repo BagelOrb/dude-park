@@ -45,23 +45,8 @@ class SpotViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.watched(source: SpotSource) = SpotViewModel(source, day.finder, day.actions, day.vehicleActions, day.locs.observeLatest(), day.settings)
+    private fun TestScope.watched(source: SpotSource) = SpotViewModel(source, day.finder, day.vehicleActions, day.locs.observeLatest(), day.settings)
         .also { backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { it.uiState.collect {} } }
-
-    @Test
-    fun aPinCanBeRemovedAndPutBack() = runTest {
-        day.record()
-        day.addPin()
-        val vm = watched(SpotSource.Pin(1))
-        assertTrue(vm.uiState.value.canRemove)
-
-        vm.remove()
-        assertNull(vm.uiState.value.spot)
-
-        vm.undoRemoval()
-        assertEquals(SpotSource.Pin(1), vm.uiState.value.spot?.source)
-        assertNull(vm.uiState.value.removal)
-    }
 
     @Test
     fun aPinIsToldWithTheTripThatEndedThere() = runTest {
@@ -136,46 +121,22 @@ class SpotViewModelTest {
     }
 
     @Test
-    fun aPossibleSpotCannotBeRemoved() = runTest {
-        val vm = watched(SpotSource.RideEnd(Transport.VEHICLE, 1000, Place(52.0, 5.0)))
-        assertFalse(vm.uiState.value.canRemove)
-    }
-
-    @Test
-    fun aRemovedMarkIsShownAgainAfterUndo() = runTest {
-        val mark = checkNotNull(day.marks.add(1_000, LatLon(52.1, 5.1), "level 2"))
-        val vm = watched(SpotSource.Mark(mark.id))
-        vm.remove()
-        assertNull(vm.uiState.value.spot)
-
-        vm.undoRemoval()
-
-        assertEquals(SpotSource.Mark(mark.id), vm.uiState.value.spot?.source)
-    }
-
-    @Test
-    fun aSecondTapOnRemoveKeepsTheUndo() = runTest {
+    fun onlyWhatStandsThereCanBeMoved() = runTest {
         day.addPin()
-        var refuse = false
-        val once = object : SpotActions by day.actions {
-            override suspend fun remove(spot: ParkingSpot) = if (refuse) null else day.actions.remove(spot).also { refuse = true }
-        }
-        // The state isn't followed, so it still shows the spot at the second tap, as when that comes before the first is done.
-        val vm = SpotViewModel(SpotSource.Pin(1), day.finder, once, day.vehicleActions, day.locs.observeLatest(), day.settings)
-        val following = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.first { it.spot != null } }
-        following.join()
+        val pin = watched(SpotSource.Pin(1))
+        assertTrue(pin.uiState.value.canMove)
+        day.pins.apply(PinChanges(mapOf(1L to day.clock.millis()), emptySet(), emptyList()))
+        assertFalse("it has left", pin.uiState.value.canMove)
 
-        vm.remove()
-        vm.remove()
-
-        assertNotNull(vm.uiState.first { it.removal != null }.removal)
+        val possible = watched(SpotSource.RideEnd(Transport.VEHICLE, 1000, Place(52.0, 5.0)))
+        assertFalse("nobody said so", possible.uiState.value.canMove)
     }
 
     @Test
     fun comingBackKeepsTheTripInViewWhileTheLogIsReadAgain() = runTest {
         day.record()
         day.addPin()
-        val vm = SpotViewModel(SpotSource.Pin(1), day.finder, day.actions, day.vehicleActions, day.locs.observeLatest(), day.settings)
+        val vm = SpotViewModel(SpotSource.Pin(1), day.finder, day.vehicleActions, day.locs.observeLatest(), day.settings)
         val trips = mutableListOf<TripSearch>()
         suspend fun visit() {
             val seeing = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect { trips += it.trip } }

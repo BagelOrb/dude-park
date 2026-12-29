@@ -30,12 +30,6 @@ class FakeParkingMarkRepository(private val now: () -> Long = { 0 }) : ParkingMa
         return mark
     }
 
-    override suspend fun restore(mark: ParkingMark): Boolean {
-        if (marks.value.any { it.id == mark.id }) return false
-        addMark(mark)
-        return true
-    }
-
     override suspend fun move(id: Long, timeMillis: Long, place: LatLon): Boolean = change(id) { it.copy(timeMillis = timeMillis, latitude = place.latitude, longitude = place.longitude, accuracyMeters = place.accuracyMeters) }
 
     override suspend fun setNote(id: Long, note: String?): Boolean = change(id) { it.copy(note = note?.takeIf(String::isNotBlank)) }

@@ -43,7 +43,7 @@ fun AppContainer.addVehicleViewModel() = AddVehicleViewModel(
 )
 
 fun AppContainer.spotViewModel(source: SpotSource) =
-    SpotViewModel(source, spotFinder, spotActions, vehicleActions, locRepository.observeLatest(), settingsRepository)
+    SpotViewModel(source, spotFinder, vehicleActions, locRepository.observeLatest(), settingsRepository)
 
 fun AppContainer.detailsViewModel(source: SpotSource) = DetailsViewModel(source, parkingDetails, pictureReader, settingsRepository)
 

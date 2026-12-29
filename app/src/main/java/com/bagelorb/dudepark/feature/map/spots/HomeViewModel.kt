@@ -103,7 +103,7 @@ data class SpotEdit(
     /** Whether what is shown stays the vehicle, also after a swap or its undoing, instead of the spot. */
     val isAboutVehicle: Boolean = kind != Kind.SWAPPED,
 ) {
-    enum class Kind { PLACED, REMOVED, SWAPPED }
+    enum class Kind { PLACED, SWAPPED }
 }
 
 /**
@@ -242,13 +242,6 @@ class HomeViewModel(
 
     /** What is shown stands at [spot] instead. */
     fun correctTo(spot: ParkingSpot) = correct(spot) { vehicle -> actions.confirm(vehicle, spot) }
-
-    /** Nothing is parked at the shown spot. */
-    fun removeSpot() {
-        val spot = uiState.value.shown ?: return
-        mode.value = HomeMode.ANSWER
-        viewModelScope.launch { actions.remove(spot)?.let { edits.emit(SpotEdit(it, SpotEdit.Kind.REMOVED)) } }
-    }
 
     /**
      * The shown pin is of [option]. One that is no longer an option by now does nothing: the new ones are on their way. Afterwards it is

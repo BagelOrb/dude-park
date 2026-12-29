@@ -41,8 +41,6 @@ import com.bagelorb.dudepark.feature.map.cameraFor
 
 /** What can be done to the spot here, and taken back. Only a park pin has a [vehicle]. */
 class SpotEdits(
-    val onRemove: () -> Unit,
-    val onUndo: () -> Unit,
     val swaps: SwapEdits,
     val details: DetailsEdits,
     val vehicle: VehicleEdits?,
@@ -114,7 +112,7 @@ fun SpotScreen(viewModels: SpotViewModels, modifier: Modifier = Modifier) {
             detailsViewModel::setNote, detailsViewModel::removePhoto, picker,
         )
         val swaps = SwapEdits(viewModel::swap, viewModel::undoSwap)
-        val edits = SpotEdits(viewModel::remove, viewModel::undoRemoval, swaps, detailsEdits, vehicle)
+        val edits = SpotEdits(swaps, detailsEdits, vehicle)
         SpotContent(state, details, edits, TripOnMap(showsTrip) { showsTrip = it }, Modifier.weight(1f))
     }
 }
@@ -151,14 +149,7 @@ internal fun SpotContent(
         modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        val spot = state.spot
-        if (spot == null) {
-            if (state.removal != null) {
-                Text(stringResource(R.string.spot_removed), style = MaterialTheme.typography.bodyLarge)
-                Button(onClick = edits.onUndo) { Text(stringResource(R.string.map_edit_undo)) }
-            }
-            return@Column
-        }
+        val spot = state.spot ?: return@Column
         var isVehicleOpen by rememberSaveable { mutableStateOf(false) }
         val onIcon = { isVehicleOpen = !isVehicleOpen }
         PinAndName(state, spot, isVehicleOpen, onIcon.takeIf { edits.vehicleAt(spot) != null })
@@ -199,12 +190,10 @@ internal fun SpotAbout(about: AboutSpot, spot: ParkingSpot, isVehicleOpen: Boole
         )
         VehicleSwap(state, spot, swaps)
         // What isn't there any more, or was never set, has no place to correct, but on Home it can be parked elsewhere.
-        if (state.canRemove || edits.changesWhatLeft) {
+        if (state.canMove || edits.changesWhatLeft) {
             TextButton(onClick = edits.details.onMove) { Text(stringResource(R.string.change_location)) }
         }
         if (spot.source !is SpotSource.RideEnd) Details(about.details, spot, edits.details)
-        HorizontalDivider()
-        if (state.canRemove) TextButton(onClick = edits.onRemove) { Text(stringResource(R.string.spot_remove)) }
     }
 }
 

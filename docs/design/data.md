@@ -51,7 +51,7 @@ from its new place. `accuracy_meters` is how accurate `lat` and `lon` are and `m
 
 `spot_photos(kind, spot_id, photo)`: the photo of one parking as a JPEG file, of a row in `park_pins` (`kind` is `PIN`) or `parking_marks`
 (`MARK`). Its own table, so that reading lists of pins doesn't read photos. The photo of a deleted mark stays until the next start of the
-app, for *Undo*. No photo is larger than 1.9 MB: Android can't read a row of more than 2 MB back.
+app. No photo is larger than 1.9 MB: Android can't read a row of more than 2 MB back.
 
 `set_by_hand` is 1 for a pin that the user set, or claimed: it needs no trip that ended there.
 

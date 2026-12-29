@@ -27,7 +27,7 @@ interface SpotPhotoDao {
     @Query("SELECT spot_id FROM spot_photos WHERE kind = :kind")
     fun observeIds(kind: String): Flow<List<Long>>
 
-    /** Those of deleted parking marks: they stay until a deletion can't be undone any more. */
+    /** Those of deleted parking marks. */
     @Query("DELETE FROM spot_photos WHERE kind = 'MARK' AND spot_id NOT IN (SELECT id FROM parking_marks)")
     suspend fun deleteOfDeletedMarks()
 }

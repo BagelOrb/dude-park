@@ -28,6 +28,7 @@ import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
 import java.io.ByteArrayOutputStream
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.experimental.categories.Category
@@ -60,7 +61,7 @@ class SpotContentTest {
 
     @Composable
     private fun Content(state: SpotUiState, details: DetailsUiState = DetailsUiState()) {
-        val edits = SpotEdits({}, {}, SwapEdits({}, {}), DetailsEdits({}, {}, {}, {}, PicturePicker({}, {})), vehicle)
+        val edits = SpotEdits(SwapEdits({}, {}), DetailsEdits({}, {}, {}, {}, PicturePicker({}, {})), vehicle)
         SpotContent(state, details, edits, TripOnMap(false) {})
     }
 
@@ -102,7 +103,8 @@ class SpotContentTest {
 
         val texts = detailsOf(SpotUiState(volvo, TripSearch.Done(trip), looks = looks, ring = testRingRules))
 
-        assertTrue(texts.containsAll(listOf("Volvo", "Last trip", "1 h 30 min · 11.1 km", "Show trip", "Remove spot")))
+        assertTrue(texts.containsAll(listOf("Volvo", "Last trip", "1 h 30 min · 11.1 km", "Show trip", "Change location")))
+        assertFalse("a wrong spot is corrected, not removed", "Remove spot" in texts)
         assertTrue("Detection settings" !in texts)
         assertTrue("No trip to this spot was recorded." in detailsOf(SpotUiState(volvo, TripSearch.Done(null), looks = looks, ring = testRingRules)))
         val mark = car.copy(source = SpotSource.Mark(1), transport = null)

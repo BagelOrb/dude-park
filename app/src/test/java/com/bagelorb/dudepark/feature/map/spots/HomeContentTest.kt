@@ -85,7 +85,7 @@ class HomeContentTest {
     private fun aboutOf(spot: ParkingSpot): AboutSpot {
         val vehicle = VehicleEdits(VehicleUiState("Red car", PinLook(PinIcon.CAR, PinColor.RED)), {}, {}, {}, {}, {}, {}, PicturePicker({}, {}))
         val details = DetailsEdits({ enter(HomeMode.CHANGE_LOCATION) }, {}, {}, {}, PicturePicker({}, {}))
-        val edits = SpotEdits({ calls += "remove spot" }, {}, SwapEdits({}, {}), details, vehicle, changesWhatLeft = true)
+        val edits = SpotEdits(SwapEdits({}, {}), details, vehicle, changesWhatLeft = true)
         return AboutSpot(SpotUiState(spot, TripSearch.Done(trip), looks = looks, ring = testRingRules), DetailsUiState(), edits)
     }
 
@@ -189,7 +189,7 @@ class HomeContentTest {
         host.shoot("home-details")
 
         assertEquals(HomeMode.DETAILS, state.mode)
-        assertTrue(host.texts().containsAll(listOf("Last trip", "30 min · 11.1 km", "Change location", "Remove spot")))
+        assertTrue(host.texts().containsAll(listOf("Last trip", "30 min · 11.1 km", "Change location")))
         assertEquals("said once", 1, host.texts().count { it == "Navigate" })
         assertFalse("the sheet does that", "Show spot" in host.texts())
         host.press("Hide details")

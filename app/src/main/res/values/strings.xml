@@ -574,7 +574,6 @@
     <string name="place_search_unavailable">Can\'t search now. Check your internet connection.</string>
     <string name="place_set">Set spot</string>
     <string name="home_corrected">Parking spot set</string>
-    <string name="home_removed">Spot removed</string>
     <string name="home_swapped">Vehicle changed</string>
     <string name="spot_kind_vehicle">Car</string>
     <string name="spot_kind_bicycle">Bicycle</string>
@@ -588,8 +587,6 @@
     <string name="spot_no_maps_app">There is no maps app to navigate with</string>
     <string name="spot_left_at">Left: %1$s</string>
     <string name="spot_details_title">Parking spot</string>
-    <string name="spot_remove">Remove spot</string>
-    <string name="spot_removed">This spot was removed.</string>
     <string name="spot_last_trip">Last trip</string>
     <string name="spot_current_trip">Current trip</string>
     <string name="spot_trip_searching">Looking up the trip…</string>

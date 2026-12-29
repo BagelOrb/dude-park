@@ -139,8 +139,6 @@ flowchart TD
   g_about -->|"Change vehicle [park pin with another option]"| o_swap
   g_about -->|"Parking situation: choose or take [park pin or mark]"| x_picture
   g_about -->|"tap the photo"| o_photo
-  m_details -->|"Remove spot [spot is there]: Undo offered"| m_answer
-  s_spot -->|"Remove spot [spot is there]: Undo offered"| s_spot
   o_editor -->|"choose or take picture"| x_picture
   o_editor -->|"Remove vehicle [tracked]"| o_remove_vehicle
   s_add -->|"Add here: shows the new vehicle"| m_answer
