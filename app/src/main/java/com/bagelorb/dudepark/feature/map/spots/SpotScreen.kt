@@ -54,7 +54,7 @@ class SpotViewModels(
     val spot: SpotViewModel,
     val details: DetailsViewModel,
     val vehicle: VehicleViewModel?,
-    val myLocation: MyLocationViewModel,
+    val choosing: ChooserViewModels,
 )
 
 /** The details of one spot: what stands there and its last trip, and what to do when it is wrong. */
@@ -64,11 +64,15 @@ fun SpotScreen(viewModels: SpotViewModels, modifier: Modifier = Modifier) {
     val detailsViewModel = viewModels.details
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val details by detailsViewModel.uiState.collectAsStateWithLifecycle()
-    val mine by viewModels.myLocation.uiState.collectAsStateWithLifecycle()
+    val mine by viewModels.choosing.myLocation.uiState.collectAsStateWithLifecycle()
     val map = rememberSaveable(saver = SpotMapState.Saver) { SpotMapState() }
     val picker = rememberPicturePicker(detailsViewModel::usePhoto)
     val vehicle = viewModels.vehicle?.let { vehicleEditsOf(it) }
-    BackHandler(enabled = details.isMoving, onBack = detailsViewModel::stopMoving)
+    val onStopMoving = {
+        map.goBack() // it may have been moved
+        detailsViewModel.stopMoving()
+    }
+    BackHandler(enabled = details.isMoving, onBack = onStopMoving)
     var showsTrip by rememberSaveable { mutableStateOf(true) }
     Column(modifier.fillMaxSize()) {
         val spot = state.spot
@@ -76,27 +80,27 @@ fun SpotScreen(viewModels: SpotViewModels, modifier: Modifier = Modifier) {
             val me = newestOf(state.latestLoc, mine.loc)
             val place = spot.place.toGeoPoint()
             val camera = when {
-                // After a rotation the place that was being chosen is still in the middle.
-                details.isMoving -> CameraTarget.Single(map.before ?: place)
+                details.isMoving -> chooserCameraOf(ChooserBegin(place, isCloseUp = true), null, map, viewModels.choosing, onLetGo = {})
                 showsTrip -> cameraFor(state.way + place)
                 else -> CameraTarget.Single(place)
             }
             Box(Modifier.fillMaxWidth().weight(if (details.isMoving) 1f else MAP_SHARE)) {
-                SpotMap(markersOf(state), me, camera, Modifier.fillMaxSize(), map, way = state.way)
-                if (details.isMoving) {
-                    Crosshair(Modifier.align(Alignment.Center))
-                    MyLocationButton(viewModels.myLocation, map, Modifier.align(Alignment.BottomEnd).padding(8.dp))
+                SpotMap(markersOf(state), me, camera, Modifier.fillMaxSize(), map, way = state.way) { marker ->
+                    // Its own pin: it is where it was, as on Home.
+                    if (details.isMoving && marker == pinOf(spot, state.looks)) onStopMoving()
                 }
+                if (details.isMoving) LocationChooser(map, viewModels.choosing, onLetGo = {})
             }
             if (details.isMoving) {
-                val onDone = { map.centre()?.let { detailsViewModel.move(spot, Place(it.latitude, it.longitude)) } ?: Unit }
-                Moving(onDone, detailsViewModel::stopMoving, Modifier.padding(16.dp))
+                val onDone = { map.centre()?.let { detailsViewModel.move(spot, it.toPlace()) } ?: Unit }
+                Moving(onDone, onStopMoving, Modifier.padding(16.dp))
                 return@Column
             }
         }
         val detailsEdits = DetailsEdits(
             onMove = {
                 map.goBack()
+                viewModels.choosing.search.clear()
                 detailsViewModel.startMoving()
             },
             onUndoMove = { spot?.let(detailsViewModel::undoMove) },

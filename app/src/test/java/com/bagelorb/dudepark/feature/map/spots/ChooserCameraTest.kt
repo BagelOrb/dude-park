@@ -6,12 +6,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import com.bagelorb.dudepark.core.location.PlaceAnswer
-import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.testing.ComposeHost
 import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.domain.pins.Place
-import com.bagelorb.dudepark.domain.spots.ParkingSpot
-import com.bagelorb.dudepark.domain.spots.SpotSource
 import com.bagelorb.dudepark.feature.map.CameraTarget
 import com.bagelorb.dudepark.feature.map.GeoPoint
 import org.junit.Assert.assertEquals
@@ -20,18 +17,19 @@ import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Where the map of *Add vehicle* is sent, without the map: [SpotMapState.before] stands for where it is. */
+/** Where the map under a [LocationChooser] is sent, without the map: [SpotMapState.before] stands for where it is. */
 @RunWith(RobolectricTestRunner::class)
 @Category(TestKind.Screen::class)
-class AddCameraTest {
+class ChooserCameraTest {
     private val first = GeoPoint(52.0, 5.0)
     private val better = GeoPoint(52.0001, 5.0) // 11 m further
-    private var state by mutableStateOf(AddVehicleUiState(looks = emptyMap(), mapMeters = 1000))
     private val map = SpotMapState()
 
     private var me by mutableStateOf<GeoPoint?>(null)
     private var asked by mutableStateOf<GeoPoint?>(null)
     private var sought by mutableStateOf<PlaceAnswer.Found?>(null)
+    private var picked by mutableStateOf<GeoPoint?>(null)
+    private var isCloseUp = false
     private var camera: CameraTarget? = null
 
     private var isShown by mutableStateOf(true)
@@ -43,9 +41,9 @@ class AddCameraTest {
 
     @Composable
     private fun Camera() {
-        camera = addCameraOf(state, me, asked, map, sought) {
+        camera = chooserCameraOf(ChooserBegin(me, isCloseUp), ChooserAsks(picked, asked, sought), map, meters = 1000) {
             sought = null
-            state = state.copy(chosen = null)
+            picked = null
         }
     }
 
@@ -58,14 +56,14 @@ class AddCameraTest {
     }
 
     private val town = Place(51.5, 4.5)
-    private val chosenPlace = ParkingSpot(SpotSource.Pin(1), 0, Place(52.5, 5.5), Transport.VEHICLE)
+    private val detected = GeoPoint(52.5, 5.5)
 
     private fun ComposeHost.find(place: Place, isExact: Boolean) {
         sought = PlaceAnswer.Found(place, isExact)
         idle()
     }
 
-    /** Also a little, as on a map that was zoomed in: *Add here* would be off by it. */
+    /** Also a little, as on a map that was zoomed in: the spot would be off by it. */
     @Test
     fun aBetterLocDoesNotMoveAMapThatTheUserDragged() {
         me = first
@@ -138,21 +136,42 @@ class AddCameraTest {
     }
 
     @Test
-    fun aSoughtPlaceTakesTheMapFromAChosenOneAndIsWhereToGoBackTo() {
+    fun aSoughtPlaceLetsGoOfAPickedOne() {
+        me = first
         val host = host()
-        asked = first
-        host.idle()
-        state = state.copy(chosen = chosenPlace)
+        picked = detected
         host.idle()
 
         host.find(town, isExact = true)
-        assertEquals(CameraTarget.Single(GeoPoint(51.5, 4.5)), camera)
 
-        state = state.copy(chosen = chosenPlace)
-        host.idle()
-        state = state.copy(chosen = null)
-        host.idle()
         assertEquals(CameraTarget.Single(GeoPoint(51.5, 4.5)), camera)
+        assertEquals(null, picked)
+    }
+
+    @Test
+    fun aPlacePickedOnAMapWithoutAStartIsWhereItBeginsAndLaterLocsLeaveThatAlone() {
+        val host = host()
+        picked = detected
+        host.idle()
+        me = first
+        host.idle()
+
+        assertEquals(around(detected, 1000.0), camera)
+    }
+
+    /** As when the location of what is parked is changed. */
+    @Test
+    fun itBeginsCloseUpAtWhatIsThereAndStaysWhereItWasDraggedWhenTheScreenTurns() {
+        isCloseUp = true
+        me = first
+        val host = host()
+        assertEquals(CameraTarget.Single(first), camera)
+
+        map.onPan()
+        map.before = better
+        host.turn()
+
+        assertEquals(CameraTarget.Single(better), camera)
     }
 
     @Test
@@ -194,20 +213,5 @@ class AddCameraTest {
         asked = better
         host.idle()
         assertEquals(around(first, 1000.0), camera)
-    }
-
-    @Test
-    fun lettingGoOfAChosenPlaceGoesBackToWhereTheButtonFoundThePhone() {
-        me = first
-        val host = host()
-        asked = better
-        host.idle()
-
-        state = state.copy(chosen = chosenPlace)
-        host.idle()
-        state = state.copy(chosen = null)
-        host.idle()
-
-        assertEquals(around(better, 1000.0), camera)
     }
 }

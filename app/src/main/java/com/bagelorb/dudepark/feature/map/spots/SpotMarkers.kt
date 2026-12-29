@@ -23,6 +23,8 @@ sealed interface SpotMarker {
 
 internal fun Place.toGeoPoint() = GeoPoint(latitude, longitude)
 
+internal fun GeoPoint.toPlace() = Place(latitude, longitude)
+
 /** A parking mark doesn't tell what is parked there, so it has a look of its own. */
 private val MARK_LOOK = PinLook(PinIcon.PARKING, PinColor.PURPLE)
 
@@ -38,21 +40,23 @@ internal fun pinOf(spot: ParkingSpot, looks: Map<Transport, PinLook>) =
 internal fun markersOf(state: HomeUiState): List<SpotMarker> {
     val others = state.others.orEmpty()
     val answers = state.current?.spots.orEmpty().filter { answer -> others.none { it.source == answer.source } }
-    return others.mapIndexed { index, spot -> SpotMarker.Numbered(spot.place.toGeoPoint(), index + 1) } +
-        answers.map { pinOf(it, state.looks) }
+    return numbered(others) + answers.map { pinOf(it, state.looks) }
 }
 
 /** What the map of one spot draws: the other vehicles, and the spot itself last. */
 internal fun markersOf(state: SpotUiState): List<SpotMarker> = (state.others + listOfNotNull(state.spot)).map { pinOf(it, state.looks) }
 
+/** The detected [places], with the numbers they have in the list. */
+internal fun numbered(places: List<ParkingSpot>): List<SpotMarker.Numbered> =
+    places.mapIndexed { index, spot -> SpotMarker.Numbered(spot.place.toGeoPoint(), index + 1) }
+
 /**
  * What the home map looks at: the shown spot, with the whole [way] of its last trip in its details, or [me] when there is no spot at all.
- * The pin of *Change location* starts at the spot, or where it was [before] the screen was made anew.
+ * *Change location* has the camera of its [LocationChooser].
  */
-internal fun cameraOf(state: HomeUiState, me: GeoPoint?, way: List<GeoPoint> = emptyList(), before: GeoPoint? = null): CameraTarget? {
+internal fun cameraOf(state: HomeUiState, me: GeoPoint?, way: List<GeoPoint> = emptyList()): CameraTarget? {
     if (state.current == null) return null
     val spot = state.shown?.place?.toGeoPoint()
-    if (state.mode == HomeMode.CHANGE_LOCATION) return (before ?: spot ?: me)?.let { CameraTarget.Single(it) }
     if (spot != null && state.mode == HomeMode.DETAILS) return cameraFor(way + spot)
     return cameraFor(listOfNotNull(spot ?: me))
 }
