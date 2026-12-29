@@ -78,7 +78,7 @@ internal fun vehicleEditsOf(viewModel: VehicleViewModel): VehicleEdits? {
 /** The pin's icon, faded when it has left, which with a pencil on it opens and closes the [VehicleEditor]. */
 @Composable
 internal fun EditablePinBadge(look: PinLook, isFaded: Boolean, isOpen: Boolean, onClick: () -> Unit) {
-    val label = stringResource(R.string.vehicle_title)
+    val label = stringResource(R.string.vehicle_edit)
     val button = Modifier.semantics {
         contentDescription = label
         val toggle = {

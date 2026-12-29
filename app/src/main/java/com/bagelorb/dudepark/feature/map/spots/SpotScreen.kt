@@ -212,7 +212,7 @@ private fun Trip(search: TripSearch, onMap: TripOnMap) {
 private fun SpotEnds(state: SpotUiState, spot: ParkingSpot, onRemove: () -> Unit, links: SpotLinks) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (state.canRemove) TextButton(onClick = onRemove) { Text(stringResource(R.string.spot_remove)) }
-        TextButton(onClick = links.onAdjustDetection) { Text(stringResource(R.string.spot_adjust_detection)) }
+        TextButton(onClick = links.onAdjustDetection) { Text(stringResource(R.string.settings_page_parking)) }
         if (state.developerMode) TextButton(onClick = { links.onRawData(spot) }) { Text(stringResource(R.string.spot_raw_data)) }
     }
 }

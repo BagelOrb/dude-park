@@ -108,8 +108,8 @@ private fun At(state: HomeUiState, spot: ParkingSpot, actions: HomeSheetActions)
     val context = LocalContext.current
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = { context.navigateTo(spot) }) { Text(stringResource(R.string.spot_navigate)) }
-        if (spot.leftMillis != null) TextButton(onClick = { actions.onItWasHere(spot) }) { Text(stringResource(R.string.home_still_here)) }
-        TextButton(onClick = { actions.onMode(HomeMode.OTHERS) }) { Text(stringResource(R.string.home_not_here)) }
+        if (spot.leftMillis != null) TextButton(onClick = { actions.onItWasHere(spot) }) { Text(stringResource(R.string.home_mark_parked)) }
+        TextButton(onClick = { actions.onMode(HomeMode.OTHERS) }) { Text(stringResource(R.string.home_others)) }
         TextButton(onClick = { actions.onDetails(spot) }) { Text(stringResource(R.string.home_details)) }
     }
 }
@@ -119,8 +119,8 @@ private fun At(state: HomeUiState, spot: ParkingSpot, actions: HomeSheetActions)
 @Composable
 private fun PointOut(vehicle: Vehicle, actions: HomeSheetActions) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { actions.onMode(HomeMode.PLACING) }) { Text(stringResource(R.string.home_place_by_hand)) }
-        TextButton(onClick = { actions.onMode(HomeMode.OTHERS) }) { Text(stringResource(R.string.home_possible_spots)) }
+        Button(onClick = { actions.onMode(HomeMode.PLACING) }) { Text(stringResource(R.string.home_pick_on_map)) }
+        TextButton(onClick = { actions.onMode(HomeMode.OTHERS) }) { Text(stringResource(R.string.home_others)) }
         RemoveVehicle(nameText(vehicle, vehicle.transport)) { actions.onRemove(vehicle) }
     }
 }
@@ -134,9 +134,9 @@ private fun NoSpot(actions: HomeSheetActions) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = actions.onAdd) { Text(stringResource(R.string.add_title)) }
         if (actions.onFind != null) {
-            TextButton(onClick = actions.onFind) { Text(stringResource(R.string.home_find_it)) }
+            TextButton(onClick = actions.onFind) { Text(stringResource(R.string.home_start)) }
         } else {
-            TextButton(onClick = { actions.onMode(HomeMode.OTHERS) }) { Text(stringResource(R.string.home_possible_spots)) }
+            TextButton(onClick = { actions.onMode(HomeMode.OTHERS) }) { Text(stringResource(R.string.home_others)) }
         }
     }
 }
@@ -146,7 +146,7 @@ private fun NoSpot(actions: HomeSheetActions) {
 private fun Placing(actions: HomeSheetActions) {
     Text(stringResource(R.string.home_placing), style = MaterialTheme.typography.titleLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = actions.onParkHere) { Text(stringResource(R.string.home_park_here)) }
+        Button(onClick = actions.onParkHere) { Text(stringResource(R.string.place_set)) }
         TextButton(onClick = { actions.onMode(HomeMode.ANSWER) }) { Text(stringResource(R.string.settings_cancel)) }
     }
 }
@@ -165,11 +165,11 @@ internal fun OtherSpots(state: HomeUiState, actions: HomeSheetActions, modifier:
         Text(stringResource(title), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
         others.orEmpty().forEachIndexed { index, spot ->
             NumberedSpot(index + 1, spot, onClick = { actions.onDetails(spot) }) {
-                TextButton(onClick = { actions.onItWasHere(spot) }) { Text(stringResource(R.string.home_it_was_here)) }
+                TextButton(onClick = { actions.onItWasHere(spot) }) { Text(stringResource(R.string.home_choose)) }
             }
         }
         TextButton(onClick = { actions.onMode(HomeMode.PLACING) }, Modifier.padding(horizontal = 8.dp)) {
-            Text(stringResource(R.string.home_somewhere_else))
+            Text(stringResource(R.string.home_pick_on_map))
         }
     }
 }
