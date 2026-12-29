@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.feature.map.spots
 import android.app.Application
 import android.content.Intent
 import android.graphics.Bitmap
+import android.view.MotionEvent
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
@@ -303,6 +304,48 @@ class HomeContentTest {
 
         val undo = host.nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Undo" } }
         assertTrue("${undo.boundsInWindow}", undo.boundsInWindow.bottom <= host.view.height - 96)
+    }
+
+    /** The room for the navigation bar is below whatever is lowest, not between the answer and the details, where it is a blank band. */
+    @Test
+    fun theDetailsOfTheRaisedSheetStartRightBelowTheAnswer() {
+        val host = host()
+        val bar = 96
+        val bars = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, bar)).build()
+        ViewCompat.dispatchApplyWindowInsets(host.view, bars)
+        fun answerBottom() = generateSequence(host.nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Navigate" } }) { it.parent }
+            .first { it.config.contains(SemanticsActions.OnClick) }.boundsInWindow.bottom
+        fun detailsTop() = host.nodes().first { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }.boundsInWindow.top
+
+        host.press("Show details")
+        render(host.view) // the sheet is placed where it is raised to when it is drawn
+        assertTrue("${detailsTop() - answerBottom()}", detailsTop() - answerBottom() < bar)
+
+        host.press("Hide details")
+        render(host.view)
+        assertTrue("${answerBottom()}", answerBottom() <= host.view.height - bar)
+    }
+
+    @Test
+    fun theSheetIsDraggedUpAndDownAlsoAboveANavigationBar() {
+        val host = host()
+        val bars = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, 96)).build()
+        ViewCompat.dispatchApplyWindowInsets(host.view, bars)
+        fun drag(by: Float) {
+            render(host.view)
+            val name = host.nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Red car" } }
+            val (x, y) = name.boundsInWindow.center
+            host.touch(MotionEvent.ACTION_DOWN, x, y)
+            (1..10).forEach { host.touch(MotionEvent.ACTION_MOVE, x, y + by * it / 10) }
+            host.touch(MotionEvent.ACTION_UP, x, y + by)
+            render(host.view)
+            host.idle()
+        }
+
+        drag(-600f)
+        assertEquals(HomeMode.DETAILS, state.mode)
+        drag(600f)
+        assertEquals(HomeMode.ANSWER, state.mode)
     }
 
     @Test
