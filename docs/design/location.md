@@ -49,7 +49,8 @@ background-location permission (it helps resuming, see [below](#keeps-running)).
 - Fused locs carry the provider name `fused` (or whatever the fused provider
   reports); the GPS check keeps using the raw `gps` provider.
 
-The next three sections are about the GPS check screen, opened from Status.
+The next three sections are about the GPS check screen, opened from Status. *Add vehicle* and the
+[my-location button](ui.md#home-homescreen--homeviewmodel) read the same one-shot GPS.
 
 ## Provider
 We use the framework `LocationManager` with the `gps` provider, not Google

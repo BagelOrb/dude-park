@@ -25,8 +25,16 @@ class SpotMapState(internal var before: GeoPoint? = null) {
     internal var returns by mutableIntStateOf(0)
         private set
 
+    /** What to do when the user drags the map. */
+    internal var onPan: () -> Unit = {}
+
     /** The place in the middle of the uncovered map; null until the map is loaded. */
     fun centre(): GeoPoint? = driver?.centre()
+
+    /** Puts [point] in the middle of the uncovered map, at the zoom it has. Nothing happens until the map is loaded. */
+    fun centreOn(point: GeoPoint) {
+        driver?.execute(CameraMove.Centre(point))
+    }
 
     /** Back to the camera that the map was given, away from where the user moved it. */
     fun goBack() {
@@ -60,7 +68,7 @@ internal fun SpotMap(
     val host = rememberMapHost()
     val currentMarkers by rememberUpdatedState(markers)
     val currentOnTap by rememberUpdatedState(onTap)
-    SpotMapEffects(host, markers, me, way) { index -> currentMarkers.getOrNull(index)?.let(currentOnTap) }
+    SpotMapEffects(host, markers, me, way, onPan = { state.onPan() }) { index -> currentMarkers.getOrNull(index)?.let(currentOnTap) }
     val driver = rememberMapCameraDriver(host)
     state.driver = driver
     var shown by remember(driver) { mutableStateOf<Triple<CameraTarget, Float, Int>?>(null) }

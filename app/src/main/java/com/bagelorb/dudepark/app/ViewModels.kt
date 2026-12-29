@@ -13,6 +13,7 @@ import com.bagelorb.dudepark.feature.map.spots.AddVehicleViewModel
 import com.bagelorb.dudepark.feature.map.spots.DetailsViewModel
 import com.bagelorb.dudepark.feature.map.spots.HistoryViewModel
 import com.bagelorb.dudepark.feature.map.spots.HomeViewModel
+import com.bagelorb.dudepark.feature.map.spots.MyLocationViewModel
 import com.bagelorb.dudepark.feature.map.spots.SpotViewModel
 import com.bagelorb.dudepark.feature.map.spots.VehicleViewModel
 import com.bagelorb.dudepark.feature.timeline.TimelineViewModel
@@ -29,6 +30,8 @@ fun AppContainer.importBannerViewModel() = ImportBannerViewModel(dataSource)
 
 fun AppContainer.homeViewModel() =
     HomeViewModel(spotFinder, spotActions, vehicleActions, locRepository.observeLatest(), settingsRepository, clock)
+
+fun AppContainer.myLocationViewModel() = MyLocationViewModel(locationSource, locRepository.observeLatest(), settingsRepository)
 
 fun AppContainer.addVehicleViewModel() = AddVehicleViewModel(
     spotFinder, spotActions, vehicleActions, locationSource, locRepository.observeLatest(), settingsRepository, clock,

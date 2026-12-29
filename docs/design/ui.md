@@ -34,6 +34,11 @@ export is open. The sheet has one of these (`HomeMode`):
   marks in that time, and guesses of the last `pins.guessDays`, shown on Home or not (but for the one it is about), newest first, numbered in the list and on the map, which zooms out to hold them all. *It was here* makes one the answer;
 - **placing** (*Somewhere else*): the map moves under a fixed pin; *Parked here* stores its place.
 
+**My location** (`MyLocationButton` + `MyLocationViewModel`): wherever the map moves under a fixed pin (placing, *Add vehicle*, *Move the pin*), a
+circled dot at the bottom right brings the map to the phone and keeps the zoom. It goes to the newest loc there is at once and to a new one as soon as GPS has it, for
+at most `tracking.gpsSearchTimeoutSeconds`; the dot is missing from the circle meanwhile. Dragging the map or leaving it ends the search. It
+asks for the location permission when that is missing, and a toast says why there is no new loc.
+
 Corrections are about the vehicle that was shown: it stands there now, as a park pin set by hand. They have *Undo* in a snackbar. The other spots are only looked for while they are listed. The camera
 moves when the answer, the mode or the height of the sheet changes, and keeps clear of the sheet. Back leads from the others or placing
 to the answer.

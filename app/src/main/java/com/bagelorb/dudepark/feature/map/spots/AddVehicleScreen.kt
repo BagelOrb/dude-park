@@ -1,8 +1,5 @@
 package com.bagelorb.dudepark.feature.map.spots
 
-import android.Manifest
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,8 +57,14 @@ class AddVehicleActions(
 
 /** A map around the phone, with a pin to put where the vehicle stands and the places the app found, and what to call it. */
 @Composable
-fun AddVehicleScreen(viewModel: AddVehicleViewModel, onDone: () -> Unit, modifier: Modifier = Modifier) {
+fun AddVehicleScreen(
+    viewModel: AddVehicleViewModel,
+    myLocation: MyLocationViewModel,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val mine by myLocation.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(state.isDone) { if (state.isDone) onDone() }
     LocationPermission(state.permissionPromptPending, viewModel::onPermissionPromptShown, viewModel::onPermissionResult)
     val map = rememberSaveable(saver = SpotMapState.Saver) { SpotMapState() }
@@ -72,11 +75,15 @@ fun AddVehicleScreen(viewModel: AddVehicleViewModel, onDone: () -> Unit, modifie
     )
     Column(modifier.fillMaxSize().imePadding()) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            val me = state.latestLoc?.let { GeoPoint(it.latitude, it.longitude) }
-            SpotMap(addMarkersOf(state), me, addCameraOf(state, me, map), Modifier.fillMaxSize(), map) { marker ->
+            // What the button finds only sets the width of the map when nothing did before; after that the zoom is the user's.
+            val camera = addCameraOf(state, newestOf(state.latestLoc ?: mine.loc), map)
+            SpotMap(addMarkersOf(state), newestOf(state.latestLoc, mine.loc), camera, Modifier.fillMaxSize(), map) { marker ->
                 if (marker is SpotMarker.Numbered) viewModel.choose(state.places?.getOrNull(marker.number - 1))
             }
-            if (state.chosen == null) Crosshair(Modifier.align(Alignment.Center))
+            if (state.chosen == null) {
+                Crosshair(Modifier.align(Alignment.Center))
+                MyLocationButton(myLocation, map, Modifier.align(Alignment.BottomEnd).padding(8.dp))
+            }
         }
         AddVehicleContent(state, actions, Modifier.weight(1f))
     }
@@ -127,16 +134,6 @@ internal fun around(me: GeoPoint, meters: Double): CameraTarget.Fit {
 }
 
 private const val METERS_PER_DEGREE = 111_195.0
-
-@Composable
-private fun LocationPermission(isPending: Boolean, onShown: () -> Unit, onResult: () -> Unit) {
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onResult() }
-    LaunchedEffect(isPending) {
-        if (!isPending) return@LaunchedEffect
-        onShown()
-        launcher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-    }
-}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

@@ -196,7 +196,7 @@
     <string name="setting_tracking_backupAfterEditSeconds_title">Backup delay after an edit</string>
     <string name="setting_tracking_backupAfterEditSeconds_summary">After a parking mark or park pin change while not tracking, the backup copy is refreshed once you pause this long.</string>
     <string name="setting_tracking_gpsSearchTimeoutSeconds_title">GPS search timeout</string>
-    <string name="setting_tracking_gpsSearchTimeoutSeconds_summary">How long the GPS check waits for a location before giving up.</string>
+    <string name="setting_tracking_gpsSearchTimeoutSeconds_summary">How long the GPS check and the my-location button wait for a location before giving up.</string>
 
     <string name="setting_map_showDetection_title">Show detection on the map</string>
     <string name="setting_map_showDetection_summary">Draw the dots, the line and the accuracy circles.</string>
@@ -546,6 +546,11 @@
     <string name="home_it_was_here">It was here</string>
     <string name="home_somewhere_else">Somewhere else: point it out on the map</string>
     <string name="home_placing">Move the map until the pin is at the spot</string>
+    <string name="my_location">Go to my location</string>
+    <string name="my_location_searching">Looking for your location…</string>
+    <string name="my_location_denied">Location permission denied. Allow it in Settings › Apps › Dude Park › Permissions.</string>
+    <string name="my_location_gps_off">GPS is switched off. Turn on Location in quick settings.</string>
+    <string name="my_location_not_found">Your location now can\'t be found. Move the map by hand.</string>
     <string name="home_park_here">Parked here</string>
     <string name="home_corrected">Parking spot set</string>
     <string name="spot_kind_vehicle">Car</string>

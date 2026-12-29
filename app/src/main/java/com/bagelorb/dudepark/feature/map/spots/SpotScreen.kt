@@ -42,7 +42,6 @@ import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
 import com.bagelorb.dudepark.domain.spots.StoryStep
 import com.bagelorb.dudepark.feature.map.CameraTarget
-import com.bagelorb.dudepark.feature.map.GeoPoint
 import com.bagelorb.dudepark.feature.map.cameraFor
 
 /** Where the details of a spot lead. */
@@ -58,7 +57,12 @@ class SpotEdits(
 )
 
 /** What the details of a spot are shown from; the [vehicle] only for a park pin. */
-class SpotViewModels(val spot: SpotViewModel, val details: DetailsViewModel, val vehicle: VehicleViewModel?)
+class SpotViewModels(
+    val spot: SpotViewModel,
+    val details: DetailsViewModel,
+    val vehicle: VehicleViewModel?,
+    val myLocation: MyLocationViewModel,
+)
 
 /** The details of one spot: what stands there and its last trip, what was done around parking it, and what to do when it is wrong. */
 @Composable
@@ -67,6 +71,7 @@ fun SpotScreen(viewModels: SpotViewModels, links: SpotLinks, modifier: Modifier 
     val detailsViewModel = viewModels.details
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val details by detailsViewModel.uiState.collectAsStateWithLifecycle()
+    val mine by viewModels.myLocation.uiState.collectAsStateWithLifecycle()
     val map = rememberSaveable(saver = SpotMapState.Saver) { SpotMapState() }
     val picker = rememberPicturePicker(detailsViewModel::usePhoto)
     val vehicle = viewModels.vehicle?.let { vehicleEditsOf(it) }
@@ -75,7 +80,7 @@ fun SpotScreen(viewModels: SpotViewModels, links: SpotLinks, modifier: Modifier 
     Column(modifier.fillMaxSize()) {
         val spot = state.spot
         if (spot != null) {
-            val me = state.latestLoc?.let { GeoPoint(it.latitude, it.longitude) }
+            val me = newestOf(state.latestLoc, mine.loc)
             val way = (state.trip as? TripSearch.Done)?.trip?.way.orEmpty().map { it.toGeoPoint() }
             val camera = when {
                 // After a rotation the place that was being chosen is still in the middle.
@@ -85,7 +90,10 @@ fun SpotScreen(viewModels: SpotViewModels, links: SpotLinks, modifier: Modifier 
             }
             Box(Modifier.fillMaxWidth().weight(if (details.isMoving) 1f else MAP_SHARE)) {
                 SpotMap(listOf(pinOf(spot, state.looks)), me, camera, Modifier.fillMaxSize(), map, way = way)
-                if (details.isMoving) Crosshair(Modifier.align(Alignment.Center))
+                if (details.isMoving) {
+                    Crosshair(Modifier.align(Alignment.Center))
+                    MyLocationButton(viewModels.myLocation, map, Modifier.align(Alignment.BottomEnd).padding(8.dp))
+                }
             }
             if (details.isMoving) {
                 val onDone = { map.centre()?.let { detailsViewModel.move(spot, Place(it.latitude, it.longitude)) } ?: Unit }

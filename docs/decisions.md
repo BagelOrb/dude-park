@@ -4,6 +4,7 @@ Newest first. Link to the article that explains the decision in more detail.
 
 | Date       | Decision | Details |
 |------------|----------|---------|
+| 2026-12-29 | The my-location button on the maps with a fixed pin keeps the zoom (owner's request) and goes first to the newest loc already known, then to a new one, as GPS can take a minute. Dragging the map ends the search, so that a late loc never moves a pin that was just put right. Not chosen: only the last recorded loc, which is old or missing while tracking is off | [ui](design/ui.md#home-homescreen--homeviewmodel) |
 | 2026-12-29 | A removed vehicle keeps its row, name and look, without being the user's own, instead of turning into a guess: the history stays true and no later bus ride is linked to it. No new column: only a vehicle that was once own can have a name or look | [data](design/data.md#vehicles) |
 | 2026-12-29 | Home shows a vehicle by its icon and name, and how sure the app is by the look of the pin: a guess is see-through with a dashed outline (owner's request: "never a full sentence"). It replaces the hedging titles of the [spot-first UI](specs/spot-first-ui.md). My vehicles are always all there, also without a place | [ui](design/ui.md#home-homescreen--homeviewmodel) |
 | 2026-12-29 | An agent that is asked to build, change or fix something opens the PR, and merges it as soon as the review (unless docs-only) and the checks allow it, both without asking (owner's request) | [workflow](development/workflow.md#from-ticket-to-main) |
