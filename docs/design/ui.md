@@ -9,7 +9,7 @@ There are no tabs but one stack: **Home** at the bottom, and on top of it what o
 ```text
 Home (map + sheet)
 ├─ History ─────────────▶ Spot details
-├─ a pin, or Details ───▶ Spot details ──▶ Detection settings, Raw data (developer mode)
+├─ a pin, or Details ───▶ Spot details ──▶ Parking detection, Raw data (developer mode)
 ├─ tracking banner ─────▶ Tracking
 └─ Settings
    ├─ Parking detection
@@ -56,14 +56,14 @@ pin that is there) lists what it can be instead: the other parked ones of that t
 choice can be undone. **Last trip** says from when to when, how long and how far, and its way is drawn on the map; without locs of it in the log it says so.
 **Why this spot?** is the **story**: the activity periods of the `pins.storyMinutes` before the spot and what came
 after, with the moment of parking between them. Below it *Remove spot* (with Undo; not for a mere possibility),
-*Detection settings* and, in developer mode, *Show raw data*, which opens at that place and time (and closes an
+*Parking detection* and, in developer mode, *Show raw data*, which opens at that place and time (and closes an
 opened export, as the spot is in your own data).
 
 *Move pin* (only for what is there) moves the map under a fixed pin, as when setting a spot by hand, until *Set spot*; *Undo* puts it back. Below it a
 **note** and a **photo**, taken or chosen with the same icon buttons as the picture below, for a pin or a parking mark; tapping the photo shows it over the whole screen. They belong to this parking
 and stay with it in the history.
 
-### Name and pin (`VehicleEditor` + `VehicleViewModel`)
+### Edit vehicle (`VehicleEditor` + `VehicleViewModel`)
 Tapping the icon of a park pin, which has a small pencil on it, opens the name, the logo, the colour and a picture of its vehicle right below it;
 the icon again, *Done* or back closes them, and so does a swap. The icon and the name above show the result. Every choice is stored at once, there
 is no *Save*. Three icon buttons are for the picture: one opens the system's photo picker and one the camera app, so neither needs a
@@ -339,7 +339,7 @@ off (the default) runs the detection with the sender's settings from the file, s
 of yours (a file whose settings can't be read starts on yours, with the switch disabled). The map's time range is *all* while
 viewing, because the export already is the sender's range. The home screen and recording are not affected: tracking keeps writing to
 your own database. Changes in the Filters sheet change the in-memory copy only: nothing is written to `settings.json`. Opening a
-file (from Data & storage, or from another app) opens the raw data's map, also without developer mode. **Close** deletes the import and goes back to your data;
+file (from Data & storage, or from another app) opens the raw data's map, also without developer mode. **Close export** deletes the import and goes back to your data;
 an open export does not survive a cold start. The Timeline has the same banner. The compass keeps the status-bar offset it has without the banner.
 
 ## GPS check (in Settings › Advanced, developer mode)

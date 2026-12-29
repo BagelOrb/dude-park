@@ -296,7 +296,7 @@
     <string name="setting_pins_catchUpHours_title">Catch up over</string>
     <string name="setting_pins_catchUpHours_summary">When the app starts, how far back it looks for trips that still need a pin.</string>
     <string name="setting_pins_askOnlyOwn_title">Ask about guesses</string>
-    <string name="setting_pins_askOnlyOwn_summary">After you add a vehicle, ask whether to show only your vehicles.</string>
+    <string name="setting_pins_askOnlyOwn_summary">After you add a vehicle, ask whether to hide guesses.</string>
     <string name="setting_pins_addMapMeters_title">Width of the map to add a vehicle</string>
     <string name="setting_pins_addMapMeters_summary">How much of the surroundings you see when you add a vehicle.</string>
     <string name="setting_pins_guessDays_title">Guesses from the last</string>
@@ -427,7 +427,6 @@
     <string name="open_invalid">That export is damaged: %1$s</string>
     <string name="open_failed">Storing the export failed; nothing was changed. Try again.</string>
     <string name="import_banner_text">Viewing %1$s · %2$s · %3$s</string>
-    <string name="import_banner_close">Close</string>
     <string name="import_banner_menu">Export options</string>
     <string name="import_banner_use_my_settings">Use my settings</string>
     <string name="import_range_all">all</string>
@@ -518,7 +517,7 @@
     <string name="home_unplaced">No spot yet</string>
     <string name="home_mark_parked">Mark as parked</string>
     <string name="home_no_spot">No parking spot yet</string>
-    <string name="home_no_spot_explained">Add your car or bicycle, or start tracking and let Dude Park find where a drive or a bicycle ride ends.</string>
+    <string name="home_no_spot_explained">Add your car or bicycle, or let Dude Park find where a drive or a bicycle ride ends.</string>
     <string name="only_own_title">Hide guesses?</string>
     <string name="only_own_explained">Dude Park also shows its guesses of where something was parked. Without them your map is calmer. You can still find them under \"Other places\".</string>
     <string name="only_own_yes">Hide guesses</string>
@@ -566,7 +565,6 @@
     <string name="spot_story_parked">%1$s: parked here</string>
     <string name="spot_remove">Remove spot</string>
     <string name="spot_removed">This spot was removed.</string>
-    <string name="spot_detection_settings">Detection settings</string>
     <string name="spot_raw_data">Show raw data</string>
     <string name="spot_last_trip">Last trip</string>
     <string name="spot_trip_searching">Looking up the trip…</string>
