@@ -111,7 +111,6 @@ internal fun VehicleEditor(edits: VehicleEdits, name: String, onClose: () -> Uni
     BackHandler(onBack = onClose)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Name(edits.state.name, edits.onRename)
-        Text(stringResource(R.string.vehicle_about), style = MaterialTheme.typography.bodyMedium)
         Pictures(edits)
         Icons(edits.state.look, edits.onIcon)
         Colors(edits.state.look, edits.onColor)
