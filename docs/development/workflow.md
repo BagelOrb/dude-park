@@ -23,7 +23,7 @@ How a change gets from idea to `main`. Applies to humans and coding agents.
    (`./gradlew testDebugUnitTest --tests '*NameOfTest'`). The full checks run once per push, in CI; run them
    locally only to reproduce a CI failure.
 5. **Open a PR** using the template (summary visual, evidence, merge danger)
-   and `Closes #<issue>`.
+   and `Closes #<issue>`. An agent that was asked to build, change or fix something does this without asking the owner first.
    Then watch CI: a red `checks` or `lint` is the author's to fix, also while the review is running.
 6. **Code review** by a reviewer who did not write the change (a separate
    agent with fresh context, or a human), along the two axes in
