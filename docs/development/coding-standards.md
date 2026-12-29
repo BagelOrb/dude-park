@@ -21,6 +21,16 @@ Reviewers check changes against this page (the *Standards* axis of
   that must also run on failure is a `finally`, not a `catch` that rethrows.
 - Time comes from an injected `java.time.Clock`/`Instant`, never `System.currentTimeMillis()` in logic.
 
+## User interface
+The owner's taste, for every new or changed screen:
+- **Icons, not text, for an action with a well-known icon**, such as choosing, taking or removing a photo. The icon button
+  has a content description for screen readers.
+- **No full sentences to say what the app shows or knows.** The icon, the name and the look of the pin say it: *Red car*,
+  not "You said your red car is here". An explanation is for a dialog, an error, an empty screen or a setting's summary.
+- **Edit in place.** Something is changed where it is shown, by tapping it, not on a separate screen or tab.
+
+How the screens apply this is in [user interface](../design/ui.md).
+
 ## Automatic checks
 `scripts/lint.sh` runs them all in about 10 seconds, without Gradle or the Android
 SDK; `scripts/lint.sh --fix` formats first.

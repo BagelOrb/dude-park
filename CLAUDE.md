@@ -47,6 +47,8 @@ subagent yourself, explore directly.
   in `docs/design/architecture.md` (`feature` → `core`, never `feature` → `feature`).
 - KDoc: prose with `[references]`, no `@param` lists, no ticket numbers. Fix lint findings; a `@Suppress` needs a reason.
 - Use the words in `docs/glossary.md`.
+- UI: icons instead of text where a well-known icon exists, no full sentences for what the app shows, edit in place
+  (`docs/development/coding-standards.md`, *User interface*).
 - A GPS position reading is a *loc* (plural *locs*), never a "fix". User-facing sentences may say "location".
 - Tunable numbers are settings in `assets/settings/defaults.json`, never constants in code
   (`docs/design/settings.md`).
