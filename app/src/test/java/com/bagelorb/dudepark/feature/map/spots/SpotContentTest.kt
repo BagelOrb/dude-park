@@ -14,6 +14,7 @@ import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.testing.ComposeHost
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.render
 import com.bagelorb.dudepark.core.ui.DudeParkTheme
 import com.bagelorb.dudepark.core.ui.PinColor
@@ -29,6 +30,7 @@ import com.bagelorb.dudepark.domain.spots.StoryStep
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -38,6 +40,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w400dp-h800dp-xhdpi")
+@Category(TestKind.Screen::class)
 class SpotContentTest {
     private val looks = mapOf(
         Transport.VEHICLE to PinLook(PinIcon.CAR, PinColor.BLUE), Transport.BICYCLE to PinLook(PinIcon.BICYCLE, PinColor.GREEN),

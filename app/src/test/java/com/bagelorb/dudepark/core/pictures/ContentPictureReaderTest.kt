@@ -7,6 +7,7 @@ import android.graphics.Color
 import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
 import androidx.test.core.app.ApplicationProvider
+import com.bagelorb.dudepark.core.testing.TestKind
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -15,6 +16,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
@@ -22,6 +24,7 @@ import org.robolectric.annotation.GraphicsMode
 /** Real image files, read and scaled for real. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Category(TestKind.Android::class)
 class ContentPictureReaderTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val reader = ContentPictureReader(context.contentResolver, fileAuthorityOf(context), Dispatchers.Unconfined) { _, _ -> }

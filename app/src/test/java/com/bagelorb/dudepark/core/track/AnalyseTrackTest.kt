@@ -6,6 +6,7 @@ import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.ClassCorrection
 import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.model.TimeWindow
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.analysedTrackOf
 import com.bagelorb.dudepark.core.testing.testDetection
@@ -23,7 +24,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class AnalyseTrackTest {
     private val start = Instant.parse("2026-03-10T10:00:00Z")
     private fun at(minute: Long) = start.plusSeconds(minute * 60)

@@ -1,8 +1,11 @@
 package com.bagelorb.dudepark.core.export
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class JsonEscapeTest {
     private fun quoted(text: String) = StringBuilder().also { it.appendJsonString(text) }.toString()
 

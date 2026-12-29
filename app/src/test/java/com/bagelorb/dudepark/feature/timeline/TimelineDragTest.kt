@@ -2,10 +2,13 @@ package com.bagelorb.dudepark.feature.timeline
 
 import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.selection.SelectionKind
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class TimelineDragTest {
     private val minute = 60_000L
     private val height = 1000f

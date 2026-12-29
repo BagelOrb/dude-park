@@ -12,6 +12,7 @@ import com.bagelorb.dudepark.core.data.RoomLocRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import java.time.Clock
@@ -28,12 +29,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /** [MapViewModel] on the real repository and an in-memory Room database. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
+@Category(TestKind.Database::class)
 class MapViewModelTest {
     private lateinit var database: DudeParkDatabase
     private lateinit var repository: LocRepository

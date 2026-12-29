@@ -3,14 +3,17 @@ package com.bagelorb.dudepark.app
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
+import com.bagelorb.dudepark.core.testing.TestKind
 import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** What the receiver does with an estimate. */
+@Category(TestKind.Logic::class)
 class SaveEstimateTest {
     private val estimate = ActivityEstimate(Instant.parse("2026-12-21T10:00:00Z"), emptyMap())
     private val failures = mutableListOf<Exception>()

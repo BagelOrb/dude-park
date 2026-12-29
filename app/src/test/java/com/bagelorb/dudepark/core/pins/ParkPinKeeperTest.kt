@@ -18,6 +18,7 @@ import com.bagelorb.dudepark.core.testing.FakeParkPinRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.SimulatedLog
 import com.bagelorb.dudepark.core.testing.TestClock
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testParkPinKeeper
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.domain.detection.distanceMeters
@@ -30,8 +31,10 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** The pins of simulated days, recorded loc by loc as tracking does. */
+@Category(TestKind.Logic::class)
 class ParkPinKeeperTest {
     private val locs = FakeLocRepository()
     private val estimates = FakeActivityEstimateRepository()

@@ -19,13 +19,14 @@ Don't merge the two lists: a change can pass one and fail the other.
 - Docs are updated (see the [workflow](workflow.md) list); every doc is still
   linked from `README.md`.
 - PR body has evidence (test output, screenshots) and a merge-danger call.
+- The `Tests:` line [fits the change](testing.md#choosing-tests); too few for what the change can break is a finding. Fewer than all is not.
 - Report what affects correctness, architecture or maintainability; skip
   pure style: `scripts/lint.sh` checks that.
 - No new `@Suppress`, `tools:ignore` or disabled check without a reason.
 
 ## What to run
 Read the code first. Run only targeted tests: a class you doubt, or a throwaway test or deliberate break that proves a
-finding. Don't repeat the full checks: CI runs them on the same commit. Note the state of CI in the review; it may still be
+finding. Don't repeat what CI runs on the same commit. Note the state of CI in the review; it may still be
 running, as the merge waits for it anyway. If CI is red because of the change, that is a blocking finding.
 
 ## Verdict

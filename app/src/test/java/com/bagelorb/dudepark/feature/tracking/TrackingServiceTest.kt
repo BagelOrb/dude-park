@@ -14,6 +14,7 @@ import com.bagelorb.dudepark.core.testing.FakeDatabaseBackup
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationSource
 import com.bagelorb.dudepark.core.testing.TestClock
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testParkPinKeeper
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import kotlinx.coroutines.flow.first
@@ -26,6 +27,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -48,6 +50,7 @@ class FakeHostApplication :
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = FakeHostApplication::class)
+@Category(TestKind.Android::class)
 class TrackingServiceTest {
     private val host = ApplicationProvider.getApplicationContext<FakeHostApplication>()
     private val service = Robolectric.buildService(TrackingService::class.java).create().get()

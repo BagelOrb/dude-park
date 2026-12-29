@@ -3,14 +3,17 @@ package com.bagelorb.dudepark.core.environment
 import android.content.Context
 import android.content.pm.PackageInfo
 import androidx.test.core.app.ApplicationProvider
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
+@Category(TestKind.Android::class)
 class AndroidDeviceEnvironmentTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val environment = AndroidDeviceEnvironment(context, "x.db", "1", "host")

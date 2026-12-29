@@ -6,6 +6,7 @@ import com.bagelorb.dudepark.core.pictures.PictureFormat
 import com.bagelorb.dudepark.core.pictures.PictureReader
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.set
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
@@ -25,8 +26,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@Category(TestKind.ViewModel::class)
 class DetailsViewModelTest {
     private val day = SpotDay()
     private val photo = Picture(byteArrayOf(1, 2))

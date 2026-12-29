@@ -3,12 +3,15 @@ package com.bagelorb.dudepark.feature.account
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.backup.RestoreResult
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
+@Category(TestKind.Android::class)
 class RestoreSummaryTest {
     private val resources = ApplicationProvider.getApplicationContext<Context>().resources
 

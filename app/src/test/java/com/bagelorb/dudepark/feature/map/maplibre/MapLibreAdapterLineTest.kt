@@ -1,17 +1,20 @@
 package com.bagelorb.dudepark.feature.map.maplibre
 
 import com.bagelorb.dudepark.core.model.ActivityClass
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.feature.map.CameraTarget
 import com.bagelorb.dudepark.feature.map.GeoPoint
 import com.bagelorb.dudepark.feature.map.LinePiece
 import com.bagelorb.dudepark.feature.map.MapFeatures
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /** The line source and layer filters of [MapLibreAdapter]; the native layers themselves are checked on a phone. */
 @RunWith(RobolectricTestRunner::class)
+@Category(TestKind.Android::class)
 class MapLibreAdapterLineTest {
     private fun featuresOf(vararg classes: ActivityClass?) = MapFeatures(
         points = emptyList(),

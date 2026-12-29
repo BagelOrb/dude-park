@@ -1,11 +1,14 @@
 package com.bagelorb.dudepark.core.settings
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import com.bagelorb.dudepark.domain.classification.ClassSpeed
 import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class ClassificationSettingsTest {
     private val defaults = classificationSettingsOf(Settings.defaults(testSettingsSpec))
 

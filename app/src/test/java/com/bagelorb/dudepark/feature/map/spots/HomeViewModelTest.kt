@@ -6,6 +6,7 @@ import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.spots.SpotActions
 import com.bagelorb.dudepark.core.spots.SpotUndo
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.domain.pins.PinChanges
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
@@ -27,8 +28,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@Category(TestKind.ViewModel::class)
 class HomeViewModelTest {
     private val day = SpotDay()
 

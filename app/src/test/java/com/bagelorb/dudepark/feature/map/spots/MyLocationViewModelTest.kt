@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.feature.map.spots
 import com.bagelorb.dudepark.core.location.LocResult
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.testing.FakeLocationSource
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.feature.map.spots.MyLocationAnswer.Found
@@ -25,8 +26,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@Category(TestKind.ViewModel::class)
 class MyLocationViewModelTest {
     private val source = FakeLocationSource()
     private val recorded = MutableStateFlow<Loc?>(null)

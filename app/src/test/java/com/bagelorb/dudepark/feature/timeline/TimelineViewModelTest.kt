@@ -18,6 +18,7 @@ import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationPrerequisites
 import com.bagelorb.dudepark.core.testing.FakeMarkerActions
 import com.bagelorb.dudepark.core.testing.TestClock
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.core.testing.testTrackAnalysis
@@ -46,9 +47,11 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** [TimelineViewModel] on fake repositories and a clock that stands at 2026-03-10 15:00 UTC. */
 @OptIn(ExperimentalCoroutinesApi::class)
+@Category(TestKind.ViewModel::class)
 class TimelineViewModelTest {
     private val locs = FakeLocRepository()
     private val estimates = FakeActivityEstimateRepository()

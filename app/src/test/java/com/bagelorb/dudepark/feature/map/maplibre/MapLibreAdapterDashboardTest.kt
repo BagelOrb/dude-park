@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.feature.map.maplibre
 
 import com.bagelorb.dudepark.core.model.ActivityClass
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.feature.map.features
 import com.bagelorb.dudepark.feature.map.loc
 import com.bagelorb.dudepark.feature.map.rangeSelection
@@ -14,12 +15,14 @@ import kotlinx.serialization.json.float
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.maplibre.geojson.Feature
 import org.robolectric.RobolectricTestRunner
 
 /** What the dashboard adds to the map's style: the dimming expression, run on the map's own features, and the disc sizes. */
 @RunWith(RobolectricTestRunner::class)
+@Category(TestKind.Android::class)
 class MapLibreAdapterDashboardTest {
     // A stop 0–100 s, a piece to 200, a loc at 200, a piece to 300, a loc at 300.
     private val drawn = features(listOf(stop(1_000, 1_100), loc(1_200, 52.01), loc(1_300, 52.02)), ActivityClass.VEHICLE, ActivityClass.ON_FOOT)

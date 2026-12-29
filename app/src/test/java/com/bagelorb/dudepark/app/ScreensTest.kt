@@ -13,6 +13,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.set
 import com.bagelorb.dudepark.core.testing.ComposeHost
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.render
 import com.bagelorb.dudepark.core.ui.DudeParkTheme
 import com.bagelorb.dudepark.feature.account.SettingsPage
@@ -20,6 +21,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -29,6 +31,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w400dp-h800dp-xhdpi")
+@Category(TestKind.Screen::class)
 class ScreensTest {
     private val container = (ApplicationProvider.getApplicationContext<Context>() as DudeParkApplication).container
     private lateinit var navController: NavHostController

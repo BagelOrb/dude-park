@@ -5,13 +5,16 @@ import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
+import com.bagelorb.dudepark.core.testing.TestKind
 import java.time.Duration
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** What trips do to the pins. Times are minutes; places are metres north of one point. */
+@Category(TestKind.Logic::class)
 class PinChangesTest {
     private val rules = ParkPinRules(
         minTripMeters = 300.0, nearMeters = 100.0, takeMeters = 500.0, minStop = Duration.ofMinutes(5),

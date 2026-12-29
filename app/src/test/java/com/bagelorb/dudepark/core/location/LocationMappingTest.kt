@@ -2,16 +2,19 @@ package com.bagelorb.dudepark.core.location
 
 import android.location.Location
 import com.bagelorb.dudepark.core.model.LocExtra
+import com.bagelorb.dudepark.core.testing.TestKind
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /** `Location.toLoc()` on the Android `Location` class (Robolectric supplies it). */
 @RunWith(RobolectricTestRunner::class)
+@Category(TestKind.Android::class)
 class LocationMappingTest {
     @Test
     fun fullLocationKeepsEveryValue() {

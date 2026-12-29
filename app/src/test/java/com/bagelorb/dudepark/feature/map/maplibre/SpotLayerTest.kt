@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.feature.map.maplibre
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.ui.PinColor
 import com.bagelorb.dudepark.core.ui.PinIcon
 import com.bagelorb.dudepark.core.ui.PinLook
@@ -7,8 +8,10 @@ import com.bagelorb.dudepark.feature.map.GeoPoint
 import com.bagelorb.dudepark.feature.map.spots.SpotMarker
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.maplibre.geojson.LineString
 
+@Category(TestKind.Logic::class)
 class SpotLayerTest {
     @Test
     fun theWayOfATripIsALineAndOnePlaceIsNone() {

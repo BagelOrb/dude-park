@@ -2,13 +2,16 @@ package com.bagelorb.dudepark.feature.timeline
 
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.testing.TestKind
 import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** The time in which each estimate counts. */
+@Category(TestKind.Logic::class)
 class EstimateSpansTest {
     private val base = Instant.parse("2026-03-10T12:00:00Z")
     private val maxAge = Duration.ofMinutes(2)

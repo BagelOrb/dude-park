@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.feature.map
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testDetection
 import com.bagelorb.dudepark.domain.detection.TrackPoint
@@ -11,7 +12,9 @@ import kotlin.math.sqrt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class AccuracyCircleTest {
     private fun haversineMeters(a: GeoPoint, b: GeoPoint): Double {
         val lat1 = Math.toRadians(a.latitude)

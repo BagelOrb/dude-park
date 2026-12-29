@@ -4,6 +4,7 @@ import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.Settings
 import com.bagelorb.dudepark.core.settings.SettingsFormat
 import com.bagelorb.dudepark.core.settings.timeFilterOf
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import java.time.Clock
 import java.time.Instant
@@ -15,11 +16,13 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /**
  * Whatever a settings file or an export holds, the parsers answer with their handled failure (the defaults, a refusal) or with
  * values the app can use: nothing is thrown. Deterministic: the same damaged texts every run.
  */
+@Category(TestKind.Logic::class)
 class ParserFuzzTest {
     private val spec = testSettingsSpec
     private val reader = ExportReader(spec) { }

@@ -1,12 +1,15 @@
 package com.bagelorb.dudepark.feature.timeline
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** The time → y mapping, scrolling, zooming and the clamping to whole days. 720 px of height are 2 hours, so 1 px is 10 s. */
+@Category(TestKind.Logic::class)
 class TimelineViewportTest {
     private val hour = 3_600_000L
     private val height = 720f

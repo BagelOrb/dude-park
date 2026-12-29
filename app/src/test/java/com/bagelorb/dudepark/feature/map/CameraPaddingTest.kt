@@ -1,9 +1,12 @@
 package com.bagelorb.dudepark.feature.map
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** Where the camera centres while the action sheet lies over the bottom of the map. Pixels, with y downwards. */
+@Category(TestKind.Logic::class)
 class CameraPaddingTest {
     private fun cover(mapHeight: Float) = sheetCover(mapHeight, maxSheet = 240f, gap = 48f, minSheet = 120f)
 

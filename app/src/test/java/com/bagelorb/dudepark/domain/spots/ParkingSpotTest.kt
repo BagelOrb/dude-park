@@ -5,11 +5,14 @@ import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** Latitudes are a hundredth of a degree (about a kilometre) apart per whole number of [at]. */
+@Category(TestKind.Logic::class)
 class ParkingSpotTest {
     private fun at(n: Int) = 52.0 + n / 100.0
 

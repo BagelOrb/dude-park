@@ -3,14 +3,17 @@ package com.bagelorb.dudepark.core.settings
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.R
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /** Every setting of the defaults file has its text in the string resources, named after the key. */
 @RunWith(RobolectricTestRunner::class)
+@Category(TestKind.Android::class)
 class SettingsStringsTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 

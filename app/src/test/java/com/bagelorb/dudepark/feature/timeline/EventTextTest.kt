@@ -1,9 +1,12 @@
 package com.bagelorb.dudepark.feature.timeline
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** What is written in an event's block and where, with lines 14 px high and 4 px around the text. */
+@Category(TestKind.Logic::class)
 class EventTextTest {
     private fun text(blockPx: Float) = eventText("Vehicle", "14:02–14:40", blockPx, linePx = 14f, paddingPx = 4f)
 

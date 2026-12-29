@@ -1,13 +1,16 @@
 package com.bagelorb.dudepark.domain.detection
 
 import com.bagelorb.dudepark.core.model.Loc
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testDetection
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** [withoutJumps], with a jump speed of 30 km/h: 500 m in a minute. */
+@Category(TestKind.Logic::class)
 class JumpsTest {
     private val t0 = Instant.parse("2026-01-01T10:00:00Z")
 

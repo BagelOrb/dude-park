@@ -1,9 +1,12 @@
 package com.bagelorb.dudepark.feature.map
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class ScrubberTest {
     private val geometry = ScrubberGeometry(1_000, 2_000, widthPx = 220f, insetPx = 10f)
 

@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.domain.detection
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import java.util.Random
 import kotlin.math.abs
 import kotlin.math.exp
@@ -10,8 +11,10 @@ import kotlin.math.sqrt
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** The criterion, the posterior and the dynamic programs, on one block: against `scripts/segmentation/seg.py`, brute force and the noise-free cases. */
+@Category(TestKind.Logic::class)
 class SegmentationTest {
     private fun List<SegmentRun>.text() = joinToString(" ") { "${it.first}-${it.end}-${if (it.isMove) "M" else "S"}" }
 

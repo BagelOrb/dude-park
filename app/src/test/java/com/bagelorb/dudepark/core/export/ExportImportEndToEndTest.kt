@@ -24,6 +24,7 @@ import com.bagelorb.dudepark.core.testing.FakeClassCorrectionRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.FakeSettingsDocuments
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import java.io.ByteArrayOutputStream
@@ -43,12 +44,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /** One phone exports from its Room database; another opens the text into its `imported.db`: the same rows come out. */
 @RunWith(RobolectricTestRunner::class)
+@Category(TestKind.Database::class)
 class ExportImportEndToEndTest {
     @get:Rule
     val folder = TemporaryFolder()

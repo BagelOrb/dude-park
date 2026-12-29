@@ -1,12 +1,15 @@
 package com.bagelorb.dudepark.core.settings
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** The migration framework: one pure function per version step, like the database's. */
+@Category(TestKind.Logic::class)
 class SettingsMigrationTest {
     private val values: Map<String, JsonElement> = mapOf("a" to JsonPrimitive(1))
 

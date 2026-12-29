@@ -1,9 +1,12 @@
 package com.bagelorb.dudepark.feature.map
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class TrackGeometryTest {
     private val track = listOf(stop(0, 100, 52.0), loc(200, 52.01), loc(300, 52.02))
 

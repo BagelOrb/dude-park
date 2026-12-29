@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.core.database
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.bagelorb.dudepark.core.testing.TestKind
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -20,12 +21,14 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /** The serial, conflated writer of the `settings_snapshot` row, on a real in-memory database. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
+@Category(TestKind.Database::class)
 class RoomSettingsMirrorTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private lateinit var db: DudeParkDatabase

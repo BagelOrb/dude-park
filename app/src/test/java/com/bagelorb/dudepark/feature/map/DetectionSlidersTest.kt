@@ -1,10 +1,13 @@
 package com.bagelorb.dudepark.feature.map
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class DetectionSlidersTest {
     private val sliders = detectionSliders(testSettingsSpec).associateBy { it.def.key }
 

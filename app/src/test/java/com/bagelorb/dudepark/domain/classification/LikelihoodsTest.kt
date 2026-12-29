@@ -2,14 +2,17 @@ package com.bagelorb.dudepark.domain.classification
 
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.testing.TestKind
 import java.time.Instant
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** Each formula of docs/specs/activity-classification.md at a point worked out apart from the code. Order: Still, On foot, Bicycle, Vehicle. */
+@Category(TestKind.Logic::class)
 class LikelihoodsTest {
     private val settings = testClassification.copy(
         stillSpeedSpreadMetersPerSecond = 3.0,

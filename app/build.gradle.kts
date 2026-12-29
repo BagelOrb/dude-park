@@ -24,6 +24,13 @@ val gitDirty: Boolean = gitOutput("status", "--porcelain") != null
 val appVersionCode: Int = gitCommitTime?.let { ((it - 1735689600L) / 60).toInt() } ?: 1
 val appVersionName: String = "0.2-${gitSha ?: "unknown"}" + if (gitDirty) "-dirty" else ""
 
+/** The JUnit category of a kind of test as it is written in `-Pkinds`; an unknown one fails the build. */
+fun testCategory(kind: String): String {
+    val names = listOf("Logic", "ViewModel", "Android", "Database", "Screen", "Simulation").associateBy { it.lowercase() }
+    val name = names[kind] ?: throw GradleException("Unknown kind of test '$kind'; use ${names.keys.joinToString()}")
+    return "com.bagelorb.dudepark.core.testing.TestKind\$$name"
+}
+
 android {
     namespace = "com.bagelorb.dudepark"
     compileSdk = 35
@@ -83,6 +90,9 @@ android {
                 "robolectric.dependency.repo.url",
                 "https://maven-central.storage-download.googleapis.com/maven2",
             )
+            // -Pkinds=logic,database runs only those kinds of tests (docs/development/testing.md#choosing-tests).
+            val kinds = providers.gradleProperty("kinds").orNull?.split(",").orEmpty()
+            it.useJUnit { includeCategories(*kinds.map(::testCategory).toTypedArray()) }
         }
     }
 

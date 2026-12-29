@@ -11,6 +11,7 @@ import com.bagelorb.dudepark.core.selection.SelectionStore
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeMarkerActions
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.core.testing.testTrackAnalysis
@@ -35,9 +36,11 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** What the camera gets from [MapViewModel], and what a move it has made changes there. */
 @OptIn(ExperimentalCoroutinesApi::class)
+@Category(TestKind.ViewModel::class)
 class MapViewModelCameraTest {
     private val locs = FakeLocRepository()
     private val estimates = FakeActivityEstimateRepository()

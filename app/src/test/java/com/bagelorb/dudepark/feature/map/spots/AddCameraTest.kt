@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.testing.ComposeHost
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
@@ -12,11 +13,13 @@ import com.bagelorb.dudepark.feature.map.CameraTarget
 import com.bagelorb.dudepark.feature.map.GeoPoint
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /** Where the map of *Add vehicle* is sent, without the map: [SpotMapState.before] stands for where it is. */
 @RunWith(RobolectricTestRunner::class)
+@Category(TestKind.Screen::class)
 class AddCameraTest {
     private val first = GeoPoint(52.0, 5.0)
     private val better = GeoPoint(52.0001, 5.0) // 11 m further

@@ -5,8 +5,10 @@ import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import com.bagelorb.dudepark.core.model.TimeFilter
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -14,6 +16,7 @@ import org.robolectric.Shadows.shadowOf
 
 /** A real finger drag on the agenda: the drawn content moves the way the finger does, like any list. */
 @RunWith(RobolectricTestRunner::class)
+@Category(TestKind.Screen::class)
 class TimelineCanvasScrollTest {
     private val hour = 3_600_000L
     private val now = 1_000 * hour

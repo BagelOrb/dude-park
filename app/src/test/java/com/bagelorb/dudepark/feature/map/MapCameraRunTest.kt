@@ -1,10 +1,13 @@
 package com.bagelorb.dudepark.feature.map
 
 import com.bagelorb.dudepark.core.model.TimeFilter
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** What one map is given: the padding, the saved place and the camera's moves. */
+@Category(TestKind.Logic::class)
 class MapCameraRunTest {
     private val calls = mutableListOf<Any>()
     private var save: (CameraPlace) -> Unit = {}

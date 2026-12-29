@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.testing.TestClock
+import com.bagelorb.dudepark.core.testing.TestKind
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -13,11 +14,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /** The parking mark repository on a real in-memory Room database. */
 @RunWith(RobolectricTestRunner::class)
+@Category(TestKind.Database::class)
 class ParkingMarkRepositoryTest {
     private val minute = 60_000L
     private lateinit var database: DudeParkDatabase

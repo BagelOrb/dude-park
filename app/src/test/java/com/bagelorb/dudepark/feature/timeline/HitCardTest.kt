@@ -13,6 +13,7 @@ import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.testing.ComposeHost
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.domain.classification.ActivityPeriod
 import com.bagelorb.dudepark.domain.classification.PeriodEdits
 import com.bagelorb.dudepark.domain.detection.TrackPoint
@@ -20,11 +21,13 @@ import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /** The first lines of the card of a tap. */
 @RunWith(RobolectricTestRunner::class)
+@Category(TestKind.Screen::class)
 class HitCardTest {
     private val event = ActivityPeriod(startMillis = 0, endMillis = 3_600_000, ActivityClass.BICYCLE)
 

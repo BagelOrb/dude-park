@@ -1,10 +1,13 @@
 package com.bagelorb.dudepark.core.selection
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class SelectionStoreRequestTest {
     private val store = SelectionStore()
 

@@ -37,6 +37,9 @@ jobs:
 
   checks:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read # the PR body says which tests to run
     steps:
       - uses: actions/checkout@v5
         with:
@@ -53,6 +56,19 @@ jobs:
             if ! grep -qv '\.md$' <<<"$files"; then docs_only=true; fi
           fi
           echo "docs_only=$docs_only" | tee -a "$GITHUB_OUTPUT"
+
+      # Read now, not from the event: running the job again picks up an edited PR body.
+      - name: Choose the tests, from the PR's "Tests:" line
+        id: tests
+        if: steps.changes.outputs.docs_only != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          body="Tests: all" # on main
+          if [ -n "$PR" ]; then body="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" -q '.body // ""')"; fi
+          chosen="$(scripts/run-tests.py --for-pr <<<"$body")"
+          tee -a "$GITHUB_OUTPUT" <<<"$chosen"
 
       - uses: actions/setup-java@v5
         if: steps.changes.outputs.docs_only != 'true'
@@ -71,9 +87,13 @@ jobs:
           key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/resources/robolectric.properties') }}
           restore-keys: robolectric- # another version of a library mostly means the same jars
 
-      - name: Unit tests, lint, debug build
+      - name: Chosen unit tests, lint, debug build
         if: steps.changes.outputs.docs_only != 'true'
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon
+        env:
+          TESTS: ${{ steps.tests.outputs.gradle }}
+        run: |
+          read -ra tests <<<"$TESTS"
+          ./gradlew "${tests[@]}" lintDebug assembleDebug --no-daemon
 
       - name: Upload reports
         if: failure()
@@ -85,6 +105,9 @@ jobs:
   # Microsoft's GeoLife may not be passed on: never upload or cache the tracks or their report here. Only the scores are shown.
   real-tracks:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read # the PR body says which tests to run
     steps:
       - uses: actions/checkout@v5
         with:
@@ -99,18 +122,31 @@ jobs:
           fi
           echo "docs_only=$docs_only" | tee -a "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-java@v5
+      # Read now, not from the event: running the job again picks up an edited PR body.
+      - name: Choose the tests, from the PR's "Tests:" line
+        id: tests
         if: steps.changes.outputs.docs_only != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          body="Tests: all" # on main
+          if [ -n "$PR" ]; then body="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" -q '.body // ""')"; fi
+          chosen="$(scripts/run-tests.py --for-pr <<<"$body")"
+          tee -a "$GITHUB_OUTPUT" <<<"$chosen"
+
+      - uses: actions/setup-java@v5
+        if: steps.tests.outputs.real_tracks == 'true'
         with:
           distribution: temurin
           java-version: "17"
 
       - uses: gradle/actions/setup-gradle@v4
-        if: steps.changes.outputs.docs_only != 'true'
+        if: steps.tests.outputs.real_tracks == 'true'
 
       # Only the checks job saves: this one may finish first, and would keep older jars under the new key.
       - name: Restore Robolectric's Android jars
-        if: steps.changes.outputs.docs_only != 'true'
+        if: steps.tests.outputs.real_tracks == 'true'
         uses: actions/cache/restore@v4
         with:
           path: ~/.m2/repository/org/robolectric
@@ -118,14 +154,14 @@ jobs:
           restore-keys: robolectric- # another version of a library mostly means the same jars
 
       - name: Download and convert the real tracks
-        if: steps.changes.outputs.docs_only != 'true'
+        if: steps.tests.outputs.real_tracks == 'true'
         run: python3 scripts/geolife.py || (sleep 30 && python3 scripts/geolife.py)
 
       - name: Score the app on them
-        if: steps.changes.outputs.docs_only != 'true'
+        if: steps.tests.outputs.real_tracks == 'true'
         # Gradle doesn't know that the test reads the tracks, so without --rerun it could reuse an older result.
         run: ./gradlew testDebugUnitTest --rerun --tests '*RealTracksTest' --no-daemon
 
       - name: Show the scores
-        if: always() && steps.changes.outputs.docs_only != 'true'
+        if: always() && steps.tests.outputs.real_tracks == 'true'
         run: tee -a "$GITHUB_STEP_SUMMARY" < app/build/real-tracks/scores.md # fails when nothing was scored
