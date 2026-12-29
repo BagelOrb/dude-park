@@ -53,7 +53,7 @@ sees no guesses.
   that came back there since goes before that old pin.
 
 ## Home (T50)
-- Every tracked vehicle is there where it is parked or was last. One whose only spot was removed isn't.
+- Every tracked vehicle is there where it is parked or was last. One whose only spot was removed isn't, until it is put somewhere.
 - `pins.showGuesses` (on): also the newest guess of each transport, after the tracked vehicles, as long as it is the newest of its transport (also
   than the last place of a tracked vehicle that has left) and not beside a tracked
   vehicle. One that has left only when there is nothing else. Off, guesses are only under *Other places*, and in the history when asked for.

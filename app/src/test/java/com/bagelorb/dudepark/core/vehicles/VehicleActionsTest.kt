@@ -190,6 +190,21 @@ class VehicleActionsTest {
     }
 
     @Test
+    fun aNamelessVehicleThatASwapLeavesWithoutAPlaceIsNotTrackedUntilThatIsUndone() = runTest {
+        pins.addPin(driven)
+        pins.linkVehicles(500.0)
+        pins.claim(2)
+        val nameless = tracked.single()
+
+        val undo = checkNotNull(actions.swap(2, SwapOption.New))
+        assertFalse(nameless.id in tracked.map { it.id })
+
+        assertTrue(actions.undo(undo))
+        assertEquals(listOf(nameless), tracked)
+        assertEquals(nameless, pins.stored.last().vehicle)
+    }
+
+    @Test
     fun whatIsNoLongerAnOptionChangesNothing() = runTest {
         pins.addPin(car)
         pins.addPin(driven)

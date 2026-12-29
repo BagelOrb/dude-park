@@ -64,7 +64,7 @@ each look, so also at the first start after an update and after a restore. Sayin
 `picture` is a small square JPEG in the table itself, so that the backup copy holds it. A photo that is being taken waits in
 `cache/camera/` and is deleted once it is read. A tracked vehicle that the user removed (`Vehicle.isFormer`) has `is_known` 0 but still its name or look, which one that the user
 never said anything about can't have: its pins are no guesses, and it is neither linked, offered, claimed nor forgotten.
-A vehicle is always stored together with a pin. It is only deleted when *Undo* takes back what made it (a swap, or saying where it stands),
+A vehicle is always stored together with a pin. One without a name or look that a swap leaves without a place is no longer tracked. It is only deleted when *Undo* takes back what made it (a swap, or saying where it stands),
 and never while a pin is of it.
 
 ## Backup copy and restore

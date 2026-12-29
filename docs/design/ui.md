@@ -29,7 +29,7 @@ export is open. The sheet has one of these (`HomeMode`):
 - **the answer:** the icon and name of a tracked vehicle, or of a **guess** with a question mark (*Car?*), and since when it is there or when it left;
   **Navigate** (a `geo:` link to any maps app), *Other places* and, for what left, *Mark as parked*. Chips choose between the tracked vehicles, each where
   it is or was last, those that are parked first, then what else is shown; `pins.showGuesses` adds the newest guess of each transport.
-  One whose only spot was removed isn't there; *Change vehicle* at another spot still offers it. When there is nothing at all, as at the first open,
+  One whose only spot was removed isn't there; pointing out a place puts it back when it is the only one, and *Change vehicle* at another spot offers it. When there is nothing at all, as at the first open,
   Home offers *Add vehicle* and *Start tracking* (*Other places* when that runs already);
 - **the details** (drag the sheet up, the arrow, a chip or a pin on the map): below the answer all of the [spot details](#spot-details-spotscreen--spotviewmodel),
   and on the map above it the whole last trip. Lowering the sheet, the arrow or back goes to the answer, where the map shows the spot close by. So

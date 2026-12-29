@@ -32,7 +32,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -155,15 +154,13 @@ class HomeViewModel(
         viewModelScope.launch {
             var known: Set<Long>? = null
             // However it came to be tracked: added here, or by saying something about a guess.
-            spots.current.map { it.spots }.distinctUntilChangedBy { trackedIdsOf(it) }.collect { answers ->
-                val now = trackedIdsOf(answers)
+            vehicles.tracked.map { all -> all.map { it.id }.toSet() }.distinctUntilChanged().collect { now ->
                 val new = known?.let { now - it }.orEmpty()
-                val isOpen = mode.value == HomeMode.DETAILS && chosen.value?.among(answers) != null
+                val isOpen = mode.value == HomeMode.DETAILS && chosen.value?.among(spots.current.first().spots) != null
                 if (new.isNotEmpty() && !isOpen) chosen.value = Chosen(new.last())
                 // One taken back or removed is nothing to ask about any more.
                 newVehicles.value = (newVehicles.value + new).intersect(now)
-                // One whose only spot is put back is not new.
-                known = known.orEmpty() + now
+                known = now
             }
         }
         viewModelScope.launch {
@@ -186,9 +183,6 @@ class HomeViewModel(
         val answer = spot.among(spots.current.first().spots) ?: return
         chosen.compareAndSet(spot, Chosen(answer))
     }
-
-    private fun trackedIdsOf(answers: List<ParkingSpot>): Set<Long> =
-        answers.mapNotNull { it.vehicle }.filter { it.isTracked }.map { it.id }.toSet()
 
     /** Whose details were open when Android ended the app, as it may while the camera app takes a photo for them. */
     private fun savedSource(): SpotSource? =
@@ -247,17 +241,24 @@ class HomeViewModel(
 
     private fun correct(spot: ParkingSpot? = null, edit: suspend (Vehicle) -> SpotUndo?) {
         val state = uiState.value
-        // A parking mark doesn't tell what stands there, but with one vehicle that it can be it is that.
-        val only = state.answers.mapNotNull { it.vehicle }.filter { it.isTracked && it.transport == (spot?.transport ?: it.transport) }
-            .singleOrNull()?.takeIf { state.shown?.source is SpotSource.Mark }
-        // Without anything to go by it is most likely a car.
-        val vehicle = state.shown?.vehicle ?: only ?: spot?.vehicle ?: Vehicle(0, spot?.transport ?: Transport.VEHICLE, clock.millis())
         mode.value = HomeMode.ANSWER
         viewModelScope.launch {
+            val vehicle = state.shown?.vehicle ?: onlyVehicle(state.shown, spot?.transport) ?: spot?.vehicle
+                // Without anything to go by it is most likely a car.
+                ?: Vehicle(0, spot?.transport ?: Transport.VEHICLE, clock.millis())
             val undo = edit(vehicle)
             undo?.placed?.after?.last()?.vehicle?.let { chosen.value = Chosen(it.id) }
             edits.emit(SpotEdit(undo))
         }
+    }
+
+    /**
+     * The tracked vehicle that a correction is about when the [shown] spot doesn't tell, as a parking mark or none at all doesn't: the
+     * only one there is, or of the [transport] if that is known.
+     */
+    private suspend fun onlyVehicle(shown: ParkingSpot?, transport: Transport?): Vehicle? {
+        if (shown != null && shown.source !is SpotSource.Mark) return null
+        return vehicles.tracked.first().filter { transport == null || it.transport == transport }.singleOrNull()
     }
 
     fun undo(edit: SpotEdit) {

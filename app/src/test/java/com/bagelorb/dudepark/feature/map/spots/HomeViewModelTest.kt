@@ -394,6 +394,35 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun theOnlyCarIsStillMeantAfterItsSpotIsRemoved() = runTest {
+        add("Red car")
+        val vm = watched()
+        vm.removeSpot()
+        assertNull(vm.state.shown)
+
+        vm.placeAt(Place(52.5, 5.5))
+
+        assertEquals("Red car" to Place(52.5, 5.5), vm.state.shown?.let { it.vehicle?.name to it.place })
+        assertEquals(1, day.vehicles.stored.size)
+    }
+
+    @Test
+    fun claimingAGuessAgainAfterUndoAsksAgain() = runTest {
+        day.addPin()
+        day.pins.linkVehicles(500.0)
+        val vm = watched()
+        vm.outcomes.test {
+            vm.correctTo(checkNotNull(vm.state.shown))
+            vm.undo(awaitItem())
+        }
+        assertFalse(vm.state.asksToHideGuesses)
+
+        vm.correctTo(checkNotNull(vm.state.shown))
+
+        assertTrue(vm.state.asksToHideGuesses)
+    }
+
+    @Test
     fun theDetailsStayAtTheSpotThatGetsAnotherVehicleAndWhenThatIsUndone() = runTest {
         twoTracked()
         val vm = watched()
