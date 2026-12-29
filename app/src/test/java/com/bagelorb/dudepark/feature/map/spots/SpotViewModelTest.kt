@@ -73,6 +73,26 @@ class SpotViewModelTest {
     }
 
     @Test
+    fun aVehicleThatLeavesGetsItsNewTripWhichGrowsWithEachLoc() = runTest {
+        day.record()
+        day.vehicles.add(Vehicle(0, Transport.VEHICLE, 0, "Volvo"))
+        day.addPin(vehicle = day.vehicles.stored.single())
+        val vm = watched(SpotSource.Pin(1))
+        assertFalse(vm.uiState.value.isUnderWay)
+
+        val leftMillis = day.log.now.toEpochMilli()
+        day.driveOn(minutes = 5)
+        day.pins.apply(PinChanges(mapOf(1L to leftMillis), emptySet(), emptyList()))
+
+        assertTrue(vm.uiState.value.isUnderWay)
+        val way = vm.uiState.value.way
+        assertEquals(checkNotNull(vm.uiState.value.spot).place.toGeoPoint(), way.first())
+
+        day.driveOn(minutes = 1)
+        assertTrue(vm.uiState.value.way.last().longitude > way.last().longitude)
+    }
+
+    @Test
     fun anotherNameForTheVehicleIsShownWithoutReadingTheLogAgain() = runTest {
         day.record()
         day.addPin()

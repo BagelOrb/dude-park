@@ -44,6 +44,15 @@ internal class SpotDay(start: java.time.Instant = java.time.Instant.parse("2026-
         log.estimates.forEach { estimates.save(it) }
     }
 
+    /** The phone goes on by car from where it is; all that is recorded comes in now. */
+    suspend fun driveOn(minutes: Int) {
+        val (locsBefore, estimatesBefore) = log.locs.size to log.estimates.size
+        log.drive(minutes)
+        clock.advance(Duration.ofMinutes(minutes.toLong()))
+        log.estimates.drop(estimatesBefore).forEach { estimates.save(it) }
+        log.locs.drop(locsBefore).forEach { locs.save(it) }
+    }
+
     /** The pin at the end of the last drive. */
     fun addPin(id: Long = 1, east: Double = 12_000.0, transport: Transport = Transport.VEHICLE, minutesAgo: Long = 35, vehicle: Vehicle? = null) {
         val time = log.now.minus(Duration.ofMinutes(minutesAgo)).toEpochMilli()

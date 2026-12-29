@@ -13,11 +13,19 @@ import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 
 /**
- * The map of the parking spots: [markers], [me], the [way] of a trip, [onPan] and [onTap] with the index of a tapped marker, which must
- * read what changes.
+ * The map of the parking spots: [markers], [me], the [way] of a trip, [onPan] when a finger drags the map, [onMove] when it moves it in
+ * any way, zooming included, and [onTap] with the index of a tapped marker. These must read what changes.
  */
 @Composable
-fun SpotMapEffects(host: MapHost, markers: List<SpotMarker>, me: GeoPoint?, way: List<GeoPoint>, onPan: () -> Unit, onTap: (Int) -> Unit) {
+fun SpotMapEffects(
+    host: MapHost,
+    markers: List<SpotMarker>,
+    me: GeoPoint?,
+    way: List<GeoPoint>,
+    onPan: () -> Unit,
+    onMove: () -> Unit,
+    onTap: (Int) -> Unit,
+) {
     val radiusPx = with(LocalDensity.current) { TAP_RADIUS.toPx() }
     val content = object : MapContent {
         override fun onMapLoaded(view: MapView, map: MapLibreMap) {
@@ -26,6 +34,7 @@ fun SpotMapEffects(host: MapHost, markers: List<SpotMarker>, me: GeoPoint?, way:
             map.uiSettings.isRotateGesturesEnabled = false
             map.uiSettings.isTiltGesturesEnabled = false
             map.addOnMoveListener(PanListener(onPan))
+            map.addOnCameraMoveStartedListener { if (it == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) onMove() }
             map.addOnMapClickListener { at ->
                 val area = pinTouchArea(map.projection.toScreenLocation(at), radiusPx)
                 val hit = map.queryRenderedFeatures(area, SpotLayer.LAYER).firstOrNull()

@@ -12,15 +12,19 @@ import kotlinx.coroutines.flow.update
 class FakeLocRepository : LocRepository {
     private val locs = MutableStateFlow<List<Loc>>(emptyList())
 
+    /** How often a part of the log was read. */
+    var windowsRead = 0
+        private set
+
     val saved: List<Loc> get() = locs.value
 
     override suspend fun save(loc: Loc) = locs.update { it + loc }
 
     override fun observeAll(): Flow<List<Loc>> = locs.map { all -> all.sortedBy { it.time } }
 
-    override fun observeBetween(window: TimeWindow): Flow<List<Loc>> = locs.map { all ->
-        all.filter { it.time.toEpochMilli() >= (window.fromMillis ?: Long.MIN_VALUE) && it.time.toEpochMilli() < (window.toMillis ?: Long.MAX_VALUE) }
-            .sortedBy { it.time }
+    override fun observeBetween(window: TimeWindow): Flow<List<Loc>> {
+        windowsRead++
+        return locs.map { inside(window).sortedBy { it.time } }
     }
 
     override suspend fun count(window: TimeWindow): Int = inside(window).size

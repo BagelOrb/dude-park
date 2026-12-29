@@ -46,14 +46,17 @@ data class SpotUiState(
     /** A pin that a trip took is history, and the end of a ride was never set: only what is said to stand there can be removed. */
     val canRemove: Boolean get() = spot != null && spot.leftMillis == null && spot.source !is SpotSource.RideEnd
 
-    /** The way of the last trip, empty while it is looked up and when there is none. */
+    /** Whether the [trip] is the one that the vehicle is making now. */
+    val isUnderWay: Boolean get() = (trip as? TripSearch.Done)?.trip?.isUnderWay == true
+
+    /** The way of the trip, empty while it is looked up and when there is none. */
     val way: List<GeoPoint> get() = (trip as? TripSearch.Done)?.trip?.way.orEmpty().map { it.toGeoPoint() }
 }
 
 /** What the pin can be of instead: its [options], none for a spot without a pin, and what came of choosing one. */
 data class SwapState(val options: List<SwapOption> = emptyList(), val undo: PinsUndo? = null, val isTooLateToUndo: Boolean = false)
 
-/** The search in the log for the trip that ended at a spot. */
+/** The search in the log for the trip that ended at a spot, or that its vehicle is making since. */
 sealed interface TripSearch {
     data object Running : TripSearch
 
@@ -79,8 +82,8 @@ class SpotViewModel(
 
     private val done = MutableStateFlow(Done())
 
-    /** What was found last, and of which time: it stays in view while the log is read again. */
-    private var lastFound: Pair<Long, TripSearch>? = null
+    /** What was found last, and of which parking and departure: it stays in view while the log is read again. */
+    private var lastFound: Pair<Any, TripSearch>? = null
 
     private val swapOptions: Flow<List<SwapOption>> =
         (source as? SpotSource.Pin)?.let { vehicles.swapOptions(it.id) } ?: flowOf(emptyList())
@@ -89,15 +92,20 @@ class SpotViewModel(
 
     /** What the user tells about the spot, such as where it is exactly, is no reason to read the log again. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val trip: Flow<TripSearch> = spot.distinctUntilChangedBy { it?.timeMillis }.flatMapLatest { spot ->
+    private val trip: Flow<TripSearch> = spot.distinctUntilChangedBy { it?.times }.flatMapLatest { spot ->
         flow {
-            emit(lastFound?.takeIf { (timeMillis, _) -> timeMillis == spot?.timeMillis }?.second ?: TripSearch.Running)
+            emit(lastFound?.takeIf { (times, _) -> times == spot?.times }?.second ?: TripSearch.Running)
             if (spot == null) return@flow
-            val found = TripSearch.Done(spots.lastTrip(spot))
-            lastFound = spot.timeMillis to found
-            emit(found)
+            spots.trip(spot).collect { trip ->
+                val found = TripSearch.Done(trip)
+                lastFound = spot.times to found
+                emit(found)
+            }
         }
     }
+
+    /** When it came and when it left: what decides which trip there is to tell about. */
+    private val ParkingSpot.times: Any get() = timeMillis to leftMillis
 
     private val edited = combine(swapOptions, done) { options, done ->
         done.removal to SwapState(options, done.swap, done.isTooLateToUndo)

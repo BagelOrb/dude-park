@@ -84,8 +84,9 @@ fun SpotScreen(viewModels: SpotViewModels, modifier: Modifier = Modifier) {
                 showsTrip -> cameraFor(state.way + place)
                 else -> CameraTarget.Single(place)
             }
+            val follows = state.followed(showsTrip, details.isMoving)
             Box(Modifier.fillMaxWidth().weight(if (details.isMoving) 1f else MAP_SHARE)) {
-                SpotMap(markersOf(state), me, camera, Modifier.fillMaxSize(), map, way = state.way) { marker ->
+                SpotMap(markersOf(state), me, camera, Modifier.fillMaxSize(), map, way = state.way, follows = follows) { marker ->
                     // Its own pin: it is where it was, as on Home.
                     if (details.isMoving && marker == pinOf(spot, state.looks)) onStopMoving()
                 }
@@ -117,10 +118,14 @@ fun SpotScreen(viewModels: SpotViewModels, modifier: Modifier = Modifier) {
     }
 }
 
+/** What the camera follows: a trip that is still growing, while the map [shows][showsTrip] it. */
+private fun SpotUiState.followed(showsTrip: Boolean, isMoving: Boolean): Any? =
+    spot?.source?.takeIf { isUnderWay && showsTrip && !isMoving }
+
 /** The map's height as a share of that of the text below it. */
 private const val MAP_SHARE = 0.6f
 
-/** Whether the map shows all of the last trip instead of only the spot, and how to change that. */
+/** Whether the map shows all of the trip instead of only the spot, and how to change that. */
 internal class TripOnMap(val isShown: Boolean, val onChange: (Boolean) -> Unit)
 
 @Composable
@@ -216,11 +221,12 @@ private fun Parked(state: SpotUiState, spot: ParkingSpot) {
     Button(onClick = { context.navigateTo(spot) }) { Text(stringResource(R.string.spot_navigate)) }
 }
 
-/** The trip that ended here. */
+/** The trip that ended here, or that its vehicle is making now. */
 @Composable
 private fun Trip(search: TripSearch, onMap: TripOnMap?) {
-    Text(stringResource(R.string.spot_last_trip), style = MaterialTheme.typography.titleMedium)
     val trip = (search as? TripSearch.Done)?.trip
+    val title = if (trip?.isUnderWay == true) R.string.spot_current_trip else R.string.spot_last_trip
+    Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
     if (trip == null) {
         Text(stringResource(if (search is TripSearch.Running) R.string.spot_trip_searching else R.string.spot_trip_none))
         return
