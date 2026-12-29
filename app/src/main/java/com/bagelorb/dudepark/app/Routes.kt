@@ -17,6 +17,7 @@ object Routes {
     const val DATA = "data"
     const val ABOUT = "about"
     const val GPS_CHECK = "gps-check"
+    const val BATTERY = "battery"
     const val RAW_MAP = "raw-map"
     const val RAW_TIMELINE = "raw-timeline"
 

@@ -170,6 +170,7 @@ flowchart LR
   s_advanced["Advanced"]
   s_map_display["Raw map display"]
   s_gps["GPS check"]
+  s_battery["Battery use"]
   s_about["About"]
   o_value{{"Setting's value (number or choice)"}}
   o_export{{"Export dialog"}}
@@ -204,6 +205,7 @@ flowchart LR
   s_advanced -->|"Raw data [developer mode]"| g_raw
   s_advanced -->|"Raw map display [developer mode]"| s_map_display
   s_advanced -->|"GPS check [developer mode]"| s_gps
+  s_advanced -->|"Battery use [developer mode]"| s_battery
   s_detection -->|"tap a row"| o_value
   s_recording -->|"tap a row"| o_value
   s_backup -->|"tap a row"| o_value
@@ -211,8 +213,8 @@ flowchart LR
   s_map_display -->|"tap a row"| o_value
 ```
 
-Developer mode is a switch on `s_advanced`. Switches change in place; on `s_advanced` the detection and classification
-sections start folded. `s_data` has *Close export* while one is open. `s_about` has *Copy all*.
+Developer mode is a switch on `s_advanced`. Switches change in place; on `s_advanced` the detection, classification
+and battery sections start folded. `s_data` has *Close export* while one is open. `s_about` has *Copy all*.
 
 | Node | Answers | Back | Presses | Code |
 |------|---------|------|---------|------|
@@ -226,6 +228,7 @@ sections start folded. `s_data` has *Close export* while one is open. `s_about` 
 | `s_advanced` | Fine-tuning; developer mode | `s_settings` | 2 | `SettingsScreen`, page `ADVANCED`; `DeveloperEntries` |
 | `s_map_display` | What does the raw data map draw? | `s_advanced` | 3 | `SettingsScreen`, page `MAP` |
 | `s_gps` | Does GPS work right now? | `s_advanced` | 3 | `GpsCheckScreen` |
+| `s_battery` | How much battery does recording take? | `s_advanced` | 3 | `BatteryScreen` |
 | `s_about` | Which version, permissions, amounts? | `s_settings` | 2 | `AboutScreen` |
 | `o_value` | Change one number or choice | closes | 3 | `EditDialog` in `SettingsScreen.kt` |
 | `o_export` | Which time range, and where to? | closes | 3 | `ExportDialog` in `DataScreen.kt` |

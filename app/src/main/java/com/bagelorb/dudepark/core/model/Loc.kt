@@ -16,4 +16,9 @@ data class Loc(
     val provider: String,
     /** Optional facts about the loc, or null when there are none. */
     val extra: LocExtra?,
-)
+) {
+    companion object {
+        /** The [provider] of a loc that no GPS was asked for: the user was still, so an earlier one is repeated. */
+        const val REPEATED = "still"
+    }
+}
