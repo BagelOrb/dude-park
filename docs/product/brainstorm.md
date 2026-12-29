@@ -1,8 +1,8 @@
 # Brainstorm
 
 Ideas for where the app could go. **This is not a spec**: nothing here is
-decided. When an idea is picked up, write it up in its own article and add a
-row to the [decision log](../decisions.md).
+decided. When an idea is picked up, write it up in its own article.
+Its real decisions go in the [decision log](../decisions.md).
 
 ## Core idea
 Build a small on-device database of GPS locations, and use smart filters to

@@ -48,6 +48,6 @@ current: docs change in the same PR as the code they describe.
 - [Build and delivery](development/build.md): toolchain, CI, getting the APK
 
 ## History
-- [Decision log](decisions.md): dated list of every decision
+- [Decision log](decisions.md): dated list of the real decisions, with their reasons
 
 Project rules for contributors and AI agents are in [CLAUDE.md](../CLAUDE.md).

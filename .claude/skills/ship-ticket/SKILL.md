@@ -14,8 +14,8 @@ Process: `docs/development/workflow.md`.
    Let a subagent find the files to change with `docs/design/code-map.md` (see `CLAUDE.md`).
 2. `git checkout main && git pull --ff-only && git checkout -b feat/<short-name>`.
 3. Build it with the `tdd` skill. Commit in small steps with clear messages.
-4. Update the docs in the same branch (architecture, decisions, glossary,
-   TODO, spec status, `docs/README.md` links). Run `python3 scripts/check-doc-links.py`.
+4. Update the docs in the same branch (architecture, glossary, TODO, spec
+   status, `docs/README.md` links; `docs/decisions.md` only for a real decision). Run `python3 scripts/check-doc-links.py`.
 5. Run `scripts/lint.sh --fix` and the affected test classes (`./gradlew testDebugUnitTest --tests '*NameOfTest'`);
    they must pass. CI runs the full checks.
 6. `git push -u origin <branch>` and open the PR with

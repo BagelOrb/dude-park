@@ -16,7 +16,7 @@ Closes #
 ## Docs updated
 
 - [ ] Architecture / design docs
-- [ ] `docs/decisions.md`
+- [ ] `docs/decisions.md`, only for a real decision (most PRs have none)
 - [ ] Glossary, `TODO.md`, spec status
 
 ## Merge danger
