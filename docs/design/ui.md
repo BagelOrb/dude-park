@@ -22,15 +22,14 @@ export is open. The sheet has one of these (`HomeMode`):
 - **the details** (drag the sheet up, the arrow, a chip or a pin on the map): below the answer all of the [spot details](#spot-details-spotscreen--spotviewmodel),
   and on the map above it the whole last trip. Lowering the sheet, the arrow or back goes to the answer, where the map shows the spot close by. So
   opening the app tells where it is, and choosing a vehicle tells all about it, without another screen;
-- **change location** (*Change location* in the details, *Set location* when nothing is known yet): the map moves under a fixed pin and has the
-  **detected places** numbered on it: where drives and rides of the last `pins.candidateHours` ended, older pins and marks in that time, where a trip
-  took a tracked vehicle in that time however long it had stood there (it may have been a bus), and guesses of the last `pins.guessDays`, shown on Home or not (but for the one it is about). Below are *Set spot*, *Cancel* and the row *Detected places* with
-  their number (or *Searching…*, *None*), which unfolds their list, newest first, while the map stays in use. A tap on a row or a marker puts that
-  place under the pin and chooses it; dragging the map or *My location* lets go of it. *Set spot* takes the chosen place with its time; else
-  the point under the pin, where what is still there keeps its parking and what has left, or a first vehicle, is parked now. *Cancel* and back lead to
-  where one came from; back first folds an open list.
+- **change location** (*Change location* in the details, *Set location* when nothing is known yet): the map has the
+  [location chooser](#location-chooser-locationchooser), which begins close up at the spot. The `+`, *History*, *Settings* and the banner are away meanwhile. Below the map are *Set spot*, *Cancel* and the detected
+  places. *Set spot* takes the picked place with its time; else the point under the pin, where what is still there keeps its parking and what has
+  left, or a first vehicle, is parked now. *Cancel* and back lead to where one came from; back first folds an open list. The pins of the vehicles
+  are there to tap too: the one it is about does what *Cancel* does, and another one of its transport is swapped with it as by *Change vehicle*, with *Undo*,
+  after which the sheet is still about the vehicle one came for.
 
-**My location** (`MyLocationButton` + `MyLocationViewModel`): wherever the map moves under a fixed pin (*Change location*, *Add vehicle*), a
+**My location** (`MyLocationButton` + `MyLocationViewModel`): in every [location chooser](#location-chooser-locationchooser) a
 circled dot at the bottom right brings the map to the phone and keeps the zoom. It goes to the newest loc there is at once and to a new one as soon as GPS has it, for
 at most `tracking.gpsSearchTimeoutSeconds`; the dot is missing from the circle meanwhile. Dragging the map or leaving it ends the search, so a late loc never moves a pin that was just put right. A map that
 had no place to start from gets its usual zoom with the first loc. It asks for the location permission when that is missing, and a toast says why there is no new loc.
@@ -44,15 +43,25 @@ off) or *Show guesses*, with *Don't ask again* (`pins.askAboutGuesses` off). It 
 **Pins show what is known, without words:** a tracked vehicle is a solid pin, a guess and a numbered detected place are see-through with a dashed outline
 (`PinLook.isGuess`), and what has left is faded. Badges in lists (`PinBadge`) look the same. No sentence says how sure the app is or who set a pin.
 
-## Add vehicle (`AddVehicleScreen` + `AddVehicleViewModel`)
-A map `pins.addMapMeters` wide around the phone, with a fixed pin in the middle to put in the right place, and the detected places numbered on it and
-in the list below. Tapping one chooses it instead of the fixed pin; its chip with a cross takes that back. *Car* or *Bicycle*, a name if wanted, then
-*Add here*. A chosen guess becomes the vehicle, so its earlier parkings come along. It asks for the location permission once; without
-it one moves the map. A better loc moves the map only while the user hasn't.
+## Location chooser (`LocationChooser`)
+The one way to point out where a vehicle is: in *Add vehicle*, in *Change location* on Home and on the page of a parking spot. The map moves under a fixed pin
+in its middle, with the address bar over it and [*My location*](#home-homescreen--homeviewmodel) at the bottom right.
 
-The field over the map (`PlaceSearchField`) brings it to an address or a named place: close up for something in a street, `pins.addMapMeters` wide for a
-town or area. That lets go of a chosen place, and later locs leave the map alone. What was asked for last wins: dragging the map, choosing a place or
-*My location* ends the search. A toast says when nothing is found or there is no connection.
+The **detected places** are numbered on the map (not on the page of a spot, which moves only the pin of that parking): where drives and rides of the last `pins.candidateHours` ended, older pins and marks in that time, where a trip
+took a tracked vehicle in that time however long it had stood there (it may have been a bus), and guesses of the last `pins.guessDays`, shown on Home or not
+(but for the one it is about). The row *Detected places* below the map has their number (or *Searching…*, *None*) and unfolds their list,
+newest first, while the map stays in use. A tap on a row or a marker puts that place under the pin and picks it; whatever moves the map lets go of it.
+
+The address bar (`PlaceSearchField`) brings the map to an address or a named place: close up for something in a street, `pins.addMapMeters` wide for a
+town or area. What was asked for last wins: dragging the map, picking a place or *My location* ends the search. A toast says when nothing is
+found or there is no connection. It is empty each time one begins to choose.
+
+The map follows where it begins (the phone, or the spot) only while the user hasn't moved it or asked for something.
+
+## Add vehicle (`AddVehicleScreen` + `AddVehicleViewModel`)
+The [location chooser](#location-chooser-locationchooser) on a map `pins.addMapMeters` wide around the phone. Below it are *Car* or *Bicycle*, a name if wanted,
+*Add here* and the detected places. A picked guess becomes the vehicle, so its earlier parkings come along. It asks for the location permission once; without
+it one moves the map.
 
 ## Spot details (`SpotScreen` + `SpotViewModel`)
 The same content in two places (`SpotAbout`): in Home's sheet for what is shown there, and on a page of its own, with a small map, for one from the
@@ -65,8 +74,8 @@ pin that is there) lists what it can be instead: the other parked ones of that t
 choice can be undone.
 Below that is *Remove spot* (with Undo; not for a mere possibility).
 
-*Change location* (on the page only for what is there) moves the map under a fixed pin until *Set spot*; on Home that is the mode above, on the page it
-moves the pin of this parking, without detected places. *Undo* puts a moved pin back. Below it, under *Parking situation*, a
+*Change location* (on the page only for what is there) opens the [location chooser](#location-chooser-locationchooser) until *Set spot*; on Home that is the mode above, on the page it
+moves the pin of this parking, without detected places, and a tap on that pin does what *Cancel* does. *Undo* puts a moved pin back. Below it, under *Parking situation*, a
 **photo** and a **note**. The photo is taken or chosen with the same icon buttons as the picture below, for a pin or a parking mark; tapping the photo shows it over the whole screen. They belong to this parking
 and stay with it in the history.
 

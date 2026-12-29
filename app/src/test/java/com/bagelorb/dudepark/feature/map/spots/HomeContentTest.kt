@@ -19,8 +19,11 @@ import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.testing.ComposeHost
+import com.bagelorb.dudepark.core.testing.FakeLocationSource
+import com.bagelorb.dudepark.core.testing.FakePlaceFinder
 import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.render
+import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.core.ui.DudeParkTheme
 import com.bagelorb.dudepark.core.ui.PinColor
 import com.bagelorb.dudepark.core.ui.PinIcon
@@ -32,6 +35,7 @@ import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
 import java.time.Duration
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -64,6 +68,11 @@ class HomeContentTest {
     private var state by mutableStateOf(stateOf(CurrentSpots(listOf(car))))
     private val calls = mutableListOf<String>()
     private val snackbar = SnackbarHostState()
+    private val map = SpotMapState()
+    private val choosing = ChooserViewModels(
+        MyLocationViewModel(FakeLocationSource(), flowOf(null), testSettingsRepository()),
+        PlaceSearchViewModel(FakePlaceFinder(), testSettingsRepository()),
+    )
 
     private fun stateOf(spots: CurrentSpots) = HomeUiState(spots, looks = looks).let { it.copy(shown = it.answers.firstOrNull()) }
 
@@ -102,7 +111,7 @@ class HomeContentTest {
                 HomeLinks({ calls += "add" }, { calls += "history" }, { calls += "settings" }, null),
                 snackbar,
                 state.shown?.let(::aboutOf),
-            ) {}
+            ) { if (state.mode == HomeMode.CHANGE_LOCATION) LocationChooser(map, choosing, onLetGo = { state = state.copy(picked = null) }) }
         }
     }
 
@@ -310,22 +319,49 @@ class HomeContentTest {
     }
 
     @Test
-    fun addingShowsTheChosenPlaceAndTheOthersToChoose() {
-        val guess = car.copy(source = SpotSource.Pin(3), vehicle = null)
-        val chosen = mutableListOf<ParkingSpot?>()
-        val adding = AddVehicleUiState("Red car", places = listOf(guess, ride), chosen = guess, looks = looks, mapMeters = 1000)
-        val actions = AddVehicleActions({ calls += it.name }, {}, { chosen += it }, { calls += "add" })
-        val host = ComposeHost { DudeParkTheme(darkTheme = false) { AddVehicleContent(adding, actions) } }
-        host.shoot("add")
+    fun theAddressBarIsThereInsteadOfWhatLeadsElsewhereWhileTheLocationIsChanged() {
+        val host = host()
+        assertFalse("Address or place" in host.texts())
+        host.press("Show details")
 
+        host.press("Change location")
+
+        assertTrue(host.descriptions().containsAll(listOf("Search", "My location")))
+        assertTrue(host.descriptions().none { it in listOf("Add vehicle", "Parking history", "Settings") })
+        host.press("Cancel")
+        assertTrue("Settings" in host.descriptions())
+    }
+
+    @Test
+    fun draggingTheMapLetsGoOfThePickedPlace() {
+        val host = host()
+        host.press("Show details")
+        host.press("Change location")
+        state = state.copy(picked = ride)
+        host.idle()
+
+        map.onPan()
+
+        assertEquals(null, state.picked)
+    }
+
+    @Test
+    fun addingOffersTheDetectedPlacesAsChangingTheLocationDoes() {
+        val guess = car.copy(source = SpotSource.Pin(3), vehicle = null)
+        val picked = mutableListOf<ParkingSpot>()
+        val adding = AddVehicleUiState("Red car", places = listOf(guess, ride), chosen = guess, looks = looks)
+        val actions = AddVehicleActions({ calls += it.name }, {}, { picked += it }, { calls += "add" })
+        val host = ComposeHost { DudeParkTheme(darkTheme = false) { AddVehicleContent(adding, actions) } }
+        assertFalse("collapsed", "Car? · stayed 6 min" in host.texts())
+
+        host.press("Show detected places")
+        host.shoot("add")
         host.press("Car? · stayed 6 min")
-        host.press("Clear place")
         host.press("Bicycle")
         host.press("Add here")
 
-        assertEquals(listOf(ride, null), chosen)
+        assertEquals(listOf(ride), picked)
         assertEquals(listOf("BICYCLE", "add"), calls)
-        assertEquals(listOf(SpotMarker.Pin::class, SpotMarker.Numbered::class), addMarkersOf(adding).map { it::class })
     }
 
     /** The scaffold puts it at the edge of the screen while the sheet is up. */

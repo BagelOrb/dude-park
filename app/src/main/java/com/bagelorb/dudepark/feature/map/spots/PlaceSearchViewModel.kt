@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bagelorb.dudepark.core.location.PlaceAnswer
 import com.bagelorb.dudepark.core.location.PlaceFinder
+import com.bagelorb.dudepark.core.settings.SettingKeys
+import com.bagelorb.dudepark.core.settings.SettingsAccess
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,7 +21,10 @@ data class PlaceSearchUiState(
 )
 
 /** The field above a map that brings it to an address or a named place. */
-class PlaceSearchViewModel(private val finder: PlaceFinder) : ViewModel() {
+class PlaceSearchViewModel(private val finder: PlaceFinder, private val settings: SettingsAccess) : ViewModel() {
+    /** How wide a map is that shows the surroundings of a place. */
+    val mapMeters: Int get() = settings.settings.value[SettingKeys.PINS_ADD_MAP_METERS]
+
     private val state = MutableStateFlow(PlaceSearchUiState())
     val uiState: StateFlow<PlaceSearchUiState> = state.asStateFlow()
 
@@ -42,6 +47,12 @@ class PlaceSearchViewModel(private val finder: PlaceFinder) : ViewModel() {
     fun stop() {
         search?.cancel()
         state.update { it.copy(isSearching = false, answer = null) }
+    }
+
+    /** The next one to look for a place begins with an empty field. */
+    fun clear() {
+        stop()
+        edit("")
     }
 
     fun onAnswered() = state.update { it.copy(answer = null) }

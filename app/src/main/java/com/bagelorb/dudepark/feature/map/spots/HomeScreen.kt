@@ -77,21 +77,20 @@ class HomeLinks(
 
 /**
  * The home screen: a map with what is parked and a sheet about one of them on it. Pulling the sheet up, or choosing one, shows all about
- * it, from [viewModelsOf] its spot, and its last trip on the map; in *Change location* the map moves under a pin and has the detected
+ * it, from [viewModelsOf] its spot, and its last trip on the map; in *Change location* the map has a [LocationChooser] and the detected
  * places on it. [banner] is what must be said above it all, such as that tracking is off; it gets whether the app knows of nothing yet, so
  * that the sheet offers to start it.
  */
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
-    myLocation: MyLocationViewModel,
+    choosing: ChooserViewModels,
     links: HomeLinks,
     viewModelsOf: @Composable (SpotSource) -> SpotViewModels,
     modifier: Modifier = Modifier,
     banner: @Composable (isFirst: Boolean) -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val mine by myLocation.uiState.collectAsStateWithLifecycle()
     val map = rememberSaveable(saver = SpotMapState.Saver) { SpotMapState() }
     val snackbar = remember { SnackbarHostState() }
     SpotEditSnackbar(viewModel.outcomes, snackbar, viewModel::undo)
@@ -101,7 +100,10 @@ fun HomeScreen(
         viewModel.setMode(HomeMode.ANSWER) // what is added is what Home is about then
         links.onAdd()
     }
-    val onMode = { mode: HomeMode -> viewModel.setModeOn(map, mode) }
+    val onMode = { mode: HomeMode ->
+        if (mode == HomeMode.CHANGE_LOCATION) choosing.search.clear()
+        viewModel.setModeOn(map, mode)
+    }
     val about = viewModels?.let { key(shown.source) { aboutOf(shown, it, onMode, viewModel) } }
     // Closing the details, or going to those of another, is the end of what was done in them.
     val onChoose = { answer: ParkingSpot ->
@@ -109,8 +111,10 @@ fun HomeScreen(
         viewModel.choose(answer)
     }
     ForgetsWhenClosed(viewModels?.details, isOpen = state.isAboutShown)
-    val onPick = { spot: ParkingSpot -> viewModel.pickOn(map, spot) }
-    UnpicksWhenPanned(map, viewModel)
+    val onPick = { spot: ParkingSpot ->
+        map.bringUnderPin(spot)
+        viewModel.pick(spot)
+    }
     val actions = HomeSheetActions(
         onChoose = onChoose,
         onMode = onMode,
@@ -123,26 +127,47 @@ fun HomeScreen(
     // Not over the Undo of what made it a tracked one.
     if (state.asksToHideGuesses && snackbar.currentSnackbarData == null) HideGuessesDialog(viewModel::answerHideGuesses)
     HomeContent(state, actions, links, snackbar, about, modifier, { banner(state.current != null && state.shown == null) }) { coveredPx ->
-        // Without any spot the map starts where the phone was, but doesn't follow it: the user may be looking around.
-        var start by remember { mutableStateOf<GeoPoint?>(null) }
-        val me = newestOf(state.latestLoc, mine.loc)
-        if (start == null) start = me
-        val markers = markersOf(state)
-        Box(Modifier.fillMaxSize()) {
-            // The numbered places are what the map is about while the location is changed.
-            val way = about?.state?.way.orEmpty().takeIf { state.mode != HomeMode.CHANGE_LOCATION }.orEmpty()
-            SpotMap(markers, me, cameraOf(state, start, way, map.before), Modifier.fillMaxSize(), map, coveredPx, way) { marker ->
-                val spot = spotOf(marker, state) ?: return@SpotMap
-                when {
-                    marker is SpotMarker.Numbered -> onPick(spot)
-                    state.mode != HomeMode.CHANGE_LOCATION -> onChoose(spot)
-                }
-            }
-            if (state.mode == HomeMode.CHANGE_LOCATION) {
-                val corner = Modifier.align(Alignment.BottomEnd).padding(8.dp)
-                MyLocationButton(myLocation, map, corner, onLocate = { viewModel.pick(null) })
+        HomeMap(viewModel, state, actions, about, choosing, map, coveredPx)
+    }
+}
+
+/** The map of Home, of which [coveredPx] at the bottom are under the sheet. */
+@Composable
+private fun HomeMap(
+    viewModel: HomeViewModel,
+    state: HomeUiState,
+    actions: HomeSheetActions,
+    about: AboutSpot?,
+    choosing: ChooserViewModels,
+    map: SpotMapState,
+    coveredPx: Float,
+) {
+    val mine by choosing.myLocation.uiState.collectAsStateWithLifecycle()
+    val shown = state.shown
+    // Without any spot the map starts where the phone was, but doesn't follow it: the user may be looking around.
+    var start by remember { mutableStateOf<GeoPoint?>(null) }
+    val me = newestOf(state.latestLoc, mine.loc)
+    if (start == null) start = me
+    val isChanging = state.mode == HomeMode.CHANGE_LOCATION
+    Box(Modifier.fillMaxSize()) {
+        // The numbered places are what the map is about while the location is changed.
+        val way = about?.state?.way.orEmpty().takeIf { !isChanging }.orEmpty()
+        val onLetGo = { viewModel.pick(null) }
+        val camera = if (isChanging) {
+            val begin = ChooserBegin(shown?.place?.toGeoPoint() ?: me, isCloseUp = shown != null)
+            chooserCameraOf(begin, state.picked, map, choosing, onLetGo)
+        } else {
+            cameraOf(state, start, way)
+        }
+        SpotMap(markersOf(state), me, camera, Modifier.fillMaxSize(), map, coveredPx, way) { marker ->
+            val spot = spotOf(marker, state) ?: return@SpotMap
+            when {
+                marker is SpotMarker.Numbered -> actions.onPick(spot)
+                isChanging -> viewModel.chooseInstead(spot, about?.state?.swap?.options.orEmpty())
+                else -> actions.onChoose(spot)
             }
         }
+        if (isChanging) LocationChooser(map, choosing, onLetGo)
     }
 }
 
@@ -229,7 +254,8 @@ internal fun HomeContent(
         // The map ends above the lowered sheet, so its attribution stays in view.
         Box(Modifier.fillMaxSize().padding(padding)) {
             map(if (state.mode.isRaised) belowPx.toFloat() else 0f)
-            if (isChanging) Crosshair(Modifier.align(Alignment.Center))
+            // The address bar is there while the location is changed, and nothing leads away then but what that is about.
+            if (isChanging) return@Box
             Column(Modifier.fillMaxWidth().statusBarsPadding().padding(8.dp)) {
                 banner()
                 Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -271,21 +297,6 @@ internal const val BELOW_SHARE = 0.4f
 private fun MapButton(icon: ImageVector, description: Int, onClick: () -> Unit) {
     FilledTonalIconButton(onClick = onClick) { Icon(icon, contentDescription = stringResource(description)) }
 }
-
-/** A pin whose tip is the middle of the map. */
-@Composable
-internal fun Crosshair(modifier: Modifier = Modifier) {
-    // The tip of the icon is at 22 of its 24 units.
-    val tipBelowMiddle = CROSSHAIR_SIZE * (22f / 24f - 0.5f)
-    Icon(
-        Icons.Filled.Place,
-        contentDescription = null,
-        modifier.offset(y = -tipBelowMiddle).size(CROSSHAIR_SIZE),
-        tint = MaterialTheme.colorScheme.primary,
-    )
-}
-
-private val CROSSHAIR_SIZE = 48.dp
 
 /** The sheet is up exactly while the details are shown, whether a button or the finger did it; without a spot there are none. */
 @OptIn(ExperimentalMaterial3Api::class)

@@ -241,11 +241,17 @@ class HomeViewModel(
         viewModelScope.launch { actions.remove(spot)?.let { edits.emit(SpotEdit(it, SpotEdit.Kind.REMOVED)) } }
     }
 
-    /** The shown pin is of [option]. One that is no longer an option by now does nothing: the new ones are on their way. */
+    /**
+     * The shown pin is of [option]. One that is no longer an option by now does nothing: the new ones are on their way. Afterwards it is
+     * still about the pin, but about the vehicle where that was to go elsewhere: in *Change location*, which ends with this.
+     */
     fun swap(option: SwapOption) {
-        val pin = uiState.value.shown?.source as? SpotSource.Pin ?: return
+        val state = uiState.value
+        val pin = state.shown?.source as? SpotSource.Pin ?: return
         val before = chosen.value
-        chosen.value = Chosen(null, pin)
+        val isChanging = state.mode == HomeMode.CHANGE_LOCATION
+        if (isChanging) mode.value = state.back
+        if (!isChanging || state.shown.vehicle?.isTracked != true) chosen.value = Chosen(null, pin)
         viewModelScope.launch {
             val undo = vehicles.swap(pin.id, option)
             // The pin itself goes when the other one is under way: then it is still about the vehicle.
