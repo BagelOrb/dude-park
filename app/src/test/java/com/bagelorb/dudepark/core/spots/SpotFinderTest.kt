@@ -67,7 +67,7 @@ class SpotFinderTest {
         pins.addPin(pin(1, 12_000.0))
         val finder = finder()
 
-        val others = finder.others(finder.current.first().parked).first()
+        val others = finder.others(finder.current.first().guesses).first()
 
         assertNear(6_000.0, others.single())
     }

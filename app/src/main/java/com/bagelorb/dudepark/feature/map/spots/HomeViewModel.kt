@@ -67,15 +67,16 @@ data class HomeUiState(
     val mode: HomeMode = HomeMode.ANSWER,
     val looks: Map<Transport, PinLook>,
 ) {
-    /** What is parked, what has left and what has no place yet, in that order. */
+    /** What is parked, what has left and what has no place yet, and then the guesses. */
     val answers: List<HomeAnswer>
         get() = current?.answers.orEmpty()
     val shownSpot: ParkingSpot? get() = (shown as? HomeAnswer.At)?.spot
 }
 
-internal val CurrentSpots.spots: List<ParkingSpot> get() = parked + left
+internal val CurrentSpots.spots: List<ParkingSpot> get() = parked + left + guesses
 
-private val CurrentSpots.answers: List<HomeAnswer> get() = spots.map(HomeAnswer::At) + unplaced.map(HomeAnswer::NoPlace)
+private val CurrentSpots.answers: List<HomeAnswer>
+    get() = (parked + left).map(HomeAnswer::At) + unplaced.map(HomeAnswer::NoPlace) + guesses.map(HomeAnswer::At)
 
 private fun shownOf(answers: List<HomeAnswer>, chosen: Any?): HomeAnswer? =
     answers.firstOrNull { it.key == chosen } ?: answers.firstOrNull()

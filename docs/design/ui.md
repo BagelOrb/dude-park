@@ -27,7 +27,7 @@ A map over the whole screen with a sheet over its bottom, and History and Settin
 export is open. The sheet has one of these (`HomeMode`):
 - **the answer:** the icon and name of one of my vehicles, or of a **guess** with a question mark (*Car?*), and since when it is there or when it left;
   **Navigate** (a `geo:` link to any maps app), *Not here?*, *Details* and, for what left, *Still here*. Chips choose between my vehicles, which are
-  all always there, those that are parked first, and what else is shown; `pins.showGuesses` adds the newest guess of each transport. Tapping a pin on the map opens its details.
+  all always there, those that are parked first, then what else is shown; `pins.showGuesses` adds the newest guess of each transport. Tapping a pin on the map opens its details.
   A vehicle without a place says *No spot yet* and offers *Set it by hand*, as does Home when there is nothing at all;
 - **the others** (*Not here?*, or drag the sheet up): where drives and rides of the last `pins.candidateHours` ended, older pins and
   marks in that time, and guesses of the last `pins.guessDays`, shown on Home or not (but for the one it is about), newest first, numbered in the list and on the map, which zooms out to hold them all. *It was here* makes one the answer;

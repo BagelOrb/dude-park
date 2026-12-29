@@ -52,7 +52,8 @@ sees no guesses.
 
 ## Home (T50)
 - Every own vehicle is always there: parked, left, or without a place yet.
-- `pins.showGuesses` (on): also the newest guess of each transport, as long as it is the newest of its transport and not beside an own
+- `pins.showGuesses` (on): also the newest guess of each transport, after my vehicles, as long as it is the newest of its transport (also
+  than the last place of an own vehicle that has left) and not beside an own
   vehicle. One that has left only when there is nothing else. Off, guesses are only behind *Not here?*, and in the history when asked for.
 - *Not here?* lists guesses whether they are shown or not, none older than `pins.guessDays` (14).
 

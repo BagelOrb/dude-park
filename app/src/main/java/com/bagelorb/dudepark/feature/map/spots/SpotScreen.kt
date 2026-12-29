@@ -169,7 +169,8 @@ internal fun SpotContent(
 private fun PinAndName(state: SpotUiState, spot: ParkingSpot, isOpen: Boolean, onIcon: (() -> Unit)?) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         val look = spot.look(state.looks)
-        if (onIcon == null) PinBadge(look, size = 56.dp, isFaded = spot.leftMillis != null) else EditablePinBadge(look, isOpen, onIcon)
+        val isLeft = spot.leftMillis != null
+        if (onIcon == null) PinBadge(look, size = 56.dp, isFaded = isLeft) else EditablePinBadge(look, isLeft, isOpen, onIcon)
         Text(nameText(spot), style = MaterialTheme.typography.titleLarge)
     }
 }

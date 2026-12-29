@@ -219,7 +219,7 @@ class HomeViewModelTest {
         assertEquals(listOf(SpotSource.Pin(2)), vm.state.others?.map { it.source })
         assertEquals("and once on the map", 2, markersOf(vm.state).size)
 
-        vm.choose(vm.state.answers.last())
+        vm.choose(vm.state.answers.first { it is HomeAnswer.NoPlace })
         assertEquals("without a place", listOf(SpotSource.Pin(2)), vm.state.others?.map { it.source })
         vm.choose(vm.state.answers.first { it.vehicle?.isOwn != true })
         assertEquals("not beside itself", emptyList<SpotSource>(), vm.state.others?.map { it.source })
@@ -237,5 +237,17 @@ class HomeViewModelTest {
 
         assertEquals(Transport.VEHICLE to true, vm.state.shownSpot?.vehicle?.let { it.transport to it.isOwn })
         assertEquals(listOf(Transport.BICYCLE), vm.state.current?.unplaced?.map { it.transport })
+    }
+
+    @Test
+    fun myVehicleComesBeforeAGuessAlsoWhenItLeftOrHasNoPlace() = runTest {
+        day.vehicles.add(Vehicle(0, Transport.VEHICLE, 0, "Red car"))
+        day.addPin(2)
+        val vm = watched()
+        assertEquals("no place", "Red car", vm.state.shown?.vehicle?.name)
+
+        day.addPin(1, east = 0.0, minutesAgo = 600, vehicle = day.vehicles.stored.first { it.name == "Red car" })
+        day.pins.remove(1)
+        assertEquals("Red car", vm.state.shown?.vehicle?.name)
     }
 }

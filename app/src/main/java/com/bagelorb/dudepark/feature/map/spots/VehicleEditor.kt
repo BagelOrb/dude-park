@@ -72,9 +72,9 @@ internal fun vehicleEditsOf(viewModel: VehicleViewModel): VehicleEdits? {
     }
 }
 
-/** The pin's icon, which with a pencil on it opens and closes the [VehicleEditor]. */
+/** The pin's icon, faded when it has left, which with a pencil on it opens and closes the [VehicleEditor]. */
 @Composable
-internal fun EditablePinBadge(look: PinLook, isOpen: Boolean, onClick: () -> Unit) {
+internal fun EditablePinBadge(look: PinLook, isFaded: Boolean, isOpen: Boolean, onClick: () -> Unit) {
     val label = stringResource(R.string.vehicle_title)
     val button = Modifier.semantics {
         contentDescription = label
@@ -87,7 +87,7 @@ internal fun EditablePinBadge(look: PinLook, isOpen: Boolean, onClick: () -> Uni
     // Not clipped to the circle, as the pencil sticks out of it and is what one aims at.
     val ripple = ripple(bounded = false, radius = 28.dp)
     Box(button.clickable(interactionSource = null, indication = ripple, role = Role.Button, onClick = onClick)) {
-        PinBadge(look, size = 56.dp)
+        PinBadge(look, size = 56.dp, isFaded = isFaded)
         val colors = MaterialTheme.colorScheme
         Box(
             Modifier.align(Alignment.BottomEnd).size(22.dp).background(colors.surface, CircleShape).padding(2.dp)

@@ -21,9 +21,9 @@ class ParkingSpotTest {
     private fun current(pins: List<ParkPin>, marks: List<ParkingMark> = emptyList(), showsGuesses: Boolean = true) =
         currentSpots(pins, marks, pins.mapNotNull { it.vehicle }.distinct(), nearMeters = 100.0, showsGuesses)
 
-    private val CurrentSpots.isEmpty get() = this == CurrentSpots(emptyList())
+    private val CurrentSpots.isEmpty get() = this == CurrentSpots()
 
-    private val CurrentSpots.sources get() = parked.map { it.source }
+    private val CurrentSpots.sources get() = (parked + guesses).map { it.source }
 
     @Test
     fun withoutPinsAndMarksThereIsNoSpot() {
@@ -60,6 +60,14 @@ class ParkingSpotTest {
         assertTrue(current(listOf(pin(2, 200)), showsGuesses = false).isEmpty)
         assertEquals("where the car left from", 150L, current(listOf(left, pin(2, 200)), showsGuesses = false).left.single().leftMillis)
         assertTrue(current(listOf(pin(2, 200, removal = PinRemoval(250, PinRemoval.By.TRIP))), showsGuesses = false).isEmpty)
+    }
+
+    @Test
+    fun aGuessFromBeforeMyCarWasLastParkedDoesNotTurnUpWhenItLeaves() {
+        val left = pin(2, 200, removal = PinRemoval(250, PinRemoval.By.TRIP)).copy(vehicle = myCar)
+
+        assertEquals(CurrentSpots(left = current(listOf(left)).left), current(listOf(pin(1, 100), left)))
+        assertEquals("a newer one does", listOf(SpotSource.Pin(3)), current(listOf(left, pin(3, 300))).guesses.map { it.source })
     }
 
     @Test
@@ -134,7 +142,7 @@ class ParkingSpotTest {
     fun aLaterTripEndsTheMark() {
         assertEquals(listOf(SpotSource.Pin(1)), current(listOf(pin(1, 300)), listOf(mark(5, 200))).sources)
         val alsoLeft = pin(1, 300, removal = PinRemoval(400, PinRemoval.By.TRIP))
-        assertEquals(emptyList<SpotSource>(), current(listOf(alsoLeft), listOf(mark(5, 200))).sources)
+        assertEquals(emptyList<ParkingSpot>(), current(listOf(alsoLeft), listOf(mark(5, 200))).parked)
     }
 
     @Test
@@ -147,7 +155,7 @@ class ParkingSpotTest {
         val spots = current(listOf(pin(1, 100, removal = PinRemoval(150, PinRemoval.By.TRIP))))
 
         assertEquals(emptyList<ParkingSpot>(), spots.parked)
-        assertEquals(150L, spots.left.single().leftMillis)
+        assertEquals(150L, spots.guesses.single().leftMillis)
     }
 
     @Test
