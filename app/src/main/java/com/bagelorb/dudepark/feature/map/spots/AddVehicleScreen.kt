@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
+import com.bagelorb.dudepark.core.location.PlaceAnswer
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.ui.PinBadge
 import com.bagelorb.dudepark.domain.pins.Place
@@ -60,29 +61,43 @@ class AddVehicleActions(
 fun AddVehicleScreen(
     viewModel: AddVehicleViewModel,
     myLocation: MyLocationViewModel,
+    search: PlaceSearchViewModel,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val mine by myLocation.uiState.collectAsStateWithLifecycle()
+    val searching by search.uiState.collectAsStateWithLifecycle()
+    // What was asked for last is where the map goes.
+    LaunchedEffect(mine.isSearching) { if (mine.isSearching) search.stop() }
+    val choose = { spot: ParkingSpot? ->
+        search.stop()
+        viewModel.choose(spot)
+    }
     LaunchedEffect(state.isDone) { if (state.isDone) onDone() }
     LocationPermission(state.permissionPromptPending, viewModel::onPermissionPromptShown, viewModel::onPermissionResult)
     val map = rememberSaveable(saver = SpotMapState.Saver) { SpotMapState() }
     val actions = AddVehicleActions(
-        viewModel::chooseTransport, viewModel::rename, viewModel::choose,
+        viewModel::chooseTransport, viewModel::rename, choose,
         onAdd = { (map.centre() ?: state.chosen?.place?.toGeoPoint())?.let { viewModel.addAt(Place(it.latitude, it.longitude)) } },
         viewModel::addWithoutPlace,
     )
     Column(modifier.fillMaxSize().imePadding()) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            val camera = addCameraOf(state, newestOf(state.latestLoc), newestOf(mine.loc), map)
+            val sought = searching.answer as? PlaceAnswer.Found
+            val camera = addCameraOf(state, newestOf(state.latestLoc), newestOf(mine.loc), map, sought) {
+                viewModel.choose(null)
+                search.onAnswered()
+            }
             SpotMap(addMarkersOf(state), newestOf(state.latestLoc, mine.loc), camera, Modifier.fillMaxSize(), map) { marker ->
-                if (marker is SpotMarker.Numbered) viewModel.choose(state.places?.getOrNull(marker.number - 1))
+                if (marker is SpotMarker.Numbered) choose(state.places?.getOrNull(marker.number - 1))
             }
             if (state.chosen == null) {
                 Crosshair(Modifier.align(Alignment.Center))
                 MyLocationButton(myLocation, map, Modifier.align(Alignment.BottomEnd).padding(8.dp))
             }
+            // The end stays free for the compass.
+            PlaceSearchField(search, map, myLocation::stop, Modifier.align(Alignment.TopStart).padding(8.dp).padding(end = 48.dp))
         }
         AddVehicleContent(state, actions, Modifier.weight(1f))
     }
@@ -97,23 +112,45 @@ internal fun addMarkersOf(state: AddVehicleUiState): List<SpotMarker> = state.pl
 /**
  * The chosen place, or [AddVehicleUiState.mapMeters] around [me]. A better loc only moves the map as long as the user hasn't, and neither
  * does turning the screen. Once the user [asked] for their location the map is theirs: that only sets where a map without a start begins.
+ * A place that was [sought] is a new start, also instead of the chosen place, which [onSought] should let go of.
  */
 @Composable
-internal fun addCameraOf(state: AddVehicleUiState, me: GeoPoint?, asked: GeoPoint?, map: SpotMapState): CameraTarget? {
-    var start by remember { mutableStateOf(map.before) }
+internal fun addCameraOf(
+    state: AddVehicleUiState,
+    me: GeoPoint?,
+    asked: GeoPoint?,
+    map: SpotMapState,
+    sought: PlaceAnswer.Found?,
+    onSought: () -> Unit,
+): CameraTarget? {
+    val surroundingsOf = { point: GeoPoint -> around(point, state.mapMeters.toDouble()) }
+    var start by remember { mutableStateOf<CameraTarget?>(map.before?.let(surroundingsOf)) }
     // The loc that the map went to last; kept when the screen is turned, to still tell whether the user moved it since.
     var followed by rememberSaveable(stateSaver = GeoPointSaver) { mutableStateOf(null) }
+    var isSought by rememberSaveable { mutableStateOf(false) }
+    // The newest loc of the button when the place was sought: only a newer one says that the user went on from there.
+    var askedBefore by rememberSaveable(stateSaver = GeoPointSaver) { mutableStateOf(null) }
+    LaunchedEffect(sought) {
+        if (sought == null) return@LaunchedEffect
+        val point = sought.place.toGeoPoint()
+        start = if (sought.isExact) CameraTarget.Single(point) else surroundingsOf(point)
+        isSought = true
+        askedBefore = asked
+        map.goTo(point)
+        onSought()
+    }
     LaunchedEffect(me, asked, state.chosen) {
+        if (isSought && asked == askedBefore) return@LaunchedEffect
         if (asked != null) {
             // While the map shows the chosen place this doesn't move it; it is where to go back to.
-            if (start == null || state.chosen != null) start = asked
+            if (start == null || state.chosen != null) start = surroundingsOf(asked)
             return@LaunchedEffect
         }
         if (me == null || isMoved(followed, map.centre() ?: map.before, state.mapMeters)) return@LaunchedEffect
         followed = me
-        start = me
+        start = surroundingsOf(me)
     }
-    return state.chosen?.let { CameraTarget.Single(it.place.toGeoPoint()) } ?: start?.let { around(it, state.mapMeters.toDouble()) }
+    return state.chosen?.let { CameraTarget.Single(it.place.toGeoPoint()) } ?: start
 }
 
 /** Whether the user moved a map of [mapMeters] wide that went to the loc [followed] and has its [centre] here now. */

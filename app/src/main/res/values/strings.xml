@@ -547,6 +547,11 @@
     <string name="my_location_denied">Location permission denied. Allow it in Settings › Apps › Dude Park › Permissions.</string>
     <string name="my_location_gps_off">GPS is switched off. Turn on Location in quick settings.</string>
     <string name="my_location_not_found">Your location now can\'t be found. Move the map by hand.</string>
+    <string name="place_search">Search</string>
+    <string name="place_search_hint">Address or place</string>
+    <string name="place_search_clear">Clear</string>
+    <string name="place_search_not_found">Place not found</string>
+    <string name="place_search_unavailable">Can\'t search now. Check your internet connection.</string>
     <string name="place_set">Set spot</string>
     <string name="home_corrected">Parking spot set</string>
     <string name="home_removed">Spot removed</string>
