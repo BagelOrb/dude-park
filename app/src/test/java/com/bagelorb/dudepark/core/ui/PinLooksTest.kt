@@ -30,13 +30,13 @@ class PinLooksTest {
     }
 
     @Test
-    fun aVehicleThatIsOrWasMyOwnIsNoGuess() {
+    fun aVehicleThatIsOrWasTrackedIsNoGuess() {
         val look = PinLook(PinIcon.CAR, PinColor.BLUE)
         val car = Vehicle(1, Transport.VEHICLE, 0, color = "red")
 
         assertEquals(look.copy(color = PinColor.RED), look.of(car))
-        assertEquals("former", look.copy(color = PinColor.RED), look.of(car.copy(isOwn = false)))
-        assertEquals(look.copy(isGuess = true), look.of(car.copy(color = null, isOwn = false)))
+        assertEquals("former", look.copy(color = PinColor.RED), look.of(car.copy(isTracked = false)))
+        assertEquals(look.copy(isGuess = true), look.of(car.copy(color = null, isTracked = false)))
         assertEquals(look.copy(isGuess = true), look.of(null))
     }
 

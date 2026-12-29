@@ -36,7 +36,7 @@ import kotlinx.coroutines.withContext
 data class AddVehicleUiState(
     val name: String = "",
     val transport: Transport = Transport.VEHICLE,
-    /** The places the app found, where no vehicle of the user's stands; null while they are looked for. */
+    /** The places the app found, where no tracked vehicle stands; null while they are looked for. */
     val places: List<ParkingSpot>? = null,
     /** The one of the [places] where it stands, or null when the user points it out. */
     val chosen: ParkingSpot? = null,

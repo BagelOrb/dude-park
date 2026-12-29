@@ -54,15 +54,15 @@ app, for *Undo*. No photo is larger than 1.9 MB: Android can't read a row of mor
 `set_by_hand` is 1 for a pin that the user set, or claimed: it needs no trip that ended there.
 
 ## Vehicles
-`vehicles(id, transport, created_millis, name, icon, color, picture, is_known)`: my cars and bicycles ([spec](../specs/vehicles.md)).
+`vehicles(id, transport, created_millis, name, icon, color, picture, is_known)`: cars and bicycles ([spec](../specs/vehicles.md)).
 All parkings of one vehicle point to its one row, and nothing about it is copied to them: a new name is one change of that row.
-`is_known` (in code `isOwn`) is 1 for an own vehicle and 0 while the user has said nothing about it. Then it can be a bus, so the lists don't
+`is_known` (in code `isTracked`) is 1 for a [tracked vehicle](../specs/tracked-vehicles.md) and 0 while the user has said nothing about it. Then it can be a bus, so the lists don't
 offer it, its pins are guesses, and which pins are of it is only what the app thinks. `domain.pins.vehicleLinks` works that out for the pins without a vehicle, by the trips that took one pin and
-left the next: with an own vehicle, before or after it, or else a new one that isn't. Two of those that such a pin connects become one. The keeper does so after
-each look, so also at the first start after an update and after a restore. Saying something about it makes it the user's own, for all its parkings. `icon` and
+left the next: with a tracked vehicle, before or after it, or else a new one that isn't. Two of those that such a pin connects become one. The keeper does so after
+each look, so also at the first start after an update and after a restore. Saying something about it makes it a tracked one, for all its parkings. `icon` and
 `color` are options of `pins.carIcon` and the like; `null`, or an option this version doesn't know, means the one in the settings.
 `picture` is a small square JPEG in the table itself, so that the backup copy holds it. A photo that is being taken waits in
-`cache/camera/` and is deleted once it is read. An own vehicle that the user removed (`Vehicle.isFormer`) has `is_known` 0 but still its name or look, which one that the user
+`cache/camera/` and is deleted once it is read. A tracked vehicle that the user removed (`Vehicle.isFormer`) has `is_known` 0 but still its name or look, which one that the user
 never said anything about can't have: its pins are no guesses, and it is neither linked, offered, claimed nor forgotten.
 A vehicle is only deleted when it is removed without ever having parked, when *Undo* takes back what made it (a swap, or saying where it stands),
 and never while a pin is of it.
@@ -96,7 +96,7 @@ and never while a pin is of it.
   estimate whose time doesn't exist in the live database (new ids). Parking marks are added unless the same one exists (its
   time, and its place or when it was made, as it can have been moved since). Park pins too (class, time and place), whether the stored one was removed or not; the keeper then looks at the log anew.
   An older backup brings back a vehicle that was removed since and has no name or look, or no parkings.
-  Vehicles that aren't and never were the user's own are left out, and those here forgotten: the keeper links their pins anew, now that there are more. Own
+  Vehicles that aren't and never were tracked are left out, and those here forgotten: the keeper links their pins anew, now that there are more. Tracked
   vehicles are added unless one of the same transport and creation time exists, which then keeps its own name and look; the added pins point to the ids they have here,
   and a stored pin without a vehicle gets that of the backup, but not what a swap said in it. So does a stored pin or mark get the note, the photo and,
   for a pin, the user's place if it has none itself. Label rows of the backup that the live

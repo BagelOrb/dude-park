@@ -321,7 +321,7 @@ class BackupRestorerTest {
 
     @Test
     fun aFormerVehicleKeepsItsNameInTheHistory() = runBlocking {
-        val rental = Vehicle(1, Transport.VEHICLE, createdMillis = 5, name = "Rental", isOwn = false)
+        val rental = Vehicle(1, Transport.VEHICLE, createdMillis = 5, name = "Rental", isTracked = false)
 
         restorer.restore(backupWith("b", emptyList(), emptyList(), listOf(pin(0, removedMillis = 77).copy(vehicle = rental)), listOf(rental)))
 
@@ -373,11 +373,11 @@ class BackupRestorerTest {
 
     @Test
     fun whatTheUserSaidNothingAboutIsLinkedAnewWithThePinsOfTheBackup() = runBlocking {
-        val unknown = Vehicle(1, Transport.VEHICLE, createdMillis = 5, isOwn = false)
+        val unknown = Vehicle(1, Transport.VEHICLE, createdMillis = 5, isTracked = false)
         live.vehicleDao().insert(unknown.toEntity())
         live.parkPinDao().insertAll(listOf(pin(5).copy(vehicle = unknown).toEntity()))
         val volvo = Vehicle(1, Transport.VEHICLE, createdMillis = 5, name = "Volvo")
-        val other = Vehicle(2, Transport.VEHICLE, createdMillis = 6, isOwn = false)
+        val other = Vehicle(2, Transport.VEHICLE, createdMillis = 6, isTracked = false)
 
         restorer.restore(backupWith("b", emptyList(), emptyList(), listOf(pin(0).copy(vehicle = other), pin(5).copy(vehicle = volvo)), listOf(volvo, other)))
 

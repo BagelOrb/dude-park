@@ -53,7 +53,7 @@ class AppContainerSettingsMirrorTest {
     fun theMirrorRowIsWrittenAtAppStartWithoutOpeningSettings() {
         AppContainer(context)
 
-        assertEquals("""{"version":2,"values":{}}""", mirrorRow())
+        assertEquals("""{"version":3,"values":{}}""", mirrorRow())
     }
 
     @Test
@@ -66,7 +66,7 @@ class AppContainerSettingsMirrorTest {
 
     @Test
     fun aDamagedSettingsFileIsSetAsideAndTheSettingsComeFromTheCopy() {
-        val copy = """{"version":2,"values":{"tracking.fixIntervalSeconds":120}}"""
+        val copy = """{"version":3,"values":{"tracking.fixIntervalSeconds":120}}"""
         val database = Room.databaseBuilder(context, DudeParkDatabase::class.java, DudeParkDatabase.FILE_NAME).build()
         runBlocking { database.settingsSnapshotDao().upsert(SettingsSnapshotEntity(json = copy, savedAt = 1)) }
         database.close()
@@ -79,7 +79,7 @@ class AppContainerSettingsMirrorTest {
         assertEquals(copy, file.readText())
         assertEquals("damaged", File(context.filesDir, "settings.json.unreadable").readText())
         repository.set(SettingKeys.LOC_INTERVAL_SECONDS, 300)
-        val changed = """{"version":2,"values":{"tracking.fixIntervalSeconds":300}}"""
+        val changed = """{"version":3,"values":{"tracking.fixIntervalSeconds":300}}"""
         assertEquals(changed, mirrorRow(changed))
     }
 }

@@ -35,7 +35,7 @@ class Motion(
 
 /**
  * What someone really does, second by second: each leg starts where the last one ended. A leg speeds up, brakes for its halts, and
- * bends off the straight line a little, as roads do. [parked] is where their own car and bicycle stand at the end.
+ * bends off the straight line a little, as roads do. [parked] is where the tracked car and bicycle stand at the end.
  */
 class TrueDay(seed: Long) {
     private val random = Random(seed)

@@ -73,15 +73,14 @@ internal fun SwapOptions(state: SpotUiState, spot: ParkingSpot, onChosen: (SwapO
 
 private fun vehicleOf(option: SwapOption): Vehicle? = when (option) {
     is SwapOption.Other -> option.pin.vehicle
-    is SwapOption.Own -> option.vehicle
-    SwapOption.New, SwapOption.NotMine -> null
+    is SwapOption.Unparked -> option.vehicle
+    SwapOption.New -> null
 }
 
 @Composable
 private fun optionText(option: SwapOption, transport: Transport): String = when (option) {
-    is SwapOption.Other, is SwapOption.Own -> nameText(vehicleOf(option), transport)
+    is SwapOption.Other, is SwapOption.Unparked -> nameText(vehicleOf(option), transport)
     SwapOption.New -> stringResource(R.string.swap_new)
-    SwapOption.NotMine -> stringResource(R.string.swap_not_mine)
 }
 
 @Composable
@@ -95,7 +94,6 @@ private fun whereText(option: SwapOption, spot: ParkingSpot): String = when (opt
             stringResource(R.string.swap_parked, momentText(option.pin.timeMillis), metersText(meters))
         }
     }
-    is SwapOption.Own -> stringResource(R.string.swap_known)
+    is SwapOption.Unparked -> stringResource(R.string.swap_unparked)
     SwapOption.New -> stringResource(R.string.swap_new_explained)
-    SwapOption.NotMine -> stringResource(R.string.swap_not_mine_explained)
 }
