@@ -13,6 +13,10 @@ How a change gets from idea to `main`. Applies to humans and coding agents.
    are tracked as GitHub issues that link to the spec.
 
 ## From ticket to `main`
+When the owner says **"Go."**, an agent starts the implementation and in principle continues through all the steps below
+until the PR is approved and merged, without requiring further human interaction. It settles open choices itself and names
+them in its closing message.
+
 1. **Branch** from the latest `main`: `feat/…`, `fix/…`, `docs/…`, `chore/…`.
 2. **Build test-first** ([testing](testing.md)): one failing test, the least
    code to pass it, repeat.
