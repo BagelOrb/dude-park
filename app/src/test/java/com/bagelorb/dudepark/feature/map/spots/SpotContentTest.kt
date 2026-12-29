@@ -79,7 +79,7 @@ class SpotContentTest {
 
     @Test
     fun onlyWhatIsStoredCanGetANoteAndAPhotoAndOnlyWhatIsThereCanBeMoved() {
-        val offers = listOf("Move the pin", "Take a photo")
+        val offers = listOf("Move pin", "Take photo")
         fun offered(spot: ParkingSpot): List<String> {
             val host = ComposeHost { DudeParkTheme(darkTheme = false) { Content(SpotUiState(spot, story, looks = looks)) } }
             assertTrue("an icon", offers.last() !in host.texts())
@@ -87,7 +87,7 @@ class SpotContentTest {
         }
 
         assertEquals(offers, offered(car))
-        assertEquals(listOf("Take a photo"), offered(car.copy(leftMillis = parkedAt + 1)))
+        assertEquals(listOf("Take photo"), offered(car.copy(leftMillis = parkedAt + 1)))
         assertEquals(emptyList<String>(), offered(car.copy(source = SpotSource.RideEnd(Transport.VEHICLE, parkedAt, car.place))))
     }
 
@@ -98,29 +98,30 @@ class SpotContentTest {
 
         val texts = detailsOf(SpotUiState(volvo, story, TripSearch.Done(trip), looks = looks))
 
-        assertTrue(texts.containsAll(listOf("Volvo", "Last trip", "1 h 30 min · 11.1 km")))
+        assertTrue(texts.containsAll(listOf("Volvo", "Last trip", "1 h 30 min · 11.1 km", "Show trip", "Remove spot", "Detection settings")))
         assertTrue("No trip to this spot was recorded." in detailsOf(SpotUiState(volvo, story, TripSearch.Done(null), looks = looks)))
         val mark = car.copy(source = SpotSource.Mark(1), transport = null)
         assertTrue(detailsOf(SpotUiState(mark, story, TripSearch.Done(null), looks = looks)).none { it == "Last trip" })
     }
 
     @Test
-    fun aPinAsksWhetherItIsThisOneAndListsTheOthers() {
+    fun aPinOffersToChangeItsVehicleAndListsTheOthers() {
         val fiat = ParkPin(2, parkedAt - 60_000, 52.001, 5.0, Transport.VEHICLE, 0, vehicle = Vehicle(2, Transport.VEHICLE, 0, "Fiat"))
         val van = SwapOption.Own(Vehicle(3, Transport.VEHICLE, 0, "Van", icon = "van", color = "purple"))
         val left = fiat.copy(id = 4, removal = PinRemoval(parkedAt, PinRemoval.By.TRIP), vehicle = null)
         val state = SpotUiState(car, story, looks = looks, swap = SwapState(listOf(SwapOption.Other(fiat), SwapOption.Other(left), van, SwapOption.New)))
-        assertTrue("Not this one?" in detailsOf(state))
-        assertTrue("Not this one?" !in detailsOf(SpotUiState(car, story, looks = looks)))
+        assertTrue("Change vehicle" in detailsOf(state))
+        assertTrue("Change vehicle" !in detailsOf(SpotUiState(car, story, looks = looks)))
 
         val texts = textsOf("swap") { Column { SwapOptions(state, car) {} } }
 
-        assertEquals(listOf("Fiat", "Car", "Van", "Another one"), texts.filterIndexed { i, _ -> i in listOf(2, 4, 6, 8) })
+        assertEquals(listOf("Fiat", "Car", "Van", "New vehicle"), texts.filterIndexed { i, _ -> i in listOf(2, 4, 6, 8) })
         assertTrue(texts[3].endsWith("111 m from here"))
         assertTrue(texts[5].startsWith("Under way since"))
+        assertEquals("Cancel", texts.last())
     }
 
-    private fun ComposeHost.icon() = nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.ContentDescription) == listOf("Name and pin") }
+    private fun ComposeHost.icon() = nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.ContentDescription) == listOf("Edit vehicle") }
 
     private fun ComposeHost.descriptions() = nodes().flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
 
@@ -150,7 +151,7 @@ class SpotContentTest {
         }
         assertTrue(host.texts().containsAll(offers + "Last trip"))
         assertTrue("icons", host.texts().none { "picture" in it })
-        assertEquals(listOf("Choose a picture", "Take a picture"), host.descriptions().filter { "picture" in it })
+        assertEquals(listOf("Choose picture", "Take picture"), host.descriptions().filter { "picture" in it })
 
         val closes = listOf<() -> Unit>({ host.click(host.icon()) }, { host.click("Done") }, { host.back() })
         for ((i, close) in closes.withIndex()) {
@@ -191,10 +192,10 @@ class SpotContentTest {
         val state = SpotUiState(car, story, looks = looks, swap = SwapState(listOf(SwapOption.New)))
         val host = ComposeHost { DudeParkTheme(darkTheme = false) { Content(state) } }
         host.click(host.icon())
-        host.click("Not this one?")
+        host.click("Change vehicle")
         assertTrue("Colour" in host.texts())
 
-        host.click(host.nodes().last { node -> node.config.getOrNull(SemanticsActions.OnClick) != null && node.hasText("Another one") })
+        host.click(host.nodes().last { node -> node.config.getOrNull(SemanticsActions.OnClick) != null && node.hasText("New vehicle") })
 
         assertTrue("Colour" !in host.texts())
     }

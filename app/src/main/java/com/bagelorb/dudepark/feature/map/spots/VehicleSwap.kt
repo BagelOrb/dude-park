@@ -30,7 +30,7 @@ import com.bagelorb.dudepark.domain.spots.ParkingSpot
 /** Saying that a spot is of another vehicle, and taking that back. */
 class SwapEdits(val onSwap: (SwapOption) -> Unit, val onUndo: () -> Unit)
 
-/** For when the app took the wrong one of two that stood close together: a question that opens the list of what it can be instead. */
+/** For when the app took the wrong one of two that stood close together: a button that opens the list of what it can be instead. */
 @Composable
 internal fun VehicleSwap(state: SpotUiState, spot: ParkingSpot, edits: SwapEdits) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
@@ -68,7 +68,7 @@ internal fun SwapOptions(state: SpotUiState, spot: ParkingSpot, onChosen: (SwapO
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         )
     }
-    TextButton(onClick = { onChosen(null) }) { Text(stringResource(R.string.swap_cancel)) }
+    TextButton(onClick = { onChosen(null) }) { Text(stringResource(R.string.settings_cancel)) }
 }
 
 private fun vehicleOf(option: SwapOption): Vehicle? = when (option) {

@@ -91,18 +91,18 @@ class HomeContentTest {
     }
 
     @Test
-    fun theAnswerIsMyCarAndNotHereListsTheOthersOneCanPick() {
+    fun theAnswerIsMyCarAndOtherPlacesListsWhatOneCanChooseInstead() {
         val host = host()
         host.shoot("home")
         assertTrue("Red car" in host.texts())
-        assertFalse("Other places" in host.texts())
+        assertFalse("Car? · stayed 6 min" in host.texts())
 
-        host.press("Not here?")
+        host.press("Other places")
         host.shoot("home-others")
 
-        assertTrue(host.texts().containsAll(listOf("Other places", "Car? · stayed 6 min")))
+        assertTrue("Car? · stayed 6 min" in host.texts())
         assertEquals(HomeMode.OTHERS, state.mode)
-        host.press("It was here")
+        host.press("Choose")
         assertEquals("was ${ride.timeMillis}", calls.last())
     }
 
@@ -122,7 +122,7 @@ class HomeContentTest {
         host.shoot("home-empty")
 
         host.press("Add vehicle")
-        host.press("Find it for me")
+        host.press("Start tracking")
 
         assertEquals(listOf("add", "find"), calls)
     }
@@ -133,9 +133,9 @@ class HomeContentTest {
         val host = host()
         assertTrue("Remove vehicle" in host.texts())
 
-        host.press("Set it by hand")
+        host.press("Pick on map")
         host.shoot("home-placing")
-        host.press("Parked here")
+        host.press("Set spot")
 
         assertEquals("park", calls.last())
     }
@@ -147,7 +147,7 @@ class HomeContentTest {
 
         val host = host()
         assertTrue(host.texts().any { it.startsWith("Left: ") })
-        host.press("Still here")
+        host.press("Mark as parked")
         assertEquals("was ${car.timeMillis}", calls.last())
     }
 
@@ -195,9 +195,9 @@ class HomeContentTest {
         val answers = mutableListOf<Pair<Boolean, Boolean>>()
         val host = ComposeHost { DudeParkTheme(darkTheme = false) { OnlyOwnQuestion { isOnlyOwn, asksAgain -> answers += isOnlyOwn to asksAgain } } }
 
-        host.press("Only my vehicles")
+        host.press("Hide guesses")
         host.press("Don't ask again")
-        host.press("Keep showing guesses")
+        host.press("Show guesses")
 
         assertEquals(listOf(true to true, false to false), answers)
     }
@@ -212,10 +212,10 @@ class HomeContentTest {
         host.shoot("add")
 
         host.press("Car? · stayed 6 min")
-        host.press("Choose another place")
+        host.press("Clear place")
         host.press("Bicycle")
         host.press("Add here")
-        host.press("No spot yet")
+        host.press("Add without place")
 
         assertEquals(listOf(ride, null), chosen)
         assertEquals(listOf("BICYCLE", "add", "no spot"), calls)

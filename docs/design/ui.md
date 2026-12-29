@@ -9,7 +9,7 @@ There are no tabs but one stack: **Home** at the bottom, and on top of it what o
 ```text
 Home (map + sheet)
 ├─ History ─────────────▶ Spot details
-├─ a pin, or Details ───▶ Spot details ──▶ Adjust detection, Raw data (developer mode)
+├─ a pin, or Details ───▶ Spot details ──▶ Detection settings, Raw data (developer mode)
 ├─ tracking banner ─────▶ Tracking
 └─ Settings
    ├─ Parking detection
@@ -26,20 +26,20 @@ graphs in `app` link them.
 A map over the whole screen with a sheet over its bottom, and **+** (add a vehicle), History and Settings at the top right. Always my own data, also while an
 export is open. The sheet has one of these (`HomeMode`):
 - **the answer:** the icon and name of one of my vehicles, or of a **guess** with a question mark (*Car?*), and since when it is there or when it left;
-  **Navigate** (a `geo:` link to any maps app), *Not here?*, *Details* and, for what left, *Still here*. Chips choose between my vehicles, which are
+  **Navigate** (a `geo:` link to any maps app), *Other places*, *Details* and, for what left, *Mark as parked*. Chips choose between my vehicles, which are
   all always there, those that are parked first, then what else is shown; `pins.showGuesses` adds the newest guess of each transport. Tapping a pin on the map opens its details.
-  A vehicle without a place says *No spot yet* and offers *Set it by hand* and *Remove vehicle*. When there is nothing at all, as at the first open,
-  Home offers *Add vehicle* and *Find it for me*, which starts tracking (*Not here?*'s other places when that runs already);
-- **the others** (*Not here?*, or drag the sheet up): where drives and rides of the last `pins.candidateHours` ended, older pins and
-  marks in that time, and guesses of the last `pins.guessDays`, shown on Home or not (but for the one it is about), newest first, numbered in the list and on the map, which zooms out to hold them all. *It was here* makes one the answer;
-- **placing** (*Somewhere else*): the map moves under a fixed pin; *Parked here* stores its place.
+  A vehicle without a place says *No spot yet* and offers *Pick on map*, *Other places* and *Remove vehicle*. When there is nothing at all, as at the first open,
+  Home offers *Add vehicle* and *Start tracking* (*Other places* when that runs already);
+- **the others** (*Other places*, or drag the sheet up): where drives and rides of the last `pins.candidateHours` ended, older pins and
+  marks in that time, and guesses of the last `pins.guessDays`, shown on Home or not (but for the one it is about), newest first, numbered in the list and on the map, which zooms out to hold them all. *Choose* makes one the answer;
+- **placing** (*Pick on map*): the map moves under a fixed pin; *Set spot* stores its place.
 
 Corrections are about the vehicle that was shown: it stands there now, as a park pin set by hand. They have *Undo* in a snackbar. The other spots are only looked for while they are listed. The camera
 moves when the answer, the mode or the height of the sheet changes, and keeps clear of the sheet. Back leads from the others or placing
 to the answer.
 
-When a vehicle has just become the user's own, added or claimed, it is the one shown and, while guesses are shown, a dialog offers *Only my vehicles* (`pins.showGuesses`
-off) or *Keep showing guesses*, with *Don't ask again* (`pins.askOnlyOwn` off). It waits until the snackbar with *Undo* is gone.
+When a vehicle has just become the user's own, added or claimed, it is the one shown and, while guesses are shown, a dialog offers *Hide guesses* (`pins.showGuesses`
+off) or *Show guesses*, with *Don't ask again* (`pins.askOnlyOwn` off). It waits until the snackbar with *Undo* is gone.
 
 **Pins show what is known, without words:** one of my vehicles is a solid pin, a guess and a numbered other place are see-through with a dashed outline
 (`PinLook.isGuess`), and what has left is faded. Badges in lists (`PinBadge`) look the same. No sentence says how sure the app is or who set a pin.
@@ -47,19 +47,19 @@ off) or *Keep showing guesses*, with *Don't ask again* (`pins.askOnlyOwn` off). 
 ## Add vehicle (`AddVehicleScreen` + `AddVehicleViewModel`)
 A map `pins.addMapMeters` wide around the phone, with a fixed pin in the middle to put in the right place, and the other places numbered on it and
 in the list below. Tapping one chooses it instead of the fixed pin; its chip with a cross takes that back. *Car* or *Bicycle*, a name if wanted, then
-*Add here* or *No spot yet*. A chosen guess becomes the vehicle, so its earlier parkings come along. It asks for the location permission once; without
+*Add here* or *Add without place*. A chosen guess becomes the vehicle, so its earlier parkings come along. It asks for the location permission once; without
 it one moves the map. A better loc moves the map only while the user hasn't.
 
 ## Spot details (`SpotScreen` + `SpotViewModel`)
-A small map and what is parked there: its pin, its name (or *Car*, *Bicycle*) and the time, with *Navigate*. *Not this one?* (only for a
-pin that is there) lists what it can be instead: the other parked ones of that transport, the one under way, the other vehicles and *Another one*; the
+A small map and what is parked there: its pin, its name (or *Car*, *Bicycle*) and the time, with *Navigate*. *Change vehicle* (only for a
+pin that is there) lists what it can be instead: the other parked ones of that transport, the one under way, the other vehicles and *New vehicle*; the
 choice can be undone. **Last trip** says from when to when, how long and how far, and its way is drawn on the map; without locs of it in the log it says so.
 **Why this spot?** is the **story**: the activity periods of the `pins.storyMinutes` before the spot and what came
-after, with the moment of parking between them. Below it *Nothing is parked here* (with Undo; not for a mere possibility),
-*Adjust detection* and, in developer mode, *Show raw data*, which opens at that place and time (and closes an
+after, with the moment of parking between them. Below it *Remove spot* (with Undo; not for a mere possibility),
+*Detection settings* and, in developer mode, *Show raw data*, which opens at that place and time (and closes an
 opened export, as the spot is in your own data).
 
-*Move the pin* (only for what is there) moves the map under a fixed pin, as when setting a spot by hand; *Undo* puts it back. Below it a
+*Move pin* (only for what is there) moves the map under a fixed pin, as when setting a spot by hand, until *Set spot*; *Undo* puts it back. Below it a
 **note** and a **photo**, taken or chosen with the same icon buttons as the picture below, for a pin or a parking mark; tapping the photo shows it over the whole screen. They belong to this parking
 and stay with it in the history.
 
@@ -224,7 +224,7 @@ the selection and playhead live in `core.selection.SelectionStore`, shared with 
   (dragged, or with the handles) closes it, and so does its dot changing kind or disappearing (the newest loc absorbed into a
   stop, merging or *Hide inaccurate locs* switched). The selection has a wide translucent band under the track, and dots and line outside it are
   dimmed by their `t`/`tEnd` properties (seconds from the first point).
-- **Action sheet** (`core.actions.ui.SelectionActionSheet`): *Parking mark here* (the selected loc's or stop's place); *Zoom to
+- **Action sheet** (`core.actions.ui.SelectionActionSheet`): *Add parking mark* (the selected loc's or stop's place); *Zoom to
   selection*; *Show in Timeline* (the Timeline shows the selection); *Close*. For the activity period that holds the selection, or the
   tapped piece of a line, there is *Merge Bicycle 22:15 – 22:24 into Vehicle* for the class of each period it touches, and *Undo merges in …* when it holds one
   (`PeriodEditButtons`). Between two periods of one class a merge joins all three. Of a period that still goes on, it merges what there is so far. An edit (a parking mark added or deleted, a park pin
