@@ -23,6 +23,21 @@ process on purpose: 2 or 4 (`maxParallelForks`) made the full checks no faster o
 `assembleDebug` and uploads the APK as the `dude-park-debug-apk` artifact.
 It doesn't run on push, which keeps Actions minutes free while the app is tiny.
 
+## Cloud sessions
+Maven Central often answers cloud sessions with 429 (too many requests). The setup script of the `dude-park` cloud
+environment, which is stored in the environment's settings and not in this repo, works around that before a session starts:
+- It installs the Android SDK and Robolectric's Android jar.
+- It writes `~/.gradle/init.d/maven-mirror.gradle`, which makes every Gradle build ask Google's mirror
+  (`https://maven-central.storage-download.googleapis.com/maven2/`) before the project's own repositories.
+- It runs one small test class (`SettingsViewModelTest`), which fills the Gradle cache. If that test is renamed, change the script too.
+
+Claude Code saves the disk after the script and starts later sessions from that copy, for about two days, but only if the
+script takes less than about five minutes (measured: 177 s from nothing). In a fresh clone the first test class then takes
+about 32 s instead of 160 s. An APK build still downloads some 70 MB.
+
+If a build does get a 429, check that the init script exists and read `/tmp/gradle-preload.log`. `scripts/lint.sh` doesn't
+use Gradle, so it still downloads its two jars from Maven Central itself.
+
 ## Signing
 All debug builds (local and CI) are signed with the debug keystore committed
 as `app/debug.keystore` (standard debug passwords, alias `androiddebugkey`).
