@@ -36,7 +36,7 @@ script takes less than about five minutes (measured: 177 s from nothing). In a f
 about 32 s instead of 160 s. An APK build still downloads some 70 MB.
 
 If a build does get a 429, check that the init script exists and read `/tmp/gradle-preload.log`. `scripts/lint.sh` doesn't
-use Gradle, so it still downloads its two jars from Maven Central itself.
+use Gradle: it downloads its two jars itself, also from the mirror first.
 
 ## Signing
 All debug builds (local and CI) are signed with the debug keystore committed
