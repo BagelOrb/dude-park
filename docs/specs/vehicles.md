@@ -2,6 +2,8 @@
 
 **Status:** built · **Tickets:** T46 (vehicles, the detail view), T47 (it was another one), T48 (exact place, note, photo)
 
+What this calls *Other places* is now *Detected places*, in *Change location* ([ui](../design/ui.md#home-homescreen--homeviewmodel)).
+
 ## Goal
 A pin stands for one car or bicycle, not just for "a car". Tapping it opens a view that says which one it is, shows its last
 trip and lets me manage it.

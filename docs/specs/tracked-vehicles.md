@@ -2,6 +2,8 @@
 
 **Status:** done · **Tickets:** T49 (matching, spots set by hand), T50 (Home), T51 (adding a vehicle), T52 (*tracked* instead of *own*)
 
+What this calls *Other places* is now *Detected places*, in *Change location* ([ui](../design/ui.md#home-homescreen--homeviewmodel)).
+
 ## Goal
 The app follows the cars and bicycles that I told it about, and nothing else, unless I ask. That makes it more reliable, and a bus or a
 taxi leaves nothing on my map.

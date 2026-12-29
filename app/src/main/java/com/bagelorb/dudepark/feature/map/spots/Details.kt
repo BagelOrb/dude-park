@@ -39,7 +39,7 @@ class DetailsEdits(
     val picker: PicturePicker,
 )
 
-/** The note and the photo of the parking at [spot]. */
+/** The photo and the note of the parking at [spot]. */
 @Composable
 internal fun Details(state: DetailsUiState, spot: ParkingSpot, edits: DetailsEdits) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -49,10 +49,10 @@ internal fun Details(state: DetailsUiState, spot: ParkingSpot, edits: DetailsEdi
                 TextButton(onClick = edits.onUndoMove) { Text(stringResource(R.string.map_edit_undo)) }
             }
         }
-        // Words and picture say the same thing: how it stands there.
+        // Words and picture say the same thing: how it stands there. The buttons come first, as they have no other words.
         Text(stringResource(R.string.details_photo), style = MaterialTheme.typography.titleMedium)
-        Note(spot.note.orEmpty(), edits.onNote)
         Photo(state, edits)
+        Note(spot.note.orEmpty(), edits.onNote)
     }
 }
 

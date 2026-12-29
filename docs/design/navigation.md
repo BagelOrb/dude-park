@@ -71,12 +71,16 @@ flowchart TD
   m_answer -->|"vehicle icon [park pin]: editor open"| m_details
   m_answer -->|"Set location [vehicle without a place, or nothing to show while tracking]"| m_location
   m_details -->|"Change location"| m_location
+  m_details -->|"vehicle chip or map pin of another [has a place]"| m_details
+  m_details -->|"vehicle chip [without a place]"| m_answer
+  m_details -->|"Mark as parked [left]"| m_answer
+  m_details -->|"Navigate"| x_maps
   m_details -->|"drag down, arrow or back"| m_answer
   m_location -->|"Set spot [a detected place, or nothing was there]"| m_answer
   m_location -->|"Set spot [moves what is there]"| m_details
   m_location -->|"Cancel or back [opened from the answer]"| m_answer
   m_location -->|"Cancel or back [opened from the details]"| m_details
-  m_location -->|"expand"| o_places
+  m_location -->|"expand [places found]"| o_places
   o_places -->|"tap a row: centres the map and chooses it"| m_location
   m_location -->|"tap a numbered marker: the same"| m_location
   m_location -->|"my-location button [permission missing]"| x_location_perm

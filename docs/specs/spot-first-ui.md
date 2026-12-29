@@ -35,7 +35,7 @@ Settings, history and tracking are beside this path. Nothing that existed before
 | Map tab, with filters, layers, playback, marks | Settings › Advanced › Raw data (developer mode) |
 | Timeline tab | the other view of the raw data |
 | Park pins on the map | the home screen; still an overlay of the raw data's map |
-| Account › Settings | Settings › Parking detection, Tracking › Recording settings, Data & storage › Backup settings, Advanced |
+| Account › Settings | Settings › Detection settings, Tracking › Recording settings, Data & storage › Backup settings, Advanced |
 | Map settings | Settings › Advanced › Raw map display (developer mode) |
 | *Reset all*, *Save to file*, *Load from file* | the menu of Settings |
 | Account › Data | Settings › Data & storage |

@@ -80,6 +80,27 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun changingTheLocationEndsWhenItsSpotGoesAway() = runTest {
+        day.record()
+        day.vehicles.add(Vehicle(0, Transport.VEHICLE, 0, "Red car"))
+        val vm = watched()
+
+        vm.outcomes.test {
+            vm.placeAt(Place(52.5, 5.5))
+            val placed = awaitItem()
+            vm.choose(checkNotNull(vm.state.shown))
+            vm.setMode(HomeMode.CHANGE_LOCATION)
+            vm.undo(placed) // its snackbar is still there
+
+            assertEquals(HomeMode.ANSWER, vm.state.mode)
+            assertNull("no numbers on the map of the answer", vm.state.others)
+            day.addPin(7, vehicle = day.vehicles.stored.single())
+            assertEquals("doesn't open by itself", HomeMode.ANSWER, vm.state.mode)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun itWasHereReplacesTheShownSpotAndUndoBringsItBack() = runTest {
         day.record()
         day.addPin()

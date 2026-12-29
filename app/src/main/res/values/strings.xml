@@ -301,7 +301,7 @@
     <string name="setting_pins_addMapMeters_summary">How much of the surroundings you see when you add a vehicle.</string>
     <string name="setting_pins_guessDays_title">Guesses from the last</string>
     <string name="setting_pins_guessDays_summary">How old a place that is only a guess can be to still be listed under \"Detected places\".</string>
-    <string name="setting_pins_candidateHours_title">Other spots from the last</string>
+    <string name="setting_pins_candidateHours_title">Detected places from the last</string>
     <string name="setting_pins_candidateHours_summary">How far back \"Detected places\" looks for where you may have parked.</string>
     <string name="setting_pins_spotPhotoPixels_title">Size of a photo of the parking</string>
     <string name="setting_pins_spotPhotoPixels_summary">The longest side at which it is stored. Larger ones make the backup larger. Only for photos you add from now on.</string>

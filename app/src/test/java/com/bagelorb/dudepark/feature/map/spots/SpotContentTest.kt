@@ -90,7 +90,7 @@ class SpotContentTest {
                 label in node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
         }.positionInWindow.y
 
-        val downwards = listOf("Parking situation", "Note, such as the level or the row", "Photo of the parking", "Take photo")
+        val downwards = listOf("Parking situation", "Photo of the parking", "Take photo", "Note, such as the level or the row")
 
         assertEquals(downwards, downwards.sortedBy(::top))
     }

@@ -67,7 +67,7 @@ Below that is *Remove spot* (with Undo; not for a mere possibility).
 
 *Change location* (on the page only for what is there) moves the map under a fixed pin until *Set spot*; on Home that is the mode above, on the page it
 moves the pin of this parking, without detected places. *Undo* puts a moved pin back. Below it, under *Parking situation*, a
-**note** and a **photo**, taken or chosen with the same icon buttons as the picture below, for a pin or a parking mark; tapping the photo shows it over the whole screen. They belong to this parking
+**photo** and a **note**. The photo is taken or chosen with the same icon buttons as the picture below, for a pin or a parking mark; tapping the photo shows it over the whole screen. They belong to this parking
 and stay with it in the history.
 
 ### Edit vehicle (`VehicleEditor` + `VehicleViewModel`)

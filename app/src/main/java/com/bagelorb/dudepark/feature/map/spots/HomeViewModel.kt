@@ -203,6 +203,12 @@ class HomeViewModel(
             }
         }
         viewModelScope.launch {
+            // Its spot can go meanwhile, as by the Undo that is still offered: then it is over, also when a spot comes back later.
+            combine(spots.current, chosen, mode, change) { current, chosen, mode, change ->
+                mode == HomeMode.CHANGE_LOCATION && isAboutShown(mode, change.back) && chosen?.among(current.answers) !is HomeAnswer.At
+            }.collect { isOver -> if (isOver) mode.value = HomeMode.ANSWER }
+        }
+        viewModelScope.launch {
             combine(mode, change, chosen) { mode, change, chosen -> chosen?.source.takeIf { isAboutShown(mode, change.back) } }
                 .collect(::save)
         }
