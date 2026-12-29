@@ -22,6 +22,8 @@ class PlaceVehicleTest {
 
     private fun List<ParkPin>.place(at: StandsAt) = placeVehicle(this, car, at, nearMeters = 100.0, nowMillis = 1000)
 
+    private fun List<ParkPin>.after(at: StandsAt) = place(at).let { changed -> filter { pin -> changed.none { it.id == pin.id } } + changed }
+
     private fun at(pin: ParkPin) = StandsAt(pin.timeMillis, pin.standsAt, pin, isFound = true)
 
     private fun ParkPin.said(kept: Long? = null) = copy(vehicle = car, isSet = true, saidMillis = 1000, keptMillis = kept)
@@ -38,6 +40,13 @@ class PlaceVehicleTest {
         val pins = listOf(pin(1, 70, 0, car), pin(2, 10, 9000))
 
         assertEquals(PinRemoval(1000, USER), pins.place(at(pins[1])).first().removal)
+    }
+
+    @Test
+    fun aGuessThatATripSeemedToTakeNeverLeft() {
+        val pins = listOf(pin(1, 10, 0, car), pin(2, 70, 9000, removal = PinRemoval(90, TRIP)))
+
+        assertEquals(pins[1].copy(removal = null).said(kept = 90), pins.place(at(pins[1])).last())
     }
 
     @Test
@@ -68,6 +77,34 @@ class PlaceVehicleTest {
         val beside = place(30)
         assertEquals(listOf(back.copy(movedTo = LatLon(beside.latitude, beside.longitude))), listOf(taken).place(StandsAt(1000, beside)))
         assertEquals("the pin itself", listOf(back), listOf(taken).place(at(taken)))
+    }
+
+    @Test
+    fun theWordOfTheUserGoesBeforeALaterPlaceThatItHasLeft() {
+        val pins = listOf(pin(1, 10, 0, car, removal = PinRemoval(50, TRIP)), pin(2, 70, 5000, car, removal = PinRemoval(90, TRIP)), pin(3, 100, 9000, car))
+
+        val after = pins.after(at(pins[0]))
+
+        assertEquals(place(0) to null, lastPinOf(after, car.id)?.let { it.foundAt to it.removal })
+        assertEquals(1, after.count { it.removal == null })
+        assertEquals("a restore knows a pin by its time and place", 4, after.map { it.timeMillis to it.foundAt }.distinct().size)
+    }
+
+    @Test
+    fun atItsPlaceBeforeTheTripThatHasEndedItNeverLeft() {
+        val pins = listOf(pin(1, 10, 0, car, removal = PinRemoval(50, TRIP)), pin(2, 70, 5000, car))
+
+        assertEquals(listOf(pins[1].copy(removal = PinRemoval(1000, USER)), pins[0].copy(removal = null).said(kept = 50)), pins.place(at(pins[0])))
+        val elsewhere = pins.place(StandsAt(1000, place(2000)))
+        assertEquals("the trip was another's", 50L, elsewhere.last().keptMillis)
+        assertEquals(PinRemoval(50, CORRECTION), elsewhere.first { it.id == 1L }.removal)
+    }
+
+    @Test
+    fun aPlaceBesideItsPinIsThatPinMoved() {
+        val pins = listOf(pin(1, 10, 0, car, removal = PinRemoval(50, TRIP)), pin(2, 70, 5000, car))
+
+        assertEquals(listOf(pins[1].said().copy(movedTo = place(5030).let { LatLon(it.latitude, it.longitude) })), pins.place(StandsAt(1000, place(5030))))
     }
 
     @Test

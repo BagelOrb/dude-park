@@ -42,13 +42,16 @@ internal fun ParkPin.toEntity() = ParkPinEntity(
 /** To tell whether a trip or a swap changed the row: without what the user can add to the pin at any time. */
 internal fun ParkPinEntity.withoutDetails() = copy(movedLat = null, movedLon = null, note = null, saidMillis = null)
 
-/** This row with what the user added to the [stored] one since it was as [expected]. */
-internal fun ParkPinEntity.withDetailsOf(stored: ParkPinEntity, expected: ParkPinEntity) = copy(
-    movedLat = stored.movedLat,
-    movedLon = stored.movedLon,
-    note = stored.note,
-    saidMillis = if (stored.saidMillis == expected.saidMillis) saidMillis else stored.saidMillis,
-)
+/** This row, but with what the user changed of the [stored] one since it was as [expected]. */
+internal fun ParkPinEntity.withDetailsOf(stored: ParkPinEntity, expected: ParkPinEntity): ParkPinEntity {
+    val isMoved = stored.movedLat != expected.movedLat || stored.movedLon != expected.movedLon
+    return copy(
+        movedLat = if (isMoved) stored.movedLat else movedLat,
+        movedLon = if (isMoved) stored.movedLon else movedLon,
+        note = if (stored.note == expected.note) note else stored.note,
+        saidMillis = if (stored.saidMillis == expected.saidMillis) saidMillis else stored.saidMillis,
+    )
+}
 
 /** With its vehicle out of [vehicles], which are by their id; [photographed] are the ids of the pins with a photo. */
 internal fun ParkPinEntity.toModel(vehicles: Map<Long, Vehicle>, photographed: Set<Long> = emptySet()): ParkPin {

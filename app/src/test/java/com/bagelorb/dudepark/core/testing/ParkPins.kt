@@ -117,10 +117,7 @@ class FakeParkPinRepository(
             val gone = before.map { it.id } - now.map { it.id }.toSet()
             val added = now.filter { pin -> before.none { it.id == pin.id } }
             all.filter { it.id !in gone }.map { pin ->
-                val said = pin.saidMillis.takeIf { it != before.firstOrNull { old -> old.id == pin.id }?.saidMillis }
-                now.firstOrNull { it.id == pin.id }?.let {
-                    it.copy(movedTo = pin.movedTo, note = pin.note, saidMillis = said ?: it.saidMillis, hasPhoto = pin.hasPhoto)
-                } ?: pin
+                now.firstOrNull { it.id == pin.id }?.withDetailsOf(pin, expected = before.first { it.id == pin.id }) ?: pin
             } + added
         }
         return now
@@ -151,3 +148,10 @@ fun testParkPinKeeper(
     corrections: ClassCorrectionRepository = FakeClassCorrectionRepository(),
     log: (String, Throwable) -> Unit = { message, error -> throw AssertionError(message, error) },
 ) = ParkPinKeeper(OwnData(locs, estimates, marks, settings, corrections), pins, clock, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), Dispatchers.Unconfined, log)
+
+private fun ParkPin.withDetailsOf(stored: ParkPin, expected: ParkPin) = copy(
+    movedTo = if (stored.movedTo == expected.movedTo) movedTo else stored.movedTo,
+    note = if (stored.note == expected.note) note else stored.note,
+    saidMillis = if (stored.saidMillis == expected.saidMillis) saidMillis else stored.saidMillis,
+    hasPhoto = stored.hasPhoto,
+)

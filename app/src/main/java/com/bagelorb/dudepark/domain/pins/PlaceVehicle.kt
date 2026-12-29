@@ -16,40 +16,70 @@ data class StandsAt(
     val note: String? = null,
 )
 
-/** The last place where the vehicle with [vehicleId] stood, as far as the [pins] tell: its only place, if it is still there. */
+/**
+ * The last place where the vehicle with [vehicleId] stood, as far as the [pins] tell: its only place, if it is still there. The user's
+ * word that it stands somewhere goes before every place from before they said so.
+ */
 fun lastPinOf(pins: List<ParkPin>, vehicleId: Long): ParkPin? =
-    pins.filter { it.vehicle?.id == vehicleId && it.stood }.maxWithOrNull(compareBy({ it.timeMillis }, { it.id }))
+    pins.filter { it.vehicle?.id == vehicleId && it.stood }.maxWithOrNull(compareBy({ it.seenMillis }, { it.timeMillis }, { it.id }))
 
 /**
  * The [pins] that change, as they are after the user said that [vehicle] stands [at] a place, which makes it their own. It gets the pin
- * that is there, or a new one, whose id is 0, and no longer stands where the app had it. Said while it was under way, the trip
- * that took it was with another vehicle; pointed out within [nearMeters] of where it had left from, it simply never left.
+ * that is there, or a new one, whose id is 0, and no longer stands where the app had it. The trip that the app thought it made from the
+ * place before, whether it is still going on or ended at the wrong pin, was with another vehicle; if the user points out that very
+ * place, or one within [nearMeters] of it, it simply never left. Neither did a guess that turns out to be this vehicle. A place pointed
+ * out that close to its pin is that pin moved.
  */
 fun placeVehicle(pins: List<ParkPin>, vehicle: Vehicle, at: StandsAt, nearMeters: Double, nowMillis: Long): List<ParkPin> {
-    val own = vehicle.copy(isOwn = true)
     val last = lastPinOf(pins, vehicle.id)
-    val leftMillis = last?.takenMillis
-    fun ParkPin.saidToStand() = copy(vehicle = own, isSet = true, saidMillis = nowMillis, keptMillis = leftMillis ?: keptMillis)
-    if (last != null && leftMillis != null) {
-        if (last.id == at.pin?.id) return listOf(last.copy(removal = null).saidToStand())
-        val isMoved = !at.isFound && last.isWithin(nearMeters, at.place)
-        if (isMoved) return listOf(last.copy(removal = null, movedTo = LatLon(at.place.latitude, at.place.longitude)).saidToStand())
-    }
+    val parked = last?.takeIf { it.removal == null && at.isAt(it, nearMeters) }
+    val left = if (parked == null) last?.let { leftWrongly(pins, it, at) } else null
+    val stayed = parked ?: left?.takeIf { at.isAt(it, nearMeters) }
     val there = at.pin?.takeIf { it.removal == null }
-    val claimed = there?.takeIf { it.transport == vehicle.transport }
-    val placed = claimed ?: ParkPin(0, at.timeMillis, at.place.latitude, at.place.longitude, vehicle.transport, nowMillis, note = at.note)
+    val placed = when {
+        stayed == null -> at.pin?.takeIf { it.transport == vehicle.transport && canStillStand(it) } ?: newPin(pins, vehicle, at, nowMillis)
+        stayed.id == at.pin?.id -> stayed
+        else -> stayed.copy(movedTo = LatLon(at.place.latitude, at.place.longitude))
+    }
     val standing = pins.filter { it.vehicle?.id == vehicle.id && it.removal == null }
-    val wrong = (standing + listOfNotNull(last, there)).distinct().filter { it.id != claimed?.id }
-    return wrong.map { it.copy(removal = removalOf(it, last, at, nowMillis)) } + placed.saidToStand()
+    val wrong = (standing + listOfNotNull(last, left, there)).distinct().filter { it.id != placed.id }
+    return wrong.map { it.copy(removal = removalOf(it, last, at, nowMillis)) } + placed.copy(
+        removal = null, vehicle = vehicle.copy(isOwn = true), isSet = true, saidMillis = nowMillis,
+        keptMillis = left?.takenMillis ?: placed.takenMillis ?: placed.keptMillis,
+    )
 }
 
-/** The vehicle was at its [last] pin until it left for a later place that the app found; or else the [wrong] pin was no parking of it. */
+/** Whether [pin] is there, or only the app thought that a trip took it. */
+private fun canStillStand(pin: ParkPin): Boolean =
+    pin.removal == null || (pin.ownVehicle == null && pin.stood && pin.removal.by == PinRemoval.By.TRIP)
+
+private fun StandsAt.isAt(other: ParkPin, nearMeters: Double): Boolean =
+    other.id == pin?.id || (!isFound && other.isWithin(nearMeters, place))
+
+/** A backup knows a pin by its transport, time and place, so a new one where one has been before is a little later. */
+private fun newPin(pins: List<ParkPin>, vehicle: Vehicle, at: StandsAt, nowMillis: Long): ParkPin {
+    val taken = pins.filter { it.transport == vehicle.transport }.map { it.timeMillis }.toSet()
+    val timeMillis = generateSequence(at.timeMillis) { it + 1 }.first { it !in taken }
+    return ParkPin(0, timeMillis, at.place.latitude, at.place.longitude, vehicle.transport, nowMillis, note = at.note)
+}
+
+/** The pin that a trip took which was with another vehicle, now that this one is not at its [last] pin; null if there is none. */
+private fun leftWrongly(pins: List<ParkPin>, last: ParkPin, at: StandsAt): ParkPin? = when {
+    last.takenMillis != null -> last
+    wasThereUntil(at, last) || last.isSet -> null
+    else -> pins.filter { pin -> pin.vehicle?.id == last.vehicle?.id && pin.takenMillis.let { it != null && it <= last.timeMillis } }
+        .maxByOrNull { it.takenMillis ?: 0 }
+}
+
+/** Whether the vehicle was at [pin] until it left for the later place that the app found, where the user now says it stands. */
+private fun wasThereUntil(at: StandsAt, pin: ParkPin): Boolean = at.isFound && at.timeMillis > pin.timeMillis
+
+/** The vehicle was at its [last] pin until it left it; or else the [wrong] pin was no parking of it. */
 private fun removalOf(wrong: ParkPin, last: ParkPin?, at: StandsAt, nowMillis: Long): PinRemoval {
     val leftMillis = wrong.takenMillis
     return when {
         leftMillis != null -> PinRemoval(leftMillis, PinRemoval.By.CORRECTION)
-        wrong == last && at.isFound && at.timeMillis > wrong.timeMillis ->
-            PinRemoval(maxOf(at.timeMillis - 1, wrong.timeMillis + 1), PinRemoval.By.CORRECTION)
+        wrong == last && wasThereUntil(at, wrong) -> PinRemoval(maxOf(at.timeMillis - 1, wrong.timeMillis + 1), PinRemoval.By.CORRECTION)
         else -> PinRemoval(nowMillis, PinRemoval.By.USER)
     }
 }

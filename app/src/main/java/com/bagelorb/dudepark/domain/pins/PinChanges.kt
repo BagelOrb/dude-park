@@ -78,9 +78,12 @@ private class TransportPins(
         /** Differs from [place] when the user moved it. */
         val standsAt: Place = pin?.standsAt ?: place
 
-        /** Whether the user has seen it standing there later. */
         val isSetByHand: Boolean get() = pin?.isSet == true
 
+        /** See [ParkPin.seenMillis]. */
+        val seenMillis: Long get() = pin?.seenMillis ?: timeMillis
+
+        /** Whether the user has seen it standing there later. */
         fun isSaidAfter(atMillis: Long): Boolean = pin?.saidMillis.let { it != null && it > atMillis }
     }
 
@@ -160,7 +163,7 @@ private class TransportPins(
      * said about it since the trip is about now.
      */
     private fun hasMovedOn(spot: Spot, trip: Trip): Boolean = spot.vehicleId != null && (gone + candidates + here + takenAt.keys).any {
-        it.vehicleId == spot.vehicleId && it.timeMillis > spot.timeMillis && it.timeMillis <= trip.startMillis &&
+        it.vehicleId == spot.vehicleId && it.seenMillis > spot.seenMillis && it.timeMillis <= trip.startMillis &&
             it.pin?.stood != false && !it.isSaidAfter(trip.startMillis + rules.minStop.toMillis())
     }
 

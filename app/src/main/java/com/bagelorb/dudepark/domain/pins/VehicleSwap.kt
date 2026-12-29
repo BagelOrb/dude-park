@@ -82,7 +82,13 @@ private fun swapOwn(pins: List<ParkPin>, tapped: ParkPin, option: SwapOption, ru
     }
     // Other pins that change can be of them too.
     val own = changed.mapNotNull { it.ownVehicle }.associateBy { it.id }
-    return changed.map { pin -> pin.copy(vehicle = own[pin.vehicle?.id] ?: pin.vehicle) }
+    val after = changed.map { pin -> pin.copy(vehicle = own[pin.vehicle?.id] ?: pin.vehicle) }
+    val all = pins.filter { pin -> after.none { it.id == pin.id } } + after
+    return after.map { pin ->
+        val stands = pin.removal == null && pin.ownVehicle != null
+        // Their word goes before where the vehicle was later than this pin.
+        if (stands && lastPinOf(all, checkNotNull(pin.vehicle).id) != pin) pin.copy(saidMillis = nowMillis) else pin
+    }
 }
 
 private const val MADE_FOR_DRIVEN = -1L

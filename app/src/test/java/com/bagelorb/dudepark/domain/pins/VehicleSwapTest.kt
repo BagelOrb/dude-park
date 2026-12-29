@@ -211,4 +211,16 @@ class VehicleSwapTest {
     }
 
     private fun ParkPin.said() = copy(isSet = true, saidMillis = 1000)
+
+    @Test
+    fun aVehicleThatStoodElsewhereLaterStandsWhereTheUserSaysNow() {
+        val fiat = Vehicle(2, Transport.VEHICLE, 0, "Fiat")
+        val volvo = Vehicle(1, Transport.VEHICLE, 0, "Volvo")
+        val tapped = ParkPin(1, 10, 52.0, 5.0, Transport.VEHICLE, 0, vehicle = volvo)
+        val left = ParkPin(2, 70, 52.5, 5.0, Transport.VEHICLE, 0, PinRemoval(90, PinRemoval.By.TRIP), fiat)
+
+        val changed = swapVehicle(listOf(tapped, left), tapped, SwapOption.Own(fiat), testParkPinRules, nowMillis = 1000)
+
+        assertEquals(tapped.id, lastPinOf(changed + left, fiat.id)?.id)
+    }
 }

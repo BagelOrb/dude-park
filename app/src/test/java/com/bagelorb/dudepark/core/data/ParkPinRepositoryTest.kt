@@ -228,6 +228,18 @@ class ParkPinRepositoryTest {
     }
 
     @Test
+    fun replacingAPinStoresItsNewPlaceAndUndoingThatTheOldOne() = runBlocking {
+        add(new(1000))
+        val before = parked()
+        val after = before.map { it.copy(movedTo = LatLon(52.6, 4.6), note = "level 2") }
+
+        assertEquals(after, pins.replace(before, after, known = setOf(1)))
+        assertEquals(after, parked())
+        pins.replace(after, before, known = setOf(1))
+        assertEquals(before, parked())
+    }
+
+    @Test
     fun movingAPinThatIsGoneDoesNotSayThatItStandsThere() = runBlocking {
         add(new(1000))
         pins.apply(PinChanges(mapOf(1L to 1900L), emptySet(), emptyList()))

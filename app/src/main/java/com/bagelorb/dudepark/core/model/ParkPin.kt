@@ -38,6 +38,9 @@ data class ParkPin(
     /** The [vehicle] if it is one of the user's own; null for a guess. */
     val ownVehicle: Vehicle? get() = vehicle?.takeIf { it.isOwn }
 
+    /** When something was last known to stand here before anything took it: as it was parked, or as the user said so later. */
+    val seenMillis: Long get() = maxOf(timeMillis, saidMillis ?: timeMillis)
+
     /** Whether the user has added something to this very parking, which must not get lost. */
     val hasDetails: Boolean get() = movedTo != null || note != null || hasPhoto
 

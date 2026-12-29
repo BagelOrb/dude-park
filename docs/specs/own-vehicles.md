@@ -34,7 +34,7 @@ taxi leaves nothing on my map.
 | Rule | Why |
 |------|-----|
 | Of the pins within `pins.takeMeters` of the start the closest goes, but a guess has to be more than `pins.nearMeters` closer than an own vehicle | A taxi that stopped beside my car must not take over its next trip. A guess at the bus stop, 200 m from my car, does keep the car where it is when I board there |
-| Only the newest place of an own vehicle counts | A car stands in one place |
+| Only the newest place of an own vehicle counts, and what the user said later goes before that | A car stands in one place |
 | A trip that took no pin is with none of my vehicles, also when it ends beside one | It didn't start there. Where the car is shown is then already within `pins.nearMeters` |
 
 Guesses are stored whether they are shown or not, so showing them changes nothing about my vehicles. `pins.onlyMove`, which threw them away, goes. Who had it on
@@ -44,6 +44,8 @@ sees no guesses.
 - What the user says about a place is about a vehicle: *It was here* and *Somewhere else* keep the one that was shown. A guess
   that is corrected becomes an own vehicle.
 - It is stored as a park pin that was **set by hand**: no trip has to end there for it to stay. The next trip that starts there takes it, and only a trip of that vehicle does.
+- The trip that the app thought had moved the vehicle away from where it really was, still going on or ended, was with another vehicle: when its end shifts later, it leaves no place of this one.
+- Pointing out a place within `pins.nearMeters` of its pin moves that pin.
 - Said while the app thinks the vehicle is under way, that trip was with something else.
 - Parking marks that were made on Home before stay as they are. Marks from the raw data map too.
 - **Not mine** in the list behind *Not this one?*: the pin becomes a guess and what its trip took comes back.

@@ -318,6 +318,49 @@ class PinChangesTest {
         }
     }
 
+    @Test
+    fun whereTheUserPutsACarOnARandomDayItStandsAlsoAfterALaterLook() {
+        for (since in listOf(20, 1000)) {
+            val wrong = (1..5000).filter { seed ->
+                val random = Random(seed)
+                val before = List(random.nextInt(1, 5)) { i -> pin(i + 1L, i + 1, places.random(random)).of(i + 1L) }
+                val trips = List(random.nextInt(1, 5)) { i -> trip(30 * i + 30, 30 * i + 45, places.random(random), places.random(random)) }.toTypedArray()
+                val stored = before.after(changes(before, *trips, since = since))
+                val car = checkNotNull(before.random(random).vehicle)
+                val pin = stored.random(random)
+                val at = if (random.nextBoolean()) StandsAt(pin.timeMillis, pin.standsAt, pin, isFound = true) else StandsAt(NOW, place(places.random(random)))
+                val placed = placeVehicle(stored, car, at, rules.nearMeters, NOW)
+                val said = stored.filter { old -> placed.none { it.id == old.id } } + placed.map { if (it.id == 0L) it.copy(id = 99) else it }
+                val later = said.after(changes(said, *trips, since = since))
+                val parked = later.filter { it.vehicle?.id == car.id && it.removal == null }.map { it.standsAt }
+                // Two pins just as far from a trip can swap places at a next look, whatever the user says.
+                changes(stored, *trips, since = since).isEmpty &&
+                    (parked != listOf(at.place) || lastPinOf(later, car.id)?.standsAt != at.place)
+            }
+            assertEquals("open since $since", emptyList<Int>(), wrong)
+        }
+    }
+
+    /** The car was said to be where it was all along; the end of the bus trip that it was thought to have made is now found further on. */
+    @Test
+    fun aTripSaidToBeAnothersLeavesNoPinOfMyCarWhenItsEndShifts() {
+        val pins = listOf(pin(1, 5, 0, removed = 10, by = PinRemoval.By.TRIP).of(7), pin(2, 20, 5000).of(7))
+        val placed = placeVehicle(pins, checkNotNull(pins[0].vehicle), StandsAt(NOW, place(3000)), rules.nearMeters, NOW)
+            .map { if (it.id == 0L) it.copy(id = 3) else it }
+
+        val changes = changes(placed, trip(10, 21, 0, 5150), since = 5)
+
+        assertEquals(emptyList<Long>(), changes.added.mapNotNull { it.vehicleId })
+        assertEquals(emptySet<Long>(), changes.removed.keys + changes.restored)
+    }
+
+    @Test
+    fun aTripFromWhereTheUserPutMyCarIsMyCarsAlsoWhenItStoodElsewhereLater() {
+        val pins = listOf(setByHand(1, 10, 0, vehicle = 7, said = 100), pin(2, 70, 5000, removed = 90, by = PinRemoval.By.TRIP).of(7))
+
+        assertEquals(listOf<Long?>(7), changes(pins, trip(120, 130, 0, 9000), since = 100).added.map { it.vehicleId })
+    }
+
     /** What the user named or took away in between makes no difference. */
     @Test
     fun aSwapOnARandomDayGivesBackWhatTheTripToThatPinTook() {
@@ -362,6 +405,10 @@ class PinChangesTest {
     }
 
     private fun List<ParkPin>.goneAt(millis: Long) = filter { it.removal?.atMillis == millis }.map { it.id }
+
+    private companion object {
+        const val NOW = 200 * 60_000L
+    }
 
     private val places = listOf(0, 60, 300, 5000, 5070, 9000)
 
