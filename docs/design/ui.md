@@ -34,7 +34,7 @@ export is open. The sheet has one of these (`HomeMode`):
 sheet, brings the map to the phone. It zooms in to street level when the map is further out; where a pin is put in the right place
 (*Change location*, *Add vehicle*) it keeps the zoom. It goes to the newest loc there is at once and to a new one as soon as GPS has it, for at most
 `tracking.gpsSearchTimeoutSeconds`; the dot is missing from the circle meanwhile. Dragging the map, leaving it or going to something else on it
-(a vehicle, the details, playback) ends the search, so a late loc never moves a pin that was just put right. A map that had no place to start from
+(a vehicle, the details, playback, another time range) ends the search, so a late loc never moves a pin that was just put right. A map that had no place to start from
 gets its usual zoom with the first loc. It asks for the location permission when that is missing, and a toast says why there is no new loc.
 
 Corrections are about the vehicle that was shown: it stands there now, as a park pin set by hand. They have *Undo* in a snackbar, as have *Remove spot* and *Change vehicle* in the details. The places are only detected while the location is changed. The camera

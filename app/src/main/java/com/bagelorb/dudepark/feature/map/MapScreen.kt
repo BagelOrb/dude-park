@@ -80,17 +80,20 @@ fun MapScreen(
     Column(modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).onSizeChanged { screen.mapHeight = it.height }) {
             MapHostView(host, Modifier.fillMaxSize())
-            MapOverlays(viewModel, state, controls, screen, snackbar, cover, sheetActions)
-            // Above the action sheet. Another time range is fitted, which a late loc must not undo.
+            // Above the action sheet, but under the snackbar, so that its Undo stays free.
             val covered = with(LocalDensity.current) { if (selection == null) 0.dp else cover.covered.toDp() }
             val corner = Modifier.align(Alignment.BottomEnd).padding(bottom = covered).padding(8.dp)
-            MyLocationButton(myLocation, viewModel::showMyLocation, corner, about = state.window)
+            MyLocationButton(myLocation, viewModel::showMyLocation, corner)
+            MapOverlays(viewModel, state, controls, screen, snackbar, cover, sheetActions)
         }
         if (range != null && overlays.rawData) MapControlBar(viewModel, range, controls, state.tracking, onMove = myLocation::stop)
     }
 
     screen.inspection?.let { InspectDialog(it, onClose = { screen.inspection = null }) }
-    if (screen.showFilters) FiltersDialog(viewModel, state, onDismiss = { screen.showFilters = false })
+    if (screen.showFilters) {
+        val actions = filterActions(viewModel, onMove = myLocation::stop)
+        FiltersSheet(state.filters, state.layers, state.settings, viewModel::today, actions, onDismiss = { screen.showFilters = false })
+    }
 }
 
 /** What the screen itself remembers, besides the view model's state. */
@@ -181,18 +184,18 @@ private fun MapControlBar(
     )
 }
 
-@Composable
-private fun FiltersDialog(viewModel: MapViewModel, state: MapUiState, onDismiss: () -> Unit) {
-    val actions = FilterActions(
-        onTimeFilterChange = viewModel::setTimeFilter,
-        onHideInaccurateChange = viewModel::setHideInaccurate,
-        onMergeStationaryChange = viewModel::setMergeStationary,
-        onLayerChange = viewModel::setLayer,
-        onDetectionChange = viewModel::setDetection,
-        onResetDetection = viewModel::resetDetection,
-    )
-    FiltersSheet(state.filters, state.layers, state.settings, viewModel::today, actions, onDismiss = onDismiss)
-}
+/** What the Filters sheet does; [onMove] is called when that takes over the camera: another time range is fitted. */
+internal fun filterActions(viewModel: MapViewModel, onMove: () -> Unit) = FilterActions(
+    onTimeFilterChange = {
+        onMove()
+        viewModel.setTimeFilter(it)
+    },
+    onHideInaccurateChange = viewModel::setHideInaccurate,
+    onMergeStationaryChange = viewModel::setMergeStationary,
+    onLayerChange = viewModel::setLayer,
+    onDetectionChange = viewModel::setDetection,
+    onResetDetection = viewModel::resetDetection,
+)
 
 private val SHEET_MAX_HEIGHT = 240.dp
 
