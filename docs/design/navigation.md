@@ -85,6 +85,8 @@ flowchart TD
   m_location -->|"expand [places found]"| o_places
   o_places -->|"tap a row: centres the map and chooses it"| m_location
   m_location -->|"tap a numbered marker: the same"| m_location
+  m_answer -->|"my-location button [permission missing]"| x_location_perm
+  m_details -->|"my-location button [permission missing]"| x_location_perm
   m_location -->|"my-location button [permission missing]"| x_location_perm
   m_answer -->|"Navigate"| x_maps
   m_answer -->|"Start tracking, in the banner or on an empty Home [something not granted]"| x_perms
@@ -128,6 +130,7 @@ flowchart TD
   m_spot_move -->|"Set, Cancel, back or its own pin"| s_spot
   m_spot_move -->|"address bar: centres the map there"| m_spot_move
   m_spot_move -->|"my-location button [permission missing]"| x_location_perm
+  s_spot -->|"my-location button [permission missing]"| x_location_perm
   s_spot -->|"Show trip / Show spot [a trip is known]"| s_spot
   s_spot -->|"Navigate"| x_maps
   g_about -->|"vehicle icon [park pin]"| o_editor
@@ -141,6 +144,7 @@ flowchart TD
   s_add -->|"Add here: shows the new vehicle"| m_answer
   s_add -->|"address bar, or a detected place in the list or on the map: centres the map there"| s_add
   s_add -->|"opens [permission missing, asks once]"| x_location_perm
+  s_add -->|"my-location button [permission missing]"| x_location_perm
 ```
 
 The note is edited in place. A spot of a ride end (no park pin or mark) has no note, photo or editor.
@@ -249,12 +253,14 @@ flowchart TD
   o_event{{"Event card"}}
   o_selection{{"Timeline action sheet"}}
   o_date{{"Date picker"}}
+  x_location_perm[["Location permission"]]
 
   s_raw_map -->|"Timeline tab"| s_timeline
   s_timeline -->|"Map tab"| s_raw_map
   s_raw_map --- o_banner
   s_timeline --- o_banner
   s_raw_map -->|"Filters button"| o_filters
+  s_raw_map -->|"my-location button [permission missing]"| x_location_perm
   o_filters -->|"Custom"| o_range_raw
   s_raw_map -->|"tap a loc"| o_loc
   o_loc -->|"Inspect [not in a period]"| o_inspect
@@ -271,7 +277,7 @@ flowchart TD
 ```
 
 In place on the map: the *Park pins* and *Raw data* switches, the legend, the control bar (play, speed, *Follow*, previous and
-next stop, scrubber). On the Timeline: time range, day and zoom chips, scroll and pinch.
+next stop, scrubber), the my-location button. On the Timeline: time range, day and zoom chips, scroll and pinch.
 
 | Node | Answers | Back | Presses | Code |
 |------|---------|------|---------|------|

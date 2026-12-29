@@ -60,10 +60,10 @@ gets its objects from the application through `TrackingHost`.
 Recording (`TrackingService` hosts the recorder):
 
 ```text
-LocationSource ──▶ LocationRecorder ──▶ LocRepository ──▶ Room
-                        ├──▶ switches ActivityUpdates ──▶ ActivityEstimateReceiver ──▶ ActivityEstimateRepository ──▶ Room
-                        ├──▶ ParkPinKeeper ──▶ ParkPinRepository ──▶ Room
-                        └──▶ BackupRefresher ──▶ backup copy
+LocationSource ──▶ StillSkippingSource ──▶ LocationRecorder ──▶ LocRepository ──▶ Room
+newest estimate ──▶ ┘                          ├──▶ switches ActivityUpdates ──▶ ActivityEstimateReceiver ──▶ ActivityEstimateRepository ──▶ Room
+                                               ├──▶ ParkPinKeeper ──▶ ParkPinRepository ──▶ Room
+                                               └──▶ BackupRefresher ──▶ backup copy
 ```
 
 The parking spots, on the home screen, the history and the details:

@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkPin
+import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.selection.MapRequest
@@ -153,7 +154,7 @@ class MapViewModelOverlaysTest {
     fun aTapWithoutTheRawDataKeepsTheHiddenSelection() = runTest {
         val viewModel = viewModel()
         val screen = MapScreenState()
-        val gestures = screen.gestures(viewModel) { null }
+        val gestures = screen.gestures(viewModel, onMove = {}) { null }
         val selection = rangeSelection(0, 1000)
         viewModel.select(selection)
         viewModel.setShowRawData(false)
@@ -167,6 +168,32 @@ class MapViewModelOverlaysTest {
         viewModel.setShowRawData(true)
         gestures.onTap(TapResult(), GeoPoint(52.0, 4.0))
         assertNull(selections.selection.value)
+    }
+
+    @Test
+    fun whatTakesOverTheCameraIsToldButATapOnNothingIsNot() = runTest {
+        var moves = 0
+        val gestures = MapScreenState().gestures(viewModel(), onMove = { moves++ }) { null }
+
+        gestures.onTap(TapResult(), GeoPoint(52.0, 4.0))
+        assertEquals(0, moves)
+
+        gestures.onPan()
+        gestures.onDragStart()
+        gestures.onTap(TapResult(selection = rangeSelection(0, 1000)), GeoPoint(52.0, 4.0))
+        assertEquals(3, moves)
+    }
+
+    @Test
+    fun anotherTimeRangeTakesOverTheCameraButAnotherFilterDoesNot() = runTest {
+        var moves = 0
+        val actions = filterActions(viewModel(), onMove = { moves++ })
+
+        actions.onHideInaccurateChange(false)
+        assertEquals(0, moves)
+
+        actions.onTimeFilterChange(TimeFilter.All)
+        assertEquals(1, moves)
     }
 
     @Test

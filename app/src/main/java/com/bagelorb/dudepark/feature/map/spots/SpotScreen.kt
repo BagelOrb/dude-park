@@ -85,11 +85,16 @@ fun SpotScreen(viewModels: SpotViewModels, modifier: Modifier = Modifier) {
                 else -> CameraTarget.Single(place)
             }
             Box(Modifier.fillMaxWidth().weight(if (details.isMoving) 1f else MAP_SHARE)) {
-                SpotMap(listOf(pinOf(spot, state.looks)), me, camera, Modifier.fillMaxSize(), map, way = state.way) {
+                SpotMap(markersOf(state), me, camera, Modifier.fillMaxSize(), map, way = state.way) { marker ->
                     // Its own pin: it is where it was, as on Home.
-                    if (details.isMoving) onStopMoving()
+                    if (details.isMoving && marker == pinOf(spot, state.looks)) onStopMoving()
                 }
-                if (details.isMoving) LocationChooser(map, viewModels.choosing, onLetGo = {})
+                if (details.isMoving) {
+                    LocationChooser(map, viewModels.choosing, onLetGo = {})
+                } else {
+                    val corner = Modifier.align(Alignment.BottomEnd).padding(8.dp)
+                    MyLocationButton(viewModels.choosing.myLocation, map, corner, about = showsTrip to place)
+                }
             }
             if (details.isMoving) {
                 val onDone = { map.centre()?.let { detailsViewModel.move(spot, it.toPlace()) } ?: Unit }

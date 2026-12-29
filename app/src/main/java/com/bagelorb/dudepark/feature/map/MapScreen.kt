@@ -32,11 +32,18 @@ import com.bagelorb.dudepark.feature.map.maplibre.MapLayerEffects
 import com.bagelorb.dudepark.feature.map.maplibre.ParkPinEffect
 import com.bagelorb.dudepark.feature.map.maplibre.rememberMapCameraDriver
 import com.bagelorb.dudepark.feature.map.maplibre.rememberMapHost
+import com.bagelorb.dudepark.feature.map.spots.MyLocationButton
+import com.bagelorb.dudepark.feature.map.spots.MyLocationViewModel
 import java.time.Instant
 
 /** The map screen: the map with its overlays (with a selection, the action sheet among them) and the control bar under it. */
 @Composable
-fun MapScreen(viewModel: MapViewModel, modifier: Modifier = Modifier, onShowInTimeline: () -> Unit = {}) {
+fun MapScreen(
+    viewModel: MapViewModel,
+    myLocation: MyLocationViewModel,
+    modifier: Modifier = Modifier,
+    onShowInTimeline: () -> Unit = {},
+) {
     val ui = viewModel.uiState.collectAsStateWithLifecycle()
     val state by ui
     val controls by viewModel.controls.collectAsStateWithLifecycle()
@@ -49,8 +56,8 @@ fun MapScreen(viewModel: MapViewModel, modifier: Modifier = Modifier, onShowInTi
     val maxSheet = screen.maxSheetHeight()
     val bottomPadding = cameraBottomPadding(sheetOpen = selection != null, maxSheet)
 
-    val ornamentsLift = if (selection != null) screen.sheetHeight else 0
-    MapHostEffects(host, screen.gestures(viewModel) { currentFeatures }, ornamentsLift)
+    val coveredPx = if (selection != null) screen.sheetHeight else 0
+    MapHostEffects(host, screen.gestures(viewModel, onMove = myLocation::stop) { currentFeatures }, ornamentsLift = coveredPx)
     val range = features?.points?.let(::scrubberRange)
     val input = viewModel.cameraInput(state, controls)
     val driver = rememberMapCameraDriver(host)
@@ -65,19 +72,29 @@ fun MapScreen(viewModel: MapViewModel, modifier: Modifier = Modifier, onShowInTi
 
     val sheetActions = SheetActions(
         onClose = viewModel::clearSelection,
-        onZoom = viewModel::zoomToSelection,
+        onZoom = {
+            myLocation.stop()
+            viewModel.zoomToSelection()
+        },
         onShowInTimeline = onShowInTimeline,
     )
     Column(modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).onSizeChanged { screen.mapHeight = it.height }) {
             MapHostView(host, Modifier.fillMaxSize())
+            // Above the action sheet, but under the snackbar, so that its Undo stays free.
+            val covered = with(LocalDensity.current) { coveredPx.toDp() }
+            val corner = Modifier.align(Alignment.BottomEnd).padding(bottom = covered).padding(8.dp)
+            MyLocationButton(myLocation, viewModel::showMyLocation, corner)
             MapOverlays(viewModel, state, controls, screen, snackbar, maxSheet, sheetActions)
         }
-        if (range != null && overlays.rawData) MapControlBar(viewModel, range, controls, state.tracking)
+        if (range != null && overlays.rawData) MapControlBar(viewModel, range, controls, state.tracking, onMove = myLocation::stop)
     }
 
     screen.inspection?.let { InspectDialog(it, onClose = { screen.inspection = null }) }
-    if (screen.showFilters) FiltersDialog(viewModel, state, onDismiss = { screen.showFilters = false })
+    if (screen.showFilters) {
+        val actions = filterActions(viewModel, onMove = myLocation::stop)
+        FiltersSheet(state.filters, state.layers, state.settings, viewModel::today, actions, onDismiss = { screen.showFilters = false })
+    }
 }
 
 /** What the screen itself remembers, besides the view model's state. */
@@ -99,24 +116,31 @@ internal class MapScreenState(tappedMark: TappedMark? = null, showFilters: Boole
     @Composable
     fun maxSheetHeight(): Float = with(LocalDensity.current) { maxSheetHeight(mapHeight.toFloat(), SHEET_MAX_HEIGHT.toPx()) }
 
-    fun gestures(viewModel: MapViewModel, features: () -> MapFeatures?) = MapGestures(
-        features = features,
-        onTap = { hit, place ->
-            tappedMark = hit.mark?.let { TappedMark(it, logTag(viewModel.uiState.value.window?.log)) }
-            tappedPin = hit.pin
-            if (hit.selection == null) {
-                viewModel.onNothingTapped()
-            } else {
-                viewModel.onUserPan() // following would take the tapped place away
-                viewModel.select(hit.selection)
-                // Cards and the sheet are about to open: once they are laid out, the tapped place is moved clear of them.
-                lastTap = Tap(place)
-            }
-        },
-        onDragStart = viewModel::onUserPan, // following would move the track under the finger
-        onDragSelect = viewModel::select,
-        onPan = viewModel::onUserPan,
-    )
+    /** The gestures on the map; [onMove] is called when one of them takes over the camera. */
+    fun gestures(viewModel: MapViewModel, onMove: () -> Unit, features: () -> MapFeatures?): MapGestures {
+        val onUserPan = {
+            onMove()
+            viewModel.onUserPan()
+        }
+        return MapGestures(
+            features = features,
+            onTap = { hit, place ->
+                tappedMark = hit.mark?.let { TappedMark(it, logTag(viewModel.uiState.value.window?.log)) }
+                tappedPin = hit.pin
+                if (hit.selection == null) {
+                    viewModel.onNothingTapped()
+                } else {
+                    onUserPan() // following would take the tapped place away
+                    viewModel.select(hit.selection)
+                    // Cards and the sheet are about to open: once they are laid out, the tapped place is moved clear of them.
+                    lastTap = Tap(place)
+                }
+            },
+            onDragStart = onUserPan, // following would move the track under the finger
+            onDragSelect = viewModel::select,
+            onPan = onUserPan,
+        )
+    }
 
     companion object {
         /** What of it survives a rotation and a visit to the Timeline. */
@@ -130,33 +154,49 @@ internal class MapScreenState(tappedMark: TappedMark? = null, showFilters: Boole
     }
 }
 
+/** The control bar; [onMove] is called when it takes over the camera. */
 @Composable
-private fun MapControlBar(viewModel: MapViewModel, range: Pair<Long, Long>, controls: MapControls, tracking: Boolean) {
+private fun MapControlBar(
+    viewModel: MapViewModel,
+    range: Pair<Long, Long>,
+    controls: MapControls,
+    tracking: Boolean,
+    onMove: () -> Unit,
+) {
     ControlBar(
         range.first, range.second, controls, tracking,
         timeText = { TIME_FORMAT.format(Instant.ofEpochMilli(it)) },
         actions = ControlActions(
-            onTogglePlay = { viewModel.togglePlay(range.first, range.second) },
+            onTogglePlay = {
+                onMove()
+                viewModel.togglePlay(range.first, range.second)
+            },
             onSpeed = viewModel::setSpeed,
-            onFollow = viewModel::follow,
-            onNavigate = { viewModel.navigate(it) },
+            onFollow = {
+                onMove()
+                viewModel.follow()
+            },
+            onNavigate = {
+                onMove()
+                viewModel.navigate(it)
+            },
             onPlayhead = viewModel::movePlayhead,
             onSelect = viewModel::select,
         ),
     )
 }
 
-@Composable
-private fun FiltersDialog(viewModel: MapViewModel, state: MapUiState, onDismiss: () -> Unit) {
-    val actions = FilterActions(
-        onTimeFilterChange = viewModel::setTimeFilter,
-        onHideInaccurateChange = viewModel::setHideInaccurate,
-        onMergeStationaryChange = viewModel::setMergeStationary,
-        onLayerChange = viewModel::setLayer,
-        onDetectionChange = viewModel::setDetection,
-        onResetDetection = viewModel::resetDetection,
-    )
-    FiltersSheet(state.filters, state.layers, state.settings, viewModel::today, actions, onDismiss = onDismiss)
-}
+/** What the Filters sheet does; [onMove] is called when that takes over the camera: another time range is fitted. */
+internal fun filterActions(viewModel: MapViewModel, onMove: () -> Unit) = FilterActions(
+    onTimeFilterChange = {
+        onMove()
+        viewModel.setTimeFilter(it)
+    },
+    onHideInaccurateChange = viewModel::setHideInaccurate,
+    onMergeStationaryChange = viewModel::setMergeStationary,
+    onLayerChange = viewModel::setLayer,
+    onDetectionChange = viewModel::setDetection,
+    onResetDetection = viewModel::resetDetection,
+)
 
 private val SHEET_MAX_HEIGHT = 240.dp

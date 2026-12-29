@@ -11,9 +11,11 @@ import com.bagelorb.dudepark.core.location.LocResult
 import com.bagelorb.dudepark.core.testing.ComposeHost
 import com.bagelorb.dudepark.core.testing.FakeLocationSource
 import com.bagelorb.dudepark.core.testing.TestKind
+import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.render
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.core.ui.DudeParkTheme
+import com.bagelorb.dudepark.feature.map.GeoPoint
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,7 +39,10 @@ class MyLocationButtonTest {
     private val map = SpotMapState()
     private var isShown by mutableStateOf(true)
 
-    private fun host() = ComposeHost { DudeParkTheme(darkTheme = false) { if (isShown) MyLocationButton(viewModel, map) } }
+    private var about by mutableStateOf("the answer")
+
+    private fun host() =
+        ComposeHost { DudeParkTheme(darkTheme = false) { if (isShown) MyLocationButton(viewModel, map, about = about) } }
 
     private fun ComposeHost.label() = nodes().flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }.single()
 
@@ -89,5 +94,31 @@ class MyLocationButtonTest {
         host.idle()
 
         assertFalse(viewModel.uiState.value.isSearching)
+    }
+
+    @Test
+    fun aMapThatIsAboutSomethingElseStopsTheSearch() {
+        val host = host()
+        host.press()
+        assertTrue(viewModel.uiState.value.isSearching)
+
+        about = "the details"
+        host.idle()
+
+        assertFalse(viewModel.uiState.value.isSearching)
+    }
+
+    @Test
+    fun itTellsWhereThePhoneIsAndGoesOnLooking() {
+        val found = mutableListOf<GeoPoint>()
+        source.lastKnown = aLoc(latitude = 51.0)
+        val host = ComposeHost { DudeParkTheme(darkTheme = false) { MyLocationButton(viewModel, found::add) } }
+
+        host.press()
+        assertEquals(listOf(GeoPoint(51.0, 5.0)), found)
+
+        source.respond(LocResult.Received(aLoc(latitude = 51.1)))
+        host.idle()
+        assertEquals(listOf(GeoPoint(51.0, 5.0), GeoPoint(51.1, 5.0)), found)
     }
 }
