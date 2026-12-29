@@ -13,7 +13,6 @@ import androidx.navigation.compose.composable
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.ui.SubScreen
 import com.bagelorb.dudepark.domain.spots.SpotSource
-import com.bagelorb.dudepark.feature.account.SettingsPage
 import com.bagelorb.dudepark.feature.map.spots.AddVehicleScreen
 import com.bagelorb.dudepark.feature.map.spots.AddVehicleViewModel
 import com.bagelorb.dudepark.feature.map.spots.HistoryScreen
@@ -86,7 +85,6 @@ private fun AppContainer.spotViewModels(source: SpotSource, myLocation: MyLocati
 private fun spotLinks(container: AppContainer, navController: NavController): SpotLinks {
     val scope = rememberCoroutineScope()
     return SpotLinks(
-        onAdjustDetection = { navController.navigate(Routes.settingsPage(SettingsPage.PARKING)) },
         onRawData = { spot ->
             scope.launch {
                 container.dataSource.close() // the spot is in my own data, not in an opened export

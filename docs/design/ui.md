@@ -8,12 +8,12 @@ There are no tabs but one stack: **Home** at the bottom, and on top of it what o
 
 ```text
 Home (map + sheet)
-├─ the raised sheet ────▶ Parking detection, Raw data (developer mode)
+├─ the raised sheet ────▶ Raw data (developer mode)
 ├─ History ─────────────▶ Spot details ──▶ the same
 ├─ one of Other places ─▶ Spot details
 ├─ tracking banner ─────▶ Tracking
 └─ Settings
-   ├─ Parking detection
+   ├─ Detection settings
    ├─ Tracking ─────────▶ Recording settings
    ├─ Data & storage ───▶ Backup settings
    ├─ Advanced ─────────▶ in developer mode: Raw data (Map | Timeline), Raw map display, GPS check
@@ -70,8 +70,8 @@ outcome while it reads the log again. *Change vehicle* (only for a
 pin that is there) lists what it can be instead: the other parked ones of that transport, the one under way, the other vehicles and *New vehicle*; the
 choice can be undone.
 **Why this spot?** is the **story**: the activity periods of the `pins.storyMinutes` before the spot and what came
-after, with the moment of parking between them. Below it *Remove spot* (with Undo; not for a mere possibility),
-*Parking detection* and, in developer mode, *Show raw data*, which opens at that place and time (and closes an
+after, with the moment of parking between them. Below it *Remove spot* (with Undo; not for a mere possibility)
+and, in developer mode, *Show raw data*, which opens at that place and time (and closes an
 opened export, as the spot is in your own data).
 
 *Move pin* (only for what is there) moves the map under a fixed pin, as when setting a spot by hand, until *Set spot*; *Undo* puts it back. Below it a
@@ -179,7 +179,7 @@ camera, the tap card, the tapped parking mark or park pin and the Filters sheet 
 ### Overlays ([spec](../specs/park-pins.md#map-overlays))
 Two chips under the *Filters* button switch the two overlays, each by itself; both are settings, so they are remembered.
 - **Park pins** (`map.showParkPins`): a drop in the colour and with the logo chosen for its transport in Settings ›
-  Parking detection (default: a blue car, a green bicycle), its tip on the place. Pins are over the track, of any age, whatever the time range,
+  Detection settings (default: a blue car, a green bicycle), its tip on the place. Pins are over the track, of any age, whatever the time range,
   and wait for no analysis (`MapViewModel.overlays`). A tap on it (8 dp around, not under the
   tip, where the stop is) opens a card with the time and *Delete pin*; the snackbar has *Undo*.
   An opened export has no pins, so the chip is gone then. `ParkPinLayer` draws one image per look and each pin names its image. The logos are

@@ -45,7 +45,7 @@ import com.bagelorb.dudepark.feature.map.CameraTarget
 import com.bagelorb.dudepark.feature.map.cameraFor
 
 /** Where the details of a spot lead. */
-class SpotLinks(val onAdjustDetection: () -> Unit, val onRawData: (ParkingSpot) -> Unit)
+class SpotLinks(val onRawData: (ParkingSpot) -> Unit)
 
 /** What can be done to the spot here, and taken back. Only a park pin has a [vehicle]. */
 class SpotEdits(
@@ -229,13 +229,12 @@ private fun Trip(search: TripSearch, onMap: TripOnMap?) {
     }
 }
 
-/** What leads on from here: correcting it, and one level deeper the settings and the raw data. */
+/** What leads on from here: correcting it, and one level deeper the raw data. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SpotEnds(state: SpotUiState, spot: ParkingSpot, onRemove: () -> Unit, links: SpotLinks) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (state.canRemove) TextButton(onClick = onRemove) { Text(stringResource(R.string.spot_remove)) }
-        TextButton(onClick = links.onAdjustDetection) { Text(stringResource(R.string.settings_page_parking)) }
         if (state.developerMode) TextButton(onClick = { links.onRawData(spot) }) { Text(stringResource(R.string.spot_raw_data)) }
     }
 }

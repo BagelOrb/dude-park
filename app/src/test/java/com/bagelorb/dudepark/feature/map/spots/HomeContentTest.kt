@@ -70,7 +70,7 @@ class HomeContentTest {
         val vehicle = VehicleEdits(VehicleUiState("Red car", PinLook(PinIcon.CAR, PinColor.RED)), {}, {}, {}, {}, {}, PicturePicker({}, {}))
         val details = DetailsEdits({ calls += "move" }, {}, {}, {}, PicturePicker({}, {}))
         val edits = SpotEdits({ calls += "remove spot" }, {}, SwapEdits({}, {}), details, vehicle)
-        return AboutSpot(SpotUiState(spot, emptyList(), TripSearch.Done(trip), looks = looks), DetailsUiState(), edits, SpotLinks({}, {}))
+        return AboutSpot(SpotUiState(spot, emptyList(), TripSearch.Done(trip), looks = looks), DetailsUiState(), edits, SpotLinks {})
     }
 
     private fun host() = ComposeHost {
@@ -90,7 +90,7 @@ class HomeContentTest {
                     onFind = { calls += "find" },
                     onRemove = { calls += "remove ${it.name}" },
                 ),
-                HomeLinks({}, { calls += "add" }, { calls += "history" }, { calls += "settings" }, null, SpotLinks({}, {})),
+                HomeLinks({}, { calls += "add" }, { calls += "history" }, { calls += "settings" }, null, SpotLinks {}),
                 snackbar,
                 state.shownSpot?.let(::aboutOf),
             ) {}
