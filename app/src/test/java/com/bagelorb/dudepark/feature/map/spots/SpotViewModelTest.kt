@@ -1,8 +1,6 @@
 package com.bagelorb.dudepark.feature.map.spots
 
 import com.bagelorb.dudepark.core.model.Transport
-import com.bagelorb.dudepark.core.settings.SettingKeys
-import com.bagelorb.dudepark.core.settings.set
 import com.bagelorb.dudepark.core.spots.SpotActions
 import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.domain.pins.PinChanges
@@ -117,14 +115,9 @@ class SpotViewModelTest {
     }
 
     @Test
-    fun aPossibleSpotCannotBeRemovedAndRawDataNeedDeveloperMode() = runTest {
+    fun aPossibleSpotCannotBeRemoved() = runTest {
         val vm = watched(SpotSource.RideEnd(Transport.VEHICLE, 1000, Place(52.0, 5.0)))
         assertFalse(vm.uiState.value.canRemove)
-        assertFalse(vm.uiState.value.developerMode)
-
-        day.settings.set(SettingKeys.DEVELOPER_MODE, true)
-
-        assertTrue(vm.uiState.value.developerMode)
     }
 
     @Test

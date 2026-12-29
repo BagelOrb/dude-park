@@ -32,7 +32,7 @@ Settings, history and tracking are beside this path. Nothing that existed before
 | Before | Now |
 |--------|-----|
 | Status tab | Settings › Tracking; a banner on the home screen when something is wrong |
-| Map tab, with filters, layers, playback, marks | Settings › Advanced › Raw data (developer mode), or *Show raw data* on a spot |
+| Map tab, with filters, layers, playback, marks | Settings › Advanced › Raw data (developer mode) |
 | Timeline tab | the other view of the raw data |
 | Park pins on the map | the home screen; still an overlay of the raw data's map |
 | Account › Settings | Settings › Parking detection, Tracking › Recording settings, Data & storage › Backup settings, Advanced |

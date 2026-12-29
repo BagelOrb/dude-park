@@ -8,7 +8,7 @@ There are no tabs but one stack: **Home** at the bottom, and on top of it what o
 
 ```text
 Home (map + sheet)
-├─ the raised sheet ────▶ Parking detection, Raw data (developer mode)
+├─ the raised sheet ────▶ Parking detection
 ├─ History ─────────────▶ Spot details ──▶ the same
 ├─ one of Other places ─▶ Spot details
 ├─ tracking banner ─────▶ Tracking
@@ -71,8 +71,7 @@ pin that is there) lists what it can be instead: the other parked ones of that t
 choice can be undone.
 **Why this spot?** is the **story**: the activity periods of the `pins.storyMinutes` before the spot and what came
 after, with the moment of parking between them. Below it *Remove spot* (with Undo; not for a mere possibility),
-*Parking detection* and, in developer mode, *Show raw data*, which opens at that place and time (and closes an
-opened export, as the spot is in your own data).
+*Parking detection*.
 
 *Move pin* (only for what is there) moves the map under a fixed pin, as when setting a spot by hand, until *Set spot*; *Undo* puts it back. Below it a
 **note** and a **photo**, taken or chosen with the same icon buttons as the picture below, for a pin or a parking mark; tapping the photo shows it over the whole screen. They belong to this parking
@@ -107,7 +106,8 @@ ended the app, another notification says so.
 
 ## Raw data
 Two views of all that was recorded, with a switch between them that keeps the state of the other: the **Map** and the **Timeline**, for my own log or an
-opened export. They are reached in developer mode (`app.developerMode`, off by default, in Settings › Advanced), and by opening an export.
+opened export. The only way there is Settings › Advanced in developer mode (`app.developerMode`, off by default), none from Home or a spot;
+opening an export shows them by itself.
 
 ### Map (`MapScreen` + `MapViewModel`)
 The map is in **explore mode** (the only mode, so no mode switcher; see the

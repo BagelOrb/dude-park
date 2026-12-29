@@ -18,18 +18,15 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.datasource.DataView
-import com.bagelorb.dudepark.core.model.SystemZoneClock
-import com.bagelorb.dudepark.core.selection.MapFocus
-import com.bagelorb.dudepark.core.selection.MapRequest
+import com.bagelorb.dudepark.core.settings.SettingKeys
+import com.bagelorb.dudepark.core.settings.set
 import com.bagelorb.dudepark.core.ui.SubScreen
-import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.feature.account.ImportBanner
 import com.bagelorb.dudepark.feature.account.ImportBannerViewModel
 import com.bagelorb.dudepark.feature.map.MapScreen
 import com.bagelorb.dudepark.feature.map.MapViewModel
 import com.bagelorb.dudepark.feature.timeline.TimelineScreen
 import com.bagelorb.dudepark.feature.timeline.TimelineViewModel
-import java.time.Instant
 
 /** The raw data: every loc and activity estimate of the own log or of an opened export, on a map and on a timeline. */
 fun NavGraphBuilder.rawDataGraph(container: AppContainer, navController: NavController) {
@@ -99,14 +96,8 @@ internal fun switchRawData(navController: NavController, to: String) {
     }
 }
 
-/** Opens the raw data on the map, at the place and time of [spot] when it is opened from one. */
-internal fun openRawData(container: AppContainer, navController: NavController, spot: ParkingSpot? = null) {
-    val settings = container.dataSource.settings
-    settings.update(rawDataSettings(settings.settings.value, spot?.timeMillis, SystemZoneClock))
-    spot?.let {
-        val focus = MapFocus(it.place.latitude, it.place.longitude, Instant.ofEpochMilli(it.timeMillis))
-        container.selectionStore.movePlayhead(it.timeMillis)
-        container.selectionStore.requestMap(MapRequest.Place(focus))
-    }
+/** Opens the raw data on the map, drawn there also when they were switched off before. */
+internal fun openRawData(container: AppContainer, navController: NavController) {
+    container.dataSource.settings.set(SettingKeys.MAP_SHOW_RAW_DATA, true)
     switchRawData(navController, Routes.RAW_MAP)
 }

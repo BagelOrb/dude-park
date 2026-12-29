@@ -1,16 +1,9 @@
 package com.bagelorb.dudepark.app
 
-import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.model.Transport
-import com.bagelorb.dudepark.core.settings.SettingKeys
-import com.bagelorb.dudepark.core.settings.Settings
-import com.bagelorb.dudepark.core.settings.timeFilterOf
-import com.bagelorb.dudepark.core.settings.toSettingValues
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.spots.SpotSource
 import com.bagelorb.dudepark.feature.account.SettingsPage
-import java.time.Clock
-import java.time.Instant
 
 /** The destinations. [HOME] is the root; every other one lies on top of what it was opened from. */
 object Routes {
@@ -50,18 +43,4 @@ internal fun spotSourceOf(argument: String): SpotSource {
         "mark" -> SpotSource.Mark(parts[1].toLong())
         else -> SpotSource.RideEnd(Transport.valueOf(parts[1]), parts[2].toLong(), Place(parts[3].toDouble(), parts[4].toDouble()))
     }
-}
-
-/**
- * What to set so that the raw data are drawn and, when they are opened from a spot, reach back to [spotMillis]: the day of the spot
- * unless the time range in [settings] holds it already.
- */
-internal fun rawDataSettings(settings: Settings, spotMillis: Long?, clock: Clock): Map<String, Any?> {
-    val shown = mapOf(SettingKeys.MAP_SHOW_RAW_DATA.name to true)
-    if (spotMillis == null) return shown
-    val window = timeFilterOf(settings).window(clock)
-    val isInside = spotMillis >= (window.fromMillis ?: Long.MIN_VALUE) && spotMillis < (window.toMillis ?: Long.MAX_VALUE)
-    if (isInside) return shown
-    val day = Instant.ofEpochMilli(spotMillis).atZone(clock.zone).toLocalDate()
-    return shown + TimeFilter.Custom(day, day).toSettingValues()
 }

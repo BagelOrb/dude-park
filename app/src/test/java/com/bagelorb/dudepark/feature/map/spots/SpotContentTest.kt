@@ -65,19 +65,17 @@ class SpotContentTest {
     @Composable
     private fun Content(state: SpotUiState, details: DetailsUiState = DetailsUiState()) {
         val edits = SpotEdits({}, {}, SwapEdits({}, {}), DetailsEdits({}, {}, {}, {}, PicturePicker({}, {})), vehicle)
-        SpotContent(state, details, edits, SpotLinks({}, {}), TripOnMap(false) {})
+        SpotContent(state, details, edits, SpotLinks({}), TripOnMap(false) {})
     }
 
     private fun detailsOf(state: SpotUiState) = textsOf("spot") { Content(state) }
 
     @Test
-    fun theDetailsTellTheStoryInOrderAndOfferTheRawDataInDeveloperModeOnly() {
+    fun theDetailsTellTheStoryInOrderAndOfferNoWayToTheRawData() {
         val texts = detailsOf(SpotUiState(car, story, looks = looks))
         val steps = texts.filter { ": " in it }.map { it.substringAfter(": ") }
         assertEquals(listOf("drove", "parked here", "walked"), steps)
         assertTrue("Show raw data" !in texts)
-
-        assertTrue("Show raw data" in detailsOf(SpotUiState(car, story, looks = looks, developerMode = true)))
     }
 
     @Test

@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.Transport
-import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.SettingsAccess
 import com.bagelorb.dudepark.core.spots.SpotActions
 import com.bagelorb.dudepark.core.spots.SpotFinder
@@ -41,7 +40,6 @@ data class SpotUiState(
     val trip: TripSearch = TripSearch.Running,
     val latestLoc: Loc? = null,
     val looks: Map<Transport, PinLook>,
-    val developerMode: Boolean = false,
     /** Set after the spot was removed here. */
     val removal: SpotUndo? = null,
     val swap: SwapState = SwapState(),
@@ -110,7 +108,7 @@ class SpotViewModel(
 
     val uiState: StateFlow<SpotUiState> = combine(spot, told, latestLoc, settings.settings, edited) { spot, told, loc, current, edited ->
         val (removal, swap) = edited
-        SpotUiState(spot, told.story, told.trip, loc, pinLooksOf(current), current[SettingKeys.DEVELOPER_MODE], removal, swap)
+        SpotUiState(spot, told.story, told.trip, loc, pinLooksOf(current), removal, swap)
     }.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SpotUiState(looks = pinLooksOf(settings.settings.value)),
     )

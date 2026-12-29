@@ -2,7 +2,6 @@ package com.bagelorb.dudepark.app
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
@@ -27,7 +26,6 @@ import com.bagelorb.dudepark.feature.map.spots.SpotScreen
 import com.bagelorb.dudepark.feature.map.spots.SpotViewModels
 import com.bagelorb.dudepark.feature.tracking.TrackingBanner
 import com.bagelorb.dudepark.feature.tracking.TrackingViewModel
-import kotlinx.coroutines.launch
 
 /** The answer and what lies right behind it: the home screen, the history, the details of a spot. */
 fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavController) {
@@ -42,7 +40,7 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
             onHistory = { navController.navigate(Routes.HISTORY) },
             onSettings = { navController.navigate(Routes.SETTINGS) },
             onFind = tracking::onStartClicked.takeIf { trackingState.isLoaded && !trackingState.isTracking },
-            spot = spotLinks(container, navController),
+            spot = spotLinks(navController),
         )
         HomeScreen(viewModel, myLocation, links, viewModelsOf = { container.spotViewModels(it, myLocation) }) { isFirst ->
             TrackingBanner(tracking, onDetails = { navController.navigate(Routes.TRACKING) }, isOffered = isFirst)
@@ -65,7 +63,7 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
         val source = spotSourceOf(checkNotNull(entry.arguments?.getString(Routes.SPOT_ARGUMENT)))
         val myLocation: MyLocationViewModel = viewModel { container.myLocationViewModel() }
         SubScreen(stringResource(R.string.spot_details_title), navController::navigateUp) {
-            SpotScreen(container.spotViewModels(source, myLocation), spotLinks(container, navController))
+            SpotScreen(container.spotViewModels(source, myLocation), spotLinks(navController))
         }
     }
 }
@@ -82,16 +80,5 @@ private fun AppContainer.spotViewModels(source: SpotSource, myLocation: MyLocati
     )
 }
 
-@Composable
-private fun spotLinks(container: AppContainer, navController: NavController): SpotLinks {
-    val scope = rememberCoroutineScope()
-    return SpotLinks(
-        onAdjustDetection = { navController.navigate(Routes.settingsPage(SettingsPage.PARKING)) },
-        onRawData = { spot ->
-            scope.launch {
-                container.dataSource.close() // the spot is in my own data, not in an opened export
-                openRawData(container, navController, spot)
-            }
-        },
-    )
-}
+private fun spotLinks(navController: NavController) =
+    SpotLinks(onAdjustDetection = { navController.navigate(Routes.settingsPage(SettingsPage.PARKING)) })

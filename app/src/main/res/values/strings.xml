@@ -573,7 +573,6 @@
     <string name="spot_story_parked">%1$s: parked here</string>
     <string name="spot_remove">Remove spot</string>
     <string name="spot_removed">This spot was removed.</string>
-    <string name="spot_raw_data">Show raw data</string>
     <string name="spot_last_trip">Last trip</string>
     <string name="spot_trip_searching">Looking up the trip…</string>
     <string name="spot_trip_none">No trip to this spot was recorded.</string>
