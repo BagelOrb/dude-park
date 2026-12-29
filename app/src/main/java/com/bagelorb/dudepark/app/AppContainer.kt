@@ -203,7 +203,7 @@ class AppContainer(context: Context) {
     )
 
     /** The parking spots, always those in my own data. */
-    val spotFinder = SpotFinder(ownData, parkPinRepository, clock, Dispatchers.Default)
+    val spotFinder = SpotFinder(ownData, parkPinRepository, vehicleRepository, clock, Dispatchers.Default)
 
     /** What the user adds to a parking; as [spotActions], always to my own. */
     val parkingDetails = ParkingDetails(parkPinRepository, parkingMarkRepository, spotPhotoRepository, editBackup::onDataEdited)

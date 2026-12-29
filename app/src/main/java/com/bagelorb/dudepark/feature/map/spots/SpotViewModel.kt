@@ -45,7 +45,7 @@ data class SpotUiState(
     val removal: SpotUndo? = null,
     val swap: SwapState = SwapState(),
 ) {
-    /** A pin that a trip took is history, and a possible spot was never set: only what is said to stand there can be removed. */
+    /** A pin that a trip took is history, and the end of a ride was never set: only what is said to stand there can be removed. */
     val canRemove: Boolean get() = spot != null && spot.leftMillis == null && spot.source !is SpotSource.RideEnd
 }
 

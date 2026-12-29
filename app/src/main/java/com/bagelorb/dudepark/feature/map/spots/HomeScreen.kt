@@ -64,8 +64,8 @@ import kotlinx.coroutines.flow.drop
 class HomeLinks(val onSpot: (SpotSource) -> Unit, val onHistory: () -> Unit, val onSettings: () -> Unit)
 
 /**
- * The home screen: a map with the parking spot and a sheet with the answer on it. Pulling the sheet up, or *Not here?*, lists the other
- * possible spots, which appear on the same map. [banner] is what must be said above it all, such as that tracking is off.
+ * The home screen: a map with what is parked and a sheet about one of them on it. Pulling the sheet up, or *Not here?*, lists the other
+ * places, which appear on the same map. [banner] is what must be said above it all, such as that tracking is off.
  */
 @Composable
 fun HomeScreen(viewModel: HomeViewModel, links: HomeLinks, modifier: Modifier = Modifier, banner: @Composable () -> Unit = {}) {
@@ -88,7 +88,7 @@ fun HomeScreen(viewModel: HomeViewModel, links: HomeLinks, modifier: Modifier = 
         val markers = markersOf(state)
         SpotMap(markers, me, cameraOf(state, start), Modifier.fillMaxSize(), map, coveredPx) { marker ->
             spotOf(marker, state)?.let { spot ->
-                if (marker is SpotMarker.Pin) viewModel.choose(spot) // so that it is the shown one on coming back
+                if (marker is SpotMarker.Pin) viewModel.choose(HomeAnswer.At(spot)) // so that it is the shown one on coming back
                 links.onSpot(spot.source)
             }
         }
@@ -97,7 +97,7 @@ fun HomeScreen(viewModel: HomeViewModel, links: HomeLinks, modifier: Modifier = 
 
 private fun spotOf(marker: SpotMarker, state: HomeUiState): ParkingSpot? = when (marker) {
     is SpotMarker.Numbered -> state.others?.getOrNull(marker.number - 1)
-    is SpotMarker.Pin -> state.answers.firstOrNull { it.place.toGeoPoint() == marker.position }
+    is SpotMarker.Pin -> state.current?.spots.orEmpty().firstOrNull { it.place.toGeoPoint() == marker.position }
 }
 
 /** The home screen around its [map], which gets how many pixels of it the sheet covers. */

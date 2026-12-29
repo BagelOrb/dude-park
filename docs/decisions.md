@@ -4,6 +4,7 @@ Newest first. Link to the article that explains the decision in more detail.
 
 | Date       | Decision | Details |
 |------------|----------|---------|
+| 2026-12-29 | Home shows a vehicle by its icon and name, and how sure the app is by the look of the pin: a guess is see-through with a dashed outline (owner's request: "never a full sentence"). It replaces the hedging titles of the [spot-first UI](specs/spot-first-ui.md). My vehicles are always all there, also without a place | [ui](design/ui.md#home-homescreen--homeviewmodel) |
 | 2026-12-29 | An agent merges its own PR as soon as the review (unless docs-only) and the checks allow it, without asking (owner's request) | [workflow](development/workflow.md#from-ticket-to-main) |
 | 2026-12-29 | `scripts/lint.sh` downloads its two jars from Google's mirror first, everywhere, also in CI; Maven Central's two hosts stay as fallbacks. The hashes in the script are checked whichever host answers | [build](development/build.md#cloud-sessions) |
 | 2026-12-29 | Cloud sessions download through Google's mirror of Maven Central and start with a filled Gradle cache, because Central answers them with 429. It is done in the cloud environment's setup script, not in `settings.gradle.kts`, so CI and other machines keep using Central | [build](development/build.md#cloud-sessions) |

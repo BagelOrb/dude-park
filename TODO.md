@@ -11,7 +11,8 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
 - [ ] Segmentation: once the owner exports a real walk (Settings › Data & storage › Export), add it as a regression fixture
 - [ ] Segmentation: evaluate Activity Recognition as evidence in the segment-type likelihood; the main candidate for the false Stops in a stroll with correlated noise
 
-- [ ] [My own vehicles](docs/specs/own-vehicles.md): T50 Home shows my vehicles, guesses look like guesses (#162); then T51 adding and removing a vehicle, first open (#163)
+- [ ] [My own vehicles](docs/specs/own-vehicles.md): T51 adding and removing a vehicle, first open (#163)
+- [ ] Saying where one vehicle stands can, rarely (15 of 40,000 random days), let an earlier trip take another own vehicle beside its start at the next look: a pin has room for one `keptMillis` only, and a new pin beside the one a trip took lets that trip choose again (`placeVehicle`). Keep the start of the trip on the pin it left from (`PinChain.stoodElsewhere` must look there too), and let the random-day test check that the other vehicles stay put
 - [ ] Parking spots: a notification when the app thinks you parked, with *Not here?*; and a home-screen widget
 - [ ] Parking spots: on a map without a network the marker isn't drawn either (see the style-load item in section 4)
 

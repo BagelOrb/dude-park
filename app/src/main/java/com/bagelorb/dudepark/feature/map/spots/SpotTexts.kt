@@ -26,24 +26,15 @@ import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.metersBetween
 import com.bagelorb.dudepark.domain.spots.LastTrip
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
-import com.bagelorb.dudepark.domain.spots.SpotSource
+import com.bagelorb.dudepark.domain.spots.isGuess
 import java.time.Duration
 import java.util.Locale
 import kotlinx.coroutines.delay
 
-/** What the app claims about [spot]: a pin is a guess and says so, a mark is what the user said. */
-@StringRes
-internal fun titleOf(spot: ParkingSpot): Int = when {
-    spot.leftMillis != null -> R.string.spot_title_left
-    spot.source is SpotSource.Mark -> R.string.spot_title_mark
-    spot.source is SpotSource.RideEnd -> R.string.spot_title_possible
-    spot.transport == Transport.BICYCLE -> R.string.spot_title_bicycle
-    else -> R.string.spot_title_vehicle
-}
-
-/** What is parked there: the name the user gave it, or else its transport. */
+/** What is parked there: the name the user gave it, or else its transport, with a question mark when that is a guess. */
 @Composable
-internal fun nameText(spot: ParkingSpot): String = nameText(spot.vehicle, spot.transport)
+internal fun nameText(spot: ParkingSpot): String =
+    nameText(spot.vehicle, spot.transport).let { if (spot.isGuess) stringResource(R.string.spot_guess, it) else it }
 
 @Composable
 internal fun nameText(vehicle: Vehicle?, transport: Transport?): String = vehicle?.name ?: stringResource(kindOf(transport))

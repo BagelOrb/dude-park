@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.core.spots
 
 import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.data.ParkPinRepository
+import com.bagelorb.dudepark.core.data.VehicleRepository
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.Settings
@@ -38,20 +39,22 @@ import kotlinx.coroutines.withContext
 
 /**
  * The parking spots in my [own] data, for the screens that answer "where did I park?". What is parked now follows from the stored
- * [parkPins] and parking marks alone, so it is there at once; the log is only analysed for the other possible spots and for a spot's
+ * [parkPins] and parking marks alone, so it is there at once; the log is only analysed for the other places and for a spot's
  * story. An opened export and the time range of the raw data change nothing here.
  */
 class SpotFinder(
     private val own: OwnData,
     private val parkPins: ParkPinRepository,
+    private val vehicles: VehicleRepository,
     private val clock: Clock,
     private val dispatcher: CoroutineDispatcher,
 ) {
     private val marks = own.parkingMarks.observeBetween(ALWAYS)
 
-    val current: Flow<CurrentSpots> = combine(parkPins.observeAll(), marks, own.settings.settings) { pins, marks, settings ->
-        currentSpots(pins, marks, parkPinRulesOf(settings).nearMeters, settings[SettingKeys.PINS_SHOW_GUESSES])
-    }.distinctUntilChanged()
+    val current: Flow<CurrentSpots> =
+        combine(parkPins.observeAll(), marks, vehicles.observeAll(), own.settings.settings) { pins, marks, vehicles, settings ->
+            currentSpots(pins, marks, vehicles, parkPinRulesOf(settings).nearMeters, settings[SettingKeys.PINS_SHOW_GUESSES])
+        }.distinctUntilChanged()
 
     /** Every spot ever set, the newest first. */
     val history: Flow<List<ParkingSpot>> = combine(parkPins.observeAll(), marks, ::spotHistory).distinctUntilChanged()
@@ -64,9 +67,12 @@ class SpotFinder(
         val settings = own.settings.settings.value
         val rules = parkPinRulesOf(settings)
         val since = clock.instant().minus(Duration.ofHours(settings[SettingKeys.PINS_CANDIDATE_HOURS].toLong())).toEpochMilli()
+        val guessesSince = clock.instant().minus(Duration.ofDays(settings[SettingKeys.PINS_GUESS_DAYS].toLong())).toEpochMilli()
         val track = analyse(TimeWindow(since, null), settings)
         val rides = rideEnds(track.points.map { it.point }, track.pieces, rules)
-        val others = combine(parkPins.observeAll(), marks) { pins, marks -> otherSpots(shown, pins, marks, rides, rules, since) }
+        val others = combine(parkPins.observeAll(), marks) { pins, marks ->
+            otherSpots(shown, pins, marks, rides, rules, since, guessesSince)
+        }
         others.distinctUntilChanged().collect { emit(it) }
     }.flowOn(dispatcher)
 

@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.DashPathEffect
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
@@ -41,6 +42,10 @@ internal object ParkPinLayer {
     private const val EDGE = 2f
     private const val PICTURE_EDGE = 4f
     private const val NUMBER_SIZE = 17f
+    private const val DASH = 4f
+
+    /** Lets the map through, and still sets the logo off from it. */
+    private const val GUESS_ALPHA = 0x99
 
     /** Adds the (empty) pins to a style that has the track's layers: over all of them but the playhead's cursor. */
     fun add(style: Style) {
@@ -72,17 +77,22 @@ internal object ParkPinLayer {
 
     private fun lookOf(pin: ParkPin, looks: Map<Transport, PinLook>) = looks.getValue(pin.transport).of(pin.vehicle)
 
-    fun imageName(look: PinLook): String = listOfNotNull("dudepark-park-pin", look.icon.option, look.color.option, look.picture?.key)
-        .joinToString("-")
+    fun imageName(look: PinLook): String = listOfNotNull(
+        "dudepark-park-pin", look.icon.option, look.color.option, look.picture?.key, "guess".takeIf { look.isGuess },
+    ).joinToString("-")
 
-    /** A drop in the look's colour with a white edge and its picture or a white logo; its tip, at the bottom, is the place. */
+    /**
+     * A drop in the look's colour with a white edge and its picture or a white logo; its tip, at the bottom, is the place. That of a guess
+     * is see-through with a dashed outline and a logo in the colour.
+     */
     fun image(context: Context, look: PinLook): Bitmap {
         val picture = look.picture?.let { BitmapFactory.decodeByteArray(it.jpeg, 0, it.jpeg.size) }
-        return if (picture == null) logoImage(context, look) else drop(context, look.color.argb) { drawRound(picture) }
+        if (picture == null) return logoImage(context, look)
+        return drop(context, look.color.argb, look.isGuess) { drawRound(picture, look.isGuess) }
     }
 
     /** Draws the middle of [picture] as a circle in the head of the drop, with the colour of the drop around it. */
-    private fun Canvas.drawRound(picture: Bitmap) {
+    private fun Canvas.drawRound(picture: Bitmap, isGuess: Boolean) {
         val radius = WIDTH / 2 - PICTURE_EDGE
         val scale = 2 * radius / minOf(picture.width, picture.height)
         val shader = BitmapShader(picture, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
@@ -94,12 +104,13 @@ internal object ParkPinLayer {
         )
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         paint.shader = shader
+        if (isGuess) paint.alpha = GUESS_ALPHA
         drawCircle(WIDTH / 2, WIDTH / 2, radius, paint)
     }
 
-    private fun logoImage(context: Context, look: PinLook): Bitmap = drop(context, look.color.argb) { density ->
+    private fun logoImage(context: Context, look: PinLook): Bitmap = drop(context, look.color.argb, look.isGuess) { density ->
         val logo = checkNotNull(context.getDrawable(look.icon.drawable)).mutate()
-        logo.setTint(Color.WHITE)
+        logo.setTint(if (look.isGuess) look.color.argb else Color.WHITE)
         val left = (WIDTH - LOGO_SIZE) / 2
         translate(left, left)
         // Bounds are whole pixels: draw in them, not in dp, or the logo is a few pixels coarse.
@@ -108,18 +119,18 @@ internal object ParkPinLayer {
         logo.draw(this)
     }
 
-    /** The same drop in [argb] with [number] on it. */
-    fun numberImage(context: Context, number: Int, argb: Int): Bitmap = drop(context, argb) {
+    /** The drop of a guess in [argb] with [number] on it. */
+    fun numberImage(context: Context, number: Int, argb: Int): Bitmap = drop(context, argb, isGuess = true) {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.color = Color.WHITE
+        paint.color = argb
         paint.textSize = NUMBER_SIZE
         paint.textAlign = Paint.Align.CENTER
         paint.typeface = Typeface.DEFAULT_BOLD
         drawText(number.toString(), WIDTH / 2, WIDTH / 2 - (paint.ascent() + paint.descent()) / 2, paint)
     }
 
-    /** A drop in [argb] with a white edge, and what [draw] puts on it, in dp. */
-    private fun drop(context: Context, argb: Int, draw: Canvas.(density: Float) -> Unit): Bitmap {
+    /** A drop in [argb] with a white edge, or a see-through one with its outline dashed, and what [draw] puts on it, in dp. */
+    private fun drop(context: Context, argb: Int, isGuess: Boolean, draw: Canvas.(density: Float) -> Unit): Bitmap {
         val metrics = context.resources.displayMetrics
         val density = metrics.density
         val bitmap = Bitmap.createBitmap(metrics, (WIDTH * density).toInt(), (HEIGHT * density).toInt(), Bitmap.Config.ARGB_8888)
@@ -127,8 +138,14 @@ internal object ParkPinLayer {
         canvas.scale(density, density)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         paint.color = Color.WHITE
+        if (isGuess) paint.alpha = GUESS_ALPHA
         canvas.drawPath(drop(inset = 0f), paint)
         paint.color = argb
+        if (isGuess) {
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = EDGE
+            paint.pathEffect = DashPathEffect(floatArrayOf(DASH, DASH), 0f)
+        }
         canvas.drawPath(drop(inset = EDGE), paint)
         canvas.draw(density)
         return bitmap

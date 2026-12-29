@@ -19,7 +19,7 @@ Settings, history and tracking are beside this path. Nothing that existed before
 ## Choices
 - **No tabs.** Tabs say that four things matter equally, and one does.
 - **One map.** The other spots appear on the map one is looking at, so one compares places instead of screens.
-- **The app hedges.** It says "Probably parked here", and it gives no percentage, as it has none that means anything. What the user
+- **The app hedges** (by the look of a pin instead of in words since [T50](own-vehicles.md#home-t50)). It says "Probably parked here", and it gives no percentage, as it has none that means anything. What the user
   pointed out is said plainly.
 - **A correction is a parking mark** (a park pin set by hand since [T49](own-vehicles.md#spots-set-by-hand-t49)). *It was here* and *Somewhere else* store a mark, which the app never removes by itself, and take a
   wrong pin away. An earlier mark stays in the history, with its note: the one made last is the one that counts. A park pin would go at
