@@ -2,7 +2,7 @@ package com.bagelorb.dudepark.scenario
 
 /**
  * What the app reaches now in ten runs of a scenario, with a little room: at least [rightPercent] of the tracked time gets its true
- * class, [coveredPercent] of the true time gets a class at all, [pins] own cars and bicycles have a pin where they stand, and at most [extraPins] pins stand elsewhere. Poor numbers mark a
+ * class, [coveredPercent] of the true time gets a class at all, [pins] tracked cars and bicycles have a pin where they stand, and at most [extraPins] pins stand elsewhere. Poor numbers mark a
  * known weakness, not a wish: tighten them when the app gets better, and don't loosen them without a reason in the decision log.
  */
 class Least(val rightPercent: Int, val pins: Int, val extraPins: Int, val coveredPercent: Int = 99)

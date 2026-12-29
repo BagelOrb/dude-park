@@ -52,7 +52,7 @@ class AddVehicleViewModelTest {
 
         val pin = day.pins.stored.single()
         assertEquals(here, Place(pin.latitude, pin.longitude))
-        assertEquals(Triple("Gazelle", Transport.BICYCLE, true), pin.vehicle?.let { Triple(it.name, it.transport, it.isOwn) })
+        assertEquals(Triple("Gazelle", Transport.BICYCLE, true), pin.vehicle?.let { Triple(it.name, it.transport, it.isTracked) })
         assertTrue(vm.state.isDone)
     }
 
@@ -69,7 +69,7 @@ class AddVehicleViewModelTest {
 
     @Test
     fun aChosenGuessBecomesTheVehicleWithItsEarlierParkings() = runTest {
-        day.vehicles.add(Vehicle(0, Transport.BICYCLE, 0, isOwn = false))
+        day.vehicles.add(Vehicle(0, Transport.BICYCLE, 0, isTracked = false))
         val guess = day.vehicles.stored.single()
         day.addPin(1, east = 0.0, minutesAgo = 600, transport = Transport.BICYCLE, vehicle = guess)
         day.addPin(2, transport = Transport.BICYCLE, vehicle = guess)
@@ -81,7 +81,7 @@ class AddVehicleViewModelTest {
         vm.addAt(here)
 
         assertEquals(listOf("Gazelle", "Gazelle"), day.pins.stored.map { it.vehicle?.name })
-        assertTrue(day.pins.stored.all { it.vehicle?.isOwn == true })
+        assertTrue(day.pins.stored.all { it.vehicle?.isTracked == true })
         assertTrue(vm.state.isDone)
     }
 
@@ -94,7 +94,7 @@ class AddVehicleViewModelTest {
 
         vm.addAt(here)
 
-        assertEquals(listOf(Transport.BICYCLE), day.vehicles.stored.filter { it.isOwn }.map { it.transport })
+        assertEquals(listOf(Transport.BICYCLE), day.vehicles.stored.filter { it.isTracked }.map { it.transport })
     }
 
     @Test

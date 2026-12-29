@@ -51,7 +51,7 @@ class SettingKeysTest {
         pin(SettingKeys.PINS_CANDIDATE_HOURS, "pins.candidateHours"),
         pin(SettingKeys.PINS_GUESS_DAYS, "pins.guessDays"),
         pin(SettingKeys.PINS_ADD_MAP_METERS, "pins.addMapMeters"),
-        pin(SettingKeys.PINS_ASK_ONLY_OWN, "pins.askOnlyOwn"),
+        pin(SettingKeys.PINS_ASK_ABOUT_GUESSES, "pins.askAboutGuesses"),
         pin(SettingKeys.PINS_STORY_MINUTES, "pins.storyMinutes"),
         pin(SettingKeys.PINS_VEHICLE_PICTURE_PIXELS, "pins.vehiclePicturePixels"),
         pin(SettingKeys.PINS_SPOT_PHOTO_PIXELS, "pins.spotPhotoPixels"),

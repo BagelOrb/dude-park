@@ -117,7 +117,7 @@ internal fun VehicleEditor(edits: VehicleEdits, name: String, onClose: () -> Uni
         Colors(edits.state.look, edits.onColor)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = onClose) { Text(stringResource(R.string.vehicle_done)) }
-            if (edits.state.ownId != null) {
+            if (edits.state.trackedId != null) {
                 RemoveVehicle(name) {
                     onClose()
                     edits.onRemove()

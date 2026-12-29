@@ -55,11 +55,11 @@ class ParkingSpotTest {
     private val myCar = Vehicle(1, Transport.VEHICLE, 0, "Red car")
 
     @Test
-    fun withoutGuessesOnlyMyVehiclesAreShown() {
-        val mine = pin(1, 100).copy(vehicle = myCar)
-        val left = mine.copy(removal = PinRemoval(150, PinRemoval.By.TRIP))
+    fun withoutGuessesOnlyTrackedVehiclesAreShown() {
+        val tracked = pin(1, 100).copy(vehicle = myCar)
+        val left = tracked.copy(removal = PinRemoval(150, PinRemoval.By.TRIP))
 
-        assertEquals(listOf(SpotSource.Pin(1)), current(listOf(mine, pin(2, 200)), showsGuesses = false).sources)
+        assertEquals(listOf(SpotSource.Pin(1)), current(listOf(tracked, pin(2, 200)), showsGuesses = false).sources)
         assertTrue(current(listOf(pin(2, 200)), showsGuesses = false).isEmpty)
         assertEquals("where the car left from", 150L, current(listOf(left, pin(2, 200)), showsGuesses = false).left.single().leftMillis)
         assertTrue(current(listOf(pin(2, 200, removal = PinRemoval(250, PinRemoval.By.TRIP))), showsGuesses = false).isEmpty)
@@ -76,7 +76,7 @@ class ParkingSpotTest {
     @Test
     fun eachOfMyVehiclesIsAlwaysThereAlsoWhenItLeftOrHasNoPlace() {
         val van = Vehicle(2, Transport.VEHICLE, 0, "Van")
-        val bus = Vehicle(3, Transport.VEHICLE, 0, isOwn = false)
+        val bus = Vehicle(3, Transport.VEHICLE, 0, isTracked = false)
         val pins = listOf(pin(1, 100).copy(vehicle = myCar), pin(2, 200, removal = PinRemoval(250, PinRemoval.By.TRIP)).copy(vehicle = van))
         val bicycle = Vehicle(4, Transport.BICYCLE, 0)
 
@@ -93,7 +93,7 @@ class ParkingSpotTest {
 
     @Test
     fun aVehicleThatIRemovedIsNotOnHomeButIsNoGuessInTheHistory() {
-        val former = myCar.copy(name = "Rental", isOwn = false)
+        val former = myCar.copy(name = "Rental", isTracked = false)
         val pins = listOf(pin(1, 100, removal = PinRemoval(150, PinRemoval.By.TRIP)).copy(vehicle = former), pin(2, 200, removal = PinRemoval(250, PinRemoval.By.CORRECTION)).copy(vehicle = former))
 
         assertTrue(current(pins).isEmpty)
@@ -102,10 +102,10 @@ class ParkingSpotTest {
 
     @Test
     fun aGuessBesideMyCarIsNotShownTwice() {
-        val mine = pin(1, 100).copy(vehicle = myCar)
+        val tracked = pin(1, 100).copy(vehicle = myCar)
 
-        assertEquals(listOf(SpotSource.Pin(1)), current(listOf(mine, pin(2, 200, place = 1))).sources)
-        assertEquals(2, current(listOf(mine, pin(2, 200, place = 1, transport = Transport.BICYCLE))).sources.size)
+        assertEquals(listOf(SpotSource.Pin(1)), current(listOf(tracked, pin(2, 200, place = 1))).sources)
+        assertEquals(2, current(listOf(tracked, pin(2, 200, place = 1, transport = Transport.BICYCLE))).sources.size)
     }
 
     @Test
@@ -126,7 +126,7 @@ class ParkingSpotTest {
 
     @Test
     fun anOlderPinOfAVehicleThatNothingWasSaidAboutIsNotShown() {
-        val cars = listOf(1L, 2L).map { pin(it, it * 100).copy(vehicle = Vehicle(it, Transport.VEHICLE, it, isOwn = false)) }
+        val cars = listOf(1L, 2L).map { pin(it, it * 100).copy(vehicle = Vehicle(it, Transport.VEHICLE, it, isTracked = false)) }
 
         assertEquals(listOf(SpotSource.Pin(2)), current(cars).sources)
     }
@@ -201,7 +201,7 @@ class ParkingSpotTest {
 
     @Test
     fun aVehicleThatIRemovedIsNoGuessOnHomeEither() {
-        val former = myCar.copy(name = "Rental", isOwn = false)
+        val former = myCar.copy(name = "Rental", isTracked = false)
 
         assertTrue(current(listOf(pin(1, 100).copy(vehicle = former))).isEmpty)
     }

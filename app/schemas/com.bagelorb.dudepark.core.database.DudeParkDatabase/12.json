@@ -458,7 +458,7 @@
             "affinity": "BLOB"
           },
           {
-            "fieldPath": "isOwn",
+            "fieldPath": "isTracked",
             "columnName": "is_known",
             "affinity": "INTEGER",
             "notNull": true,

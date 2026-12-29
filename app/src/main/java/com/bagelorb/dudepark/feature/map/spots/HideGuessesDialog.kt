@@ -23,31 +23,31 @@ import com.bagelorb.dudepark.R
 
 /** Asks whether guesses can go. Closing it keeps them, and doesn't count as an answer to whether to ask again. */
 @Composable
-internal fun OnlyOwnDialog(onAnswer: (isOnlyOwn: Boolean, asksAgain: Boolean) -> Unit) {
+internal fun HideGuessesDialog(onAnswer: (hides: Boolean, asksAgain: Boolean) -> Unit) {
     AlertDialog(
         onDismissRequest = { onAnswer(false, true) },
         confirmButton = {},
-        title = { Text(stringResource(R.string.only_own_title)) },
-        text = { OnlyOwnQuestion(onAnswer) },
+        title = { Text(stringResource(R.string.hide_guesses_title)) },
+        text = { HideGuessesQuestion(onAnswer) },
     )
 }
 
 @Composable
-internal fun OnlyOwnQuestion(onAnswer: (isOnlyOwn: Boolean, asksAgain: Boolean) -> Unit) {
+internal fun HideGuessesQuestion(onAnswer: (hides: Boolean, asksAgain: Boolean) -> Unit) {
     var isLast by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.only_own_explained))
+        Text(stringResource(R.string.hide_guesses_explained))
         Row(
             Modifier.fillMaxWidth().toggleable(isLast, role = Role.Checkbox) { isLast = it },
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Checkbox(checked = isLast, onCheckedChange = null)
-            Text(stringResource(R.string.only_own_never))
+            Text(stringResource(R.string.hide_guesses_never))
         }
         Column(Modifier.align(Alignment.End), horizontalAlignment = Alignment.End) {
-            TextButton(onClick = { onAnswer(true, !isLast) }) { Text(stringResource(R.string.only_own_yes)) }
-            TextButton(onClick = { onAnswer(false, !isLast) }) { Text(stringResource(R.string.only_own_no)) }
+            TextButton(onClick = { onAnswer(true, !isLast) }) { Text(stringResource(R.string.hide_guesses_yes)) }
+            TextButton(onClick = { onAnswer(false, !isLast) }) { Text(stringResource(R.string.hide_guesses_no)) }
         }
     }
 }

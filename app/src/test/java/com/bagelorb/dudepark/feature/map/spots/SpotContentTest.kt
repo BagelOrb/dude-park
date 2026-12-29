@@ -110,7 +110,7 @@ class SpotContentTest {
     @Test
     fun aPinOffersToChangeItsVehicleAndListsTheOthers() {
         val fiat = ParkPin(2, parkedAt - 60_000, 52.001, 5.0, Transport.VEHICLE, 0, vehicle = Vehicle(2, Transport.VEHICLE, 0, "Fiat"))
-        val van = SwapOption.Own(Vehicle(3, Transport.VEHICLE, 0, "Van", icon = "van", color = "purple"))
+        val van = SwapOption.Unparked(Vehicle(3, Transport.VEHICLE, 0, "Van", icon = "van", color = "purple"))
         val left = fiat.copy(id = 4, removal = PinRemoval(parkedAt, PinRemoval.By.TRIP), vehicle = null)
         val state = SpotUiState(car, story, looks = looks, swap = SwapState(listOf(SwapOption.Other(fiat), SwapOption.Other(left), van, SwapOption.New)))
         assertTrue("Change vehicle" in detailsOf(state))
@@ -215,9 +215,9 @@ class SpotContentTest {
 
     @Test
     fun theHistorySaysWhatStandsWhereNow() {
-        val mine = car.copy(vehicle = Vehicle(1, Transport.VEHICLE, 0, "Red car", color = "red"))
+        val tracked = car.copy(vehicle = Vehicle(1, Transport.VEHICLE, 0, "Red car", color = "red"))
         val left = car.copy(source = SpotSource.Pin(2), timeMillis = parkedAt - 86_400_000, leftMillis = parkedAt - 80_000_000)
-        val texts = textsOf("history") { HistoryContent(HistoryUiState(listOf(mine, left), setOf(car.source), looks, showsGuesses = true), onSpot = {}, onShowGuesses = {}) }
+        val texts = textsOf("history") { HistoryContent(HistoryUiState(listOf(tracked, left), setOf(car.source), looks, showsGuesses = true), onSpot = {}, onShowGuesses = {}) }
 
         assertEquals("Guesses", texts[0])
         assertEquals("Red car · here now", texts[2])

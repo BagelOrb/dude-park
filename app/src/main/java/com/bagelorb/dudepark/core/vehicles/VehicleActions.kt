@@ -47,7 +47,7 @@ class VehicleActions(
         val changed = change(vehicle)
         if (changed == vehicle) return@withLock
         parkPins.claim(pinId)
-        if (vehicles.update(changed.copy(isOwn = true))) afterEdit()
+        if (vehicles.update(changed.copy(isTracked = true))) afterEdit()
     }
 
     /** What the pin can be of instead, as things are now. */
@@ -68,24 +68,24 @@ class VehicleActions(
         store(pins, stored, placeVehicle(pins, current, there, rules().nearMeters, clock.millis()))
     }
 
-    /** Stores [vehicle], a new one of the user's own, without a place yet. */
+    /** Stores [vehicle], a new one to track, without a place yet. */
     suspend fun add(vehicle: Vehicle) = editing.withLock {
-        vehicles.add(vehicle.copy(isOwn = true))
+        vehicles.add(vehicle.copy(isTracked = true))
         afterEdit()
     }
 
     /**
-     * The vehicle with [vehicleId] is no longer the user's own and leaves from where it stands. Its parkings stay in the history, with its
+     * The vehicle with [vehicleId] is no longer tracked and leaves from where it stands. Its parkings stay in the history, with its
      * name and look; without any it is deleted. False when the pins have changed meanwhile or there is no such vehicle.
      */
     suspend fun remove(vehicleId: Long): Boolean = editing.withLock {
         parkPins.linkVehicles(rules().reachMeters)
         val pins = parkPins.observeAll().first()
-        val vehicle = vehicles.observeAll().first().firstOrNull { it.id == vehicleId && it.isOwn } ?: return@withLock false
+        val vehicle = vehicles.observeAll().first().firstOrNull { it.id == vehicleId && it.isTracked } ?: return@withLock false
         val gone = pinsWithout(pins, vehicleId, clock.millis())
         val before = pins.filter { pin -> gone.any { it.id == pin.id } }
         parkPins.replace(before, gone, pins.map { it.id }.toSet()) ?: return@withLock false
-        if (pins.none { it.vehicle?.id == vehicleId }) vehicles.delete(vehicleId) else vehicles.update(vehicle.copy(isOwn = false))
+        if (pins.none { it.vehicle?.id == vehicleId }) vehicles.delete(vehicleId) else vehicles.update(vehicle.copy(isTracked = false))
         afterEdit()
         true
     }
@@ -113,8 +113,8 @@ class VehicleActions(
     /** Whether they are the same choice, also when the vehicle has been linked or named since. */
     private fun isSame(one: SwapOption, other: SwapOption): Boolean = when (one) {
         is SwapOption.Other -> other is SwapOption.Other && one.pin.id == other.pin.id && one.isUnderWay == other.isUnderWay
-        is SwapOption.Own -> other is SwapOption.Own && one.vehicle.id == other.vehicle.id
-        SwapOption.New, SwapOption.NotMine -> one == other
+        is SwapOption.Unparked -> other is SwapOption.Unparked && one.vehicle.id == other.vehicle.id
+        SwapOption.New -> one == other
     }
 
     /** False when nothing was put back, as a trip or the user has changed one of the pins since, or a trip has left another one. */
