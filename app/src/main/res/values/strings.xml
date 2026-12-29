@@ -512,7 +512,6 @@
 
     <!-- Home: the parking spot, changing it, the history and the details of a spot -->
     <string name="home_loading">Looking up your parking spot…</string>
-    <string name="home_unplaced">No spot yet</string>
     <string name="home_mark_parked">Mark as parked</string>
     <string name="home_no_spot">No parking spot yet</string>
     <string name="home_no_spot_explained">Add a car or bicycle, or let Dude Park find where a drive or a bicycle ride ends.</string>
@@ -524,7 +523,6 @@
     <string name="add_title">Add vehicle</string>
     <string name="add_name">Name (optional)</string>
     <string name="add_here">Add here</string>
-    <string name="add_without_place">Add without place</string>
     <string name="add_places">Or choose a place</string>
     <string name="add_unchoose">Clear place</string>
     <string name="add_refused">Something changed meanwhile. Try again.</string>
@@ -580,7 +578,6 @@
     <string name="spot_hours">%1$d h %2$d min</string>
     <string name="swap_open">Change vehicle</string>
     <string name="swap_title">Choose the vehicle</string>
-    <string name="swap_explained">The trip goes to the one you choose. What the app moved by mistake goes back to where it stood.</string>
     <string name="swap_done">Changed.</string>
     <string name="swap_too_late">Something was parked or left since, so this can\'t be undone. Choose the right one instead.</string>
     <string name="swap_parked">Parked %1$s, %2$s from here</string>

@@ -54,7 +54,7 @@ data class AddVehicleUiState(
     val look: PinLook get() = looks.getValue(transport)
 }
 
-/** Adding a car or bicycle: where the user points on the map, at one of the places the app found, or nowhere yet. */
+/** Adding a car or bicycle: where the user points on the map or at one of the places the app found. */
 class AddVehicleViewModel(
     private val spots: SpotFinder,
     private val actions: SpotActions,
@@ -106,30 +106,26 @@ class AddVehicleViewModel(
     fun choose(spot: ParkingSpot?) = local.update { it.copy(chosen = spot, transport = spot?.transport ?: it.transport) }
 
     /** Adds it at the chosen place, or else where the user points, at [place]. */
-    fun addAt(place: Place) = add { state, vehicle ->
-        val spot = state.chosen ?: return@add actions.parkedAt(vehicle, place, clock.millis()) != null
-        // It is what stood there all along, so its earlier parkings are of it too.
-        val guess = spot.vehicle?.takeIf { it.isGuess && it.transport == vehicle.transport }
-        val pin = actions.confirm(guess ?: vehicle, spot)?.placedPin ?: return@add false
-        if (guess != null && vehicle.name != null) vehicles.edit(pin) { it.copy(name = vehicle.name) }
-        true
-    }
-
-    fun addWithoutPlace() = add { _, vehicle ->
-        vehicles.add(vehicle)
-        true
-    }
-
-    private fun add(store: suspend (AddVehicleUiState, Vehicle) -> Boolean) {
+    fun addAt(place: Place) {
         if (isAdding) return
         isAdding = true
         val state = uiState.value
         val vehicle = Vehicle(0, state.transport, clock.millis(), name = state.name.trim().ifEmpty { null })
         viewModelScope.launch {
             // Leaving the screen at once doesn't stop it.
-            val isDone = withContext(NonCancellable) { store(state, vehicle) }
+            val isDone = withContext(NonCancellable) { store(vehicle, state.chosen, place) }
             isAdding = isDone // once is enough, also while the screen is still closing
             local.update { it.copy(isDone = isDone, isRefused = !isDone) }
         }
+    }
+
+    /** Whether [vehicle] stands at the [chosen] spot now, or without one at [place]. */
+    private suspend fun store(vehicle: Vehicle, chosen: ParkingSpot?, place: Place): Boolean {
+        if (chosen == null) return actions.parkedAt(vehicle, place, clock.millis()) != null
+        // It is what stood there all along, so its earlier parkings are of it too.
+        val guess = chosen.vehicle?.takeIf { it.isGuess && it.transport == vehicle.transport }
+        val pin = actions.confirm(guess ?: vehicle, chosen)?.placedPin ?: return false
+        if (guess != null && vehicle.name != null) vehicles.edit(pin) { it.copy(name = vehicle.name) }
+        return true
     }
 }

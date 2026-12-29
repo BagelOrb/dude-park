@@ -120,9 +120,10 @@ class SpotContentTest {
 
         val texts = textsOf("swap") { Column { SwapOptions(state, car) {} } }
 
-        assertEquals(listOf("Fiat", "Car", "Van", "New vehicle"), texts.filterIndexed { i, _ -> i in listOf(2, 4, 6, 8) })
-        assertTrue(texts[3].endsWith("111 m from here"))
-        assertTrue(texts[5].startsWith("Under way since"))
+        val names = listOf("Fiat", "Car", "Van", "New vehicle")
+        assertEquals(names, texts.filter { it in names })
+        assertTrue(texts[texts.indexOf("Fiat") + 1].endsWith("111 m from here"))
+        assertTrue(texts[texts.indexOf("Car") + 1].startsWith("Under way since"))
         assertEquals("Cancel", texts.last())
     }
 

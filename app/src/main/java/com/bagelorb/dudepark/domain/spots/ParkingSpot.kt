@@ -48,12 +48,11 @@ val ParkingSpot.isGuess: Boolean get() = transport != null && vehicle.isGuess
 
 /**
  * The answer to "where did I park?", for each tracked vehicle: what is [parked] now, which can be a parking mark too, and what
- * has [left] its last place, each the newest first, and those [without a place][unplaced] yet. After them come the [guesses].
+ * has [left] its last place, each the newest first. After them come the [guesses].
  */
 data class CurrentSpots(
     val parked: List<ParkingSpot> = emptyList(),
     val left: List<ParkingSpot> = emptyList(),
-    val unplaced: List<Vehicle> = emptyList(),
     val guesses: List<ParkingSpot> = emptyList(),
 )
 
@@ -71,8 +70,8 @@ fun currentSpots(
     nearMeters: Double,
     showsGuesses: Boolean,
 ): CurrentSpots {
-    val (placed, unplaced) = vehicles.filter { it.isTracked }.map { it to lastPinOf(pins, it.id) }.partition { it.second != null }
-    val (parkedTracked, leftTracked) = placed.mapNotNull { it.second }.partition { it.removal == null }
+    val lastPins = vehicles.filter { it.isTracked }.mapNotNull { lastPinOf(pins, it.id) }
+    val (parkedTracked, leftTracked) = lastPins.partition { it.removal == null }
     val trackedSpots = parkedTracked.mapNotNull { it.toSpot() }
     val mark = marks.maxWithOrNull(compareBy({ it.createdMillis }, { it.timeMillis }))
         ?.takeIf { mark -> pins.none { it.ends(mark) } }?.toSpot()?.takeIf { mark -> trackedSpots.none { it.isNear(mark, nearMeters) } }
@@ -82,7 +81,6 @@ fun currentSpots(
     val current = CurrentSpots(
         (trackedSpots + listOfNotNull(mark)).sortedByDescending { it.timeMillis },
         leftTracked.mapNotNull { it.toSpot() }.sortedByDescending { it.leftMillis },
-        unplaced.map { it.first },
         guesses.sortedByDescending { it.timeMillis },
     )
     if (current != CurrentSpots() || !showsGuesses) return current

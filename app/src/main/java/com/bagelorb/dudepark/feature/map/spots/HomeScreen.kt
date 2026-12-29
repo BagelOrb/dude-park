@@ -95,7 +95,7 @@ fun HomeScreen(
     val map = rememberSaveable(saver = SpotMapState.Saver) { SpotMapState() }
     val snackbar = remember { SnackbarHostState() }
     SpotEditSnackbar(viewModel.outcomes, snackbar, viewModel::undo)
-    val shown = state.shownSpot
+    val shown = state.shown
     val viewModels = shown?.let { key(it.source) { viewModelsOf(it.source) } }
     val onAdd = {
         viewModel.setMode(HomeMode.ANSWER) // what is added is what Home is about then
@@ -104,7 +104,7 @@ fun HomeScreen(
     val onMode = { mode: HomeMode -> viewModel.setModeOn(map, mode) }
     val about = viewModels?.let { key(shown.source) { aboutOf(shown, it, onMode, viewModel) } }
     // Closing the details, or going to those of another, is the end of what was done in them.
-    val onChoose = { answer: HomeAnswer ->
+    val onChoose = { answer: ParkingSpot ->
         if (answer.source != shown?.source) viewModels?.details?.forget()
         viewModel.choose(answer)
     }
@@ -119,7 +119,6 @@ fun HomeScreen(
         onSet = { viewModel.setLocation(map.centre()?.toPlace()) { spot, place -> viewModels?.details?.move(spot, place) } },
         onAdd = onAdd,
         onFind = links.onFind,
-        onRemove = viewModel::remove,
     )
     // Not over the Undo of what made it a tracked one.
     if (state.asksToHideGuesses && snackbar.currentSnackbarData == null) HideGuessesDialog(viewModel::answerHideGuesses)
@@ -136,7 +135,7 @@ fun HomeScreen(
                 val spot = spotOf(marker, state) ?: return@SpotMap
                 when {
                     marker is SpotMarker.Numbered -> onPick(spot)
-                    state.mode != HomeMode.CHANGE_LOCATION -> onChoose(HomeAnswer.At(spot))
+                    state.mode != HomeMode.CHANGE_LOCATION -> onChoose(spot)
                 }
             }
             if (state.mode == HomeMode.CHANGE_LOCATION) {
@@ -188,7 +187,7 @@ internal fun HomeContent(
     var belowPx by remember { mutableIntStateOf(0) }
     val screenPx = LocalWindowInfo.current.containerSize.height
     val scaffold = rememberBottomSheetScaffoldState(snackbarHostState = snackbar)
-    val spot = state.shownSpot
+    val spot = state.shown
     val isChanging = state.mode == HomeMode.CHANGE_LOCATION
     val canSwipe = !isChanging && spot != null
     SheetFollowsMode(scaffold, state.mode, canRaise = spot != null, actions.onMode)

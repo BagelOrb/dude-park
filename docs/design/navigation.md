@@ -21,7 +21,7 @@ After a change, walk the graph:
 - **Two ways:** two edges to one node from the same place, or two nodes answering the same question?
 - **Scope:** does anything on a spot or vehicle change something app-wide?
 - **Developer things:** can a node meant for development be reached without developer mode?
-- **Lost ways:** after removing an edge, is every node still reachable in every state (no vehicle, no place, left, guess)?
+- **Lost ways:** after removing an edge, is every node still reachable in every state (no vehicle, left, guess)?
 
 ## Overview
 
@@ -61,18 +61,16 @@ flowchart TD
   m_location(["Location: crosshair, detected places, Set / Cancel"])
   o_places{{"Detected places (expandable list)"}}
   o_hide_guesses{{"Hide guesses?"}}
-  o_remove_vehicle{{"Remove vehicle?"}}
   x_maps[["Maps app"]]
   x_location_perm[["Location permission"]]
   x_perms[["Location, notification, activity permissions"]]
 
-  m_answer -->|"drag up or arrow [has a place]"| m_details
-  m_answer -->|"vehicle chip or map pin [has a place]"| m_details
+  m_answer -->|"drag up or arrow [something to show]"| m_details
+  m_answer -->|"vehicle chip or map pin"| m_details
   m_answer -->|"vehicle icon [park pin]: editor open"| m_details
-  m_answer -->|"Set location [vehicle without a place, or nothing to show while tracking]"| m_location
+  m_answer -->|"Set location [nothing to show, while tracking]"| m_location
   m_details -->|"Change location"| m_location
-  m_details -->|"vehicle chip or map pin of another [has a place]"| m_details
-  m_details -->|"vehicle chip [without a place]"| m_answer
+  m_details -->|"vehicle chip or map pin of another"| m_details
   m_details -->|"Mark as parked [left]"| m_answer
   m_details -->|"Navigate"| x_maps
   m_details -->|"drag down, arrow or back"| m_answer
@@ -87,7 +85,6 @@ flowchart TD
   m_answer -->|"Navigate"| x_maps
   m_answer -->|"Start tracking, in the banner or on an empty Home [something not granted]"| x_perms
   m_answer -->|"Mark as parked [left]"| m_answer
-  m_answer -->|"Remove vehicle [without a place]"| o_remove_vehicle
   m_answer -->|"by itself [a vehicle just became tracked, guesses shown, pins.askAboutGuesses]"| o_hide_guesses
 ```
 
@@ -95,10 +92,9 @@ flowchart TD
 |------|---------|------|---------|------|
 | `m_answer` | Where is it, since when, how far? | leaves the app | 0 | `HomeScreen`, `HomeAnswer` in `HomeSheet.kt` |
 | `m_details` | How did it get there, and what can I add or correct? | `m_answer` | 1 | `SpotAbout` in `SpotScreen.kt` |
-| `m_location` | Where is it really? | where it was opened from | 2; 1 without a place | `ChangeLocation.kt` |
-| `o_places` | Where did the app see something being left? | folds, stays in `m_location` | 3; 2 without a place | `ChangeLocation.kt` |
+| `m_location` | Where is it really? | where it was opened from | 2; 1 with nothing to show | `ChangeLocation.kt` |
+| `o_places` | Where did the app see something being left? | folds, stays in `m_location` | 3; 2 with nothing to show | `ChangeLocation.kt` |
 | `o_hide_guesses` | Keep seeing guesses? | closes, guesses kept | by itself | `HideGuessesDialog` |
-| `o_remove_vehicle` | Sure? It can't be undone | closes | 1 (on the answer) | `RemoveVehicle` |
 
 ## Spot details, add and history
 `g_about` is the same content in Home's raised sheet and on the page of one spot.
@@ -137,7 +133,7 @@ flowchart TD
   s_spot -->|"Remove spot [spot is there]: Undo offered"| s_spot
   o_editor -->|"choose or take picture"| x_picture
   o_editor -->|"Remove vehicle [tracked]"| o_remove_vehicle
-  s_add -->|"Add here or Add without place: shows the new vehicle"| m_answer
+  s_add -->|"Add here: shows the new vehicle"| m_answer
   s_add -->|"opens [permission missing, asks once]"| x_location_perm
 ```
 
@@ -151,6 +147,7 @@ The note is edited in place. A spot of a ride end (no park pin or mark) has no n
 | `m_spot_move` | Where exactly did this one stand? | `s_spot` | 3 | `SpotScreen` |
 | `o_editor` | What is this vehicle called and like? | closes it (also *Done*, the icon) | 1 | `VehicleEditor` |
 | `o_swap` | Which vehicle was it really? | leaves the details or page (*Cancel* closes it) | 2 | `VehicleSwap` |
+| `o_remove_vehicle` | Sure? It can't be undone | closes | 2 | `RemoveVehicle` |
 | `o_photo` | What did it look like there? | closes (also tap) | 2 | `PhotoImage` in `Details.kt` |
 
 ## Settings

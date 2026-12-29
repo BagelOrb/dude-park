@@ -15,19 +15,19 @@ graphs in `app` link them.
 A map over the whole screen with a sheet over its bottom, and **+** (add a vehicle), History and Settings at the top right. Always my own data, also while an
 export is open. The sheet has one of these (`HomeMode`):
 - **the answer:** the icon and name of a tracked vehicle, or of a **guess** with a question mark (*Car?*), and since when it is there or when it left;
-  **Navigate** (a `geo:` link to any maps app) and, for what left, *Mark as parked*. Chips choose between the tracked vehicles, which are
-  all always there, those that are parked first, then what else is shown; `pins.showGuesses` adds the newest guess of each transport.
-  A vehicle without a place says *No spot yet* and offers *Set location* and *Remove vehicle*. When there is nothing at all, as at the first open,
+  **Navigate** (a `geo:` link to any maps app) and, for what left, *Mark as parked*. Chips choose between the tracked vehicles, each where
+  it is or was last, those that are parked first, then what else is shown; `pins.showGuesses` adds the newest guess of each transport.
+  One whose only spot was removed isn't there; pointing out a place puts it back when it is the only one, and *Change vehicle* at another spot offers it. When there is nothing at all, as at the first open,
   Home offers *Add vehicle* and *Start tracking* (*Set location* when that runs already);
 - **the details** (drag the sheet up, the arrow, a chip or a pin on the map): below the answer all of the [spot details](#spot-details-spotscreen--spotviewmodel),
   and on the map above it the whole last trip. Lowering the sheet, the arrow or back goes to the answer, where the map shows the spot close by. So
   opening the app tells where it is, and choosing a vehicle tells all about it, without another screen;
-- **change location** (*Change location* in the details, *Set location* where there is none yet): the map moves under a fixed pin and has the
+- **change location** (*Change location* in the details, *Set location* when nothing is known yet): the map moves under a fixed pin and has the
   **detected places** numbered on it: where drives and rides of the last `pins.candidateHours` ended, older pins and marks in that time, where a trip
   took a tracked vehicle in that time however long it had stood there (it may have been a bus), and guesses of the last `pins.guessDays`, shown on Home or not (but for the one it is about). Below are *Set spot*, *Cancel* and the row *Detected places* with
   their number (or *Searching…*, *None*), which unfolds their list, newest first, while the map stays in use. A tap on a row or a marker puts that
   place under the pin and chooses it; dragging the map or *My location* lets go of it. *Set spot* takes the chosen place with its time; else
-  the point under the pin, where what is still there keeps its parking and what has left, or has no place, is parked now. *Cancel* and back lead to
+  the point under the pin, where what is still there keeps its parking and what has left, or a first vehicle, is parked now. *Cancel* and back lead to
   where one came from; back first folds an open list.
 
 **My location** (`MyLocationButton` + `MyLocationViewModel`): wherever the map moves under a fixed pin (*Change location*, *Add vehicle*), a
@@ -47,7 +47,7 @@ off) or *Show guesses*, with *Don't ask again* (`pins.askAboutGuesses` off). It 
 ## Add vehicle (`AddVehicleScreen` + `AddVehicleViewModel`)
 A map `pins.addMapMeters` wide around the phone, with a fixed pin in the middle to put in the right place, and the detected places numbered on it and
 in the list below. Tapping one chooses it instead of the fixed pin; its chip with a cross takes that back. *Car* or *Bicycle*, a name if wanted, then
-*Add here* or *Add without place*. A chosen guess becomes the vehicle, so its earlier parkings come along. It asks for the location permission once; without
+*Add here*. A chosen guess becomes the vehicle, so its earlier parkings come along. It asks for the location permission once; without
 it one moves the map. A better loc moves the map only while the user hasn't.
 
 The field over the map (`PlaceSearchField`) brings it to an address or a named place: close up for something in a street, `pins.addMapMeters` wide for a

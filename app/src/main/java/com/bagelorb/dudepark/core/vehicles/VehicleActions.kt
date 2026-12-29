@@ -7,6 +7,7 @@ import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.domain.pins.ParkPinRules
 import com.bagelorb.dudepark.domain.pins.StandsAt
 import com.bagelorb.dudepark.domain.pins.SwapOption
+import com.bagelorb.dudepark.domain.pins.lastPinOf
 import com.bagelorb.dudepark.domain.pins.pinsWithout
 import com.bagelorb.dudepark.domain.pins.placeVehicle
 import com.bagelorb.dudepark.domain.pins.swapOptions
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -35,6 +37,9 @@ class VehicleActions(
 ) {
     /** One at a time, or of two quick changes one would be lost. */
     private val editing = Mutex()
+
+    /** The tracked vehicles, also one whose only spot was removed. */
+    val tracked: Flow<List<Vehicle>> = vehicles.observeAll().map { all -> all.filter { it.isTracked } }.distinctUntilChanged()
 
     /**
      * Changes the vehicle at the pin with [pinId], wherever else it stands or stood too; does nothing when that pin is gone or the vehicle
@@ -68,15 +73,9 @@ class VehicleActions(
         store(pins, stored, placeVehicle(pins, current, there, rules().nearMeters, clock.millis()))
     }
 
-    /** Stores [vehicle], a new one to track, without a place yet. */
-    suspend fun add(vehicle: Vehicle) = editing.withLock {
-        vehicles.add(vehicle.copy(isTracked = true))
-        afterEdit()
-    }
-
     /**
      * The vehicle with [vehicleId] is no longer tracked and leaves from where it stands. Its parkings stay in the history, with its
-     * name and look; without any it is deleted. False when the pins have changed meanwhile or there is no such vehicle.
+     * name and look. False when the pins have changed meanwhile or there is no such vehicle.
      */
     suspend fun remove(vehicleId: Long): Boolean = editing.withLock {
         parkPins.linkVehicles(rules().reachMeters)
@@ -85,7 +84,7 @@ class VehicleActions(
         val gone = pinsWithout(pins, vehicleId, clock.millis())
         val before = pins.filter { pin -> gone.any { it.id == pin.id } }
         parkPins.replace(before, gone, pins.map { it.id }.toSet()) ?: return@withLock false
-        if (pins.none { it.vehicle?.id == vehicleId }) vehicles.delete(vehicleId) else vehicles.update(vehicle.copy(isTracked = false))
+        vehicles.update(vehicle.copy(isTracked = false))
         afterEdit()
         true
     }
@@ -105,10 +104,17 @@ class VehicleActions(
         val known = pins.map { it.id }.toSet()
         val before = pins.filter { it.id in ids }
         val after = parkPins.replace(before, changed, known) ?: return null
+        forgetWithoutPlace(before.mapNotNull { it.trackedVehicle }.distinct(), pins.filter { it.id !in ids } + after)
         afterEdit()
         val made = after.mapNotNull { it.vehicle }.distinct().filter { vehicle -> stored.none { it.id == vehicle.id } }
         return PinsUndo(before, after, made, known + after.map { it.id })
     }
+
+    /** Those of [changed] that are left without a place, and that nothing tells apart, are no longer tracked; undoing tracks them again. */
+    private suspend fun forgetWithoutPlace(changed: List<Vehicle>, pins: List<ParkPin>) = changed
+        .map { it.copy(isTracked = false) }
+        .filter { !it.isFormer && lastPinOf(pins, it.id) == null }
+        .forEach { vehicles.update(it) }
 
     /** Whether they are the same choice, also when the vehicle has been linked or named since. */
     private fun isSame(one: SwapOption, other: SwapOption): Boolean = when (one) {
