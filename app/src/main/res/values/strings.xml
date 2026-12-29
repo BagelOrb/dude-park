@@ -191,6 +191,10 @@
     <string name="setting_tracking_fixIntervalSeconds_summary">How often a location is requested while tracking. Applies when tracking starts.</string>
     <string name="setting_tracking_activityIntervalSeconds_title">Activity estimate interval</string>
     <string name="setting_tracking_activityIntervalSeconds_summary">How often Google is asked for an activity estimate. Applies when tracking starts.</string>
+    <string name="setting_tracking_stillMinutes_title">Still before GPS rests</string>
+    <string name="setting_tracking_stillMinutes_summary">GPS is left alone once all activity estimates have said still for this long. Applies when tracking starts.</string>
+    <string name="setting_tracking_stillConfidencePercent_title">Sure of still</string>
+    <string name="setting_tracking_stillConfidencePercent_summary">From this confidence an activity estimate is sure that you are still. Applies when tracking starts.</string>
     <string name="setting_tracking_backupIntervalMinutes_title">Backup interval</string>
     <string name="setting_tracking_backupIntervalMinutes_summary">The backup copy is refreshed at most this often while tracking.</string>
     <string name="setting_tracking_backupAfterEditSeconds_title">Backup delay after an edit</string>
