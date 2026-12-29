@@ -6,18 +6,7 @@ The reasoning is in the [spec](../specs/spot-first-ui.md).
 ## Layout: the spot first
 There are no tabs but one stack: **Home** at the bottom, and on top of it what one digs into. Back goes up one level.
 
-```text
-Home (map + sheet)
-├─ History ─────────────▶ Spot details ──▶ the same
-├─ one of Other places ─▶ Spot details
-├─ tracking banner ─────▶ Tracking
-└─ Settings
-   ├─ Detection settings
-   ├─ Tracking ─────────▶ Recording settings
-   ├─ Data & storage ───▶ Backup settings
-   ├─ Advanced ─────────▶ in developer mode: Raw data (Map | Timeline), Raw map display, GPS check
-   └─ About
-```
+Which screen, mode or dialog leads to which, and by what, is in [Navigation](navigation.md).
 
 Every screen but Home is in a `SubScreen`: a top bar with the title and the way back. `Routes` names the destinations, the three
 graphs in `app` link them.
