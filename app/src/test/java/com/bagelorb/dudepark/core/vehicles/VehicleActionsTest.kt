@@ -12,6 +12,7 @@ import com.bagelorb.dudepark.domain.pins.NewPin
 import com.bagelorb.dudepark.domain.pins.PinChanges
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.SwapOption
+import java.time.Duration
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -198,5 +199,48 @@ class VehicleActionsTest {
         assertEquals(listOf(car, driven), pins.stored.takeLast(2).map { it.copy(vehicle = null) })
         assertTrue(mine.isEmpty())
         assertEquals(0, edits)
+    }
+
+    @Test
+    fun aVehicleCanBeAddedWithoutAPlace() = runTest {
+        actions.add(Vehicle(0, Transport.VEHICLE, 5, "Red car"))
+
+        assertEquals(listOf("Red car" to true), vehicles.stored.map { it.name to it.isOwn })
+        assertEquals(1, edits)
+    }
+
+    @Test
+    fun aRemovedVehicleLeavesAndKeepsItsNameOnItsParkingsOnly() = runTest {
+        actions.edit(7) { it.copy(name = "Gazelle") }
+        clock.advance(Duration.ofMinutes(1))
+
+        assertTrue(actions.remove(vehicles.stored.single { it.name == "Gazelle" }.id))
+
+        val gone = pins.stored.first { it.id == 7L }
+        assertEquals(PinRemoval(clock.millis(), PinRemoval.By.CORRECTION), gone.removal)
+        assertEquals("Gazelle" to true, gone.vehicle?.let { it.name to it.isFormer })
+        pins.apply(PinChanges(emptyMap(), emptySet(), listOf(NewPin(Transport.BICYCLE, clock.millis() + 900_000, Place(53.0, 5.0)))))
+        pins.linkVehicles(500.0)
+        assertEquals("the next ride is with another", null, pins.stored.last().vehicle?.name)
+    }
+
+    @Test
+    fun aVehicleThatWasNeverParkedGoesAltogether() = runTest {
+        actions.add(Vehicle(0, Transport.VEHICLE, 5, "Red car"))
+
+        assertTrue(actions.remove(vehicles.stored.single { it.name == "Red car" }.id))
+
+        assertTrue(vehicles.stored.none { it.name == "Red car" })
+        assertFalse(actions.remove(99))
+    }
+
+    @Test
+    fun namingAFormerVehicleDoesNotBringItBack() = runTest {
+        actions.edit(7) { it.copy(name = "Gazelle") }
+        actions.remove(vehicles.stored.single { it.isOwn }.id)
+
+        actions.edit(7) { it.copy(name = "Old Gazelle") }
+
+        assertEquals("Old Gazelle" to false, pins.stored.first { it.id == 7L }.vehicle?.let { it.name to it.isOwn })
     }
 }

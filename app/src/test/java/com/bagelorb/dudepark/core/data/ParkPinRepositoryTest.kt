@@ -187,6 +187,21 @@ class ParkPinRepositoryTest {
     }
 
     @Test
+    fun aFormerVehicleIsNeitherClaimedNorForgotten() = runBlocking {
+        add(new(1000).copy(takenMillis = 1500))
+        pins.linkVehicles(500.0)
+        val vehicle = checkNotNull(pins.observeAll().first().single().vehicle)
+        vehicles.update(vehicle.copy(name = "Rental"))
+
+        assertFalse(pins.claim(1))
+        add(new(2000))
+        pins.linkVehicles(500.0)
+        database.parkPinDao().forgetAllOthers()
+
+        assertEquals(listOf("Rental", null), pins.observeAll().first().map { it.vehicle?.name })
+    }
+
+    @Test
     fun claimingAPinMakesItsVehicleMineOnAllItsParkingsOnce() = runBlocking {
         add(new(1000).copy(takenMillis = 1500), new(2000))
         pins.linkVehicles(500.0)

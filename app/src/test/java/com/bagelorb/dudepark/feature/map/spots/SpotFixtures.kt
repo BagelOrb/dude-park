@@ -49,5 +49,5 @@ internal class SpotDay(start: java.time.Instant = java.time.Instant.parse("2026-
         pins.addPin(ParkPin(id, time, SimulatedLog.latitudeOf(0.0), SimulatedLog.longitudeOf(east), transport, createdMillis = 0, vehicle = vehicle))
     }
 
-    fun homeViewModel() = HomeViewModel(finder, actions, locs.observeLatest(), settings, clock)
+    fun homeViewModel() = HomeViewModel(finder, actions, vehicleActions, locs.observeLatest(), settings, clock)
 }

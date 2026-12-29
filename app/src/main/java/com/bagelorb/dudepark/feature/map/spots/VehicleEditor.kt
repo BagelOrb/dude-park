@@ -58,6 +58,7 @@ class VehicleEdits(
     val onIcon: (PinIcon) -> Unit,
     val onColor: (PinColor) -> Unit,
     val onRemovePicture: () -> Unit,
+    val onRemove: () -> Unit,
     val picker: PicturePicker,
 )
 
@@ -68,7 +69,9 @@ internal fun vehicleEditsOf(viewModel: VehicleViewModel): VehicleEdits? {
     // Also while there is nothing to show: the answer of the camera app can come first.
     val picker = rememberPicturePicker(viewModel::usePicture)
     return state?.let {
-        VehicleEdits(it, viewModel::rename, viewModel::chooseIcon, viewModel::chooseColor, viewModel::removePicture, picker)
+        VehicleEdits(
+            it, viewModel::rename, viewModel::chooseIcon, viewModel::chooseColor, viewModel::removePicture, viewModel::remove, picker,
+        )
     }
 }
 
@@ -99,9 +102,12 @@ internal fun EditablePinBadge(look: PinLook, isFaded: Boolean, isOpen: Boolean, 
     }
 }
 
-/** The name, logo, colour and picture of the vehicle at a pin. Every choice counts at once, so [onClose] only folds this away. */
+/**
+ * The name, logo, colour and picture of the vehicle at a pin, which is called [name] now. Every choice counts at once, so [onClose] only
+ * folds this away.
+ */
 @Composable
-internal fun VehicleEditor(edits: VehicleEdits, onClose: () -> Unit) {
+internal fun VehicleEditor(edits: VehicleEdits, name: String, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Name(edits.state.name, edits.onRename)
@@ -109,7 +115,15 @@ internal fun VehicleEditor(edits: VehicleEdits, onClose: () -> Unit) {
         Pictures(edits)
         Icons(edits.state.look, edits.onIcon)
         Colors(edits.state.look, edits.onColor)
-        TextButton(onClick = onClose) { Text(stringResource(R.string.vehicle_done)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = onClose) { Text(stringResource(R.string.vehicle_done)) }
+            if (edits.state.ownId != null) {
+                RemoveVehicle(name) {
+                    onClose()
+                    edits.onRemove()
+                }
+            }
+        }
     }
 }
 

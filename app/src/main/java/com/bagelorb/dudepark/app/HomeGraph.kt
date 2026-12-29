@@ -1,7 +1,9 @@
 package com.bagelorb.dudepark.app
 
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
@@ -10,6 +12,8 @@ import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.ui.SubScreen
 import com.bagelorb.dudepark.domain.spots.SpotSource
 import com.bagelorb.dudepark.feature.account.SettingsPage
+import com.bagelorb.dudepark.feature.map.spots.AddVehicleScreen
+import com.bagelorb.dudepark.feature.map.spots.AddVehicleViewModel
 import com.bagelorb.dudepark.feature.map.spots.DetailsViewModel
 import com.bagelorb.dudepark.feature.map.spots.HistoryScreen
 import com.bagelorb.dudepark.feature.map.spots.HistoryViewModel
@@ -30,12 +34,23 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
     composable(Routes.HOME) {
         val viewModel: HomeViewModel = viewModel { container.homeViewModel() }
         val tracking: TrackingViewModel = viewModel { container.trackingViewModel() }
+        val trackingState by tracking.uiState.collectAsStateWithLifecycle()
         val links = HomeLinks(
             onSpot = { navController.navigate(Routes.spot(it)) },
+            onAdd = { navController.navigate(Routes.ADD_VEHICLE) },
             onHistory = { navController.navigate(Routes.HISTORY) },
             onSettings = { navController.navigate(Routes.SETTINGS) },
+            onFind = tracking::onStartClicked.takeIf { trackingState.isLoaded && !trackingState.isTracking },
         )
-        HomeScreen(viewModel, links) { TrackingBanner(tracking, onDetails = { navController.navigate(Routes.TRACKING) }) }
+        HomeScreen(viewModel, links) { isFirst ->
+            TrackingBanner(tracking, onDetails = { navController.navigate(Routes.TRACKING) }, isOffered = isFirst)
+        }
+    }
+    composable(Routes.ADD_VEHICLE) {
+        val viewModel: AddVehicleViewModel = viewModel { container.addVehicleViewModel() }
+        SubScreen(stringResource(R.string.add_title), navController::navigateUp) {
+            AddVehicleScreen(viewModel, onDone = navController::navigateUp)
+        }
     }
     composable(Routes.HISTORY) {
         val viewModel: HistoryViewModel = viewModel { container.historyViewModel() }

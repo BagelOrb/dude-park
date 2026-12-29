@@ -66,8 +66,11 @@ class HomeContentTest {
                     onItWasHere = { calls += "was ${it.timeMillis}" },
                     onDetails = { calls += "details" },
                     onParkHere = { calls += "park" },
+                    onAdd = { calls += "add" },
+                    onFind = { calls += "find" },
+                    onRemove = { calls += "remove ${it.name}" },
                 ),
-                HomeLinks({}, { calls += "history" }, { calls += "settings" }),
+                HomeLinks({}, { calls += "add" }, { calls += "history" }, { calls += "settings" }, null),
                 SnackbarHostState(),
             ) {}
         }
@@ -113,11 +116,22 @@ class HomeContentTest {
     }
 
     @Test
-    fun withoutASpotItExplainsAndOffersToPointItOut() {
-        state = HomeUiState(CurrentSpots(emptyList()), looks = looks)
+    fun atTheFirstOpenOneAddsAVehicleOrLetsTheAppFindIt() {
+        state = HomeUiState(CurrentSpots(), looks = looks)
         val host = host()
         host.shoot("home-empty")
-        assertTrue("No parking spot yet" in host.texts())
+
+        host.press("Add vehicle")
+        host.press("Find it for me")
+
+        assertEquals(listOf("add", "find"), calls)
+    }
+
+    @Test
+    fun aVehicleWithoutAPlaceIsPutOnTheMapOrRemoved() {
+        state = stateOf(CurrentSpots(unplaced = listOf(redCar)))
+        val host = host()
+        assertTrue("Remove vehicle" in host.texts())
 
         host.press("Set it by hand")
         host.shoot("home-placing")
@@ -141,16 +155,16 @@ class HomeContentTest {
     fun allMyVehiclesAreThereToChooseAndAGuessAsksInsteadOfTells() {
         val van = car.copy(source = SpotSource.Pin(2), vehicle = redCar.copy(id = 2, name = "Van", icon = "van", color = "purple"), leftMillis = now)
         val guess = car.copy(source = SpotSource.Pin(3), vehicle = null)
-        state = stateOf(CurrentSpots(listOf(car, guess), listOf(van), listOf(Vehicle(4, Transport.BICYCLE, 0))))
+        state = stateOf(CurrentSpots(listOf(car), listOf(van), listOf(Vehicle(4, Transport.BICYCLE, 0)), listOf(guess)))
         val host = host()
         host.shoot("home-vehicles")
 
-        assertEquals(listOf("Red car", "Car?", "Van", "Bicycle"), host.texts().take(4))
-        state = state.copy(shown = state.answers[3])
+        assertEquals(listOf("Red car", "Van", "Bicycle", "Car?"), host.texts().take(4))
+        state = state.copy(shown = state.answers[2])
         host.idle()
         host.shoot("home-no-place")
         assertTrue("No spot yet" in host.texts())
-        state = state.copy(shown = state.answers[1])
+        state = state.copy(shown = state.answers[3])
         host.idle()
         host.shoot("home-guess")
         assertTrue(host.texts().none { "robably" in it })
@@ -174,5 +188,37 @@ class HomeContentTest {
             host.back()
             assertEquals(HomeMode.ANSWER, state.mode)
         }
+    }
+
+    @Test
+    fun askingAboutGuessesTakesTheAnswerAndWhetherToAskAgain() {
+        val answers = mutableListOf<Pair<Boolean, Boolean>>()
+        val host = ComposeHost { DudeParkTheme(darkTheme = false) { OnlyOwnQuestion { isOnlyOwn, asksAgain -> answers += isOnlyOwn to asksAgain } } }
+
+        host.press("Only my vehicles")
+        host.press("Don't ask again")
+        host.press("Keep showing guesses")
+
+        assertEquals(listOf(true to true, false to false), answers)
+    }
+
+    @Test
+    fun addingShowsTheChosenPlaceAndTheOthersToChoose() {
+        val guess = car.copy(source = SpotSource.Pin(3), vehicle = null)
+        val chosen = mutableListOf<ParkingSpot?>()
+        val adding = AddVehicleUiState("Red car", places = listOf(guess, ride), chosen = guess, looks = looks, mapMeters = 1000)
+        val actions = AddVehicleActions({ calls += it.name }, {}, { chosen += it }, { calls += "add" }, { calls += "no spot" })
+        val host = ComposeHost { DudeParkTheme(darkTheme = false) { AddVehicleContent(adding, actions) } }
+        host.shoot("add")
+
+        host.press("Car? · stayed 6 min")
+        host.press("Choose another place")
+        host.press("Bicycle")
+        host.press("Add here")
+        host.press("No spot yet")
+
+        assertEquals(listOf(ride, null), chosen)
+        assertEquals(listOf("BICYCLE", "add", "no spot"), calls)
+        assertEquals(listOf(SpotMarker.Pin::class, SpotMarker.Numbered::class), addMarkersOf(adding).map { it::class })
     }
 }

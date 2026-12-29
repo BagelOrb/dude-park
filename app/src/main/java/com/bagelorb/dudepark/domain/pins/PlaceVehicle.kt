@@ -51,7 +51,8 @@ fun placeVehicle(pins: List<ParkPin>, vehicle: Vehicle, at: StandsAt, nearMeters
 
 /** Whether [pin] is there, or only the app thought that a trip took it. */
 private fun canStillStand(pin: ParkPin): Boolean =
-    pin.removal == null || (pin.ownVehicle == null && pin.stood && pin.removal.by == PinRemoval.By.TRIP)
+    pin.removal == null ||
+        (pin.ownVehicle == null && pin.vehicle?.isFormer != true && pin.stood && pin.removal.by == PinRemoval.By.TRIP)
 
 private fun StandsAt.isAt(other: ParkPin, nearMeters: Double): Boolean =
     other.id == pin?.id || (!isFound && other.isWithin(nearMeters, place))
@@ -83,3 +84,9 @@ private fun removalOf(wrong: ParkPin, last: ParkPin?, at: StandsAt, nowMillis: L
         else -> PinRemoval(nowMillis, PinRemoval.By.USER)
     }
 }
+
+/** The [pins] that change as the user removes the vehicle with [vehicleId]: it leaves from wherever it stands. */
+fun pinsWithout(pins: List<ParkPin>, vehicleId: Long, nowMillis: Long): List<ParkPin> =
+    pins.filter { it.vehicle?.id == vehicleId && it.removal == null }.map {
+        it.copy(removal = PinRemoval(maxOf(nowMillis, it.timeMillis + 1), PinRemoval.By.CORRECTION), keptMillis = null, saidMillis = null)
+    }

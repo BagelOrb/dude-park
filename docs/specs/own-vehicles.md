@@ -1,6 +1,6 @@
 # Spec: My own vehicles
 
-**Status:** in progress, T49 and T50 built · **Tickets:** T49 (matching, spots set by hand), T50 (Home), T51 (adding a vehicle)
+**Status:** done · **Tickets:** T49 (matching, spots set by hand), T50 (Home), T51 (adding a vehicle)
 
 ## Goal
 The app follows the cars and bicycles that I told it about, and nothing else, unless I ask. That makes it more reliable, and a bus or a
@@ -62,7 +62,9 @@ sees no guesses.
   place, and the guesses. Tapping a guess chooses that place. Car or bicycle, a name if wanted, or no place yet.
 - **First open:** without a vehicle and a guess, Home offers *Add vehicle* and *Find it for me*, which starts tracking.
 - After adding or claiming one, while guesses are shown: *Show only your vehicles?*, which can be told not to ask again (`pins.askOnlyOwn`).
-- Removing a vehicle makes its pins guesses again; its name stays in the history.
+- Removing a vehicle takes it off Home; its parkings stay in the history with its name and look, and no trip is linked to it any more. Without
+  either, its parkings are guesses again. One that never
+  parked is gone altogether.
 
 ## Tickets
 - **T49: Trips follow my own vehicles, and so do spots set by hand.** Matching rules, database version 12, corrections, *Not mine*.

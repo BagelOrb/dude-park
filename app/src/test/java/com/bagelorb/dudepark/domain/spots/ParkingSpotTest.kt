@@ -89,6 +89,15 @@ class ParkingSpotTest {
     }
 
     @Test
+    fun aVehicleThatIRemovedIsNotOnHomeButIsNoGuessInTheHistory() {
+        val former = myCar.copy(name = "Rental", isOwn = false)
+        val pins = listOf(pin(1, 100, removal = PinRemoval(150, PinRemoval.By.TRIP)).copy(vehicle = former), pin(2, 200, removal = PinRemoval(250, PinRemoval.By.CORRECTION)).copy(vehicle = former))
+
+        assertTrue(current(pins).isEmpty)
+        assertEquals(listOf(false, false), spotHistory(pins, emptyList()).map { it.isGuess })
+    }
+
+    @Test
     fun aGuessBesideMyCarIsNotShownTwice() {
         val mine = pin(1, 100).copy(vehicle = myCar)
 

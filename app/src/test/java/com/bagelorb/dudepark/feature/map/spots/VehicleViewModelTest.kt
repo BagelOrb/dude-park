@@ -59,7 +59,7 @@ class VehicleViewModelTest {
         vm.chooseColor(PinColor.RED)
         vm.usePicture("content://photo")
 
-        assertEquals(VehicleUiState("Volvo", PinLook(PinIcon.VAN, PinColor.RED, photo)), vm.uiState.value)
+        assertEquals(VehicleUiState("Volvo", PinLook(PinIcon.VAN, PinColor.RED, photo), ownId = 1), vm.uiState.value)
         assertEquals(1, day.vehicles.stored.size)
         assertEquals(listOf(PictureFormat(maxPixels = 256, quality = 85, isSquare = true)), formats)
     }

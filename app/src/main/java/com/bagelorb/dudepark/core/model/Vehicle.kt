@@ -17,7 +17,16 @@ data class Vehicle(
     val color: String? = null,
     val picture: Picture? = null,
     val isOwn: Boolean = true,
-)
+) {
+    /**
+     * Whether it was the user's own and they removed it: it keeps its name and look on the parkings it had, and gets no new ones. One
+     * without either is not told from those that were never theirs.
+     */
+    val isFormer: Boolean get() = !isOwn && (name != null || icon != null || color != null || picture != null)
+}
+
+/** Whether it is one the user has never said anything about. */
+val Vehicle?.isGuess: Boolean get() = this == null || !(isOwn || isFormer)
 
 /** A picture as the bytes of a JPEG file; two with the same bytes are equal. The [jpeg] is never changed. */
 class Picture(val jpeg: ByteArray) {

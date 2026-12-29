@@ -21,6 +21,7 @@
 
     {"key": "pins.automatic", "type": "bool", "default": true, "group": "pins"},
     {"key": "pins.showGuesses", "type": "bool", "default": true, "group": "pins"},
+    {"key": "pins.askOnlyOwn", "type": "bool", "default": true, "group": "pins"},
     {"key": "pins.vehicleIcon", "type": "enum", "default": "car", "options": ["car", "electricCar", "van", "truck", "bus", "train", "motorcycle", "moped", "scooter", "bicycle", "cyclist", "electricBicycle", "parking", "star", "heart"], "group": "pins"},
     {"key": "pins.vehicleColor", "type": "enum", "default": "blue", "options": ["blue", "green", "orange", "red", "purple", "pink", "brown", "grey"], "group": "pins"},
     {"key": "pins.bicycleIcon", "type": "enum", "default": "bicycle", "options": ["car", "electricCar", "van", "truck", "bus", "train", "motorcycle", "moped", "scooter", "bicycle", "cyclist", "electricBicycle", "parking", "star", "heart"], "group": "pins"},
@@ -36,6 +37,7 @@
     {"key": "pins.catchUpHours", "type": "int", "unit": "h", "default": 24, "min": 1, "max": 168, "group": "pins"},
     {"key": "pins.candidateHours", "type": "int", "unit": "h", "default": 24, "min": 1, "max": 168, "group": "pins"},
     {"key": "pins.guessDays", "type": "int", "unit": "d", "default": 14, "min": 1, "max": 365, "group": "pins"},
+    {"key": "pins.addMapMeters", "type": "int", "unit": "m", "default": 1000, "min": 200, "max": 50000, "group": "pins"},
     {"key": "pins.storyMinutes", "type": "int", "unit": "min", "default": 60, "min": 10, "max": 720, "group": "pins"},
     {"key": "pins.vehiclePicturePixels", "type": "int", "unit": "px", "default": 256, "min": 64, "max": 1024, "group": "pins"},
     {"key": "pins.spotPhotoPixels", "type": "int", "unit": "px", "default": 1280, "min": 320, "max": 2048, "group": "pins"},

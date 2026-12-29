@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
+import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.ui.PinBadge
 import com.bagelorb.dudepark.core.ui.dashedCircle
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
@@ -37,6 +38,10 @@ class HomeSheetActions(
     val onDetails: (ParkingSpot) -> Unit,
     /** The place in the middle of the map is where it is parked. */
     val onParkHere: () -> Unit,
+    val onAdd: () -> Unit,
+    /** Starts looking for where a drive or ride ends; null while the app does that already. */
+    val onFind: (() -> Unit)?,
+    val onRemove: (Vehicle) -> Unit,
 )
 
 /** The part of the sheet that is always in view: the answer and what one does with it, or how to point out the place. */
@@ -79,7 +84,7 @@ private fun Answer(state: HomeUiState, shown: HomeAnswer, actions: HomeSheetActi
     }
     when (shown) {
         is HomeAnswer.At -> At(state, shown.spot, actions)
-        is HomeAnswer.NoPlace -> PointOut(actions)
+        is HomeAnswer.NoPlace -> PointOut(shown.vehicle, actions)
     }
 }
 
@@ -112,18 +117,28 @@ private fun At(state: HomeUiState, spot: ParkingSpot, actions: HomeSheetActions)
 /** The ways to say where something is that the app has no place for. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PointOut(actions: HomeSheetActions) {
+private fun PointOut(vehicle: Vehicle, actions: HomeSheetActions) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = { actions.onMode(HomeMode.PLACING) }) { Text(stringResource(R.string.home_place_by_hand)) }
         TextButton(onClick = { actions.onMode(HomeMode.OTHERS) }) { Text(stringResource(R.string.home_possible_spots)) }
+        RemoveVehicle(nameText(vehicle, vehicle.transport)) { actions.onRemove(vehicle) }
     }
 }
 
+/** Before the app knows anything. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun NoSpot(actions: HomeSheetActions) {
     Text(stringResource(R.string.home_no_spot), style = MaterialTheme.typography.titleLarge)
     Text(stringResource(R.string.home_no_spot_explained), style = MaterialTheme.typography.bodyMedium)
-    PointOut(actions)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = actions.onAdd) { Text(stringResource(R.string.add_title)) }
+        if (actions.onFind != null) {
+            TextButton(onClick = actions.onFind) { Text(stringResource(R.string.home_find_it)) }
+        } else {
+            TextButton(onClick = { actions.onMode(HomeMode.OTHERS) }) { Text(stringResource(R.string.home_possible_spots)) }
+        }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -148,17 +163,22 @@ internal fun OtherSpots(state: HomeUiState, actions: HomeSheetActions, modifier:
             else -> R.string.home_others
         }
         Text(stringResource(title), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
-        others.orEmpty().forEachIndexed { index, spot -> OtherSpot(index + 1, spot, actions) }
+        others.orEmpty().forEachIndexed { index, spot ->
+            NumberedSpot(index + 1, spot, onClick = { actions.onDetails(spot) }) {
+                TextButton(onClick = { actions.onItWasHere(spot) }) { Text(stringResource(R.string.home_it_was_here)) }
+            }
+        }
         TextButton(onClick = { actions.onMode(HomeMode.PLACING) }, Modifier.padding(horizontal = 8.dp)) {
             Text(stringResource(R.string.home_somewhere_else))
         }
     }
 }
 
+/** One of the other places, with its [number] on the map, and [trailing] what else one can do with it. */
 @Composable
-private fun OtherSpot(number: Int, spot: ParkingSpot, actions: HomeSheetActions) {
+internal fun NumberedSpot(number: Int, spot: ParkingSpot, onClick: () -> Unit, trailing: @Composable () -> Unit = {}) {
     Row(
-        Modifier.fillMaxWidth().clickable { actions.onDetails(spot) }.padding(horizontal = 16.dp, vertical = 4.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -170,6 +190,6 @@ private fun OtherSpot(number: Int, spot: ParkingSpot, actions: HomeSheetActions)
             val about = listOfNotNull(nameText(spot), stayText(spot)).joinToString(" · ")
             Text(about, style = MaterialTheme.typography.bodyMedium)
         }
-        TextButton(onClick = { actions.onItWasHere(spot) }) { Text(stringResource(R.string.home_it_was_here)) }
+        trailing()
     }
 }
