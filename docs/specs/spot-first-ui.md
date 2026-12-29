@@ -1,6 +1,6 @@
 # Spec: The parking spot first
 
-**Status:** built · **Ticket:** [#141](https://github.com/BagelOrb/dude-park/issues/141)
+**Status:** built, but the details no longer tell what the app saw around a spot (level 2, [#184](https://github.com/BagelOrb/dude-park/issues/184)) · **Ticket:** [#141](https://github.com/BagelOrb/dude-park/issues/141)
 
 ## Goal
 Opening the app answers one question: where did I park? What backs the answer lies behind it, a level at a time. Raw data is the
@@ -32,10 +32,10 @@ Settings, history and tracking are beside this path. Nothing that existed before
 | Before | Now |
 |--------|-----|
 | Status tab | Settings › Tracking; a banner on the home screen when something is wrong |
-| Map tab, with filters, layers, playback, marks | Settings › Advanced › Raw data (developer mode), or *Show raw data* on a spot |
+| Map tab, with filters, layers, playback, marks | Settings › Advanced › Raw data (developer mode) |
 | Timeline tab | the other view of the raw data |
 | Park pins on the map | the home screen; still an overlay of the raw data's map |
-| Account › Settings | Settings › Parking detection, Tracking › Recording settings, Data & storage › Backup settings, Advanced |
+| Account › Settings | Settings › Detection settings, Tracking › Recording settings, Data & storage › Backup settings, Advanced |
 | Map settings | Settings › Advanced › Raw map display (developer mode) |
 | *Reset all*, *Save to file*, *Load from file* | the menu of Settings |
 | Account › Data | Settings › Data & storage |

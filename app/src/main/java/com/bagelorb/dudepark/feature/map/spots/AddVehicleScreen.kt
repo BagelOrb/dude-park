@@ -163,6 +163,8 @@ private val GeoPointSaver = listSaver<GeoPoint?, Double>(
     restore = { if (it.isEmpty()) null else GeoPoint(it[0], it[1]) },
 )
 
+internal fun GeoPoint.toPlace() = Place(latitude, longitude)
+
 /** The square with [me] in the middle and sides of [meters]. */
 internal fun around(me: GeoPoint, meters: Double): CameraTarget.Fit {
     val latitudes = meters / 2 / METERS_PER_DEGREE

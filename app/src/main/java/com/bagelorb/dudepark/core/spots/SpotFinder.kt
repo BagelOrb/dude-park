@@ -16,13 +16,11 @@ import com.bagelorb.dudepark.domain.spots.CurrentSpots
 import com.bagelorb.dudepark.domain.spots.LastTrip
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
-import com.bagelorb.dudepark.domain.spots.StoryStep
 import com.bagelorb.dudepark.domain.spots.currentSpots
 import com.bagelorb.dudepark.domain.spots.lastTripTo
 import com.bagelorb.dudepark.domain.spots.otherSpots
 import com.bagelorb.dudepark.domain.spots.rideEnds
 import com.bagelorb.dudepark.domain.spots.spotHistory
-import com.bagelorb.dudepark.domain.spots.spotStory
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -40,7 +38,7 @@ import kotlinx.coroutines.withContext
 /**
  * The parking spots in my [own] data, for the screens that answer "where did I park?". What is parked now follows from the stored
  * [parkPins] and parking marks alone, so it is there at once; the log is only analysed for the other places and for a spot's
- * story. An opened export and the time range of the raw data change nothing here.
+ * last trip. An opened export and the time range of the raw data change nothing here.
  */
 class SpotFinder(
     private val own: OwnData,
@@ -80,17 +78,6 @@ class SpotFinder(
     fun spot(source: SpotSource): Flow<ParkingSpot?> = when (source) {
         is SpotSource.RideEnd -> flow { emit(ParkingSpot(source, source.timeMillis, source.place, source.transport)) }
         else -> history.map { spots -> spots.firstOrNull { it.source == source } }.distinctUntilChanged()
-    }
-
-    /** What was recorded in the `pins.storyMinutes` before and after [spot]. */
-    suspend fun story(spot: ParkingSpot): List<StoryStep> = withContext(dispatcher) {
-        val settings = own.settings.settings.value
-        val around = Duration.ofMinutes(settings[SettingKeys.PINS_STORY_MINUTES].toLong()).toMillis()
-        val from = spot.timeMillis - around
-        val to = spot.timeMillis + around
-        // Read more than is told: a class is decided with what lies around it.
-        val track = analyse(TimeWindow(from - around, to + around), settings)
-        spotStory(track.periods, spot.timeMillis, from, to)
     }
 
     /**

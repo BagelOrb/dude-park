@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.feature.map.spots
 import android.app.Application
 import android.content.Intent
 import android.graphics.Bitmap
+import android.view.MotionEvent
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
@@ -58,6 +59,8 @@ class HomeContentTest {
     private val ride = SpotSource.RideEnd(Transport.VEHICLE, now - 9_000_000, Place(52.1, 5.0))
         .let { ParkingSpot(it, it.timeMillis, it.place, it.transport, stayed = Duration.ofMinutes(6)) }
 
+    /** What is detected while the location is changed; null while still looking. */
+    private var found: List<ParkingSpot>? = listOf(ride)
     private var state by mutableStateOf(stateOf(CurrentSpots(listOf(car))))
     private val calls = mutableListOf<String>()
     private val snackbar = SnackbarHostState()
@@ -68,28 +71,35 @@ class HomeContentTest {
 
     private fun aboutOf(spot: ParkingSpot): AboutSpot {
         val vehicle = VehicleEdits(VehicleUiState("Red car", PinLook(PinIcon.CAR, PinColor.RED)), {}, {}, {}, {}, {}, PicturePicker({}, {}))
-        val details = DetailsEdits({ calls += "move" }, {}, {}, {}, PicturePicker({}, {}))
-        val edits = SpotEdits({ calls += "remove spot" }, {}, SwapEdits({}, {}), details, vehicle)
-        return AboutSpot(SpotUiState(spot, emptyList(), TripSearch.Done(trip), looks = looks), DetailsUiState(), edits, SpotLinks({}, {}))
+        val details = DetailsEdits({ enter(HomeMode.CHANGE_LOCATION) }, {}, {}, {}, PicturePicker({}, {}))
+        val edits = SpotEdits({ calls += "remove spot" }, {}, SwapEdits({}, {}), details, vehicle, changesWhatLeft = true)
+        return AboutSpot(SpotUiState(spot, TripSearch.Done(trip), looks = looks), DetailsUiState(), edits)
     }
 
-    private fun host() = ComposeHost {
+    /** What the view model does on a change of mode. */
+    private fun enter(mode: HomeMode) {
+        calls += mode.name
+        val back = if (state.mode == HomeMode.DETAILS) HomeMode.DETAILS else HomeMode.ANSWER
+        state = state.copy(mode = mode, back = back, others = found.takeIf { mode == HomeMode.CHANGE_LOCATION }, picked = null)
+    }
+
+    private fun host(onFind: (() -> Unit)? = { calls += "find" }) = ComposeHost {
         DudeParkTheme(darkTheme = false) {
             HomeContent(
                 state,
                 HomeSheetActions(
                     onChoose = { calls += "choose" },
-                    onMode = {
-                        calls += it.name
-                        state = state.copy(mode = it, others = listOf(ride).takeIf { _ -> it == HomeMode.OTHERS })
-                    },
+                    onMode = ::enter,
                     onItWasHere = { calls += "was ${it.timeMillis}" },
-                    onOther = { calls += "other" },
+                    onPick = {
+                        calls += "pick ${it.timeMillis}"
+                        state = state.copy(picked = it)
+                    },
                     onSet = { calls += "park" },
                     onAdd = { calls += "add" },
-                    onFind = { calls += "find" },
+                    onFind = onFind,
                 ),
-                HomeLinks({}, { calls += "add" }, { calls += "history" }, { calls += "settings" }, null, SpotLinks({}, {})),
+                HomeLinks({ calls += "add" }, { calls += "history" }, { calls += "settings" }, null),
                 snackbar,
                 state.shown?.let(::aboutOf),
             ) {}
@@ -97,6 +107,8 @@ class HomeContentTest {
     }
 
     private fun ComposeHost.texts() = nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+
+    private fun ComposeHost.descriptions() = nodes().flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
 
     private fun ComposeHost.press(label: String) {
         val node = nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } || node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().contains(label) }
@@ -111,19 +123,44 @@ class HomeContentTest {
     }
 
     @Test
-    fun theAnswerIsMyCarAndOtherPlacesListsWhatOneCanChooseInstead() {
+    fun changingTheLocationListsTheDetectedPlacesOnceUnfolded() {
         val host = host()
         host.shoot("home")
         assertTrue("Red car" in host.texts())
+        assertFalse("Other places" in host.texts())
+
+        host.press("Show details")
+        host.press("Change location")
+        host.shoot("home-change")
+        assertEquals(HomeMode.CHANGE_LOCATION, state.mode)
+        assertTrue(host.texts().containsAll(listOf("Set spot", "Cancel", "Detected places", "1")))
+        assertFalse("collapsed", "Car? · stayed 6 min" in host.texts())
+
+        host.press("Show detected places")
+        host.shoot("home-change-places")
+        host.press("Car? · stayed 6 min")
+        assertEquals("pick ${ride.timeMillis}", calls.last())
+        assertTrue("no page", "Set spot" in host.texts())
+        host.press("Set spot")
+        assertEquals("park", calls.last())
+        host.back()
+        assertEquals("back folds the list first", HomeMode.CHANGE_LOCATION, state.mode)
         assertFalse("Car? · stayed 6 min" in host.texts())
+    }
 
-        host.press("Other places")
-        host.shoot("home-others")
+    @Test
+    fun theDetectedPlacesRowSaysThatItSearchesOrFoundNothing() {
+        found = null
+        val host = host()
+        host.press("Show details")
+        host.press("Change location")
+        assertTrue(host.texts().containsAll(listOf("Detected places", "Searching…")))
 
-        assertTrue("Car? · stayed 6 min" in host.texts())
-        assertEquals(HomeMode.OTHERS, state.mode)
-        host.press("Choose")
-        assertEquals("was ${ride.timeMillis}", calls.last())
+        state = state.copy(others = emptyList())
+        host.idle()
+        host.shoot("home-change-none")
+        assertTrue("None" in host.texts())
+        assertFalse("Show detected places" in host.descriptions())
     }
 
     @Test
@@ -135,11 +172,9 @@ class HomeContentTest {
         host.shoot("home-details")
 
         assertEquals(HomeMode.DETAILS, state.mode)
-        assertTrue(host.texts().containsAll(listOf("Last trip", "30 min · 11.1 km", "Move pin", "Remove spot", "Why this spot?")))
+        assertTrue(host.texts().containsAll(listOf("Last trip", "30 min · 11.1 km", "Change location", "Remove spot")))
         assertEquals("said once", 1, host.texts().count { it == "Navigate" })
         assertFalse("the sheet does that", "Show spot" in host.texts())
-        host.press("Move pin")
-        assertEquals("move", calls.last())
         host.press("Hide details")
         assertEquals(HomeMode.ANSWER, state.mode)
     }
@@ -160,16 +195,16 @@ class HomeContentTest {
     }
 
     @Test
-    fun aPinIsMovedUnderTheLoweredSheetAndBackLeadsToTheDetails() {
+    fun theLocationIsChangedUnderTheLoweredSheetAndBackOrCancelLeadToWhereOneCameFrom() {
         val host = host()
-        state = state.copy(mode = HomeMode.MOVING)
-        host.idle()
-        host.shoot("home-moving")
+        host.press("Show details")
+        host.press("Change location")
         assertFalse("Last trip" in host.texts())
-        host.press("Set spot")
-        assertEquals("park", calls.last())
-
         host.back()
+        assertEquals(HomeMode.DETAILS, state.mode)
+
+        host.press("Change location")
+        host.press("Cancel")
         assertEquals(HomeMode.DETAILS, state.mode)
     }
 
@@ -195,15 +230,16 @@ class HomeContentTest {
     }
 
     @Test
-    fun aPlaceIsPickedOnTheMapFromTheOtherPlaces() {
-        val host = host()
-        host.press("Other places")
+    fun aPlaceIsPickedOnTheMapWhenNothingIsKnown() {
+        state = HomeUiState(CurrentSpots(), looks = looks)
+        val host = host(onFind = null)
 
-        host.press("Pick on map")
-        host.shoot("home-placing")
+        host.press("Set location")
+        host.shoot("home-set-location")
         host.press("Set spot")
-
         assertEquals("park", calls.last())
+        host.press("Cancel")
+        assertEquals(HomeMode.ANSWER, state.mode)
     }
 
     @Test
@@ -213,6 +249,9 @@ class HomeContentTest {
 
         val host = host()
         assertTrue(host.texts().any { it.startsWith("Left: ") })
+        host.press("Show details")
+        assertTrue("also what left can be put elsewhere", "Change location" in host.texts())
+        host.press("Hide details")
         host.press("Mark as parked")
         assertEquals("was ${car.timeMillis}", calls.last())
     }
@@ -233,6 +272,14 @@ class HomeContentTest {
     }
 
     @Test
+    fun whileTrackingRunsTheEmptyHomeCanSetALocation() {
+        state = HomeUiState(CurrentSpots(), looks = looks)
+        val host = host(onFind = null)
+        host.press("Set location")
+        assertEquals(HomeMode.CHANGE_LOCATION, state.mode)
+    }
+
+    @Test
     fun historyAndSettingsAreOnePressAway() {
         val host = host()
         host.press("Parking history")
@@ -242,14 +289,12 @@ class HomeContentTest {
     }
 
     @Test
-    fun backGoesFromTheOtherSpotsAndFromPlacingToTheAnswer() {
+    fun backGoesFromChangingTheLocationToTheAnswer() {
         val host = host()
-        listOf(HomeMode.OTHERS, HomeMode.PLACING).forEach { deeper ->
-            state = state.copy(mode = deeper)
-            host.idle()
-            host.back()
-            assertEquals(HomeMode.ANSWER, state.mode)
-        }
+        state = state.copy(mode = HomeMode.CHANGE_LOCATION)
+        host.idle()
+        host.back()
+        assertEquals(HomeMode.ANSWER, state.mode)
     }
 
     @Test
@@ -296,6 +341,48 @@ class HomeContentTest {
 
         val undo = host.nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Undo" } }
         assertTrue("${undo.boundsInWindow}", undo.boundsInWindow.bottom <= host.view.height - 96)
+    }
+
+    /** The room for the navigation bar is below whatever is lowest, not between the answer and the details, where it is a blank band. */
+    @Test
+    fun theDetailsOfTheRaisedSheetStartRightBelowTheAnswer() {
+        val host = host()
+        val bar = 96
+        val bars = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, bar)).build()
+        ViewCompat.dispatchApplyWindowInsets(host.view, bars)
+        fun answerBottom() = generateSequence(host.nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Navigate" } }) { it.parent }
+            .first { it.config.contains(SemanticsActions.OnClick) }.boundsInWindow.bottom
+        fun detailsTop() = host.nodes().first { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }.boundsInWindow.top
+
+        host.press("Show details")
+        render(host.view) // the sheet is placed where it is raised to when it is drawn
+        assertTrue("${detailsTop() - answerBottom()}", detailsTop() - answerBottom() < bar)
+
+        host.press("Hide details")
+        render(host.view)
+        assertTrue("${answerBottom()}", answerBottom() <= host.view.height - bar)
+    }
+
+    @Test
+    fun theSheetIsDraggedUpAndDownAlsoAboveANavigationBar() {
+        val host = host()
+        val bars = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, 96)).build()
+        ViewCompat.dispatchApplyWindowInsets(host.view, bars)
+        fun drag(by: Float) {
+            render(host.view)
+            val name = host.nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Red car" } }
+            val (x, y) = name.boundsInWindow.center
+            host.touch(MotionEvent.ACTION_DOWN, x, y)
+            (1..10).forEach { host.touch(MotionEvent.ACTION_MOVE, x, y + by * it / 10) }
+            host.touch(MotionEvent.ACTION_UP, x, y + by)
+            render(host.view)
+            host.idle()
+        }
+
+        drag(-600f)
+        assertEquals(HomeMode.DETAILS, state.mode)
+        drag(600f)
+        assertEquals(HomeMode.ANSWER, state.mode)
     }
 
     @Test

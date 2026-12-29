@@ -165,7 +165,7 @@
     <string name="settings_section_tracking">Tracking</string>
     <string name="settings_section_map">Map</string>
     <string name="settings_section_pins">Park pins</string>
-    <string name="settings_section_detection">Detection (advanced)</string>
+    <string name="settings_section_detection">Stops and moves (advanced)</string>
     <string name="settings_section_classification">Classification (advanced)</string>
     <string name="settings_value_with_unit">%1$s %2$s</string>
     <string name="settings_value_not_set">not set</string>
@@ -222,7 +222,7 @@
     <string name="setting_pins_automatic_title">Automatic park pins</string>
     <string name="setting_pins_automatic_summary">Set a pin where a drive or a bicycle ride ends, and remove it when the next one starts there.</string>
     <string name="setting_pins_showGuesses_title">Show guesses</string>
-    <string name="setting_pins_showGuesses_summary">Also show where a vehicle that you haven\'t added may have been parked, such as after a bus ride. When off, you find those under \"Other places\".</string>
+    <string name="setting_pins_showGuesses_summary">Also show where a vehicle that you haven\'t added may have been parked, such as after a bus ride. When off, you find those under \"Detected places\".</string>
     <string name="setting_pins_vehicleIcon_title">Car pin logo</string>
     <string name="setting_pins_vehicleIcon_summary">The logo of the pin where a drive ended.</string>
     <string name="setting_pins_vehicleIcon_option_car">Car</string>
@@ -300,11 +300,9 @@
     <string name="setting_pins_addMapMeters_title">Width of the map to add a vehicle</string>
     <string name="setting_pins_addMapMeters_summary">How much of the surroundings you see when you add a vehicle.</string>
     <string name="setting_pins_guessDays_title">Guesses from the last</string>
-    <string name="setting_pins_guessDays_summary">How old a place that is only a guess can be to still be listed under \"Other places\".</string>
-    <string name="setting_pins_candidateHours_title">Other spots from the last</string>
-    <string name="setting_pins_candidateHours_summary">How far back \"Other places\" looks for where you may have parked.</string>
-    <string name="setting_pins_storyMinutes_title">Story around a spot</string>
-    <string name="setting_pins_storyMinutes_summary">How long before and after parking the details of a spot tell what you did.</string>
+    <string name="setting_pins_guessDays_summary">How old a place that is only a guess can be to still be listed under \"Detected places\".</string>
+    <string name="setting_pins_candidateHours_title">Detected places from the last</string>
+    <string name="setting_pins_candidateHours_summary">How far back \"Detected places\" looks for where you may have parked.</string>
     <string name="setting_pins_spotPhotoPixels_title">Size of a photo of the parking</string>
     <string name="setting_pins_spotPhotoPixels_summary">The longest side at which it is stored. Larger ones make the backup larger. Only for photos you add from now on.</string>
     <string name="setting_pins_vehiclePicturePixels_title">Size of a vehicle\'s picture</string>
@@ -489,7 +487,7 @@
     <string name="map_edit_undo">Undo</string>
 
     <!-- The settings menu and its pages -->
-    <string name="settings_page_parking">Parking detection</string>
+    <string name="settings_page_parking">Detection settings</string>
     <string name="settings_page_parking_summary">When a parking spot is set, and how it looks</string>
     <string name="settings_page_tracking">Tracking</string>
     <string name="settings_page_tracking_summary">Start or stop recording, and what it needs</string>
@@ -498,7 +496,7 @@
     <string name="settings_page_data_summary">Export, open an export, restore and back up</string>
     <string name="settings_page_backup">Backup settings</string>
     <string name="settings_page_advanced">Advanced</string>
-    <string name="settings_page_advanced_summary">Fine-tune the detection; developer mode</string>
+    <string name="settings_page_advanced_summary">Fine-tune stops and moves; developer mode</string>
     <string name="settings_page_map">Raw map display</string>
     <string name="settings_page_map_summary">What the raw data map draws</string>
     <string name="settings_page_about_summary">Version, permissions and stored amounts</string>
@@ -512,13 +510,13 @@
     <string name="banner_tracking_off">Tracking is off, so new parking spots are not noticed.</string>
     <string name="banner_details">Tracking details</string>
 
-    <!-- Home: the parking spot, the other places, the history and the details of a spot -->
+    <!-- Home: the parking spot, changing it, the history and the details of a spot -->
     <string name="home_loading">Looking up your parking spot…</string>
     <string name="home_mark_parked">Mark as parked</string>
     <string name="home_no_spot">No parking spot yet</string>
     <string name="home_no_spot_explained">Add a car or bicycle, or let Dude Park find where a drive or a bicycle ride ends.</string>
     <string name="hide_guesses_title">Hide guesses?</string>
-    <string name="hide_guesses_explained">Dude Park also shows its guesses of where something was parked. Without them your map is calmer. You can still find them under \"Other places\".</string>
+    <string name="hide_guesses_explained">Dude Park also shows its guesses of where something was parked. Without them your map is calmer. You can still find them under \"Detected places\".</string>
     <string name="hide_guesses_yes">Hide guesses</string>
     <string name="hide_guesses_no">Show guesses</string>
     <string name="hide_guesses_never">Don\'t ask again</string>
@@ -532,14 +530,15 @@
     <string name="remove_vehicle_title">Remove %1$s?</string>
     <string name="remove_vehicle_explained">Where it was parked stays in the history.</string>
     <string name="remove_vehicle_yes">Remove</string>
-    <string name="home_pick_on_map">Pick on map</string>
     <string name="home_details_show">Show details</string>
     <string name="home_details_hide">Hide details</string>
-    <string name="home_others">Other places</string>
-    <string name="home_others_searching">Looking for other places…</string>
-    <string name="home_others_none">No other places found</string>
-    <string name="home_choose">Choose</string>
-    <string name="home_placing">Move the map until the pin is at the spot</string>
+    <string name="change_location">Change location</string>
+    <string name="set_location">Set location</string>
+    <string name="detected_places">Detected places</string>
+    <string name="detected_searching">Searching…</string>
+    <string name="detected_none">None</string>
+    <string name="detected_show">Show detected places</string>
+    <string name="detected_hide">Hide detected places</string>
     <string name="my_location">My location</string>
     <string name="my_location_searching">Looking for your location…</string>
     <string name="my_location_denied">Location permission denied. Allow it in Settings › Apps › Dude Park › Permissions.</string>
@@ -566,17 +565,8 @@
     <string name="spot_no_maps_app">There is no maps app to navigate with</string>
     <string name="spot_left_at">Left: %1$s</string>
     <string name="spot_details_title">Parking spot</string>
-    <string name="spot_why">Why this spot?</string>
-    <string name="spot_story_searching">Looking it up…</string>
-    <string name="spot_story_empty">Nothing was recorded around this time.</string>
-    <string name="spot_story_vehicle">%1$s – %2$s: drove</string>
-    <string name="spot_story_bicycle">%1$s – %2$s: cycled</string>
-    <string name="spot_story_on_foot">%1$s – %2$s: walked</string>
-    <string name="spot_story_still">%1$s – %2$s: stood still</string>
-    <string name="spot_story_parked">%1$s: parked here</string>
     <string name="spot_remove">Remove spot</string>
     <string name="spot_removed">This spot was removed.</string>
-    <string name="spot_raw_data">Show raw data</string>
     <string name="spot_last_trip">Last trip</string>
     <string name="spot_trip_searching">Looking up the trip…</string>
     <string name="spot_trip_none">No trip to this spot was recorded.</string>
@@ -595,11 +585,11 @@
     <string name="swap_unparked">Not parked anywhere</string>
     <string name="swap_new">New vehicle</string>
     <string name="swap_new_explained">One that you haven\'t added yet</string>
-    <string name="details_move">Move pin</string>
     <string name="details_moving">Move the map until the pin is where it stands</string>
     <string name="details_moved">You moved the pin.</string>
     <string name="details_note">Note, such as the level or the row</string>
-    <string name="details_photo">Photo of the parking</string>
+    <string name="details_photo">Parking situation</string>
+    <string name="details_photo_description">Photo of the parking</string>
     <string name="details_photo_choose">Choose photo</string>
     <string name="details_photo_take">Take photo</string>
     <string name="details_photo_remove">Remove photo</string>

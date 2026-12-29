@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.Transport
-import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.SettingsAccess
 import com.bagelorb.dudepark.core.spots.SpotActions
 import com.bagelorb.dudepark.core.spots.SpotFinder
@@ -16,7 +15,6 @@ import com.bagelorb.dudepark.domain.pins.SwapOption
 import com.bagelorb.dudepark.domain.spots.LastTrip
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
-import com.bagelorb.dudepark.domain.spots.StoryStep
 import com.bagelorb.dudepark.feature.map.GeoPoint
 import com.bagelorb.dudepark.feature.map.pinLooksOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -36,12 +34,9 @@ import kotlinx.coroutines.launch
 data class SpotUiState(
     /** Null until it has been read and once it is removed. */
     val spot: ParkingSpot? = null,
-    /** Null while the log is analysed. */
-    val story: List<StoryStep>? = null,
     val trip: TripSearch = TripSearch.Running,
     val latestLoc: Loc? = null,
     val looks: Map<Transport, PinLook>,
-    val developerMode: Boolean = false,
     /** Set after the spot was removed here. */
     val removal: SpotUndo? = null,
     val swap: SwapState = SwapState(),
@@ -64,7 +59,7 @@ sealed interface TripSearch {
     data class Done(val trip: LastTrip?) : TripSearch
 }
 
-/** The details of one spot, known from [source]: why the app thinks so. */
+/** The details of one spot, known from [source]. */
 class SpotViewModel(
     private val source: SpotSource,
     spots: SpotFinder,
@@ -73,16 +68,13 @@ class SpotViewModel(
     latestLoc: Flow<Loc?>,
     settings: SettingsAccess,
 ) : ViewModel() {
-    /** What the log tells about the spot. */
-    private data class Told(val story: List<StoryStep>? = null, val trip: TripSearch = TripSearch.Running)
-
     /** What was done here, enough to take it back. */
     private data class Done(val removal: SpotUndo? = null, val swap: PinsUndo? = null, val isTooLateToUndo: Boolean = false)
 
     private val done = MutableStateFlow(Done())
 
-    /** What was told last, and of which time: it stays in view while the log is read again. */
-    private var lastTold: Pair<Long, Told>? = null
+    /** What was found last, and of which time: it stays in view while the log is read again. */
+    private var lastFound: Pair<Long, TripSearch>? = null
 
     private val swapOptions: Flow<List<SwapOption>> =
         (source as? SpotSource.Pin)?.let { vehicles.swapOptions(it.id) } ?: flowOf(emptyList())
@@ -91,16 +83,13 @@ class SpotViewModel(
 
     /** What the user tells about the spot, such as where it is exactly, is no reason to read the log again. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val told: Flow<Told> = spot.distinctUntilChangedBy { it?.timeMillis }.flatMapLatest { spot ->
+    private val trip: Flow<TripSearch> = spot.distinctUntilChangedBy { it?.timeMillis }.flatMapLatest { spot ->
         flow {
-            val before = lastTold?.takeIf { (timeMillis, _) -> timeMillis == spot?.timeMillis }?.second ?: Told()
-            emit(before)
+            emit(lastFound?.takeIf { (timeMillis, _) -> timeMillis == spot?.timeMillis }?.second ?: TripSearch.Running)
             if (spot == null) return@flow
-            val story = spots.story(spot)
-            emit(before.copy(story = story))
-            val told = Told(story, TripSearch.Done(spots.lastTrip(spot)))
-            lastTold = spot.timeMillis to told
-            emit(told)
+            val found = TripSearch.Done(spots.lastTrip(spot))
+            lastFound = spot.timeMillis to found
+            emit(found)
         }
     }
 
@@ -108,9 +97,9 @@ class SpotViewModel(
         done.removal to SwapState(options, done.swap, done.isTooLateToUndo)
     }
 
-    val uiState: StateFlow<SpotUiState> = combine(spot, told, latestLoc, settings.settings, edited) { spot, told, loc, current, edited ->
+    val uiState: StateFlow<SpotUiState> = combine(spot, trip, latestLoc, settings.settings, edited) { spot, trip, loc, current, edited ->
         val (removal, swap) = edited
-        SpotUiState(spot, told.story, told.trip, loc, pinLooksOf(current), current[SettingKeys.DEVELOPER_MODE], removal, swap)
+        SpotUiState(spot, trip, loc, pinLooksOf(current), removal, swap)
     }.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SpotUiState(looks = pinLooksOf(settings.settings.value)),
     )

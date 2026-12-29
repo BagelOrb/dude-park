@@ -5,17 +5,13 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.createGraph
 import androidx.test.core.app.ApplicationProvider
-import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.settings.SettingKeys
-import com.bagelorb.dudepark.core.settings.timeFilterOf
-import com.bagelorb.dudepark.core.testing.TestClock
+import com.bagelorb.dudepark.core.settings.set
 import com.bagelorb.dudepark.core.testing.TestKind
-import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.spots.SpotSource
-import java.time.Duration
-import java.time.LocalDate
+import com.bagelorb.dudepark.feature.account.SettingsPage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -62,7 +58,7 @@ class RoutesTest {
     @Test
     fun backGoesUpOneLevelAtATime() {
         navController.navigate(Routes.spot(SpotSource.Pin(3)))
-        switchRawData(navController, Routes.RAW_MAP)
+        navController.navigate(Routes.settingsPage(SettingsPage.PARKING))
 
         navController.popBackStack()
         assertEquals("spot/{source}", route)
@@ -96,18 +92,18 @@ class RoutesTest {
     }
 
     @Test
-    fun theRawDataReachBackToTheDayOfAnOldSpotAndKeepARangeThatHoldsIt() {
-        val clock = TestClock()
-        val now = clock.instant()
-        val settings = testSettingsRepository(overrides = mapOf(SettingKeys.MAP_SHOW_RAW_DATA.name to false))
+    fun theRawDataOpenedFromSettingsAreDrawnAndBackReturnsThere() {
+        val container = (context as DudeParkApplication).container
+        container.settingsRepository.set(SettingKeys.MAP_SHOW_RAW_DATA, false)
+        navController.navigate(Routes.SETTINGS)
+        navController.navigate(Routes.settingsPage(SettingsPage.ADVANCED))
 
-        settings.update(rawDataSettings(settings.settings.value, now.minus(Duration.ofHours(2)).toEpochMilli(), clock))
-        assertEquals(TimeFilter.Last24Hours, timeFilterOf(settings.settings.value))
-        assertTrue(settings.settings.value[SettingKeys.MAP_SHOW_RAW_DATA])
+        openRawData(container, navController)
 
-        settings.update(rawDataSettings(settings.settings.value, now.minus(Duration.ofDays(3)).toEpochMilli(), clock))
-        val day = LocalDate.parse("2025-12-29")
-        assertEquals(TimeFilter.Custom(day, day), timeFilterOf(settings.settings.value))
+        assertEquals("raw-map", route)
+        assertTrue(container.settingsRepository.settings.value[SettingKeys.MAP_SHOW_RAW_DATA])
+        navController.popBackStack()
+        assertEquals("settings-advanced", route)
     }
 
     @Test

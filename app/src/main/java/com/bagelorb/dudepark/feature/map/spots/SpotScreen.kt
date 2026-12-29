@@ -13,12 +13,10 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,24 +26,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
-import com.bagelorb.dudepark.core.ui.ActivityColors
 import com.bagelorb.dudepark.core.ui.PinBadge
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
-import com.bagelorb.dudepark.domain.spots.StoryStep
 import com.bagelorb.dudepark.feature.map.CameraTarget
 import com.bagelorb.dudepark.feature.map.cameraFor
-
-/** Where the details of a spot lead. */
-class SpotLinks(val onAdjustDetection: () -> Unit, val onRawData: (ParkingSpot) -> Unit)
 
 /** What can be done to the spot here, and taken back. Only a park pin has a [vehicle]. */
 class SpotEdits(
@@ -54,6 +45,8 @@ class SpotEdits(
     val swaps: SwapEdits,
     val details: DetailsEdits,
     val vehicle: VehicleEdits?,
+    /** Whether the location of what has left can be changed too, as on Home. */
+    val changesWhatLeft: Boolean = false,
 )
 
 /** What the details of a spot are shown from; the [vehicle] only for a park pin. */
@@ -64,9 +57,9 @@ class SpotViewModels(
     val myLocation: MyLocationViewModel,
 )
 
-/** The details of one spot: what stands there and its last trip, what was done around parking it, and what to do when it is wrong. */
+/** The details of one spot: what stands there and its last trip, and what to do when it is wrong. */
 @Composable
-fun SpotScreen(viewModels: SpotViewModels, links: SpotLinks, modifier: Modifier = Modifier) {
+fun SpotScreen(viewModels: SpotViewModels, modifier: Modifier = Modifier) {
     val viewModel = viewModels.spot
     val detailsViewModel = viewModels.details
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -111,7 +104,7 @@ fun SpotScreen(viewModels: SpotViewModels, links: SpotLinks, modifier: Modifier 
         )
         val swaps = SwapEdits(viewModel::swap, viewModel::undoSwap)
         val edits = SpotEdits(viewModel::remove, viewModel::undoRemoval, swaps, detailsEdits, vehicle)
-        SpotContent(state, details, edits, links, TripOnMap(showsTrip) { showsTrip = it }, Modifier.weight(1f))
+        SpotContent(state, details, edits, TripOnMap(showsTrip) { showsTrip = it }, Modifier.weight(1f))
     }
 }
 
@@ -126,7 +119,6 @@ internal fun SpotContent(
     state: SpotUiState,
     details: DetailsUiState,
     edits: SpotEdits,
-    links: SpotLinks,
     tripOnMap: TripOnMap,
     modifier: Modifier = Modifier,
 ) {
@@ -146,19 +138,19 @@ internal fun SpotContent(
         val onIcon = { isVehicleOpen = !isVehicleOpen }
         PinAndName(state, spot, isVehicleOpen, onIcon.takeIf { edits.vehicleAt(spot) != null })
         Parked(state, spot)
-        SpotAbout(AboutSpot(state, details, edits, links), spot, isVehicleOpen, onCloseVehicle = { isVehicleOpen = false }, tripOnMap)
+        SpotAbout(AboutSpot(state, details, edits), spot, isVehicleOpen, onCloseVehicle = { isVehicleOpen = false }, tripOnMap)
     }
 }
 
 /** What is known of a spot, what can be done to it and where it leads. */
-class AboutSpot(val state: SpotUiState, val details: DetailsUiState, val edits: SpotEdits, val links: SpotLinks)
+class AboutSpot(val state: SpotUiState, val details: DetailsUiState, val edits: SpotEdits)
 
 /** Only the vehicle at a pin can be edited. */
 internal fun SpotEdits.vehicleAt(spot: ParkingSpot): VehicleEdits? = vehicle?.takeIf { spot.source is SpotSource.Pin }
 
 /**
  * All about [spot] but what it is and since when, which stands above it: the editor of its vehicle while [isVehicleOpen], the last trip,
- * what the user adds and corrects, and why the app thinks so. Without [tripOnMap] the map decides by itself what it shows of the trip.
+ * and what the user adds and corrects. Without [tripOnMap] the map decides by itself what it shows of the trip.
  */
 @Composable
 internal fun SpotAbout(about: AboutSpot, spot: ParkingSpot, isVehicleOpen: Boolean, onCloseVehicle: () -> Unit, tripOnMap: TripOnMap?) {
@@ -181,13 +173,13 @@ internal fun SpotAbout(about: AboutSpot, spot: ParkingSpot, isVehicleOpen: Boole
             },
         )
         VehicleSwap(state, spot, swaps)
-        // What isn't there any more, or was never set, has no place to correct.
-        if (state.canRemove) TextButton(onClick = edits.details.onMove) { Text(stringResource(R.string.details_move)) }
+        // What isn't there any more, or was never set, has no place to correct, but on Home it can be parked elsewhere.
+        if (state.canRemove || edits.changesWhatLeft) {
+            TextButton(onClick = edits.details.onMove) { Text(stringResource(R.string.change_location)) }
+        }
         if (spot.source !is SpotSource.RideEnd) Details(about.details, spot, edits.details)
         HorizontalDivider()
-        Story(state.story)
-        HorizontalDivider()
-        SpotEnds(state, spot, edits.onRemove, about.links)
+        if (state.canRemove) TextButton(onClick = edits.onRemove) { Text(stringResource(R.string.spot_remove)) }
     }
 }
 
@@ -226,44 +218,5 @@ private fun Trip(search: TripSearch, onMap: TripOnMap?) {
     if (onMap == null) return
     TextButton(onClick = { onMap.onChange(!onMap.isShown) }) {
         Text(stringResource(if (onMap.isShown) R.string.spot_trip_hide else R.string.spot_trip_show))
-    }
-}
-
-/** What leads on from here: correcting it, and one level deeper the settings and the raw data. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun SpotEnds(state: SpotUiState, spot: ParkingSpot, onRemove: () -> Unit, links: SpotLinks) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (state.canRemove) TextButton(onClick = onRemove) { Text(stringResource(R.string.spot_remove)) }
-        TextButton(onClick = links.onAdjustDetection) { Text(stringResource(R.string.settings_page_parking)) }
-        if (state.developerMode) TextButton(onClick = { links.onRawData(spot) }) { Text(stringResource(R.string.spot_raw_data)) }
-    }
-}
-
-@Composable
-private fun Story(steps: List<StoryStep>?) {
-    Text(stringResource(R.string.spot_why), style = MaterialTheme.typography.titleMedium)
-    if (steps == null) {
-        Text(stringResource(R.string.spot_story_searching))
-        return
-    }
-    steps.forEach { StoryRow(it) }
-    if (steps.none { it is StoryStep.Activity }) Text(stringResource(R.string.spot_story_empty))
-}
-
-@Composable
-private fun StoryRow(step: StoryStep) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        val color = when (step) {
-            is StoryStep.Activity -> Color(ActivityColors.fill(step.activityClass, dark = false))
-            is StoryStep.Parked -> MaterialTheme.colorScheme.onSurface
-        }
-        Surface(Modifier.size(12.dp), shape = CircleShape, color = color) {}
-        val text = when (step) {
-            is StoryStep.Activity ->
-                stringResource(storyText(step.activityClass), clockText(step.timeMillis), clockText(step.endMillis))
-            is StoryStep.Parked -> stringResource(R.string.spot_story_parked, clockText(step.timeMillis))
-        }
-        Text(text, fontWeight = if (step is StoryStep.Parked) FontWeight.Bold else null)
     }
 }

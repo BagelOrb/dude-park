@@ -17,7 +17,7 @@ sealed interface SpotMarker {
     /** An answer, in the look of what is parked; [isFaded] when it has left. A guess looks like one. */
     data class Pin(override val position: GeoPoint, val look: PinLook, val isFaded: Boolean = false) : SpotMarker
 
-    /** Another possibility, with its [number] in the list. */
+    /** A detected place, with its [number] in the list. */
     data class Numbered(override val position: GeoPoint, val number: Int) : SpotMarker
 }
 
@@ -32,8 +32,8 @@ internal fun pinOf(spot: ParkingSpot, looks: Map<Transport, PinLook>) =
     SpotMarker.Pin(spot.place.toGeoPoint(), spot.look(looks), isFaded = spot.leftMillis != null)
 
 /**
- * What the home map draws: the numbered others below, so that the answers are never covered. A guess that is among the others only has its
- * number.
+ * What the home map draws: the numbered detected places below, so that the answers are never covered. A guess that is among them only has
+ * its number.
  */
 internal fun markersOf(state: HomeUiState): List<SpotMarker> {
     val others = state.others.orEmpty()
@@ -43,14 +43,13 @@ internal fun markersOf(state: HomeUiState): List<SpotMarker> {
 }
 
 /**
- * What the home map looks at: the shown spot, with the whole [way] of its last trip in its details; all possibilities while they are
- * listed; or [me] when there is no spot at all. A pin that is being moved starts in the middle, or where it was [before] the screen was
- * made anew.
+ * What the home map looks at: the shown spot, with the whole [way] of its last trip in its details, or [me] when there is no spot at all.
+ * The pin of *Change location* starts at the spot, or where it was [before] the screen was made anew.
  */
 internal fun cameraOf(state: HomeUiState, me: GeoPoint?, way: List<GeoPoint> = emptyList(), before: GeoPoint? = null): CameraTarget? {
     if (state.current == null) return null
     val spot = state.shown?.place?.toGeoPoint()
-    if (spot != null && state.mode == HomeMode.MOVING) return CameraTarget.Single(before ?: spot)
+    if (state.mode == HomeMode.CHANGE_LOCATION) return (before ?: spot ?: me)?.let { CameraTarget.Single(it) }
     if (spot != null && state.mode == HomeMode.DETAILS) return cameraFor(way + spot)
-    return cameraFor((listOfNotNull(spot) + state.others.orEmpty().map { it.place.toGeoPoint() }).ifEmpty { listOfNotNull(me) })
+    return cameraFor(listOfNotNull(spot ?: me))
 }

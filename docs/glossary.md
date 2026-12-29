@@ -69,7 +69,6 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Photo** | How something is parked, kept with a park pin or parking mark. Not a picture, which stands for a vehicle. Code: `SpotPhotoRepository`. |
 | **Picture** | A small square image that stands for a vehicle in its pin. Code: `core.model.Picture`. |
 | **Parking spot** | Where something was left, as Home, the history and the details show it: a park pin, a parking mark, or the end of a drive or ride that became neither. Code: `domain.spots.ParkingSpot`, `SpotSource`. |
-| **Other place** | A parking spot offered under *Other places*: another end of a drive or ride, or another pin or mark, of the last `pins.candidateHours`, or a guess of the last `pins.guessDays`. Code: `otherSpots`. Avoid: possible spot, candidate (a planned filter term). |
-| **Story** | What the app saw around a parking spot: the activity periods before and after it. Code: `SpotStory`. |
-| **Raw data** | All that was recorded or follows directly from it, on a map and a timeline. Reached in developer mode or by opening an export. |
+| **Detected place** | A parking spot that *Change location* offers: another end of a drive or ride, or another pin or mark, or where a trip took a tracked vehicle, of the last `pins.candidateHours`, or a guess of the last `pins.guessDays`. Code: `otherSpots`. Avoid: other place, possible spot, candidate (a planned filter term). |
+| **Raw data** | All that was recorded or follows directly from it, on a map and a timeline. Reached through Settings › Advanced in developer mode, or by opening an export. |
 | **Developer mode** | The setting `app.developerMode` (off by default) that shows the ways to the raw data, its map settings and the GPS check. |

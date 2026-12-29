@@ -19,9 +19,17 @@ import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.feature.map.GeoPoint
 
-/** Brings [map] to where the phone is, at the zoom it has. The dot in its circle is missing while the phone is looked for. */
+/**
+ * Brings [map] to where the phone is, at the zoom it has; [onLocate] is told that it was asked for. The dot in its circle is missing while
+ * the phone is looked for.
+ */
 @Composable
-internal fun MyLocationButton(viewModel: MyLocationViewModel, map: SpotMapState, modifier: Modifier = Modifier) {
+internal fun MyLocationButton(
+    viewModel: MyLocationViewModel,
+    map: SpotMapState,
+    modifier: Modifier = Modifier,
+    onLocate: () -> Unit = {},
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LocationPermission(state.permissionPromptPending, viewModel::onPermissionPromptShown, viewModel::onPermissionResult)
@@ -41,7 +49,11 @@ internal fun MyLocationButton(viewModel: MyLocationViewModel, map: SpotMapState,
             viewModel.stop()
         }
     }
-    FilledTonalIconButton(onClick = viewModel::locate, modifier) {
+    val locate = {
+        onLocate()
+        viewModel.locate()
+    }
+    FilledTonalIconButton(onClick = locate, modifier) {
         Icon(
             painterResource(if (state.isSearching) R.drawable.ic_location_searching else R.drawable.ic_my_location),
             contentDescription = stringResource(if (state.isSearching) R.string.my_location_searching else R.string.my_location),

@@ -39,7 +39,7 @@ class DetailsEdits(
     val picker: PicturePicker,
 )
 
-/** The note and the photo of the parking at [spot]. */
+/** The photo and the note of the parking at [spot]. */
 @Composable
 internal fun Details(state: DetailsUiState, spot: ParkingSpot, edits: DetailsEdits) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -49,8 +49,10 @@ internal fun Details(state: DetailsUiState, spot: ParkingSpot, edits: DetailsEdi
                 TextButton(onClick = edits.onUndoMove) { Text(stringResource(R.string.map_edit_undo)) }
             }
         }
-        Note(spot.note.orEmpty(), edits.onNote)
+        // Words and picture say the same thing: how it stands there. The buttons come first, as they have no other words.
+        Text(stringResource(R.string.details_photo), style = MaterialTheme.typography.titleMedium)
         Photo(state, edits)
+        Note(spot.note.orEmpty(), edits.onNote)
     }
 }
 
@@ -71,7 +73,6 @@ private fun Note(note: String, onNote: (String) -> Unit) {
 
 @Composable
 private fun Photo(state: DetailsUiState, edits: DetailsEdits) {
-    Text(stringResource(R.string.details_photo), style = MaterialTheme.typography.titleMedium)
     state.photo?.let { rememberBitmap(it) }?.let { PhotoImage(it) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PictureButton(R.drawable.ic_photo_library, R.string.details_photo_choose, edits.picker.choose)
@@ -84,7 +85,7 @@ private fun Photo(state: DetailsUiState, edits: DetailsEdits) {
 /** The photo, and over the whole screen once tapped. */
 @Composable
 private fun PhotoImage(photo: ImageBitmap) {
-    val description = stringResource(R.string.details_photo)
+    val description = stringResource(R.string.details_photo_description)
     var isLarge by rememberSaveable { mutableStateOf(false) }
     Image(photo, description, Modifier.fillMaxWidth().heightIn(max = 240.dp).clickable { isLarge = true }, contentScale = ContentScale.Fit)
     if (isLarge) {
