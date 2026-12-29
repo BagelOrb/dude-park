@@ -223,7 +223,7 @@ class SpotContentTest {
         val texts = textsOf("history") { HistoryContent(HistoryUiState(listOf(tracked, left), setOf(car.source), looks, showsGuesses = true), onSpot = {}, onShowGuesses = {}) }
 
         assertEquals("Guesses", texts[0])
-        assertEquals("Red car · here now", texts[2])
+        assertEquals("Red car · still parked", texts[2])
         assertTrue(texts[4], texts[4].startsWith("Car? · left "))
     }
 }
