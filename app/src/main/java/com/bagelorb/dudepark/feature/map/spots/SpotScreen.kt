@@ -199,7 +199,10 @@ private fun PinAndName(state: SpotUiState, spot: ParkingSpot, isOpen: Boolean, o
         val look = spot.look(state.looks)
         val isLeft = spot.leftMillis != null
         if (onIcon == null) PinBadge(look, size = 56.dp, isFaded = isLeft) else EditablePinBadge(look, isLeft, isOpen, onIcon)
-        Text(nameText(spot), style = MaterialTheme.typography.titleLarge)
+        Column {
+            Text(nameText(spot), style = MaterialTheme.typography.titleLarge)
+            PlateText(spot)
+        }
     }
 }
 

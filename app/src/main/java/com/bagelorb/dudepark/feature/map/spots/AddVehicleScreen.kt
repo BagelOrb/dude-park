@@ -37,6 +37,7 @@ import com.bagelorb.dudepark.domain.spots.ParkingSpot
 class AddVehicleActions(
     val onTransport: (Transport) -> Unit,
     val onName: (String) -> Unit,
+    val onPlate: (String) -> Unit,
     /** One of the detected places was chosen. */
     val onPick: (ParkingSpot) -> Unit,
     val onAdd: () -> Unit,
@@ -56,7 +57,7 @@ fun AddVehicleScreen(viewModel: AddVehicleViewModel, choosing: ChooserViewModels
     }
     val onLetGo = { viewModel.choose(null) }
     val actions = AddVehicleActions(
-        viewModel::chooseTransport, viewModel::rename, onPick,
+        viewModel::chooseTransport, viewModel::rename, viewModel::setPlate, onPick,
         onAdd = { (map.centre()?.toPlace() ?: state.chosen?.place)?.let(viewModel::addAt) },
     )
     MapAndForm(
@@ -101,12 +102,17 @@ internal fun AddVehicleContent(state: AddVehicleUiState, actions: AddVehicleActi
                     )
                 }
             }
-            OutlinedTextField(
-                value = state.name,
-                onValueChange = actions.onName,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.add_name)) },
-                singleLine = true,
+            NameAndPlate(
+                name = { modifier ->
+                    OutlinedTextField(
+                        value = state.name,
+                        onValueChange = actions.onName,
+                        modifier = modifier,
+                        label = { Text(stringResource(R.string.add_name)) },
+                        singleLine = true,
+                    )
+                },
+                plate = { PlateField(state.plate, actions.onPlate, it) },
             )
             if (state.isRefused) Text(stringResource(R.string.add_refused), color = MaterialTheme.colorScheme.error)
             Button(onClick = actions.onAdd) { Text(stringResource(R.string.add_here)) }

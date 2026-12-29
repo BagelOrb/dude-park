@@ -87,6 +87,7 @@ private fun Answer(state: HomeUiState, shown: ParkingSpot, actions: HomeSheetAct
         if (onIcon == null) PinBadge(look, isFaded = isLeft) else EditablePinBadge(look, isLeft, vehicle.isOpen, onIcon)
         Column(Modifier.weight(1f)) {
             Text(nameText(shown), style = MaterialTheme.typography.titleLarge)
+            PlateText(shown)
             Text(sinceText(shown), style = MaterialTheme.typography.bodyLarge)
         }
         DetailsButton(isOpen = state.mode == HomeMode.DETAILS, actions.onMode)

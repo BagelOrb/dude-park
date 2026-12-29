@@ -58,13 +58,26 @@ class VehicleViewModelTest {
         val vm = watched()
 
         vm.rename("Volvo ")
+        vm.setPlate("AB-123-C ")
         vm.chooseIcon(PinIcon.VAN)
         vm.chooseColor(PinColor.RED)
         vm.usePicture("content://photo")
 
-        assertEquals(VehicleUiState("Volvo", PinLook(PinIcon.VAN, PinColor.RED, photo), trackedId = 1), vm.uiState.value)
+        assertEquals(VehicleUiState("Volvo", PinLook(PinIcon.VAN, PinColor.RED, photo), trackedId = 1, plate = "AB-123-C"), vm.uiState.value)
         assertEquals(1, day.vehicles.stored.size)
         assertEquals(listOf(PictureFormat(maxPixels = 256, quality = 85, isSquare = true)), formats)
+    }
+
+    @Test
+    fun anEmptiedNumberPlateIsNone() = runTest {
+        day.addPin()
+        val vm = watched()
+        vm.setPlate("AB-123-C")
+        assertEquals("AB-123-C", day.vehicles.stored.single().plate)
+
+        vm.setPlate(" ")
+
+        assertEquals(null, day.vehicles.stored.single().plate)
     }
 
     @Test
