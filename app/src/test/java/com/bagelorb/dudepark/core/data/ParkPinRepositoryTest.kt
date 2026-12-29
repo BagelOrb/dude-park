@@ -38,7 +38,7 @@ class ParkPinRepositoryTest {
     private lateinit var database: DudeParkDatabase
     private lateinit var pins: RoomParkPinRepository
     private lateinit var vehicles: RoomVehicleRepository
-    private lateinit var photos: RoomSpotPhotoRepository
+    private lateinit var photos: RoomParkingPhotoRepository
     private val clock = TestClock()
 
     @Before
@@ -46,7 +46,7 @@ class ParkPinRepositoryTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         database = Room.inMemoryDatabaseBuilder(context, DudeParkDatabase::class.java).allowMainThreadQueries().build()
         vehicles = RoomVehicleRepository(database.vehicleDao())
-        photos = RoomSpotPhotoRepository(database.spotPhotoDao())
+        photos = RoomParkingPhotoRepository(database.spotPhotoDao())
         pins = RoomParkPinRepository(database.parkPinDao(), database.pinDetailsDao(), vehicles, photos, clock)
     }
 

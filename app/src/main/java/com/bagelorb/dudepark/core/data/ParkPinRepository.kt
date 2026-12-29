@@ -71,7 +71,7 @@ class RoomParkPinRepository(
     private val dao: ParkPinDao,
     private val details: PinDetailsDao,
     private val vehicles: VehicleRepository,
-    private val photos: SpotPhotoRepository,
+    private val photos: ParkingPhotoRepository,
     private val clock: Clock,
 ) : ParkPinRepository {
     override fun observeParked(): Flow<List<ParkPin>> = dao.observeParked().complete()

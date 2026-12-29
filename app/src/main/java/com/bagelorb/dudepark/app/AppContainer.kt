@@ -27,14 +27,14 @@ import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.data.ParkPinRepository
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
+import com.bagelorb.dudepark.core.data.ParkingPhotoRepository
 import com.bagelorb.dudepark.core.data.RoomActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.RoomClassCorrectionRepository
 import com.bagelorb.dudepark.core.data.RoomLocRepository
 import com.bagelorb.dudepark.core.data.RoomParkPinRepository
 import com.bagelorb.dudepark.core.data.RoomParkingMarkRepository
-import com.bagelorb.dudepark.core.data.RoomSpotPhotoRepository
+import com.bagelorb.dudepark.core.data.RoomParkingPhotoRepository
 import com.bagelorb.dudepark.core.data.RoomVehicleRepository
-import com.bagelorb.dudepark.core.data.SpotPhotoRepository
 import com.bagelorb.dudepark.core.data.VehicleRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.RoomSettingsMirror
@@ -57,6 +57,10 @@ import com.bagelorb.dudepark.core.location.LocationSource
 import com.bagelorb.dudepark.core.location.PlaceFinder
 import com.bagelorb.dudepark.core.model.AppVersion
 import com.bagelorb.dudepark.core.model.SystemZoneClock
+import com.bagelorb.dudepark.core.parkings.ParkingActions
+import com.bagelorb.dudepark.core.parkings.ParkingDetails
+import com.bagelorb.dudepark.core.parkings.ParkingFinder
+import com.bagelorb.dudepark.core.parkings.StoredParkingActions
 import com.bagelorb.dudepark.core.pictures.ContentPictureReader
 import com.bagelorb.dudepark.core.pictures.PictureReader
 import com.bagelorb.dudepark.core.pictures.fileAuthorityOf
@@ -69,10 +73,6 @@ import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.settings.SettingsSpec
 import com.bagelorb.dudepark.core.settings.detectionSettingsOf
 import com.bagelorb.dudepark.core.settings.parkPinRulesOf
-import com.bagelorb.dudepark.core.spots.ParkingDetails
-import com.bagelorb.dudepark.core.spots.SpotActions
-import com.bagelorb.dudepark.core.spots.SpotFinder
-import com.bagelorb.dudepark.core.spots.StoredSpotActions
 import com.bagelorb.dudepark.core.track.TrackAnalysis
 import com.bagelorb.dudepark.core.vehicles.VehicleActions
 import com.bagelorb.dudepark.feature.map.maplibre.MapLibreAdapter
@@ -152,12 +152,12 @@ class AppContainer(context: Context) {
     )
 
     private val vehicleRepository: VehicleRepository = RoomVehicleRepository(database.vehicleDao())
-    private val spotPhotoRepository: SpotPhotoRepository = RoomSpotPhotoRepository(database.spotPhotoDao()).also { photos ->
+    private val parkingPhotoRepository: ParkingPhotoRepository = RoomParkingPhotoRepository(database.spotPhotoDao()).also { photos ->
         // A deletion of a mark leaves its photo until here.
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { photos.deleteOfDeletedMarks() }
     }
     val parkPinRepository: ParkPinRepository =
-        RoomParkPinRepository(database.parkPinDao(), database.pinDetailsDao(), vehicleRepository, spotPhotoRepository, clock)
+        RoomParkPinRepository(database.parkPinDao(), database.pinDetailsDao(), vehicleRepository, parkingPhotoRepository, clock)
     private val ownData = OwnData(
         locRepository, activityEstimateRepository, parkingMarkRepository, settingsRepository, classCorrectionRepository,
     )
@@ -207,20 +207,20 @@ class AppContainer(context: Context) {
         onClassesChanged = parkPinKeeper::onClassesChanged, afterEdit = editBackup::onDataEdited,
     )
 
-    /** The parking spots, always those in my own data. */
-    val spotFinder = SpotFinder(ownData, parkPinRepository, vehicleRepository, clock, Dispatchers.Default)
+    /** The parkings, always those in my own data. */
+    val parkingFinder = ParkingFinder(ownData, parkPinRepository, vehicleRepository, clock, Dispatchers.Default)
 
-    /** What the user adds to a parking; as [spotActions], always to my own. */
-    val parkingDetails = ParkingDetails(parkPinRepository, parkingMarkRepository, spotPhotoRepository, editBackup::onDataEdited)
+    /** What the user adds to a parking; as [parkingActions], always to my own. */
+    val parkingDetails = ParkingDetails(parkPinRepository, parkingMarkRepository, parkingPhotoRepository, editBackup::onDataEdited)
 
-    /** What the user says about the vehicles; as [spotActions], always about my own. */
+    /** What the user says about the vehicles; as [parkingActions], always about my own. */
     val vehicleActions = VehicleActions(
         vehicleRepository, parkPinRepository, { parkPinRulesOf(settingsRepository.settings.value) }, clock, editBackup::onDataEdited,
     )
 
-    /** What the user says about the parking spots; unlike [markerActions] it works while an export is open, on my own data. */
-    val spotActions: SpotActions =
-        StoredSpotActions(vehicleActions, parkPinRepository, spotPhotoRepository, editBackup::onDataEdited)
+    /** What the user says about the parkings; unlike [markerActions] it works while an export is open, on my own data. */
+    val parkingActions: ParkingActions =
+        StoredParkingActions(vehicleActions, parkPinRepository, parkingPhotoRepository, editBackup::onDataEdited)
 
     val pictureReader: PictureReader = ContentPictureReader(appContext.contentResolver, fileAuthorityOf(appContext)) { message, error ->
         Log.w("Pictures", message, error)

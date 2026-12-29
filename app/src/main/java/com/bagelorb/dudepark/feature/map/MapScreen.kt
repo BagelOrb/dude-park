@@ -32,8 +32,8 @@ import com.bagelorb.dudepark.feature.map.maplibre.MapLayerEffects
 import com.bagelorb.dudepark.feature.map.maplibre.ParkPinEffect
 import com.bagelorb.dudepark.feature.map.maplibre.rememberMapCameraDriver
 import com.bagelorb.dudepark.feature.map.maplibre.rememberMapHost
-import com.bagelorb.dudepark.feature.map.spots.MyLocationButton
-import com.bagelorb.dudepark.feature.map.spots.MyLocationViewModel
+import com.bagelorb.dudepark.feature.map.parkings.MyLocationButton
+import com.bagelorb.dudepark.feature.map.parkings.MyLocationViewModel
 import java.time.Instant
 
 /** The map screen: the map with its overlays (with a selection, the action sheet among them) and the control bar under it. */

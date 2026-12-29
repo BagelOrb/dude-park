@@ -3,7 +3,7 @@ package com.bagelorb.dudepark.app
 import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import com.bagelorb.dudepark.core.model.SystemZoneClock
-import com.bagelorb.dudepark.domain.spots.SpotSource
+import com.bagelorb.dudepark.domain.parkings.ParkingSource
 import com.bagelorb.dudepark.feature.account.AboutViewModel
 import com.bagelorb.dudepark.feature.account.BatteryViewModel
 import com.bagelorb.dudepark.feature.account.DataViewModel
@@ -11,14 +11,14 @@ import com.bagelorb.dudepark.feature.account.ImportBannerViewModel
 import com.bagelorb.dudepark.feature.account.SettingsPage
 import com.bagelorb.dudepark.feature.account.SettingsViewModel
 import com.bagelorb.dudepark.feature.map.MapViewModel
-import com.bagelorb.dudepark.feature.map.spots.AddVehicleViewModel
-import com.bagelorb.dudepark.feature.map.spots.DetailsViewModel
-import com.bagelorb.dudepark.feature.map.spots.HistoryViewModel
-import com.bagelorb.dudepark.feature.map.spots.HomeViewModel
-import com.bagelorb.dudepark.feature.map.spots.MyLocationViewModel
-import com.bagelorb.dudepark.feature.map.spots.PlaceSearchViewModel
-import com.bagelorb.dudepark.feature.map.spots.SpotViewModel
-import com.bagelorb.dudepark.feature.map.spots.VehicleViewModel
+import com.bagelorb.dudepark.feature.map.parkings.AddVehicleViewModel
+import com.bagelorb.dudepark.feature.map.parkings.DetailsViewModel
+import com.bagelorb.dudepark.feature.map.parkings.HistoryViewModel
+import com.bagelorb.dudepark.feature.map.parkings.HomeViewModel
+import com.bagelorb.dudepark.feature.map.parkings.MyLocationViewModel
+import com.bagelorb.dudepark.feature.map.parkings.ParkingViewModel
+import com.bagelorb.dudepark.feature.map.parkings.PlaceSearchViewModel
+import com.bagelorb.dudepark.feature.map.parkings.VehicleViewModel
 import com.bagelorb.dudepark.feature.timeline.TimelineViewModel
 import com.bagelorb.dudepark.feature.tracking.GpsCheckViewModel
 import com.bagelorb.dudepark.feature.tracking.TrackingViewModel
@@ -32,25 +32,25 @@ import kotlinx.coroutines.Dispatchers
 fun AppContainer.importBannerViewModel() = ImportBannerViewModel(dataSource)
 
 fun AppContainer.homeViewModel(saved: SavedStateHandle) =
-    HomeViewModel(spotFinder, spotActions, vehicleActions, locRepository.observeLatest(), settingsRepository, clock, saved)
+    HomeViewModel(parkingFinder, parkingActions, vehicleActions, locRepository.observeLatest(), settingsRepository, clock, saved)
 
 fun AppContainer.myLocationViewModel() = MyLocationViewModel(locationSource, locRepository.observeLatest(), settingsRepository)
 
 fun AppContainer.placeSearchViewModel() = PlaceSearchViewModel(placeFinder, settingsRepository)
 
 fun AppContainer.addVehicleViewModel() = AddVehicleViewModel(
-    spotFinder, spotActions, vehicleActions, locationSource, locRepository.observeLatest(), settingsRepository, clock,
+    parkingFinder, parkingActions, vehicleActions, locationSource, locRepository.observeLatest(), settingsRepository, clock,
 )
 
-fun AppContainer.spotViewModel(source: SpotSource) =
-    SpotViewModel(source, spotFinder, vehicleActions, locRepository.observeLatest(), settingsRepository)
+fun AppContainer.parkingViewModel(source: ParkingSource) =
+    ParkingViewModel(source, parkingFinder, vehicleActions, locRepository.observeLatest(), settingsRepository)
 
-fun AppContainer.detailsViewModel(source: SpotSource) = DetailsViewModel(source, parkingDetails, pictureReader, settingsRepository)
+fun AppContainer.detailsViewModel(source: ParkingSource) = DetailsViewModel(source, parkingDetails, pictureReader, settingsRepository)
 
 fun AppContainer.vehicleViewModel(pinId: Long) =
-    VehicleViewModel(pinId, spotFinder, vehicleActions, pictureReader, settingsRepository)
+    VehicleViewModel(pinId, parkingFinder, vehicleActions, pictureReader, settingsRepository)
 
-fun AppContainer.historyViewModel() = HistoryViewModel(spotFinder, settingsRepository)
+fun AppContainer.historyViewModel() = HistoryViewModel(parkingFinder, settingsRepository)
 
 fun AppContainer.trackingViewModel() =
     TrackingViewModel(locRepository, activityEstimateRepository, trackingState, trackingController, locationPrerequisites)

@@ -12,7 +12,7 @@ import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
 
-/** The shaded circles that show how accurate a place is, the same for locs and parking spots. They stay neutral: colour has a meaning. */
+/** The shaded circles that show how accurate a place is, the same for locs and parkings. They stay neutral: colour has a meaning. */
 internal object AccuracyCircles {
     private const val COLOR = "#757575"
     private const val OPACITY = 0.15f

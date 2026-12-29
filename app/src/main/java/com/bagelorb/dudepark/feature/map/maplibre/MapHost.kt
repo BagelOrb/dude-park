@@ -53,7 +53,7 @@ fun rememberMapHost(): MapHost {
     return host
 }
 
-/** What a map gets when it is loaded: its layers, and what fingers do on it. The raw data and the parking spots each have their own. */
+/** What a map gets when it is loaded: its layers, and what fingers do on it. The raw data and the parkings each have their own. */
 internal interface MapContent {
     fun onMapLoaded(view: MapView, map: MapLibreMap)
 

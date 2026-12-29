@@ -7,7 +7,7 @@ import com.bagelorb.dudepark.core.settings.SettingKeys
 
 /** The pages the settings are divided over, by what they are about to the user and not by which code reads them. */
 enum class SettingsPage(@param:StringRes val title: Int) {
-    /** When a parking spot is set and how it looks. */
+    /** When a parking is set and how it looks. */
     PARKING(R.string.settings_page_parking),
 
     /** What tracking records, and how often. */

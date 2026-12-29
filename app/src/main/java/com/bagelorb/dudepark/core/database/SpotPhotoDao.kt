@@ -23,7 +23,7 @@ interface SpotPhotoDao {
     @Query("SELECT EXISTS (SELECT 1 FROM spot_photos WHERE kind = :kind AND spot_id = :spotId)")
     suspend fun has(kind: String, spotId: Long): Boolean
 
-    /** The spots of this kind that have one. */
+    /** The parkings of this kind that have one. */
     @Query("SELECT spot_id FROM spot_photos WHERE kind = :kind")
     fun observeIds(kind: String): Flow<List<Long>>
 

@@ -284,7 +284,7 @@
     <string name="setting_pins_takeMeters_title">Take a pin within</string>
     <string name="setting_pins_takeMeters_summary">When a drive or a bicycle ride starts, the closest pin goes, if it is no further than this from where it started.</string>
     <string name="setting_pins_nearMeters_title">Same place within</string>
-    <string name="setting_pins_nearMeters_summary">A new pin replaces the ones this close to it, and spots this close together are shown as one.</string>
+    <string name="setting_pins_nearMeters_summary">A new pin replaces the ones this close to it, and parkings this close together are shown as one.</string>
     <string name="setting_pins_minTripMeters_title">Shortest trip</string>
     <string name="setting_pins_minTripMeters_summary">A drive or ride that gets less far than this from its start sets and removes no pin.</string>
     <string name="setting_pins_minStopMinutes_title">Trip ends after</string>
@@ -302,7 +302,7 @@
     <string name="setting_pins_askAboutGuesses_title">Ask about guesses</string>
     <string name="setting_pins_askAboutGuesses_summary">After you add a vehicle, ask whether to hide guesses.</string>
     <string name="setting_pins_handAccuracyMeters_title">Accuracy of a location you set</string>
-    <string name="setting_pins_handAccuracyMeters_summary">The radius that the ring around the pin starts with. Also used for a parking spot whose accuracy isn\'t known.</string>
+    <string name="setting_pins_handAccuracyMeters_summary">The radius that the ring around the pin starts with. Also used for a parking whose accuracy isn\'t known.</string>
     <string name="setting_pins_ringViewRatio_title">Map around the accuracy ring</string>
     <string name="setting_pins_ringViewRatio_summary">When you let go of the ring, the map shows this many times its radius.</string>
     <string name="setting_pins_addMapMeters_title">Width of the map to add a vehicle</string>
@@ -337,9 +337,9 @@
     <string name="setting_detection_accuracyLimitMeters_title">Accuracy limit</string>
     <string name="setting_detection_accuracyLimitMeters_summary">Locs with a worse accuracy are hidden while hiding inaccurate locs is on.</string>
     <string name="setting_detection_significancePercent_title">Significance level</string>
-    <string name="setting_detection_significancePercent_summary">Used only to decide whether two stops at one spot merge into one: the chance of calling noise a real movement. Lower merges more.</string>
+    <string name="setting_detection_significancePercent_summary">Used only to decide whether two stops in one place merge into one: the chance of calling noise a real movement. Lower merges more.</string>
     <string name="setting_detection_maxGapMinutes_title">Gap that splits the track</string>
-    <string name="setting_detection_maxGapMinutes_summary">A longer gap between locs splits the track before stops and moves are found; stops at one spot can still merge across it. A longer time with no loc and no activity estimate shows as a recording gap.</string>
+    <string name="setting_detection_maxGapMinutes_summary">A longer gap between locs splits the track before stops and moves are found; stops in one place can still merge across it. A longer time with no loc and no activity estimate shows as a recording gap.</string>
     <string name="setting_detection_maxJoinAccuracyMeters_title">Worst accuracy used to find stops</string>
     <string name="setting_detection_maxJoinAccuracyMeters_summary">Locs with a worse accuracy are not used to find stops and moves. Merging two stops can still count them as GPS noise.</string>
     <string name="setting_detection_estimateMaxAgeMinutes_title">Oldest activity estimate for a loc</string>
@@ -347,7 +347,7 @@
     <string name="setting_detection_errorCorrelationMinutes_title">Error correlation time</string>
     <string name="setting_detection_errorCorrelationMinutes_summary">Locs this far apart count as independent samples. Longer makes a stop\'s accuracy improve more slowly as locs are added.</string>
     <string name="setting_detection_maxBridgeGapMinutes_title">Longest gap bridged between stops</string>
-    <string name="setting_detection_maxBridgeGapMinutes_summary">Two stops at one spot merge across a gap of at most this long, if nothing in the gap shows movement.</string>
+    <string name="setting_detection_maxBridgeGapMinutes_summary">Two stops in one place merge across a gap of at most this long, if nothing in the gap shows movement.</string>
     <string name="setting_detection_movingConfidencePercent_title">Confidence that counts as moving</string>
     <string name="setting_detection_movingConfidencePercent_summary">An activity estimate of walking, running, cycling or driving at least this confident in a gap blocks bridging.</string>
     <string name="setting_detection_walkingSpeedMetersPerMinute_title">Walking speed</string>
@@ -389,7 +389,7 @@
     <string name="setting_classification_speedWeightPercent_title">Weight of the speed</string>
     <string name="setting_classification_speedWeightPercent_summary">How much the speed of a loc counts. Raising it lets it outweigh the other evidence; 0 ignores it.</string>
     <string name="setting_classification_distanceWeightPercent_title">Weight of distances and stops</string>
-    <string name="setting_classification_distanceWeightPercent_summary">How much the distance covered, and standing at one spot, count. Raising it lets them outweigh the other evidence; 0 ignores them.</string>
+    <string name="setting_classification_distanceWeightPercent_summary">How much the distance covered, and standing in one place, count. Raising it lets them outweigh the other evidence; 0 ignores them.</string>
     <string name="setting_classification_estimateWeightPercent_title">Weight of Google\'s estimates</string>
     <string name="setting_classification_estimateWeightPercent_summary">How much Google\'s activity estimates count. Raising it makes the classes follow Google more; 0 ignores them.</string>
     <string name="setting_classification_estimateFloorPercent_title">Doubt in every estimate</string>
@@ -503,7 +503,7 @@
 
     <!-- The settings menu and its pages -->
     <string name="settings_page_parking">Detection settings</string>
-    <string name="settings_page_parking_summary">When a parking spot is set, and how it looks</string>
+    <string name="settings_page_parking_summary">When a parking is noticed, and how it looks</string>
     <string name="settings_page_tracking">Tracking</string>
     <string name="settings_page_tracking_summary">Start or stop recording, and what it needs</string>
     <string name="settings_page_tracking_settings">Recording settings</string>
@@ -532,14 +532,14 @@
     <string name="data_backup_settings">Backup settings</string>
     <string name="data_backup_settings_summary">How often the backup copy is refreshed</string>
     <string name="back">Back</string>
-    <string name="banner_tracking_off">Tracking is off, so new parking spots are not noticed.</string>
+    <string name="banner_tracking_off">Tracking is off, so new parkings are not noticed.</string>
     <string name="banner_details">Tracking details</string>
 
-    <!-- Home: the parking spot, changing it, the history and the details of a spot -->
-    <string name="home_loading">Looking up your parking spot…</string>
+    <!-- Home: where it is parked, changing that, the history and the details of a parking -->
+    <string name="home_loading">Looking up where you parked…</string>
     <string name="home_mark_parked">Mark as parked</string>
-    <string name="home_no_spot">No parking spot yet</string>
-    <string name="home_no_spot_explained">Add a car or bicycle, or let Dude Park find where a drive or a bicycle ride ends.</string>
+    <string name="home_no_parking">Nothing parked yet</string>
+    <string name="home_no_parking_explained">Add a car or bicycle, or let Dude Park find where a drive or a bicycle ride ends.</string>
     <string name="hide_guesses_title">Hide guesses?</string>
     <string name="hide_guesses_explained">Dude Park also shows its guesses of where something was parked. Without them your map is calmer. You can still find them under \"Detected places\".</string>
     <string name="hide_guesses_yes">Hide guesses</string>
@@ -572,31 +572,31 @@
     <string name="place_search_clear">Clear</string>
     <string name="place_search_not_found">Place not found</string>
     <string name="place_search_unavailable">Can\'t search now. Check your internet connection.</string>
-    <string name="place_set">Set spot</string>
-    <string name="home_corrected">Parking spot set</string>
+    <string name="place_set">Set here</string>
+    <string name="home_corrected">Location set</string>
     <string name="home_swapped">Vehicle changed</string>
-    <string name="spot_kind_vehicle">Car</string>
-    <string name="spot_kind_bicycle">Bicycle</string>
-    <string name="spot_guess">%1$s?</string>
-    <string name="spot_kind_mark">Parking spot</string>
-    <string name="spot_distance">%1$s from where you were at %2$s</string>
-    <string name="spot_stayed_minutes">stayed %1$d min</string>
-    <string name="spot_stayed_hours">stayed %1$d h %2$d min</string>
-    <string name="spot_navigate">Navigate</string>
-    <string name="spot_navigate_label">Parked here</string>
-    <string name="spot_no_maps_app">There is no maps app to navigate with</string>
-    <string name="spot_left_at">Left: %1$s</string>
-    <string name="spot_details_title">Parking spot</string>
-    <string name="spot_last_trip">Last trip</string>
-    <string name="spot_current_trip">Current trip</string>
-    <string name="spot_trip_searching">Looking up the trip…</string>
-    <string name="spot_trip_none">No trip to this spot was recorded.</string>
-    <string name="spot_trip_when">%1$s – %2$s</string>
-    <string name="spot_trip_about">%1$s · %2$s</string>
-    <string name="spot_trip_show">Show trip</string>
-    <string name="spot_trip_hide">Show spot</string>
-    <string name="spot_minutes">%1$d min</string>
-    <string name="spot_hours">%1$d h %2$d min</string>
+    <string name="parking_kind_vehicle">Car</string>
+    <string name="parking_kind_bicycle">Bicycle</string>
+    <string name="parking_guess">%1$s?</string>
+    <string name="parking_kind_mark">Parking</string>
+    <string name="parking_distance">%1$s from where you were at %2$s</string>
+    <string name="parking_stayed_minutes">stayed %1$d min</string>
+    <string name="parking_stayed_hours">stayed %1$d h %2$d min</string>
+    <string name="parking_navigate">Navigate</string>
+    <string name="parking_navigate_label">Parked here</string>
+    <string name="parking_no_maps_app">There is no maps app to navigate with</string>
+    <string name="parking_left_at">Left: %1$s</string>
+    <string name="parking_details_title">Parking</string>
+    <string name="parking_last_trip">Last trip</string>
+    <string name="parking_current_trip">Current trip</string>
+    <string name="parking_trip_searching">Looking up the trip…</string>
+    <string name="parking_trip_none">No trip to here was recorded.</string>
+    <string name="parking_trip_when">%1$s – %2$s</string>
+    <string name="parking_trip_about">%1$s · %2$s</string>
+    <string name="parking_trip_show">Show trip</string>
+    <string name="parking_trip_hide">Show location</string>
+    <string name="parking_minutes">%1$d min</string>
+    <string name="parking_hours">%1$d h %2$d min</string>
     <string name="swap_open">Change vehicle</string>
     <string name="swap_title">Choose the vehicle</string>
     <string name="swap_done">Changed.</string>
@@ -629,7 +629,7 @@
     <string name="history_title">Parking history</string>
     <string name="history_guesses">Guesses</string>
     <string name="history_only_guesses">Only guesses so far.</string>
-    <string name="history_empty">No parking spots yet.</string>
+    <string name="history_empty">Nothing parked yet.</string>
     <string name="history_parked_now">still parked</string>
     <string name="history_left">left %1$s</string>
 </resources>
