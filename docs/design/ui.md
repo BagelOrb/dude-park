@@ -14,7 +14,7 @@ graphs in `app` link them.
 ## Home (`HomeScreen` + `HomeViewModel`)
 A map over the whole screen with a sheet over its bottom, and **+** (add a vehicle), History and Settings at the top right. Always my own data, also while an
 export is open. The sheet has one of these (`HomeMode`):
-- **the answer:** the icon and name of a tracked vehicle, or of a **guess** with a question mark (*Car?*), and since when it is there or when it left;
+- **the answer:** the icon and name of a tracked vehicle, or of a **guess** with a question mark (*Car?*), its number plate if entered, and since when it is there or when it left;
   **Navigate** (a `geo:` link to any maps app) and, for what left, *Mark as parked*. Chips choose between the tracked vehicles, each where
   it is or was last, those that are parked first, then what else is shown; `pins.showGuesses` adds the newest guess of each transport.
   One whose only spot was removed isn't there; pointing out a place puts it back when it is the only one, and *Change vehicle* at another spot offers it. When there is nothing at all, as at the first open,
@@ -46,7 +46,7 @@ off) or *Show guesses*, with *Don't ask again* (`pins.askAboutGuesses` off). It 
 
 ## Add vehicle (`AddVehicleScreen` + `AddVehicleViewModel`)
 A map `pins.addMapMeters` wide around the phone, with a fixed pin in the middle to put in the right place, and the detected places numbered on it and
-in the list below. Tapping one chooses it instead of the fixed pin; its chip with a cross takes that back. *Car* or *Bicycle*, a name if wanted, then
+in the list below. Tapping one chooses it instead of the fixed pin; its chip with a cross takes that back. *Car* or *Bicycle*, a name and next to it a number plate if wanted, then
 *Add here*. A chosen guess becomes the vehicle, so its earlier parkings come along. It asks for the location permission once; without
 it one moves the map. A better loc moves the map only while the user hasn't.
 
@@ -56,7 +56,7 @@ town or area. That lets go of a chosen place, and later locs leave the map alone
 
 ## Spot details (`SpotScreen` + `SpotViewModel`)
 The same content in two places (`SpotAbout`): in Home's sheet for what is shown there, and on a page of its own, with a small map, for one from the
-history. The page has above it what is parked there: its pin, its name (or *Car*, *Bicycle*) and the time, with *Navigate*.
+history. The page has above it what is parked there: its pin, its name (or *Car*, *Bicycle*), its number plate if entered and the time, with *Navigate*.
 
 **Last trip** comes first: from when to when, how long and how far. The map opens on its whole way; on the page *Show spot* zooms to the spot and *Show trip* back.
 Without locs of it in the log it says so. Home looks it up while the sheet is still low, so that it is there on opening, and keeps the last
@@ -71,7 +71,7 @@ moves the pin of this parking, without detected places. *Undo* puts a moved pin 
 and stay with it in the history.
 
 ### Edit vehicle (`VehicleEditor` + `VehicleViewModel`)
-Tapping the icon of a park pin, which has a small pencil on it, opens the name, the logo, the colour and a picture of its vehicle right below it;
+Tapping the icon of a park pin, which has a small pencil on it, opens the name with the number plate next to it, the logo, the colour and a picture of its vehicle right below it;
 the icon again, *Done* or back closes them, and so does a swap. The icon and the name above show the result. Every choice is stored at once, there
 is no *Save*. Three icon buttons are for the picture: one opens the system's photo picker and one the camera app, so neither needs a
 permission. A picture goes before the logo; the third removes it, which brings the logo back. An unreadable one says so and changes nothing.

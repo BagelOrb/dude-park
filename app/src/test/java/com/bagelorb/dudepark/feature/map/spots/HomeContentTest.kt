@@ -70,7 +70,7 @@ class HomeContentTest {
     private val trip = LastTrip(now - 9_000_000, now - 7_200_000, listOf(Place(52.0, 5.0), Place(52.1, 5.0)))
 
     private fun aboutOf(spot: ParkingSpot): AboutSpot {
-        val vehicle = VehicleEdits(VehicleUiState("Red car", PinLook(PinIcon.CAR, PinColor.RED)), {}, {}, {}, {}, {}, PicturePicker({}, {}))
+        val vehicle = VehicleEdits(VehicleUiState("Red car", PinLook(PinIcon.CAR, PinColor.RED)), {}, {}, {}, {}, {}, {}, PicturePicker({}, {}))
         val details = DetailsEdits({ enter(HomeMode.CHANGE_LOCATION) }, {}, {}, {}, PicturePicker({}, {}))
         val edits = SpotEdits({ calls += "remove spot" }, {}, SwapEdits({}, {}), details, vehicle, changesWhatLeft = true)
         return AboutSpot(SpotUiState(spot, TripSearch.Done(trip), looks = looks), DetailsUiState(), edits)
@@ -298,6 +298,17 @@ class HomeContentTest {
     }
 
     @Test
+    fun theAnswerHasTheNumberPlateOfTheVehicle() {
+        val vehicle = Vehicle(1, Transport.VEHICLE, 0, "Volvo", plate = "AB-123-C")
+        state = stateOf(CurrentSpots(listOf(car.copy(vehicle = vehicle))))
+
+        val host = host()
+        host.shoot("home-plate")
+
+        assertTrue("AB-123-C" in host.texts())
+    }
+
+    @Test
     fun askingAboutGuessesTakesTheAnswerAndWhetherToAskAgain() {
         val answers = mutableListOf<Pair<Boolean, Boolean>>()
         val host = ComposeHost { DudeParkTheme(darkTheme = false) { HideGuessesQuestion { hides, asksAgain -> answers += hides to asksAgain } } }
@@ -314,9 +325,10 @@ class HomeContentTest {
         val guess = car.copy(source = SpotSource.Pin(3), vehicle = null)
         val chosen = mutableListOf<ParkingSpot?>()
         val adding = AddVehicleUiState("Red car", places = listOf(guess, ride), chosen = guess, looks = looks, mapMeters = 1000)
-        val actions = AddVehicleActions({ calls += it.name }, {}, { chosen += it }, { calls += "add" })
+        val actions = AddVehicleActions({ calls += it.name }, {}, { calls += it }, { chosen += it }, { calls += "add" })
         val host = ComposeHost { DudeParkTheme(darkTheme = false) { AddVehicleContent(adding, actions) } }
         host.shoot("add")
+        assertTrue("Number plate" in host.texts())
 
         host.press("Car? · stayed 6 min")
         host.press("Clear place")

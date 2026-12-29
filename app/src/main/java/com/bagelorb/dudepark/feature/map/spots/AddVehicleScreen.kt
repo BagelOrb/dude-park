@@ -49,6 +49,7 @@ import kotlin.math.cos
 class AddVehicleActions(
     val onTransport: (Transport) -> Unit,
     val onName: (String) -> Unit,
+    val onPlate: (String) -> Unit,
     /** Null to point out a place after all. */
     val onChoose: (ParkingSpot?) -> Unit,
     val onAdd: () -> Unit,
@@ -76,7 +77,7 @@ fun AddVehicleScreen(
     LocationPermission(state.permissionPromptPending, viewModel::onPermissionPromptShown, viewModel::onPermissionResult)
     val map = rememberSaveable(saver = SpotMapState.Saver) { SpotMapState() }
     val actions = AddVehicleActions(
-        viewModel::chooseTransport, viewModel::rename, choose,
+        viewModel::chooseTransport, viewModel::rename, viewModel::setPlate, choose,
         onAdd = { (map.centre() ?: state.chosen?.place?.toGeoPoint())?.let { viewModel.addAt(Place(it.latitude, it.longitude)) } },
     )
     Column(modifier.fillMaxSize().imePadding()) {
@@ -189,12 +190,17 @@ internal fun AddVehicleContent(state: AddVehicleUiState, actions: AddVehicleActi
                     )
                 }
             }
-            OutlinedTextField(
-                value = state.name,
-                onValueChange = actions.onName,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.add_name)) },
-                singleLine = true,
+            NameAndPlate(
+                name = { modifier ->
+                    OutlinedTextField(
+                        value = state.name,
+                        onValueChange = actions.onName,
+                        modifier = modifier,
+                        label = { Text(stringResource(R.string.add_name)) },
+                        singleLine = true,
+                    )
+                },
+                plate = { PlateField(state.plate, actions.onPlate, it) },
             )
             if (state.isRefused) Text(stringResource(R.string.add_refused), color = MaterialTheme.colorScheme.error)
             Button(onClick = actions.onAdd) { Text(stringResource(R.string.add_here)) }

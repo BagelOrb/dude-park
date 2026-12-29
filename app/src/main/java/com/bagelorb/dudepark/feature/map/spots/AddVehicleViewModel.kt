@@ -35,6 +35,7 @@ import kotlinx.coroutines.withContext
 
 data class AddVehicleUiState(
     val name: String = "",
+    val plate: String = "",
     val transport: Transport = Transport.VEHICLE,
     /** The places the app found, where no tracked vehicle stands; null while they are looked for. */
     val places: List<ParkingSpot>? = null,
@@ -100,6 +101,8 @@ class AddVehicleViewModel(
 
     fun rename(name: String) = local.update { it.copy(name = name) }
 
+    fun setPlate(plate: String) = local.update { it.copy(plate = plate) }
+
     fun chooseTransport(transport: Transport) = local.update { it.copy(transport = transport) }
 
     /** It stands at [spot], and is what the app thought it to be there; null to point out a place after all. */
@@ -110,7 +113,8 @@ class AddVehicleViewModel(
         if (isAdding) return
         isAdding = true
         val state = uiState.value
-        val vehicle = Vehicle(0, state.transport, clock.millis(), name = state.name.trim().ifEmpty { null })
+        val (name, plate) = listOf(state.name, state.plate).map { it.trim().ifEmpty { null } }
+        val vehicle = Vehicle(0, state.transport, clock.millis(), name, plate = plate)
         viewModelScope.launch {
             // Leaving the screen at once doesn't stop it.
             val isDone = withContext(NonCancellable) { store(vehicle, state.chosen, place) }
@@ -125,7 +129,9 @@ class AddVehicleViewModel(
         // It is what stood there all along, so its earlier parkings are of it too.
         val guess = chosen.vehicle?.takeIf { it.isGuess && it.transport == vehicle.transport }
         val pin = actions.confirm(guess ?: vehicle, chosen)?.placedPin ?: return false
-        if (guess != null && vehicle.name != null) vehicles.edit(pin) { it.copy(name = vehicle.name) }
+        if (guess != null && (vehicle.name != null || vehicle.plate != null)) {
+            vehicles.edit(pin) { it.copy(name = vehicle.name, plate = vehicle.plate) }
+        }
         return true
     }
 }
