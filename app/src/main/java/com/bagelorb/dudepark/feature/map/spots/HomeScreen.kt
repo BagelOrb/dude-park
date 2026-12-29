@@ -79,11 +79,13 @@ class HomeLinks(
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
+    myLocation: MyLocationViewModel,
     links: HomeLinks,
     modifier: Modifier = Modifier,
     banner: @Composable (isFirst: Boolean) -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val mine by myLocation.uiState.collectAsStateWithLifecycle()
     val map = remember { SpotMapState() }
     val snackbar = remember { SnackbarHostState() }
     SpotEditSnackbar(viewModel.outcomes, snackbar, viewModel::undo)
@@ -102,13 +104,18 @@ fun HomeScreen(
     HomeContent(state, actions, links, snackbar, modifier, { banner(state.current != null && state.shown == null) }) { coveredPx ->
         // Without any spot the map starts where the phone was, but doesn't follow it: the user may be looking around.
         var start by remember { mutableStateOf<GeoPoint?>(null) }
-        val me = state.latestLoc?.let { GeoPoint(it.latitude, it.longitude) }
+        val me = newestOf(state.latestLoc, mine.loc)
         if (start == null) start = me
         val markers = markersOf(state)
-        SpotMap(markers, me, cameraOf(state, start), Modifier.fillMaxSize(), map, coveredPx) { marker ->
-            spotOf(marker, state)?.let { spot ->
-                if (marker is SpotMarker.Pin) viewModel.choose(HomeAnswer.At(spot)) // so that it is the shown one on coming back
-                links.onSpot(spot.source)
+        Box(Modifier.fillMaxSize()) {
+            SpotMap(markers, me, cameraOf(state, start), Modifier.fillMaxSize(), map, coveredPx) { marker ->
+                spotOf(marker, state)?.let { spot ->
+                    if (marker is SpotMarker.Pin) viewModel.choose(HomeAnswer.At(spot)) // so that it is the shown one on coming back
+                    links.onSpot(spot.source)
+                }
+            }
+            if (state.mode == HomeMode.PLACING) {
+                MyLocationButton(myLocation, map, Modifier.align(Alignment.BottomEnd).padding(8.dp))
             }
         }
     }
