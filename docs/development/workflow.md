@@ -40,6 +40,7 @@ them in its closing message.
    without asking the owner first.
    The squash commit title is the PR title (Conventional Commits style:
    `feat: record a loc every minute`). Delete the branch.
+   If the PR ran fewer than all tests, look at the `checks` run on `main` afterwards and fix what is red in a new PR.
 9. **After a big new feature**, an agent builds the APK from the merged, clean `main`
    (`./gradlew assembleDebug`), checks its signing key ([build](build.md#signing)) and
    sends the file to the owner in the chat, without being asked. The same goes for whenever the owner asks for the

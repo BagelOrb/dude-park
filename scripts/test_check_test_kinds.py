@@ -43,6 +43,11 @@ class TestKinds(unittest.TestCase):
     def test_every_class_in_a_file_needs_its_own_kind(self):
         self.assertEqual(1, len(problems(test_class("Logic"), test_class(None, name="YTest"))))
 
+    def test_a_class_with_modifiers_needs_a_kind_too(self):
+        for modifiers in ("open ", "abstract ", "private ", "internal open ", "@Ignore "):
+            with self.subTest(modifiers):
+                self.assertEqual(1, len(problems(modifiers + test_class(None))))
+
     def test_a_plain_test_is_logic(self):
         self.assert_kind("Logic")
 

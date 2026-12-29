@@ -9,12 +9,14 @@ Usage: scripts/run-tests.py all
        scripts/run-tests.py --for-pr < body.md        what the "Tests:" line of a PR selects, as GitHub step outputs
 """
 
+import glob
 import os
 import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "com.bagelorb.dudepark."
+TESTS = os.path.join(ROOT, "app", "src", "test", "java", *BASE.strip(".").split("."))
 KINDS = ["logic", "viewmodel", "android", "database", "screen", "simulation"]  # TestKind.kt and app/build.gradle.kts have them too
 AREA = re.compile(r"[a-z]\w*(\.[a-z]\w*)*|[A-Z]\w*")
 
@@ -32,6 +34,21 @@ def parse(text):
         if not AREA.fullmatch(area):
             raise ValueError(f"'{area}' is not a package (core.pins) or class (TripsTest)")
     return kinds, areas
+
+
+def unknown_areas(areas):
+    """Return the areas without tests: Gradle itself only complains when none of them has any."""
+
+    def exists(area):
+        if area[0].islower():
+            return os.path.isdir(os.path.join(TESTS, *area.split(".")))
+        for path in glob.iglob(os.path.join(TESTS, "**", "*.kt"), recursive=True):
+            with open(path, encoding="utf-8") as source:
+                if re.search(rf"^(?:[^\s/*].* )?class {area}\b", source.read(), re.MULTILINE):
+                    return True
+        return False
+
+    return [area for area in areas if not exists(area)]
 
 
 def gradle_arguments(selection):
@@ -55,7 +72,7 @@ def includes_real_tracks(selection):
 
 def selection_in(body):
     """Return the selection on the `Tests:` line of a PR body, without the reason after a dash; `all` when it has none."""
-    body = re.sub(r"<!--.*?-->", "", body, flags=re.DOTALL)
+    body = re.sub(r"<!--.*?-->|```.*?```", "", body, flags=re.DOTALL)
     line = re.search(r"^[-*\s]*Tests:[*]*(.*)$", body, re.MULTILINE)
     text = re.split(r"\s[-–—]+\s", line.group(1))[0] if line else ""
     return text.replace("`", "").strip() or "all"
@@ -69,6 +86,9 @@ def main():
         selection = parse(selection_in(sys.stdin.read()) if for_pr else " ".join(arguments))
     except ValueError as error:
         sys.exit(f"run-tests: {error}")
+    unknown = unknown_areas(selection[1])
+    if unknown:
+        sys.exit(f"run-tests: no package or class with tests is called {', '.join(unknown)}")
     gradle = gradle_arguments(selection)
     if for_pr:
         print("gradle=" + " ".join(gradle))

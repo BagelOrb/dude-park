@@ -24,3 +24,4 @@ Process: `docs/development/workflow.md`.
 7. Watch CI and fix what is red.
 8. Have a separate agent with fresh context review it (not for a PR with only `.md` files), and fix what it finds.
 9. Squash-merge it without asking, once the review approves and CI is green (`docs/development/workflow.md`, step 8).
+   If it ran fewer than all tests, look at the run on `main` afterwards and fix what is red.

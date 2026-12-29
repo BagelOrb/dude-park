@@ -64,10 +64,21 @@ class PullRequestBody(unittest.TestCase):
     def test_a_reason_after_a_dash_and_a_comment_are_left_out(self):
         self.assertEqual("none", run_tests.selection_in("Tests: `none` — only a comment changed <!-- or: all -->"))
 
+    def test_a_line_in_a_code_block_is_only_an_example(self):
+        self.assertEqual("logic", run_tests.selection_in("```\nTests: none\n```\nTests: logic"))
+
     def test_without_a_filled_in_line_everything_runs(self):
         for body in ("", "## Summary", "- **Tests:** <!-- none, all,\nor kinds -->\n- **Before:** x"):
             with self.subTest(body):
                 self.assertEqual("all", run_tests.selection_in(body))
+
+
+class Areas(unittest.TestCase):
+    def test_existing_packages_and_classes_are_found(self):
+        self.assertEqual([], run_tests.unknown_areas(["core.pins", "feature", "TripsTest", "DetectTrackCancellationTest"]))
+
+    def test_one_mistyped_area_among_others_is_reported(self):
+        self.assertEqual(["core.pin", "TripTest"], run_tests.unknown_areas(["core.pins", "core.pin", "TripTest"]))
 
 
 class RealTracks(unittest.TestCase):

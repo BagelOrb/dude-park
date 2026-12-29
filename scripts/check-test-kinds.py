@@ -11,7 +11,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TESTS = os.path.join(ROOT, "app", "src", "test", "java")
-CLASS = re.compile(r"^(?:internal )?class (\w+)", re.MULTILINE)
+CLASS = re.compile(r"^(?:@\w+(?:\([^)\n]*\))? )*(?:[a-z]+ )*class (\w+)", re.MULTILINE)
 KIND = re.compile(r"\bTestKind\.(\w+)::class")
 SCREEN = re.compile(r"\bComposeHost\b|\bsetContent\b")
 DATABASE = re.compile(r"\bRoom\b|\bSQLiteDatabase\b|\bMigrationTestHelper\b|^import androidx\.room\.", re.MULTILINE)
