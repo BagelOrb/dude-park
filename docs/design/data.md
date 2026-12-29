@@ -64,7 +64,7 @@ each look, so also at the first start after an update and after a restore. Sayin
 `picture` is a small square JPEG in the table itself, so that the backup copy holds it. A photo that is being taken waits in
 `cache/camera/` and is deleted once it is read. A tracked vehicle that the user removed (`Vehicle.isFormer`) has `is_known` 0 but still its name or look, which one that the user
 never said anything about can't have: its pins are no guesses, and it is neither linked, offered, claimed nor forgotten.
-A vehicle is only deleted when it is removed without ever having parked, when *Undo* takes back what made it (a swap, or saying where it stands),
+A vehicle is always stored together with a pin. It is only deleted when *Undo* takes back what made it (a swap, or saying where it stands),
 and never while a pin is of it.
 
 ## Backup copy and restore
@@ -95,7 +95,7 @@ and never while a pin is of it.
   older versions) and inserts, in one transaction, every loc and activity
   estimate whose time doesn't exist in the live database (new ids). Parking marks are added unless the same one exists (its
   time, and its place or when it was made, as it can have been moved since). Park pins too (class, time and place), whether the stored one was removed or not; the keeper then looks at the log anew.
-  An older backup brings back a vehicle that was removed since and has no name or look, or no parkings.
+  An older backup brings back a vehicle that was removed since and has no name or look.
   Vehicles that aren't and never were tracked are left out, and those here forgotten: the keeper links their pins anew, now that there are more. Tracked
   vehicles are added unless one of the same transport and creation time exists, which then keeps its own name and look; the added pins point to the ids they have here,
   and a stored pin without a vehicle gets that of the backup, but not what a swap said in it. So does a stored pin or mark get the note, the photo and,

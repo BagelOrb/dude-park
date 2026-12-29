@@ -21,7 +21,6 @@ import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,7 +51,6 @@ class AddVehicleActions(
     /** Null to point out a place after all. */
     val onChoose: (ParkingSpot?) -> Unit,
     val onAdd: () -> Unit,
-    val onAddWithoutPlace: () -> Unit,
 )
 
 /** A map around the phone, with a pin to put where the vehicle stands and the places the app found, and what to call it. */
@@ -71,7 +69,6 @@ fun AddVehicleScreen(
     val actions = AddVehicleActions(
         viewModel::chooseTransport, viewModel::rename, viewModel::choose,
         onAdd = { (map.centre() ?: state.chosen?.place?.toGeoPoint())?.let { viewModel.addAt(Place(it.latitude, it.longitude)) } },
-        viewModel::addWithoutPlace,
     )
     Column(modifier.fillMaxSize().imePadding()) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -162,10 +159,7 @@ internal fun AddVehicleContent(state: AddVehicleUiState, actions: AddVehicleActi
                 singleLine = true,
             )
             if (state.isRefused) Text(stringResource(R.string.add_refused), color = MaterialTheme.colorScheme.error)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = actions.onAdd) { Text(stringResource(R.string.add_here)) }
-                TextButton(onClick = actions.onAddWithoutPlace) { Text(stringResource(R.string.add_without_place)) }
-            }
+            Button(onClick = actions.onAdd) { Text(stringResource(R.string.add_here)) }
             state.chosen?.let { Chosen(it) { actions.onChoose(null) } }
         }
         val places = state.places.orEmpty()

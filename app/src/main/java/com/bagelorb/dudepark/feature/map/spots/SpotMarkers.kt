@@ -28,11 +28,6 @@ private val MARK_LOOK = PinLook(PinIcon.PARKING, PinColor.PURPLE)
 
 internal fun ParkingSpot.look(looks: Map<Transport, PinLook>): PinLook = transport?.let(looks::get)?.of(vehicle) ?: MARK_LOOK
 
-internal fun HomeAnswer.look(looks: Map<Transport, PinLook>): PinLook = when (this) {
-    is HomeAnswer.At -> spot.look(looks)
-    is HomeAnswer.NoPlace -> looks.getValue(vehicle.transport).of(vehicle)
-}
-
 internal fun pinOf(spot: ParkingSpot, looks: Map<Transport, PinLook>) =
     SpotMarker.Pin(spot.place.toGeoPoint(), spot.look(looks), isFaded = spot.leftMillis != null)
 
@@ -54,7 +49,7 @@ internal fun markersOf(state: HomeUiState): List<SpotMarker> {
  */
 internal fun cameraOf(state: HomeUiState, me: GeoPoint?, way: List<GeoPoint> = emptyList(), before: GeoPoint? = null): CameraTarget? {
     if (state.current == null) return null
-    val spot = state.shownSpot?.place?.toGeoPoint()
+    val spot = state.shown?.place?.toGeoPoint()
     if (spot != null && state.mode == HomeMode.MOVING) return CameraTarget.Single(before ?: spot)
     if (spot != null && state.mode == HomeMode.DETAILS) return cameraFor(way + spot)
     return cameraFor((listOfNotNull(spot) + state.others.orEmpty().map { it.place.toGeoPoint() }).ifEmpty { listOfNotNull(me) })

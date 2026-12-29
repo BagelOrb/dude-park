@@ -204,14 +204,6 @@ class VehicleActionsTest {
     }
 
     @Test
-    fun aVehicleCanBeAddedWithoutAPlace() = runTest {
-        actions.add(Vehicle(0, Transport.VEHICLE, 5, "Red car"))
-
-        assertEquals(listOf("Red car" to true), vehicles.stored.map { it.name to it.isTracked })
-        assertEquals(1, edits)
-    }
-
-    @Test
     fun aRemovedVehicleLeavesAndKeepsItsNameOnItsParkingsOnly() = runTest {
         actions.edit(7) { it.copy(name = "Gazelle") }
         clock.advance(Duration.ofMinutes(1))
@@ -227,12 +219,7 @@ class VehicleActionsTest {
     }
 
     @Test
-    fun aVehicleThatWasNeverParkedGoesAltogether() = runTest {
-        actions.add(Vehicle(0, Transport.VEHICLE, 5, "Red car"))
-
-        assertTrue(actions.remove(vehicles.stored.single { it.name == "Red car" }.id))
-
-        assertTrue(vehicles.stored.none { it.name == "Red car" })
+    fun aVehicleThatIsNotThereIsNotRemoved() = runTest {
         assertFalse(actions.remove(99))
     }
 

@@ -514,7 +514,6 @@
 
     <!-- Home: the parking spot, the other places, the history and the details of a spot -->
     <string name="home_loading">Looking up your parking spot…</string>
-    <string name="home_unplaced">No spot yet</string>
     <string name="home_mark_parked">Mark as parked</string>
     <string name="home_no_spot">No parking spot yet</string>
     <string name="home_no_spot_explained">Add a car or bicycle, or let Dude Park find where a drive or a bicycle ride ends.</string>
@@ -526,7 +525,6 @@
     <string name="add_title">Add vehicle</string>
     <string name="add_name">Name (optional)</string>
     <string name="add_here">Add here</string>
-    <string name="add_without_place">Add without place</string>
     <string name="add_places">Or choose a place</string>
     <string name="add_unchoose">Clear place</string>
     <string name="add_refused">Something changed meanwhile. Try again.</string>

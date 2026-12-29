@@ -13,7 +13,8 @@ class FakeVehicleRepository : VehicleRepository {
 
     override fun observeAll() = vehicles
 
-    override suspend fun add(vehicle: Vehicle): Long {
+    /** Stores a new [vehicle], as the first pin of one does, and returns its id. */
+    fun add(vehicle: Vehicle): Long {
         val id = (stored.maxOfOrNull { it.id } ?: 0) + 1
         vehicles.update { it + vehicle.copy(id = id) }
         return id

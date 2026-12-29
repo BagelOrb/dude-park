@@ -68,15 +68,9 @@ class VehicleActions(
         store(pins, stored, placeVehicle(pins, current, there, rules().nearMeters, clock.millis()))
     }
 
-    /** Stores [vehicle], a new one to track, without a place yet. */
-    suspend fun add(vehicle: Vehicle) = editing.withLock {
-        vehicles.add(vehicle.copy(isTracked = true))
-        afterEdit()
-    }
-
     /**
      * The vehicle with [vehicleId] is no longer tracked and leaves from where it stands. Its parkings stay in the history, with its
-     * name and look; without any it is deleted. False when the pins have changed meanwhile or there is no such vehicle.
+     * name and look. False when the pins have changed meanwhile or there is no such vehicle.
      */
     suspend fun remove(vehicleId: Long): Boolean = editing.withLock {
         parkPins.linkVehicles(rules().reachMeters)
@@ -85,7 +79,7 @@ class VehicleActions(
         val gone = pinsWithout(pins, vehicleId, clock.millis())
         val before = pins.filter { pin -> gone.any { it.id == pin.id } }
         parkPins.replace(before, gone, pins.map { it.id }.toSet()) ?: return@withLock false
-        if (pins.none { it.vehicle?.id == vehicleId }) vehicles.delete(vehicleId) else vehicles.update(vehicle.copy(isTracked = false))
+        vehicles.update(vehicle.copy(isTracked = false))
         afterEdit()
         true
     }

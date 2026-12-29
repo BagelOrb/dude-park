@@ -30,14 +30,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
-import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.ui.PinBadge
 import com.bagelorb.dudepark.core.ui.dashedCircle
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 
 /** What the sheet on the home map does. */
 class HomeSheetActions(
-    val onChoose: (HomeAnswer) -> Unit,
+    val onChoose: (ParkingSpot) -> Unit,
     val onMode: (HomeMode) -> Unit,
     val onItWasHere: (ParkingSpot) -> Unit,
     /** One of the other places, on a page of its own. */
@@ -47,7 +46,6 @@ class HomeSheetActions(
     val onAdd: () -> Unit,
     /** Starts looking for where a drive or ride ends; null while the app does that already. */
     val onFind: (() -> Unit)?,
-    val onRemove: (Vehicle) -> Unit,
 )
 
 /** The editor of the shown vehicle, which its icon opens and closes; [onToggle] is null for what can't be edited. */
@@ -69,7 +67,7 @@ internal fun HomeAnswer(state: HomeUiState, actions: HomeSheetActions, vehicle: 
 }
 
 @Composable
-private fun Answer(state: HomeUiState, shown: HomeAnswer, actions: HomeSheetActions, vehicle: VehicleToggle) {
+private fun Answer(state: HomeUiState, shown: ParkingSpot, actions: HomeSheetActions, vehicle: VehicleToggle) {
     if (state.answers.size > 1) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             state.answers.forEach { answer ->
@@ -77,28 +75,23 @@ private fun Answer(state: HomeUiState, shown: HomeAnswer, actions: HomeSheetActi
                     selected = answer.key == shown.key,
                     onClick = { actions.onChoose(answer) },
                     label = { Text(nameText(answer)) },
-                    leadingIcon = { PinBadge(answer.look(state.looks), size = 24.dp, isFaded = answer.isLeft) },
+                    leadingIcon = { PinBadge(answer.look(state.looks), size = 24.dp, isFaded = answer.leftMillis != null) },
                 )
             }
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         val look = shown.look(state.looks)
+        val isLeft = shown.leftMillis != null
         val onIcon = vehicle.onToggle
-        if (onIcon == null) PinBadge(look, isFaded = shown.isLeft) else EditablePinBadge(look, shown.isLeft, vehicle.isOpen, onIcon)
+        if (onIcon == null) PinBadge(look, isFaded = isLeft) else EditablePinBadge(look, isLeft, vehicle.isOpen, onIcon)
         Column(Modifier.weight(1f)) {
             Text(nameText(shown), style = MaterialTheme.typography.titleLarge)
-            when (shown) {
-                is HomeAnswer.At -> Text(sinceText(shown.spot), style = MaterialTheme.typography.bodyLarge)
-                is HomeAnswer.NoPlace -> Text(stringResource(R.string.home_unplaced), style = MaterialTheme.typography.bodyLarge)
-            }
+            Text(sinceText(shown), style = MaterialTheme.typography.bodyLarge)
         }
-        if (shown is HomeAnswer.At) DetailsButton(isOpen = state.mode == HomeMode.DETAILS, actions.onMode)
+        DetailsButton(isOpen = state.mode == HomeMode.DETAILS, actions.onMode)
     }
-    when (shown) {
-        is HomeAnswer.At -> At(state, shown.spot, actions)
-        is HomeAnswer.NoPlace -> PointOut(shown.vehicle, actions)
-    }
+    At(state, shown, actions)
 }
 
 /** Does what dragging the sheet does, for who doesn't think of that or can't. */
@@ -110,14 +103,6 @@ private fun DetailsButton(isOpen: Boolean, onMode: (HomeMode) -> Unit) {
             stringResource(if (isOpen) R.string.home_details_hide else R.string.home_details_show),
         )
     }
-}
-
-private val HomeAnswer.isLeft: Boolean get() = this is HomeAnswer.At && spot.leftMillis != null
-
-@Composable
-private fun nameText(answer: HomeAnswer): String = when (answer) {
-    is HomeAnswer.At -> nameText(answer.spot)
-    is HomeAnswer.NoPlace -> nameText(answer.vehicle, answer.vehicle.transport)
 }
 
 /** When it was parked, or when it left. */
@@ -134,17 +119,6 @@ private fun At(state: HomeUiState, spot: ParkingSpot, actions: HomeSheetActions)
         Button(onClick = { context.navigateTo(spot) }) { Text(stringResource(R.string.spot_navigate)) }
         if (spot.leftMillis != null) TextButton(onClick = { actions.onItWasHere(spot) }) { Text(stringResource(R.string.home_mark_parked)) }
         TextButton(onClick = { actions.onMode(HomeMode.OTHERS) }) { Text(stringResource(R.string.home_others)) }
-    }
-}
-
-/** The ways to say where something is that the app has no place for. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun PointOut(vehicle: Vehicle, actions: HomeSheetActions) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { actions.onMode(HomeMode.PLACING) }) { Text(stringResource(R.string.home_pick_on_map)) }
-        TextButton(onClick = { actions.onMode(HomeMode.OTHERS) }) { Text(stringResource(R.string.home_others)) }
-        RemoveVehicle(nameText(vehicle, vehicle.transport)) { actions.onRemove(vehicle) }
     }
 }
 
