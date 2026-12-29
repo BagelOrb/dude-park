@@ -614,6 +614,26 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun afterASwapWhileChangingTheLocationTheSameVehicleIsRestoredAlsoWhenUndone() = runTest {
+        twoTracked()
+        val saved = SavedStateHandle()
+        val vm = watched(day.homeViewModel(saved))
+        val (one, other) = vm.state.answers
+        vm.choose(one)
+        vm.setMode(HomeMode.CHANGE_LOCATION)
+        var swaps = 0
+
+        vm.outcomes.test {
+            vm.chooseInstead(other, optionsOf((one.source as SpotSource.Pin).id), onSwap = { swaps++ })
+            assertEquals(one.key, watched(day.homeViewModel(saved)).state.shown?.key)
+
+            vm.undo(awaitItem())
+        }
+        assertEquals(one.key to HomeMode.DETAILS, watched(day.homeViewModel(saved)).state.let { it.shown?.key to it.mode })
+        assertEquals(1, swaps)
+    }
+
+    @Test
     fun choosingTheSameVehicleLeavesAsIfItsLocationWasNeverToChange() = runTest {
         twoTracked()
         val vm = watched()

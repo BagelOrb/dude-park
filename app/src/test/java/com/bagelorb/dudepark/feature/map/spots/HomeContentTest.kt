@@ -4,11 +4,15 @@ import android.app.Application
 import android.content.Intent
 import android.graphics.Bitmap
 import android.view.MotionEvent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -343,6 +347,29 @@ class HomeContentTest {
         map.onPan()
 
         assertEquals(null, state.picked)
+    }
+
+    /** The address bar is on the map, and one types in it. */
+    @Test
+    fun theMapOfAddingKeepsHalfOfWhatTheKeyboardLeaves() {
+        val places = List(5) { car.copy(source = SpotSource.Pin(it + 3L), vehicle = null) }
+        val adding = AddVehicleUiState(places = places, looks = looks)
+        var mapHeight = 0
+        val host = ComposeHost {
+            DudeParkTheme(darkTheme = false) {
+                MapAndForm(
+                    map = { Box(Modifier.fillMaxSize().onSizeChanged { mapHeight = it.height }) },
+                    form = { AddVehicleContent(adding, AddVehicleActions({}, {}, {}, {})) },
+                )
+            }
+        }
+        host.press("Show detected places")
+        val keyboard = 600
+        val insets = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, keyboard)).build()
+        ViewCompat.dispatchApplyWindowInsets(host.view, insets)
+        host.idle()
+
+        assertTrue("$mapHeight", mapHeight in (host.view.height - keyboard) / 2 - 1 until host.view.height - keyboard)
     }
 
     @Test

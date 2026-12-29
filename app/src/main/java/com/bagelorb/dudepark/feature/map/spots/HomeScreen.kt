@@ -107,8 +107,13 @@ fun HomeScreen(
     val about = viewModels?.let { key(shown.source) { aboutOf(shown, it, onMode, viewModel) } }
     // Closing the details, or going to those of another, is the end of what was done in them.
     val onChoose = { answer: ParkingSpot ->
-        if (answer.source != shown?.source) viewModels?.details?.forget()
-        viewModel.choose(answer)
+        val forget = { viewModels?.details?.forget() ?: Unit }
+        if (state.mode == HomeMode.CHANGE_LOCATION) {
+            viewModel.chooseInstead(answer, about?.state?.swap?.options.orEmpty(), onSwap = forget)
+        } else {
+            if (answer.source != shown?.source) forget()
+            viewModel.choose(answer)
+        }
     }
     ForgetsWhenClosed(viewModels?.details, isOpen = state.isAboutShown)
     val onPick = { spot: ParkingSpot ->
@@ -154,18 +159,14 @@ private fun HomeMap(
         val way = about?.state?.way.orEmpty().takeIf { !isChanging }.orEmpty()
         val onLetGo = { viewModel.pick(null) }
         val camera = if (isChanging) {
-            val begin = ChooserBegin(shown?.place?.toGeoPoint() ?: me, isCloseUp = shown != null)
+            val begin = ChooserBegin(shown?.place?.toGeoPoint() ?: start, isCloseUp = shown != null)
             chooserCameraOf(begin, state.picked, map, choosing, onLetGo)
         } else {
             cameraOf(state, start, way)
         }
         SpotMap(markersOf(state), me, camera, Modifier.fillMaxSize(), map, coveredPx, way) { marker ->
             val spot = spotOf(marker, state) ?: return@SpotMap
-            when {
-                marker is SpotMarker.Numbered -> actions.onPick(spot)
-                isChanging -> viewModel.chooseInstead(spot, about?.state?.swap?.options.orEmpty())
-                else -> actions.onChoose(spot)
-            }
+            if (marker is SpotMarker.Numbered) actions.onPick(spot) else actions.onChoose(spot)
         }
         if (isChanging) LocationChooser(map, choosing, onLetGo)
     }

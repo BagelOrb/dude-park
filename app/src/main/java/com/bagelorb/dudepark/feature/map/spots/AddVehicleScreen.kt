@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.feature.map.spots
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -24,8 +25,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -60,8 +59,9 @@ fun AddVehicleScreen(viewModel: AddVehicleViewModel, choosing: ChooserViewModels
         viewModel::chooseTransport, viewModel::rename, onPick,
         onAdd = { (map.centre()?.toPlace() ?: state.chosen?.place)?.let(viewModel::addAt) },
     )
-    Column(modifier.fillMaxSize().imePadding()) {
-        Box(Modifier.fillMaxWidth().weight(1f)) {
+    MapAndForm(
+        modifier,
+        map = {
             val begin = ChooserBegin(newestOf(state.latestLoc), isCloseUp = false)
             val camera = chooserCameraOf(begin, state.chosen, map, choosing, onLetGo)
             val places = state.places.orEmpty()
@@ -69,14 +69,22 @@ fun AddVehicleScreen(viewModel: AddVehicleViewModel, choosing: ChooserViewModels
                 if (marker is SpotMarker.Numbered) places.getOrNull(marker.number - 1)?.let(onPick)
             }
             LocationChooser(map, choosing, onLetGo)
-        }
-        val height = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * FORM_SHARE).toDp() }
-        AddVehicleContent(state, actions, Modifier.heightIn(max = height))
-    }
+        },
+        form = { AddVehicleContent(state, actions) },
+    )
 }
 
-/** The share of the screen that what is below the map may take. */
-private const val FORM_SHARE = 0.5f
+/** The [form] is as high as it needs, but always leaves half of what is above the keyboard to the [map] with its address bar. */
+@Composable
+internal fun MapAndForm(modifier: Modifier = Modifier, map: @Composable () -> Unit, form: @Composable () -> Unit) {
+    BoxWithConstraints(modifier.fillMaxSize().imePadding()) {
+        val half = maxHeight / 2
+        Column {
+            Box(Modifier.fillMaxWidth().weight(1f)) { map() }
+            Box(Modifier.heightIn(max = half)) { form() }
+        }
+    }
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

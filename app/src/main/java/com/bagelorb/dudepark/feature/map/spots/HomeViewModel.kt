@@ -96,7 +96,12 @@ private data class Chosen(val key: Any?, val source: SpotSource? = null) {
 private fun shownOf(answers: List<ParkingSpot>, chosen: Chosen?): ParkingSpot? = chosen?.among(answers) ?: answers.firstOrNull()
 
 /** How a correction ended, for the snackbar; [undo] is null when nothing could be changed. */
-data class SpotEdit(val undo: SpotUndo?, val kind: Kind = Kind.PLACED) {
+data class SpotEdit(
+    val undo: SpotUndo?,
+    val kind: Kind = Kind.PLACED,
+    /** Whether what is shown stays the vehicle, also after a swap or its undoing, instead of the spot. */
+    val isAboutVehicle: Boolean = kind != Kind.SWAPPED,
+) {
     enum class Kind { PLACED, REMOVED, SWAPPED }
 }
 
@@ -173,10 +178,10 @@ class HomeViewModel(
         }
         viewModelScope.launch {
             followVehicle()
-            // A guess that has become a vehicle is followed as that from here on.
+            // A guess that has become a vehicle is followed as that from here on, and a vehicle to the spot where it is.
             spots.current.collect { current ->
                 val chosenNow = chosen.value?.takeIf { it.key != null } ?: return@collect
-                if (current.spots.none { it.key == chosenNow.key }) chosenNow.among(current.spots)?.let { chosen.value = Chosen(it) }
+                chosenNow.among(current.spots)?.let { chosen.compareAndSet(chosenNow, Chosen(it)) }
             }
         }
         viewModelScope.launch {
@@ -251,13 +256,15 @@ class HomeViewModel(
         val before = chosen.value
         val isChanging = state.mode == HomeMode.CHANGE_LOCATION
         if (isChanging) mode.value = state.back
-        if (!isChanging || state.shown.vehicle?.isTracked != true) chosen.value = Chosen(null, pin)
+        val isAboutVehicle = isChanging && state.shown.vehicle?.isTracked == true
+        if (!isAboutVehicle) chosen.value = Chosen(null, pin)
         viewModelScope.launch {
             val undo = vehicles.swap(pin.id, option)
             // The pin itself goes when the other one is under way: then it is still about the vehicle.
-            if (undo == null || undo.after.none { it.id == pin.id && it.removal == null }) chosen.value = before
+            val isPinGone = undo == null || undo.after.none { it.id == pin.id && it.removal == null }
+            if (isPinGone && !isAboutVehicle) chosen.value = before
             followVehicle()
-            if (undo != null) edits.emit(SpotEdit(SpotUndo(undo), SpotEdit.Kind.SWAPPED))
+            if (undo != null) edits.emit(SpotEdit(SpotUndo(undo), SpotEdit.Kind.SWAPPED, isAboutVehicle))
         }
     }
 
@@ -290,7 +297,7 @@ class HomeViewModel(
         val undo = edit.undo ?: return
         val before = chosen.value
         // Back to the spot whose vehicle was changed. Any other correction is about the vehicle, and what is shown may be gone now.
-        if (edit.kind == SpotEdit.Kind.SWAPPED) chosen.update { if (it?.source == null) it else it.copy(key = null) }
+        if (!edit.isAboutVehicle) chosen.update { if (it?.source == null) it else it.copy(key = null) }
         viewModelScope.launch {
             val isUndone = actions.undo(undo)
             followVehicle()

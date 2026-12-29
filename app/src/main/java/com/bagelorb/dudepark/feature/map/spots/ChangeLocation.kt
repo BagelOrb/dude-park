@@ -39,11 +39,14 @@ internal fun HomeViewModel.setLocation(centre: Place?, move: (ParkingSpot, Place
 
 /**
  * A tap on an answer in *Change location*. The one it is about ends it, as if it had never begun. With another it is as in *Change
- * vehicle*, when that is one of its [options]: the two were mixed up.
+ * vehicle*, when that is one of its [options]: the two were mixed up. [onSwap] is told, as another spot is shown then.
  */
-internal fun HomeViewModel.chooseInstead(answer: ParkingSpot, options: List<SwapOption>) {
+internal fun HomeViewModel.chooseInstead(answer: ParkingSpot, options: List<SwapOption>, onSwap: () -> Unit = {}) {
     val state = uiState.value
-    if (answer.key == state.shown?.key) setMode(state.back) else options.of(answer)?.let(::swap)
+    if (answer.key == state.shown?.key) return setMode(state.back)
+    val option = options.of(answer) ?: return
+    onSwap()
+    swap(option)
 }
 
 /** The one of these options that is the vehicle at [spot]. */
