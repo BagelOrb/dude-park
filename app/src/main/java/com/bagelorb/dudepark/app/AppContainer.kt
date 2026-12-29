@@ -78,6 +78,7 @@ import com.bagelorb.dudepark.core.vehicles.VehicleActions
 import com.bagelorb.dudepark.feature.map.maplibre.MapLibreAdapter
 import com.bagelorb.dudepark.feature.tracking.LocationRecorder
 import com.bagelorb.dudepark.feature.tracking.ServiceTrackingController
+import com.bagelorb.dudepark.feature.tracking.StillSkippingSource
 import com.bagelorb.dudepark.feature.tracking.TrackingController
 import com.bagelorb.dudepark.feature.tracking.TrackingState
 import java.io.File
@@ -166,7 +167,8 @@ class AppContainer(context: Context) {
 
     val trackingState = TrackingState()
     val locationRecorder = LocationRecorder(
-        locationSource, locRepository, trackingState, activityUpdates, parkPinKeeper, backupRefresher, settingsRepository,
+        StillSkippingSource(locationSource, activityEstimateRepository, settingsRepository),
+        locRepository, trackingState, activityUpdates, parkPinKeeper, backupRefresher, settingsRepository,
     ) { message, error -> Log.w("Tracking", message, error) }
     /** The selection and playhead the Map and the Timeline share. */
     val selectionStore = SelectionStore()

@@ -60,7 +60,8 @@ gets its objects from the application through `TrackingHost`.
 Recording (`TrackingService` hosts the recorder):
 
 ```text
-LocationSource ──▶ LocationRecorder ──▶ LocRepository ──▶ Room
+LocationSource ──▶ StillSkippingSource ──▶ LocationRecorder ──▶ LocRepository ──▶ Room
+                        ▲ (newest estimate: is the user still?)
                         ├──▶ switches ActivityUpdates ──▶ ActivityEstimateReceiver ──▶ ActivityEstimateRepository ──▶ Room
                         ├──▶ ParkPinKeeper ──▶ ParkPinRepository ──▶ Room
                         └──▶ BackupRefresher ──▶ backup copy

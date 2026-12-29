@@ -20,9 +20,8 @@ In priority order. Only work an agent can (partly) do; the owner verifies on the
   (the GitHub API lists no required check).
 
 ## 3. ‼️ Must fix: battery drain
-- [ ] The POC polls high-accuracy GPS every minute, all the time. Must be
-  fixed before any real-world use. The fix uses Activity Recognition
-  transitions (ENTER/EXIT events) to only poll GPS around movement. See
+- [ ] GPS rests while the user is still, but polls at high accuracy every minute during
+  all movement. Must be better before any real-world use. See
   [battery](docs/design/battery.md).
 - [ ] Later, a larger feature: adaptive GPS sampling, with the interval chosen
   from the activity estimate and from the movement the GPS itself shows
