@@ -76,20 +76,20 @@ fun SpotScreen(viewModels: SpotViewModels, links: SpotLinks, modifier: Modifier 
     val picker = rememberPicturePicker(detailsViewModel::usePhoto)
     val vehicle = viewModels.vehicle?.let { vehicleEditsOf(it) }
     BackHandler(enabled = details.isMoving, onBack = detailsViewModel::stopMoving)
-    var showsTrip by rememberSaveable { mutableStateOf(false) }
+    var showsTrip by rememberSaveable { mutableStateOf(true) }
     Column(modifier.fillMaxSize()) {
         val spot = state.spot
         if (spot != null) {
             val me = newestOf(state.latestLoc, mine.loc)
-            val way = (state.trip as? TripSearch.Done)?.trip?.way.orEmpty().map { it.toGeoPoint() }
+            val place = spot.place.toGeoPoint()
             val camera = when {
                 // After a rotation the place that was being chosen is still in the middle.
-                details.isMoving -> CameraTarget.Single(map.before ?: spot.place.toGeoPoint())
-                showsTrip -> cameraFor(way + spot.place.toGeoPoint())
-                else -> CameraTarget.Single(spot.place.toGeoPoint())
+                details.isMoving -> CameraTarget.Single(map.before ?: place)
+                showsTrip -> cameraFor(state.way + place)
+                else -> CameraTarget.Single(place)
             }
             Box(Modifier.fillMaxWidth().weight(if (details.isMoving) 1f else MAP_SHARE)) {
-                SpotMap(listOf(pinOf(spot, state.looks)), me, camera, Modifier.fillMaxSize(), map, way = way)
+                SpotMap(listOf(pinOf(spot, state.looks)), me, camera, Modifier.fillMaxSize(), map, way = state.way)
                 if (details.isMoving) {
                     Crosshair(Modifier.align(Alignment.Center))
                     MyLocationButton(viewModels.myLocation, map, Modifier.align(Alignment.BottomEnd).padding(8.dp))
@@ -97,13 +97,12 @@ fun SpotScreen(viewModels: SpotViewModels, links: SpotLinks, modifier: Modifier 
             }
             if (details.isMoving) {
                 val onDone = { map.centre()?.let { detailsViewModel.move(spot, Place(it.latitude, it.longitude)) } ?: Unit }
-                Moving(onDone, detailsViewModel::stopMoving)
+                Moving(onDone, detailsViewModel::stopMoving, Modifier.padding(16.dp))
                 return@Column
             }
         }
         val detailsEdits = DetailsEdits(
             onMove = {
-                showsTrip = false // to look at the spot
                 map.goBack()
                 detailsViewModel.startMoving()
             },
@@ -144,31 +143,51 @@ internal fun SpotContent(
             return@Column
         }
         var isVehicleOpen by rememberSaveable { mutableStateOf(false) }
-        val vehicle = edits.vehicle?.takeIf { spot.source is SpotSource.Pin }
         val onIcon = { isVehicleOpen = !isVehicleOpen }
-        PinAndName(state, spot, isVehicleOpen, onIcon.takeIf { vehicle != null })
-        if (vehicle != null && isVehicleOpen) VehicleEditor(vehicle, nameText(spot), onClose = { isVehicleOpen = false })
-        Parked(state, spot, edits.details.onMove)
-        val swaps = SwapEdits(
-            onSwap = {
-                isVehicleOpen = false // it has the name of the one it was
-                edits.swaps.onSwap(it)
-            },
-            onUndo = {
-                isVehicleOpen = false
-                edits.swaps.onUndo()
-            },
-        )
-        VehicleSwap(state, spot, swaps)
-        if (spot.source !is SpotSource.RideEnd) Details(details, spot, edits.details)
-        HorizontalDivider()
+        PinAndName(state, spot, isVehicleOpen, onIcon.takeIf { edits.vehicleAt(spot) != null })
+        Parked(state, spot)
+        SpotAbout(AboutSpot(state, details, edits, links), spot, isVehicleOpen, onCloseVehicle = { isVehicleOpen = false }, tripOnMap)
+    }
+}
+
+/** What is known of a spot, what can be done to it and where it leads. */
+class AboutSpot(val state: SpotUiState, val details: DetailsUiState, val edits: SpotEdits, val links: SpotLinks)
+
+/** Only the vehicle at a pin can be edited. */
+internal fun SpotEdits.vehicleAt(spot: ParkingSpot): VehicleEdits? = vehicle?.takeIf { spot.source is SpotSource.Pin }
+
+/**
+ * All about [spot] but what it is and since when, which stands above it: the editor of its vehicle while [isVehicleOpen], the last trip,
+ * what the user adds and corrects, and why the app thinks so. Without [tripOnMap] the map decides by itself what it shows of the trip.
+ */
+@Composable
+internal fun SpotAbout(about: AboutSpot, spot: ParkingSpot, isVehicleOpen: Boolean, onCloseVehicle: () -> Unit, tripOnMap: TripOnMap?) {
+    val (state, edits) = about.state to about.edits
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val vehicle = edits.vehicleAt(spot)
+        if (vehicle != null && isVehicleOpen) VehicleEditor(vehicle, nameText(spot), onCloseVehicle)
         if (spot.transport != null) {
             Trip(state.trip, tripOnMap)
             HorizontalDivider()
         }
+        val swaps = SwapEdits(
+            onSwap = {
+                onCloseVehicle() // it has the name of the one it was
+                edits.swaps.onSwap(it)
+            },
+            onUndo = {
+                onCloseVehicle()
+                edits.swaps.onUndo()
+            },
+        )
+        VehicleSwap(state, spot, swaps)
+        // What isn't there any more, or was never set, has no place to correct.
+        if (state.canRemove) TextButton(onClick = edits.details.onMove) { Text(stringResource(R.string.details_move)) }
+        if (spot.source !is SpotSource.RideEnd) Details(about.details, spot, edits.details)
+        HorizontalDivider()
         Story(state.story)
         HorizontalDivider()
-        SpotEnds(state, spot, edits.onRemove, links)
+        SpotEnds(state, spot, edits.onRemove, about.links)
     }
 }
 
@@ -183,24 +202,19 @@ private fun PinAndName(state: SpotUiState, spot: ParkingSpot, isOpen: Boolean, o
     }
 }
 
-/** Since when it stands there, how far that is, and what one does with it. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Since when it stands there, how far that is, and the way to it. */
 @Composable
-private fun Parked(state: SpotUiState, spot: ParkingSpot, onMove: () -> Unit) {
+private fun Parked(state: SpotUiState, spot: ParkingSpot) {
     Text(agoText(spot.timeMillis), style = MaterialTheme.typography.bodyLarge)
     spot.leftMillis?.let { Text(stringResource(R.string.spot_left_at, momentText(it))) }
     state.latestLoc?.let { Text(distanceText(spot, it), style = MaterialTheme.typography.bodyMedium) }
     val context = LocalContext.current
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { context.navigateTo(spot) }) { Text(stringResource(R.string.spot_navigate)) }
-        // What isn't there any more, or was never set, has no place to correct.
-        if (state.canRemove) TextButton(onClick = onMove) { Text(stringResource(R.string.details_move)) }
-    }
+    Button(onClick = { context.navigateTo(spot) }) { Text(stringResource(R.string.spot_navigate)) }
 }
 
 /** The trip that ended here. */
 @Composable
-private fun Trip(search: TripSearch, onMap: TripOnMap) {
+private fun Trip(search: TripSearch, onMap: TripOnMap?) {
     Text(stringResource(R.string.spot_last_trip), style = MaterialTheme.typography.titleMedium)
     val trip = (search as? TripSearch.Done)?.trip
     if (trip == null) {
@@ -209,6 +223,7 @@ private fun Trip(search: TripSearch, onMap: TripOnMap) {
     }
     Text(tripTimesText(trip), style = MaterialTheme.typography.bodyLarge)
     Text(tripLengthText(trip), style = MaterialTheme.typography.bodyMedium)
+    if (onMap == null) return
     TextButton(onClick = { onMap.onChange(!onMap.isShown) }) {
         Text(stringResource(if (onMap.isShown) R.string.spot_trip_hide else R.string.spot_trip_show))
     }

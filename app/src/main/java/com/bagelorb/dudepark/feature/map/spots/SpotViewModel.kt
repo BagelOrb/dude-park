@@ -17,6 +17,7 @@ import com.bagelorb.dudepark.domain.spots.LastTrip
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
 import com.bagelorb.dudepark.domain.spots.StoryStep
+import com.bagelorb.dudepark.feature.map.GeoPoint
 import com.bagelorb.dudepark.feature.map.pinLooksOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -47,6 +48,9 @@ data class SpotUiState(
 ) {
     /** A pin that a trip took is history, and the end of a ride was never set: only what is said to stand there can be removed. */
     val canRemove: Boolean get() = spot != null && spot.leftMillis == null && spot.source !is SpotSource.RideEnd
+
+    /** The way of the last trip, empty while it is looked up and when there is none. */
+    val way: List<GeoPoint> get() = (trip as? TripSearch.Done)?.trip?.way.orEmpty().map { it.toGeoPoint() }
 }
 
 /** What the pin can be of instead: its [options], none for a spot without a pin, and what came of choosing one. */

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -35,10 +36,12 @@ import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -69,56 +72,99 @@ class HomeLinks(
     val onSettings: () -> Unit,
     /** Starts looking for where a drive or ride ends; null while the app does that already. */
     val onFind: (() -> Unit)?,
+    /** Where the details of what is shown lead. */
+    val spot: SpotLinks,
 )
 
 /**
- * The home screen: a map with what is parked and a sheet about one of them on it. Pulling the sheet up, or *Other places*, lists the other
- * places, which appear on the same map. [banner] is what must be said above it all, such as that tracking is off; it gets whether the
- * app knows of nothing yet, so that the sheet offers to start it.
+ * The home screen: a map with what is parked and a sheet about one of them on it. Pulling the sheet up, or choosing one, shows all about
+ * it, from [viewModelsOf] its spot, and its last trip on the map; *Other places* lists those, which appear on the map too. [banner] is
+ * what must be said above it all, such as that tracking is off; it gets whether the app knows of nothing yet, so that the sheet offers
+ * to start it.
  */
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
     myLocation: MyLocationViewModel,
     links: HomeLinks,
+    viewModelsOf: @Composable (SpotSource) -> SpotViewModels,
     modifier: Modifier = Modifier,
     banner: @Composable (isFirst: Boolean) -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val mine by myLocation.uiState.collectAsStateWithLifecycle()
-    val map = remember { SpotMapState() }
+    val map = rememberSaveable(saver = SpotMapState.Saver) { SpotMapState() }
     val snackbar = remember { SnackbarHostState() }
     SpotEditSnackbar(viewModel.outcomes, snackbar, viewModel::undo)
+    val shown = state.shownSpot
+    val viewModels = shown?.let { key(it.source) { viewModelsOf(it.source) } }
+    val about = viewModels?.let { key(shown.source) { aboutOf(shown, it, viewModel, map, links.spot) } }
+    val onAdd = {
+        viewModel.setMode(HomeMode.ANSWER) // what is added is what Home is about then
+        links.onAdd()
+    }
     val actions = HomeSheetActions(
         onChoose = viewModel::choose,
         onMode = viewModel::setMode,
         onItWasHere = viewModel::correctTo,
-        onDetails = { links.onSpot(it.source) },
-        onParkHere = { map.centre()?.let { viewModel.placeAt(Place(it.latitude, it.longitude)) } },
-        onAdd = links.onAdd,
+        onOther = { links.onSpot(it.source) },
+        onSet = {
+            map.centre()?.let { Place(it.latitude, it.longitude) }?.let { place ->
+                if (state.mode != HomeMode.MOVING) {
+                    viewModel.placeAt(place)
+                } else {
+                    if (shown != null) viewModels?.details?.move(shown, place)
+                    viewModel.setMode(HomeMode.DETAILS)
+                }
+            }
+        },
+        onAdd = onAdd,
         onFind = links.onFind,
         onRemove = viewModel::remove,
     )
     // Not over the Undo of what made it the user's own.
     if (state.asksOnlyOwn && snackbar.currentSnackbarData == null) OnlyOwnDialog(viewModel::showOnlyOwn)
-    HomeContent(state, actions, links, snackbar, modifier, { banner(state.current != null && state.shown == null) }) { coveredPx ->
+    HomeContent(state, actions, links, snackbar, about, modifier, { banner(state.current != null && state.shown == null) }) { coveredPx ->
         // Without any spot the map starts where the phone was, but doesn't follow it: the user may be looking around.
         var start by remember { mutableStateOf<GeoPoint?>(null) }
         val me = newestOf(state.latestLoc, mine.loc)
         if (start == null) start = me
         val markers = markersOf(state)
         Box(Modifier.fillMaxSize()) {
-            SpotMap(markers, me, cameraOf(state, start), Modifier.fillMaxSize(), map, coveredPx) { marker ->
-                spotOf(marker, state)?.let { spot ->
-                    if (marker is SpotMarker.Pin) viewModel.choose(HomeAnswer.At(spot)) // so that it is the shown one on coming back
-                    links.onSpot(spot.source)
-                }
+            // The numbered places are what the map is about while they are listed.
+            val way = about?.state?.way.orEmpty().takeIf { state.mode != HomeMode.OTHERS }.orEmpty()
+            SpotMap(markers, me, cameraOf(state, start, way, map.before), Modifier.fillMaxSize(), map, coveredPx, way) { marker ->
+                val spot = spotOf(marker, state)?.takeUnless { state.mode.isPointing } ?: return@SpotMap
+                if (marker is SpotMarker.Pin) viewModel.choose(HomeAnswer.At(spot)) else links.onSpot(spot.source)
             }
-            if (state.mode == HomeMode.PLACING) {
+            if (state.mode.isPointing) {
                 MyLocationButton(myLocation, map, Modifier.align(Alignment.BottomEnd).padding(8.dp))
             }
         }
     }
+}
+
+/** Whether the map moves under a fixed pin. */
+private val HomeMode.isPointing: Boolean get() = this == HomeMode.PLACING || this == HomeMode.MOVING
+
+/** All about [spot]. What is taken away or changed there is [home]'s to do, as that may be about another spot afterwards. */
+@Composable
+private fun aboutOf(spot: ParkingSpot, viewModels: SpotViewModels, home: HomeViewModel, map: SpotMapState, links: SpotLinks): AboutSpot {
+    val state by viewModels.spot.uiState.collectAsStateWithLifecycle()
+    val details by viewModels.details.uiState.collectAsStateWithLifecycle()
+    val detailsEdits = DetailsEdits(
+        onMove = {
+            map.goBack()
+            home.setMode(HomeMode.MOVING)
+        },
+        onUndoMove = { viewModels.details.undoMove(spot) },
+        viewModels.details::setNote, viewModels.details::removePhoto, rememberPicturePicker(viewModels.details::usePhoto),
+    )
+    // Undoing these is in the snackbar.
+    val edits = SpotEdits(
+        home::removeSpot, onUndo = {}, SwapEdits(home::swap, onUndo = {}), detailsEdits, viewModels.vehicle?.let { vehicleEditsOf(it) },
+    )
+    return AboutSpot(state, details, edits, links)
 }
 
 private fun spotOf(marker: SpotMarker, state: HomeUiState): ParkingSpot? = when (marker) {
@@ -126,7 +172,7 @@ private fun spotOf(marker: SpotMarker, state: HomeUiState): ParkingSpot? = when 
     is SpotMarker.Pin -> state.current?.spots.orEmpty().firstOrNull { it.place.toGeoPoint() == marker.position }
 }
 
-/** The home screen around its [map], which gets how many pixels of it the sheet covers. */
+/** The home screen around its [map], which gets how many pixels of it the sheet covers; [about] tells all about the shown spot. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HomeContent(
@@ -134,30 +180,47 @@ internal fun HomeContent(
     actions: HomeSheetActions,
     links: HomeLinks,
     snackbar: SnackbarHostState,
+    about: AboutSpot?,
     modifier: Modifier = Modifier,
     banner: @Composable () -> Unit = {},
     map: @Composable (coveredPx: Float) -> Unit,
 ) {
     val density = LocalDensity.current
     var peekPx by remember { mutableIntStateOf(0) }
-    var sheetPx by remember { mutableIntStateOf(0) }
+    var belowPx by remember { mutableIntStateOf(0) }
     val screenPx = LocalWindowInfo.current.containerSize.height
     val scaffold = rememberBottomSheetScaffoldState(snackbarHostState = snackbar)
-    SheetFollowsMode(scaffold, state.mode, actions.onMode)
-    BackHandler(enabled = state.mode != HomeMode.ANSWER) { actions.onMode(HomeMode.ANSWER) }
+    val spot = state.shownSpot
+    SheetFollowsMode(scaffold, state.mode, pulledUp = if (spot != null) HomeMode.DETAILS else HomeMode.OTHERS, actions.onMode)
+    BackHandler(enabled = state.mode != HomeMode.ANSWER) {
+        actions.onMode(if (state.mode == HomeMode.MOVING) HomeMode.DETAILS else HomeMode.ANSWER)
+    }
+    val editsVehicle = key(spot?.source) { rememberSaveable { mutableStateOf(false) } }
+    val isVehicleOpen = editsVehicle.value && state.mode == HomeMode.DETAILS
+    val onIcon = {
+        editsVehicle.value = !isVehicleOpen
+        if (state.mode != HomeMode.DETAILS) actions.onMode(HomeMode.DETAILS)
+    }
+    val vehicle = VehicleToggle(isVehicleOpen, onIcon.takeIf { spot != null && about?.edits?.vehicleAt(spot) != null })
     BottomSheetScaffold(
         sheetContent = {
-            Column(Modifier.onSizeChanged { sheetPx = it.height }) {
-                Column(Modifier.onSizeChanged { peekPx = it.height }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    BottomSheetDefaults.DragHandle()
-                    HomeAnswer(state, actions, Modifier.padding(bottom = 8.dp).navigationBarsPadding())
-                }
-                if (state.mode != HomeMode.PLACING) {
-                    val listHeight = with(density) { (screenPx * OTHERS_SHARE).toDp() }
-                    OtherSpots(
-                        state, actions,
-                        Modifier.heightIn(max = listHeight).verticalScroll(rememberScrollState()).navigationBarsPadding(),
-                    )
+            Column(Modifier.onSizeChanged { peekPx = it.height }, horizontalAlignment = Alignment.CenterHorizontally) {
+                BottomSheetDefaults.DragHandle()
+                HomeAnswer(state, actions, vehicle, Modifier.padding(bottom = 8.dp).navigationBarsPadding())
+            }
+            if (!state.mode.isPointing) {
+                val height = with(density) { (screenPx * BELOW_SHARE).toDp() }
+                // Above the keyboard, which is no reason for the map to move.
+                val below = Modifier.imePadding().onSizeChanged { belowPx = it.height }.heightIn(max = height)
+                if (state.mode == HomeMode.OTHERS || spot == null || about == null) {
+                    OtherSpots(state, actions, below.verticalScroll(rememberScrollState()).navigationBarsPadding())
+                } else {
+                    key(spot.source) {
+                        val content = below.verticalScroll(rememberScrollState()).navigationBarsPadding()
+                        Column(content.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                            SpotAbout(about, spot, isVehicleOpen, onCloseVehicle = { editsVehicle.value = false }, tripOnMap = null)
+                        }
+                    }
                 }
             }
         },
@@ -165,16 +228,16 @@ internal fun HomeContent(
         scaffoldState = scaffold,
         sheetPeekHeight = with(density) { peekPx.toDp() },
         sheetDragHandle = null,
-        sheetSwipeEnabled = state.mode != HomeMode.PLACING,
+        sheetSwipeEnabled = !state.mode.isPointing,
     ) { padding ->
         // The map ends above the lowered sheet, so its attribution stays in view.
         Box(Modifier.fillMaxSize().padding(padding)) {
-            map(if (state.mode == HomeMode.OTHERS) (sheetPx - peekPx).coerceAtLeast(0).toFloat() else 0f)
-            if (state.mode == HomeMode.PLACING) Crosshair(Modifier.align(Alignment.Center))
+            map(if (state.mode.isRaised) belowPx.toFloat() else 0f)
+            if (state.mode.isPointing) Crosshair(Modifier.align(Alignment.Center))
             Column(Modifier.fillMaxWidth().statusBarsPadding().padding(8.dp)) {
                 banner()
                 Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MapButton(Icons.Filled.Add, R.string.add_title, links.onAdd)
+                    MapButton(Icons.Filled.Add, R.string.add_title, actions.onAdd)
                     MapButton(Icons.AutoMirrored.Filled.List, R.string.history_title, links.onHistory)
                     MapButton(Icons.Filled.Settings, R.string.settings_title, links.onSettings)
                 }
@@ -183,8 +246,11 @@ internal fun HomeContent(
     }
 }
 
-/** The share of the screen the list of other spots may take, so that the map stays in view above it. */
-private const val OTHERS_SHARE = 0.4f
+/** Whether the sheet is up. */
+private val HomeMode.isRaised: Boolean get() = this == HomeMode.DETAILS || this == HomeMode.OTHERS
+
+/** The share of the screen that what is below the answer may take, so that the map stays in view above it. */
+private const val BELOW_SHARE = 0.4f
 
 @Composable
 private fun MapButton(icon: ImageVector, description: Int, onClick: () -> Unit) {
@@ -206,21 +272,22 @@ internal fun Crosshair(modifier: Modifier = Modifier) {
 
 private val CROSSHAIR_SIZE = 48.dp
 
-/** The sheet is up exactly while the other spots are listed, whether a button or the finger did it. */
+/** The sheet is up exactly while there is more than the answer to see, whether a button or the finger did it; that shows [pulledUp]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SheetFollowsMode(scaffold: BottomSheetScaffoldState, mode: HomeMode, onMode: (HomeMode) -> Unit) {
+private fun SheetFollowsMode(scaffold: BottomSheetScaffoldState, mode: HomeMode, pulledUp: HomeMode, onMode: (HomeMode) -> Unit) {
     val sheet = scaffold.bottomSheetState
     val currentMode by rememberUpdatedState(mode)
+    val currentPulledUp by rememberUpdatedState(pulledUp)
     val currentOnMode by rememberUpdatedState(onMode)
     LaunchedEffect(sheet, mode) {
-        if (mode == HomeMode.OTHERS) sheet.expand() else sheet.partialExpand()
+        if (mode.isRaised) sheet.expand() else sheet.partialExpand()
     }
     LaunchedEffect(sheet) {
         // The first value is where it starts, not what a finger did.
         snapshotFlow { sheet.currentValue }.drop(1).collect { value ->
-            if (value == SheetValue.Expanded && currentMode == HomeMode.ANSWER) currentOnMode(HomeMode.OTHERS)
-            if (value == SheetValue.PartiallyExpanded && currentMode == HomeMode.OTHERS) currentOnMode(HomeMode.ANSWER)
+            if (value == SheetValue.Expanded && currentMode == HomeMode.ANSWER) currentOnMode(currentPulledUp)
+            if (value == SheetValue.PartiallyExpanded && currentMode.isRaised) currentOnMode(HomeMode.ANSWER)
         }
     }
 }
@@ -235,7 +302,12 @@ private fun SpotEditSnackbar(
     LaunchedEffect(outcomes, snackbar) {
         outcomes.collectLatest { edit ->
             val undo = edit.undo
-            val message = context.getString(if (undo == null) R.string.map_edit_refused else R.string.home_corrected)
+            val done = when (edit.kind) {
+                SpotEdit.Kind.PLACED -> R.string.home_corrected
+                SpotEdit.Kind.REMOVED -> R.string.home_removed
+                SpotEdit.Kind.SWAPPED -> R.string.home_swapped
+            }
+            val message = context.getString(if (undo == null) R.string.map_edit_refused else done)
             val label = undo?.let { context.getString(R.string.map_edit_undo) }
             val result = snackbar.showSnackbar(message, label, duration = SnackbarDuration.Long)
             if (undo != null && result == SnackbarResult.ActionPerformed) onUndo(undo)

@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.feature.map.spots
 
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
@@ -8,9 +9,12 @@ import com.bagelorb.dudepark.core.spots.SpotActions
 import com.bagelorb.dudepark.core.spots.SpotUndo
 import com.bagelorb.dudepark.domain.pins.PinChanges
 import com.bagelorb.dudepark.domain.pins.Place
+import com.bagelorb.dudepark.domain.pins.SwapOption
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
 import com.bagelorb.dudepark.feature.map.CameraTarget
+import com.bagelorb.dudepark.feature.map.GeoPoint
+import com.bagelorb.dudepark.feature.map.cameraFor
 import java.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -120,7 +124,7 @@ class HomeViewModelTest {
         val refusing = object : SpotActions by day.actions {
             override suspend fun parkedAt(vehicle: Vehicle, place: Place, timeMillis: Long): SpotUndo? = null
         }
-        val vm = watched(HomeViewModel(day.finder, refusing, day.vehicleActions, day.locs.observeLatest(), day.settings, day.clock))
+        val vm = watched(HomeViewModel(day.finder, refusing, day.vehicleActions, day.locs.observeLatest(), day.settings, day.clock, SavedStateHandle()))
 
         vm.outcomes.test {
             vm.placeAt(Place(52.5, 5.5))
@@ -222,8 +226,10 @@ class HomeViewModelTest {
         assertEquals("and once on the map", 2, markersOf(vm.state).size)
 
         vm.choose(vm.state.answers.first { it is HomeAnswer.NoPlace })
+        vm.setMode(HomeMode.OTHERS)
         assertEquals("without a place", listOf(SpotSource.Pin(2)), vm.state.others?.map { it.source })
         vm.choose(vm.state.answers.first { it.vehicle?.isOwn != true })
+        vm.setMode(HomeMode.OTHERS)
         assertEquals("not beside itself", emptyList<SpotSource>(), vm.state.others?.map { it.source })
     }
 
@@ -322,5 +328,110 @@ class HomeViewModelTest {
         }
 
         assertFalse(vm.state.asksOnlyOwn)
+    }
+
+    /** My red car at pin 1 and my van at pin 2, both still there. */
+    private suspend fun twoOfMine() {
+        day.vehicles.add(Vehicle(0, Transport.VEHICLE, 0, "Red car"))
+        day.vehicles.add(Vehicle(0, Transport.VEHICLE, 1, "Van"))
+        val (car, van) = day.vehicles.stored
+        day.addPin(1, east = 0.0, vehicle = car)
+        day.addPin(2, east = 6_000.0, minutesAgo = 50, vehicle = van)
+    }
+
+    private val HomeViewModel.shows get() = state.shownSpot?.source to state.mode
+
+    @Test
+    fun choosingWhatIsParkedOpensItsDetailsAndAVehicleWithoutAPlaceHasNone() = runTest {
+        twoOfMine()
+        add("Lorry")
+        val vm = watched()
+        assertEquals("where it is comes first", HomeMode.ANSWER, vm.state.mode)
+
+        vm.choose(vm.state.answers[1])
+        assertEquals(SpotSource.Pin(2) to HomeMode.DETAILS, vm.shows)
+
+        vm.choose(vm.state.answers.first { it is HomeAnswer.NoPlace })
+        assertEquals(HomeMode.ANSWER, vm.state.mode)
+    }
+
+    @Test
+    fun theDetailsShowTheWholeTripAndTheAnswerOnlyTheSpot() = runTest {
+        day.addPin()
+        val vm = watched()
+        val spot = checkNotNull(vm.state.shownSpot).place.toGeoPoint()
+        val way = listOf(GeoPoint(spot.latitude + 0.1, spot.longitude), spot)
+        assertEquals(CameraTarget.Single(spot), cameraOf(vm.state, null, way))
+
+        vm.setMode(HomeMode.DETAILS)
+        assertEquals(cameraFor(way), cameraOf(vm.state, null, way))
+        assertEquals("no trip", CameraTarget.Single(spot), cameraOf(vm.state, null))
+
+        vm.setMode(HomeMode.MOVING)
+        assertEquals(CameraTarget.Single(spot), cameraOf(vm.state, null, way))
+        assertEquals("turned meanwhile", CameraTarget.Single(way[0]), cameraOf(vm.state, null, way, before = way[0]))
+    }
+
+    @Test
+    fun removingTheSpotClosesItsDetailsAndUndoBringsItBack() = runTest {
+        twoOfMine()
+        val vm = watched()
+        vm.choose(vm.state.answers[1])
+
+        vm.outcomes.test {
+            vm.removeSpot()
+
+            assertEquals(HomeMode.ANSWER, vm.state.mode)
+            assertTrue(vm.state.current!!.spots.none { it.source == SpotSource.Pin(2) })
+            vm.undo(awaitItem().undo!!)
+        }
+        assertEquals(SpotSource.Pin(2), vm.state.shownSpot?.source)
+    }
+
+    @Test
+    fun theDetailsStayAtTheSpotThatGetsAnotherVehicleAndWhenThatIsUndone() = runTest {
+        twoOfMine()
+        val vm = watched()
+        vm.choose(vm.state.answers[1])
+
+        vm.outcomes.test {
+            vm.swap(SwapOption.New)
+
+            assertEquals(SpotSource.Pin(2) to HomeMode.DETAILS, vm.shows)
+            assertFalse(vm.state.shown?.vehicle?.name == "Van")
+            vm.undo(awaitItem().undo!!)
+        }
+        assertEquals(SpotSource.Pin(2) to HomeMode.DETAILS, vm.shows)
+        assertEquals("Van", vm.state.shown?.vehicle?.name)
+    }
+
+    @Test
+    fun claimingAGuessInItsDetailsKeepsThemOpenAndAsksAboutGuessesOnlyAfterwards() = runTest {
+        add("Van")
+        day.addPin()
+        val vm = watched()
+        vm.choose(vm.state.answers.last())
+
+        day.vehicleActions.edit(1) { it.copy(name = "Red car") }
+
+        assertEquals(SpotSource.Pin(1) to HomeMode.DETAILS, vm.shows)
+        assertEquals("Red car", vm.state.shown?.vehicle?.name)
+        assertFalse(vm.state.asksOnlyOwn)
+        vm.setMode(HomeMode.ANSWER)
+        assertTrue(vm.state.asksOnlyOwn)
+        assertEquals("Red car", vm.state.shown?.vehicle?.name)
+    }
+
+    /** Android may end the app while the camera app is in front. */
+    @Test
+    fun theDetailsAreStillOpenAfterTheAppWasEnded() = runTest {
+        twoOfMine()
+        val saved = SavedStateHandle()
+        val vm = watched(day.homeViewModel(saved))
+        vm.choose(vm.state.answers[1])
+
+        assertEquals(SpotSource.Pin(2) to HomeMode.DETAILS, watched(day.homeViewModel(saved)).shows)
+        vm.setMode(HomeMode.ANSWER)
+        assertEquals(HomeMode.ANSWER, watched(day.homeViewModel(saved)).state.mode)
     }
 }
