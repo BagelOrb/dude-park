@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.domain.detection
 
 import com.bagelorb.dudepark.core.model.Loc
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testDetection
 import java.time.Instant
@@ -11,8 +12,10 @@ import kotlin.math.cos
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** [segmentTrack]: which locs are fitted, the blocks and the segments, on real locs (docs/specs/track-segmentation.md). */
+@Category(TestKind.Logic::class)
 class TrackSegmentationTest {
     private val t0 = Instant.parse("2026-01-01T10:00:00Z")
 

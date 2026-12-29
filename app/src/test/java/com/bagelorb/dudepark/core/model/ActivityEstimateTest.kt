@@ -1,10 +1,13 @@
 package com.bagelorb.dudepark.core.model
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class ActivityEstimateTest {
     private val time = Instant.parse("2026-01-01T12:00:00Z")
 

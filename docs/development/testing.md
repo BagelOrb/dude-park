@@ -32,10 +32,51 @@ Test-driven development, adapted from Matt Pocock's
   in-memory Room database (Robolectric), not a fake DAO.
 
 ## Kinds of tests
-| Kind | Where | Runs on | Use for |
-|------|-------|---------|---------|
-| Unit / integration | `app/src/test` | JVM (`testDebugUnitTest`), Robolectric where Android is needed | Domain logic, ViewModels, recorder, repository + Room |
-| Instrumented | `app/src/androidTest` | Device/emulator | Only when the JVM can't: not used in CI yet |
+All tests are in `app/src/test` and run on the JVM. Every test class has exactly one kind, a JUnit category from `TestKind`
+(`core/testing`): `@Category(TestKind.Logic::class)`. `scripts/check-test-kinds.py`, part of `scripts/lint.sh`, refuses a
+class without one or with one that doesn't fit its code.
+
+| Kind | What | Runs in | Time |
+|------|------|---------|------|
+| `logic` | Plain code over values, files and fakes | JVM | 32 s |
+| `viewmodel` | A ViewModel on fakes | JVM | 1 s |
+| `android` | Real Android classes: intents, services, resources, bitmaps, the manifest | Robolectric | 6 s |
+| `database` | A real Room or SQLite database: repositories, migrations, backup, import | Robolectric | 22 s |
+| `screen` | A composable that is shown, read, touched or drawn | Robolectric | 14 s |
+| `simulation` | Many made-up or real tracks or days, scored or timed; chosen by hand | JVM | 40 s |
+
+The times are of one full run in a cloud session (2026-12-29), without building; Robolectric's start counts for the first kind
+that needs it.
+
+The package is the second way to divide them: tests mirror the packages of the app, so `core.pins` or `feature.map` is an area.
+
+Instrumented tests (`app/src/androidTest`, on a device) are for what the JVM can't do; there are none yet.
+
+## Choosing tests
+When an implementation is finished, whoever made it decides which tests are worth running: none, some or all. Weigh what the
+change can break against the time it takes:
+
+| Change | Tests |
+|--------|-------|
+| Comments, a script, a workflow | `none` |
+| Code in one area | the kinds it touches there: `logic viewmodel in feature.map` |
+| A table, a query, backup or import | `database`, or narrower: `logic database in core.data core.database core.backup core.export` |
+| Detection, classification or park pins | `logic simulation in domain core.pins core.track scenario` |
+| A dependency, the Gradle setup, a model or setting that is used everywhere | `all` |
+
+```
+scripts/run-tests.py logic database            # kinds
+scripts/run-tests.py all in feature.map        # an area: a package and those below it
+scripts/run-tests.py logic in core.pins TripsTest
+```
+
+**In CI** the PR says it, in the same words, on the line `Tests:` of its body, with the reason after a dash: `Tests: none — only a
+comment`. A PR without the line runs all; a line that can't be read fails the job. `none` still compiles the tests. The
+job `real-tracks` scores the [real tracks](test-journeys.md#real-tracks) when the choice includes `simulation` in `scenario`. CI reads the line when a job starts, so after
+editing it, push or run the job again. **On `main` all tests run** after each merge, so a wrong choice shows up there. Whoever
+merged a PR that ran fewer looks at that run and fixes what is red.
+
+## Techniques
 
 ViewModels are tested through their `StateFlow<UiState>` with Turbine and
 `kotlinx-coroutines-test` (`runTest`, `StandardTestDispatcher` injected or set as
@@ -43,8 +84,7 @@ ViewModels are tested through their `StateFlow<UiState>` with Turbine and
 
 Statistical code is tested on seeded simulations with the thresholds of its
 spec (`SegmentationSimulationTest`, `SegmentationDayTest`); the measured rates
-are printed into the test report. The full-day test has the JUnit category
-`SlowTest`; it runs with the others, in CI too.
+are printed into the test report. Their kind is `simulation`.
 
 The detection, classification and park pins together are scored on whole [test journeys](test-journeys.md), made up and real.
 
@@ -68,7 +108,5 @@ Keep logic out of composables, so that plain tests reach it. Where a gesture or 
 `InspectDialogTest`).
 
 ## Commands
-- All unit tests: `./gradlew testDebugUnitTest`
+- A selection: `scripts/run-tests.py …` ([choosing tests](#choosing-tests)); in Gradle itself, `-Pkinds=logic,database`
 - One class: `./gradlew testDebugUnitTest --tests '*LocationRecorderTest'`
-
-Locally, run the classes a change affects; CI runs them all ([workflow](workflow.md#from-ticket-to-main)).

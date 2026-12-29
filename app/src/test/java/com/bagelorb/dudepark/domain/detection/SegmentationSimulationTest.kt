@@ -1,13 +1,16 @@
 package com.bagelorb.dudepark.domain.detection
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /**
  * The required simulation tests of docs/specs/track-segmentation.md: seeded cases, with the thresholds of its table. The measured rates are
  * printed (and are in the test report), 200 seeds per case and 400 for the walks, the short still blocks and the city
  * block.
  */
+@Category(TestKind.Simulation::class)
 class SegmentationSimulationTest {
     private fun rate(name: String, required: Double, seeds: Int = 200, success: (Int) -> Boolean): String? {
         val rate = 100.0 * (0 until seeds).count(success) / seeds

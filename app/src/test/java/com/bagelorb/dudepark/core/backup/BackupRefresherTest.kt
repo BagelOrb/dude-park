@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.core.backup
 import com.bagelorb.dudepark.core.testing.FakeBackupState
 import com.bagelorb.dudepark.core.testing.FakeDatabaseBackup
 import com.bagelorb.dudepark.core.testing.TestClock
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import java.io.IOException
 import java.time.Duration
@@ -16,8 +17,10 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@Category(TestKind.Logic::class)
 class BackupRefresherTest {
     private val backup = FakeDatabaseBackup()
     private val clock = TestClock()

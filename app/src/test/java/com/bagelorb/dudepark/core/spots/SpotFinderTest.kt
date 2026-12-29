@@ -13,6 +13,7 @@ import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.FakeVehicleRepository
 import com.bagelorb.dudepark.core.testing.SimulatedLog
 import com.bagelorb.dudepark.core.testing.TestClock
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.metersBetween
@@ -26,8 +27,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** Over a day in which a drive ends 6 km east, a second one 12 km east and a walk follows. */
+@Category(TestKind.Logic::class)
 class SpotFinderTest {
     private val locs = FakeLocRepository()
     private val estimates = FakeActivityEstimateRepository()

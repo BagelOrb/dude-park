@@ -1,9 +1,12 @@
 package com.bagelorb.dudepark.core.selection
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class SelectionStoreTest {
     private val store = SelectionStore()
     private val range = Selection(100, 300, SelectionKind.RANGE)

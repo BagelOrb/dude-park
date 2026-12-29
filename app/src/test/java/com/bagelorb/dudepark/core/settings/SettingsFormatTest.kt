@@ -1,13 +1,16 @@
 package com.bagelorb.dudepark.core.settings
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** Reading and writing the user file: overlay on the defaults, and what is dropped. */
+@Category(TestKind.Logic::class)
 class SettingsFormatTest {
     private val spec = SettingsSpec.parse(SettingsSpecTest.DEFAULTS_JSON)
     private val logged = mutableListOf<String>()

@@ -1,9 +1,12 @@
 package com.bagelorb.dudepark.core.ui
 
 import com.bagelorb.dudepark.core.model.ActivityClass
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class ActivityColorsTest {
     private fun hex(argb: Int) = "#%06x".format(argb and 0xFFFFFF)
 

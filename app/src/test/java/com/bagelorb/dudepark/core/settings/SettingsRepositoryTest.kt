@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.core.settings
 import app.cash.turbine.test
 import com.bagelorb.dudepark.core.testing.FakeSettingsDocuments
 import com.bagelorb.dudepark.core.testing.InMemorySettingsStore
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import java.time.LocalDate
@@ -11,7 +12,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class SettingsRepositoryTest {
     private val spec = SettingsSpec.parse(SettingsSpecTest.DEFAULTS_JSON)
     private val store = InMemorySettingsStore()

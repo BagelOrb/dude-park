@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.feature.account
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import kotlinx.coroutines.Dispatchers
@@ -11,8 +12,10 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@Category(TestKind.Logic::class)
 class SettingsPageTest {
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())

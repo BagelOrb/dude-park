@@ -1,13 +1,16 @@
 package com.bagelorb.dudepark.feature.account
 
 import com.bagelorb.dudepark.core.settings.CheckResult
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** What the number dialog makes of the typed text. */
+@Category(TestKind.Logic::class)
 class SettingInputTest {
     private fun check(key: String, text: String) = checkSettingInput(testSettingsSpec.def(key), text)
 

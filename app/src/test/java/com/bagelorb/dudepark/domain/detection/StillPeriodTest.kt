@@ -1,13 +1,16 @@
 package com.bagelorb.dudepark.domain.detection
 
 import com.bagelorb.dudepark.core.model.Loc
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
 import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** The period σ and n_eff of docs/specs/still-period-gaps.md, with the correlation time of 5 minutes. */
+@Category(TestKind.Logic::class)
 class StillPeriodTest {
     private val t0 = Instant.parse("2026-01-01T10:00:00Z")
     private val tau = Duration.ofMinutes(5)

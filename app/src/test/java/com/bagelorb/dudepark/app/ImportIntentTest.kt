@@ -2,13 +2,16 @@ package com.bagelorb.dudepark.app
 
 import android.content.Intent
 import android.net.Uri
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
+@Category(TestKind.Android::class)
 class ImportIntentTest {
     private val file = Uri.parse("content://com.example.chat/files/failure.json")
 

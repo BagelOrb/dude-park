@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.feature.map
 
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.analysedTrackOf
 import com.bagelorb.dudepark.domain.detection.TrackPoint
@@ -10,7 +11,9 @@ import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class LocInspectionTest {
     private val t0 = Instant.parse("2026-01-01T10:00:00Z")
     private val locs = listOf(

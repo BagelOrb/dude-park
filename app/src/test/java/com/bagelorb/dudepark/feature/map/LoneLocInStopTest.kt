@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.feature.map
 
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Duration
@@ -9,8 +10,10 @@ import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** A Lone loc within a stop's time span follows the stop in the track, so points can lie inside the one before them. */
+@Category(TestKind.Logic::class)
 class LoneLocInStopTest {
     private val maxGap = Duration.ofMinutes(5)
     private val track = listOf(stop(0, 1200, 52.0), loc(60, 52.001), loc(1260, 52.01))

@@ -4,11 +4,14 @@ import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.settings.SettingKeys
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class PinLooksTest {
     @Test
     fun everyLogoAndColourThatCanBeChosenExistsAndTheOtherWayRound() {

@@ -4,6 +4,7 @@ import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.selection.MapFocus
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.analysedTrackOf
 import com.bagelorb.dudepark.domain.classification.ActivityPeriod
@@ -14,11 +15,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /**
  * Taps on the Timeline. The screen is 720 px tall and shows 2 hours up to [now], so 1 px is 10 s and 1 minute is 6 px.
  * The gutter is 48 px wide. A tap counts within 24 px.
  */
+@Category(TestKind.Logic::class)
 class TimelineHitTestTest {
     private val now = Instant.parse("2026-03-10T12:00:00Z")
     private val maxAge = Duration.ofMinutes(2)

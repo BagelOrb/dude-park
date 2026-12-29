@@ -6,11 +6,14 @@ import com.bagelorb.dudepark.core.model.ActivityClass.ON_FOOT
 import com.bagelorb.dudepark.core.model.ActivityClass.STILL
 import com.bagelorb.dudepark.core.model.ActivityClass.VEHICLE
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.testing.TestKind
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** The journeys of docs/specs/activity-classification.md, each over [SEEDS], through the real detection with the shipped settings. */
+@Category(TestKind.Logic::class)
 class JourneyTest {
     private val commute = listOf(Leg(ON_FOOT, 10, 4.8), Leg(BICYCLE, 20, 16.0), Leg(ON_FOOT, 5, 4.8), Leg(STILL, 60, 0.0))
 

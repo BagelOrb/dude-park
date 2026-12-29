@@ -9,16 +9,19 @@ import com.bagelorb.dudepark.core.database.LocEntity
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.TimeWindow
+import com.bagelorb.dudepark.core.testing.TestKind
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /** Keyset paging on `id` through the real repositories on a real in-memory Room database. */
 @RunWith(RobolectricTestRunner::class)
+@Category(TestKind.Database::class)
 class ChunkedReadTest {
     private lateinit var database: DudeParkDatabase
     private lateinit var locs: LocRepository

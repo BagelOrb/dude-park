@@ -8,10 +8,13 @@ import com.bagelorb.dudepark.core.model.PinRemoval.By.TRIP
 import com.bagelorb.dudepark.core.model.PinRemoval.By.USER
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** The user says where the red car stands; places are metres north. */
+@Category(TestKind.Logic::class)
 class PlaceVehicleTest {
     private val car = Vehicle(1, Transport.VEHICLE, 0, "Red car")
 

@@ -8,6 +8,7 @@ import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.TimeWindow
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testDetection
 import java.time.Duration
 import java.time.Instant
@@ -18,11 +19,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /** The real repository on a real in-memory Room database. */
 @RunWith(RobolectricTestRunner::class)
+@Category(TestKind.Database::class)
 class ActivityEstimateRepositoryTest {
     private lateinit var database: DudeParkDatabase
     private lateinit var repository: ActivityEstimateRepository

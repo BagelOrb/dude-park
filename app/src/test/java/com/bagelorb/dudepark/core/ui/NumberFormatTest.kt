@@ -1,8 +1,11 @@
 package com.bagelorb.dudepark.core.ui
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class NumberFormatTest {
     @Test
     fun aWholeNumberHasNoDecimals() = assertEquals("5", formatNumber(5.0))

@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.scenario
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.domain.detection.distanceMeters
 import java.io.File
 import java.util.Locale
@@ -12,11 +13,13 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /**
  * Real tracks of people who noted how they travelled, with Google's estimates made up, since the tracks have none. Runs only where
  * scripts/geolife.py put the tracks: they may not be in the repo. Nothing that this prints or fails with may hold a loc.
  */
+@Category(TestKind.Simulation::class)
 class RealTracksTest {
     @Test
     fun realTracksAreAsRightAsTheyWere() {

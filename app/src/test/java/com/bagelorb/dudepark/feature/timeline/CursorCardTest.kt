@@ -5,13 +5,16 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.testing.ComposeHost
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /** The lines of the card at the cursor. */
 @RunWith(RobolectricTestRunner::class)
+@Category(TestKind.Screen::class)
 class CursorCardTest {
     @Test
     fun withoutAnEstimateThatSaysSomethingThereIsNoGoogleLine() {

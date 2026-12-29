@@ -8,12 +8,15 @@ import com.bagelorb.dudepark.core.model.PinRemoval.By.TRIP
 import com.bagelorb.dudepark.core.model.PinRemoval.By.USER
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testParkPinRules
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** The Volvo and the Fiat stand at home (0 m), and trips go to work and the shop; times are minutes. */
+@Category(TestKind.Logic::class)
 class VehicleSwapTest {
     private val volvo = Vehicle(1, Transport.VEHICLE, 0, "Volvo")
     private val fiat = Vehicle(2, Transport.VEHICLE, 0, "Fiat")

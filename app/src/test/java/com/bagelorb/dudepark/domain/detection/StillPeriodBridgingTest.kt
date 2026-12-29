@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.domain.detection
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.Loc
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testDetection
 import java.time.Duration
@@ -10,8 +11,10 @@ import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** Bridging of docs/specs/still-period-gaps.md, through `mergeStationaryPeriods` and, for the reusable part, `bridgePeriods`. */
+@Category(TestKind.Logic::class)
 class StillPeriodBridgingTest {
     private val t0 = Instant.parse("2026-01-01T17:00:00Z")
 

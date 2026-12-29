@@ -1,11 +1,14 @@
 package com.bagelorb.dudepark.core.settings
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class SettingsSpecTest {
     @Test
     fun theRealDefaultsFileParses() {

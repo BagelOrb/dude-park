@@ -7,6 +7,7 @@ import com.bagelorb.dudepark.core.selection.Selection
 import com.bagelorb.dudepark.core.selection.SelectionKind
 import com.bagelorb.dudepark.core.settings.Settings
 import com.bagelorb.dudepark.core.testing.SimulatedLog
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import com.bagelorb.dudepark.core.track.TrackLog
 import com.bagelorb.dudepark.core.track.analyseTrack
@@ -17,7 +18,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class SelectionActionsTest {
     private val loc = Selection(50_000, 50_000, SelectionKind.LOC, 52.0, 5.0)
 

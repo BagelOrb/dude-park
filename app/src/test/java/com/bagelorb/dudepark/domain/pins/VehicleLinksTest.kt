@@ -6,11 +6,14 @@ import com.bagelorb.dudepark.core.model.PinRemoval.By.CORRECTION
 import com.bagelorb.dudepark.core.model.PinRemoval.By.TRIP
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** Which pins are of the same vehicle; places are metres north of home, times are minutes. */
+@Category(TestKind.Logic::class)
 class VehicleLinksTest {
     private val volvo = Vehicle(1, Transport.VEHICLE, 0, "Volvo")
     private val fiat = Vehicle(2, Transport.VEHICLE, 1, "Fiat")

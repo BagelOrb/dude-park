@@ -1,13 +1,16 @@
 package com.bagelorb.dudepark.core.settings
 
 import com.bagelorb.dudepark.core.model.TimeFilter
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** The time filter as the `map.*` settings describe it. */
+@Category(TestKind.Logic::class)
 class TimeFilterSettingsTest {
     private fun settings(vararg values: Pair<String, Any?>) = Settings.defaults(testSettingsSpec).withValues(values.toMap())!!
 

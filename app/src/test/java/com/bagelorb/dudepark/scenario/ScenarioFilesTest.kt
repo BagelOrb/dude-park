@@ -1,12 +1,15 @@
 package com.bagelorb.dudepark.scenario
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import java.io.File
 import java.time.Instant
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** The files to look at: every scenario as an export the app opens, and a report of them all. */
+@Category(TestKind.Simulation::class)
 class ScenarioFilesTest {
     @Test
     fun everyScenarioIsAFileThatReadsBackTheSame() = runTest {

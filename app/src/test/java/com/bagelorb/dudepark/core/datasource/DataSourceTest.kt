@@ -17,6 +17,7 @@ import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
 import com.bagelorb.dudepark.core.testing.FakeSettingsDocuments
 import com.bagelorb.dudepark.core.testing.InMemorySettingsStore
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.anExportHeader
 import com.bagelorb.dudepark.core.testing.exportTestSettings
@@ -41,9 +42,11 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** Own or imported: what the map reads, with the settings that go with it. */
 @OptIn(ExperimentalCoroutinesApi::class)
+@Category(TestKind.Logic::class)
 class DataSourceTest {
     private val ownLocs = FakeLocRepository()
     private val ownEstimates = FakeActivityEstimateRepository()

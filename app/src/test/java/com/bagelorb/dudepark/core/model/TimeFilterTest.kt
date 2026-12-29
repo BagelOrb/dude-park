@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.core.model
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -7,8 +8,10 @@ import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** [TimeFilter.window] with a fixed clock and zone. */
+@Category(TestKind.Logic::class)
 class TimeFilterTest {
     private fun clock(instant: String, zone: String = "UTC") = Clock.fixed(Instant.parse(instant), ZoneId.of(zone))
 

@@ -13,10 +13,11 @@ subagent yourself, explore directly.
 ## Commands
 - Fast checks, no SDK needed: `scripts/lint.sh` (`--fix` formats). The pre-commit hook runs it;
   switch it on with `git config core.hooksPath .githooks`.
-- Before every push: `scripts/lint.sh` and the tests your change affects,
-  `./gradlew testDebugUnitTest --tests '*NameOfTest'` (repeat `--tests` for more classes).
-- Full checks (`./gradlew testDebugUnitTest lintDebug assembleDebug`) run in CI on every PR. Don't run them
-  locally too, except to reproduce a CI failure.
+- Before every push: `scripts/lint.sh`.
+- When the implementation is finished, **decide which tests are worth running: none, some or all**. Running them all is
+  not the rule. `scripts/run-tests.py logic database in core.data` runs kinds of tests in an area; `all` and `none` work
+  too. The PR's `Tests:` line makes the same choice for CI (`docs/development/testing.md`, *Choosing tests*).
+- CI also runs Android lint and the debug build on every PR. Don't repeat those locally, except to reproduce a failure.
 - Local builds need `local.properties` with `sdk.dir=…` (gitignored); in cloud
   sessions the SDK is at `/opt/android-sdk`.
 

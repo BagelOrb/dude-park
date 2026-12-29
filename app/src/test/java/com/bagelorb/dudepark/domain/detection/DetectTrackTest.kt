@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.domain.detection
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testDetection
 import java.time.Instant
@@ -9,8 +10,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** [detectTrack] and [undetectedTrack], the track the map and the Timeline show with merging on and off. */
+@Category(TestKind.Logic::class)
 class DetectTrackTest {
     private val start = Instant.parse("2026-03-10T12:00:00Z")
     private val stillLocs = (0L until 5L).map { aLoc(time = start.plusSeconds(it * 60)) }
@@ -47,6 +50,7 @@ class DetectTrackTest {
 }
 
 /** A recompute that a newer setting overtakes is cancelled between locs, not run to the end. */
+@Category(TestKind.Logic::class)
 class DetectTrackCancellationTest {
     private fun minuteLocs(count: Int) = (0 until count).map { aLoc(time = Instant.ofEpochSecond(60L * it)) }
 

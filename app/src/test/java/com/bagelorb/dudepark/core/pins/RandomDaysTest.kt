@@ -9,6 +9,7 @@ import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkPinRepository
 import com.bagelorb.dudepark.core.testing.SimulatedLog
 import com.bagelorb.dudepark.core.testing.TestClock
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testParkPinKeeper
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.domain.detection.distanceMeters
@@ -17,8 +18,10 @@ import kotlin.random.Random
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** Random days (the same in every run) against a plain model of where the car and the bicycle were left. */
+@Category(TestKind.Simulation::class)
 class RandomDaysTest {
     private data class Parked(val transport: Transport, val east: Double, val north: Double) {
         fun isAt(other: Parked) = transport == other.transport && Math.hypot(east - other.east, north - other.north) < NEAR

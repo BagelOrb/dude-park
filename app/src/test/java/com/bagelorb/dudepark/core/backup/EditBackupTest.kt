@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.core.backup
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import java.time.Duration
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -8,8 +9,10 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@Category(TestKind.Logic::class)
 class EditBackupTest {
     private var backups = 0
     private var tracking = false

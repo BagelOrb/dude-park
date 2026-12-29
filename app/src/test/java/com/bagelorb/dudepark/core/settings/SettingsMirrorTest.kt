@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.core.settings
 import com.bagelorb.dudepark.core.testing.FakeSettingsDocuments
 import com.bagelorb.dudepark.core.testing.FakeSettingsMirror
 import com.bagelorb.dudepark.core.testing.InMemorySettingsStore
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -10,8 +11,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** The repository hands the text of `settings.json` to the [SettingsMirror] after every change. */
+@Category(TestKind.Logic::class)
 class SettingsMirrorTest {
     private val store = InMemorySettingsStore()
     private val documents = FakeSettingsDocuments()

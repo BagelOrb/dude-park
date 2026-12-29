@@ -9,10 +9,12 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.testing.ComposeHost
+import com.bagelorb.dudepark.core.testing.TestKind
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
@@ -20,6 +22,7 @@ import org.robolectric.annotation.GraphicsMode
 /** The day above the agenda, laid out with real text widths. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Category(TestKind.Screen::class)
 class DayHeaderTest {
     @Test
     fun theHoursOfAllFourClassesFitANarrowPhone() {

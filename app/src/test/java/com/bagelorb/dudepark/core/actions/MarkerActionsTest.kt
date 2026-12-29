@@ -12,6 +12,7 @@ import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.testing.FakeParkPinRepository
 import com.bagelorb.dudepark.core.testing.NoParkingMarks
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.domain.classification.ActivityPeriod
 import java.time.Clock
 import java.time.Instant
@@ -21,10 +22,12 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
+@Category(TestKind.Database::class)
 class MarkerActionsTest {
     private lateinit var database: DudeParkDatabase
     private lateinit var actions: StoredMarkerActions

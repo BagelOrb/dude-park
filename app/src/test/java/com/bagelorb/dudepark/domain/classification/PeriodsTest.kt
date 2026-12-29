@@ -1,12 +1,15 @@
 package com.bagelorb.dudepark.domain.classification
 
 import com.bagelorb.dudepark.core.model.Loc
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class PeriodsTest {
     /** A dot every minute: unit `2i` at minute i, unit `2i + 1` the minute after it. */
     private val units = Units(

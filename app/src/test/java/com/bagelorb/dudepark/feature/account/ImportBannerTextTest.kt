@@ -1,11 +1,14 @@
 package com.bagelorb.dudepark.feature.account
 
 import com.bagelorb.dudepark.core.export.ExportRange
+import com.bagelorb.dudepark.core.testing.TestKind
 import java.time.Instant
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class ImportBannerTextTest {
     private val amsterdam = ZoneId.of("Europe/Amsterdam")
 

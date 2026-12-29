@@ -1,16 +1,14 @@
 package com.bagelorb.dudepark.domain.detection
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import kotlin.math.max
 import kotlin.math.min
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.experimental.categories.Category
 
-/** Marks the tests that take tens of seconds. They run with the others, in CI too; the category is for skipping them by hand. */
-interface SlowTest
-
 /** The required full-day simulation of docs/specs/track-segmentation.md (`scripts/segmentation/day.py`): 10 days per case. */
-@Category(SlowTest::class)
+@Category(TestKind.Simulation::class)
 class SegmentationDayTest {
     @Test
     fun aWholeDayInOneBlockKeepsItsLongStopsAndItsWalks() {

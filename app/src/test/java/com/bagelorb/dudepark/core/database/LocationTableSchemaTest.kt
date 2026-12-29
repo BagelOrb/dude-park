@@ -2,14 +2,17 @@ package com.bagelorb.dudepark.core.database
 
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /** The names under which installed apps hold the location log. They must survive any renaming in the code. */
 @RunWith(RobolectricTestRunner::class)
+@Category(TestKind.Database::class)
 class LocationTableSchemaTest {
     private val database = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), DudeParkDatabase::class.java).build()
 

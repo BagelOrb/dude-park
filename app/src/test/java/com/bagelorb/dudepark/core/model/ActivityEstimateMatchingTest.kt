@@ -1,12 +1,15 @@
 package com.bagelorb.dudepark.core.model
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testDetection
 import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class ActivityEstimateMatchingTest {
     private fun estimate(time: String) = ActivityEstimate(Instant.parse(time), mapOf(ActivityType.STILL to 90))
     private val locTime = Instant.parse("2026-01-01T12:10:00Z")

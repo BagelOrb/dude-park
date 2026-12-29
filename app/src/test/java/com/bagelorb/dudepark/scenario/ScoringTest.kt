@@ -3,11 +3,14 @@ package com.bagelorb.dudepark.scenario
 import com.bagelorb.dudepark.core.model.ActivityClass.BICYCLE
 import com.bagelorb.dudepark.core.model.ActivityClass.ON_FOOT
 import com.bagelorb.dudepark.core.model.ActivityClass.VEHICLE
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.domain.classification.ActivityPeriod
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class ScoringTest {
     @Test
     fun theScoreIsTheShareOfTheTimeThatBothCover() {

@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.core.backup
 
 import com.bagelorb.dudepark.core.testing.FakeBackupEntries
 import com.bagelorb.dudepark.core.testing.FakeBackupState
+import com.bagelorb.dudepark.core.testing.TestKind
 import java.io.File
 import java.io.IOException
 import org.junit.Assert.assertEquals
@@ -10,8 +11,10 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.rules.TemporaryFolder
 
+@Category(TestKind.Logic::class)
 class MediaStoreBackupTargetTest {
     @get:Rule
     val folder = TemporaryFolder()

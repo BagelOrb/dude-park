@@ -9,6 +9,7 @@ import com.bagelorb.dudepark.core.data.RoomLocRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
 import java.io.File
 import java.time.Instant
@@ -17,11 +18,13 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /** The snapshot of a real database file, opened again as a plain SQLite file. */
 @RunWith(RobolectricTestRunner::class)
+@Category(TestKind.Database::class)
 class DatabaseSnapshotTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private lateinit var live: DudeParkDatabase

@@ -5,6 +5,7 @@ import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.model.TimeWindow
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.testing.SimulatedLog
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testDetection
 import com.bagelorb.dudepark.core.track.TrackLog
 import com.bagelorb.dudepark.core.track.Tuning
@@ -16,8 +17,10 @@ import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** The trips of simulated logs, through the detection the app runs. */
+@Category(TestKind.Logic::class)
 class TripsTest {
     private val rules = ParkPinRules(
         minTripMeters = 300.0, nearMeters = 100.0, takeMeters = 500.0, minStop = Duration.ofMinutes(5),

@@ -7,16 +7,19 @@ import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /** The manifest's component names and the parts that open and share export files, checked against the merged manifest. */
 @RunWith(RobolectricTestRunner::class)
+@Category(TestKind.Android::class)
 class ManifestTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val activity = ComponentName(context, MainActivity::class.java)

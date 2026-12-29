@@ -1,11 +1,14 @@
 package com.bagelorb.dudepark.core.settings
 
+import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testSettingsSpec
 import java.lang.reflect.ParameterizedType
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
+@Category(TestKind.Logic::class)
 class SettingKeysTest {
     /** A constant of [SettingKeys], the name an installed app stores it under, and whether its type takes null. */
     private class Pin(val key: SettingKey<*>, val storedName: String, val nullable: Boolean)

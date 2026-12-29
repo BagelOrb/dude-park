@@ -1,10 +1,13 @@
 package com.bagelorb.dudepark.feature.map
 
 import androidx.compose.runtime.saveable.SaverScope
+import com.bagelorb.dudepark.core.testing.TestKind
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** What the Map screen keeps across a rotation and a tab switch. */
+@Category(TestKind.Logic::class)
 class MapScreenStateTest {
     @Test
     fun theTappedParkingMarkAndPinAndTheFiltersSheetAreRestored() {
