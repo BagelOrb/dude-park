@@ -12,6 +12,8 @@ import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.pins.ParkPinKeeper
 import com.bagelorb.dudepark.core.settings.SettingsRepository
+import com.bagelorb.dudepark.core.settings.parkPinRulesOf
+import com.bagelorb.dudepark.domain.pins.ParkPinRules
 import com.bagelorb.dudepark.domain.pins.PinChanges
 import com.bagelorb.dudepark.domain.pins.vehicleLinks
 import java.time.Clock
@@ -61,7 +63,7 @@ class FakeParkPinRepository(
     override suspend fun parkedOrSince(fromMillis: Long) = stored.filter { pin -> pin.timeMillis >= fromMillis || pin.removal.let { it == null || it.atMillis >= fromMillis } }
 
     override suspend fun apply(changes: PinChanges) {
-        changes.vehicles.forEach { (id, vehicleId) -> setKnownVehicle(id, vehicleId) }
+        changes.vehicles.forEach { (id, vehicleId) -> setOwnVehicle(id, vehicleId) }
         changes.removed.forEach { (id, at) -> change(id, from = null, to = PinRemoval(at, PinRemoval.By.TRIP)) }
         changes.restored.forEach { change(it, from = PinRemoval.By.TRIP, to = null) }
         changes.added.forEach { new ->
@@ -79,8 +81,8 @@ class FakeParkPinRepository(
     }
 
     /** As the real one, it leaves the other pins of an unknown vehicle without one. */
-    private suspend fun setKnownVehicle(id: Long, vehicleId: Long) {
-        val unknown = stored.firstOrNull { it.id == id }?.vehicle?.takeIf { !it.isKnown }
+    private suspend fun setOwnVehicle(id: Long, vehicleId: Long) {
+        val unknown = stored.firstOrNull { it.id == id }?.vehicle?.takeIf { !it.isOwn }
         if (unknown != null) {
             pins.update { all -> all.map { if (it.vehicle?.id == unknown.id) it.copy(vehicle = null) else it } }
             vehicles.delete(unknown.id)
@@ -93,6 +95,12 @@ class FakeParkPinRepository(
         all.map { pin -> if (pin.id == id) pin.copy(vehicle = vehicle) else pin }
     }
 
+    override suspend fun claim(id: Long): Boolean {
+        val vehicle = stored.firstOrNull { it.id == id }?.vehicle?.takeIf { !it.isOwn } ?: return false
+        pins.update { all -> all.map { if (it.id == id && it.removal == null) it.copy(saidMillis = clock.millis()) else it } }
+        return vehicles.update(vehicle.copy(isOwn = true))
+    }
+
     override suspend fun replace(before: List<ParkPin>, after: List<ParkPin>, known: Set<Long>): List<ParkPin>? {
         fun ParkPin.row() = copy(vehicle = null, movedTo = null, note = null, saidMillis = null, hasPhoto = false) to vehicle?.id
         if (!stored.map { it.row() }.containsAll(before.map { it.row() })) return null
@@ -100,17 +108,17 @@ class FakeParkPinRepository(
         val made = after.mapNotNull { it.vehicle }.filter { it.id < 0 }.distinct().associate { it.id to it.copy(id = vehicles.add(it)) }
         after.mapNotNull { it.vehicle }.distinct().forEach { given ->
             val vehicle = vehicles.stored.firstOrNull { it.id == given.id } ?: return@forEach
-            val isPlain = vehicle == Vehicle(vehicle.id, vehicle.transport, vehicle.createdMillis, isKnown = vehicle.isKnown)
-            vehicles.update(vehicle.copy(isKnown = given.isKnown || !isPlain))
+            val isPlain = vehicle == Vehicle(vehicle.id, vehicle.transport, vehicle.createdMillis, isOwn = vehicle.isOwn)
+            vehicles.update(vehicle.copy(isOwn = given.isOwn || !isPlain))
         }
-        val now = after.map { pin -> pin.copy(vehicle = made[pin.vehicle?.id] ?: pin.vehicle) }
+        var lastId = stored.maxOfOrNull { it.id } ?: 0
+        val now = after.map { pin -> pin.copy(id = if (pin.id == 0L) ++lastId else pin.id, vehicle = made[pin.vehicle?.id] ?: pin.vehicle) }
         pins.update { all ->
-            all.map { pin ->
-                val said = pin.saidMillis.takeIf { it != before.firstOrNull { old -> old.id == pin.id }?.saidMillis }
-                now.firstOrNull { it.id == pin.id }?.let {
-                    it.copy(movedTo = pin.movedTo, note = pin.note, saidMillis = said ?: it.saidMillis, hasPhoto = pin.hasPhoto)
-                } ?: pin
-            }
+            val gone = before.map { it.id } - now.map { it.id }.toSet()
+            val added = now.filter { pin -> before.none { it.id == pin.id } }
+            all.filter { it.id !in gone }.map { pin ->
+                now.firstOrNull { it.id == pin.id }?.withDetailsOf(pin, expected = before.first { it.id == pin.id }) ?: pin
+            } + added
         }
         return now
     }
@@ -126,6 +134,9 @@ class FakeParkPinRepository(
     }
 }
 
+/** The rules by default. */
+val testParkPinRules: ParkPinRules = parkPinRulesOf(testSettingsRepository().settings.value)
+
 /** A [ParkPinKeeper] whose looks run at once on the calling thread and fails a test that makes it log an error. */
 fun testParkPinKeeper(
     locs: LocRepository = FakeLocRepository(),
@@ -137,3 +148,10 @@ fun testParkPinKeeper(
     corrections: ClassCorrectionRepository = FakeClassCorrectionRepository(),
     log: (String, Throwable) -> Unit = { message, error -> throw AssertionError(message, error) },
 ) = ParkPinKeeper(OwnData(locs, estimates, marks, settings, corrections), pins, clock, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), Dispatchers.Unconfined, log)
+
+private fun ParkPin.withDetailsOf(stored: ParkPin, expected: ParkPin) = copy(
+    movedTo = if (stored.movedTo == expected.movedTo) movedTo else stored.movedTo,
+    note = if (stored.note == expected.note) note else stored.note,
+    saidMillis = if (stored.saidMillis == expected.saidMillis) saidMillis else stored.saidMillis,
+    hasPhoto = stored.hasPhoto,
+)

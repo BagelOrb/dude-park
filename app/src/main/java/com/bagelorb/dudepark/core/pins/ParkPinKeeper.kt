@@ -32,7 +32,6 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -138,8 +137,7 @@ class ParkPinKeeper(
         val tripsAfter = settled ?: if (isCut) from + lookback else from
         val open = OpenPeriod(tripsAfter.toEpochMilli(), decisionsSince.toEpochMilli())
         val trips = tripsOf(ridden, rules, now, closed, isCut)
-        val marks = own.parkingMarks.observeBetween(TimeWindow(null, null)).first()
-        val changes = pinChanges(pins.parkedOrSince(from.toEpochMilli()), marks, trips, rules, open)
+        val changes = pinChanges(pins.parkedOrSince(from.toEpochMilli()), trips, rules, open)
         if (!changes.isEmpty) pins.apply(changes)
         settledUntil = maxOf(settled ?: unsettled, unsettled) // final stays final
         classChange.compareAndSet(changed, null) // one made during this look is left for the next

@@ -1,11 +1,15 @@
 package com.bagelorb.dudepark.core.database
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
+
+/** What was stored anew: the ids of the [vehicles] by the ones they were given with, and of the [pins] in their order. */
+data class NewIds(val vehicles: Map<Long, Long>, val pins: List<Long>)
 
 @Dao
 interface ParkPinDao : VehicleLinkDao {
@@ -37,9 +41,10 @@ interface ParkPinDao : VehicleLinkDao {
     suspend fun update(entities: List<ParkPinEntity>)
 
     /**
-     * Stores [after] in place of the rows [before], and of its [vehicles] whether they are known, or the whole vehicle when its id is
-     * negative. What the user added to a pin meanwhile stays. Returns the ids the new ones got, by those; null, with nothing stored,
-     * when one of the rows has changed otherwise or their transport has another than the [known] ids.
+     * Stores [after] in place of the rows [before], and of its [vehicles] whether they are the user's own, or the whole vehicle when
+     * its id is negative. A row with id 0 is new, and one that is only in [before] goes. What the user added to a pin meanwhile stays.
+     * Returns the ids of the vehicles and pins that are new; null, with nothing stored, when one of the rows has changed otherwise or
+     * their transport has another than the [known] ids.
      */
     @Transaction
     suspend fun replace(
@@ -47,19 +52,23 @@ interface ParkPinDao : VehicleLinkDao {
         after: List<ParkPinEntity>,
         vehicles: List<VehicleEntity>,
         known: Set<Long>,
-    ): Map<Long, Long>? {
+    ): NewIds? {
         val rowsNow = getAll().associateBy { it.id }
         val expected = before.associateBy { it.id }
         val transports = before.map { it.transport }
         if (before.any { it.withoutDetails() != rowsNow[it.id]?.withoutDetails() }) return null
         if (rowsNow.values.any { it.transport in transports && it.id !in known }) return null
         val (made, stored) = vehicles.partition { it.id < 0 }
-        stored.forEach { if (it.isKnown) setKnown(it.id) else setUnknown(it.id) }
+        stored.forEach { if (it.isOwn) setOwn(it.id) else setOther(it.id) }
         val ids = made.associate { it.id to insertVehicle(it.toModel().copy(id = 0).toEntity()) }
-        val rows = after.map { it.withDetailsOf(rowsNow.getValue(it.id), expected.getValue(it.id)) }
-        update(rows.map { it.copy(vehicleId = ids[it.vehicleId] ?: it.vehicleId) })
-        return ids
+        val (added, changed) = after.map { it.copy(vehicleId = ids[it.vehicleId] ?: it.vehicleId) }.partition { it.id == 0L }
+        update(changed.map { it.withDetailsOf(rowsNow.getValue(it.id), expected.getValue(it.id)) })
+        delete(before.filter { row -> after.none { it.id == row.id } })
+        return NewIds(ids, insertAll(added))
     }
+
+    @Delete
+    suspend fun delete(entities: List<ParkPinEntity>)
 
     /** The pins that are still there, and the removed ones set or removed at `fromMillis` or later. */
     @Query(

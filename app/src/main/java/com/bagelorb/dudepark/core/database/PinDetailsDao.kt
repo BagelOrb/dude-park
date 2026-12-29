@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.core.database
 
 import androidx.room.Dao
 import androidx.room.Query
+import androidx.room.Transaction
 
 /** What the user adds to a park pin; the rest of the table is the [ParkPinDao]'s. */
 @Dao
@@ -21,4 +22,21 @@ interface PinDetailsDao {
 
     @Query("UPDATE park_pins SET note = :note WHERE id = :id")
     suspend fun setNote(id: Long, note: String?): Int
+
+    /**
+     * Makes the vehicle at the pin the user's own, unless it is, and stores that they saw it there at [nowMillis], if it still is.
+     * Returns whether it wasn't theirs.
+     */
+    @Transaction
+    suspend fun claim(pinId: Long, nowMillis: Long): Boolean {
+        val isClaimed = setOwnAt(pinId) > 0
+        if (isClaimed) setSaid(pinId, nowMillis)
+        return isClaimed
+    }
+
+    @Query("UPDATE park_pins SET said_millis = :nowMillis WHERE id = :pinId AND removed_millis IS NULL")
+    suspend fun setSaid(pinId: Long, nowMillis: Long)
+
+    @Query("UPDATE vehicles SET is_known = 1 WHERE is_known = 0 AND id = (SELECT vehicle_id FROM park_pins WHERE id = :pinId)")
+    suspend fun setOwnAt(pinId: Long): Int
 }

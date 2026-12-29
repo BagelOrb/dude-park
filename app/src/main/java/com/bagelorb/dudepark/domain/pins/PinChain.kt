@@ -22,20 +22,25 @@ internal class PinChain(private val pins: List<ParkPin>, private val reachMeters
     private fun takenByTripTo(pin: ParkPin): ParkPin? {
         // A trip that took none was thought to be with what stood where it arrived, wherever the user put its own pin since.
         val stoodThere = earlierOf(pin).filter { pin.replaced(it) && it.isWithin(reachMeters, pin.foundAt) }
-            .maxWithOrNull(compareBy({ it.knownVehicle?.id == pin.knownVehicle?.id }, { it.timeMillis }))
+            .maxWithOrNull(compareBy({ it.ownVehicle?.id == pin.ownVehicle?.id }, { it.timeMillis }))
         return takenWhereItBegan(pin) ?: stoodThere
     }
 
     private fun takenWhereItBegan(pin: ParkPin): ParkPin? = earlierOf(pin)
         .filter { !pin.replaced(it) && (it.takenMillis ?: Long.MAX_VALUE) < pin.timeMillis }.maxByOrNull { it.takenMillis ?: 0 }
-        ?.takeIf { !isReplaced(it) && !hasTripEnded(checkNotNull(it.takenMillis), pin) }
+        ?.takeIf { !isReplaced(it) && !hasTripEnded(checkNotNull(it.takenMillis), pin) && !stoodElsewhere(it) }
+
+    /** Whether the user set the vehicle of [taken] somewhere else since, and so said that the trip which took it was another's. */
+    private fun stoodElsewhere(taken: ParkPin): Boolean = pins.any {
+        it.isSet && it.keptMillis != null && it.keptMillis == taken.takenMillis && it.ownVehicle?.id == taken.ownVehicle?.id
+    }
 
     /** The pins from before [pin] that can be of the same vehicle. */
     private fun earlierOf(pin: ParkPin): List<ParkPin> {
-        val vehicle = pin.knownVehicle?.id
+        val vehicle = pin.ownVehicle?.id
 
         // One nothing was said about too: the user can have said what one of the two is of since the trip.
-        fun isSame(other: ParkPin) = vehicle == null || other.knownVehicle.let { it == null || it.id == vehicle }
+        fun isSame(other: ParkPin) = vehicle == null || other.ownVehicle.let { it == null || it.id == vehicle }
         return pins.filter { it.stood && it.timeMillis < pin.timeMillis && isSame(it) }
     }
 

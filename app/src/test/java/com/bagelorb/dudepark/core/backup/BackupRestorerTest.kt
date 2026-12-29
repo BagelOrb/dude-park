@@ -30,6 +30,9 @@ import com.bagelorb.dudepark.core.settings.SettingsSnapshot
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testBackupRestorer
+import com.bagelorb.dudepark.domain.pins.StandsAt
+import com.bagelorb.dudepark.domain.pins.placeVehicle
+import com.bagelorb.dudepark.domain.pins.standsAt
 import java.io.File
 import java.time.Instant
 import kotlinx.coroutines.flow.first
@@ -285,6 +288,20 @@ class BackupRestorerTest {
         assertEquals(pins, livePins.map { it.copy(id = 0) })
     }
 
+    /** It left there and went on twice, and then the user said that it stands there again. */
+    @Test
+    fun aVehicleSetWhereItHadLeftFromStandsThereAfterARestoreToo() = runBlocking {
+        val volvo = Vehicle(1, Transport.VEHICLE, createdMillis = 5, name = "Volvo")
+        val pins = listOf(pin(0, removedMillis = 77), pin(80, removedMillis = 90), pin(95)).mapIndexed { i, pin -> pin.copy(id = i + 1L, vehicle = volvo) }
+        val at = pins.first().let { StandsAt(it.timeMillis, it.standsAt, it, isFound = true) }
+        val changed = placeVehicle(pins, volvo, at, nearMeters = 100.0, nowMillis = 200)
+        val now = pins.filter { pin -> changed.none { it.id == pin.id } } + changed
+
+        restorer.restore(backupWith("b", emptyList(), emptyList(), now, listOf(volvo)))
+
+        assertEquals(now.filter { it.removal == null }, livePins.filter { it.removal == null }.map { it.copy(id = 0) })
+    }
+
     @Test
     fun aRestoredPinKeepsItsVehicleAlsoWhenThatHasAnotherIdHere() = runBlocking {
         val bike = Vehicle(1, Transport.BICYCLE, createdMillis = 9, name = "Gazelle")
@@ -344,11 +361,11 @@ class BackupRestorerTest {
 
     @Test
     fun whatTheUserSaidNothingAboutIsLinkedAnewWithThePinsOfTheBackup() = runBlocking {
-        val unknown = Vehicle(1, Transport.VEHICLE, createdMillis = 5, isKnown = false)
+        val unknown = Vehicle(1, Transport.VEHICLE, createdMillis = 5, isOwn = false)
         live.vehicleDao().insert(unknown.toEntity())
         live.parkPinDao().insertAll(listOf(pin(5).copy(vehicle = unknown).toEntity()))
         val volvo = Vehicle(1, Transport.VEHICLE, createdMillis = 5, name = "Volvo")
-        val other = Vehicle(2, Transport.VEHICLE, createdMillis = 6, isKnown = false)
+        val other = Vehicle(2, Transport.VEHICLE, createdMillis = 6, isOwn = false)
 
         restorer.restore(backupWith("b", emptyList(), emptyList(), listOf(pin(0).copy(vehicle = other), pin(5).copy(vehicle = volvo)), listOf(volvo, other)))
 
@@ -391,7 +408,7 @@ class BackupRestorerTest {
     @Test
     fun theSettingsOfTheBackupAreCarriedInTheResult() = runBlocking {
         val saved = Instant.parse("2026-12-20T08:00:00Z")
-        val json = """{"version":1,"values":{"detection.maxGapMinutes":9}}"""
+        val json = """{"version":2,"values":{"detection.maxGapMinutes":9}}"""
 
         val result = restorer.restore(backupFile("b", locTimes = listOf(1), settings = SettingsSnapshotEntity(json = json, savedAt = saved.toEpochMilli())))
 

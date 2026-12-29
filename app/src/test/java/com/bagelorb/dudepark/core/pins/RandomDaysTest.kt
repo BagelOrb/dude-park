@@ -3,9 +3,7 @@ package com.bagelorb.dudepark.core.pins
 import com.bagelorb.dudepark.core.model.ActivityType
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.Transport
-import com.bagelorb.dudepark.core.settings.SettingKeys
-import com.bagelorb.dudepark.core.settings.SettingsRepository
-import com.bagelorb.dudepark.core.settings.set
+import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeParkPinRepository
@@ -26,7 +24,9 @@ class RandomDaysTest {
         fun isAt(other: Parked) = transport == other.transport && Math.hypot(east - other.east, north - other.north) < NEAR
 
         /** Whether a ride from here takes a pin at [pin]. */
-        fun isWithinReachOf(pin: Parked) = transport == pin.transport && Math.hypot(east - pin.east, north - pin.north) < 500
+        fun isWithinReachOf(pin: Parked) = transport == pin.transport && metersTo(pin) < 500
+
+        fun metersTo(other: Parked) = Math.hypot(east - other.east, north - other.north)
 
         fun isAt(pin: ParkPin) = transport == pin.transport &&
             distanceMeters(pin.latitude, pin.longitude, SimulatedLog.latitudeOf(north), SimulatedLog.longitudeOf(east)) < NEAR
@@ -82,13 +82,14 @@ class RandomDaysTest {
     private fun pinsOf(
         day: Day,
         restartMinutes: Int,
-        settings: SettingsRepository = testSettingsRepository(),
         start: Parked? = null,
+        vehicle: Vehicle? = null,
     ): List<ParkPin> {
+        val settings = testSettingsRepository()
         val locs = FakeLocRepository()
         val estimates = FakeActivityEstimateRepository()
         val pins = FakeParkPinRepository()
-        start?.let { pins.addPin(ParkPin(99, 0, SimulatedLog.latitudeOf(it.north), SimulatedLog.longitudeOf(it.east), it.transport, 0)) }
+        start?.let { pins.addPin(ParkPin(99, 0, SimulatedLog.latitudeOf(it.north), SimulatedLog.longitudeOf(it.east), it.transport, 0, vehicle = vehicle)) }
         val clock = TestClock(SimulatedLog().now)
         var keeper = testParkPinKeeper(locs, estimates, pins, settings, clock)
         runTest {
@@ -118,16 +119,29 @@ class RandomDaysTest {
     @Test
     fun thePinsAreWhereTheCarAndTheBicycleWereLeft() = assertPins(restartMinutes = Int.MAX_VALUE)
 
-    /** With a car at the start and no bicycle: the car's pin follows the rides that leave from it, and no other ride leaves one. */
+    /** Where the user's own car is after the rides: it goes along with those that leave from it, but for ones that leave from a guess that is clearly closer. */
+    private fun ownCarAfter(rides: List<Pair<Parked, Parked>>, start: Parked): Parked {
+        var car = start
+        val guesses = mutableListOf<Parked>()
+        for ((from, to) in rides.filter { it.first.transport == Transport.VEHICLE }) {
+            val guess = guesses.filter { from.isWithinReachOf(it) }.minByOrNull(from::metersTo)
+            val isMine = from.isWithinReachOf(car) && (guess == null || from.metersTo(guess) + NEAR >= from.metersTo(car))
+            if (isMine) car = to else guess?.let(guesses::remove)
+            guesses.removeAll { it.isAt(to) }
+            if (!isMine) guesses += to
+        }
+        return car
+    }
+
     @Test
-    fun onlyMovingPinsOneCarPinFollowsTheRidesFromIt() {
-        val settings = testSettingsRepository().also { it.set(SettingKeys.PINS_ONLY_MOVE, true) }
+    fun myCarIsWhereTheLastRideFromItWent() {
+        val myCar = Vehicle(9, Transport.VEHICLE, 0, "Red car")
         for (restartMinutes in listOf(Int.MAX_VALUE, 30)) {
             val wrong = (1..DAYS).mapNotNull { seed ->
                 val day = Day(seed)
                 val start = Parked(Transport.VEHICLE, 0.0, 0.0)
-                val car = day.rides.fold(start) { at, (from, to) -> if (from.isWithinReachOf(at)) to else at }
-                val pins = pinsOf(day, restartMinutes, settings, start)
+                val car = ownCarAfter(day.rides, start)
+                val pins = pinsOf(day, restartMinutes, start = start, vehicle = myCar).filter { it.vehicle?.id == myCar.id }
                 if (car.isAt(pins.singleOrNull() ?: return@mapNotNull "$seed: $pins")) null else "$seed: $car, but ${pins.map(::eastOf)}"
             }
             assertEquals("restarts every $restartMinutes min", "", wrong.joinToString("\n"))

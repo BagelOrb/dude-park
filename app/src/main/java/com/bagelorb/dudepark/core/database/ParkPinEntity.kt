@@ -30,23 +30,28 @@ data class ParkPinEntity(
     @ColumnInfo(name = "moved_lat") val movedLat: Double? = null,
     @ColumnInfo(name = "moved_lon") val movedLon: Double? = null,
     val note: String? = null,
+    /** Whether the user set it, and not the end of a trip. */
+    @ColumnInfo(name = "set_by_hand", defaultValue = "0") val setByHand: Boolean = false,
 )
 
 internal fun ParkPin.toEntity() = ParkPinEntity(
     id, timeMillis, latitude, longitude, transport.name, createdMillis, removal?.atMillis, removal?.by?.name, vehicle?.id,
-    keptMillis, saidMillis, movedTo?.latitude, movedTo?.longitude, note,
+    keptMillis, saidMillis, movedTo?.latitude, movedTo?.longitude, note, isSet,
 )
 
 /** To tell whether a trip or a swap changed the row: without what the user can add to the pin at any time. */
 internal fun ParkPinEntity.withoutDetails() = copy(movedLat = null, movedLon = null, note = null, saidMillis = null)
 
-/** This row with what the user added to the [stored] one since it was as [expected]. */
-internal fun ParkPinEntity.withDetailsOf(stored: ParkPinEntity, expected: ParkPinEntity) = copy(
-    movedLat = stored.movedLat,
-    movedLon = stored.movedLon,
-    note = stored.note,
-    saidMillis = if (stored.saidMillis == expected.saidMillis) saidMillis else stored.saidMillis,
-)
+/** This row, but with what the user changed of the [stored] one since it was as [expected]. */
+internal fun ParkPinEntity.withDetailsOf(stored: ParkPinEntity, expected: ParkPinEntity): ParkPinEntity {
+    val isMoved = stored.movedLat != expected.movedLat || stored.movedLon != expected.movedLon
+    return copy(
+        movedLat = if (isMoved) stored.movedLat else movedLat,
+        movedLon = if (isMoved) stored.movedLon else movedLon,
+        note = if (stored.note == expected.note) note else stored.note,
+        saidMillis = if (stored.saidMillis == expected.saidMillis) saidMillis else stored.saidMillis,
+    )
+}
 
 /** With its vehicle out of [vehicles], which are by their id; [photographed] are the ids of the pins with a photo. */
 internal fun ParkPinEntity.toModel(vehicles: Map<Long, Vehicle>, photographed: Set<Long> = emptySet()): ParkPin {
@@ -55,6 +60,6 @@ internal fun ParkPinEntity.toModel(vehicles: Map<Long, Vehicle>, photographed: S
     val movedTo = if (movedLat != null && movedLon != null) LatLon(movedLat, movedLon) else null
     return ParkPin(
         id, timeMillis, lat, lon, Transport.valueOf(transport), createdMillis, removal, vehicle, keptMillis, saidMillis, movedTo, note,
-        hasPhoto = id in photographed,
+        hasPhoto = id in photographed, isSet = setByHand,
     )
 }

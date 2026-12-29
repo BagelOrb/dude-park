@@ -10,6 +10,7 @@ import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.pins.ParkPinRules
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.foundAt
+import com.bagelorb.dudepark.domain.pins.lastPinOf
 import com.bagelorb.dudepark.domain.pins.metersBetween
 import com.bagelorb.dudepark.domain.pins.standsAt
 import java.time.Duration
@@ -55,7 +56,7 @@ internal fun TrackPoint.place(): Place = when (this) {
 }
 
 /**
- * Where it may be instead of at the [shown] spots, the newest first: the other parked pins, whatever their age, and the marks, left pins
+ * Where it may be instead of at the [shown] spots, the newest first: the other parked pins, whatever their age, and the marks, pins left
  * and [rides] since [sinceMillis]. Spots within [ParkPinRules.nearMeters] are one place, for which the user's word goes before a pin and
  * a pin before a ride. A ride whose pin the user has removed is not offered again.
  */
@@ -73,12 +74,16 @@ fun otherSpots(
         rides.filterNot { ride -> refused.any { it.isEndOf(ride, rules) } }.newestFirst()
     val others = mutableListOf<ParkingSpot>()
     byTrust.forEach { spot ->
-        val isStillThere = spot.source is SpotSource.Pin && spot.leftMillis == null
+        val isStillThere = spot.source is SpotSource.Pin && spot.leftMillis == null && !hasMovedOn(spot, pins)
         val isRecent = isStillThere || spot.timeMillis >= sinceMillis
         if (isRecent && (shown + others).none { it.isNear(spot, rules.nearMeters) }) others += spot
     }
     return others.newestFirst()
 }
+
+/** Whether the vehicle at [spot], one of the user's own, stood somewhere else since. */
+private fun hasMovedOn(spot: ParkingSpot, pins: List<ParkPin>): Boolean = spot.vehicle?.takeIf { it.isOwn }
+    ?.let { lastPinOf(pins, it.id) }.let { last -> last != null && spot.source != SpotSource.Pin(last.id) }
 
 private fun ParkPin.isEndOf(ride: ParkingSpot, rules: ParkPinRules): Boolean = transport == ride.transport &&
     Math.abs(timeMillis - ride.timeMillis) < rules.minStop.toMillis() &&

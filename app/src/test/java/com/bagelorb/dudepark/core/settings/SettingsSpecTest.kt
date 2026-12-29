@@ -11,7 +11,7 @@ class SettingsSpecTest {
     fun theRealDefaultsFileParses() {
         val spec = SettingsSpec.parse(DEFAULTS_JSON)
 
-        assertEquals(1, spec.version)
+        assertEquals(2, spec.version)
         assertEquals(60, spec.def("tracking.fixIntervalSeconds").default)
     }
 
@@ -43,7 +43,7 @@ class SettingsSpecTest {
 
     @Test
     fun aDefaultOutsideItsRangeIsRejected() {
-        val json = """{"version":1,"settings":[{"key":"a.b","type":"int","default":5,"min":10,"max":20,"group":"a"}]}"""
+        val json = """{"version":2,"settings":[{"key":"a.b","type":"int","default":5,"min":10,"max":20,"group":"a"}]}"""
 
         assertThrows(IllegalArgumentException::class.java) { SettingsSpec.parse(json) }
     }
@@ -52,7 +52,7 @@ class SettingsSpecTest {
     fun aDuplicateKeyIsRejected() {
         val one = """{"key":"a.b","type":"bool","default":true,"group":"a"}"""
 
-        assertThrows(IllegalArgumentException::class.java) { SettingsSpec.parse("""{"version":1,"settings":[$one,$one]}""") }
+        assertThrows(IllegalArgumentException::class.java) { SettingsSpec.parse("""{"version":2,"settings":[$one,$one]}""") }
     }
 
     @Test

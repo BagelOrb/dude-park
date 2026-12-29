@@ -3,9 +3,9 @@ package com.bagelorb.dudepark.feature.map.spots
 import app.cash.turbine.test
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.model.Vehicle
+import com.bagelorb.dudepark.core.spots.SpotActions
 import com.bagelorb.dudepark.core.spots.SpotUndo
-import com.bagelorb.dudepark.core.spots.StoredSpotActions
-import com.bagelorb.dudepark.core.testing.NoParkingMarks
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.spots.ParkingSpot
 import com.bagelorb.dudepark.domain.spots.SpotSource
@@ -73,6 +73,7 @@ class HomeViewModelTest {
     fun itWasHereReplacesTheShownSpotAndUndoBringsItBack() = runTest {
         day.record()
         day.addPin()
+        day.pins.linkVehicles(500.0)
         val vm = watched()
         vm.setMode(HomeMode.OTHERS)
         val right = vm.state.others!!.single()
@@ -109,17 +110,36 @@ class HomeViewModelTest {
 
         vm.placeAt(Place(52.5, 5.5))
 
-        assertEquals(PinRemoval.By.TRIP, day.pins.stored.single().removal?.by)
+        assertEquals(PinRemoval.By.TRIP, day.pins.stored.first { it.id == 1L }.removal?.by)
     }
 
     @Test
     fun aRefusedCorrectionSaysSo() = runTest {
-        val vm = watched(HomeViewModel(day.finder, StoredSpotActions(NoParkingMarks, day.pins, day.photos) {}, day.locs.observeLatest(), day.settings, day.clock))
+        val refusing = object : SpotActions by day.actions {
+            override suspend fun parkedAt(vehicle: Vehicle, place: Place, timeMillis: Long): SpotUndo? = null
+        }
+        val vm = watched(HomeViewModel(day.finder, refusing, day.locs.observeLatest(), day.settings, day.clock))
 
         vm.outcomes.test {
             vm.placeAt(Place(52.5, 5.5))
-            assertEquals(SpotEdit(null as SpotUndo?), awaitItem())
+            assertEquals(SpotEdit(null), awaitItem())
         }
+    }
+
+    @Test
+    fun pointingOutAnotherPlaceMovesTheVehicleThatIsShownOnly() = runTest {
+        day.vehicles.add(Vehicle(0, Transport.VEHICLE, 0, "Red car"))
+        day.vehicles.add(Vehicle(0, Transport.VEHICLE, 1, "Van"))
+        val (car, van) = day.vehicles.stored
+        day.addPin(1, east = 0.0, vehicle = car)
+        day.addPin(2, east = 6_000.0, minutesAgo = 50, vehicle = van)
+        val vm = watched()
+        vm.choose(vm.state.answers[1])
+
+        vm.placeAt(Place(52.5, 5.5))
+
+        assertEquals("Van" to Place(52.5, 5.5), vm.state.shown?.let { it.vehicle?.name to it.place })
+        assertEquals(setOf("Red car", "Van"), vm.state.answers.map { it.vehicle?.name }.toSet())
     }
 
     @Test

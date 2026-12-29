@@ -99,14 +99,14 @@ class SettingsViewModelTest {
 
         vm.saveTo("content://out")
 
-        assertEquals("""{"version":1,"values":{"detection.maxGapMinutes":9}}""", documents.files["content://out"])
+        assertEquals("""{"version":2,"values":{"detection.maxGapMinutes":9}}""", documents.files["content://out"])
         assertEquals(SettingsMessage.Saved, vm.uiState.value.message)
     }
 
     @Test
     fun loadingAFileReplacesTheValuesAndSaysSo() = runTest {
         val vm = viewModel()
-        documents.files["content://in"] = """{"version":1,"values":{"detection.maxGapMinutes":9}}"""
+        documents.files["content://in"] = """{"version":2,"values":{"detection.maxGapMinutes":9}}"""
 
         vm.loadFrom("content://in")
 

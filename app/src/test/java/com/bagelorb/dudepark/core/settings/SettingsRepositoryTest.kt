@@ -22,14 +22,14 @@ class SettingsRepositoryTest {
 
     @Test
     fun startsFromTheSavedFile() {
-        store.text = """{"version":1,"values":{"detection.maxGapMinutes":9}}"""
+        store.text = """{"version":2,"values":{"detection.maxGapMinutes":9}}"""
 
         assertEquals(9, repository().settings.value[SettingKeys.MAX_GAP_MINUTES])
     }
 
     @Test
     fun aSavedFileWithSettingsThatNoLongerExistStillLoads() {
-        store.text = """{"version":1,"values":{"map.showLabels":false,"map.showDisagreement":false,"map.showLegend":false}}"""
+        store.text = """{"version":2,"values":{"map.showLabels":false,"map.showDisagreement":false,"map.showLegend":false}}"""
 
         val repository = testSettingsRepository(store, documents, spec = testSettingsSpec)
 
@@ -46,7 +46,7 @@ class SettingsRepositoryTest {
             assertTrue(repository.set("tracking.fixIntervalSeconds", 120))
             assertEquals(120, awaitItem()[SettingKeys.LOC_INTERVAL_SECONDS])
         }
-        assertEquals("""{"version":1,"values":{"tracking.fixIntervalSeconds":120}}""", store.text)
+        assertEquals("""{"version":2,"values":{"tracking.fixIntervalSeconds":120}}""", store.text)
     }
 
     @Test
@@ -66,7 +66,7 @@ class SettingsRepositoryTest {
 
         repository.set("detection.maxGapMinutes", 5)
 
-        assertEquals("""{"version":1,"values":{}}""", store.text)
+        assertEquals("""{"version":2,"values":{}}""", store.text)
     }
 
     @Test
@@ -103,7 +103,7 @@ class SettingsRepositoryTest {
         repository.resetAll()
 
         assertTrue(repository.settings.value.changed().isEmpty())
-        assertEquals("""{"version":1,"values":{}}""", store.text)
+        assertEquals("""{"version":2,"values":{}}""", store.text)
     }
 
     @Test
@@ -113,19 +113,19 @@ class SettingsRepositoryTest {
 
         assertTrue(repository.exportTo("content://picked"))
 
-        assertEquals("""{"version":1,"values":{"detection.maxGapMinutes":9}}""", documents.files["content://picked"])
+        assertEquals("""{"version":2,"values":{"detection.maxGapMinutes":9}}""", documents.files["content://picked"])
     }
 
     @Test
     fun importingASettingsFileReplacesTheValues() {
         val repository = repository()
         repository.set("map.mergeStationary", false)
-        documents.files["content://f"] = """{"version":1,"values":{"detection.maxGapMinutes":9}}"""
+        documents.files["content://f"] = """{"version":2,"values":{"detection.maxGapMinutes":9}}"""
 
         assertEquals(ImportResult.Imported, repository.importFrom("content://f"))
 
         assertEquals(mapOf<String, Any?>("detection.maxGapMinutes" to 9), repository.settings.value.changed())
-        assertEquals("""{"version":1,"values":{"detection.maxGapMinutes":9}}""", store.text)
+        assertEquals("""{"version":2,"values":{"detection.maxGapMinutes":9}}""", store.text)
     }
 
     @Test
@@ -133,7 +133,7 @@ class SettingsRepositoryTest {
         val repository = repository()
         repository.set("tracking.fixIntervalSeconds", 30)
         documents.files["content://e"] = """
-            {"format":"dudepark-export","settings":{"version":1,"values":{
+            {"format":"dudepark-export","settings":{"version":2,"values":{
               "tracking.fixIntervalSeconds":60,"detection.maxGapMinutes":9,"map.mergeStationary":false}},"fixes":[]}
         """.trimIndent()
 

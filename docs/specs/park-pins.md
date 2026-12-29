@@ -59,7 +59,7 @@ log and reads **trips** from the track, for Vehicle and Bicycle apart. So a ride
   old pin stays, 1.5 km back in that test.
 - **Known limit:** a car that covers its whole way at about 200 m/min (12 km/h), with speeds in the locs, can be classed Bicycle
   although Google says Vehicle: its pin is then a bicycle pin, and the car's earlier one stays.
-- **Known limit:** boarding a bus within `pins.takeMeters` of the parked car takes the car's pin, as does boarding one up to about three
+- **Known limit:** boarding a bus within `pins.takeMeters` of the parked car takes the car's pin (unless a guess is `pins.nearMeters` closer), as does boarding one up to about three
   minutes (`pins.estimateLagMinutes`) after running or cycling past that area. A smaller distance prevents it, but leaves more old pins.
 - A trip has **ended** once `pins.minStopMinutes` have passed since its last leg, or when tracking stops.
 
@@ -67,7 +67,7 @@ log and reads **trips** from the track, for Vehicle and Bicycle apart. So a ride
 | Event | Effect |
 |-------|--------|
 | A trip ended | A pin of its class at the end place. It replaces pins of that class within `pins.nearMeters` (100). |
-| A trip started | The pin of its class closest to its likeliest start is removed, among those within `pins.takeMeters` (500) of a place where it can have begun. Only that one. |
+| A trip started | The pin of its class closest to its likeliest start is removed (a guess has to be clearly closer than an own vehicle), among those within `pins.takeMeters` (500) of a place where it can have begun. Only that one. |
 | A trip went on after a pin was set (tracking was stopped and started) | The pin inside the trip is removed. |
 | *Delete* on a pin | It is removed and doesn't come back; *Undo* brings it back. |
 
@@ -76,7 +76,7 @@ log and reads **trips** from the track, for Vehicle and Bicycle apart. So a ride
 - The distance is there because pins and starts can be some 300 m off, while a bus boarded across town must leave the car's pin alone.
   At its highest (100 km) the closest pin practically always goes. It is never less than `pins.nearMeters`.
 - Only the class of the trip counts: cycling away leaves the car's pin.
-- [Parking marks](../design/data.md#parking-marks) are the user's own ground truth: never added, moved or removed by this.
+- [Parking marks](../design/data.md#parking-marks) are the user's own ground truth: never added, moved or removed by this, and no trip starts from one.
 - **Decisions stay open for a while.** The class of a ride can turn as it goes on (a bicycle ride whose first minutes look like a drive). So what
   trips did in the last 40 minutes (`detection.maxBridgeGapMinutes` + 2 × `pins.minStopMinutes`), or since the start of a trip that went on in
   that time, is decided anew at each look: a pin comes back when the trip that took it is no longer in the track, and a pin goes when its own
@@ -91,11 +91,8 @@ log and reads **trips** from the track, for Vehicle and Bicycle apart. So a ride
   trip in the first 40 minutes of a log that is cut there does nothing: its beginning may be missing. A look analyses nothing when all its locs are within half of `pins.minTripMeters` of the first, as
   no trip can be in them. Looks run beside the recording, one at a time, so a slow one
   holds up no loc; when tracking stops, a running one is abandoned for the last. A failure is logged and never stops tracking.
-- **Only moving pins:** with `pins.onlyMove` (off) a trip leaves a pin only when it took one; otherwise it does nothing, also not to
-  the pins where it ends. A trip that starts within `pins.takeMeters` of the last parking mark leaves a pin too, unless a pin of its
-  own class was set after it: correcting a spot by hand deletes the pin, so there would be none left to move. A mark has no transport,
-  so a drive and a ride both can leave from it. Pins that are there when it is switched on stay. When it is switched off, trips of the last
-  `pins.catchUpHours` can still get their pin at the next start of the app.
+- **Own vehicles first:** which pin a trip takes also depends on whether it is of an [own vehicle](own-vehicles.md#which-vehicle-a-trip-was-with-t49).
+- **A pin set by hand** needs no trip that ended there. It stays until a trip takes it, the user removes it, or they say that its vehicle is elsewhere.
 - `pins.automatic` (on) switches it off; the pins that exist stay until deleted.
 
 ## Map overlays

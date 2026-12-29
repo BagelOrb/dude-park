@@ -205,18 +205,17 @@ class AppContainer(context: Context) {
     /** The parking spots, always those in my own data. */
     val spotFinder = SpotFinder(ownData, parkPinRepository, clock, Dispatchers.Default)
 
-    /** What the user says about the parking spots; unlike [markerActions] it works while an export is open, on my own data. */
-    val spotActions: SpotActions =
-        StoredSpotActions(parkingMarkRepository, parkPinRepository, spotPhotoRepository, editBackup::onDataEdited)
-
     /** What the user adds to a parking; as [spotActions], always to my own. */
     val parkingDetails = ParkingDetails(parkPinRepository, parkingMarkRepository, spotPhotoRepository, editBackup::onDataEdited)
 
     /** What the user says about the vehicles; as [spotActions], always about my own. */
     val vehicleActions = VehicleActions(
-        vehicleRepository, parkPinRepository, { parkPinRulesOf(settingsRepository.settings.value).reachMeters }, clock,
-        editBackup::onDataEdited,
+        vehicleRepository, parkPinRepository, { parkPinRulesOf(settingsRepository.settings.value) }, clock, editBackup::onDataEdited,
     )
+
+    /** What the user says about the parking spots; unlike [markerActions] it works while an export is open, on my own data. */
+    val spotActions: SpotActions =
+        StoredSpotActions(vehicleActions, parkingMarkRepository, parkPinRepository, spotPhotoRepository, editBackup::onDataEdited)
 
     val pictureReader: PictureReader = ContentPictureReader(appContext.contentResolver, fileAuthorityOf(appContext)) { message, error ->
         Log.w("Pictures", message, error)

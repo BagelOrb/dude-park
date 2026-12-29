@@ -10,7 +10,7 @@ import com.bagelorb.dudepark.core.spots.SpotActions
 import com.bagelorb.dudepark.core.spots.SpotFinder
 import com.bagelorb.dudepark.core.spots.SpotUndo
 import com.bagelorb.dudepark.core.ui.PinLook
-import com.bagelorb.dudepark.core.vehicles.SwapUndo
+import com.bagelorb.dudepark.core.vehicles.PinsUndo
 import com.bagelorb.dudepark.core.vehicles.VehicleActions
 import com.bagelorb.dudepark.domain.pins.SwapOption
 import com.bagelorb.dudepark.domain.spots.LastTrip
@@ -50,7 +50,7 @@ data class SpotUiState(
 }
 
 /** What the pin can be of instead: its [options], none for a spot without a pin, and what came of choosing one. */
-data class SwapState(val options: List<SwapOption> = emptyList(), val undo: SwapUndo? = null, val isTooLateToUndo: Boolean = false)
+data class SwapState(val options: List<SwapOption> = emptyList(), val undo: PinsUndo? = null, val isTooLateToUndo: Boolean = false)
 
 /** The search in the log for the trip that ended at a spot. */
 sealed interface TripSearch {
@@ -73,7 +73,7 @@ class SpotViewModel(
     private data class Told(val story: List<StoryStep>? = null, val trip: TripSearch = TripSearch.Running)
 
     /** What was done here, enough to take it back. */
-    private data class Done(val removal: SpotUndo? = null, val swap: SwapUndo? = null, val isTooLateToUndo: Boolean = false)
+    private data class Done(val removal: SpotUndo? = null, val swap: PinsUndo? = null, val isTooLateToUndo: Boolean = false)
 
     private val done = MutableStateFlow(Done())
 

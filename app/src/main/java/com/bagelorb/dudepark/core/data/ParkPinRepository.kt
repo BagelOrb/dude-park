@@ -49,14 +49,17 @@ interface ParkPinRepository : ParkedPins {
      */
     suspend fun move(id: Long, place: LatLon): Boolean
 
+    /** Makes the vehicle at the pin the user's own, on all its parkings, which says that it stands there; false if it is that already. */
+    suspend fun claim(id: Long): Boolean
+
     /** A blank [note] is none; false if there is no such pin. */
     suspend fun setNote(id: Long, note: String?): Boolean
 
     /**
-     * Stores [after] in place of the pins [before] (the same ones), all or none. A vehicle in it with a negative id is new and stored
-     * too, and of another is stored whether it is known, but one with a name or a look stays known. Returns [after] as stored, or null
-     * when one of the pins is no longer as given (but for what the user added to it since, which it keeps), or a pin of their transport
-     * was added that is not among the [known] ids.
+     * Stores [after] in place of the pins [before], all or none: one with id 0 is new, and one that isn't in it any more is deleted. A
+     * vehicle in it with a negative id is new and stored too, and of another is stored whether it is the user's own, but one with a name
+     * or a look stays that. Returns [after] as stored, or null when one of the pins is no longer as given (but for what the user added to
+     * it since, which it keeps), or a pin of their transport was added that is not among the [known] ids.
      */
     suspend fun replace(before: List<ParkPin>, after: List<ParkPin>, known: Set<Long>): List<ParkPin>?
 }
@@ -102,13 +105,19 @@ class RoomParkPinRepository(
         return details.move(id, place.latitude.takeUnless { isBack }, place.longitude.takeUnless { isBack }, clock.millis()) > 0
     }
 
+    override suspend fun claim(id: Long): Boolean = details.claim(id, clock.millis())
+
     override suspend fun setNote(id: Long, note: String?): Boolean = details.setNote(id, note?.takeIf { it.isNotBlank() }) > 0
 
     override suspend fun replace(before: List<ParkPin>, after: List<ParkPin>, known: Set<Long>): List<ParkPin>? {
         val used = after.mapNotNull { it.vehicle }.distinct()
         val ids = dao.replace(before.map(ParkPin::toEntity), after.map(ParkPin::toEntity), used.map(Vehicle::toEntity), known)
             ?: return null
-        return after.map { pin -> pin.copy(vehicle = pin.vehicle?.let { it.copy(id = ids[it.id] ?: it.id) }) }
+        val added = ids.pins.iterator()
+        return after.map { pin ->
+            val vehicle = pin.vehicle?.let { it.copy(id = ids.vehicles[it.id] ?: it.id) }
+            pin.copy(id = if (pin.id == 0L) added.next() else pin.id, vehicle = vehicle)
+        }
     }
 
     override suspend fun remove(id: Long): Boolean = dao.remove(id, clock.millis(), PinRemoval.By.USER.name) > 0

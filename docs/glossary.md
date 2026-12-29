@@ -14,8 +14,8 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Untracked** | A time between two successive points longer than `detection.maxGapMinutes`: no class, no line, in no period. |
 | **Unit** | A part of the track the classification scores: a dot (single loc), a stop or a piece between two points. |
 | **Evidence** | What one source says about a unit's class: a loc's own speed, the distance covered (the way), or Google's estimate. |
-| **Parking mark** | A user-assigned moment and place where a vehicle was parked (time, lat, lon, optional note). Code: `ParkingMark`. Not a park pin, which the app sets. |
-| **Park pin** | Where the car or the bicycle was left: set by the app where a trip ended, removed when a trip of the same class starts and it is the closest pin within reach. Can be of a **vehicle**. Code: `ParkPin`, `ParkPinKeeper`. Not a parking mark, which the user sets. |
+| **Parking mark** | A user-assigned moment and place where something was parked (time, lat, lon, optional note), made on the map of the raw data; before T49 also by correcting a spot on Home. Code: `ParkingMark`. Not a park pin, which is of a vehicle and which trips take. |
+| **Park pin** | Where the car or the bicycle was left: set by the app where a trip ended, or by the user; removed when a trip of the same class starts and it is the closest pin within reach. Is of a **vehicle**. Code: `ParkPin`, `ParkPinKeeper`. Not a parking mark, which no trip takes. |
 | **Trip** | One drive or ride, read from the track: line pieces of class Vehicle or Bicycle with less than `pins.minStopMinutes` between them. Code: `domain.pins.Trip`. |
 | **Overlay** | One of the two things the raw data's Map can show over the basemap, each with its own switch: *Park pins* and *Raw data* (all that is recorded or follows from it, chosen further by the layers). Code: `ShownOverlays`. |
 | **Selection** | The period picked on the Map or the Timeline (the two views of the raw data) that the action sheet acts on: a loc's moment, a stop, a Move, a line piece or a dragged range. Code: `core.selection.Selection`, `SelectionStore`. |
@@ -59,7 +59,9 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Filter** | A rule that keeps or drops candidates. *Planned.* |
 | **Pruning** | Deleting locs that are unlikely to matter once the log gets too big; the draft spec [data levels](specs/data-levels.md) works it out. *Planned.* |
 | **Data level** | How coarse stored data is: 1 raw (locs and estimates), 2 periods, 3 park locs. *Planned.* |
-| **Vehicle** | One car or bicycle of the user, with a name, a logo, a colour and possibly a picture. All park pins that trips connect are of the same vehicle. It is *known* once the user has said something about it, and *unknown* until then, as it can be a bus. Code: `core.model.Vehicle`. Not the activity class *Vehicle*, which is any motor traffic. |
+| **Vehicle** | One car or bicycle of the user, with a name, a logo, a colour and possibly a picture. All park pins that trips connect are of the same vehicle. It is an **own vehicle** once the user has told the app about it (`isOwn`), also when it is rented or borrowed; until then it can be a bus. Code: `core.model.Vehicle`. Avoid: known, registered. Not the activity class *Vehicle*, which is any motor traffic. |
+| **Guess** | A park pin of something that isn't one of the user's own vehicles, as far as the app knows: where one *has* parked, perhaps. Setting `pins.showGuesses`; code: `ParkPin.ownVehicle` is null. Avoid: suggestion, possible parking spot (as if one could park there). |
+| **Set by hand** | Of a park pin: the user said that the vehicle stands there, so no trip has to end there. Code: `ParkPin.isSet`, `placeVehicle`. |
 | **Last trip** | The trip that ended at a park pin, as the details of the spot show it. Code: `domain.spots.LastTrip`. |
 | **Swap** | Saying that a park pin is of another vehicle than the app thought, which gives back the pin that its trip wrongly took. Code: `domain.pins.swapVehicle`, `SwapOption`. |
 | **Details** | What the user adds to one parking: its exact place, a note and a photo. Code: `core.spots.ParkingDetails`. |

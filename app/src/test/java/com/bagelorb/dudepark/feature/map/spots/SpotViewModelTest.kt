@@ -95,7 +95,7 @@ class SpotViewModelTest {
 
         vm.undoSwap()
         assertEquals("Volvo", vm.uiState.value.spot?.vehicle?.name)
-        assertEquals(SwapState(listOf(fiat, SwapOption.New)), vm.uiState.value.swap)
+        assertEquals(SwapState(listOf(fiat, SwapOption.New, SwapOption.NotMine)), vm.uiState.value.swap)
     }
 
     @Test

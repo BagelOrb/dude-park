@@ -11,6 +11,7 @@ import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.testing.TestClock
+import com.bagelorb.dudepark.core.testing.testParkPinRules
 import com.bagelorb.dudepark.core.vehicles.VehicleActions
 import com.bagelorb.dudepark.domain.pins.NewPin
 import com.bagelorb.dudepark.domain.pins.PinChanges
@@ -105,15 +106,15 @@ class ParkPinRepositoryTest {
         val linked = pins.observeAll().first().map { it.vehicle }
         pins.linkVehicles(500.0) // a second time changes nothing
         assertEquals(linked, pins.observeAll().first().map { it.vehicle })
-        val car = Vehicle(1, Transport.VEHICLE, 1000, isKnown = false)
-        assertEquals(listOf(car, car, Vehicle(2, Transport.BICYCLE, 2000, isKnown = false)), linked)
+        val car = Vehicle(1, Transport.VEHICLE, 1000, isOwn = false)
+        assertEquals(listOf(car, car, Vehicle(2, Transport.BICYCLE, 2000, isOwn = false)), linked)
 
-        vehicles.update(car.copy(name = "Volvo", isKnown = true))
+        vehicles.update(car.copy(name = "Volvo", isOwn = true))
         assertEquals(listOf("Volvo", "Volvo", null), pins.observeAll().first().map { it.vehicle?.name })
     }
 
     @Test
-    fun aPinThatTurnsOutToBeOfAKnownVehicleTakesThoseConnectedWithItAlong() = runBlocking {
+    fun aPinThatTurnsOutToBeOfMyVehicleTakesThoseConnectedWithItAlong() = runBlocking {
         add(new(1000).copy(takenMillis = 1500), new(2000))
         pins.linkVehicles(500.0)
         val volvo = vehicles.add(Vehicle(0, Transport.VEHICLE, 5, "Volvo"))
@@ -126,7 +127,7 @@ class ParkPinRepositoryTest {
     }
 
     @Test
-    fun twoUnknownVehiclesThatTurnOutToBeOneBecomeOneRow() = runBlocking {
+    fun twoUnownVehiclesThatTurnOutToBeOneBecomeOneRow() = runBlocking {
         add(new(1000), NewPin(Transport.VEHICLE, 2000, Place(52.9, 4.5)))
         pins.linkVehicles(500.0)
         assertEquals(2, vehicles.observeAll().first().size)
@@ -139,35 +140,60 @@ class ParkPinRepositoryTest {
     }
 
     @Test
-    fun aSwapRightAfterARestoreHasForgottenTheUnknownVehiclesStillWorksAndCanBeUndone() = runBlocking {
+    fun aSwapRightAfterARestoreHasForgottenTheUnownVehiclesStillWorksAndCanBeUndone() = runBlocking {
         add(new(1000).copy(takenMillis = 1500), new(2000))
         pins.linkVehicles(500.0)
-        val actions = VehicleActions(vehicles, pins, { 500.0 }, clock) {}
-        database.parkPinDao().forgetAllUnknown()
+        val actions = VehicleActions(vehicles, pins, { testParkPinRules }, clock) {}
+        database.parkPinDao().forgetAllOthers()
         val shown = actions.swapOptions(2).first()
 
         val undo = checkNotNull(actions.swap(2, shown.single()))
         pins.linkVehicles(500.0)
-        assertEquals(2, pins.observeAll().first().map { it.vehicle?.id }.distinct().size)
+        assertEquals(listOf(true, true), pins.observeAll().first().map { it.vehicle?.isOwn })
 
         assertTrue(actions.undo(undo))
         pins.linkVehicles(500.0)
-        assertEquals(listOf(false), vehicles.observeAll().first().map { it.isKnown })
+        assertEquals(listOf(false), vehicles.observeAll().first().map { it.isOwn })
     }
 
     @Test
-    fun replacingPinsStoresWhetherTheirVehiclesAreKnownButOneWithALookStaysKnown() = runBlocking {
+    fun replacingPinsStoresWhetherTheirVehiclesAreMineButOneWithALookStaysThat() = runBlocking {
         add(new(1000), new(2000))
         pins.linkVehicles(500.0)
         val before = parked()
-        val after = before.map { it.copy(vehicle = it.vehicle?.copy(isKnown = true)) }
+        val after = before.map { it.copy(vehicle = it.vehicle?.copy(isOwn = true)) }
 
         assertEquals(after, pins.replace(before, after, known = setOf(1, 2)))
         assertEquals(after, parked())
 
         vehicles.update(checkNotNull(after[0].vehicle).copy(color = "red"))
         pins.replace(after, before, known = setOf(1, 2))
-        assertEquals(listOf(true, false), parked().map { it.vehicle?.isKnown })
+        assertEquals(listOf(true, false), parked().map { it.vehicle?.isOwn })
+    }
+
+    @Test
+    fun aPinSetByHandIsAddedAndUndoingThatDeletesIt() = runBlocking {
+        add(new(1000))
+        val before = parked()
+        val car = Vehicle(-1, Transport.VEHICLE, 5, "Red car")
+        val set = ParkPin(0, 2000, 52.6, 4.6, Transport.VEHICLE, 5, vehicle = car, saidMillis = 9, isSet = true, note = "level 2")
+
+        val after = checkNotNull(pins.replace(before, before + set, known = setOf(1)))
+
+        assertEquals(set.copy(id = 2, vehicle = car.copy(id = 1)), after.last())
+        assertEquals(after, parked())
+        assertEquals(before, pins.replace(after, before, known = setOf(1, 2)))
+        assertEquals(before, parked())
+    }
+
+    @Test
+    fun claimingAPinMakesItsVehicleMineOnAllItsParkingsOnce() = runBlocking {
+        add(new(1000).copy(takenMillis = 1500), new(2000))
+        pins.linkVehicles(500.0)
+
+        assertTrue(pins.claim(2))
+        assertEquals(listOf(true, true), pins.observeAll().first().map { it.vehicle?.isOwn })
+        assertFalse(pins.claim(2))
     }
 
     @Test
@@ -199,6 +225,18 @@ class ParkPinRepositoryTest {
 
         val moved = before[0].copy(saidMillis = clock.millis(), movedTo = LatLon(52.6, 4.6), note = "level 2")
         assertEquals(listOf(moved, before[1].copy(note = "level 3")), parked())
+    }
+
+    @Test
+    fun replacingAPinStoresItsNewPlaceAndUndoingThatTheOldOne() = runBlocking {
+        add(new(1000))
+        val before = parked()
+        val after = before.map { it.copy(movedTo = LatLon(52.6, 4.6), note = "level 2") }
+
+        assertEquals(after, pins.replace(before, after, known = setOf(1)))
+        assertEquals(after, parked())
+        pins.replace(after, before, known = setOf(1))
+        assertEquals(before, parked())
     }
 
     @Test

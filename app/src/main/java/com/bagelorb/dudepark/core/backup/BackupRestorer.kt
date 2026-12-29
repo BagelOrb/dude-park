@@ -219,9 +219,9 @@ class BackupRestorer(
      * Those that nothing was said about are left out and forgotten here: which pins are of one is worked out anew, now that there are more.
      */
     private suspend fun mergeVehicles(vehicles: List<VehicleEntity>): Map<Long, Long> {
-        live.parkPinDao().forgetAllUnknown()
+        live.parkPinDao().forgetAllOthers()
         val known = live.vehicleDao().getAll().associateTo(mutableMapOf()) { identityOf(it) to it.id }
-        return vehicles.filter { it.isKnown }.associate { vehicle ->
+        return vehicles.filter { it.isOwn }.associate { vehicle ->
             vehicle.id to known.getOrPut(identityOf(vehicle)) { live.vehicleDao().insert(vehicle.toModel().copy(id = 0).toEntity()) }
         }
     }

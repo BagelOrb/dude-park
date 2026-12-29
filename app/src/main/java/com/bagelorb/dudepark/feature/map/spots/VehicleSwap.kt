@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
+import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.ui.PinBadge
 import com.bagelorb.dudepark.domain.pins.SwapOption
@@ -59,9 +60,8 @@ internal fun SwapOptions(state: SpotUiState, spot: ParkingSpot, onChosen: (SwapO
     Text(stringResource(R.string.swap_explained), style = MaterialTheme.typography.bodyMedium)
     state.swap.options.forEach { option ->
         val vehicle = vehicleOf(option)
-        val isNew = option is SwapOption.New
         ListItem(
-            headlineContent = { Text(if (isNew) stringResource(R.string.swap_new) else nameText(vehicle, transport)) },
+            headlineContent = { Text(optionText(option, transport)) },
             supportingContent = { Text(whereText(option, spot)) },
             leadingContent = { state.looks[transport]?.of(vehicle)?.let { PinBadge(it) } },
             modifier = Modifier.clickable { onChosen(option) },
@@ -73,8 +73,15 @@ internal fun SwapOptions(state: SpotUiState, spot: ParkingSpot, onChosen: (SwapO
 
 private fun vehicleOf(option: SwapOption): Vehicle? = when (option) {
     is SwapOption.Other -> option.pin.vehicle
-    is SwapOption.Known -> option.vehicle
-    SwapOption.New -> null
+    is SwapOption.Own -> option.vehicle
+    SwapOption.New, SwapOption.NotMine -> null
+}
+
+@Composable
+private fun optionText(option: SwapOption, transport: Transport): String = when (option) {
+    is SwapOption.Other, is SwapOption.Own -> nameText(vehicleOf(option), transport)
+    SwapOption.New -> stringResource(R.string.swap_new)
+    SwapOption.NotMine -> stringResource(R.string.swap_not_mine)
 }
 
 @Composable
@@ -88,6 +95,7 @@ private fun whereText(option: SwapOption, spot: ParkingSpot): String = when (opt
             stringResource(R.string.swap_parked, momentText(option.pin.timeMillis), metersText(meters))
         }
     }
-    is SwapOption.Known -> stringResource(R.string.swap_known)
+    is SwapOption.Own -> stringResource(R.string.swap_known)
     SwapOption.New -> stringResource(R.string.swap_new_explained)
+    SwapOption.NotMine -> stringResource(R.string.swap_not_mine_explained)
 }
