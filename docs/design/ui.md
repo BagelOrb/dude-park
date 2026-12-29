@@ -25,8 +25,8 @@ graphs in `app` link them.
 ## Home (`HomeScreen` + `HomeViewModel`)
 A map over the whole screen with a sheet over its bottom, and **+** (add a vehicle), History and Settings at the top right. Always my own data, also while an
 export is open. The sheet has one of these (`HomeMode`):
-- **the answer:** the icon and name of one of my vehicles, or of a **guess** with a question mark (*Car?*), and since when it is there or when it left;
-  **Navigate** (a `geo:` link to any maps app) and, for what left, *Mark as parked*. Chips choose between my vehicles, which are
+- **the answer:** the icon and name of a tracked vehicle, or of a **guess** with a question mark (*Car?*), and since when it is there or when it left;
+  **Navigate** (a `geo:` link to any maps app) and, for what left, *Mark as parked*. Chips choose between the tracked vehicles, which are
   all always there, those that are parked first, then what else is shown; `pins.showGuesses` adds the newest guess of each transport.
   A vehicle without a place says *No spot yet* and offers *Set location* and *Remove vehicle*. When there is nothing at all, as at the first open,
   Home offers *Add vehicle* and *Start tracking* (*Set location* when that runs already);
@@ -34,8 +34,8 @@ export is open. The sheet has one of these (`HomeMode`):
   and on the map above it the whole last trip. Lowering the sheet, the arrow or back goes to the answer, where the map shows the spot close by. So
   opening the app tells where it is, and choosing a vehicle tells all about it, without another screen;
 - **change location** (*Change location* in the details, *Set location* where there is none yet): the map moves under a fixed pin and has the
-  **detected places** numbered on it: where drives and rides of the last `pins.candidateHours` ended, older pins and marks in that time, and guesses of
-  the last `pins.guessDays`, shown on Home or not (but for the one it is about). Below are *Set spot*, *Cancel* and the row *Detected places* with
+  **detected places** numbered on it: where drives and rides of the last `pins.candidateHours` ended, older pins and marks in that time, where a trip
+  took a tracked vehicle in that time however long it had stood there (it may have been a bus), and guesses of the last `pins.guessDays`, shown on Home or not (but for the one it is about). Below are *Set spot*, *Cancel* and the row *Detected places* with
   their number (or *Searching…*, *None*), which unfolds their list, newest first, while the map stays in use. A tap on a row or a marker puts that
   place under the pin and chooses it; dragging the map or *My location* lets go of it. *Set spot* takes the chosen place with its time; else
   the point under the pin, where what is still there keeps its parking and what has left, or has no place, is parked now. *Cancel* and back lead to
@@ -49,10 +49,10 @@ had no place to start from gets its usual zoom with the first loc. It asks for t
 Corrections are about the vehicle that was shown: it stands there now, as a park pin set by hand. They have *Undo* in a snackbar, as have *Remove spot* and *Change vehicle* in the details. The places are only detected while the location is changed. The camera
 moves when the answer, the mode or the height of the sheet changes, and keeps clear of the sheet. The details that were open are open again when Android ended the app behind the camera app.
 
-When a vehicle has just become the user's own, added or claimed, it is the one shown and, while guesses are shown, a dialog offers *Hide guesses* (`pins.showGuesses`
-off) or *Show guesses*, with *Don't ask again* (`pins.askOnlyOwn` off). It waits until the snackbar with *Undo* is gone and the details are closed.
+When a vehicle has just become a tracked one, added or claimed, it is the one shown and, while guesses are shown, a dialog offers *Hide guesses* (`pins.showGuesses`
+off) or *Show guesses*, with *Don't ask again* (`pins.askAboutGuesses` off). It waits until the snackbar with *Undo* is gone and the details are closed.
 
-**Pins show what is known, without words:** one of my vehicles is a solid pin, a guess and a numbered detected place are see-through with a dashed outline
+**Pins show what is known, without words:** a tracked vehicle is a solid pin, a guess and a numbered detected place are see-through with a dashed outline
 (`PinLook.isGuess`), and what has left is faded. Badges in lists (`PinBadge`) look the same. No sentence says how sure the app is or who set a pin.
 
 ## Add vehicle (`AddVehicleScreen` + `AddVehicleViewModel`)
@@ -85,7 +85,7 @@ Tapping the icon of a park pin, which has a small pencil on it, opens the name, 
 the icon again, *Done* or back closes them, and so does a swap. The icon and the name above show the result. Every choice is stored at once, there
 is no *Save*. Three icon buttons are for the picture: one opens the system's photo picker and one the camera app, so neither needs a
 permission. A picture goes before the logo; the third removes it, which brings the logo back. An unreadable one says so and changes nothing.
-*Remove vehicle*, for one of my own, asks first: it leaves from where it stands and its parkings stay in the history with its name, which can't be edited any more.
+*Remove vehicle*, for a tracked one, asks first: it leaves from where it stands and its parkings stay in the history with its name, which can't be edited any more.
 
 ## History (`HistoryScreen`)
 All spots by day, newest first; each opens its details. The chip *Guesses*, there when there are any, shows or hides them; it starts as `pins.showGuesses`.

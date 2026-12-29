@@ -4,7 +4,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
 
-/** A vehicle that the user has said nothing about: neither their own, nor one they removed, which still has its name or look. */
+/** A vehicle that the user has said nothing about: neither tracked, nor removed by them, which still has its name or look. */
 internal const val IS_OTHER = "is_known = 0 AND COALESCE(name, icon, color, picture) IS NULL"
 private const val OF_OTHER_VEHICLE = "vehicle_id IN (SELECT id FROM vehicles WHERE $IS_OTHER)"
 
@@ -12,7 +12,7 @@ private const val OF_OTHER_VEHICLE = "vehicle_id IN (SELECT id FROM vehicles WHE
 private const val WITHOUT_VEHICLE = "(vehicle_id IS NULL OR vehicle_id NOT IN (SELECT id FROM vehicles))"
 
 /**
- * Which vehicle each park pin is of: the part of [ParkPinDao] that links them. One that isn't the user's own is one they have said
+ * Which vehicle each park pin is of: the part of [ParkPinDao] that links them. One that isn't tracked is one the user has said
  * nothing about; what is of it is only what the app thinks, so it can be worked out anew.
  */
 interface VehicleLinkDao {
@@ -22,7 +22,7 @@ interface VehicleLinkDao {
     @Insert
     suspend fun insertVehicle(entity: VehicleEntity): Long
 
-    /** Does nothing for a pin of an own vehicle. */
+    /** Does nothing for a pin of a tracked vehicle. */
     @Query("UPDATE park_pins SET vehicle_id = :vehicleId WHERE id = :id AND ($WITHOUT_VEHICLE OR $OF_OTHER_VEHICLE)")
     suspend fun link(id: Long, vehicleId: Long)
 
@@ -34,7 +34,7 @@ interface VehicleLinkDao {
 
     /**
      * Gives the pins that are of no vehicle one, by what [linksOf] says of all pins and vehicles: the ids of the pins
-     * per vehicle. With them can be all pins of one that isn't the user's own, which goes then.
+     * per vehicle. With them can be all pins of one that isn't tracked, which goes then.
      */
     @Transaction
     suspend fun linkVehicles(linksOf: (List<ParkPinEntity>, List<VehicleEntity>) -> Map<VehicleEntity, Set<Long>>) {
@@ -58,7 +58,7 @@ interface VehicleLinkDao {
     suspend fun forgetAllOthers()
 
     /**
-     * Says which of the user's own vehicles the pin is of, unless it is of one already. The other pins of the one it was of are to be
+     * Says which of the tracked vehicles the pin is of, unless it is of one already. The other pins of the one it was of are to be
      * linked anew, as that may be this one too.
      */
     @Transaction
@@ -68,7 +68,7 @@ interface VehicleLinkDao {
     }
 
     @Query("UPDATE vehicles SET is_known = 1 WHERE id = :id")
-    suspend fun setOwn(id: Long)
+    suspend fun setTracked(id: Long)
 
     /** Not for one that has got a name or a look. */
     @Query("UPDATE vehicles SET is_known = 0 WHERE id = :id AND COALESCE(name, icon, color, picture) IS NULL")

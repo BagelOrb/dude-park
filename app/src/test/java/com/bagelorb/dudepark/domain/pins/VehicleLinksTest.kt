@@ -30,7 +30,7 @@ class VehicleLinksTest {
         val link = linksOf(pin(1, 10, 0, taken = 50), pin(2, 70, 9000, taken = 90), pin(3, 110, 0)).single()
 
         assertEquals(setOf(1L, 2L, 3L), link.pinIds)
-        assertEquals(Vehicle(0, Transport.VEHICLE, 10, isOwn = false), link.vehicle)
+        assertEquals(Vehicle(0, Transport.VEHICLE, 10, isTracked = false), link.vehicle)
     }
 
     @Test
@@ -68,9 +68,9 @@ class VehicleLinksTest {
     }
 
     @Test
-    fun twoUnownVehiclesThatTurnOutToBeOneAreJoinedButAKnownOneIsNot() {
-        val car = Vehicle(3, Transport.VEHICLE, 10, isOwn = false)
-        val away = Vehicle(4, Transport.VEHICLE, 70, isOwn = false)
+    fun twoUntrackedVehiclesThatTurnOutToBeOneAreJoinedButATrackedOneIsNot() {
+        val car = Vehicle(3, Transport.VEHICLE, 10, isTracked = false)
+        val away = Vehicle(4, Transport.VEHICLE, 70, isTracked = false)
         val bus = pin(3, 70, 9000, away, taken = 90)
         val home = pin(4, 110, 20)
 
@@ -90,7 +90,7 @@ class VehicleLinksTest {
         val links = linksOf(pin(1, 1, 0), pin(2, 1, 9000), pin(3, 5, 0, fiat))
 
         assertEquals(listOf(2L, 3L), links.map { it.vehicle.createdMillis })
-        assertFalse(links.any { it.vehicle.isOwn })
+        assertFalse(links.any { it.vehicle.isTracked })
     }
 
     @Test

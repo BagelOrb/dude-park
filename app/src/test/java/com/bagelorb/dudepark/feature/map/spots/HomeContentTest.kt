@@ -305,7 +305,7 @@ class HomeContentTest {
     @Test
     fun askingAboutGuessesTakesTheAnswerAndWhetherToAskAgain() {
         val answers = mutableListOf<Pair<Boolean, Boolean>>()
-        val host = ComposeHost { DudeParkTheme(darkTheme = false) { OnlyOwnQuestion { isOnlyOwn, asksAgain -> answers += isOnlyOwn to asksAgain } } }
+        val host = ComposeHost { DudeParkTheme(darkTheme = false) { HideGuessesQuestion { hides, asksAgain -> answers += hides to asksAgain } } }
 
         host.press("Hide guesses")
         host.press("Don't ask again")

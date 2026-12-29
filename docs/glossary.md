@@ -59,9 +59,9 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Filter** | A rule that keeps or drops candidates. *Planned.* |
 | **Pruning** | Deleting locs that are unlikely to matter once the log gets too big; the draft spec [data levels](specs/data-levels.md) works it out. *Planned.* |
 | **Data level** | How coarse stored data is: 1 raw (locs and estimates), 2 periods, 3 park locs. *Planned.* |
-| **Vehicle** | One car or bicycle of the user, with a name, a logo, a colour and possibly a picture. All park pins that trips connect are of the same vehicle. It is an **own vehicle** once the user has told the app about it (`isOwn`), also when it is rented or borrowed; until then it can be a bus. Code: `core.model.Vehicle`. Avoid: known, registered. Not the activity class *Vehicle*, which is any motor traffic. |
-| **Former vehicle** | One that was the user's own until they removed it. Its parkings keep its name and look in the history; nothing new is linked to it. Code: `Vehicle.isFormer`. |
-| **Guess** | A park pin of something that isn't one of the user's own vehicles, as far as the app knows: where one *has* parked, perhaps. Setting `pins.showGuesses`; code: `ParkPin.ownVehicle` is null, `ParkingSpot.isGuess`, `PinLook.isGuess`. Avoid: suggestion, possible parking spot (as if one could park there). |
+| **Vehicle** | One car or bicycle, with a name, a logo, a colour and possibly a picture. All park pins that trips connect are of the same vehicle. It is a **tracked vehicle** once the user has told the app about it (`isTracked`), whoever owns it; until then it can be a bus. (Not the same as *Tracking*, recording locs.) Code: `core.model.Vehicle`. Avoid: own, mine, known, registered. Not the activity class *Vehicle*, which is any motor traffic. |
+| **Former vehicle** | One that was tracked until the user removed it. Its parkings keep its name and look in the history; nothing new is linked to it. Code: `Vehicle.isFormer`. |
+| **Guess** | A park pin of something that isn't a tracked vehicle, as far as the app knows: where one *has* parked, perhaps. Setting `pins.showGuesses`; code: `ParkPin.trackedVehicle` is null, `ParkingSpot.isGuess`, `PinLook.isGuess`. Avoid: suggestion, possible parking spot (as if one could park there). |
 | **Set by hand** | Of a park pin: the user said that the vehicle stands there, so no trip has to end there. Code: `ParkPin.isSet`, `placeVehicle`. |
 | **Last trip** | The trip that ended at a park pin, as the details of the spot show it. Code: `domain.spots.LastTrip`. |
 | **Swap** | Saying that a park pin is of another vehicle than the app thought, which gives back the pin that its trip wrongly took. Code: `domain.pins.swapVehicle`, `SwapOption`. |
@@ -69,7 +69,7 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Photo** | How something is parked, kept with a park pin or parking mark. Not a picture, which stands for a vehicle. Code: `SpotPhotoRepository`. |
 | **Picture** | A small square image that stands for a vehicle in its pin. Code: `core.model.Picture`. |
 | **Parking spot** | Where something was left, as Home, the history and the details show it: a park pin, a parking mark, or the end of a drive or ride that became neither. Code: `domain.spots.ParkingSpot`, `SpotSource`. |
-| **Detected place** | A parking spot that *Change location* offers: another end of a drive or ride, or another pin or mark, of the last `pins.candidateHours`, or a guess of the last `pins.guessDays`. Code: `otherSpots`. Avoid: other place, possible spot, candidate (a planned filter term). |
+| **Detected place** | A parking spot that *Change location* offers: another end of a drive or ride, or another pin or mark, or where a trip took a tracked vehicle, of the last `pins.candidateHours`, or a guess of the last `pins.guessDays`. Code: `otherSpots`. Avoid: other place, possible spot, candidate (a planned filter term). |
 | **Story** | What the app saw around a parking spot: the activity periods before and after it. Code: `SpotStory`. |
 | **Raw data** | All that was recorded or follows directly from it, on a map and a timeline. Reached in developer mode or by opening an export. |
 | **Developer mode** | The setting `app.developerMode` (off by default) that shows the ways to the raw data, its map settings and the GPS check. |

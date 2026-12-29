@@ -8,13 +8,20 @@ data class SettingsMigration(val from: Int, val migrate: (Map<String, JsonElemen
 
 object SettingsMigrations {
     /** The version-by-version steps of the real format; version 1 is the first. */
-    val STEPS: List<SettingsMigration> = listOf(SettingsMigration(from = 1, ::hideGuessesInsteadOfOnlyMoving))
+    val STEPS: List<SettingsMigration> = listOf(
+        SettingsMigration(from = 1, ::hideGuessesInsteadOfOnlyMoving),
+        SettingsMigration(from = 2, ::askAboutGuesses),
+    )
 
-    /** Who wanted no pins but those of their vehicles sees no guesses. */
+    /** Who wanted no pins but those of the vehicles they added sees no guesses. */
     private fun hideGuessesInsteadOfOnlyMoving(values: Map<String, JsonElement>): Map<String, JsonElement> {
         val rest = values - "pins.onlyMove"
         return if (values["pins.onlyMove"] == JsonPrimitive(true)) rest + ("pins.showGuesses" to JsonPrimitive(false)) else rest
     }
+
+    /** Only the key got another name. */
+    private fun askAboutGuesses(values: Map<String, JsonElement>): Map<String, JsonElement> =
+        values - "pins.askOnlyOwn" + listOfNotNull(values["pins.askOnlyOwn"]?.let { "pins.askAboutGuesses" to it })
 
     /**
      * The [values] of a file of [fromVersion] as version [target] means them, or null when a step is missing.

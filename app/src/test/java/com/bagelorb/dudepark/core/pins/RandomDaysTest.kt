@@ -122,16 +122,16 @@ class RandomDaysTest {
     @Test
     fun thePinsAreWhereTheCarAndTheBicycleWereLeft() = assertPins(restartMinutes = Int.MAX_VALUE)
 
-    /** Where the user's own car is after the rides: it goes along with those that leave from it, but for ones that leave from a guess that is clearly closer. */
-    private fun ownCarAfter(rides: List<Pair<Parked, Parked>>, start: Parked): Parked {
+    /** Where the tracked car is after the rides: it goes along with those that leave from it, but for ones that leave from a guess that is clearly closer. */
+    private fun trackedCarAfter(rides: List<Pair<Parked, Parked>>, start: Parked): Parked {
         var car = start
         val guesses = mutableListOf<Parked>()
         for ((from, to) in rides.filter { it.first.transport == Transport.VEHICLE }) {
             val guess = guesses.filter { from.isWithinReachOf(it) }.minByOrNull(from::metersTo)
-            val isMine = from.isWithinReachOf(car) && (guess == null || from.metersTo(guess) + NEAR >= from.metersTo(car))
-            if (isMine) car = to else guess?.let(guesses::remove)
+            val isWithCar = from.isWithinReachOf(car) && (guess == null || from.metersTo(guess) + NEAR >= from.metersTo(car))
+            if (isWithCar) car = to else guess?.let(guesses::remove)
             guesses.removeAll { it.isAt(to) }
-            if (!isMine) guesses += to
+            if (!isWithCar) guesses += to
         }
         return car
     }
@@ -143,7 +143,7 @@ class RandomDaysTest {
             val wrong = (1..DAYS).mapNotNull { seed ->
                 val day = Day(seed)
                 val start = Parked(Transport.VEHICLE, 0.0, 0.0)
-                val car = ownCarAfter(day.rides, start)
+                val car = trackedCarAfter(day.rides, start)
                 val pins = pinsOf(day, restartMinutes, start = start, vehicle = myCar).filter { it.vehicle?.id == myCar.id }
                 if (car.isAt(pins.singleOrNull() ?: return@mapNotNull "$seed: $pins")) null else "$seed: $car, but ${pins.map(::eastOf)}"
             }

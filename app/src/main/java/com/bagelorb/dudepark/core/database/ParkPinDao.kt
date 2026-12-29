@@ -41,7 +41,7 @@ interface ParkPinDao : VehicleLinkDao {
     suspend fun update(entities: List<ParkPinEntity>)
 
     /**
-     * Stores [after] in place of the rows [before], and of its [vehicles] whether they are the user's own, or the whole vehicle when
+     * Stores [after] in place of the rows [before], and of its [vehicles] whether they are tracked, or the whole vehicle when
      * its id is negative. A row with id 0 is new, and one that is only in [before] goes. What the user added to a pin meanwhile stays.
      * Returns the ids of the vehicles and pins that are new; null, with nothing stored, when one of the rows has changed otherwise or
      * their transport has another than the [known] ids.
@@ -59,7 +59,7 @@ interface ParkPinDao : VehicleLinkDao {
         if (before.any { it.withoutDetails() != rowsNow[it.id]?.withoutDetails() }) return null
         if (rowsNow.values.any { it.transport in transports && it.id !in known }) return null
         val (made, stored) = vehicles.partition { it.id < 0 }
-        stored.forEach { if (it.isOwn) setOwn(it.id) else setOther(it.id) }
+        stored.forEach { if (it.isTracked) setTracked(it.id) else setOther(it.id) }
         val ids = made.associate { it.id to insertVehicle(it.toModel().copy(id = 0).toEntity()) }
         val (added, changed) = after.map { it.copy(vehicleId = ids[it.vehicleId] ?: it.vehicleId) }.partition { it.id == 0L }
         update(changed.map { it.withDetailsOf(rowsNow.getValue(it.id), expected.getValue(it.id)) })

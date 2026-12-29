@@ -52,7 +52,7 @@ class ParkingDetails(
         photographed(source)?.let { photos.set(it, photo) } != null
     }
 
-    /** One doesn't do this for a bus, so the vehicle at a pin becomes the user's own with it. */
+    /** One doesn't do this for a bus, so the vehicle at a pin is tracked from then on. */
     private suspend fun edit(source: SpotSource, change: suspend () -> Boolean): Boolean = editing.withLock {
         val isChanged = change()
         if (isChanged && source is SpotSource.Pin) parkPins.claim(source.id)

@@ -81,7 +81,7 @@ class VehicleSwapTest {
         val pins = listOf(pin(1, 10, 0, volvo, taken = 50), pin(3, 70, 9000, volvo))
         val swapped = listOf(pin(1, 10, 0, volvo, kept = 50), pin(3, 70, 9000, fiat))
 
-        assertEquals(swapped, pins.swap(tapped = 3, SwapOption.Own(fiat)))
+        assertEquals(swapped, pins.swap(tapped = 3, SwapOption.Unparked(fiat)))
         assertEquals("and back", listOf(pin(1, 10, 0, volvo, taken = 50, by = CORRECTION), pin(3, 70, 9000, volvo)), swapped.swap(tapped = 3, with = 1))
     }
 
@@ -111,22 +111,12 @@ class VehicleSwapTest {
 
     @Test
     fun aGuessOfANewVehicleMakesItsEarlierPlacesThoseOfTheVehicleToo() {
-        val guessed = Vehicle(3, Transport.VEHICLE, 5, isOwn = false)
+        val guessed = Vehicle(3, Transport.VEHICLE, 5, isTracked = false)
         val pins = listOf(pin(1, 10, 0, guessed, taken = 50), pin(3, 70, 9000, guessed))
 
-        assertEquals(listOf(pins[0], pins[1].copy(vehicle = guessed.copy(isOwn = true), saidMillis = 1000)), pins.swap(tapped = 3, SwapOption.New))
+        assertEquals(listOf(pins[0], pins[1].copy(vehicle = guessed.copy(isTracked = true), saidMillis = 1000)), pins.swap(tapped = 3, SwapOption.New))
         val made = listOf(pin(3, 70, 9000)).swap(tapped = 3, SwapOption.New).single().vehicle
-        assertTrue("$made", made != null && made.isOwn && made.id < 0)
-    }
-
-    @Test
-    fun aTripThatWasNotInMyCarGivesItBackAndLeavesAGuess() {
-        val pins = listOf(pin(1, 10, 0, volvo, taken = 50), pin(3, 70, 9000, volvo))
-
-        val (back, bus) = pins.swap(tapped = 3, SwapOption.NotMine)
-
-        assertEquals(pin(1, 10, 0, volvo, kept = 50), back)
-        assertEquals(null to null, bus.ownVehicle to bus.removal)
+        assertTrue("$made", made != null && made.isTracked && made.id < 0)
     }
 
     @Test
@@ -151,21 +141,21 @@ class VehicleSwapTest {
     fun aPinNamedBeforeTheSwapStillGivesBackWhatItsTripTook() {
         val pins = listOf(pin(1, 10, 0, taken = 50), pin(3, 70, 9000, volvo))
 
-        assertEquals(listOf(pin(1, 10, 0, volvo, kept = 50), pin(3, 70, 9000, fiat)), pins.swap(tapped = 3, SwapOption.Own(fiat)))
+        assertEquals(listOf(pin(1, 10, 0, volvo, kept = 50), pin(3, 70, 9000, fiat)), pins.swap(tapped = 3, SwapOption.Unparked(fiat)))
     }
 
     @Test
     fun aPinMovedFarSinceStillGivesBackWhatItsTripReplaced() {
         val pins = listOf(pin(1, 10, 9000, volvo, taken = 70), pin(3, 70, 9100, volvo).copy(movedTo = LatLon(52.0, 5.0)))
 
-        assertEquals(null, pins.swap(tapped = 3, SwapOption.Own(fiat))[0].removal)
+        assertEquals(null, pins.swap(tapped = 3, SwapOption.Unparked(fiat))[0].removal)
     }
 
     @Test
     fun theVehicleOfThePinThatTheTripTookIsNotParkedTwice() {
         val pins = listOf(pin(1, 10, 0, volvo, taken = 50), pin(3, 70, 9000, fiat))
 
-        assertEquals(listOf(pins[0], pin(3, 70, 9000, volvo)), pins.swap(tapped = 3, SwapOption.Own(volvo)))
+        assertEquals(listOf(pins[0], pin(3, 70, 9000, volvo)), pins.swap(tapped = 3, SwapOption.Unparked(volvo)))
     }
 
     @Test
@@ -176,19 +166,19 @@ class VehicleSwapTest {
     }
 
     @Test
-    fun theOptionsAreMyOtherVehiclesThenANewOneAndNoneOfMine() {
+    fun theOptionsAreTheOtherTrackedVehiclesAndThenANewOne() {
         val van = Vehicle(3, Transport.VEHICLE, 0, "Van")
         val bike = Vehicle(4, Transport.BICYCLE, 0, "Gazelle")
         val nameless = pin(5, 5, 100)
         val pins = tookTheVolvo + nameless + pin(6, 4, 200)
 
         assertEquals(
-            listOf(SwapOption.Other(pins[1]), SwapOption.Own(van), SwapOption.New, SwapOption.NotMine),
+            listOf(SwapOption.Other(pins[1]), SwapOption.Unparked(van), SwapOption.New),
             swapOptions(pins, listOf(volvo, fiat, van, bike), pins[2]),
         )
         assertEquals(
-            "a guess is none of mine already",
-            listOf(SwapOption.Other(pins[2]), SwapOption.Other(pins[1]), SwapOption.Own(van), SwapOption.New),
+            "of a guess",
+            listOf(SwapOption.Other(pins[2]), SwapOption.Other(pins[1]), SwapOption.Unparked(van), SwapOption.New),
             swapOptions(pins, listOf(volvo, fiat, van, bike), nameless),
         )
     }
@@ -197,18 +187,18 @@ class VehicleSwapTest {
     fun oneThatIsUnderWayIsAnOptionUntilItsTripHasEnded() {
         val leaving = tookTheVolvo.dropLast(1)
 
-        assertEquals(listOf(SwapOption.Other(leaving[0]), SwapOption.New, SwapOption.NotMine), swapOptions(leaving, listOf(volvo, fiat), leaving[1]))
+        assertEquals(listOf(SwapOption.Other(leaving[0]), SwapOption.New), swapOptions(leaving, listOf(volvo, fiat), leaving[1]))
         val ended = leaving + pin(3, 70, 9000)
-        assertEquals(listOf(SwapOption.Own(volvo), SwapOption.New, SwapOption.NotMine), swapOptions(ended, listOf(volvo, fiat), ended[1]))
+        assertEquals(listOf(SwapOption.Unparked(volvo), SwapOption.New), swapOptions(ended, listOf(volvo, fiat), ended[1]))
         assertEquals("a pin of the past is no longer swapped", emptyList<SwapOption>(), swapOptions(ended, listOf(volvo), ended[0]))
     }
 
     @Test
-    fun aVehicleThatIsNotMineIsNoOption() {
-        val bus = Vehicle(3, Transport.VEHICLE, 5, isOwn = false)
+    fun aVehicleThatIsNotTrackedIsNoOption() {
+        val bus = Vehicle(3, Transport.VEHICLE, 5, isTracked = false)
 
         assertEquals(
-            listOf(SwapOption.Own(fiat), SwapOption.New, SwapOption.NotMine),
+            listOf(SwapOption.Unparked(fiat), SwapOption.New),
             swapOptions(listOf(pin(1, 10, 0, volvo), pin(2, 20, 5000, bus)), listOf(volvo, fiat, bus), pin(1, 10, 0, volvo)),
         )
     }
@@ -222,7 +212,7 @@ class VehicleSwapTest {
         val tapped = ParkPin(1, 10, 52.0, 5.0, Transport.VEHICLE, 0, vehicle = volvo)
         val left = ParkPin(2, 70, 52.5, 5.0, Transport.VEHICLE, 0, PinRemoval(90, PinRemoval.By.TRIP), fiat)
 
-        val changed = swapVehicle(listOf(tapped, left), tapped, SwapOption.Own(fiat), testParkPinRules, nowMillis = 1000)
+        val changed = swapVehicle(listOf(tapped, left), tapped, SwapOption.Unparked(fiat), testParkPinRules, nowMillis = 1000)
 
         assertEquals(tapped.id, lastPinOf(changed + left, fiat.id)?.id)
     }

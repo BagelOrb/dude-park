@@ -8,7 +8,7 @@ import com.bagelorb.dudepark.core.model.Vehicle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-/** The user's vehicles. */
+/** The vehicles, tracked or not. */
 interface VehicleRepository {
     /** All of them, the one made first first; emits again on each change. */
     fun observeAll(): Flow<List<Vehicle>>

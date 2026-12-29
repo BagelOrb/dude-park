@@ -23,8 +23,8 @@ current: docs change in the same PR as the code they describe.
 - [Spec: Activity classification](specs/activity-classification.md): one class per moment from speed, distance and estimates; labels removed; one look on the Map and the Timeline
 - [Spec: Data levels](specs/data-levels.md) (draft): raw data becomes periods, then only park locs, then nothing; which data goes first
 - [Spec: The parking spot first](specs/spot-first-ui.md): home is the answer; possible spots, details and raw data lie behind it
-- [Spec: Vehicles](specs/vehicles.md): a pin stands for one of my cars or bicycles; its last trip, name and picture; swapping; exact place, note, photo
-- [Spec: My own vehicles](specs/own-vehicles.md): which vehicles are mine; guesses look like guesses and can be off; adding one by hand; tickets T49–T51
+- [Spec: Vehicles](specs/vehicles.md): a pin stands for one car or bicycle; its last trip, name and picture; swapping; exact place, note, photo
+- [Spec: Tracked vehicles](specs/tracked-vehicles.md): the vehicles the app follows; guesses look like guesses and can be off; adding one by hand; tickets T49–T52
 - [Glossary](glossary.md): the words we use
 
 ## Design

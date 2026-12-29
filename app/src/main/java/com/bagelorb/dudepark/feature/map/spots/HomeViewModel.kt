@@ -50,7 +50,7 @@ enum class HomeMode {
     CHANGE_LOCATION,
 }
 
-/** What the home screen can be about: where something is parked or was left, or one of the user's vehicles [without a place][NoPlace]. */
+/** What the home screen can be about: where something is parked or was left, or a tracked vehicle [without a place][NoPlace]. */
 sealed interface HomeAnswer {
     val vehicle: Vehicle?
 
@@ -61,9 +61,9 @@ sealed interface HomeAnswer {
     data class NoPlace(override val vehicle: Vehicle) : HomeAnswer
 }
 
-/** One of the user's vehicles stays the same answer wherever it goes. */
+/** A tracked vehicle stays the same answer wherever it goes. */
 internal val HomeAnswer.key: Any
-    get() = vehicle?.takeIf { it.isOwn }?.id ?: when (this) {
+    get() = vehicle?.takeIf { it.isTracked }?.id ?: when (this) {
         is HomeAnswer.At -> spot.source
         is HomeAnswer.NoPlace -> vehicle
     }
@@ -78,8 +78,8 @@ data class HomeUiState(
     val latestLoc: Loc? = null,
     val mode: HomeMode = HomeMode.ANSWER,
     val looks: Map<Transport, PinLook>,
-    /** Whether to ask if guesses can go, now that the user has said something about a vehicle of their own. */
-    val asksOnlyOwn: Boolean = false,
+    /** Whether to ask if guesses can go, now that the user has said something about a vehicle. */
+    val asksToHideGuesses: Boolean = false,
     /** Where back and *Cancel* lead from *Change location*. */
     val back: HomeMode = HomeMode.ANSWER,
     /** The one of the [others] that was chosen in *Change location*, or null for the point under the pin. */
@@ -140,7 +140,7 @@ class HomeViewModel(
 
     private val change = MutableStateFlow(LocationChange())
 
-    /** The ids of the vehicles that became the user's own here, until the question about guesses is answered. */
+    /** The ids of the vehicles that were first tracked here, until the question about guesses is answered. */
     private val newVehicles = MutableStateFlow(emptySet<Long>())
     private val edits = MutableSharedFlow<SpotEdit>(extraBufferCapacity = 8)
 
@@ -168,14 +168,14 @@ class HomeViewModel(
         combine(spots.current, chosen, ::Pair), others, latestLoc, combine(mode, change, ::Pair),
         combine(settings.settings, newVehicles, ::Pair),
     ) { (current, chosen), others, loc, (mode, change), (now, newVehicles) ->
-        val asks = newVehicles.isNotEmpty() && now[SettingKeys.PINS_SHOW_GUESSES] && now[SettingKeys.PINS_ASK_ONLY_OWN]
+        val asks = newVehicles.isNotEmpty() && now[SettingKeys.PINS_SHOW_GUESSES] && now[SettingKeys.PINS_ASK_ABOUT_GUESSES]
         // One that is not detected any more can't be set.
         val picked = change.picked?.takeIf { picked -> others == null || others.any { it.source == picked.source } }
         val state = HomeUiState(current, shown = null, others, loc, mode, pinLooksOf(now), back = change.back, picked = picked)
         // What was chosen can be gone, and the details of something else are not what the user opened.
         val isOpen = chosen?.among(state.answers) is HomeAnswer.At
         val shownMode = if (isOpen || !isAboutShown(mode, change.back)) mode else HomeMode.ANSWER
-        state.copy(shown = shownOf(state.answers, chosen), mode = shownMode, asksOnlyOwn = asks && shownMode == HomeMode.ANSWER)
+        state.copy(shown = shownOf(state.answers, chosen), mode = shownMode, asksToHideGuesses = asks && shownMode == HomeMode.ANSWER)
     }.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), HomeUiState(looks = pinLooksOf(settings.settings.value)),
     )
@@ -183,9 +183,9 @@ class HomeViewModel(
     init {
         viewModelScope.launch {
             var known: Set<Long>? = null
-            // However the user made it their own: added here, or by saying something about a guess.
-            spots.current.map { it.answers }.distinctUntilChangedBy { ownIdsOf(it) }.collect { answers ->
-                val now = ownIdsOf(answers)
+            // However it came to be tracked: added here, or by saying something about a guess.
+            spots.current.map { it.answers }.distinctUntilChangedBy { trackedIdsOf(it) }.collect { answers ->
+                val now = trackedIdsOf(answers)
                 val new = known?.let { now - it }.orEmpty()
                 val isOpen = mode.value != HomeMode.ANSWER && chosen.value?.among(answers) != null
                 if (new.isNotEmpty() && !isOpen) chosen.value = Chosen(new.last())
@@ -215,8 +215,8 @@ class HomeViewModel(
         chosen.compareAndSet(spot, Chosen(answer))
     }
 
-    private fun ownIdsOf(answers: List<HomeAnswer>): Set<Long> =
-        answers.mapNotNull { it.vehicle }.filter { it.isOwn }.map { it.id }.toSet()
+    private fun trackedIdsOf(answers: List<HomeAnswer>): Set<Long> =
+        answers.mapNotNull { it.vehicle }.filter { it.isTracked }.map { it.id }.toSet()
 
     /** Whose details were open when Android ended the app, as it may while the camera app takes a photo for them. */
     private fun savedSource(): SpotSource? =
@@ -227,11 +227,11 @@ class HomeViewModel(
         saved[OPEN_MARK] = (open as? SpotSource.Mark)?.id
     }
 
-    /** The answer to whether to show only the user's own vehicles. */
-    fun showOnlyOwn(isOnlyOwn: Boolean, asksAgain: Boolean) {
+    /** The answer to whether to hide guesses. */
+    fun answerHideGuesses(hides: Boolean, asksAgain: Boolean) {
         newVehicles.value = emptySet()
-        if (isOnlyOwn) settings.set(SettingKeys.PINS_SHOW_GUESSES, false)
-        if (!asksAgain) settings.set(SettingKeys.PINS_ASK_ONLY_OWN, false)
+        if (hides) settings.set(SettingKeys.PINS_SHOW_GUESSES, false)
+        if (!asksAgain) settings.set(SettingKeys.PINS_ASK_ABOUT_GUESSES, false)
     }
 
     fun remove(vehicle: Vehicle) {
@@ -285,7 +285,7 @@ class HomeViewModel(
     private fun correct(spot: ParkingSpot? = null, edit: suspend (Vehicle) -> SpotUndo?) {
         val state = uiState.value
         // A parking mark doesn't tell what stands there, but with one vehicle that it can be it is that.
-        val only = state.answers.mapNotNull { it.vehicle }.filter { it.isOwn && it.transport == (spot?.transport ?: it.transport) }
+        val only = state.answers.mapNotNull { it.vehicle }.filter { it.isTracked && it.transport == (spot?.transport ?: it.transport) }
             .singleOrNull()?.takeIf { state.shownSpot?.source is SpotSource.Mark }
         // Without anything to go by it is most likely a car.
         val vehicle = state.shown?.vehicle ?: only ?: spot?.vehicle ?: Vehicle(0, spot?.transport ?: Transport.VEHICLE, clock.millis())

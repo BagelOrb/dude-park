@@ -58,7 +58,7 @@ class RealTracksTest {
 
     private class Score(val by: String, val vague: Confusion, val silent: Confusion)
 
-    /** [pins] says of each own car or bicycle that was left behind whether a pin stands there. */
+    /** [pins] says of each tracked car or bicycle that was left behind whether a pin stands there. */
     private class Day(val item: ReportItem, val legs: List<Leg>, val pins: List<Pair<Transport, Boolean>>)
 
     private fun scored(file: File, secondsPerLoc: Int): Day {
