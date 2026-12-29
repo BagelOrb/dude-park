@@ -25,6 +25,8 @@ subagent yourself, explore directly.
   `Closes #<issue>`.
 - A request to build, change or fix something includes opening the PR and carrying it through to the merge: the owner's
   standing request, in every conversation, so don't stop to ask. A question or a request for a plan doesn't.
+- **"Go."** from the owner means: start the implementation and in principle continue with the whole process until the PR is
+  approved and merged, without requiring further human interaction.
 - Test-first: red → green, one vertical slice at a time
   (`docs/development/testing.md`). Show test output as evidence in the PR.
 - A reviewer with fresh context reviews every PR (`docs/development/code-review.md`)
