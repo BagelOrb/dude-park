@@ -60,6 +60,10 @@ in the list below. Tapping one chooses it instead of the fixed pin; its chip wit
 *Add here* or *Add without place*. A chosen guess becomes the vehicle, so its earlier parkings come along. It asks for the location permission once; without
 it one moves the map. A better loc moves the map only while the user hasn't.
 
+The field over the map (`PlaceSearchField`) brings it to an address or a named place: close up for something in a street, `pins.addMapMeters` wide for a
+town or area. That lets go of a chosen place, and later locs leave the map alone. What was asked for last wins: dragging the map, choosing a place or
+*My location* ends the search. A toast says when nothing is found or there is no connection.
+
 ## Spot details (`SpotScreen` + `SpotViewModel`)
 The same content in two places (`SpotAbout`): in Home's sheet for what is shown there, and on a page of its own, with a small map, for one from the
 history or *Other places*. The page has above it what is parked there: its pin, its name (or *Car*, *Bicycle*) and the time, with *Navigate*.
