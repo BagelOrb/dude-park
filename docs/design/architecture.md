@@ -35,6 +35,7 @@ One Gradle module (`:app`), sources under `app/src/main/java/com/bagelorb/dudepa
 | `core.settings` | the [settings](settings.md) |
 | `core.export`, `core.backup` | the export file and `imported.db`; the backup copy and restore |
 | `core.location`, `core.activity` | positions, places by name and activity estimates from the platform |
+| `core.exits` | why the app stopped before: its uncaught errors, and Android's list of its exits |
 | `core.environment`, `core.ui` | facts about the device; theme and shared composables |
 | `feature.tracking` | the tracking screen and its banner, the GPS check, the recording service |
 | `feature.map` | the raw data's Map; `feature.map.parkings`: home, history, the details of a parking and its vehicle; `feature.map.maplibre` is the map view of both |

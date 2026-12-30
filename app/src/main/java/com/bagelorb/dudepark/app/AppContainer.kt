@@ -43,6 +43,9 @@ import com.bagelorb.dudepark.core.datasource.DataView
 import com.bagelorb.dudepark.core.datasource.ViewedParkPins
 import com.bagelorb.dudepark.core.environment.AndroidDeviceEnvironment
 import com.bagelorb.dudepark.core.environment.DeviceEnvironment
+import com.bagelorb.dudepark.core.exits.AndroidExitHistory
+import com.bagelorb.dudepark.core.exits.CrashLog
+import com.bagelorb.dudepark.core.exits.ExitHistory
 import com.bagelorb.dudepark.core.export.DataExporter
 import com.bagelorb.dudepark.core.export.ExportApp
 import com.bagelorb.dudepark.core.export.ExportDevice
@@ -185,6 +188,7 @@ class AppContainer(context: Context) {
     val deviceEnvironment: DeviceEnvironment = AndroidDeviceEnvironment(
         appContext, DudeParkDatabase.FILE_NAME, BuildConfig.MAPLIBRE_VERSION, URI(MapLibreAdapter.STYLE_URL).host,
     )
+    val exitHistory: ExitHistory = AndroidExitHistory(appContext, CrashLog.of(appContext))
 
     /**
      * Own data or an opened export (the Map reads [DataSource.locs], [DataSource.estimates] and [DataSource.settings]). The import

@@ -360,7 +360,11 @@ all settings.
   all* in the top bar copies every row as plain text. Values that aren't
   observed (permissions, Play services, database size, last backup) are
   re-read when the screen resumes; the imported file follows the open export.
-  About has no buttons: *Restore from backup* is in Data & storage.
+  About has no other buttons: *Restore from backup* is in Data & storage.
+  Below these are **Errors**, the last 5 uncaught errors (time and class; a press unfolds the version, thread and stack trace), and,
+  from Android 11, **App closed**: Android's own list of when and why the app's process ended, with its description. *Copy all* takes
+  both along, without the messages of the errors and Android's descriptions, which can name a location or a file; they can be
+  selected by hand. How they are kept: [data](data.md#errors-of-the-app).
 
 ### Viewing an export
 While an opened export is the data source (`DataSource`, [data](data.md)), the raw data shows the export's locs and estimates

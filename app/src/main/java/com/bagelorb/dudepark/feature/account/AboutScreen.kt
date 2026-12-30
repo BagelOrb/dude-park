@@ -58,7 +58,8 @@ fun AboutContent(state: AboutUiState, modifier: Modifier = Modifier) {
         denied = stringResource(R.string.about_value_denied),
         granted = stringResource(R.string.about_value_granted),
     )
-    val groups = AboutRows.build(state.data, texts, ZoneId.systemDefault())
+    val zone = ZoneId.systemDefault()
+    val groups = AboutRows.build(state.data, texts, zone)
     val context = LocalContext.current
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -66,7 +67,9 @@ fun AboutContent(state: AboutUiState, modifier: Modifier = Modifier) {
         topBar = {
             Row(Modifier.fillMaxWidth().padding(end = 8.dp), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = {
-                    val text = AboutRows.toPlainText(groups) { context.getString(it) }
+                    val rows = AboutRows.toPlainText(groups) { context.getString(it) }
+                    val exits = state.pastExits?.let { PastExitsText.toPlainText(it, zone) { id, code -> context.getString(id, code) } }
+                    val text = listOfNotNull(rows, exits).joinToString("\n\n")
                     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("About", text))
                 }) { Text(stringResource(R.string.about_copy_all)) }
             }
@@ -75,12 +78,7 @@ fun AboutContent(state: AboutUiState, modifier: Modifier = Modifier) {
         SelectionContainer {
             Column(Modifier.padding(padding).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
                 groups.forEach { group ->
-                    Text(
-                        stringResource(group.title),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
-                    )
+                    AboutTitle(stringResource(group.title))
                     group.rows.forEach { row ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                             Text(stringResource(row.label), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -88,7 +86,16 @@ fun AboutContent(state: AboutUiState, modifier: Modifier = Modifier) {
                         }
                     }
                 }
+                state.pastExits?.let { PastExitsSection(it, zone) }
             }
         }
     }
 }
+
+@Composable
+internal fun AboutTitle(title: String) = Text(
+    title,
+    style = MaterialTheme.typography.titleSmall,
+    color = MaterialTheme.colorScheme.primary,
+    modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
+)
