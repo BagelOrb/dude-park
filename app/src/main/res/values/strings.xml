@@ -639,16 +639,8 @@
     <string name="parking_no_maps_app">There is no maps app to navigate with</string>
     <string name="parking_left_at">Left: %1$s</string>
     <string name="parking_details_title">Parking</string>
-    <string name="parking_last_trip">Last trip</string>
-    <string name="parking_current_trip">Current trip</string>
-    <string name="parking_trip_searching">Looking up the trip…</string>
-    <string name="parking_trip_none">No trip to here was recorded.</string>
-    <string name="parking_trip_when">%1$s – %2$s</string>
-    <string name="parking_trip_about">%1$s · %2$s</string>
     <string name="parking_trip_show">Show trip</string>
     <string name="parking_trip_hide">Show location</string>
-    <string name="parking_minutes">%1$d min</string>
-    <string name="parking_hours">%1$d h %2$d min</string>
     <string name="swap_open">Change vehicle</string>
     <string name="swap_title">Choose the vehicle</string>
     <string name="swap_done">Changed.</string>
