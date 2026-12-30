@@ -287,7 +287,7 @@ class AppContainer(context: Context) {
 
     /** What the user says about the parkings; unlike [markerActions] it works while an export is open, on my own data. */
     val parkingActions: ParkingActions =
-        StoredParkingActions(vehicleActions, parkPinRepository, parkingPhotoRepository, editBackup::onDataEdited)
+        StoredParkingActions(vehicleActions, parkPinRepository, parkingPhotoRepository, parkingDetails, editBackup::onDataEdited)
 
     val pictureReader: PictureReader = ContentPictureReader(appContext.contentResolver, fileAuthorityOf(appContext)) { message, error ->
         Log.w("Pictures", message, error)

@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.core.parkings
 
 import com.bagelorb.dudepark.core.data.Photographed
+import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.Picture
@@ -39,7 +40,7 @@ class ParkingActionsTest {
     private val clock = TestClock(Instant.ofEpochMilli(900))
     private var edits = 0
     private val actions =
-        StoredParkingActions(VehicleActions(vehicles, pins, { testParkPinRules }, clock) { edits++ }, pins, photos) { edits++ }
+        StoredParkingActions(VehicleActions(vehicles, pins, { testParkPinRules }, clock) { edits++ }, pins, photos, ParkingDetails(pins, marks, photos) { edits++ }) { edits++ }
     private val guessParking = Parking(ParkingSource.Pin(7), 100, Place(52.0, 5.0), Transport.VEHICLE)
     private val photo = Picture(byteArrayOf(1))
 
@@ -59,6 +60,44 @@ class ParkingActionsTest {
 
         assertTrue(actions.undo(undo))
         assertEquals(emptyList<ParkPin>() to emptyList<Vehicle>(), pins.stored to vehicles.stored)
+    }
+
+    @Test
+    fun aParkingThatIsMovedKeepsItsTimeAndUndoPutsItBack() = runTest {
+        addGuess()
+
+        val undo = checkNotNull(actions.move(guessParking, Place(52.1, 5.1)))
+        assertEquals("backed up", 1, edits)
+        assertEquals(listOf(52.1 to 100L), pins.stored.map { it.movedTo?.latitude to it.timeMillis })
+
+        assertTrue(actions.undo(undo))
+        assertEquals(listOf(null to 100L), pins.stored.map { it.movedTo?.latitude to it.timeMillis })
+        assertTrue("backed up again", edits > 1)
+        assertNull("a guess again", pins.stored.single().trackedVehicle)
+        assertNull("gone meanwhile", actions.move(guessParking.copy(source = ParkingSource.Pin(9)), Place(52.1, 5.1)))
+    }
+
+    @Test
+    fun aMoveIsNotTakenBackWhenThePinHasChangedSince() = runTest {
+        addGuess()
+        val undo = checkNotNull(actions.move(guessParking, Place(52.1, 5.1)))
+
+        pins.remove(7)
+
+        assertFalse(actions.undo(undo))
+        assertEquals(52.1, pins.stored.single().movedTo?.latitude)
+    }
+
+    @Test
+    fun aMarkThatIsMovedGoesBackToo() = runTest {
+        val mark = checkNotNull(marks.add(100, LatLon(52.0, 5.0), null))
+        val parking = Parking(ParkingSource.Mark(mark.id), 100, Place(52.0, 5.0), null)
+
+        val undo = checkNotNull(actions.move(parking, Place(52.1, 5.1)))
+        assertEquals(listOf(52.1), allMarks().map { it.latitude })
+
+        assertTrue(actions.undo(undo))
+        assertEquals(listOf(52.0), allMarks().map { it.latitude })
     }
 
     @Test

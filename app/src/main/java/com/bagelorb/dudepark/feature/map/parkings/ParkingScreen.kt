@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.ui.PinBadge
+import com.bagelorb.dudepark.core.ui.PinLook
 import com.bagelorb.dudepark.domain.parkings.Parking
 import com.bagelorb.dudepark.domain.parkings.ParkingSource
 import com.bagelorb.dudepark.domain.pins.Place
@@ -94,7 +95,7 @@ fun ParkingScreen(viewModels: ParkingViewModels, modifier: Modifier = Modifier) 
                     // Its own pin: it is where it was, as on Home.
                     if (details.isMoving && marker == markers.last()) onStopMoving()
                 }
-                OverMap(map, shownRing, viewModels.choosing, about = showsTrip to place)
+                OverMap(map, shownRing, parking.look(state.looks), viewModels.choosing, about = showsTrip to place)
             }
             if (details.isMoving) {
                 Moving({ ring.place()?.let { detailsViewModel.move(parking, it) } }, onStopMoving, Modifier.padding(16.dp))
@@ -120,11 +121,11 @@ fun ParkingScreen(viewModels: ParkingViewModels, modifier: Modifier = Modifier) 
 private fun ParkingUiState.followed(showsTrip: Boolean, isMoving: Boolean): Any? =
     parking?.source?.takeIf { isUnderWay && showsTrip && !isMoving }
 
-/** What lies over the [map] of a parking: the chooser with its [ring] while the pin is moved, else only *My location*. */
+/** What lies over the [map] of a parking: the chooser with its [ring] and [look] while the pin is moved, else only *My location*. */
 @Composable
-private fun BoxScope.OverMap(map: ParkingMapState, ring: RingOnMap?, choosing: ChooserViewModels, about: Any) {
+private fun BoxScope.OverMap(map: ParkingMapState, ring: RingOnMap?, look: PinLook, choosing: ChooserViewModels, about: Any) {
     if (ring != null) {
-        LocationChooser(map, ring, choosing, onLetGo = {})
+        LocationChooser(map, ring, look, choosing, onLetGo = {})
     } else {
         MyLocationButton(choosing.myLocation, map, Modifier.align(Alignment.BottomEnd).padding(8.dp), about = about)
     }
