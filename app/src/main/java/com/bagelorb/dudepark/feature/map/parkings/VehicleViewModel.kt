@@ -23,12 +23,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** [name] is what the user called it and [plate] its number plate, "" when that is nothing yet; [trackedId] is its id if it is tracked. */
+/** [name] is what the user called it and [plate] its number plate, "" when that is nothing yet. */
 data class VehicleUiState(
     val name: String,
     val look: PinLook,
     val isPictureRefused: Boolean = false,
-    val trackedId: Long? = null,
     val plate: String = "",
 )
 
@@ -46,8 +45,7 @@ class VehicleViewModel(
     val uiState: StateFlow<VehicleUiState?> =
         combine(parkings.parking(ParkingSource.Pin(pinId)), settings.settings, isPictureRefused) { parking, current, isRefused ->
             parking?.takeUnless { it.vehicle?.isFormer == true }?.let {
-                val trackedId = it.vehicle?.takeIf(Vehicle::isTracked)?.id
-                VehicleUiState(it.vehicle?.name.orEmpty(), it.look(pinLooksOf(current)), isRefused, trackedId, it.vehicle?.plate.orEmpty())
+                VehicleUiState(it.vehicle?.name.orEmpty(), it.look(pinLooksOf(current)), isRefused, it.vehicle?.plate.orEmpty())
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
@@ -61,11 +59,6 @@ class VehicleViewModel(
     fun chooseColor(color: PinColor) = edit { it.copy(color = color.option) }
 
     fun removePicture() = edit { it.copy(picture = null) }
-
-    fun remove() {
-        val id = uiState.value?.trackedId ?: return
-        store { actions.remove(id) }
-    }
 
     fun usePicture(uri: String) {
         store {
