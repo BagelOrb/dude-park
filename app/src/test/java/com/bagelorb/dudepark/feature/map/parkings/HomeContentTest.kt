@@ -108,7 +108,10 @@ class HomeContentTest {
                         calls += "pick ${it.timeMillis}"
                         state = state.copy(picked = it)
                     },
-                    onUnfold = { calls += "unfold" },
+                    onUnfold = {
+                        calls += "unfold"
+                        map.bringInView(state.others)
+                    },
                     onSet = { calls += "park" },
                     onAdd = { calls += "add" },
                     onFind = onFind,
@@ -165,6 +168,36 @@ class HomeContentTest {
         host.back()
         assertEquals("back folds the list first", HomeMode.CHANGE_LOCATION, state.mode)
         assertFalse("Car? · stayed 6 min" in host.texts())
+    }
+
+    @Test
+    fun leavingWithTheListUnfoldedDoesNotKeepThePlacesInView() {
+        val host = host()
+        host.press("Show details")
+        host.press("Change location")
+        host.press("Show detected places")
+        assertEquals(1, map.inView.size)
+
+        host.press("Cancel")
+
+        assertTrue(map.inView.isEmpty())
+    }
+
+    @Test
+    fun placesThatAreLookedForAgainWhileTheListIsOpenDoNotZoomTheMapAgain() {
+        val host = host()
+        host.press("Show details")
+        host.press("Change location")
+        host.press("Show detected places")
+        state = state.copy(others = null)
+        host.idle()
+        state = state.copy(others = listOf(ride))
+        host.idle()
+        assertEquals(1, calls.count { it == "unfold" })
+
+        host.press("Hide detected places")
+        host.press("Show detected places")
+        assertEquals(2, calls.count { it == "unfold" })
     }
 
     @Test

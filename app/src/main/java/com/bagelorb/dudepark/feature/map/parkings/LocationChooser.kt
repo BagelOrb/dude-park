@@ -80,7 +80,10 @@ internal fun LocationChooser(
     DisposableEffect(map) {
         val letGo = { currentOnLetGo() }
         map.panListeners += letGo
-        onDispose { map.panListeners -= letGo }
+        onDispose {
+            map.panListeners -= letGo
+            map.bringInView(emptyList<GeoPoint>()) // the places are no longer on it
+        }
     }
     Box(modifier.fillMaxSize()) {
         ring?.let { AccuracyRing(it) }
@@ -189,8 +192,8 @@ private fun Crosshair(modifier: Modifier = Modifier) {
 private val CROSSHAIR_SIZE = 48.dp
 
 /**
- * A row that unfolds the detected [places], numbered as on the map; null while they are looked for. [onUnfold] is called whenever their
- * list comes into view, for the map to show them too.
+ * A row that unfolds the detected [places], numbered as on the map; null while they are looked for. [onUnfold] is called when their
+ * list comes into view, for the map to show them too, but not again when they were looked for anew meanwhile.
  */
 @Composable
 internal fun DetectedPlaces(places: List<Parking>?, picked: Parking?, onUnfold: () -> Unit, onPick: (Parking) -> Unit) {
@@ -215,9 +218,8 @@ internal fun DetectedPlaces(places: List<Parking>?, picked: Parking?, onUnfold: 
             )
         }
     }
+    TellsOfUnfolding(isOpen, hasPlaces, onUnfold)
     if (!isOpen || !hasPlaces) return
-    val currentOnUnfold by rememberUpdatedState(onUnfold)
-    LaunchedEffect(Unit) { currentOnUnfold() }
     BackHandler { isOpen = false }
     // Only so high that the map stays in view above it.
     val height = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * BELOW_SHARE).toDp() }
@@ -225,6 +227,17 @@ internal fun DetectedPlaces(places: List<Parking>?, picked: Parking?, onUnfold: 
         places.orEmpty().forEachIndexed { index, parking ->
             NumberedParking(index + 1, parking, onClick = { onPick(parking) }, isChosen = parking.source == picked?.source)
         }
+    }
+}
+
+/** Calls [onUnfold] once each time the list [is open][isOpen], as soon as it [has places][hasPlaces]. */
+@Composable
+private fun TellsOfUnfolding(isOpen: Boolean, hasPlaces: Boolean, onUnfold: () -> Unit) {
+    val currentOnUnfold by rememberUpdatedState(onUnfold)
+    var isTold by remember { mutableStateOf(false) }
+    LaunchedEffect(isOpen, hasPlaces) {
+        if (isOpen && hasPlaces && !isTold) currentOnUnfold()
+        isTold = isOpen && (isTold || hasPlaces)
     }
 }
 

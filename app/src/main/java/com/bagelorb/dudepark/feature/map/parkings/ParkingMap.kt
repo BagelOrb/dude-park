@@ -80,6 +80,7 @@ class ParkingMapState(internal var before: GeoPoint? = null, ringMeters: Float? 
 
     /** Zooms out until all [points] are in view, around the middle of the uncovered map, which stays where it is. */
     fun bringInView(points: List<GeoPoint>) {
+        if (points.isNotEmpty()) driver?.settle() // or a fling would change what is in the middle
         inView = points
     }
 

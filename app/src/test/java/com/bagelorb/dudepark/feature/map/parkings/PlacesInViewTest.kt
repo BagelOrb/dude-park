@@ -17,7 +17,11 @@ class PlacesInViewTest {
 
         override fun execute(move: CameraMove) = Unit
 
-        override fun settle() = Unit
+        var settled = 0
+
+        override fun settle() {
+            settled++
+        }
 
         override fun zoomTo(meters: Double) = Unit
 
@@ -38,6 +42,7 @@ class PlacesInViewTest {
         map.bringInView(listOf(near, far))
         map.zoomOutToView()
 
+        assertEquals("a fling is over first", 1, camera.settled)
         assertEquals(11_120.0, camera.zoomedOutTo.single(), 10.0)
     }
 
