@@ -9,7 +9,6 @@ import com.bagelorb.dudepark.domain.detection.distanceMeters
 import java.io.File
 import java.time.Instant
 import java.util.Locale
-import java.util.stream.Collectors
 import kotlin.math.abs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -29,7 +28,7 @@ class RealTracksTest {
         assumeTrue("No real tracks", files.isNotEmpty())
         val text = StringBuilder()
         val tooLow = LEAST.flatMap { (seconds, least) ->
-            score(files.parallelStream().map { scored(it, seconds) }.collect(Collectors.toList()), seconds, least, text)
+            score(files.inParallel { scored(it, seconds) }, seconds, least, text)
         }
         println(text)
         File(FOLDER, "scores.md").writeText(text.toString())
@@ -68,7 +67,7 @@ class RealTracksTest {
         text.appendLine("| Google | Sampling | GPS asked per hour | GPS on, s per hour (est.) | Cars found | Bicycles found | Pins | Right |\n|---|---|--:|--:|--:|--:|--:|--:|")
         val lost = listOf(Google.VAGUE, Google.SILENT).flatMap { google ->
             val (before, after) = listOf(false, true).map { isAdaptive ->
-                files.parallelStream().map { asked(it, google, isAdaptive) }.collect(Collectors.toList()).also { text.appendLine(row(google, isAdaptive, it)) }
+                files.inParallel { asked(it, google, isAdaptive) }.also { text.appendLine(row(google, isAdaptive, it)) }
             }
             Transport.entries.filter { transport -> after.found(transport) < before.found(transport) - SPARE_PINS }.map { "$it with Google $google" }
         }

@@ -14,7 +14,6 @@ import java.io.File
 import java.time.Duration
 import java.time.Instant
 import java.util.Locale
-import java.util.stream.Collectors
 import kotlin.math.abs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -37,15 +36,18 @@ class PollingTest {
         println(text)
         File("build/scenarios").apply { mkdirs() }.resolve("polling.md").writeText(text)
 
-        val (old, new) = Quality(before) to Quality(after)
-        assertTrue("found ${new.found} of ${new.all}, was ${old.found}", new.found >= old.found - old.all * PERCENT)
-        assertTrue("${new.extra} extra pins, was ${old.extra}", new.extra <= old.extra + old.all * PERCENT)
-        assertTrue("${new.meters} m off, was ${old.meters}", new.meters <= old.meters + 2)
-        assertTrue("${new.minutes} min late, was ${old.minutes}", new.minutes <= old.minutes + 0.5)
-        assertTrue("right ${new.right}, was ${old.right}", new.right >= old.right - 1)
+        assertEquals(text, emptyList<String>(), worse(Quality(before), Quality(after)))
         val (cost, oldCost) = costOf(after) to costOf(before)
         assertTrue("$cost, was $oldCost", cost.gpsAsks < 0.7 * oldCost.gpsAsks && cost.gpsSeconds < 0.6 * oldCost.gpsSeconds)
     }
+
+    private fun worse(old: Quality, new: Quality) = listOfNotNull(
+        "found ${new.found} of ${new.all}, was ${old.found}".takeIf { new.found < old.found - old.all * PERCENT },
+        "${new.extra} extra pins, was ${old.extra}".takeIf { new.extra > old.extra + old.all * PERCENT },
+        "${new.meters} m off, was ${old.meters}".takeIf { new.meters > old.meters + 2 },
+        "${new.minutes} min late, was ${old.minutes}".takeIf { new.minutes > old.minutes + 0.5 },
+        "right ${new.right}, was ${old.right}".takeIf { new.right < old.right - 1 },
+    )
 
     /** Why real tracks can stand in for asking a phone: with the same errors, the loc that a track has a little later does as well. */
     @Test
@@ -78,7 +80,7 @@ class PollingTest {
 
     private fun runs(isAdaptive: Boolean, googles: List<Google> = GOOGLES, secondsPerTrackLoc: Int? = null): List<Run> {
         val jobs = SCENARIOS.flatMap { scenario -> googles.flatMap { google -> SEEDS.map { Triple(scenario, google, it * 1000L) } } }
-        return jobs.parallelStream().map { (scenario, google, seed) -> run(scenario, google, seed, isAdaptive, secondsPerTrackLoc) }.collect(Collectors.toList())
+        return jobs.inParallel { (scenario, google, seed) -> run(scenario, google, seed, isAdaptive, secondsPerTrackLoc) }
     }
 
     private fun run(scenario: Scenario, google: Google, seed: Long, isAdaptive: Boolean, secondsPerTrackLoc: Int?): Run {
@@ -120,6 +122,7 @@ class PollingTest {
 
     /** The pins there are, or that a trip took again: at the end of the recording, or at a look [until] then while it goes on. */
     private suspend fun look(recording: Recording, until: Instant?): List<ParkPin> {
+        checkNotInPool()
         val locs = FakeLocRepository()
         val estimates = FakeActivityEstimateRepository()
         val pins = FakeParkPinRepository()

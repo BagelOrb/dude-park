@@ -3,7 +3,6 @@ package com.bagelorb.dudepark.scenario
 import com.bagelorb.dudepark.core.testing.TestKind
 import java.time.Instant
 import java.util.Locale
-import java.util.stream.Collectors
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -16,7 +15,7 @@ class ScenarioTest {
     fun everyScenarioIsAsRightAsItWas() = runTest {
         val failures = ArrayList<String>()
         for (scenario in SCENARIOS) {
-            val runs = SEEDS.toList().parallelStream().map { seed -> run(scenario, seed) }.collect(Collectors.toList())
+            val runs = SEEDS.toList().inParallel { seed -> run(scenario, seed) }
             val all = runs.map { it.confusion }.reduce { a, b -> a + b }
             var right = 0
             var parked = 0
