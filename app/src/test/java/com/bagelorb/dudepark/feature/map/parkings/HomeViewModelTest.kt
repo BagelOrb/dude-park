@@ -424,6 +424,62 @@ class HomeViewModelTest {
     private val HomeViewModel.shows get() = state.shown?.source to state.mode
 
     @Test
+    fun removingAVehicleLeavesTheOthersAndUndoShowsItAgain() = runTest {
+        twoTracked()
+        val vm = watched()
+        vm.choose(vm.state.answers[1])
+
+        vm.outcomes.test {
+            vm.remove()
+
+            val removal = awaitItem()
+            assertEquals(ParkingEdit.Kind.REMOVED, removal.kind)
+            assertEquals(listOf("Red car"), vm.state.answers.map { it.vehicle?.name })
+            assertEquals("not the details of another", ParkingSource.Pin(1) to HomeMode.ANSWER, vm.shows)
+
+            vm.undo(removal)
+            assertEquals(ParkingSource.Pin(2) to HomeMode.ANSWER, vm.shows)
+            assertEquals(2, vm.state.answers.size)
+            expectNoEvents()
+        }
+        assertFalse("it isn't a new one", vm.state.asksToHideGuesses)
+    }
+
+    @Test
+    fun undoingARemovalLeavesTheDetailsOfAnotherOpen() = runTest {
+        twoTracked()
+        val vm = watched()
+        vm.outcomes.test {
+            vm.remove()
+            val removal = awaitItem()
+            vm.choose(checkNotNull(vm.state.shown))
+
+            vm.undo(removal)
+        }
+
+        assertEquals(ParkingSource.Pin(2) to HomeMode.DETAILS, vm.shows)
+        assertFalse(vm.state.asksToHideGuesses)
+    }
+
+    @Test
+    fun removingTheOnlyVehicleLeavesNothingAndAGuessIsNotRemoved() = runTest {
+        day.addPin()
+        val vm = watched()
+        vm.outcomes.test {
+            vm.remove()
+            expectNoEvents()
+            assertEquals(1, vm.state.answers.size)
+
+            vm.correctTo(checkNotNull(vm.state.shown))
+            awaitItem()
+            vm.remove()
+            awaitItem()
+        }
+
+        assertNull(vm.state.shown)
+    }
+
+    @Test
     fun choosingWhatIsParkedOpensItsDetails() = runTest {
         twoTracked()
         val vm = watched()

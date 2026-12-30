@@ -214,6 +214,32 @@ class ParkPinRepositoryTest {
     }
 
     @Test
+    fun aRemovedVehicleIsBackAsItWasOnceThatIsUndone() = removeAndUndo(name = "Volvo")
+
+    /** Nothing tells it from a guess in between. */
+    @Test
+    fun aRemovedVehicleWithoutANameIsBackToo() = removeAndUndo(name = null)
+
+    private fun removeAndUndo(name: String?) = runBlocking {
+        val actions = VehicleActions(vehicles, pins, { testParkPinRules }, clock) {}
+        add(new(1000).copy(takenMillis = 1500), new(2000))
+        pins.linkVehicles(500.0)
+        pins.claim(2)
+        val vehicle = checkNotNull(pins.observeAll().first().last().vehicle).copy(name = name)
+        vehicles.update(vehicle)
+        pins.move(2, LatLon(52.6, 4.6))
+        pins.setNote(2, "level 2")
+        val before = pins.observeAll().first()
+
+        val undo = checkNotNull(actions.remove(vehicle.id))
+        assertTrue(parked().isEmpty() && vehicles.observeAll().first().none { it.isTracked })
+        pins.linkVehicles(500.0) // as the keeper can meanwhile
+
+        assertTrue(actions.undo(undo))
+        assertEquals(before, pins.observeAll().first())
+    }
+
+    @Test
     fun aFormerVehicleWithOnlyANumberPlateIsNotForgotten() = runBlocking {
         val id = database.vehicleDao().insert(Vehicle(0, Transport.VEHICLE, 5, isTracked = false, plate = "AB-123-C").toEntity())
         add(new(1000).copy(vehicleId = id))

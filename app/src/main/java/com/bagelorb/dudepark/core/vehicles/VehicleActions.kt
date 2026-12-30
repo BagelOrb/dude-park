@@ -21,8 +21,17 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** What the user's word changed, enough to take it back: pins [before] and [after], the vehicles [made], and the ids of all pins then. */
-data class PinsUndo(val before: List<ParkPin>, val after: List<ParkPin>, val made: List<Vehicle>, val known: Set<Long>)
+/**
+ * What the user's word changed, enough to take it back: pins [before] and [after], the vehicles [made], the ids of all pins then, and the
+ * vehicle that was [removed], which may have no pin that changed.
+ */
+data class PinsUndo(
+    val before: List<ParkPin>,
+    val after: List<ParkPin>,
+    val made: List<Vehicle>,
+    val known: Set<Long>,
+    val removed: Vehicle? = null,
+)
 
 /**
  * What the user says about the vehicle at a park pin, stored in [vehicles] and [parkPins]. All parkings of a vehicle point to
@@ -75,18 +84,19 @@ class VehicleActions(
 
     /**
      * The vehicle with [vehicleId] is no longer tracked and leaves from where it stands. Its parkings stay in the history, with its
-     * name, look and number plate. False when the pins have changed meanwhile or there is no such vehicle.
+     * name, look and number plate. Returns how to take it back, or null when the pins have changed meanwhile or there is no such vehicle.
      */
-    suspend fun remove(vehicleId: Long): Boolean = editing.withLock {
+    suspend fun remove(vehicleId: Long): PinsUndo? = editing.withLock {
         parkPins.linkVehicles(rules().reachMeters)
         val pins = parkPins.observeAll().first()
-        val vehicle = vehicles.observeAll().first().firstOrNull { it.id == vehicleId && it.isTracked } ?: return@withLock false
+        val vehicle = vehicles.observeAll().first().firstOrNull { it.id == vehicleId && it.isTracked } ?: return@withLock null
         val gone = pinsWithout(pins, vehicleId, clock.millis())
         val before = pins.filter { pin -> gone.any { it.id == pin.id } }
-        parkPins.replace(before, gone, pins.map { it.id }.toSet()) ?: return@withLock false
+        val known = pins.map { it.id }.toSet()
+        val after = parkPins.replace(before, gone, known) ?: return@withLock null
         vehicles.update(vehicle.copy(isTracked = false))
         afterEdit()
-        true
+        PinsUndo(before, after, made = emptyList(), known, removed = vehicle)
     }
 
     /** The pin is of [option]: see [swapVehicle]. Returns how to take it back, or null when it is no longer an option. */
@@ -141,6 +151,7 @@ class VehicleActions(
         // One that has got a name, a look or a number plate by now is worth keeping.
         val unused = vehicles.observeAll().first().filter { it in undo.made }
         unused.forEach { vehicles.delete(it.id) }
+        vehicles.observeAll().first().firstOrNull { it.id == undo.removed?.id }?.let { vehicles.update(it.copy(isTracked = true)) }
         afterEdit()
         true
     }

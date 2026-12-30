@@ -40,9 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,7 +63,6 @@ class VehicleEdits(
     val onIcon: (PinIcon) -> Unit,
     val onColor: (PinColor) -> Unit,
     val onRemovePicture: () -> Unit,
-    val onRemove: () -> Unit,
     val picker: PicturePicker,
 )
 
@@ -78,7 +75,7 @@ internal fun vehicleEditsOf(viewModel: VehicleViewModel): VehicleEdits? {
     return state?.let {
         VehicleEdits(
             it, viewModel::rename, viewModel::setPlate, viewModel::chooseIcon, viewModel::chooseColor, viewModel::removePicture,
-            viewModel::remove, picker,
+            picker,
         )
     }
 }
@@ -87,14 +84,7 @@ internal fun vehicleEditsOf(viewModel: VehicleViewModel): VehicleEdits? {
 @Composable
 internal fun EditablePinBadge(look: PinLook, isFaded: Boolean, isOpen: Boolean, onClick: () -> Unit) {
     val label = stringResource(R.string.vehicle_edit)
-    val button = Modifier.semantics {
-        contentDescription = label
-        val toggle = {
-            onClick()
-            true
-        }
-        if (isOpen) collapse(action = toggle) else expand(action = toggle)
-    }
+    val button = Modifier.semantics { contentDescription = label }.opens(isOpen, onClick)
     // Not clipped to the circle, as the pencil sticks out of it and is what one aims at.
     val ripple = ripple(bounded = false, radius = 28.dp)
     Box(button.clickable(interactionSource = null, indication = ripple, role = Role.Button, onClick = onClick)) {
@@ -111,26 +101,18 @@ internal fun EditablePinBadge(look: PinLook, isFaded: Boolean, isOpen: Boolean, 
 }
 
 /**
- * The name, number plate, logo, colour and picture of the vehicle at a pin, which is called [name] now. Every choice counts at once, so
- * [onClose] only folds this away.
+ * The name, number plate, logo, colour and picture of the vehicle at a pin. Every choice counts at once, so [onClose] only folds this
+ * away.
  */
 @Composable
-internal fun VehicleEditor(edits: VehicleEdits, name: String, onClose: () -> Unit) {
+internal fun VehicleEditor(edits: VehicleEdits, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         NameAndPlate({ Name(edits.state.name, edits.onRename, it) }, { Plate(edits.state.plate, edits.onPlate, it) })
         Pictures(edits)
         Icons(edits.state.look, edits.onIcon)
         Colors(edits.state.look, edits.onColor)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = onClose) { Text(stringResource(R.string.vehicle_done)) }
-            if (edits.state.trackedId != null) {
-                RemoveVehicle(name) {
-                    onClose()
-                    edits.onRemove()
-                }
-            }
-        }
+        TextButton(onClick = onClose) { Text(stringResource(R.string.vehicle_done)) }
     }
 }
 

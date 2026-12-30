@@ -1,0 +1,91 @@
+package com.bagelorb.dudepark.feature.map.parkings
+
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.toSize
+import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.model.Vehicle
+import com.bagelorb.dudepark.core.testing.ComposeHost
+import com.bagelorb.dudepark.core.testing.TestKind
+import com.bagelorb.dudepark.core.testing.TestTheme
+import com.bagelorb.dudepark.core.testing.render
+import com.bagelorb.dudepark.core.testing.shoot
+import com.bagelorb.dudepark.domain.parkings.CurrentParkings
+import com.bagelorb.dudepark.domain.parkings.Parking
+import com.bagelorb.dudepark.domain.parkings.ParkingSource
+import com.bagelorb.dudepark.domain.pins.Place
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.experimental.categories.Category
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** The list of vehicles in the home screen's sheet, with adding another one at its end. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w400dp-h800dp-xhdpi")
+@Category(TestKind.Screen::class)
+class HomeVehiclesTest {
+    private var added = 0
+
+    private fun host(vararg names: String): ComposeHost {
+        val parkings = names.mapIndexed { i, name ->
+            val vehicle = Vehicle(i + 1L, Transport.VEHICLE, 0, name, color = "red")
+            Parking(ParkingSource.Pin(i + 1L), System.currentTimeMillis(), Place(52.0, 5.0), Transport.VEHICLE, vehicle = vehicle)
+        }
+        val state = HomeUiState(CurrentParkings(parkings), shown = parkings.first(), looks = emptyMap(), ring = testRingRules)
+        val actions = HomeSheetActions({}, {}, {}, {}, {}, {}, onAdd = { added++ }, onFind = null)
+        val host = ComposeHost {
+            TestTheme { HomeContent(state, actions, HomeLinks({}, {}, {}, null), SnackbarHostState(), about = null) {} }
+        }
+        render(host.view) // the sheet finds its place when it is drawn
+        host.idle()
+        return host
+    }
+
+    private fun SemanticsNode.isCalled(label: String) = config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } ||
+        label in config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+
+    /** What reacts to a press on the first text or icon called [label]. */
+    private fun ComposeHost.pressable(label: String): SemanticsNode =
+        generateSequence(nodes().first { it.isCalled(label) }) { it.parent }.first { it.config.contains(SemanticsActions.OnClick) }
+
+    /** Of the whole element, also of the part that is scrolled out of view. */
+    private fun ComposeHost.boundsOf(label: String) = pressable(label).let { Rect(it.positionInWindow, it.size.toSize()) }
+
+    @Test
+    fun addingAVehicleIsTheLastInTheListAlsoWithOnlyOne() {
+        val host = host("Red car")
+
+        val vehicle = host.boundsOf("Red car")
+        val add = host.boundsOf("Add vehicle")
+        assertTrue("$add is right after $vehicle", add.left >= vehicle.right && add.center.y in vehicle.top..vehicle.bottom)
+        assertEquals("nowhere else", 1, host.nodes().count { it.isCalled("Add vehicle") })
+        host.pressable("Add vehicle").config[SemanticsActions.OnClick].action!!.invoke()
+        assertEquals(1, added)
+    }
+
+    @Test
+    fun addingAVehicleStaysInViewAfterManyVehicles() {
+        val host = host("Red car", "Van of the neighbours", "Cargo bike", "Camper", "Old bicycle")
+        host.shoot("home-many-vehicles")
+        val add = host.boundsOf("Add vehicle")
+        assertTrue("$add is in view", add.right <= host.view.width && add.width >= 64)
+
+        val list = host.nodes().first { it.config.contains(SemanticsProperties.HorizontalScrollAxisRange) }
+        list.config[SemanticsActions.ScrollBy].action!!.invoke(10_000f, 0f)
+        host.idle()
+        render(host.view)
+        host.shoot("home-many-vehicles-end")
+
+        assertEquals("it doesn't move", add, host.boundsOf("Add vehicle"))
+        assertTrue("the last vehicle is before it", host.boundsOf("Old bicycle").right <= add.left)
+    }
+}

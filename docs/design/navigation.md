@@ -40,7 +40,7 @@ flowchart LR
   x_file[["Export file in another app"]]
 
   x_launcher -->|"tap"| s_home
-  s_home -->|"+ button, or Add vehicle [nothing to show yet]"| s_add
+  s_home -->|"+ after the last vehicle, or Add vehicle [nothing to show yet, no backup copy to restore]"| s_add
   s_home -->|"History button"| s_history
   s_history -->|"tap a parking"| s_parking
   s_home -->|"banner: Tracking details [off or needs action]"| s_tracking
@@ -52,7 +52,8 @@ flowchart LR
 ```
 
 ## Home
-The `+`, History and Settings buttons are there in every state of Home but `m_location`. `m_location`, `m_parking_move` and the map of `s_add` are
+The History and Settings buttons are there in every state of Home but `m_location`; so is the `+`, after the last vehicle, once there is
+one to show. `m_location`, `m_parking_move` and the map of `s_add` are
 the same [location chooser](ui.md#location-chooser-locationchooser).
 
 ```mermaid
@@ -74,9 +75,10 @@ flowchart TD
   m_answer -->|"drag up or arrow [something to show]"| m_details
   m_answer -->|"vehicle chip or map pin"| m_details
   m_answer -->|"Set location [nothing to show, while tracking]"| m_location
-  m_details -->|"Change location"| m_location
+  m_details -->|"Change location, next to Navigate or Mark as parked"| m_location
   m_details -->|"vehicle chip or map pin of another"| m_details
   m_details -->|"Mark as parked [left]"| m_answer
+  m_details -->|"Remove vehicle [tracked, editor open]: Undo offered"| m_answer
   m_details -->|"Navigate [not left]"| x_maps
   m_details -->|"drag down, arrow or back"| m_answer
   m_location -->|"Set here: Undo offered"| m_answer
@@ -117,9 +119,8 @@ flowchart TD
   g_about["All about a parking"]
   m_parking_move(["Parking: moving the pin"])
   o_editor{{"Vehicle editor"}}
-  o_swap{{"Change vehicle list"}}
+  o_swap{{"Swap vehicle list"}}
   o_photo{{"Photo, full screen"}}
-  o_remove_vehicle{{"Remove vehicle?"}}
   m_answer(["Home: the answer"])
   s_add["Add vehicle"]
   x_picture[["Photo picker or camera app"]]
@@ -139,11 +140,10 @@ flowchart TD
   s_parking -->|"Show trip / Show location [a trip is known]"| s_parking
   s_parking -->|"Navigate"| x_maps
   g_about -->|"vehicle icon [park pin]"| o_editor
-  g_about -->|"Change vehicle [park pin with another option]"| o_swap
+  g_about -->|"Swap vehicle, next to Navigate [park pin with another option]"| o_swap
   g_about -->|"Parking situation: choose or take [park pin or mark]"| x_picture
   g_about -->|"tap the photo"| o_photo
   o_editor -->|"choose or take picture"| x_picture
-  o_editor -->|"Remove vehicle [tracked]"| o_remove_vehicle
   s_add -->|"Add here: shows the new vehicle"| m_answer
   s_add -->|"drag the accuracy ring: zooms to it"| s_add
   s_add -->|"address bar, or a detected place in the list or on the map: centres the map there"| s_add
@@ -160,8 +160,7 @@ The note is edited in place. A parking of a ride end (no park pin or mark) has n
 | `s_parking` | All about one past or present parking | `s_history` | 2 | `ParkingScreen` |
 | `m_parking_move` | Where exactly did this one stand? | `s_parking` | 3 | `ParkingScreen` |
 | `o_editor` | What is this vehicle called and like? | closes it (also *Done*, the icon) | 2 | `VehicleEditor` |
-| `o_swap` | Which vehicle was it really? | leaves the details or page (*Cancel* closes it) | 2 | `VehicleSwap` |
-| `o_remove_vehicle` | Sure? It can't be undone | closes | 2 | `RemoveVehicle` |
+| `o_swap` | Which vehicle was it really? | leaves the details or page (*Cancel* or the button closes it) | 2 | `VehicleSwap`, button in `ParkingButtons` |
 | `o_photo` | What did it look like there? | closes (also tap) | 2 | `PhotoImage` in `Details.kt` |
 
 ## Settings
