@@ -11,14 +11,18 @@ import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.backup.BackupRefresher
 import com.bagelorb.dudepark.core.backup.DatabaseBackup
+import com.bagelorb.dudepark.core.data.LocRepository
+import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.testing.FakeActivityUpdates
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationSource
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.TestKind
+import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testParkPinKeeper
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -44,6 +48,13 @@ class FakeHostApplication :
 
     /** Completed unless a test holds up the end of a recording with it. */
     var mayFinish = CompletableDeferred(Unit)
+
+    /** Completed unless a test holds up the saving of a loc with it. */
+    var maySave = CompletableDeferred(Unit)
+    val source = FakeLocationSource()
+    private val repository = object : LocRepository by FakeLocRepository() {
+        override suspend fun save(loc: Loc) = maySave.await()
+    }
     override val locationRecorder by lazy {
         val settings = testSettingsRepository()
         val backup = object : DatabaseBackup {
@@ -51,7 +62,7 @@ class FakeHostApplication :
         }
         val refresher = BackupRefresher(backup, TestClock(), settings, null) { _, _ -> }
         LocationRecorder(
-            FakeLocationSource(), FakeLocRepository(), trackingState, FakeActivityUpdates(), testParkPinKeeper(settings = settings), refresher, settings, { _, _ -> },
+            source, repository, trackingState, FakeActivityUpdates(), testParkPinKeeper(settings = settings), refresher, settings, { _, _ -> },
         )
     }
 }
@@ -292,6 +303,57 @@ class TrackingServiceTest {
     }
 
     @Test
+    fun aSecondStopStillWaitsForTheFirstRecordingToSave() {
+        service.onStartCommand(start, 0, 1)
+        awaitTracking(true)
+        awaitListeners(1)
+        host.maySave = CompletableDeferred()
+        runBlocking { host.source.emitLoc(aLoc()) }
+        service.onStartCommand(stop, 0, 2)
+        service.onStartCommand(start, 0, 3)
+
+        service.onStartCommand(stop, 0, 4)
+
+        assertFalse(stopsItself(withinMillis = 300))
+        host.maySave.complete(Unit)
+        assertTrue(stopsItself(withinMillis = 10_000))
+        service.onDestroy()
+    }
+
+    @Test
+    fun aStartThatIsRefusedWhileRecordingEndsTheRecording() {
+        service.onStartCommand(start, 0, 1)
+        awaitTracking(true)
+        awaitListeners(1)
+        shadowOf(service).setThrowInStartForeground(SecurityException("revoked"))
+
+        service.onStartCommand(start, 0, 2)
+
+        assertTrue(stopsItself(withinMillis = 3_000))
+        awaitListeners(0)
+        assertTrue("the tracking notification is gone", shadowOf(service).isForegroundStopped)
+        assertEquals(TrackingFailure.PermissionRevoked, host.trackingState.failure.value)
+        service.onDestroy()
+    }
+
+    @Test
+    fun startingWhileAFailedRecordingFinishesTracksAgain() {
+        host.mayFinish = CompletableDeferred()
+        service.onStartCommand(start, 0, 1)
+        awaitListeners(1)
+        host.maySave = CompletableDeferred<Unit>().apply { completeExceptionally(IllegalStateException("disk full")) }
+        runBlocking { host.source.emitLoc(aLoc()) }
+        awaitTracking(false)
+
+        service.onStartCommand(start, 0, 2)
+
+        awaitTracking(true)
+        host.mayFinish.complete(Unit)
+        assertFalse(stopsItself(withinMillis = 300))
+        service.onDestroy()
+    }
+
+    @Test
     fun theAppStopsTheServiceByAskingItSoThatItCanFinish() {
         ServiceTrackingController(host).stop()
 
@@ -301,6 +363,11 @@ class TrackingServiceTest {
     }
 
     private fun awaitTracking(on: Boolean) = runBlocking { withTimeout(10_000) { host.trackingState.isTracking.first { it == on } } }
+
+    /** Waits until [count] recordings listen for locs. */
+    private fun awaitListeners(count: Int) = runBlocking {
+        withTimeout(10_000) { while (host.source.activeLocCollectors != count) delay(10) }
+    }
 
     /** Runs what the service left for the main thread meanwhile. */
     private fun stopsItself(withinMillis: Long): Boolean {

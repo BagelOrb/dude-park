@@ -28,6 +28,9 @@ class TrackingService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val notifications by lazy { TrackingNotifications(this) }
     private var recording: Job? = null
+
+    /** Waits for [recording] and all those before it, which can still be saving, and then ends the service. */
+    private var ending: Job? = null
     private var inForeground = false
 
     /** This instance asked to be stopped; it still gets the calls that were already queued. */
@@ -58,7 +61,7 @@ class TrackingService : Service() {
     /** Ends the service, once a recording has finished, and returns the start mode that keeps Android from recreating it. */
     private fun leave(): Int {
         leaving = true
-        if (recording?.isCompleted != false) stopSelf(lastStartId) // else [startRecording] does it
+        if (ending?.isCompleted != false) stopSelf(lastStartId) // else [ending] does it
         return START_NOT_STICKY
     }
 
@@ -87,20 +90,26 @@ class TrackingService : Service() {
             val reason = if (resuming && mayUseLocation()) TrackingFailure.NotResumed else TrackingFailure.PermissionRevoked
             (application as TrackingHost).trackingState.fail(reason)
             if (resuming) notifications.showNotResumed(reason)
+            recording?.cancel()
+            stopForeground(STOP_FOREGROUND_REMOVE)
             return leave()
         }
         notifications.hideNotResumed()
         leaving = false
-        if (recording?.isActive != true) startRecording()
+        val hasFailed = (application as TrackingHost).trackingState.failure.value != null
+        if (recording?.isActive != true || hasFailed) startRecording()
         return START_STICKY
     }
 
     /** Records, and ends the service after that, unless tracking was started again meanwhile. */
     private fun startRecording() {
+        recording?.cancel() // one that failed can still be busy with the pins and the backup; it finishes those
         val job = scope.launch { record() }
+        val earlier = ending
         recording = job
-        scope.launch(Dispatchers.Main) {
+        ending = scope.launch(Dispatchers.Main) {
             job.join()
+            earlier?.join()
             if (recording === job) stopSelf(lastStartId)
         }
     }
