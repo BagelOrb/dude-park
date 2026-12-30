@@ -100,7 +100,7 @@ class ParkingFinderTest {
         val trip = checkNotNull(finder.lastTrip(second))
 
         assertEquals(10.0, (trip.endMillis - trip.startMillis) / 60_000.0, 1.0)
-        assertEquals(6_000.0, trip.meters, 700.0)
+        assertEquals(6_000.0, trip.way.zipWithNext(::metersBetween).sum(), 700.0)
         assertTrue(metersBetween(place(6_000.0), trip.way.first()) < 700)
         assertTrue(metersBetween(place(12_000.0), trip.way.last()) < 100)
         assertEquals(first.timeMillis, finder.lastTrip(first)?.endMillis)
@@ -142,7 +142,7 @@ class ParkingFinderTest {
         assertTrue(trip.isUnderWay)
         assertEquals(place(6_000.0), trip.way.first())
         assertTrue(metersBetween(place(9_000.0), trip.way.last()) < 100)
-        assertEquals(3_000.0, trip.meters, 200.0)
+        assertEquals(3_000.0, trip.way.zipWithNext(::metersBetween).sum(), 200.0)
 
         val before = driving.locs.size
         driving.drive(2)
@@ -194,7 +194,7 @@ class ParkingFinderTest {
         val trip = checkNotNull(finder.trip(parkingOf(finder)).first())
 
         assertEquals(minute(55), trip.startMillis)
-        assertEquals(3_000.0, trip.meters, 200.0)
+        assertEquals(3_000.0, trip.way.zipWithNext(::metersBetween).sum(), 200.0)
     }
 
     @Test

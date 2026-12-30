@@ -210,7 +210,7 @@ class HomeContentTest {
     }
 
     @Test
-    fun theDetailsWithTheLastTripAreTheRaisedSheetAndNotAnotherScreen() {
+    fun theDetailsAreTheRaisedSheetAndNotAnotherScreenAndLeaveTheTripToTheMap() {
         val host = host()
         assertFalse("Details" in host.texts())
 
@@ -218,7 +218,8 @@ class HomeContentTest {
         host.shoot("home-details")
 
         assertEquals(HomeMode.DETAILS, state.mode)
-        assertTrue(host.texts().containsAll(listOf("Last trip", "30 min · 11.1 km", "Change location")))
+        assertTrue("Change location" in host.texts())
+        assertTrue(host.texts().none { "trip" in it || "11.1 km" in it })
         assertEquals("said once", 1, host.texts().count { it == "Navigate" })
         assertFalse("the sheet does that", "Show location" in host.texts())
         host.press("Hide details")
@@ -245,7 +246,7 @@ class HomeContentTest {
         val host = host()
         host.press("Show details")
         host.press("Change location")
-        assertFalse("Last trip" in host.texts())
+        assertFalse("Change location" in host.texts())
         host.back()
         assertEquals(HomeMode.DETAILS, state.mode)
 

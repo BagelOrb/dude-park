@@ -9,6 +9,7 @@ import com.bagelorb.dudepark.domain.parkings.ParkingSource
 import com.bagelorb.dudepark.domain.pins.PinChanges
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.SwapOption
+import com.bagelorb.dudepark.domain.pins.metersBetween
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
@@ -51,7 +52,7 @@ class ParkingViewModelTest {
 
         val trip = (watched(ParkingSource.Pin(1)).uiState.value.trip as TripSearch.Done).trip
 
-        assertEquals(6_000.0, checkNotNull(trip).meters, 700.0)
+        assertEquals(6_000.0, checkNotNull(trip).way.zipWithNext(::metersBetween).sum(), 700.0)
     }
 
     @Test
