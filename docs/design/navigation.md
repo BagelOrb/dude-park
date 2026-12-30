@@ -321,12 +321,14 @@ flowchart LR
   x_location_settings[["System's location settings"]]
   x_app_settings[["Android app settings"]]
   x_stopped[["Tracking stops, app not opened"]]
+  x_started[["Tracking starts, app not opened"]]
 
   x_launcher -->|"tap"| s_app
   x_tracking_note -->|"tap"| s_app
   x_tracking_note -->|"Stop tracking"| x_stopped
   x_tracking_note -->|"swipe away: it comes back"| x_tracking_note
-  x_stopped_note -->|"tap"| s_app
+  x_stopped_note -->|"tap [couldn't resume]"| x_started
+  x_stopped_note -->|"tap [otherwise]"| s_app
   x_blind_note -->|"tap [location is off]"| x_location_settings
   x_blind_note -->|"tap [resumed without background location]"| x_app_settings
   x_blind_note -->|"tap [no locs otherwise]"| s_tracking

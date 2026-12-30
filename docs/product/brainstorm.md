@@ -31,7 +31,7 @@ from driving to walking: that's where the car was parked).
 
 ## Looking after the app itself
 From a look at what is missing (2026-12-30); all are items in [TODO](../../TODO.md):
-- Come back after a reboot; say so when tracking runs but records nothing
+- Say so when tracking runs but records nothing
 - Backup copies that survive a corrupt database, and a warning when they fail
 - See in the app why it stopped
 - Delete your own data
