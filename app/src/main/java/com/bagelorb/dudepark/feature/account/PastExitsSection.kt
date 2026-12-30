@@ -23,18 +23,19 @@ import com.bagelorb.dudepark.core.exits.Crash
 import com.bagelorb.dudepark.core.exits.PastExits
 import java.time.ZoneId
 
-/** Why the app stopped before: its errors, of which a press shows the trace, and why Android closed it. */
+/** Why the app stopped before: why Android closed it, and its errors, of which a press shows the trace. */
 @Composable
 fun PastExitsSection(past: PastExits, zone: ZoneId, modifier: Modifier = Modifier) {
     Column(modifier) {
-        AboutTitle(stringResource(R.string.exits_errors))
+        AboutTitle(stringResource(R.string.exits_closed))
+        past.exits?.forEach { ClosedRow(it, zone) }
+        when {
+            past.exits == null -> ExitRow(stringResource(R.string.about_value_missing), "")
+            past.exits.isEmpty() -> ExitRow(stringResource(R.string.about_value_none), "")
+        }
+        AboutTitle(stringResource(R.string.exits_errors)) // last: an unfolded trace is long
         past.crashes.forEach { CrashRow(it, zone) }
         if (past.crashes.isEmpty()) ExitRow(stringResource(R.string.about_value_none), "")
-        past.exits?.let { exits ->
-            AboutTitle(stringResource(R.string.exits_closed))
-            exits.forEach { ClosedRow(it, zone) }
-            if (exits.isEmpty()) ExitRow(stringResource(R.string.about_value_none), "")
-        }
     }
 }
 

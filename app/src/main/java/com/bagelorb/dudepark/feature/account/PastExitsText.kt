@@ -26,16 +26,22 @@ object PastExitsText {
      * descriptions stay out, because the copy may end up in a public place and they can name a location or a file.
      */
     fun toPlainText(past: PastExits, zone: ZoneId, text: (id: Int, code: Int) -> String): String {
-        fun section(title: Int, entries: List<String>) =
-            (listOf(text(title, 0)) + entries.ifEmpty { listOf(text(R.string.about_value_none, 0)) }).joinToString("\n")
+        val leftOut = text(R.string.exits_message_left_out, 0)
+        fun section(title: Int, entries: List<String>?) =
+            text(title, 0) + "\n" + when {
+                entries == null -> text(R.string.about_value_missing, 0)
+                entries.isEmpty() -> text(R.string.about_value_none, 0)
+                else -> entries.joinToString("\n")
+            }
 
-        val crashes = past.crashes.map { crash ->
-            val trace = withoutMessages(crash.stackTrace, text(R.string.exits_message_left_out, 0))
-            "${time(crash.time, zone)} · ${crash.appVersion} · ${crash.thread}\n$trace"
+        val exits = past.exits?.map { exit ->
+            val reason = "${time(exit.time, zone)}: ${text(reason(exit.reason), exit.code)}"
+            if (exit.description == null) reason else "$reason $leftOut"
         }
-        val exits = past.exits?.map { "${time(it.time, zone)}: ${text(reason(it.reason), it.code)}" }
-        val closed = exits?.let { section(R.string.exits_closed, it) }
-        return listOfNotNull(section(R.string.exits_errors, crashes), closed).joinToString("\n\n")
+        val crashes = past.crashes.map { crash ->
+            "${time(crash.time, zone)} · ${crash.appVersion} · ${crash.thread}\n${withoutMessages(crash.stackTrace, leftOut)}"
+        }
+        return section(R.string.exits_closed, exits) + "\n\n" + section(R.string.exits_errors, crashes)
     }
 
     private val REASONS = mapOf(

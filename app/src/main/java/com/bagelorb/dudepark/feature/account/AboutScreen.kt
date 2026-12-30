@@ -1,7 +1,5 @@
 package com.bagelorb.dudepark.feature.account
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -70,7 +68,7 @@ fun AboutContent(state: AboutUiState, modifier: Modifier = Modifier) {
                     val rows = AboutRows.toPlainText(groups) { context.getString(it) }
                     val exits = state.pastExits?.let { PastExitsText.toPlainText(it, zone) { id, code -> context.getString(id, code) } }
                     val text = listOfNotNull(rows, exits).joinToString("\n\n")
-                    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("About", text))
+                    copyText(context, "About", text)
                 }) { Text(stringResource(R.string.about_copy_all)) }
             }
         },

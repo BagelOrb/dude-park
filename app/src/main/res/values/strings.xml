@@ -75,6 +75,7 @@
     <string name="about_value_denied">denied</string>
     <string name="about_value_granted">granted</string>
     <string name="about_copy_all">Copy all</string>
+    <string name="about_copied">Copied</string>
     <string name="exits_errors">Errors</string>
     <string name="exits_closed">App closed</string>
     <string name="exits_message_left_out">[message left out]</string>

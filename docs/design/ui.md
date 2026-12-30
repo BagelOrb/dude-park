@@ -361,10 +361,11 @@ all settings.
   observed (permissions, Play services, database size, last backup) are
   re-read when the screen resumes; the imported file follows the open export.
   About has no other buttons: *Restore from backup* is in Data & storage.
-  Below these are **Errors**, the last 5 uncaught errors (time and class; a press unfolds the version, thread and stack trace), and,
-  from Android 11, **App closed**: Android's own list of when and why the app's process ended, with its description. *Copy all* takes
-  both along, without the messages of the errors and Android's descriptions, which can name a location or a file; they can be
-  selected by hand. How they are kept: [data](data.md#errors-of-the-app).
+  Below these are **App closed**, Android's own list of when and why the app's process ended, with its description ("—" before
+  Android 11, which keeps none), and **Errors**, the last 5 uncaught errors (time and class; a press unfolds the version, thread and
+  stack trace). *Copy all* takes both along, with "[message left out]" for the messages of the errors and Android's descriptions,
+  which can name a location or a file; they can be selected by hand. Before Android 13, which shows it itself, a toast says
+  "Copied". How they are kept: [data](data.md#errors-of-the-app).
 
 ### Viewing an export
 While an opened export is the data source (`DataSource`, [data](data.md)), the raw data shows the export's locs and estimates

@@ -18,6 +18,7 @@ import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.TestTheme
 import com.bagelorb.dudepark.core.testing.shoot
 import java.time.Instant
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -88,6 +89,22 @@ class PastExitsSectionTest {
         val texts = show(past).texts()
 
         assertTrue("$texts", texts.containsAll(listOf("error", "too much battery or memory", "killed (signal 9)", "by the user or an update")))
+    }
+
+    @Test
+    fun theExitsComeBeforeTheErrorsWhoseTracesAreLong() {
+        val texts = show(past).texts()
+
+        assertTrue("$texts", texts.indexOf("App closed") in 0 until texts.indexOf("Errors"))
+    }
+
+    @Test
+    fun whereAndroidKeepsNoListTheExitsShowADash() {
+        val host = show(past.copy(exits = null))
+        host.shoot("about-exits-unknown")
+
+        val texts = host.texts()
+        assertEquals("—", texts[texts.indexOf("App closed") + 1])
     }
 
     @Test
