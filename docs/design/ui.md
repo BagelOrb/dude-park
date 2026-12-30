@@ -15,7 +15,7 @@ graphs in `app` link them.
 A map over the whole screen with a sheet over its bottom, and History and Settings at the top right. Always my own data, also while an
 export is open. The sheet has one of these (`HomeMode`):
 - **the answer:** the icon and name of a tracked vehicle, or of a **guess** with a question mark (*Car?*), its number plate if entered, and since when it is there or when it left;
-  **Navigate** (a `geo:` link to any maps app) and, for what left, *Mark as parked*. Chips choose between the tracked vehicles, each where
+  how far that is and **Navigate** (a `geo:` link to any maps app); for what left *Mark as parked* instead, as nothing is there to go to. Chips choose between the tracked vehicles, each where
   it is or was last, those that are parked first, then what else is shown, and last a **+** (add a vehicle), also after a single one and always in view, as only the vehicles scroll; `pins.showGuesses` adds the newest guess of each transport.
   One without any parking, as when its only pin was deleted in the raw data, isn't there; pointing out a place puts it back when it is the only one, and *Change vehicle* at another parking offers it. When there is nothing at all, as at the first open,
   Home offers *Add vehicle* and *Start tracking* (*Set location* when that runs already). After [damage](data.md#a-damaged-database) it instead says so there, with
@@ -27,7 +27,7 @@ export is open. The sheet has one of these (`HomeMode`):
 - **change location** (*Change location* in the details, *Set location* when nothing is known yet): the map has the
   [location chooser](#location-chooser-locationchooser), which begins close up where it is parked. The chips with the `+`, *History*, *Settings* and the banner are away meanwhile. Below the map are *Set here*, *Cancel* and the detected
   places. *Set here* takes the picked place with its time; else the point under the pin, where what is still there keeps its parking and what has
-  left, or a first vehicle, is parked now. *Cancel* and back lead to where one came from; back first folds an open list. The pins of the vehicles
+  left, or a first vehicle, is parked now. Either way the answer follows, with the new place close by on the map and *Undo* in the snackbar. *Cancel* and back lead to where one came from; back first folds an open list. The pins of the vehicles
   are there to tap too: the one it is about does what *Cancel* does, and another one of its transport is swapped with it as by *Change vehicle*, with *Undo*,
   after which the sheet is still about the vehicle one came for.
 
@@ -61,7 +61,7 @@ vain, it waits only `map.streetsBriefPatienceSeconds`, for what is in the cache.
 else every `map.streetsRetrySeconds` while the map is on the screen. The camera and what is drawn stay when they arrive. How: [architecture](architecture.md#the-basemap).
 
 ## Location chooser (`LocationChooser`)
-The one way to point out where a vehicle is: in *Add vehicle*, in *Change location* on Home and on the page of a parking. The map moves under a fixed pin
+The one way to point out where a vehicle is: in *Add vehicle*, in *Change location* on Home and on the page of a parking. The map moves under a fixed pin with the look of that vehicle, while its own pin fades at the old place; the pin stands
 in its middle, with the address bar over it and [*My location*](#home-homescreen--homeviewmodel) at the bottom right.
 
 The **detected places** are numbered on the map (not on the page of a parking, which moves only the pin of that parking): where drives and rides of the last `pins.candidateHours` ended, older pins and marks in that time, where a trip
@@ -89,13 +89,13 @@ it one moves the map.
 
 ## Parking details (`ParkingScreen` + `ParkingViewModel`)
 The same content in two places (`ParkingAbout`): in Home's sheet for what is shown there, and on a page of its own, with a small map, for one from the
-history. The page has above it what is parked there: its pin, its name (or else what its logo shows, or *Car*, *Bicycle* without one), its number plate if entered and the time, with *Navigate*.
+history. The page has above it what is parked there: its pin, its name (or else what its logo shows, or *Car*, *Bicycle* without one), its number plate if entered and the time, with *Navigate*, also to where something stood before.
 Its map also has the other pins that Home has, each where it is or was last, but doesn't zoom out to them; tapping one does nothing. Where the
 vehicle of the parking itself stands now isn't on it.
 
-**Last trip** comes first: from when to when, how long and how far. While the vehicle is under way it is the **Current trip**, from the parking it left
+The **last trip** is only on the map, not in words. While the vehicle is under way it is the **current trip**, from the parking it left
 to the newest loc; it grows with each loc, and the map keeps it whole in view, also in Home's answer, until the user moves the map or taps *My location*. The map opens on its whole way; on the page *Show location* zooms to where it is parked and *Show trip* back.
-Without locs of it in the log it says so. Home looks it up while the sheet is still low, so that it is there on opening, and keeps the last
+Without locs of it in the log the map shows no trip and the page doesn't have that button. Home looks it up while the sheet is still low, so that it is there on opening, and keeps the last
 outcome while it reads the log again. *Change vehicle* (only for a
 pin that is there) lists what it can be instead: the other parked ones of that transport, the one under way, the other vehicles and *New vehicle*; the
 choice can be undone.
@@ -107,7 +107,7 @@ moves the pin of this parking, without detected places, and a tap on that pin do
 and stay with it in the history.
 
 ### Edit vehicle (`VehicleEditor` + `VehicleViewModel`)
-Tapping the icon of a park pin, which has a small pencil on it, opens the name with the number plate next to it, the logo, the colour and a picture of its vehicle right below it;
+Tapping the icon of a park pin, which has a small pencil on it (not on the answer, which is for finding it), opens the name with the number plate next to it, the logo, the colour and a picture of its vehicle right below it;
 the icon again, *Done* or back closes them, and so does a swap. The icon and the name above show the result. Every choice is stored at once, there
 is no *Save*. Three icon buttons are for the picture: one opens the system's photo picker and one the camera app, so neither needs a
 permission. A picture goes before the logo; the third removes it, which brings the logo back. An unreadable one says so and changes nothing.

@@ -7,6 +7,7 @@ phone, so there are no phone-check items. Finished items are removed; the specs 
   quicker; then comfort, and what only a public release needs. Move an item when that changes.
 - **Number:** an item keeps its DP number when it moves, and a number is never used again. Next free number: DP-42.
 - **Size** is a rough guess: S is one small PR, M one or two, L several.
+- **Chosen:** the owner said to do it, so it goes before the others under its heading. **Postponed:** not to be started until the owner says so.
 - **Needs a decision:** the owner answers first; a proposal helps. New ideas start in the [brainstorm](docs/product/brainstorm.md).
 
 ## Highest
@@ -68,7 +69,7 @@ Task · S · for the owner · related DP-32
 ## Medium
 
 ### DP-12: Give the real reason when tracking fails
-Bug · S · ready
+Bug · S · chosen
 
 A wrong reason sends the user to the wrong solution.
 
@@ -80,21 +81,8 @@ A wrong reason sends the user to the wrong solution.
 
 **See:** [Location](docs/design/location.md)
 
-### DP-13: Show that the backup copy is healthy
-Improvement · S · ready · related DP-17
-
-A failing backup is only written to the system log. About shows when the last one was made, but nobody looks there until it is needed.
-
-- [ ] Warn when backups keep failing or the last one is old, with the limit as a setting
-- [ ] *Back up now* in Settings › Data & storage
-- [ ] Say on Android 7–10 that there is no backup copy
-
-**Done when:** With the backup folder made unwritable, the app says so without opening About.
-
-**See:** [Data storage](docs/design/data.md)
-
 ### DP-14: Keep Android from putting the app to sleep
-Improvement · S · ready
+Improvement · S · chosen
 
 Some phones, Samsung's among them, restrict apps in the background to save battery. The app neither checks for that nor mentions it.
 
@@ -105,21 +93,8 @@ Some phones, Samsung's among them, restrict apps in the background to save batte
 
 **See:** [Keep tracking](docs/specs/keep-tracking.md)
 
-### DP-15: Measure the app with years of data
-Task · M · ready · blocks DP-17 · related DP-16, DP-23
-
-The log grows for ever, and several screens watch all of it: Home reads every park pin ever made, and the number of locs is counted live. Nobody knows yet when that gets slow.
-
-- [ ] Make a database of several made-up years
-- [ ] Measure opening Home, one saved loc, and one backup copy
-- [ ] Fix what is slow, or make a ticket of it
-
-**Done when:** The measured times for 1, 3 and 5 years are written down.
-
-**See:** [Data storage](docs/design/data.md), [Data levels](docs/specs/data-levels.md)
-
 ### DP-16: Make long time ranges finish while tracking
-Improvement · M · ready · related DP-15, DP-23
+Improvement · M · chosen · related DP-15, DP-23
 
 A week recorded without a gap of 5 minutes takes several seconds on a 4-core computer (estimated from a day), and longer on the phone. A new loc starts it over, so *Last 7 days* or *All* may never finish while tracking.
 
@@ -130,20 +105,8 @@ A week recorded without a gap of 5 minutes takes several seconds on a 4-core com
 
 **See:** [Track segmentation](docs/specs/track-segmentation.md)
 
-### DP-17: Make backup copies cheaper
-Improvement · M · blocked · blocked by DP-15 · related DP-1, DP-13, DP-23
-
-While tracking, the whole database is copied every 30 minutes. The data levels spec estimates 80 MB a year, so that becomes a lot of writing every day, for battery and storage both.
-
-- [ ] Skip the copy when hardly anything was added, as during a night of standing still
-- [ ] Make the interval depend on the size, or wait for the charger
-
-**Done when:** The amount written per day is measured before and after, and no more than a set time of data can be lost.
-
-**See:** [Data storage](docs/design/data.md)
-
 ### DP-18: Share where a vehicle is parked
-Feature · S · ready · related DP-37
+Feature · S · chosen · related DP-37
 
 "Where did you leave the car?" now takes a screenshot or a phone call. Only the data export can be shared.
 
@@ -153,94 +116,8 @@ Feature · S · ready · related DP-37
 
 **See:** [Brainstorm](docs/product/brainstorm.md)
 
-### DP-19: Home-screen widget and shortcuts
-Feature · M · ready
-
-The answer without opening the app.
-
-- [ ] Widget with the tracked vehicle's place, its distance and *Navigate*
-- [ ] Launcher shortcuts per vehicle
-- [ ] Quick Settings tile to start and stop tracking
-
-**Done when:** The widget follows a new parking without opening the app.
-
-**See:** [Parking first](docs/specs/spot-first-ui.md), [Navigation](docs/design/navigation.md)
-
-### DP-20: Placing one vehicle never moves another
-Bug · M · ready · related DP-10
-
-Saying where one vehicle stands can, rarely (15 of 40,000 random days), let an earlier trip take another tracked vehicle beside its start at the next look. A pin has room for one `keptMillis` only, and a new pin beside the one a trip took lets that trip choose again (`placeVehicle`).
-
-- [ ] Keep the start of the trip on the pin it left from; `PinChain.stoodElsewhere` must look there too
-- [ ] Database migration with its test, if a column is needed
-- [ ] Let the random-day test check that the other vehicles stay put
-
-**Done when:** The random-day test passes with that check on, for all 40,000 days.
-
-**See:** [Park pins](docs/specs/park-pins.md)
-
-### DP-21: Make the app usable with TalkBack and large text
-Improvement · M · ready
-
-Some parts are only drawn, so a screen reader finds nothing there.
-
-- [ ] Timeline: an own description for each item; the Canvas has one summary now
-- [ ] Accuracy ring: a way to set it without dragging
-- [ ] Vehicles on the map: readable and selectable
-- [ ] Settings and Filters: the switches have no name (`SettingItem`, `SwitchRow`), and in Settings each is met twice, as its row too. Make the row `toggleable` with `Role.Switch` and give the `Switch` no action of its own
-- [ ] Check every screen at the largest text size: `scripts/ui-shots.py --looks large` ([pictures](docs/development/ui-shots.md)); the map and dialogs aren't on those
-
-**Done when:** A parking can be found, corrected and navigated to with TalkBack alone.
-
-**See:** [User interface](docs/design/ui.md)
-
-### DP-22: Delete my own data
-Feature · M · needs a decision · related DP-23, DP-28, DP-35
-
-The app keeps a full history of where you were, and offers no way to delete any of it except by removing the app.
-
-- [ ] Decide what goes along: parkings and notes, and whether the backup copy is made anew at once
-- [ ] Delete a time range
-- [ ] Delete everything, backup copy included
-
-**Done when:** A deleted range is gone from the map, the export and the next backup copy, and a restore of an older one warns that it comes back.
-
-**See:** [Data storage](docs/design/data.md)
-
-### DP-23: Data levels: keep the history without all raw locs
-Epic · L · needs a decision · related DP-15, DP-16, DP-17, DP-22
-
-Raw data grows without a limit. The draft spec stores periods as a second level, so old raw locs can go. Not scheduled; deleting can't be undone, so the owner decides first.
-
-- [ ] Answer the ten open questions in the spec with the owner
-- [ ] A: store periods as level 2, nothing deleted (T43 is done; needs question 1)
-- [ ] B: read long time ranges from level 2
-- [ ] C: delete raw data older than a set age, say 2 months
-- [ ] Maybe, D: one loc per period of standing still
-- [ ] Maybe, E: approximated tracks
-- [ ] Maybe, F: drop uninteresting periods
-- [ ] Maybe, G: a space limit that degrades data step by step
-- [ ] Maybe, H: keep only the park locs of old periods
-
-**Done when:** Each slice has its own ticket; no data is deleted before A and B are in use.
-
-**See:** [Data levels](docs/specs/data-levels.md)
-
-### DP-24: Parking timer
-Feature · M · needs a decision
-
-Paid parking has an end time, and the app knows both when and where you parked. A reminder that counts in the walk back is something a normal alarm can't do.
-
-- [ ] Spec: setting the end time, one reminder or more, and what a new trip does to it
-- [ ] Set *paid until* on a parking and see the time left on Home
-- [ ] Reminder in time to walk back, with *Navigate*
-
-**Done when:** The reminder comes on time with the phone asleep, and disappears when the vehicle leaves.
-
-**See:** [Brainstorm](docs/product/brainstorm.md)
-
 ### DP-25: Fewer false stops during a stroll
-Improvement · M · ready · related DP-1, DP-29, DP-30, DP-31
+Improvement · M · chosen · related DP-1, DP-29, DP-30, DP-31
 
 Slow walking with GPS errors that drift together is sometimes seen as standing still. Google's activity estimates are the main candidate to tell them apart; now they only count afterwards, for the class.
 
@@ -251,21 +128,48 @@ Slow walking with GPS errors that drift together is sometimes seen as standing s
 
 **See:** [Track segmentation](docs/specs/track-segmentation.md), [Test journeys](docs/development/test-journeys.md)
 
-### DP-40: Make correcting a wrong place easier
-Improvement · M · needs a decision
+### DP-20: What the user says never changes what another trip did
+Bug · L · needs a decision · related DP-10
 
-What the first [UX review](docs/design/ux.md#reviewing) found on the way from Home to a corrected pin. Each is a proposal.
+The owner's proposal: no user interaction ever makes the app analyse other trips again; the analysis runs once, to update the pins and to suggest places.
 
-- [ ] A vehicle that has left still has *Navigate* as its main button, to where it no longer is. Proposal: only *Mark as parked* there
-- [ ] On Home the pencil is the only sign for changing something, and it opens the name and look; *Change location* is behind the arrow. Proposal: show the pencil only in the raised sheet
-- [ ] While choosing the place, nothing tells which vehicle it is for. Proposal: give the middle pin that vehicle's look
-- [ ] Suspected, check first: *Set here* ends in the low sheet for a detected place, but in the raised one for a place chosen on the map
-- [ ] At the largest text size the number of a detected place doesn't fit its circle
-- [ ] Shoot what has no picture yet: a vehicle that left, the distance line, the tracking banner, a long name
+**Now:** each look decides the trips of the last 40 minutes anew, and those of the last 24 hours after a restart of the app. It reads the pins as the user has changed them since, so placing one vehicle can, rarely, let an earlier trip take another tracked vehicle beside its start. Merging activity periods and a restore ask for such a look on purpose.
 
-**Done when:** The owner has decided on each, and what was chosen is built.
+**Proposed rule:** new locs may still change what a trip did until the trip is final, about 40 minutes after it. Then that is stored and never decided again. What the user says changes only the vehicles and parkings it is about, never which pin a trip took.
 
-**See:** [Users](docs/product/users.md), [Navigation](docs/design/navigation.md#home)
+- Literally once, as soon as a trip ends, is too early: a ride that first looked like a drive, or a short stop, could no longer be put right by the locs that follow. Waiting 40 minutes instead would make the notification late
+- **Lost:** merging activity periods no longer moves pins; the user does that with *Change location* or *Change vehicle*. This reverses a decision of 2026-12-25
+- **Exception:** a restore still looks at the last 24 hours, as it brings in new data
+- **Not touched:** the suggested places, the Timeline and the map, which never change a pin
+
+Steps:
+- [ ] Owner: agree to the rule, with the loss and the exception
+- [ ] Store what each trip did: its start, end, class and the pin it took, or none; and until when trips are final. Database migration with its test, and restore
+- [ ] A stored choice stays when pins change, also before the trip is final; only other locs or estimates can change it
+- [ ] Remove what this makes needless, such as the new look after a merge, and update the [decision log](docs/decisions.md) and the spec
+- [ ] Let the random-day test check that the other vehicles stay put
+
+**Done when:** On random days with user edits in between, no edit changes the pin of a vehicle it isn't about, also after a restart of the app.
+
+**See:** [Park pins](docs/specs/park-pins.md)
+
+### DP-17: Stop copying the whole database every half hour
+Improvement · M · needs a decision · related DP-1, DP-15, DP-23
+
+**Why there is a copy at all:** the database is in the app's private storage, which Android deletes with the app, and a file can get damaged. The copy in `Documents/DudePark/` survives both. It doesn't help when the phone is lost, as it never leaves the phone.
+
+**Why the whole database:** no reason was written down. It is the simple way: one file that is a complete database, which a restore can open like any other. Nearly all of it is raw locs and activity estimates that were in the last copy too. What can't be replaced (vehicles, parkings, notes) is tiny, apart from the photos.
+
+**What it costs:** a day adds about 0.2 MB, but each copy writes everything, twice: to a cache file and then to `Documents/`. After a year of non-stop tracking (80 MB, an estimate) that is up to 48 × 2 × 80 MB, over 7 GB a day.
+
+- [ ] Decide what may be lost when the app is removed or the database gets damaged. Proposal: at most a day of raw locs, but never a vehicle, parking or note
+- [ ] A small copy of only the vehicles, parkings, notes, photos, corrections and settings, soon after each change, also while tracking; now an edit made while tracking waits for the next full copy
+- [ ] The full copy once a day and when tracking stops, no longer every 30 minutes and not at each restart of the app
+- [ ] Keep the two kinds apart when deleting old copies, and restore from both
+
+**Done when:** The amount written per day is measured before and after, and a restore brings back every vehicle, parking and note, and all locs but those of the last day.
+
+**See:** [Data storage](docs/design/data.md#backup-copy-and-restore)
 
 ## Low
 
@@ -328,17 +232,6 @@ Made-up walks may miss what goes wrong in a real one. The repo is public, so the
 **Done when:** A test journey fails on the old behaviour for the same reason as the real walk.
 
 **See:** [Test journeys](docs/development/test-journeys.md)
-
-### DP-31: T19: hide short pauses within one transport type
-Improvement · M · postponed by the owner · related DP-25
-
-A stop at a traffic light is still drawn as a stop in the middle of a ride. Since T43 it mostly has the class of the ride around it; not drawing it is what is left.
-
-- [ ] Build T19 as specced in [#42](https://github.com/BagelOrb/dude-park/issues/42), when the owner says so
-
-**Done when:** A ride with traffic lights shows as one ride.
-
-**See:** [Track segmentation](docs/specs/track-segmentation.md)
 
 ### DP-32: Test the parts that only the phone checks now
 Task · M · blocked · blocked by DP-33 · related DP-11
@@ -453,3 +346,113 @@ A pin can be added as a guess and be linked to its tracked vehicle only one look
 **Done when:** That day ends with a notification about the car.
 
 **See:** [Notification after parking](docs/specs/parking-notification.md)
+
+## Postponed
+
+### DP-15: Measure the app with years of data
+Task · M · postponed by the owner · related DP-16, DP-17, DP-23
+
+The log grows for ever, and several screens watch all of it: Home reads every park pin ever made, and the number of locs is counted live. Nobody knows yet when that gets slow.
+
+- [ ] Make a database of several made-up years
+- [ ] Measure opening Home, one saved loc, and one backup copy
+- [ ] Fix what is slow, or make a ticket of it
+
+**Done when:** The measured times for 1, 3 and 5 years are written down.
+
+**See:** [Data storage](docs/design/data.md), [Data levels](docs/specs/data-levels.md)
+
+### DP-19: Home-screen widget and shortcuts
+Feature · M · postponed by the owner
+
+The answer without opening the app.
+
+- [ ] Widget with the tracked vehicle's place, its distance and *Navigate*
+- [ ] Launcher shortcuts per vehicle
+- [ ] Quick Settings tile to start and stop tracking
+
+**Done when:** The widget follows a new parking without opening the app.
+
+**See:** [Parking first](docs/specs/spot-first-ui.md), [Navigation](docs/design/navigation.md)
+
+### DP-22: Delete my own data
+Feature · M · postponed by the owner · related DP-23, DP-28, DP-35
+
+The app keeps a full history of where you were, and offers no way to delete any of it except by removing the app.
+
+- [ ] Decide what goes along: parkings and notes, and whether the backup copy is made anew at once
+- [ ] Delete a time range
+- [ ] Delete everything, backup copy included
+
+**Done when:** A deleted range is gone from the map, the export and the next backup copy, and a restore of an older one warns that it comes back.
+
+**See:** [Data storage](docs/design/data.md)
+
+### DP-23: Data levels: keep the history without all raw locs
+Epic · L · postponed by the owner · related DP-15, DP-16, DP-17, DP-22
+
+Raw data grows without a limit. The draft spec stores periods as a second level, so old raw locs can go. Not scheduled; deleting can't be undone, so the owner decides first.
+
+- [ ] Answer the ten open questions in the spec with the owner
+- [ ] A: store periods as level 2, nothing deleted (T43 is done; needs question 1)
+- [ ] B: read long time ranges from level 2
+- [ ] C: delete raw data older than a set age, say 2 months
+- [ ] Maybe, D: one loc per period of standing still
+- [ ] Maybe, E: approximated tracks
+- [ ] Maybe, F: drop uninteresting periods
+- [ ] Maybe, G: a space limit that degrades data step by step
+- [ ] Maybe, H: keep only the park locs of old periods
+
+**Done when:** Each slice has its own ticket; no data is deleted before A and B are in use.
+
+**See:** [Data levels](docs/specs/data-levels.md)
+
+### DP-24: Help with everything around parking
+Epic · L · postponed by the owner · related DP-10, DP-18, DP-36, DP-37
+
+The app knows when and where you parked, and could help with more than finding the way back. These are ideas for later; each gets its own ticket and spec when it is picked up.
+
+**Paying and time limits**
+- [ ] Parking timer: set *paid until* on a parking, see the time left on Home, and get a reminder that leaves time for the walk back, with *Navigate*. It must come on time with the phone asleep, and go when the vehicle leaves
+- [ ] Time limits without paying, such as a blue zone: when the parking disc runs out, counted from the arrival the app already knows
+- [ ] Reminder to pay, at places where the user paid before
+- [ ] Reminder to stop a running parking session when the vehicle leaves
+- [ ] Open the user's own parking app from the parking, with the number plate ready to paste
+- [ ] What parking costs: note the price, and see the total per month and vehicle
+- [ ] Photo of the ticket or receipt, for a fine that isn't right
+
+**Rules of the place**
+- [ ] Warn for paid parking, permit zones, or a street that must be empty for a market or cleaning. First find out whether there is open data for it
+- [ ] Remember rules the user typed in, and show them when parking there again
+- [ ] Permits: which vehicle has one, where it counts, and when it ends
+
+**Choosing where to park**
+- [ ] Parkings near the destination: car parks, bicycle parkings, park and ride, from OpenStreetMap
+- [ ] What suits the vehicle: price, height limit, disabled parking, charging
+- [ ] Places where the user parked before near there, and how long the walk was
+- [ ] Free places in car parks, where a city publishes them
+
+**Finding the vehicle again**
+- [ ] Floor, row or number of the place in a car park, asked for when GPS is lost on the way in
+- [ ] The entrance for pedestrians, and when the car park closes
+- [ ] The last metres in a large bicycle parking: direction and distance, or a photo
+
+**While it is parked**
+- [ ] Charging: remind when the car should be full and has to make room
+- [ ] A bicycle left too long at a station, where it gets removed after some weeks
+- [ ] Frost or a storm coming, for a vehicle that stands outside
+
+**Done when:** Each idea is a ticket of its own, or dropped.
+
+**See:** [Brainstorm](docs/product/brainstorm.md)
+
+### DP-31: T19: hide short pauses within one transport type
+Improvement · M · postponed by the owner · related DP-25
+
+A stop at a traffic light is still drawn as a stop in the middle of a ride. Since T43 it mostly has the class of the ride around it; not drawing it is what is left.
+
+- [ ] Build T19 as specced in [#42](https://github.com/BagelOrb/dude-park/issues/42), when the owner says so
+
+**Done when:** A ride with traffic lights shows as one ride.
+
+**See:** [Track segmentation](docs/specs/track-segmentation.md)

@@ -16,7 +16,7 @@ trip and lets me manage it.
 
 ## User stories
 1. I choose a vehicle on the home map, by its pin or its chip, and see its details right there, not on another screen.
-2. I see the last trip without asking for it: when, how long, how far, and its whole way on the map.
+2. I see the last trip without asking for it: its whole way on the map.
 3. I give my car a name and its own pin: a logo and a colour, a picture I have, or one I take now. It keeps them wherever it is parked.
 4. Two cars stood close together and the app moved the wrong one. I say which one it was, and both pins are right again.
 5. The pin is a little off. I put it exactly where the car is, and driving off still takes it.

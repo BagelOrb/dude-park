@@ -1,7 +1,7 @@
 package com.bagelorb.dudepark.feature.map.parkings
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +22,9 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -36,17 +38,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.location.PlaceAnswer
+import com.bagelorb.dudepark.core.ui.PinLook
 import com.bagelorb.dudepark.core.ui.dashedCircle
 import com.bagelorb.dudepark.domain.parkings.Parking
 import com.bagelorb.dudepark.feature.map.CameraTarget
 import com.bagelorb.dudepark.feature.map.GeoPoint
+import com.bagelorb.dudepark.feature.map.maplibre.ParkPinLayer
 import kotlin.math.cos
 
 /** What brings the map of a [LocationChooser] somewhere else. */
@@ -59,15 +66,16 @@ class ChooserViewModels(val myLocation: MyLocationViewModel, val search: PlaceSe
 internal data class ChooserBegin(val point: GeoPoint?, val isCloseUp: Boolean, val minMeters: Double)
 
 /**
- * What lies over a [map] on which one points out where a vehicle is, wherever in the app that is: the pin in its middle, the [ring] of how
- * accurate that is, the search for an address or place and the button to where the phone is. A picked place has no ring, as it is as
- * accurate as it was detected. [chooserCameraOf] is the camera that goes with it. Whatever moves the map calls [onLetGo]: the detected
- * place that was picked is no longer under the pin then.
+ * What lies over a [map] on which one points out where a vehicle is, wherever in the app that is: the pin in its middle, with the [look] of
+ * that vehicle if it has one yet, the [ring] of how accurate that is, the search for an address or place and the button to where the phone
+ * is. A picked place has no ring, as it is as accurate as it was detected. [chooserCameraOf] is the camera that goes with it. Whatever
+ * moves the map calls [onLetGo]: the detected place that was picked is no longer under the pin then.
  */
 @Composable
 internal fun LocationChooser(
     map: ParkingMapState,
     ring: RingOnMap?,
+    look: PinLook?,
     viewModels: ChooserViewModels,
     onLetGo: () -> Unit,
     modifier: Modifier = Modifier,
@@ -87,7 +95,8 @@ internal fun LocationChooser(
     }
     Box(modifier.fillMaxSize()) {
         ring?.let { AccuracyRing(it) }
-        Crosshair(Modifier.align(Alignment.Center))
+        val middle = Modifier.align(Alignment.Center)
+        if (look != null) MiddlePin(look, middle) else Crosshair(middle)
         MyLocationButton(myLocation, map, Modifier.align(Alignment.BottomEnd).padding(8.dp), keepsZoom = true, onLocate = onLetGo)
         // The end stays free for the compass.
         val top = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(8.dp).padding(end = 48.dp)
@@ -176,7 +185,15 @@ internal fun around(me: GeoPoint, meters: Double): CameraTarget.Fit {
 
 private const val METERS_PER_DEGREE = 111_195.0
 
-/** A pin whose tip is the middle of the map. */
+/** The pin as it will be on the map, with its tip in the middle. What is set there is no guess any more. */
+@Composable
+private fun MiddlePin(look: PinLook, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val image = remember(context, look) { ParkPinLayer.image(context, look.copy(isGuess = false)).asImageBitmap() }
+    Image(image, contentDescription = null, modifier.offset { IntOffset(0, -image.height / 2) })
+}
+
+/** A pin whose tip is the middle of the map, for a vehicle that isn't known yet. */
 @Composable
 private fun Crosshair(modifier: Modifier = Modifier) {
     // The tip of the icon is at 22 of its 24 units.
@@ -241,22 +258,35 @@ private fun TellsOfUnfolding(isOpen: Boolean, hasPlaces: Boolean, onUnfold: () -
     }
 }
 
+/** The circle grows with the size of the text. */
+@Composable
+private fun NumberInCircle(number: Int) {
+    val style = MaterialTheme.typography.bodyLarge
+    val size = with(LocalDensity.current) { style.fontSize.toDp() } * CIRCLE_PER_TEXT
+    Box(Modifier.size(size).dashedCircle(LocalContentColor.current), contentAlignment = Alignment.Center) {
+        Text(number.toString(), style = style)
+    }
+}
+
+/** Room for two digits: 28 dp around text of the usual size. */
+private const val CIRCLE_PER_TEXT = 1.75f
+
 /** A detected place, with its [number] on the map. */
 @Composable
 private fun NumberedParking(number: Int, parking: Parking, onClick: () -> Unit, isChosen: Boolean) {
-    val background = if (isChosen) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
-    Row(
-        Modifier.fillMaxWidth().background(background).selectable(isChosen, onClick = onClick).padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(28.dp).dashedCircle(MaterialTheme.colorScheme.onSurfaceVariant), contentAlignment = Alignment.Center) {
-            Text(number.toString())
-        }
-        Column(Modifier.weight(1f)) {
-            Text(momentText(parking.timeMillis), style = MaterialTheme.typography.bodyLarge)
-            val about = listOfNotNull(nameText(parking), stayText(parking)).joinToString(" · ")
-            Text(about, style = MaterialTheme.typography.bodyMedium)
+    // The surface gives its text the colour that is readable on it.
+    Surface(color = if (isChosen) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent) {
+        Row(
+            Modifier.fillMaxWidth().selectable(isChosen, onClick = onClick).padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            NumberInCircle(number)
+            Column(Modifier.weight(1f)) {
+                Text(momentText(parking.timeMillis), style = MaterialTheme.typography.bodyLarge)
+                val about = listOfNotNull(nameText(parking), stayText(parking)).joinToString(" · ")
+                Text(about, style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 }

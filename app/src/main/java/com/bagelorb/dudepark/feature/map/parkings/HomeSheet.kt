@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
@@ -31,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.ui.PinBadge
@@ -53,7 +55,7 @@ class HomeSheetActions(
     val onFind: (() -> Unit)?,
 )
 
-/** The editor of the shown vehicle, which its icon opens and closes; [onToggle] is null for what can't be edited. */
+/** The editor of the shown vehicle, which its icon opens and closes; [onToggle] is null for what can't be edited, or not now. */
 internal class VehicleToggle(val isOpen: Boolean, val onToggle: (() -> Unit)?)
 
 /** The part of the sheet that is always in view: the answer and what one does with it, or *Change location*. */
@@ -76,6 +78,9 @@ internal fun HomeAnswer(
     }
 }
 
+/** So wide that a chip with a long name still leaves the next one in view; the whole name is below it. */
+private val CHIP_NAME_MAX = 160.dp
+
 @Composable
 private fun Answer(state: HomeUiState, shown: Parking, actions: HomeSheetActions, vehicle: VehicleToggle) {
     Vehicles(state, shown, actions)
@@ -83,7 +88,7 @@ private fun Answer(state: HomeUiState, shown: Parking, actions: HomeSheetActions
         val look = shown.look(state.looks)
         val isLeft = shown.leftMillis != null
         val onIcon = vehicle.onToggle
-        if (onIcon == null) PinBadge(look, isFaded = isLeft) else EditablePinBadge(look, isLeft, vehicle.isOpen, onIcon)
+        if (onIcon == null) PinBadge(look, size = 56.dp, isFaded = isLeft) else EditablePinBadge(look, isLeft, vehicle.isOpen, onIcon)
         Column(Modifier.weight(1f)) {
             Text(nameText(shown), style = MaterialTheme.typography.titleLarge)
             PlateText(shown)
@@ -101,13 +106,14 @@ private fun Answer(state: HomeUiState, shown: Parking, actions: HomeSheetActions
 @Composable
 private fun Vehicles(state: HomeUiState, shown: Parking, actions: HomeSheetActions) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        val nameWidth = Modifier.widthIn(max = CHIP_NAME_MAX)
         val scrolling = Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState())
         Row(scrolling, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             state.answers.forEach { answer ->
                 FilterChip(
                     selected = answer.key == shown.key,
                     onClick = { actions.onChoose(answer) },
-                    label = { Text(nameText(answer)) },
+                    label = { Text(nameText(answer), nameWidth, overflow = TextOverflow.Ellipsis, maxLines = 1) },
                     leadingIcon = { PinBadge(answer.look(state.looks), size = 24.dp, isFaded = answer.leftMillis != null) },
                 )
             }
@@ -132,17 +138,16 @@ private fun DetailsButton(isOpen: Boolean, onMode: (HomeMode) -> Unit) {
 private fun sinceText(parking: Parking): String =
     parking.leftMillis?.let { stringResource(R.string.parking_left_at, agoText(it)) } ?: agoText(parking.timeMillis)
 
-@OptIn(ExperimentalLayoutApi::class)
+/** How far it is and the way to it. Nothing leads to where a vehicle no longer is, but it can be there after all. */
 @Composable
 private fun At(state: HomeUiState, parking: Parking, actions: HomeSheetActions) {
+    if (parking.leftMillis != null) {
+        Button(onClick = { actions.onItWasHere(parking) }) { Text(stringResource(R.string.home_mark_parked)) }
+        return
+    }
     state.latestLoc?.let { Text(distanceText(parking, it), style = MaterialTheme.typography.bodyMedium) }
     val context = LocalContext.current
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { context.navigateTo(parking) }) { Text(stringResource(R.string.parking_navigate)) }
-        if (parking.leftMillis != null) {
-            TextButton(onClick = { actions.onItWasHere(parking) }) { Text(stringResource(R.string.home_mark_parked)) }
-        }
-    }
+    Button(onClick = { context.navigateTo(parking) }) { Text(stringResource(R.string.parking_navigate)) }
 }
 
 /** Before the app knows anything. */

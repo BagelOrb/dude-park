@@ -23,16 +23,16 @@ from driving to walking: that's where the car was parked).
 - Links to common map apps (open a location in another maps app)
 - Share where a vehicle is parked, as text with a map link
 - Keep the map around each parking on the phone, for where there is no network
-- Parking timer: a *paid until* on a parking, with a reminder that leaves time for the walk back
+- Parking timer, and more around parking: paying, rules of the place, choosing where to park (DP-24 in [TODO](../../TODO.md))
 
 ## Vehicles
 - Track recurring vehicles: match a mode change to the known location of a
   previous mode change (for example, "you're walking back to where you left the car")
 
 ## Looking after the app itself
-From a look at what is missing (2026-12-30); all are items in [TODO](../../TODO.md):
+From a look at what is missing (2026-12-30); they are or were items in [TODO](../../TODO.md):
 - Come back after a reboot; say so when tracking runs but records nothing
-- Backup copies that survive a corrupt database, and a warning when they fail
+- Backup copies that survive a corrupt database
 - See in the app why it stopped
 - Delete your own data
 

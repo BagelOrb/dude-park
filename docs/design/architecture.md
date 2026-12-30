@@ -77,6 +77,7 @@ own park pins, parking marks ──▶ ParkingFinder.current ──▶ HomeViewM
 own log ──▶ readTrackLog ──────▶ ParkingFinder.others, .trip
 
 screen ──▶ ParkingActions ──▶ VehicleActions ──▶ park pins, vehicles (own data only)
+                 └──▶ ParkingDetails, when a parking is only moved
 details of a parking ──▶ ParkingDetails ──▶ place and note on own parking marks, park pins; parking photos
 vehicle screen ──▶ VehicleActions ──▶ vehicles ──▶ own park pins (each carries its vehicle)
 ```
