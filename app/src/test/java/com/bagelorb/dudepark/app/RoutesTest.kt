@@ -48,7 +48,7 @@ class RoutesTest {
     fun everyScreenIsThere() {
         assertEquals(
             setOf(
-                "home", "add-vehicle", "history", "spot/{source}", "settings", "tracking", "data", "about", "gps-check", "battery", "raw-map", "raw-timeline",
+                "home", "add-vehicle", "history", "history/{vehicle}", "spot/{source}", "settings", "tracking", "data", "about", "gps-check", "battery", "raw-map", "raw-timeline",
                 "settings-parking", "settings-tracking", "settings-backup", "settings-map", "settings-advanced",
             ),
             navController.graph.map { it.route }.toSet(),
@@ -64,6 +64,19 @@ class RoutesTest {
         assertEquals("spot/{source}", route)
         navController.popBackStack()
         assertEquals("home", route)
+    }
+
+    @Test
+    fun theHistoryIsOfOneVehicleOrOfAll() {
+        fun vehicleAfter(id: Long?): String? {
+            navController.navigate(Routes.history(id))
+            return navController.currentBackStackEntry?.arguments?.getString("vehicle")
+        }
+
+        assertEquals("7", vehicleAfter(7))
+        assertEquals("history/{vehicle}", route)
+        assertEquals(null, vehicleAfter(null))
+        assertEquals("history", route)
     }
 
     @Test

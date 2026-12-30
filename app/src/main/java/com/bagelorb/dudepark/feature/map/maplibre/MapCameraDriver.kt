@@ -115,6 +115,12 @@ class MapCameraDriver internal constructor(private val map: MapLibreMap, private
     /** The place in the middle of what the padding leaves of the map. */
     override fun centre(): GeoPoint = atCentre(bottomPadding).let { GeoPoint(it.latitude, it.longitude) }
 
+    override val place: CameraPlace
+        get() = with(map.cameraPosition) {
+            val centre = atCentre(bottomPadding)
+            CameraPlace(centre.latitude, centre.longitude, zoom, bearing, tilt)
+        }
+
     override fun execute(move: CameraMove): Unit = when (move) {
         is CameraMove.Show -> show(move.target)
         is CameraMove.Centre -> move(CameraUpdateFactory.newLatLng(LatLng(move.on.latitude, move.on.longitude)))

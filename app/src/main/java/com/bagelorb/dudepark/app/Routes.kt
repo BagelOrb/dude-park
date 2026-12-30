@@ -9,7 +9,13 @@ import com.bagelorb.dudepark.feature.account.SettingsPage
 object Routes {
     const val HOME = "home"
     const val ADD_VEHICLE = "add-vehicle"
+    const val VEHICLE_ARGUMENT = "vehicle"
+
+    /** All trips. Android can bring back a screen that was open before an update by this name. */
     const val HISTORY = "history"
+
+    /** The trips of one vehicle. */
+    const val VEHICLE_HISTORY = "history/{$VEHICLE_ARGUMENT}"
     const val PARKING_ARGUMENT = "source"
 
     /** Still says spot: Android can bring back a screen that was open before an update by this name. */
@@ -27,6 +33,8 @@ object Routes {
     val RAW_DATA = setOf(RAW_MAP, RAW_TIMELINE)
 
     fun settingsPage(page: SettingsPage) = "settings-${page.name.lowercase()}"
+
+    fun history(vehicleId: Long?) = if (vehicleId == null) HISTORY else "history/$vehicleId"
 
     fun parking(source: ParkingSource) = "spot/${parkingArgument(source)}"
 }

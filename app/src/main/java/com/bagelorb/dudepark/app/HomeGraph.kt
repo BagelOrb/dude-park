@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.app
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,7 +47,7 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
         val trackingState by tracking.uiState.collectAsStateWithLifecycle()
         val links = HomeLinks(
             onAdd = { navController.navigate(Routes.ADD_VEHICLE) },
-            onHistory = { navController.navigate(Routes.HISTORY) },
+            onHistory = { navController.navigate(Routes.history(it)) },
             onSettings = { navController.navigate(Routes.SETTINGS) },
             onFind = tracking::onStartClicked.takeIf { trackingState.isLoaded && !trackingState.isTracking },
         )
@@ -78,11 +79,9 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
             AddVehicleScreen(viewModel, choosing, onDone = navController::navigateUp)
         }
     }
-    composable(Routes.HISTORY) {
-        val viewModel: HistoryViewModel = viewModel { container.historyViewModel() }
-        SubScreen(stringResource(R.string.history_title), navController::navigateUp) {
-            HistoryScreen(viewModel, onParking = { navController.navigate(Routes.parking(it)) })
-        }
+    composable(Routes.HISTORY) { History(container, navController, vehicleId = null) }
+    composable(Routes.VEHICLE_HISTORY) { entry ->
+        History(container, navController, entry.arguments?.getString(Routes.VEHICLE_ARGUMENT)?.toLong())
     }
     composable(Routes.PARKING) { entry ->
         val source = parkingSourceOf(checkNotNull(entry.arguments?.getString(Routes.PARKING_ARGUMENT)))
@@ -90,6 +89,16 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
         SubScreen(stringResource(R.string.parking_details_title), navController::navigateUp) {
             ParkingScreen(container.parkingViewModels(source, choosing))
         }
+    }
+}
+
+/** The trips of the vehicle with [vehicleId], or all when it is null. */
+@Composable
+private fun History(container: AppContainer, navController: NavController, vehicleId: Long?) {
+    val viewModel: HistoryViewModel = viewModel { container.historyViewModel(vehicleId) }
+    val snackbar = remember { SnackbarHostState() }
+    SubScreen(stringResource(R.string.history_title), navController::navigateUp, snackbarHost = { SnackbarHost(snackbar) }) {
+        HistoryScreen(viewModel, snackbar, onParking = { navController.navigate(Routes.parking(ParkingSource.Pin(it))) })
     }
 }
 

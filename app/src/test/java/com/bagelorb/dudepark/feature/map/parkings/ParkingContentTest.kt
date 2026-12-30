@@ -37,7 +37,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The words of the details of a parking and of the history. */
+/** The words of the details of a parking. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w400dp-h800dp-xhdpi")
@@ -226,16 +226,5 @@ class ParkingContentTest {
         val mark = car.copy(source = ParkingSource.Mark(1), transport = null)
 
         assertEquals(null, ComposeHost { TestTheme { Content(ParkingUiState(mark, looks = looks, ring = testRingRules)) } }.icon())
-    }
-
-    @Test
-    fun theHistorySaysWhatStandsWhereNow() {
-        val tracked = car.copy(vehicle = Vehicle(1, Transport.VEHICLE, 0, "Red car", color = "red"))
-        val left = car.copy(source = ParkingSource.Pin(2), timeMillis = parkedAt - 86_400_000, leftMillis = parkedAt - 80_000_000)
-        val texts = textsOf("history") { HistoryContent(HistoryUiState(listOf(tracked, left), setOf(car.source), looks, showsGuesses = true), onParking = {}, onShowGuesses = {}) }
-
-        assertEquals("Guesses", texts[0])
-        assertEquals("Red car · still parked", texts[2])
-        assertTrue(texts[4], texts[4].startsWith("Car? · left "))
     }
 }

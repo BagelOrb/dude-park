@@ -133,7 +133,7 @@ class HomeContentTest {
                     onAdd = { calls += "add" },
                     onFind = onFind,
                 ),
-                HomeLinks({ calls += "add" }, { calls += "history" }, { calls += "settings" }, null),
+                HomeLinks({ calls += "add" }, { calls += "history $it" }, { calls += "settings" }, null),
                 snackbar,
                 state.shown?.let(::aboutOf),
                 banner = banner,
@@ -565,12 +565,23 @@ class HomeContentTest {
     }
 
     @Test
-    fun historyAndSettingsAreOnePressAway() {
+    fun theHistoryIsInTheDetailsAndOfTheVehicleShown() {
+        state = stateOf(CurrentParkings(listOf(car.copy(vehicle = redCar))))
         val host = host()
-        host.press("Parking history")
-        host.press("Settings")
+        assertFalse("not in the way of the answer", "History" in host.descriptions())
 
-        assertEquals(listOf("history", "settings"), calls.takeLast(2))
+        host.press("Show details")
+        host.press("History")
+        assertEquals("history ${redCar.id}", calls.last())
+
+        state = stateOf(CurrentParkings(guesses = listOf(car.copy(vehicle = null)))).copy(mode = HomeMode.DETAILS)
+        host.idle()
+        host.press("History")
+        assertEquals("history null", calls.last())
+
+        state = stateOf(CurrentParkings())
+        host.idle()
+        assertTrue("also without a vehicle", "History" in host.descriptions())
     }
 
     @Test
@@ -614,7 +625,7 @@ class HomeContentTest {
         host.press("Change location")
 
         assertTrue(host.descriptions().containsAll(listOf("Search", "My location")))
-        assertTrue(host.descriptions().none { it in listOf("Add vehicle", "Parking history", "Settings") })
+        assertTrue(host.descriptions().none { it in listOf("Add vehicle", "History", "Settings") })
         host.press("Cancel")
         assertTrue("Settings" in host.descriptions())
     }

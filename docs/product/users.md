@@ -27,8 +27,9 @@ The nodes are those of [Navigation](../design/navigation.md), which also has the
 | 5 | Remember the exact place | the note or photo is there when I come back | `m_details` → *Parking situation* |
 | 6 | Get tracking going again | the banner is gone | `m_answer` → `s_tracking` |
 | 7 | Add a vehicle | it is on Home with its own look | `m_answer` → `s_add` |
-| 8 | Look up where it was before | I found that day | `m_answer` → `s_history` → `s_parking` |
-| 9 | Stop following a vehicle | it is off Home, and its history is still there | `m_answer` → `m_details` → `o_editor` → bin |
+| 8 | Look up where it was before | I found that trip | `m_answer` → `m_details` → `s_history` → `m_trip` |
+| 9 | Put a missed or wrong trip right | it is of the right vehicle | `m_details` → `s_history` → *All trips* → `m_trip` → the vehicle |
+| 10 | Stop following a vehicle | it is off Home, and its history is still there | `m_answer` → `m_details` → `o_editor` → bin |
 
 Task 1 pays for nothing: a change for any other task may not add a press, a choice or a line to read to it.
 

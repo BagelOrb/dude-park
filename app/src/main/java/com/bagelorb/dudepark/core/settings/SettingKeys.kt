@@ -63,6 +63,7 @@ object SettingKeys {
     val PINS_CATCH_UP_HOURS = SettingKey<Int>("pins.catchUpHours")
     val PINS_CANDIDATE_HOURS = SettingKey<Int>("pins.candidateHours")
     val PINS_GUESS_DAYS = SettingKey<Int>("pins.guessDays")
+    val PINS_HISTORY_TRIPS = SettingKey<Int>("pins.historyTrips")
     val PINS_ADD_MAP_METERS = SettingKey<Int>("pins.addMapMeters")
     val PINS_HAND_ACCURACY_METERS = SettingKey<Int>("pins.handAccuracyMeters")
     val PINS_RING_VIEW_RATIO = SettingKey<Double>("pins.ringViewRatio")

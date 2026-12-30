@@ -92,7 +92,7 @@ private fun swapTracked(pins: List<ParkPin>, tapped: ParkPin, option: SwapOption
 private const val MADE_FOR_DRIVEN = -1L
 private const val MADE_FOR_LEFT = -2L
 
-private class VehicleSwap(private val pins: List<ParkPin>, private val reachMeters: Double, private val nowMillis: Long) {
+internal class VehicleSwap(private val pins: List<ParkPin>, private val reachMeters: Double, private val nowMillis: Long) {
     private val chain = PinChain(pins, reachMeters)
 
     /** The moment differs with the [id] too: a restore knows a vehicle by it. */
@@ -145,7 +145,7 @@ private class VehicleSwap(private val pins: List<ParkPin>, private val reachMete
     }
 
     /** [pin] still stands there, with the vehicle that [holder] was thought to be of. */
-    private fun giveBack(pin: ParkPin, holder: ParkPin): ParkPin =
+    fun giveBack(pin: ParkPin, holder: ParkPin): ParkPin =
         pin.copy(
             removal = null,
             vehicle = holder.trackedVehicle ?: pin.trackedVehicle ?: (holder.vehicle ?: pin.vehicle)?.copy(isTracked = true)
@@ -155,6 +155,6 @@ private class VehicleSwap(private val pins: List<ParkPin>, private val reachMete
         )
 
     /** A trip took [pin] at [atMillis], which is never before it was there. */
-    private fun take(pin: ParkPin, atMillis: Long): ParkPin =
+    fun take(pin: ParkPin, atMillis: Long): ParkPin =
         pin.copy(removal = PinRemoval(maxOf(atMillis, pin.timeMillis + 1), PinRemoval.By.CORRECTION), keptMillis = null, saidMillis = null)
 }

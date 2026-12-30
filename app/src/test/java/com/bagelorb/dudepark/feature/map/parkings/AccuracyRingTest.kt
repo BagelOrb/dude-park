@@ -19,6 +19,7 @@ import com.bagelorb.dudepark.core.testing.ComposeHost
 import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.feature.map.CameraMove
+import com.bagelorb.dudepark.feature.map.CameraPlace
 import com.bagelorb.dudepark.feature.map.GeoPoint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -35,6 +36,10 @@ import org.robolectric.annotation.Config
 @Category(TestKind.Screen::class)
 class AccuracyRingTest {
     private class FakeCamera : ParkingCamera {
+        override var place = CameraPlace(0.0, 0.0, 0.0, 0.0, 0.0)
+
+        override fun restore(place: CameraPlace) = Unit
+
         val zooms = mutableListOf<String>()
 
         override fun centre() = GeoPoint(52.0, 5.0)
