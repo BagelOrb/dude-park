@@ -109,9 +109,20 @@ class DamageNoticeTest {
         host.press("Restore from backup")
         host.shoot("home-damaged-unreadable")
 
-        assertTrue("Choose backup file…" in host.texts())
+        assertTrue("${host.texts()}", host.texts().any { it.startsWith("Backup copy of ") && it.endsWith(" couldn't be read") })
         host.press("Choose backup file…")
         assertEquals("the same file isn't tried again", listOf("content://copy/1"), restore.restored)
+    }
+
+    @Test
+    fun aPickedFileThatCannotBeReadIsNotSaidToBeTheCopy() {
+        restore.result = RestoreResult.Unreadable
+        val host = host()
+
+        viewModel.onFilePicked("content://picked/1")
+        host.idle()
+
+        assertTrue("This file couldn't be read as a Dude Park backup." in host.texts())
     }
 
     @Test
@@ -120,6 +131,7 @@ class DamageNoticeTest {
 
         host.press("Dismiss")
         host.shoot("home-damaged-dismissed")
+        assertTrue("Restore later in Data & storage" in host.texts())
         assertTrue("Nothing parked yet" in host.texts())
         host.press("Undo")
 
@@ -134,7 +146,8 @@ class DamageNoticeTest {
         log.onDealtWith() // as the real restore does
         host.idle()
 
-        assertTrue("Backup restored" in host.texts())
+        host.shoot("home-damaged-restored")
+        assertTrue("${host.texts()}", host.texts().any { it.startsWith("Backup of ") && it.endsWith(" restored") })
     }
 
     @Test
@@ -143,7 +156,7 @@ class DamageNoticeTest {
         val host = host(isInSheet = false)
         host.shoot("home-damaged-no-copy")
 
-        assertTrue(host.texts().containsAll(listOf("No backup copy found", "Choose backup file…", "Nothing parked yet")))
+        assertTrue(host.texts().containsAll(listOf("No backup copy known", "Choose backup file…", "Nothing parked yet")))
     }
 
     @Test

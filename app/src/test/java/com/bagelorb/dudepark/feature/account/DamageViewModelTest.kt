@@ -58,7 +58,7 @@ class DamageViewModelTest {
 
         assertEquals(listOf("content://copy/1"), restored)
         assertNull(vm.uiState.value)
-        assertEquals(DamageMessage.Restored, vm.messages.first())
+        assertEquals(DamageMessage.Restored(damage.lastCopy), vm.messages.first())
     }
 
     @Test

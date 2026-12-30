@@ -20,12 +20,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
+import com.bagelorb.dudepark.core.backup.BackupCopy
 import com.bagelorb.dudepark.core.backup.RestoreResult
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -49,7 +49,10 @@ fun DamageSnackbar(viewModel: DamageViewModel, snackbar: SnackbarHostState) {
     LaunchedEffect(viewModel, snackbar) {
         viewModel.messages.collect { message ->
             when (message) {
-                DamageMessage.Restored -> snackbar.showSnackbar(context.getString(R.string.damage_restored))
+                is DamageMessage.Restored -> {
+                    val text = message.copy?.let { context.getString(R.string.damage_restored_copy, timeOf(it)) }
+                    snackbar.showSnackbar(text ?: context.getString(R.string.damage_restored))
+                }
                 is DamageMessage.Dismissed -> {
                     val undo = context.getString(R.string.map_edit_undo)
                     val result = snackbar.showSnackbar(context.getString(R.string.damage_dismissed), undo, duration = SnackbarDuration.Long)
@@ -103,15 +106,20 @@ private fun RestoreButton(onClick: () -> Unit, isEnabled: Boolean, isMain: Boole
 /** Which copy there is, or why it can't be used. */
 @Composable
 private fun copyText(state: DamageUiState): String {
-    val time = remember {
-        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withZone(ZoneId.systemDefault())
-    }
     val copy = state.damage.lastCopy
     return when (val failure = state.failure) {
         is RestoreResult.TooNew -> stringResource(R.string.data_restore_too_new, failure.fileVersion, failure.appVersion)
-        RestoreResult.Unreadable -> stringResource(R.string.data_restore_unreadable)
+        RestoreResult.Unreadable ->
+            if (copy == null || state.hasPickedFile) {
+                stringResource(R.string.data_restore_unreadable)
+            } else {
+                stringResource(R.string.damage_copy_unreadable, timeOf(copy))
+            }
         RestoreResult.Failed -> stringResource(R.string.data_restore_failed)
         is RestoreResult.Restored, null ->
-            if (copy == null) stringResource(R.string.damage_no_copy) else stringResource(R.string.damage_copy, time.format(copy.madeAt))
+            if (copy == null) stringResource(R.string.damage_no_copy) else stringResource(R.string.damage_copy, timeOf(copy))
     }
 }
+
+private fun timeOf(copy: BackupCopy): String =
+    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withZone(ZoneId.systemDefault()).format(copy.madeAt)

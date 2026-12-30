@@ -540,11 +540,13 @@
     <string name="banner_details">Tracking details</string>
     <string name="damage_text">The saved data was damaged, so the app started empty.</string>
     <string name="damage_copy">Last backup copy: %1$s</string>
-    <string name="damage_no_copy">No backup copy found</string>
+    <string name="damage_no_copy">No backup copy known</string>
     <string name="damage_choose_file">Choose backup file…</string>
     <string name="damage_dismiss">Dismiss</string>
-    <string name="damage_dismissed">Backup not restored</string>
+    <string name="damage_dismissed">Restore later in Data &amp; storage</string>
     <string name="damage_restored">Backup restored</string>
+    <string name="damage_restored_copy">Backup of %1$s restored</string>
+    <string name="damage_copy_unreadable">Backup copy of %1$s couldn\'t be read</string>
 
     <!-- Home: where it is parked, changing that, the history and the details of a parking -->
     <string name="home_loading">Looking up where you parked…</string>

@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.feature.account
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.bagelorb.dudepark.core.backup.BackupCopy
 import com.bagelorb.dudepark.core.backup.DatabaseDamage
 import com.bagelorb.dudepark.core.backup.DatabaseDamageLog
 import com.bagelorb.dudepark.core.backup.DatabaseRestore
@@ -23,6 +24,8 @@ data class DamageUiState(
     val isRestoring: Boolean = false,
     /** Why the last restore changed nothing (never [RestoreResult.Restored]). */
     val failure: RestoreResult? = null,
+    /** Whether [failure] is about a file the user picked, and not about the last copy. */
+    val hasPickedFile: Boolean = false,
 ) {
     /** Whether the user has to say which file: there is no known copy, or it can't be used. */
     val asksForFile get() = damage.lastCopy == null || failure is RestoreResult.Unreadable || failure is RestoreResult.TooNew
@@ -30,7 +33,8 @@ data class DamageUiState(
 
 /** What is said once, when the damage is no longer on Home. */
 sealed interface DamageMessage {
-    data object Restored : DamageMessage
+    /** [copy] is back, or a file that the user picked if null. */
+    data class Restored(val copy: BackupCopy?) : DamageMessage
 
     /** The user dismissed [damage], which can be undone. */
     data class Dismissed(val damage: DatabaseDamage) : DamageMessage
@@ -41,7 +45,7 @@ sealed interface DamageMessage {
  * also those in the backup: they are in a file of their own, which wasn't damaged. The [restore] itself tells [log] that it was dealt with.
  */
 class DamageViewModel(private val log: DatabaseDamageLog, private val restore: DatabaseRestore) : ViewModel() {
-    private data class Attempt(val isRestoring: Boolean = false, val failure: RestoreResult? = null)
+    private data class Attempt(val isRestoring: Boolean = false, val failure: RestoreResult? = null, val hasPickedFile: Boolean = false)
 
     private val attempt = MutableStateFlow(Attempt())
     private val _messages = Channel<DamageMessage>(Channel.UNLIMITED)
@@ -50,21 +54,26 @@ class DamageViewModel(private val log: DatabaseDamageLog, private val restore: D
     val uiState: StateFlow<DamageUiState?> = combine(log.damage, attempt, ::stateOf)
         .stateIn(viewModelScope, SharingStarted.Eagerly, stateOf(log.damage.value, attempt.value))
 
-    private fun stateOf(damage: DatabaseDamage?, attempt: Attempt) = damage?.let { DamageUiState(it, attempt.isRestoring, attempt.failure) }
+    private fun stateOf(damage: DatabaseDamage?, attempt: Attempt) =
+        damage?.let { DamageUiState(it, attempt.isRestoring, attempt.failure, attempt.hasPickedFile) }
 
     /** Restores the last copy from before the damage. */
-    fun onRestoreClicked() = restoreFrom(log.damage.value?.lastCopy?.uri)
+    fun onRestoreClicked() {
+        log.damage.value?.lastCopy?.let { restoreFrom(it.uri, it) }
+    }
 
     /** The system file picker returned (null: cancelled). */
-    fun onFilePicked(uri: String?) = restoreFrom(uri)
+    fun onFilePicked(uri: String?) {
+        if (uri != null) restoreFrom(uri, copy = null)
+    }
 
-    private fun restoreFrom(uri: String?) {
-        if (uri == null || attempt.value.isRestoring) return
+    private fun restoreFrom(uri: String, copy: BackupCopy?) {
+        if (attempt.value.isRestoring) return
         attempt.update { it.copy(isRestoring = true) }
         viewModelScope.launch {
             val result = restore.restore(uri)
-            attempt.value = Attempt(failure = result.takeIf { it !is RestoreResult.Restored })
-            if (result is RestoreResult.Restored) _messages.send(DamageMessage.Restored)
+            attempt.value = Attempt(failure = result.takeIf { it !is RestoreResult.Restored }, hasPickedFile = copy == null)
+            if (result is RestoreResult.Restored) _messages.send(DamageMessage.Restored(copy))
         }
     }
 
