@@ -63,7 +63,7 @@ class VehicleViewModelTest {
         vm.chooseColor(PinColor.RED)
         vm.usePicture("content://photo")
 
-        assertEquals(VehicleUiState("Volvo", PinLook(PinIcon.VAN, PinColor.RED, photo), trackedId = 1, plate = "AB-123-C"), vm.uiState.value)
+        assertEquals(VehicleUiState("Volvo", PinLook(PinIcon.VAN, PinColor.RED, photo), plate = "AB-123-C"), vm.uiState.value)
         assertEquals(1, day.vehicles.stored.size)
         assertEquals(listOf(PictureFormat(maxPixels = 256, quality = 85, isSquare = true)), formats)
     }
@@ -127,16 +127,13 @@ class VehicleViewModelTest {
     }
 
     @Test
-    fun aTrackedVehicleCanBeRemovedAndIsThenNotToEdit() = runTest {
+    fun aRemovedVehicleIsNotToEdit() = runTest {
         day.addPin()
         val vm = watched()
-        vm.remove()
-        assertEquals("no trace", 0, day.vehicles.stored.count { it.isFormer })
         vm.rename("Volvo")
 
-        vm.remove()
+        day.vehicleActions.remove(day.vehicles.stored.single().id)
 
-        assertEquals(listOf("Volvo" to true), day.vehicles.stored.map { it.name to it.isFormer })
         assertEquals(null, vm.uiState.value)
     }
 }

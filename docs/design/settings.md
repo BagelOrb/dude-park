@@ -126,6 +126,7 @@ and the limits of `core.exits`, which must also work when the settings are what 
 ## Keys (version 3)
 | Key | Type | Default | Range | Unit |
 |-----|------|---------|-------|------|
+| `tracking.resumeAfterRestart` | bool | true | | |
 | `tracking.fixIntervalSeconds` | int | 60 | 10–3600 | s |
 | `tracking.activityIntervalSeconds` | int | 60 | 10–3600 | s |
 | `tracking.stillMinutes` | int | 3 | 1–1440 | min |
