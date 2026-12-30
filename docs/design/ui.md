@@ -12,11 +12,11 @@ Every screen but Home is in a `SubScreen`: a top bar with the title and the way 
 graphs in `app` link them.
 
 ## Home (`HomeScreen` + `HomeViewModel`)
-A map over the whole screen with a sheet over its bottom, and **+** (add a vehicle), History and Settings at the top right. Always my own data, also while an
+A map over the whole screen with a sheet over its bottom, and History and Settings at the top right. Always my own data, also while an
 export is open. The sheet has one of these (`HomeMode`):
 - **the answer:** the icon and name of a tracked vehicle, or of a **guess** with a question mark (*Car?*), its number plate if entered, and since when it is there or when it left;
   **Navigate** (a `geo:` link to any maps app) and, for what left, *Mark as parked*. Chips choose between the tracked vehicles, each where
-  it is or was last, those that are parked first, then what else is shown; `pins.showGuesses` adds the newest guess of each transport.
+  it is or was last, those that are parked first, then what else is shown, and last a **+** (add a vehicle), also after a single one and always in view, as only the vehicles scroll; `pins.showGuesses` adds the newest guess of each transport.
   One without any parking, as when its only pin was deleted in the raw data, isn't there; pointing out a place puts it back when it is the only one, and *Change vehicle* at another parking offers it. When there is nothing at all, as at the first open,
   Home offers *Add vehicle* and *Start tracking* (*Set location* when that runs already). After [damage](data.md#a-damaged-database) it instead says so there, with
   the time of the last backup copy and *Restore from backup* (`DamageNotice`); without a known copy, or with something parked, that is a banner above
@@ -25,7 +25,7 @@ export is open. The sheet has one of these (`HomeMode`):
   and on the map above it the whole last trip. Lowering the sheet, the arrow or back goes to the answer, where the map shows the parking close by. So
   opening the app tells where it is, and choosing a vehicle tells all about it, without another screen;
 - **change location** (*Change location* in the details, *Set location* when nothing is known yet): the map has the
-  [location chooser](#location-chooser-locationchooser), which begins close up where it is parked. The `+`, *History*, *Settings* and the banner are away meanwhile. Below the map are *Set here*, *Cancel* and the detected
+  [location chooser](#location-chooser-locationchooser), which begins close up where it is parked. The chips with the `+`, *History*, *Settings* and the banner are away meanwhile. Below the map are *Set here*, *Cancel* and the detected
   places. *Set here* takes the picked place with its time; else the point under the pin, where what is still there keeps its parking and what has
   left, or a first vehicle, is parked now. *Cancel* and back lead to where one came from; back first folds an open list. The pins of the vehicles
   are there to tap too: the one it is about does what *Cancel* does, and another one of its transport is swapped with it as by *Change vehicle*, with *Undo*,

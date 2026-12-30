@@ -11,10 +11,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.toSize
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -131,9 +134,14 @@ class HomeContentTest {
 
     private fun ComposeHost.descriptions() = nodes().flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
 
-    private fun ComposeHost.press(label: String) {
+    /** What reacts to a press on the first text or icon called [label]. */
+    private fun ComposeHost.pressable(label: String): SemanticsNode {
         val node = nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } || node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().contains(label) }
-        generateSequence(node) { it.parent }.first { it.config.contains(SemanticsActions.OnClick) }.config[SemanticsActions.OnClick].action!!.invoke()
+        return generateSequence(node) { it.parent }.first { it.config.contains(SemanticsActions.OnClick) }
+    }
+
+    private fun ComposeHost.press(label: String) {
+        pressable(label).config[SemanticsActions.OnClick].action!!.invoke()
         idle()
     }
 
@@ -315,6 +323,39 @@ class HomeContentTest {
         host.idle()
         host.shoot("home-guess")
         assertTrue(host.texts().none { "robably" in it })
+    }
+
+    /** Of the whole element, also of the part that is scrolled out of view. */
+    private fun ComposeHost.boundsOf(label: String) = pressable(label).let { Rect(it.positionInWindow, it.size.toSize()) }
+
+    @Test
+    fun addingAVehicleIsTheLastInTheListAlsoWithOnlyOne() {
+        val host = host()
+
+        val vehicle = host.boundsOf("Red car")
+        val add = host.boundsOf("Add vehicle")
+        assertTrue("$add is right after $vehicle", add.left >= vehicle.right && add.center.y in vehicle.top..vehicle.bottom)
+        assertEquals("nowhere else", 1, host.descriptions().count { it == "Add vehicle" })
+        host.press("Add vehicle")
+        assertEquals("add", calls.last())
+    }
+
+    @Test
+    fun addingAVehicleStaysInViewAfterManyVehicles() {
+        val names = listOf("Red car", "Van of the neighbours", "Cargo bike", "Camper", "Old bicycle")
+        state = stateOf(CurrentParkings(names.mapIndexed { i, name -> car.copy(source = ParkingSource.Pin(i + 1L), vehicle = redCar.copy(id = i + 1L, name = name)) }))
+        val host = host()
+        host.shoot("home-many-vehicles")
+        val add = host.boundsOf("Add vehicle")
+        assertTrue("$add is in view", add.right <= host.view.width)
+
+        host.nodes().first { it.config.contains(SemanticsProperties.HorizontalScrollAxisRange) }.config[SemanticsActions.ScrollBy].action!!.invoke(10_000f, 0f)
+        host.idle()
+        render(host.view)
+        host.shoot("home-many-vehicles-end")
+
+        assertEquals("it doesn't move", add, host.boundsOf("Add vehicle"))
+        assertTrue("the last vehicle is before it", host.boundsOf(names.last()).right <= add.left)
     }
 
     @Test

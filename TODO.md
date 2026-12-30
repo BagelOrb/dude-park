@@ -261,7 +261,7 @@ What the first [UX review](docs/design/ux.md#reviewing) found on the way from Ho
 - [ ] While choosing the place, nothing tells which vehicle it is for. Proposal: give the middle pin that vehicle's look
 - [ ] Suspected, check first: *Set here* ends in the low sheet for a detected place, but in the raised one for a place chosen on the map
 - [ ] At the largest text size the number of a detected place doesn't fit its circle
-- [ ] Shoot what has no picture yet: a vehicle that left, the distance line, the tracking banner, many vehicles, a long name
+- [ ] Shoot what has no picture yet: a vehicle that left, the distance line, the tracking banner, a long name
 
 **Done when:** The owner has decided on each, and what was chosen is built.
 

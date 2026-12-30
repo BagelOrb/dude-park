@@ -20,7 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.BottomSheetDefaults
@@ -293,7 +292,6 @@ internal fun HomeContent(
             Column(Modifier.fillMaxWidth().statusBarsPadding().padding(8.dp)) {
                 banner()
                 Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MapButton(Icons.Filled.Add, R.string.add_title, actions.onAdd)
                     MapButton(Icons.AutoMirrored.Filled.List, R.string.history_title, links.onHistory)
                     MapButton(Icons.Filled.Settings, R.string.settings_title, links.onSettings)
                 }
