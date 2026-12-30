@@ -5,6 +5,7 @@ import android.content.Context
 import com.bagelorb.dudepark.BuildConfig
 import com.bagelorb.dudepark.core.exits.CrashLog
 import com.bagelorb.dudepark.core.exits.CrashRecorder
+import com.bagelorb.dudepark.feature.tracking.BlindWatch
 import com.bagelorb.dudepark.feature.tracking.LocationRecorder
 import com.bagelorb.dudepark.feature.tracking.TrackingHost
 import com.bagelorb.dudepark.feature.tracking.TrackingState
@@ -18,6 +19,8 @@ class DudeParkApplication :
 
     override val trackingState: TrackingState get() = container.trackingState
     override val locationRecorder: LocationRecorder get() = container.locationRecorder
+    override val blindWatch: BlindWatch get() = container.blindWatch
+    override suspend fun outlastRestart() = container.outlastRestart()
 
     /** The first moment with a context, so that a failure to start the app is recorded too. */
     override fun attachBaseContext(base: Context) {

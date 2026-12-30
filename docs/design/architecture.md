@@ -68,6 +68,8 @@ newest estimate ──▶ ┘                          ├──▶ switches Act
                                                └──▶ BackupRefresher ──▶ backup copy
 ```
 
+Beside it `BlindWatch` watches for a [recording that records nothing](location.md#blind).
+
 The parkings, on the home screen, the history and the details:
 
 ```text

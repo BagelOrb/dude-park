@@ -52,6 +52,7 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Event** | An activity period as it is drawn on the Timeline: a block in its class colour with its class and times in it. |
 | **Explore mode** | The map mode that shows any data in the database through filters (time filter, hide inaccurate locs, merge stationary periods). The other modes (default, candidates) come later. |
 | **Tracking** | The app is recording locs in the background (foreground service running; `TrackingState`). It goes on until the user stops it. |
+| **Blind** | Said of a recording that goes on but records nothing: location is switched off, or no locs come in while they should. GPS resting while the user is still is not blind. Code: `Blindness`, `BlindWatch`. |
 | **Resume** | Android ended the app's process while tracking and recreates the tracking service, which records again without the user's *Start*. |
 | **Recorder** | The code that stores every loc a location source delivers into the location log (`LocationRecorder`); the tracking service only hosts it. |
 | **Polling interval** | Time between requested locs (POC: 60 s). |

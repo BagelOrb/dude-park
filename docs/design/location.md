@@ -31,7 +31,7 @@ GPS rests while the user [is still](#still).
   `ACCESS_BACKGROUND_LOCATION` ("Allow all the time") makes that less likely. It
   is optional: the tracking screen hints at it. A refused service is reported as
   `TrackingFailure.NotResumed` with a notification; Android 10–13 may instead
-  let it run but deliver no locs, which nothing reports yet ([TODO](../../TODO.md)). Tracking doesn't start after a reboot,
+  let it run but deliver no locs, which makes it [blind](#blind). Tracking doesn't start after a reboot,
   an app update or *Force stop*.
 - **Notification** (`TrackingNotifications`): Android 13+ lets the user swipe it
   away; its delete intent makes the service post it again, but never starts
@@ -44,7 +44,7 @@ GPS rests while the user [is still](#still).
   and any other error into `LocationUnavailable`, and returns normally.
   `TrackingService` reports `PermissionRevoked` itself when `startForeground`
   is refused (Android 14+ throws if location was revoked just before the start)
-  and stops. `ACTION_STOP` on a fresh service enters the foreground first, so
+  and stops, with the recording if there is one. A recording that fails gives a notification, unless the user had stopped it. `ACTION_STOP` on a fresh service enters the foreground first, so
   it can't trip the "did not call startForeground" crash.
 - `allowBackup="false"`: the location log is not uploaded to cloud backup
   or copied by device transfer.
@@ -130,6 +130,29 @@ Only these estimates are built so far; the transition API below is still planned
 - **Start:** each run begins with GPS on, and estimates from before it don't
   count. Without the permission or Play services there are no estimates, so
   GPS never rests.
+
+## <a id="blind"></a>A recording that records nothing
+`TrackingService` runs `BlindWatch` beside the recorder. It sets `TrackingState.blindness`, which the banner, the tracking screen and a
+notification show, each with what to do. There is one notification about a problem at a time (`TrackingNotifications`); this one goes
+when the blindness ends, or with *Stop*.
+
+| `Blindness` | When | A tap opens |
+|-------------|------|-------------|
+| `LocationOff` | at once when location is switched off, also while GPS rests, until it is on again | the system's location settings |
+| `NoBackgroundAccess` | locs are too late in a recording that Android restarted, without "Allow all the time" | the app's settings |
+| `NoLocs` | locs are too late otherwise | the tracking screen |
+
+- **Too late** is `tracking.noLocsMinutes` after the next loc was due, counted from the last *saved* one or the start.
+- **Not counted:** the time that GPS rests, and the time that the estimates are sure of *Still* after a first loc: somebody in a basement
+  misses nothing. A standstill only pauses the count, or traffic lights would put it off for ever. Before the first loc a standstill does
+  count, as Android may be giving the recording none at all, which the user has to know before leaving.
+- **No wake-ups:** the count is a coroutine `delay`, which stands still while the phone sleeps, as in Doze, and doesn't see the clock being
+  changed. The price: with a sleeping phone the notification comes later than the setting says.
+- **Damage to the database** can fail the recording just before `restartApp` ends the process ([data](data.md#a-damaged-database)).
+  So the service first waits a few seconds (`outlastRestart`): ending itself would keep Android from resuming the recording, and the
+  notification would be wrong a moment later. A problem notification that outlives the process goes when the recording resumes.
+- **Sound:** `NoLocs` makes none once the recording has had a loc: mostly that is a garage or a mall. The others do.
+- **Not noticed:** GPS that rests although the user left, because Play services gives no more estimates ([silence](#still)).
 
 ## Activity Recognition transitions (planned)
 Google Play Services' Activity Recognition Transition API reports when the user

@@ -36,6 +36,8 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
 
     val toOpen by container.parkingToOpen.collectAsStateWithLifecycle()
     GoesHomeFor(toOpen, navController)
+    val isTrackingAsked by container.isTrackingAsked.collectAsStateWithLifecycle()
+    GoesToTrackingWhen(isTrackingAsked, navController, onOpened = { container.isTrackingAsked.value = false })
 
     val view by container.dataSource.view.collectAsStateWithLifecycle()
     val log = (view as? DataView.Imported)?.log
@@ -46,6 +48,16 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
         if (log === seenLog) return@LaunchedEffect
         seenLog = log
         if (log != null) openRawData(container, navController)
+    }
+}
+
+/** The tracking screen opens on Home when a notification [asks for it][isAsked], so that back leads to the answer. */
+@Composable
+internal fun GoesToTrackingWhen(isAsked: Boolean, navController: NavController, onOpened: () -> Unit) {
+    LaunchedEffect(isAsked) {
+        if (!isAsked) return@LaunchedEffect
+        navController.navigate(Routes.TRACKING) { popUpTo(Routes.HOME) }
+        onOpened()
     }
 }
 

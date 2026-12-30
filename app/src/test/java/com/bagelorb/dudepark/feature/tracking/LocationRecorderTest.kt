@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.feature.tracking
 
 import com.bagelorb.dudepark.core.backup.BackupRefresher
 import com.bagelorb.dudepark.core.backup.DatabaseBackup
+import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.location.LocationSource
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkPin
@@ -19,6 +20,7 @@ import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testParkPinKeeper
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import java.time.Instant
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
@@ -182,6 +184,20 @@ class LocationRecorderTest {
 
         assertEquals(TrackingFailure.LocationUnavailable, trackingState.failure.value)
         assertEquals(listOf("Recording stopped"), logged)
+    }
+
+    @Test
+    fun aDatabaseThatCancelsTheSaveIsAFailureToo() = runTest {
+        val closed = object : LocRepository by repository {
+            override suspend fun save(loc: Loc) = throw CancellationException("the database was closed")
+        }
+        val job = launch { LocationRecorder(source, closed, trackingState, activityUpdates, testParkPinKeeper(repository, settings = settings), refresher, settings) { message, _ -> logged += message }.run() }
+        runCurrent()
+        source.emitLoc(aLoc())
+        runCurrent()
+
+        assertTrue(job.isCompleted)
+        assertEquals(TrackingFailure.LocationUnavailable, trackingState.failure.value)
     }
 
     @Test

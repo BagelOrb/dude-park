@@ -130,6 +130,7 @@ and the limits of `core.exits`, which must also work when the settings are what 
 | `tracking.activityIntervalSeconds` | int | 60 | 10–3600 | s |
 | `tracking.stillMinutes` | int | 3 | 1–1440 | min |
 | `tracking.stillConfidencePercent` | int | 75 | 51–100 | % |
+| `tracking.noLocsMinutes` | int | 15 | 1–1440 | min |
 | `tracking.backupIntervalMinutes` | int | 30 | 5–1440 | min |
 | `tracking.backupAfterEditSeconds` | int | 10 | 1–600 | s |
 | `tracking.backupDays` | int | 3 | 2–30 | |

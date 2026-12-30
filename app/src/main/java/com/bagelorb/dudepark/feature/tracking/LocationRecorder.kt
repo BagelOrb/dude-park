@@ -67,6 +67,7 @@ class LocationRecorder(
         suspend fun save(loc: Loc) = withContext(NonCancellable) {
             repository.save(loc)
             lastSaved = loc.time
+            trackingState.onLocSaved()
         }
         try {
             source.locs(
@@ -81,7 +82,10 @@ class LocationRecorder(
                 backupRefresher.onLocSaved()
             }
         } catch (e: CancellationException) {
-            throw e
+            currentCoroutineContext().ensureActive()
+            // Nobody stopped it: a closed database cancels its queries, for one.
+            log("Recording stopped", e)
+            trackingState.fail(TrackingFailure.LocationUnavailable)
         } catch (e: SecurityException) {
             log("Recording stopped: no permission", e)
             trackingState.fail(TrackingFailure.PermissionRevoked)

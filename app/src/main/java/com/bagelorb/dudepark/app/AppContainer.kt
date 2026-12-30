@@ -89,6 +89,7 @@ import com.bagelorb.dudepark.feature.map.BasemapServer
 import com.bagelorb.dudepark.feature.map.maplibre.MapLibreAdapter
 import com.bagelorb.dudepark.feature.map.parkings.OpenParking
 import com.bagelorb.dudepark.feature.map.parkings.SystemParkingNotification
+import com.bagelorb.dudepark.feature.tracking.BlindWatch
 import com.bagelorb.dudepark.feature.tracking.LocationRecorder
 import com.bagelorb.dudepark.feature.tracking.ServiceTrackingController
 import com.bagelorb.dudepark.feature.tracking.StillSkippingSource
@@ -100,10 +101,12 @@ import java.net.URI
 import java.net.URL
 import java.time.Clock
 import java.time.Duration
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -128,11 +131,16 @@ class AppContainer(context: Context) {
     /** Whether earlier damage wasn't dealt with yet at the last one. No restart then, or a broken storage would cause them for ever. */
     @Volatile
     private var isDamagedOnTop = false
+
+    /** Set before the damaged database closes, so before anything fails for that. */
+    @Volatile
+    private var isRestarting = false
     private val database = Room.databaseBuilder(appContext, DudeParkDatabase::class.java, DudeParkDatabase.FILE_NAME)
         .openHelperFactory(
             SetAsideOpenHelperFactory(
                 onDamaged = { isDamagedOnTop = backupState.onDamaged() },
-                onUnusable = { if (!isDamagedOnTop) restartApp(appContext) },
+                onClosing = { isRestarting = !isDamagedOnTop },
+                onUnusable = { if (isRestarting) restartApp(appContext) },
             ) { message -> Log.e("Database", message) },
         )
         .build()
@@ -217,9 +225,12 @@ class AppContainer(context: Context) {
     ) { message, error -> Log.w("ParkPins", message, error) }.also { it.lookSoon() } // a trip may have ended while the app was gone
 
     val trackingState = TrackingState()
+    /** Whether a notification asks for the tracking screen; false again once that is open. */
+    val isTrackingAsked = MutableStateFlow(false)
+
+    private val stillSkippingSource = StillSkippingSource(locationSource, activityEstimateRepository, settingsRepository, clock)
     val locationRecorder = LocationRecorder(
-        StillSkippingSource(locationSource, activityEstimateRepository, settingsRepository, clock),
-        locRepository, trackingState, activityUpdates, parkPinKeeper, backupRefresher, settingsRepository,
+        stillSkippingSource, locRepository, trackingState, activityUpdates, parkPinKeeper, backupRefresher, settingsRepository,
     ) { message, error -> Log.w("Tracking", message, error) }
     /** The selection and playhead the Map and the Timeline share. */
     val selectionStore = SelectionStore()
@@ -232,6 +243,8 @@ class AppContainer(context: Context) {
     )
     val trackingController: TrackingController = ServiceTrackingController(appContext)
     val locationPrerequisites: LocationPrerequisites = AndroidLocationPrerequisites(appContext)
+    val blindWatch =
+        BlindWatch(trackingState, locationPrerequisites, stillSkippingSource.mayBeSilent, settingsRepository, TimeSource.Monotonic)
 
     val deviceEnvironment: DeviceEnvironment = AndroidDeviceEnvironment(
         appContext, DudeParkDatabase.FILE_NAME, BuildConfig.MAPLIBRE_VERSION, URI(MapLibreAdapter.STYLE_URL).host,
@@ -298,9 +311,19 @@ class AppContainer(context: Context) {
         log = { message -> Log.w("Export", message) },
     )
 
+    /** While damage to the database is making the app restart, suspends for as long as that can take; the process ends meanwhile. */
+    suspend fun outlastRestart() {
+        if (isRestarting) delay(RESTART_MILLIS)
+    }
+
     /** The user tapped the notification about a parking, which has done its work then. */
     fun openParking(request: OpenParking) {
         parkingNotification.hide()
         parkingToOpen.value = request
+    }
+
+    private companion object {
+        /** Ample: between finding the damage and the end of the process are only the closing of the database and the start of Home. */
+        const val RESTART_MILLIS = 5_000L
     }
 }

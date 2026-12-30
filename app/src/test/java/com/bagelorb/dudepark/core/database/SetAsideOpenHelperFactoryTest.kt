@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.core.database
 import android.content.Context
 import android.database.sqlite.SQLiteDatabaseCorruptException
 import androidx.room.Room
+import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.data.RoomLocRepository
 import com.bagelorb.dudepark.core.testing.TestKind
@@ -34,8 +35,18 @@ class SetAsideOpenHelperFactoryTest {
     /** For each time the app was asked to start again: whether the damaged file was aside already. */
     private val restarts = mutableListOf<Boolean>()
 
+    /** The open connection that a test looks at, and for each time that one was about to be closed for a restart whether it was open yet. */
+    private var inUse: SupportSQLiteDatabase? = null
+    private val openAtClosing = mutableListOf<Boolean?>()
+
+    private val factory = SetAsideOpenHelperFactory(
+        onDamaged = { timesDamaged++ },
+        onClosing = { openAtClosing += inUse?.isOpen },
+        onUnusable = { restarts += aside().exists() && !file.exists() },
+    ) { }
+
     private fun open() = Room.databaseBuilder(context, DudeParkDatabase::class.java, file.name)
-        .openHelperFactory(SetAsideOpenHelperFactory({ timesDamaged++ }, onUnusable = { restarts += aside().exists() && !file.exists() }) { }).build()
+        .openHelperFactory(factory).build()
 
     private fun aside(suffix: String = "") = File(file.path + ".corrupt" + suffix)
 
@@ -72,6 +83,7 @@ class SetAsideOpenHelperFactoryTest {
         assertArrayEquals(damaged, aside().readBytes())
         assertEquals(1, timesDamaged)
         assertEquals("the new one works at once", emptyList<Boolean>(), restarts)
+        assertEquals(emptyList<Boolean?>(), openAtClosing)
     }
 
     @Test
@@ -103,6 +115,7 @@ class SetAsideOpenHelperFactoryTest {
         damage(file.length().toInt() / 2, file.length().toInt())
         val database = open()
         database.settingsSnapshotDao().upsert(SettingsSnapshotEntity(json = "newest", savedAt = 1))
+        inUse = database.openHelper.writableDatabase
         val newestRows = File(file.path + "-wal").readBytes()
         assertTrue(newestRows.isNotEmpty())
 
@@ -115,6 +128,7 @@ class SetAsideOpenHelperFactoryTest {
         assertFalse(aside("2").exists())
         assertEquals(1, timesDamaged)
         assertEquals(listOf(true), restarts)
+        assertEquals("whoever fails for the closing can know why", listOf<Boolean?>(true), openAtClosing)
         database.close()
 
         // Room can't go on with a closed database, so the app starts again, and what it saves from then on stays.
