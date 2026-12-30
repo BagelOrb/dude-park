@@ -29,7 +29,7 @@ One Gradle module (`:app`), sources under `app/src/main/java/com/bagelorb/dudepa
 | `core.selection` | selection, playhead and camera request the raw data's map and Timeline share |
 | `core.actions` | adding and deleting parking marks, deleting park pins and merging activity periods, with undo; the action sheet (`core.actions.ui`) |
 | `core.pins` | keeping the park pins up with the own log |
-| `core.parkings` | finding the parkings in my own data, and correcting them |
+| `core.parkings` | finding the parkings in my own data, announcing new ones, and correcting them |
 | `core.vehicles` | what the user changes about the vehicle of a pin |
 | `core.pictures` | reading a picture the user gave and making it small |
 | `core.settings` | the [settings](settings.md) |
@@ -64,6 +64,7 @@ Recording (`TrackingService` hosts the recorder):
 LocationSource ──▶ StillSkippingSource ──▶ LocationRecorder ──▶ LocRepository ──▶ Room
 newest estimate ──▶ ┘                          ├──▶ switches ActivityUpdates ──▶ ActivityEstimateReceiver ──▶ ActivityEstimateRepository ──▶ Room
                                                ├──▶ ParkPinKeeper ──▶ ParkPinRepository ──▶ Room
+                                               │         └──▶ ParkingAnnouncer ──▶ ParkingNotification
                                                └──▶ BackupRefresher ──▶ backup copy
 ```
 

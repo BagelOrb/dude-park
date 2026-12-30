@@ -62,14 +62,16 @@ class FakeParkPinRepository(
 
     override suspend fun parkedOrSince(fromMillis: Long) = stored.filter { pin -> pin.timeMillis >= fromMillis || pin.removal.let { it == null || it.atMillis >= fromMillis } }
 
-    override suspend fun apply(changes: PinChanges) {
+    override suspend fun apply(changes: PinChanges): List<Long> {
         changes.vehicles.forEach { (id, vehicleId) -> setTrackedVehicle(id, vehicleId) }
         changes.removed.forEach { (id, at) -> change(id, from = null, to = PinRemoval(at, PinRemoval.By.TRIP)) }
         changes.restored.forEach { change(it, from = PinRemoval.By.TRIP, to = null) }
-        changes.added.forEach { new ->
+        return changes.added.map { new ->
             val removal = new.takenMillis?.let { PinRemoval(it, PinRemoval.By.TRIP) }
             val vehicle = (vehicles.stored + stored.mapNotNull { it.vehicle }).firstOrNull { it.id == new.vehicleId }
-            addPin(ParkPin(stored.size + 1L, new.timeMillis, new.place.latitude, new.place.longitude, new.transport, createdMillis = 0, removal, vehicle, accuracyMeters = new.place.accuracyMeters))
+            val id = stored.size + 1L
+            addPin(ParkPin(id, new.timeMillis, new.place.latitude, new.place.longitude, new.transport, createdMillis = 0, removal, vehicle, accuracyMeters = new.place.accuracyMeters))
+            id
         }
     }
 
@@ -146,8 +148,9 @@ fun testParkPinKeeper(
     clock: Clock = TestClock(),
     marks: ParkingMarkRepository = NoParkingMarks,
     corrections: ClassCorrectionRepository = FakeClassCorrectionRepository(),
+    onNewPins: suspend (Set<Long>) -> Unit = {},
     log: (String, Throwable) -> Unit = { message, error -> throw AssertionError(message, error) },
-) = ParkPinKeeper(OwnData(locs, estimates, marks, settings, corrections), pins, clock, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), Dispatchers.Unconfined, log)
+) = ParkPinKeeper(OwnData(locs, estimates, marks, settings, corrections), pins, clock, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), Dispatchers.Unconfined, onNewPins, log)
 
 private fun ParkPin.withDetailsOf(stored: ParkPin, expected: ParkPin) = copy(
     movedTo = if (stored.movedTo == expected.movedTo) movedTo else stored.movedTo,

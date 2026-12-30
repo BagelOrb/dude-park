@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.feature.map.parkings
 
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -35,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -239,7 +241,10 @@ private fun Colors(look: PinLook, onColor: (PinColor) -> Unit) {
 
 /** What the [icon] shows, such as "Van". */
 @Composable
-internal fun iconText(icon: PinIcon): String = stringByName(settingOptionStringName(SettingKeys.PINS_VEHICLE_ICON.name, icon.option))
+internal fun iconText(icon: PinIcon): String = LocalContext.current.iconText(icon)
+
+internal fun Context.iconText(icon: PinIcon): String =
+    stringByName(settingOptionStringName(SettingKeys.PINS_VEHICLE_ICON.name, icon.option))
 
 /** One option, with a ring around the chosen one. */
 @Composable

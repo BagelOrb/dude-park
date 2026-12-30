@@ -10,10 +10,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import com.bagelorb.dudepark.core.datasource.DataView
 import com.bagelorb.dudepark.feature.map.LocalBasemapServer
+import com.bagelorb.dudepark.feature.map.parkings.OpenParking
 
 /**
  * The app's screens and how they link. There is one stack: the home screen with the answer, and on top of it whatever one digs into, a
@@ -32,6 +34,9 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
         }
     }
 
+    val toOpen by container.parkingToOpen.collectAsStateWithLifecycle()
+    GoesHomeFor(toOpen, navController)
+
     val view by container.dataSource.view.collectAsStateWithLifecycle()
     val log = (view as? DataView.Imported)?.log
     // An export was just opened (from Data & storage or from another app): show it. Not again after a recreation (rotation) with the
@@ -41,5 +46,13 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
         if (log === seenLog) return@LaunchedEffect
         seenLog = log
         if (log != null) openRawData(container, navController)
+    }
+}
+
+/** Home, which every screen lies on, opens the parking that a notification was [about]. */
+@Composable
+internal fun GoesHomeFor(about: OpenParking?, navController: NavController) {
+    LaunchedEffect(about) {
+        if (about != null) navController.popBackStack(Routes.HOME, inclusive = false)
     }
 }

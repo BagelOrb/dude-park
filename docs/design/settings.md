@@ -88,7 +88,7 @@ the current ones; anything else changes nothing.
   `detection.*` settings, so they survive a restart, and a change in the
   Settings screen reaches the map at once through the flow.
 
-- `ParkPinKeeper` reads the `pins.*` rules (`core.settings.parkPinRulesOf`) at every look (live).
+- `ParkPinKeeper` reads the `pins.*` rules (`core.settings.parkPinRulesOf`) at every look (live), and `ParkingAnnouncer` `pins.notify*` at every new pin.
 
 ## Settings screen
 One screen per `SettingsPage` (`SettingsScreen`, `SettingsViewModel`): Detection settings, Tracking, Backup, the raw data's map, and
@@ -147,11 +147,13 @@ and the limits of `core.exits`, which must also work when the settings are what 
 | `map.streetsTimeoutSeconds` | int | 10 | 1–120 | s |
 | `map.streetsRetrySeconds` | int | 30 | 10–3600 | s |
 | `pins.automatic` | bool | true | | |
+| `pins.notify` | bool | true | | |
 | `pins.showGuesses` | bool | true | | |
 | `pins.takeMeters` | int | 500 | 10–100000 | m |
 | `pins.nearMeters` | int | 100 | 10–1000 | m |
 | `pins.minTripMeters` | int | 300 | 50–5000 | m |
 | `pins.minStopMinutes` | int | 5 | 1–60 | min |
+| `pins.notifyLateMinutes` | int | 30 | 1–240 | min |
 | `pins.walkMetersPerMinute` | int | 120 | 20–300 | m/min |
 | `pins.runMetersPerMinute` | int | 300 | 120–600 | m/min |
 | `pins.estimateLagMinutes` | int | 3 | 0–5 | min |

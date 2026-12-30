@@ -37,8 +37,8 @@ interface ParkPinRepository : ParkedPins {
     /** The pins that are there now and the removed ones set or removed at [fromMillis] or later, oldest first. */
     suspend fun parkedOrSince(fromMillis: Long): List<ParkPin>
 
-    /** Stores [changes], all or none. */
-    suspend fun apply(changes: PinChanges)
+    /** Stores [changes], all or none. Returns the ids of the pins that were added. */
+    suspend fun apply(changes: PinChanges): List<Long>
 
     /** Stores which vehicle each pin is of that has none yet: see [vehicleLinks]. */
     suspend fun linkVehicles(reachMeters: Double)
@@ -86,7 +86,7 @@ class RoomParkPinRepository(
             rows.map { it.toModel(byId, photographed) }
         }
 
-    override suspend fun apply(changes: PinChanges) {
+    override suspend fun apply(changes: PinChanges): List<Long> {
         val now = clock.millis()
         val added = changes.added.map { new ->
             val removal = new.takenMillis?.let { PinRemoval(it, PinRemoval.By.TRIP) }
@@ -94,7 +94,7 @@ class RoomParkPinRepository(
             ParkPin(0, new.timeMillis, latitude, longitude, new.transport, now, removal, accuracyMeters = accuracy)
                 .toEntity().copy(vehicleId = new.vehicleId)
         }
-        dao.change(changes.removed, changes.restored, added, changes.vehicles, PinRemoval.By.TRIP.name)
+        return dao.change(changes.removed, changes.restored, added, changes.vehicles, PinRemoval.By.TRIP.name)
     }
 
     override suspend fun linkVehicles(reachMeters: Double) = dao.linkVehicles { rows, stored ->

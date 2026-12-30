@@ -50,6 +50,7 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
             onSettings = { navController.navigate(Routes.SETTINGS) },
             onFind = tracking::onStartClicked.takeIf { trackingState.isLoaded && !trackingState.isTracking },
         )
+        val toOpen by container.parkingToOpen.collectAsStateWithLifecycle()
         val damageViewModel: DamageViewModel = viewModel { container.damageViewModel() }
         val damage by damageViewModel.uiState.collectAsStateWithLifecycle()
         val onDamage = damageActionsOf(damageViewModel, damage, container.backupAvailable)
@@ -58,7 +59,8 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
         // With a copy to restore that is what an empty Home is about: a vehicle added now would be there twice after it.
         val inSheet = damage?.takeIf { it.damage.lastCopy != null && container.backupAvailable }
         HomeScreen(
-            viewModel, choosing, links, viewModelsOf = { container.parkingViewModels(it, choosing) }, snackbar = snackbar,
+            viewModel, choosing, links, viewModelsOf = { container.parkingViewModels(it, choosing) },
+            toOpen, onOpened = { container.parkingToOpen.compareAndSet(it, null) }, snackbar = snackbar,
             insteadOfNoParking = inSheet?.let { { DamageNotice(it, onDamage) } },
         ) { isFirst ->
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

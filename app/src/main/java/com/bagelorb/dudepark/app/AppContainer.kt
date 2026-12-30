@@ -66,8 +66,10 @@ import com.bagelorb.dudepark.core.location.PlaceFinder
 import com.bagelorb.dudepark.core.model.AppVersion
 import com.bagelorb.dudepark.core.model.SystemZoneClock
 import com.bagelorb.dudepark.core.parkings.ParkingActions
+import com.bagelorb.dudepark.core.parkings.ParkingAnnouncer
 import com.bagelorb.dudepark.core.parkings.ParkingDetails
 import com.bagelorb.dudepark.core.parkings.ParkingFinder
+import com.bagelorb.dudepark.core.parkings.ParkingNotification
 import com.bagelorb.dudepark.core.parkings.StoredParkingActions
 import com.bagelorb.dudepark.core.pictures.ContentPictureReader
 import com.bagelorb.dudepark.core.pictures.PictureReader
@@ -85,6 +87,8 @@ import com.bagelorb.dudepark.core.track.TrackAnalysis
 import com.bagelorb.dudepark.core.vehicles.VehicleActions
 import com.bagelorb.dudepark.feature.map.BasemapServer
 import com.bagelorb.dudepark.feature.map.maplibre.MapLibreAdapter
+import com.bagelorb.dudepark.feature.map.parkings.OpenParking
+import com.bagelorb.dudepark.feature.map.parkings.SystemParkingNotification
 import com.bagelorb.dudepark.feature.tracking.LocationRecorder
 import com.bagelorb.dudepark.feature.tracking.ServiceTrackingController
 import com.bagelorb.dudepark.feature.tracking.StillSkippingSource
@@ -96,10 +100,12 @@ import java.net.URI
 import java.net.URL
 import java.time.Clock
 import java.time.Duration
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -188,8 +194,26 @@ class AppContainer(context: Context) {
     private val ownData = OwnData(
         locRepository, activityEstimateRepository, parkingMarkRepository, settingsRepository, classCorrectionRepository,
     )
+
+    /** The parkings, always those in my own data. */
+    val parkingFinder = ParkingFinder(ownData, parkPinRepository, vehicleRepository, clock, Dispatchers.Default)
+
+    private val parkingNotification: ParkingNotification = SystemParkingNotification(appContext)
+    private val parkingAnnouncer = ParkingAnnouncer(
+        parkingFinder, parkPinRepository, locRepository.observeLatest(), settingsRepository, clock, parkingNotification,
+        // Tracking must go on when a notification can't be shown.
+        CoroutineScope(
+            SupervisorJob() + Dispatchers.Default +
+                CoroutineExceptionHandler { _, error -> Log.w("Parkings", "Following the parkings ended", error) },
+        ),
+    ) { message, error -> Log.w("Parkings", message, error) }
+
+    /** The parking that the notification asks Home to open; null once that is done. */
+    val parkingToOpen = MutableStateFlow<OpenParking?>(null)
+
     private val parkPinKeeper = ParkPinKeeper(
         ownData, parkPinRepository, clock, CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        onNewPins = parkingAnnouncer::announce,
     ) { message, error -> Log.w("ParkPins", message, error) }.also { it.lookSoon() } // a trip may have ended while the app was gone
 
     val trackingState = TrackingState()
@@ -240,9 +264,6 @@ class AppContainer(context: Context) {
         onClassesChanged = parkPinKeeper::onClassesChanged, afterEdit = editBackup::onDataEdited,
     )
 
-    /** The parkings, always those in my own data. */
-    val parkingFinder = ParkingFinder(ownData, parkPinRepository, vehicleRepository, clock, Dispatchers.Default)
-
     /** What the user adds to a parking; as [parkingActions], always to my own. */
     val parkingDetails = ParkingDetails(parkPinRepository, parkingMarkRepository, parkingPhotoRepository, editBackup::onDataEdited)
 
@@ -276,4 +297,10 @@ class AppContainer(context: Context) {
         },
         log = { message -> Log.w("Export", message) },
     )
+
+    /** The user tapped the notification about a parking, which has done its work then. */
+    fun openParking(request: OpenParking) {
+        parkingNotification.hide()
+        parkingToOpen.value = request
+    }
 }

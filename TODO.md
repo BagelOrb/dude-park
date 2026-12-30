@@ -55,18 +55,6 @@ Tracking stays off after a reboot, an app update or a *Force stop*, and only the
 
 **See:** [Keep tracking](docs/specs/keep-tracking.md), [Location](docs/design/location.md)
 
-### DP-9: Notification when the app thinks you parked
-Feature · M · ready · related DP-19, DP-24, DP-26
-
-A wrong parking is easiest to correct while you still stand next to the car. Now you have to open the app to see what it made of the trip. It says where the vehicle is and asks nothing: "Was this your car?" was rejected earlier.
-
-- [ ] Short spec: when it appears, for which vehicles, and the setting that turns it off
-- [ ] Notification with the vehicle and the place, and *Change location*
-- [ ] It follows a corrected or withdrawn parking, instead of piling up
-
-**Done when:** Ending a trip gives one notification; *Change location* opens the editor for that parking.
-
-**See:** [Parking first](docs/specs/spot-first-ui.md)
 
 ### DP-10: Reserve a vehicle for the next trip
 Feature · M · needs a decision · related DP-20
@@ -181,7 +169,7 @@ Feature · S · ready · related DP-37
 **See:** [Brainstorm](docs/product/brainstorm.md)
 
 ### DP-19: Home-screen widget and shortcuts
-Feature · M · ready · related DP-9
+Feature · M · ready
 
 The answer without opening the app.
 
@@ -254,7 +242,7 @@ Raw data grows without a limit. The draft spec stores periods as a second level,
 **See:** [Data levels](docs/specs/data-levels.md)
 
 ### DP-24: Parking timer
-Feature · M · needs a decision · related DP-9
+Feature · M · needs a decision
 
 Paid parking has an end time, and the app knows both when and where you parked. A reminder that counts in the walk back is something a normal alarm can't do.
 
@@ -297,11 +285,11 @@ What the first [UX review](docs/design/ux.md#reviewing) found on the way from Ho
 ## Low
 
 ### DP-26: Proper icons and a calm notification
-Bug · S · ready · related DP-9
+Bug · S · ready
 
-The launcher icon doubles as the notification icon. It is a filled square, and Android shows only the outline there, so it probably appears as a plain block.
+The launcher icon is a filled square that can't adapt to the phone's icon shape or theme. The notification that tracking couldn't resume still uses it, and Android shows only its outline there: a plain block. The others have the P of `ic_pin_parking`.
 
-- [ ] Own one-colour icon for notifications
+- [ ] That P for the tracking-not-resumed notification too
 - [ ] Adaptive launcher icon, with a themed version
 - [ ] *Stop* on a fresh service briefly shows and removes the notification; avoid that flicker
 

@@ -51,6 +51,10 @@ class ParkPinKeeper(
     /** Where the looks run that nobody waits for. */
     scope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    /**
+     * Gets the ids of the pins that a look has just added, once they have their vehicle; not after [startOver], as those are of the past.
+     */
+    private val onNewPins: suspend (ids: Set<Long>) -> Unit,
     private val log: (message: String, error: Throwable) -> Unit,
 ) {
     private val running = Mutex()
@@ -66,6 +70,12 @@ class ParkPinKeeper(
 
     /** Whether the next look has to be like a first one. */
     private val isStartingOver = AtomicBoolean(false)
+
+    /** Whether what trips did in the past is still to be decided anew, so that the pins this adds are no news. */
+    private var isRedoing = false
+
+    /** The pins that were added and not passed on yet, as when a look was cut short. */
+    private val newPins = mutableSetOf<Long>()
 
     /** What the user changed since the last look that took it in; null for nothing. */
     private val classChange = AtomicReference<ClassChange?>(null)
@@ -106,6 +116,10 @@ class ParkPinKeeper(
         val current = own.settings.settings.value
         if (current[SettingKeys.PINS_AUTOMATIC]) attempt("Updating the park pins failed") { update(current, closed) }
         attempt("Linking the vehicles failed") { pins.linkVehicles(parkPinRulesOf(current).reachMeters) }
+        if (newPins.isNotEmpty()) {
+            attempt("Announcing the new pins failed") { onNewPins(newPins.toSet()) }
+            newPins.clear()
+        }
     }
 
     private suspend fun attempt(failure: String, block: suspend () -> Unit) {
@@ -120,13 +134,17 @@ class ParkPinKeeper(
         val now = clock.instant()
         val lookback = rules.lookback
         val catchUp = maxOf(Duration.ofHours(current[SettingKeys.PINS_CATCH_UP_HOURS].toLong()), lookback.multipliedBy(2))
-        if (isStartingOver.getAndSet(false)) settledUntil = null
+        if (isStartingOver.getAndSet(false)) {
+            settledUntil = null
+            isRedoing = true
+        }
         val settled = settledUntil
         val changed = classChange.get()
         val from = maxOf(settled?.minus(lookback) ?: Instant.MIN, now - catchUp)
         val recent = now - lookback
         val (track, isCut) = trackSince(from, current, rules) ?: run {
             settledUntil = recent
+            isRedoing = false
             return
         }
         val ridden = track.ridden()
@@ -138,7 +156,12 @@ class ParkPinKeeper(
         val open = OpenPeriod(tripsAfter.toEpochMilli(), decisionsSince.toEpochMilli())
         val trips = tripsOf(ridden, rules, now, closed, isCut)
         val changes = pinChanges(pins.parkedOrSince(from.toEpochMilli()), trips, rules, open)
-        if (!changes.isEmpty) pins.apply(changes)
+        // A look that is cut short once the pins are stored leaves them for the next to pass on.
+        withContext(NonCancellable) {
+            val added = if (changes.isEmpty) emptyList() else pins.apply(changes)
+            if (!isRedoing) newPins += added
+            isRedoing = false
+        }
         settledUntil = maxOf(settled ?: unsettled, unsettled) // final stays final
         classChange.compareAndSet(changed, null) // one made during this look is left for the next
     }
