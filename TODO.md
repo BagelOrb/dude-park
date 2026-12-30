@@ -14,7 +14,6 @@ phone, so there are no phone-check items. Finished items are removed; the specs 
 
 | State | Items |
 |-------|-------|
-| Being built | DP-5 ([#250](https://github.com/BagelOrb/dude-park/pull/250)), DP-40 ([#247](https://github.com/BagelOrb/dude-park/pull/247)) |
 | Chosen, agents start on the evening of 30 December | DP-12, DP-14, DP-16, DP-17, DP-18, DP-20, DP-25 |
 | Waits for the owner | DP-10, DP-11, DP-27, DP-28, DP-30, DP-34, DP-37 |
 | Open, not chosen yet | DP-26, DP-29, DP-32, DP-33, DP-35, DP-36, DP-38, DP-39, DP-41 |
