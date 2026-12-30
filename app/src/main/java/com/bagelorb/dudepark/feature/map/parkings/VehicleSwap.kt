@@ -9,10 +9,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -30,10 +26,12 @@ import com.bagelorb.dudepark.domain.pins.standsAt
 /** Saying that a parking is of another vehicle, and taking that back. */
 class SwapEdits(val onSwap: (SwapOption) -> Unit, val onUndo: () -> Unit)
 
-/** For when the app took the wrong one of two that stood close together: a button that opens the list of what it can be instead. */
+/**
+ * For when the app took the wrong one of two that stood close together: while [isOpen] the list of what it can be instead, which
+ * [onClose] puts away, and after a choice the way back. The button that opens it is one of the [ParkingButtons].
+ */
 @Composable
-internal fun VehicleSwap(state: ParkingUiState, parking: Parking, edits: SwapEdits) {
-    var isOpen by rememberSaveable { mutableStateOf(false) }
+internal fun VehicleSwap(state: ParkingUiState, parking: Parking, edits: SwapEdits, isOpen: Boolean, onClose: () -> Unit) {
     if (state.swap.undo != null) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.swap_done))
@@ -41,14 +39,10 @@ internal fun VehicleSwap(state: ParkingUiState, parking: Parking, edits: SwapEdi
         }
     }
     if (state.swap.isTooLateToUndo) Text(stringResource(R.string.swap_too_late))
-    if (state.swap.options.isEmpty()) return
-    if (isOpen) {
-        SwapOptions(state, parking) { option ->
-            isOpen = false
-            option?.let(edits.onSwap)
-        }
-    } else {
-        TextButton(onClick = { isOpen = true }) { Text(stringResource(R.string.swap_open)) }
+    if (state.swap.options.isEmpty() || !isOpen) return
+    SwapOptions(state, parking) { option ->
+        onClose()
+        option?.let(edits.onSwap)
     }
 }
 

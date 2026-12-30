@@ -37,6 +37,7 @@ import com.bagelorb.dudepark.domain.parkings.LastTrip
 import com.bagelorb.dudepark.domain.parkings.Parking
 import com.bagelorb.dudepark.domain.parkings.ParkingSource
 import com.bagelorb.dudepark.domain.pins.Place
+import com.bagelorb.dudepark.domain.pins.SwapOption
 import java.time.Duration
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.flowOf
@@ -82,11 +83,14 @@ class HomeContentTest {
 
     private val trip = LastTrip(now - 9_000_000, now - 7_200_000, listOf(Place(52.0, 5.0), Place(52.1, 5.0)))
 
+    /** What the shown one can be instead. */
+    private var swap = SwapState()
+
     private fun aboutOf(parking: Parking): AboutParking {
         val vehicle = VehicleEdits(VehicleUiState("Red car", PinLook(PinIcon.CAR, PinColor.RED)), {}, {}, {}, {}, {}, {}, PicturePicker({}, {}))
         val details = DetailsEdits({ enter(HomeMode.CHANGE_LOCATION) }, {}, {}, {}, PicturePicker({}, {}))
-        val edits = ParkingEdits(SwapEdits({}, {}), details, vehicle, changesWhatLeft = true)
-        return AboutParking(ParkingUiState(parking, TripSearch.Done(trip), looks = looks, ring = testRingRules), DetailsUiState(), edits)
+        val edits = ParkingEdits(SwapEdits({ calls += "swap" }, {}), details, vehicle, changesWhatLeft = true)
+        return AboutParking(ParkingUiState(parking, TripSearch.Done(trip), looks = looks, ring = testRingRules, swap = swap), DetailsUiState(), edits)
     }
 
     /** What the view model does on a change of mode. */
@@ -225,6 +229,86 @@ class HomeContentTest {
         assertEquals(HomeMode.ANSWER, state.mode)
     }
 
+    private fun ComposeHost.boundsOf(text: String) =
+        nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == text } }.boundsInWindow
+
+    @Test
+    fun whatPutsAWrongParkingRightIsNextToNavigateOnlyInTheRaisedSheet() {
+        swap = SwapState(listOf(SwapOption.New))
+        val corrections = listOf("Swap vehicle", "Change location")
+        val host = host()
+        assertTrue("in the way of finding it", host.texts().none { it in corrections })
+
+        host.press("Show details")
+        host.shoot("home-details-swap")
+
+        val row = (listOf("Navigate") + corrections).map { host.boundsOf(it) }
+        assertEquals("next to it", row[0].center.y, row[1].center.y, 1f)
+        assertEquals("in this order, on more rows with large text", row, row.sortedWith(compareBy({ it.center.y.toInt() }, { it.left })))
+        assertTrue("above the details", row.all { it.bottom < host.boundsOf("Last trip").top })
+        corrections.forEach { label -> assertEquals("once", 1, host.texts().count { it == label }) }
+    }
+
+    @Test
+    fun theListToSwapWithOpensRightBelowTheButtonsAndTheButtonOrAChoiceClosesIt() {
+        swap = SwapState(listOf(SwapOption.New))
+        val host = host()
+        host.press("Show details")
+        host.press("Swap vehicle")
+        host.shoot("home-swap")
+        assertTrue(host.boundsOf("Choose the vehicle").top < host.boundsOf("Last trip").top)
+
+        host.press("Swap vehicle")
+        assertFalse("New vehicle" in host.texts())
+
+        host.press("Swap vehicle")
+        host.press("Change location")
+        host.press("Cancel")
+        assertFalse("moving it ends choosing", "New vehicle" in host.texts())
+
+        host.press("Swap vehicle")
+        host.press("New vehicle")
+        assertEquals("swap", calls.last())
+        assertFalse("New vehicle" in host.texts())
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun onANarrowPhoneTheButtonsWrapAndTheSheetStillGoesDownToTheAnswer() {
+        swap = SwapState(listOf(SwapOption.New))
+        val host = host()
+        fun navigateBottom(): Float {
+            render(host.view)
+            return host.boundsOf("Navigate").bottom
+        }
+        val low = navigateBottom()
+        host.press("Show details")
+        render(host.view)
+        host.shoot("home-details-narrow")
+        assertTrue(listOf("Swap vehicle", "Change location").all { host.boundsOf(it).right <= host.view.width })
+
+        host.press("Hide details")
+        host.idle()
+
+        assertEquals(low, navigateBottom())
+    }
+
+    @Test
+    @Config(qualifiers = "w400dp-h500dp-xhdpi") // low, so that there is something to scroll
+    fun theListToSwapWithComesIntoViewWhenTheDetailsWereScrolled() {
+        swap = SwapState(listOf(SwapOption.New))
+        val host = host()
+        fun scroll() = host.nodes().first { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }.config
+        host.press("Show details")
+        scroll()[SemanticsActions.ScrollBy].action!!.invoke(0f, 200f)
+        host.idle()
+        assertTrue(scroll()[SemanticsProperties.VerticalScrollAxisRange].value() > 0f)
+
+        host.press("Swap vehicle")
+
+        assertEquals(0f, scroll()[SemanticsProperties.VerticalScrollAxisRange].value())
+    }
+
     @Test
     fun theIconOnTheAnswerRaisesTheSheetWithTheEditorAndBackClosesThatFirst() {
         val host = host()
@@ -296,6 +380,7 @@ class HomeContentTest {
         val host = host()
         assertTrue(host.texts().any { it.startsWith("Left: ") })
         host.press("Show details")
+        host.shoot("home-details-left")
         assertTrue("also what left can be put elsewhere", "Change location" in host.texts())
         host.press("Hide details")
         host.press("Mark as parked")
@@ -444,7 +529,7 @@ class HomeContentTest {
         ViewCompat.dispatchApplyWindowInsets(host.view, bars)
         host.press("Show details")
 
-        MainScope().launch { snackbar.showSnackbar("Vehicle changed", "Undo", duration = SnackbarDuration.Indefinite) }
+        MainScope().launch { snackbar.showSnackbar("Vehicle swapped", "Undo", duration = SnackbarDuration.Indefinite) }
         host.idle()
 
         val undo = host.nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Undo" } }
@@ -458,17 +543,17 @@ class HomeContentTest {
         val bar = 96
         val bars = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, bar)).build()
         ViewCompat.dispatchApplyWindowInsets(host.view, bars)
-        fun answerBottom() = generateSequence(host.nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Navigate" } }) { it.parent }
+        fun bottomOf(button: String) = generateSequence(host.nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == button } }) { it.parent }
             .first { it.config.contains(SemanticsActions.OnClick) }.boundsInWindow.bottom
         fun detailsTop() = host.nodes().first { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }.boundsInWindow.top
 
         host.press("Show details")
         render(host.view) // the sheet is placed where it is raised to when it is drawn
-        assertTrue("${detailsTop() - answerBottom()}", detailsTop() - answerBottom() < bar)
+        assertTrue("${detailsTop() - bottomOf("Change location")}", detailsTop() - bottomOf("Change location") < bar)
 
         host.press("Hide details")
         render(host.view)
-        assertTrue("${answerBottom()}", answerBottom() <= host.view.height - bar)
+        assertTrue("${bottomOf("Navigate")}", bottomOf("Navigate") <= host.view.height - bar)
     }
 
     @Test

@@ -127,13 +127,13 @@ class ParkingContentTest {
     }
 
     @Test
-    fun aPinOffersToChangeItsVehicleAndListsTheOthers() {
+    fun aPinOffersToSwapItsVehicleAndListsTheOthers() {
         val fiat = ParkPin(2, parkedAt - 60_000, 52.001, 5.0, Transport.VEHICLE, 0, vehicle = Vehicle(2, Transport.VEHICLE, 0, "Fiat"))
         val van = SwapOption.Unparked(Vehicle(3, Transport.VEHICLE, 0, icon = "van", color = "purple"))
         val left = fiat.copy(id = 4, removal = PinRemoval(parkedAt, PinRemoval.By.TRIP), vehicle = null)
         val state = ParkingUiState(car, looks = looks, ring = testRingRules, swap = SwapState(listOf(SwapOption.Other(fiat), SwapOption.Other(left), van, SwapOption.New)))
-        assertTrue("Change vehicle" in detailsOf(state))
-        assertTrue("Change vehicle" !in detailsOf(ParkingUiState(car, looks = looks, ring = testRingRules)))
+        assertTrue("Swap vehicle" in textsOf("parking-swap") { Content(state) })
+        assertTrue("Swap vehicle" !in detailsOf(ParkingUiState(car, looks = looks, ring = testRingRules)))
 
         val texts = textsOf("swap") { Column { SwapOptions(state, car) {} } }
 
@@ -213,7 +213,8 @@ class ParkingContentTest {
         val state = ParkingUiState(car, looks = looks, ring = testRingRules, swap = SwapState(listOf(SwapOption.New)))
         val host = ComposeHost { TestTheme { Content(state) } }
         host.click(host.icon())
-        host.click("Change vehicle")
+        host.click("Swap vehicle")
+        host.shoot("parking-swap-open")
         assertTrue("Colour" in host.texts())
 
         host.click(host.nodes().last { node -> node.config.getOrNull(SemanticsActions.OnClick) != null && node.hasText("New vehicle") })

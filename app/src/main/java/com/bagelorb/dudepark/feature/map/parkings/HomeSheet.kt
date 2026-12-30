@@ -27,7 +27,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
@@ -54,12 +53,16 @@ class HomeSheetActions(
 /** The editor of the shown vehicle, which its icon opens and closes; [onToggle] is null for what can't be edited. */
 internal class VehicleToggle(val isOpen: Boolean, val onToggle: (() -> Unit)?)
 
-/** The part of the sheet that is always in view: the answer and what one does with it, or *Change location*. */
+/**
+ * The part of the sheet that is always in view: the answer and what one does with it, or *Change location*. The [corrections] are only
+ * for the raised sheet: in the low one they would be in the way of finding the vehicle.
+ */
 @Composable
 internal fun HomeAnswer(
     state: HomeUiState,
     actions: HomeSheetActions,
     vehicle: VehicleToggle,
+    corrections: ParkingCorrections?,
     modifier: Modifier = Modifier,
     insteadOfNoParking: (@Composable () -> Unit)? = null,
 ) {
@@ -69,13 +72,19 @@ internal fun HomeAnswer(
             state.mode == HomeMode.CHANGE_LOCATION -> ChangeLocation(state, actions)
             state.current == null -> Text(stringResource(R.string.home_loading))
             shown == null -> if (insteadOfNoParking != null) insteadOfNoParking() else NoParking(actions)
-            else -> Answer(state, shown, actions, vehicle)
+            else -> Answer(state, shown, actions, vehicle, corrections)
         }
     }
 }
 
 @Composable
-private fun Answer(state: HomeUiState, shown: Parking, actions: HomeSheetActions, vehicle: VehicleToggle) {
+private fun Answer(
+    state: HomeUiState,
+    shown: Parking,
+    actions: HomeSheetActions,
+    vehicle: VehicleToggle,
+    corrections: ParkingCorrections?,
+) {
     if (state.answers.size > 1) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             state.answers.forEach { answer ->
@@ -100,7 +109,9 @@ private fun Answer(state: HomeUiState, shown: Parking, actions: HomeSheetActions
         }
         DetailsButton(isOpen = state.mode == HomeMode.DETAILS, actions.onMode)
     }
-    At(state, shown, actions)
+    state.latestLoc?.let { Text(distanceText(shown, it), style = MaterialTheme.typography.bodyMedium) }
+    val onItWasHere = { actions.onItWasHere(shown) }
+    ParkingButtons(shown, corrections, onItWasHere.takeIf { shown.leftMillis != null })
 }
 
 /** Does what dragging the sheet does, for who doesn't think of that or can't. */
@@ -118,19 +129,6 @@ private fun DetailsButton(isOpen: Boolean, onMode: (HomeMode) -> Unit) {
 @Composable
 private fun sinceText(parking: Parking): String =
     parking.leftMillis?.let { stringResource(R.string.parking_left_at, agoText(it)) } ?: agoText(parking.timeMillis)
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun At(state: HomeUiState, parking: Parking, actions: HomeSheetActions) {
-    state.latestLoc?.let { Text(distanceText(parking, it), style = MaterialTheme.typography.bodyMedium) }
-    val context = LocalContext.current
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { context.navigateTo(parking) }) { Text(stringResource(R.string.parking_navigate)) }
-        if (parking.leftMillis != null) {
-            TextButton(onClick = { actions.onItWasHere(parking) }) { Text(stringResource(R.string.home_mark_parked)) }
-        }
-    }
-}
 
 /** Before the app knows anything. */
 @OptIn(ExperimentalLayoutApi::class)

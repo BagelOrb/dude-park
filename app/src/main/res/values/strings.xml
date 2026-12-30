@@ -628,7 +628,7 @@
     <string name="place_search_unavailable">Can\'t search now. Check your internet connection.</string>
     <string name="place_set">Set here</string>
     <string name="home_corrected">Location set</string>
-    <string name="home_swapped">Vehicle changed</string>
+    <string name="home_swapped">Vehicle swapped</string>
     <string name="parking_kind_vehicle">Car</string>
     <string name="parking_kind_bicycle">Bicycle</string>
     <string name="parking_guess">%1$s?</string>
@@ -651,9 +651,9 @@
     <string name="parking_trip_hide">Show location</string>
     <string name="parking_minutes">%1$d min</string>
     <string name="parking_hours">%1$d h %2$d min</string>
-    <string name="swap_open">Change vehicle</string>
+    <string name="swap_open">Swap vehicle</string>
     <string name="swap_title">Choose the vehicle</string>
-    <string name="swap_done">Changed.</string>
+    <string name="swap_done">Swapped.</string>
     <string name="swap_too_late">Something was parked or left since, so this can\'t be undone. Choose the right one instead.</string>
     <string name="swap_parked">Parked %1$s, %2$s from here</string>
     <string name="swap_under_way">Under way since %1$s</string>

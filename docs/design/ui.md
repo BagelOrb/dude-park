@@ -17,18 +17,19 @@ export is open. The sheet has one of these (`HomeMode`):
 - **the answer:** the icon and name of a tracked vehicle, or of a **guess** with a question mark (*Car?*), its number plate if entered, and since when it is there or when it left;
   **Navigate** (a `geo:` link to any maps app) and, for what left, *Mark as parked*. Chips choose between the tracked vehicles, each where
   it is or was last, those that are parked first, then what else is shown; `pins.showGuesses` adds the newest guess of each transport.
-  One without any parking, as when its only pin was deleted in the raw data, isn't there; pointing out a place puts it back when it is the only one, and *Change vehicle* at another parking offers it. When there is nothing at all, as at the first open,
+  One without any parking, as when its only pin was deleted in the raw data, isn't there; pointing out a place puts it back when it is the only one, and *Swap vehicle* at another parking offers it. When there is nothing at all, as at the first open,
   Home offers *Add vehicle* and *Start tracking* (*Set location* when that runs already). After [damage](data.md#a-damaged-database) it instead says so there, with
   the time of the last backup copy and *Restore from backup* (`DamageNotice`); without a known copy, or with something parked, that is a banner above
   the map. *Choose backup file…* when no copy is known or it can't be read. ✕ dismisses it, with *Undo*;
-- **the details** (drag the sheet up, the arrow, a chip or a pin on the map): below the answer all of the [parking details](#parking-details-parkingscreen--parkingviewmodel),
+- **the details** (drag the sheet up, the arrow, a chip or a pin on the map): next to *Navigate* what puts it right, *Swap vehicle* and *Change location* (`ParkingButtons`), which
+  the low sheet leaves out so that finding it stays the only thing there; below the answer all of the [parking details](#parking-details-parkingscreen--parkingviewmodel),
   and on the map above it the whole last trip. Lowering the sheet, the arrow or back goes to the answer, where the map shows the parking close by. So
   opening the app tells where it is, and choosing a vehicle tells all about it, without another screen;
 - **change location** (*Change location* in the details, *Set location* when nothing is known yet): the map has the
   [location chooser](#location-chooser-locationchooser), which begins close up where it is parked. The `+`, *History*, *Settings* and the banner are away meanwhile. Below the map are *Set here*, *Cancel* and the detected
   places. *Set here* takes the picked place with its time; else the point under the pin, where what is still there keeps its parking and what has
   left, or a first vehicle, is parked now. *Cancel* and back lead to where one came from; back first folds an open list. The pins of the vehicles
-  are there to tap too: the one it is about does what *Cancel* does, and another one of its transport is swapped with it as by *Change vehicle*, with *Undo*,
+  are there to tap too: the one it is about does what *Cancel* does, and another one of its transport is swapped with it as by *Swap vehicle*, with *Undo*,
   after which the sheet is still about the vehicle one came for.
 
 **My location** (`MyLocationButton` + `MyLocationViewModel`): on every map, the raw data's too, a circled dot at the bottom right, above a raised
@@ -38,7 +39,7 @@ sheet, brings the map to the phone. It zooms in to street level when the map is 
 (a vehicle, the details, playback, another time range) ends the search, so a late loc never moves a pin that was just put right. A map that had no place to start from
 gets its usual zoom with the first loc. It asks for the location permission when that is missing, and a toast says why there is no new loc.
 
-Corrections are about the vehicle that was shown: it stands there now, as a park pin set by hand. They have *Undo* in a snackbar, as has *Change vehicle* in the details. The places are only detected while the location is changed. The camera
+Corrections are about the vehicle that was shown: it stands there now, as a park pin set by hand. They have *Undo* in a snackbar, as has *Swap vehicle* in the details. The places are only detected while the location is changed. The camera
 moves when the answer, the mode or the height of the sheet changes, and keeps clear of the sheet. The details that were open are open again when Android ended the app behind the camera app.
 
 When a vehicle has just become a tracked one, added or claimed, it is the one shown and, while guesses are shown, a dialog offers *Hide guesses* (`pins.showGuesses`
@@ -89,15 +90,15 @@ it one moves the map.
 
 ## Parking details (`ParkingScreen` + `ParkingViewModel`)
 The same content in two places (`ParkingAbout`): in Home's sheet for what is shown there, and on a page of its own, with a small map, for one from the
-history. The page has above it what is parked there: its pin, its name (or else what its logo shows, or *Car*, *Bicycle* without one), its number plate if entered and the time, with *Navigate*.
+history. The page has above it what is parked there: its pin, its name (or else what its logo shows, or *Car*, *Bicycle* without one), its number plate if entered and the time, with *Navigate* and next to it the same *Swap vehicle* and *Change location*.
 Its map also has the other pins that Home has, each where it is or was last, but doesn't zoom out to them; tapping one does nothing. Where the
 vehicle of the parking itself stands now isn't on it.
 
 **Last trip** comes first: from when to when, how long and how far. While the vehicle is under way it is the **Current trip**, from the parking it left
 to the newest loc; it grows with each loc, and the map keeps it whole in view, also in Home's answer, until the user moves the map or taps *My location*. The map opens on its whole way; on the page *Show location* zooms to where it is parked and *Show trip* back.
 Without locs of it in the log it says so. Home looks it up while the sheet is still low, so that it is there on opening, and keeps the last
-outcome while it reads the log again. *Change vehicle* (only for a
-pin that is there) lists what it can be instead: the other parked ones of that transport, the one under way, the other vehicles and *New vehicle*; the
+outcome while it reads the log again. *Swap vehicle* (only for a
+pin that is there) opens and closes, right below the buttons, the list of what it can be instead: the other parked ones of that transport, the one under way, the other vehicles and *New vehicle*; the
 choice can be undone.
 A parking can't be removed: when it is wrong, one says where the vehicle is or which one it was.
 
