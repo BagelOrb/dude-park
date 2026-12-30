@@ -31,24 +31,27 @@ interface BackupState {
     /** The backup copies of this install that may be deleted when there are newer ones, newest first. */
     val copies: List<BackupCopy>
 
-    /** Adds [copy] as the newest and remembers only what [keep] returns of the older ones. Returns the others. */
+    /** Adds [copy] as the newest and remembers only what [keep] returns of the older ones, by their URIs. Returns the others. */
     fun addCopy(copy: BackupCopy, keep: (older: List<BackupCopy>) -> List<BackupCopy>): List<BackupCopy>
 
     /** When the last backup copy was written successfully, if ever. */
     var lastBackupAt: Instant?
 }
 
-/** A backup copy that this install made, at content URI [uri]. */
-data class BackupCopy(val uri: String, val madeAt: Instant, val bytes: Long)
+/** A backup copy that this install made, at content URI [uri]. Its size is null when that isn't known. */
+data class BackupCopy(val uri: String, val madeAt: Instant, val bytes: Long?)
 
 /** How many backup copies are kept, each the last of its day, and below which percentage of the size of another one holds much less. */
 data class BackupKeeping(val days: Int, val muchLessPercent: Int) {
-    /** Which of the [older] copies, newest first, stay beside [newest]. */
+    /** Which of the [older] copies, newest first, stay beside [newest]. One of unknown size does: it may hold much more. */
     fun keptBeside(newest: BackupCopy, older: List<BackupCopy>, zone: ZoneId): List<BackupCopy> {
         fun dayOf(copy: BackupCopy) = copy.madeAt.atZone(zone).toLocalDate()
         val lastOfDays = older.distinctBy(::dayOf).filter { dayOf(it) != dayOf(newest) }.take(days - 1)
-        return older.filter { it in lastOfDays || newest.bytes * 100 < it.bytes * muchLessPercent }
+        return older.filter { it in lastOfDays || holdsMuchLess(newest, it) }
     }
+
+    private fun holdsMuchLess(copy: BackupCopy, other: BackupCopy) =
+        copy.bytes == null || other.bytes == null || copy.bytes * 100 < other.bytes * muchLessPercent
 }
 
 /** The [BackupKeeping] as set in [settings]. */
@@ -59,16 +62,23 @@ interface BackupEntries {
     /** Deletes an entry this install created; does nothing if it is already gone or isn't ours. */
     fun delete(uri: String)
 
-    /** Makes a new entry named [displayName]. */
+    /** Makes a new entry named [displayName], hidden from other apps until [complete]. */
     fun create(displayName: String): NewBackupEntry
+
+    /** Shows the entry, now that all of it is written. Throws if that fails. */
+    fun complete(uri: String)
+
+    /** How many bytes the entry holds, or null if it can't be read. */
+    fun sizeOf(uri: String): Long?
 }
 
 class NewBackupEntry(val uri: String, val stream: OutputStream)
 
 /**
  * Writes the backup copy as a new entry, completely, and only then deletes the older ones of this install that [keeping] doesn't keep, so
- * no copy is ever truncated half-way. A copy that holds much more than the new one stays: something may have gone wrong with the data.
- * Never touches files this install doesn't remember, such as those of an earlier install or from before the database got damaged.
+ * no copy is ever truncated half-way. If the app is ended while writing, `MediaStore` itself deletes the pending entry after some days.
+ * A copy that holds much more than the new one stays: something may have gone wrong with the data. Never touches files this install
+ * doesn't remember, such as those of an earlier install or from before the database got damaged.
  */
 class MediaStoreBackupTarget(
     private val entries: BackupEntries,
@@ -82,13 +92,16 @@ class MediaStoreBackupTarget(
         var isComplete = false
         try {
             entry.stream.use { out -> snapshot.inputStream().use { it.copyTo(out) } }
+            entries.complete(entry.uri)
             isComplete = true
         } finally {
             if (!isComplete) entries.delete(entry.uri) // the partial copy; the previous ones stay untouched
         }
         val copy = BackupCopy(entry.uri, now, snapshot.length())
-        state.addCopy(copy) { older -> keeping().keptBeside(copy, older, clock.zone) }.forEach { entries.delete(it.uri) }
+        state.addCopy(copy) { older -> keeping().keptBeside(copy, older.map(::withSize), clock.zone) }.forEach { entries.delete(it.uri) }
     }
+
+    private fun withSize(copy: BackupCopy) = if (copy.bytes == null) copy.copy(bytes = entries.sizeOf(copy.uri)) else copy
 
     private companion object {
         val NAME_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm", Locale.ROOT)

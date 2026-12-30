@@ -92,6 +92,58 @@ class MediaStoreBackupTargetTest {
     }
 
     @Test
+    fun aCopyIsPendingUntilItIsWrittenCompletely() {
+        entries.failWrites = true
+        entries.canDelete = false // as when the app is ended before it can clean up
+        assertThrows(IOException::class.java) { target.write(snapshot("one")) }
+        assertEquals(setOf("content://fake/1"), entries.pending)
+
+        entries.failWrites = false
+        target.write(snapshot("two"))
+        assertEquals(setOf("content://fake/1"), entries.pending)
+        assertEquals(listOf("content://fake/2"), state.copies.map { it.uri })
+    }
+
+    @Test
+    fun aCopyThatCannotBeCompletedLeavesThePreviousOne() {
+        target.write(snapshot("one"))
+        entries.failCompleting = true
+
+        assertThrows(IOException::class.java) { target.write(snapshot("two")) }
+
+        assertEquals(listOf("one"), texts())
+        assertEquals(listOf("content://fake/1"), state.copies.map { it.uri })
+    }
+
+    /** As after the update from a version that didn't remember the size. */
+    private fun writeAndForgetTheSize(text: String) {
+        target.write(snapshot(text))
+        state.copies = state.copies.map { it.copy(bytes = null) }
+    }
+
+    @Test
+    fun aCopyWhoseSizeWasNotRememberedStaysIfItHoldsMuchMore() {
+        writeAndForgetTheSize("a full year of locs")
+
+        writeAfter(Duration.ofMinutes(30), "a day")
+        assertEquals(listOf("a full year of locs", "a day"), texts())
+        assertEquals(listOf(5L, 19L), state.copies.map { it.bytes })
+
+        writeAfter(Duration.ofMinutes(30), "a full year again")
+        assertEquals(listOf("a full year again"), texts())
+    }
+
+    @Test
+    fun aCopyWhoseSizeCannotBeFoundOutIsNeverDeleted() {
+        writeAndForgetTheSize("one")
+        entries.knowsSizes = false
+
+        repeat(5) { writeAfter(Duration.ofDays(1), "after $it") }
+
+        assertEquals(listOf("one", "after 2", "after 3", "after 4"), texts())
+    }
+
+    @Test
     fun aRememberedCopyThatIsAlreadyGoneIsNoProblem() {
         state.copies = listOf(BackupCopy("content://fake/old", clock.instant(), 3))
         target.write(snapshot("one"))
