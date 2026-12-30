@@ -59,6 +59,19 @@ class ComposeHost(content: @Composable () -> Unit) {
         looper.idle()
     }
 
+    /**
+     * Lets the screen catch up until [isShown], for what the app looks up on another thread first, such as in the database: [idle] only
+     * knows about the main one. Gives up after [WAIT_MILLIS], for the test to say what is missing.
+     */
+    fun idleUntil(isShown: () -> Boolean) {
+        val end = System.nanoTime() + WAIT_MILLIS * 1_000_000
+        idle()
+        while (!isShown() && System.nanoTime() < end) {
+            Thread.sleep(10)
+            idle()
+        }
+    }
+
     /** The system's back. */
     fun back() {
         activity.onBackPressedDispatcher.onBackPressed()
@@ -89,6 +102,7 @@ class ComposeHost(content: @Composable () -> Unit) {
 
     private companion object {
         const val MAX_FRAMES = 200
+        const val WAIT_MILLIS = 10_000L
         const val FRAME_NANOS = 16_000_000L
     }
 }
