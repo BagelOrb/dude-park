@@ -345,6 +345,8 @@ all settings.
     a message says e.g. "Restored 120 locs and 40 activity estimates (15 already present)", or why the file was refused (newer
     database version, not a Dude Park backup). If the backup carries settings, a fresh install (no override outside `map.*`) gets
     them applied; otherwise a dialog asks *Replace* / *Keep mine* ("saved <date>"). A backup without usable settings says so.
+    `DamageBanner` on Home, there after the database got damaged ([data](data.md#a-damaged-database)), opens this page and restores the last copy from
+    before at once.
   - While an export is open, a first row says "Viewing <file>" with **Close export**.
 - **About** (`AboutScreen` + `AboutViewModel`): a plain overview of
   `label   value` rows in four groups, with no explanatory text. **App**:

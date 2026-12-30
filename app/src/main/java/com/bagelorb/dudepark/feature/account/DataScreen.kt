@@ -81,6 +81,12 @@ fun DataScreen(viewModel: DataViewModel, onOpenBackupSettings: () -> Unit, modif
             viewModel.onSavePickerLaunched()
         }
     }
+    LaunchedEffect(state.pendingRestorePicker) {
+        if (state.pendingRestorePicker) {
+            restoreLauncher.launch(BACKUP_MIME_TYPES)
+            viewModel.onRestorePickerLaunched()
+        }
+    }
 
     val actions = DataActions(
         onExport = viewModel::onExportClicked,

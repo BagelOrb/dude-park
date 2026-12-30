@@ -36,6 +36,7 @@ flowchart LR
   s_parking["Parking"]
   s_tracking["Tracking"]
   s_settings["Settings menu"]
+  s_data["Data & storage"]
   g_raw["Raw data: Map and Timeline"]
   x_file[["Export file in another app"]]
 
@@ -44,6 +45,7 @@ flowchart LR
   s_home -->|"History button"| s_history
   s_history -->|"tap a parking"| s_parking
   s_home -->|"banner: Tracking details [off or needs action]"| s_tracking
+  s_home -->|"banner: Restore from backup [data was damaged]: restores at once"| s_data
   s_home -->|"Settings button"| s_settings
   s_settings -->|"Tracking"| s_tracking
   s_settings -->|"Advanced, Raw data [developer mode]"| g_raw
@@ -52,7 +54,7 @@ flowchart LR
 ```
 
 ## Home
-The `+`, History and Settings buttons are there in every state of Home but `m_location`. `m_location`, `m_parking_move` and the map of `s_add` are
+The damage banner's ✕ closes it for good; restoring stays possible in `s_data`. The `+`, History and Settings buttons are there in every state of Home but `m_location`. `m_location`, `m_parking_move` and the map of `s_add` are
 the same [location chooser](ui.md#location-chooser-locationchooser).
 
 ```mermaid
@@ -204,7 +206,8 @@ flowchart LR
   o_export -->|"Share"| x_share
   s_data -->|"Open export"| x_files
   x_files -->|"an export picked"| g_raw
-  s_data -->|"Restore from backup"| x_files
+  s_data -->|"Restore from backup, or by itself [opened by the damage banner, no copy known]"| x_files
+  s_data -->|"by itself [opened by the damage banner; the backup has settings, and I have changed mine]"| o_restore
   x_files -->|"a backup with settings picked, and I have changed mine"| o_restore
   s_data -->|"Backup settings"| s_backup
   s_advanced -->|"Raw data [developer mode]"| g_raw
@@ -228,8 +231,8 @@ and battery sections start folded. `s_data` has *Close export* while one is open
 | `s_detection` | When is a parking set, how does it look? | `s_settings` | 2 | `SettingsScreen`, page `PARKING` |
 | `s_tracking` | Is it recording, and what does it lack? | `s_settings`, or Home from the banner | 2; 1 by the banner | `TrackingScreen` |
 | `s_recording` | What is recorded, how often? | `s_tracking` | 3; 2 by the banner | `SettingsScreen`, page `TRACKING` |
-| `s_data` | Export, open, restore, back up | `s_settings` | 2 | `DataScreen` |
-| `s_backup` | How often is the backup refreshed? | `s_data` | 3 | `SettingsScreen`, page `BACKUP` |
+| `s_data` | Export, open, restore, back up | `s_settings`, or Home from the banner | 2; 1 by the damage banner | `DataScreen` |
+| `s_backup` | How often is the backup refreshed, how many stay? | `s_data` | 3 | `SettingsScreen`, page `BACKUP` |
 | `s_advanced` | Fine-tuning; developer mode | `s_settings` | 2 | `SettingsScreen`, page `ADVANCED`; `DeveloperEntries` |
 | `s_map_display` | What does the raw data map draw? | `s_advanced` | 3 | `SettingsScreen`, page `MAP` |
 | `s_gps` | Does GPS work right now? | `s_advanced` | 3 | `GpsCheckScreen` |

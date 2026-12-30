@@ -311,6 +311,33 @@ class DataViewModelTest {
     }
 
     @Test
+    fun openedToRestoreItTakesTheKnownCopyWithoutAskingAndOnlyOnce() = runTest {
+        val vm = viewModel()
+
+        repeat(2) { vm.onOpenedToRestore("content://copy/1") }
+        runCurrent()
+        vm.onOpenedToRestore("content://copy/1") // e.g. after a rotation
+        runCurrent()
+
+        assertEquals(listOf("content://copy/1"), restore.restored)
+        assertFalse(vm.uiState.value.pendingRestorePicker)
+    }
+
+    @Test
+    fun openedToRestoreWithoutAKnownCopyItAsksForAFile() = runTest {
+        val vm = viewModel()
+
+        vm.onOpenedToRestore(null)
+        runCurrent()
+        assertTrue(vm.uiState.value.pendingRestorePicker)
+
+        vm.onRestorePickerLaunched()
+        runCurrent()
+        assertFalse(vm.uiState.value.pendingRestorePicker)
+        assertEquals(emptyList<String>(), restore.restored)
+    }
+
+    @Test
     fun anErrorResultIsShownToo() = runTest {
         restore.result = RestoreResult.Unreadable
         val vm = viewModel()

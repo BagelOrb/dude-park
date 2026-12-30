@@ -17,6 +17,9 @@ object Routes {
     const val SETTINGS = "settings"
     const val TRACKING = "tracking"
     const val DATA = "data"
+
+    /** [DATA], opened to restore a backup right away. */
+    const val RESTORE = "restore"
     const val ABOUT = "about"
     const val GPS_CHECK = "gps-check"
     const val BATTERY = "battery"

@@ -40,20 +40,6 @@ Tracking can stop or go blind without anyone being told: only a refused resume g
 
 **See:** [Location](docs/design/location.md)
 
-### DP-3: Never lose the database and its backup together
-Bug · M · ready · related DP-13, DP-17, DP-28, DP-34
-
-When SQLite finds the database corrupt, Android's default is to delete it, and the app doesn't override that. The next saved loc then makes a new backup copy, which replaces the last good one with a nearly empty one. Unlikely, but it would cost everything.
-
-- [ ] Set a corrupt database aside instead of deleting it
-- [ ] Keep the previous backup copies: a few generations instead of one
-- [ ] Don't replace a backup copy by one that holds much less
-- [ ] Tell the user, and offer *Restore from backup*
-
-**Done when:** A test corrupts the database file: the file is kept, the last good backup copy is still there, and restoring brings the data back.
-
-**See:** [Data storage](docs/design/data.md)
-
 ### DP-4: Show the vehicle on a map without a network
 Bug · S · ready · blocks DP-36
 
@@ -172,7 +158,7 @@ A wrong reason sends the user to the wrong solution.
 **See:** [Location](docs/design/location.md)
 
 ### DP-13: Show that the backup copy is healthy
-Improvement · S · ready · related DP-3, DP-17
+Improvement · S · ready · related DP-17
 
 A failing backup is only written to the system log. About shows when the last one was made, but nobody looks there until it is needed.
 
@@ -222,7 +208,7 @@ A week recorded without a gap of 5 minutes takes several seconds on a 4-core com
 **See:** [Track segmentation](docs/specs/track-segmentation.md)
 
 ### DP-17: Make backup copies cheaper
-Improvement · M · blocked · blocked by DP-15 · related DP-1, DP-3, DP-13, DP-23
+Improvement · M · blocked · blocked by DP-15 · related DP-1, DP-13, DP-23
 
 While tracking, the whole database is copied every 30 minutes. The data levels spec estimates 80 MB a year, so that becomes a lot of writing every day, for battery and storage both.
 
@@ -386,7 +372,7 @@ The app follows dark mode, but the map stays light and the first window is light
 **See:** [User interface](docs/design/ui.md)
 
 ### DP-28: Protect the backup copy
-Improvement · M · needs a decision · related DP-3, DP-22, DP-35
+Improvement · M · needs a decision · related DP-22, DP-35
 
 The backup copy lies unencrypted in `Documents/DudePark/`, with the whole location history, photos and number plates. Copies of earlier installs pile up there.
 
@@ -458,7 +444,7 @@ The APK only contains `arm64-v8a` native code (MapLibre), to stay small for the 
 **See:** [Build](docs/development/build.md)
 
 ### DP-34: Sign releases with a secret key
-Task · M · needs a decision · blocks DP-35 · related DP-3
+Task · M · needs a decision · blocks DP-35
 
 Anyone can sign with the committed debug key. A different key can't update the installed app, so this is also a move for the owner's own data. The signing key of the current app never changes: that would break updates.
 

@@ -24,6 +24,8 @@ class SettingKeysTest {
         pin(SettingKeys.BACKUP_INTERVAL_MINUTES, "tracking.backupIntervalMinutes"),
         pin(SettingKeys.GPS_SEARCH_TIMEOUT_SECONDS, "tracking.gpsSearchTimeoutSeconds"),
         pin(SettingKeys.BACKUP_AFTER_EDIT_SECONDS, "tracking.backupAfterEditSeconds"),
+        pin(SettingKeys.BACKUP_DAYS, "tracking.backupDays"),
+        pin(SettingKeys.BACKUP_MUCH_LESS_PERCENT, "tracking.backupMuchLessPercent"),
         pin(SettingKeys.MAP_TIME_RANGE, "map.timeRange"),
         pin(SettingKeys.MAP_CUSTOM_FIRST_DAY, "map.customFirstDay"),
         pin(SettingKeys.MAP_CUSTOM_LAST_DAY, "map.customLastDay"),

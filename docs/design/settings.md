@@ -131,6 +131,8 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `tracking.stillConfidencePercent` | int | 75 | 51–100 | % |
 | `tracking.backupIntervalMinutes` | int | 30 | 5–1440 | min |
 | `tracking.backupAfterEditSeconds` | int | 10 | 1–600 | s |
+| `tracking.backupDays` | int | 3 | 2–30 | |
+| `tracking.backupMuchLessPercent` | int | 50 | 1–100 | % |
 | `tracking.gpsSearchTimeoutSeconds` | int | 60 | 5–600 | s |
 | `map.timeRange` | enum | `last24h` | today, last24h, last7d, all, custom | |
 | `map.customFirstDay`, `map.customLastDay` | date | none | | |

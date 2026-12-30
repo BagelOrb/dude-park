@@ -1,5 +1,7 @@
 package com.bagelorb.dudepark.app
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -63,10 +65,12 @@ fun NavGraphBuilder.settingsGraph(container: AppContainer, navController: NavCon
         }
     }
     composable(Routes.DATA) {
+        DataPage(viewModel { container.dataViewModel() }, navController, onOpenBackupSettings = { open(SettingsPage.BACKUP) })
+    }
+    composable(Routes.RESTORE) {
         val viewModel: DataViewModel = viewModel { container.dataViewModel() }
-        SubScreen(stringResource(R.string.settings_page_data), navController::navigateUp) {
-            DataScreen(viewModel, onOpenBackupSettings = { open(SettingsPage.BACKUP) })
-        }
+        LaunchedEffect(viewModel) { container.backupState.damage.value?.let { viewModel.onOpenedToRestore(it.lastCopy?.uri) } }
+        DataPage(viewModel, navController, onOpenBackupSettings = { open(SettingsPage.BACKUP) })
     }
     composable(Routes.ABOUT) {
         val viewModel: AboutViewModel = viewModel { container.aboutViewModel() }
@@ -81,3 +85,7 @@ fun NavGraphBuilder.settingsGraph(container: AppContainer, navController: NavCon
         SubScreen(stringResource(R.string.home_open_gps_check), navController::navigateUp) { GpsCheckScreen(viewModel) }
     }
 }
+
+@Composable
+private fun DataPage(viewModel: DataViewModel, navController: NavController, onOpenBackupSettings: () -> Unit) =
+    SubScreen(stringResource(R.string.settings_page_data), navController::navigateUp) { DataScreen(viewModel, onOpenBackupSettings) }

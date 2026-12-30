@@ -39,7 +39,7 @@ One Gradle module (`:app`), sources under `app/src/main/java/com/bagelorb/dudepa
 | `feature.tracking` | the tracking screen and its banner, the GPS check, the recording service |
 | `feature.map` | the raw data's Map; `feature.map.parkings`: home, history, the details of a parking and its vehicle; `feature.map.maplibre` is the map view of both |
 | `feature.timeline` | the Timeline |
-| `feature.account` | the settings menu and its pages, Data & storage, About, the banner of an opened export |
+| `feature.account` | the settings menu and its pages, Data & storage, About, the banners of an opened export and of damaged data |
 
 Tests mirror these packages; shared fakes and builders are in `core/testing`.
 

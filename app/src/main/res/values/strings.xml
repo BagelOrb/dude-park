@@ -199,6 +199,10 @@
     <string name="setting_tracking_backupIntervalMinutes_summary">The backup copy is refreshed at most this often while tracking.</string>
     <string name="setting_tracking_backupAfterEditSeconds_title">Backup delay after an edit</string>
     <string name="setting_tracking_backupAfterEditSeconds_summary">After a parking mark or park pin change while not tracking, the backup copy is refreshed once you pause this long.</string>
+    <string name="setting_tracking_backupDays_title">Backup copies kept</string>
+    <string name="setting_tracking_backupDays_summary">Of this many days with a backup, the last copy stays.</string>
+    <string name="setting_tracking_backupMuchLessPercent_title">Smaller backup</string>
+    <string name="setting_tracking_backupMuchLessPercent_summary">A new copy below this part of the size of an older one doesn\'t replace it.</string>
     <string name="setting_tracking_gpsSearchTimeoutSeconds_title">GPS search timeout</string>
     <string name="setting_tracking_gpsSearchTimeoutSeconds_summary">How long the GPS check and the my-location button wait for a location before giving up.</string>
 
@@ -530,10 +534,13 @@
     <string name="settings_open_gps_check_summary">Ask for one location now and see what comes back</string>
     <string name="tracking_open_settings">Recording settings</string>
     <string name="data_backup_settings">Backup settings</string>
-    <string name="data_backup_settings_summary">How often the backup copy is refreshed</string>
+    <string name="data_backup_settings_summary">How often the backup copy is refreshed, how many are kept</string>
     <string name="back">Back</string>
     <string name="banner_tracking_off">Tracking is off, so new parkings are not noticed.</string>
     <string name="banner_details">Tracking details</string>
+    <string name="damage_banner_text">The saved data was damaged, so the app started empty.</string>
+    <string name="damage_banner_copy">Last backup copy: %1$s</string>
+    <string name="damage_banner_dismiss">Dismiss</string>
 
     <!-- Home: where it is parked, changing that, the history and the details of a parking -->
     <string name="home_loading">Looking up where you parked…</string>
