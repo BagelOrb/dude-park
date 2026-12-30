@@ -20,7 +20,7 @@ sealed interface ParkingUndo {
         val placedPin: Long get() = pins.after.last().id
     }
 
-    /** A parking that was moved, as it was [before]. */
+    /** A parking mark that was moved, as it was [before]. */
     data class Moved(val before: Parking) : ParkingUndo
 }
 
@@ -36,7 +36,7 @@ interface ParkingActions {
     suspend fun confirm(vehicle: Vehicle, parking: Parking): ParkingUndo.Placed?
 
     /** [parking] stays what it is, but was exactly at [place]. */
-    suspend fun move(parking: Parking, place: Place): ParkingUndo.Moved?
+    suspend fun move(parking: Parking, place: Place): ParkingUndo?
 
     /** False when something has changed since, so that nothing was put back. */
     suspend fun undo(undo: ParkingUndo): Boolean
@@ -67,8 +67,13 @@ class StoredParkingActions(
         return undo
     }
 
-    override suspend fun move(parking: Parking, place: Place): ParkingUndo.Moved? =
-        if (details.move(parking, place)) ParkingUndo.Moved(parking) else null
+    override suspend fun move(parking: Parking, place: Place): ParkingUndo? {
+        val source = parking.source
+        if (source is ParkingSource.Pin) {
+            return vehicles.undoably(source.id) { details.move(parking, place) }?.let { ParkingUndo.Placed(it) }
+        }
+        return if (details.move(parking, place)) ParkingUndo.Moved(parking) else null
+    }
 
     override suspend fun undo(undo: ParkingUndo): Boolean = when (undo) {
         is ParkingUndo.Placed -> takeBack(undo.pins)

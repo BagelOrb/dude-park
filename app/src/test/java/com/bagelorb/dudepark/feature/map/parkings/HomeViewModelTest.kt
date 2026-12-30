@@ -11,6 +11,7 @@ import com.bagelorb.dudepark.core.parkings.ParkingUndo
 import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.domain.parkings.Parking
 import com.bagelorb.dudepark.domain.parkings.ParkingSource
+import com.bagelorb.dudepark.domain.parkings.isGuess
 import com.bagelorb.dudepark.domain.pins.PinChanges
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.SwapOption
@@ -389,6 +390,25 @@ class HomeViewModelTest {
             vm.undo(awaitItem())
         }
 
+        assertFalse(vm.state.asksToHideGuesses)
+    }
+
+    @Test
+    fun undoingTheMoveOfAGuessMakesItAGuessAgain() = runTest {
+        day.addPin()
+        val vm = watched()
+        val before = checkNotNull(vm.state.shown)
+        assertTrue(before.isGuess)
+        vm.setMode(HomeMode.DETAILS)
+        vm.setMode(HomeMode.CHANGE_LOCATION)
+        vm.outcomes.test {
+            vm.setLocation(Place(52.5, 5.5))
+            assertEquals(false to Place(52.5, 5.5), vm.state.shown?.let { it.isGuess to it.place })
+
+            vm.undo(awaitItem())
+        }
+
+        assertEquals(Triple(before.source, true, before.place), vm.state.shown?.let { Triple(it.source, it.isGuess, it.place) })
         assertFalse(vm.state.asksToHideGuesses)
     }
 
