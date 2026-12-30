@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.feature.tracking
 
+import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.testing.FakeLocationPrerequisites
 import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
@@ -18,14 +19,14 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.experimental.categories.Category
 
-/** With the default settings: a loc each minute, and a warning when one is 15 minutes late, so after 16 minutes. */
+/** With a loc each minute, and a warning when one is 15 minutes late, so after 16 minutes. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @Category(TestKind.Logic::class)
 class BlindWatchTest {
     private val trackingState = TrackingState()
     private val phone = FakeLocationPrerequisites(backgroundLocation = true)
     private val mayBeSilent = MutableStateFlow(false)
-    private val settings = testSettingsRepository()
+    private val settings = testSettingsRepository(overrides = mapOf(SettingKeys.SPARSE_INTERVAL_SECONDS.name to 60))
 
     private val blindness get() = trackingState.blindness.value
 
@@ -60,6 +61,20 @@ class BlindWatchTest {
         pass(1)
 
         assertEquals(Blindness.NoLocs, blindness)
+    }
+
+    // With locs every two minutes a limit of one minute would give a warning on each ride.
+    @Test
+    fun aLocIsOnlyLateAfterTheLongestTimeBetweenTwo() {
+        settings.set(SettingKeys.SPARSE_INTERVAL_SECONDS.name, 120)
+        settings.set(SettingKeys.NO_LOCS_MINUTES.name, 1)
+        watching {
+            pass(2)
+            assertNull(blindness)
+            pass(1)
+
+            assertEquals(Blindness.NoLocs, blindness)
+        }
     }
 
     @Test

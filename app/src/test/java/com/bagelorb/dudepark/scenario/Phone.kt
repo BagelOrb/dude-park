@@ -53,6 +53,37 @@ class Phone(
     fun record(day: TrueDay, start: Instant, seed: Long): Recording =
         Recording(locs(day, start, Random(seed)), google.estimates(start, day.moments.size, seed + 1) { second -> day.moments[second].activityClass })
 
+    /** The same phone with another [google]. */
+    fun with(google: Google) = Phone(google, hasSpeeds, wildShare, secondsPerLoc)
+
+    fun estimates(day: TrueDay, start: Instant, seed: Long): List<ActivityEstimate> =
+        google.estimates(start, day.moments.size, seed) { second -> day.moments[second].activityClass }
+
+    /**
+     * What this phone finds at any second it is asked. The errors go on whether it is asked or not, so two ways of asking meet the same
+     * ones and differ only by when they ask. Without GPS the loc comes from Wi-Fi: a guess of how good that is.
+     */
+    fun sky(day: TrueDay, start: Instant, seed: Long): Sky {
+        val random = Random(seed)
+        val alike = exp(-1 / ERROR_SECONDS)
+        var error = Spot(random.nextGaussian(), random.nextGaussian())
+        val errors = List(day.moments.size) {
+            error.also {
+                val fresh = sqrt(1 - alike * alike)
+                error = Spot(alike * error.east + fresh * random.nextGaussian(), alike * error.north + fresh * random.nextGaussian())
+            }
+        }
+        return Sky(day.moments.size, isIndoors = { day.moments[it].reception != Reception.SKY }) { second, needsGps ->
+            val moment = day.moments[second]
+            val seen = if (needsGps) moment else Moment(moment.spot, moment.metersPerSecond, moment.activityClass, Reception.INDOORS)
+            val chances = Random(seed * SEED_STEP + second).also { it.nextLong() }
+            val worse = if (needsGps) 1.0 else NETWORK_ERROR
+            val off = Spot(errors[second].east * worse, errors[second].north * worse)
+            loc(seen, start.plusSeconds(second.toLong()), off, chances).takeIf { moment.reception != Reception.NONE }
+                ?.let { it.copy(accuracyMeters = checkNotNull(it.accuracyMeters) * worse.toFloat()) }
+        }
+    }
+
     private fun locs(day: TrueDay, start: Instant, random: Random): List<Loc> {
         val locs = ArrayList<Loc>()
         var east = random.nextGaussian()
@@ -108,6 +139,10 @@ class Phone(
         /** After this long, successive errors have mostly forgotten each other. */
         const val ERROR_SECONDS = 60.0
         const val COARSE_SHARE = 0.05
+
+        /** So much worse than indoors with GPS is a loc without it: mostly 20 to 60 m. */
+        const val NETWORK_ERROR = 2.0
+        const val SEED_STEP = 1_000_003L
 
         /** The radius that holds 68 % of a round normal error, in standard deviations. */
         const val RADIUS_68 = 1.51

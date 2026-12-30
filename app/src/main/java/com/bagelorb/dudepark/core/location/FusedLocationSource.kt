@@ -20,19 +20,20 @@ import kotlinx.coroutines.flow.callbackFlow
 class FusedLocationSource(
     context: Context,
     private val gps: GpsLocationSource = GpsLocationSource(context),
-) : LocationSource {
+) : LocationSource,
+    LocPoller {
     private val client = LocationServices.getFusedLocationProviderClient(context.applicationContext)
 
     override suspend fun lastKnownLoc(): Loc? = gps.lastKnownLoc()
 
     override suspend fun currentLoc(): LocResult = gps.currentLoc()
 
+    override fun locs(intervalMillis: Long, onCancelled: suspend (List<Loc>) -> Unit): Flow<Loc> = locs(Poll(intervalMillis))
+
     // The caller must hold fine location; a SecurityException (also on revocation) fails the flow.
     @SuppressLint("MissingPermission")
-    override fun locs(intervalMillis: Long, onCancelled: suspend (List<Loc>) -> Unit): Flow<Loc> = callbackFlow {
-        val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, intervalMillis)
-            .setMinUpdateIntervalMillis(intervalMillis)
-            .build()
+    override fun locs(poll: Poll): Flow<Loc> = callbackFlow {
+        val request = locationRequestOf(poll)
         val callback = object : LocationCallback() {
             override fun onLocationResult(result: LocationResult) {
                 result.locations.forEach { trySend(it.toLoc()) }
@@ -43,4 +44,12 @@ class FusedLocationSource(
             .addOnFailureListener { close(it) }
         awaitClose { client.removeLocationUpdates(callback) }
     }
+}
+
+/** Not in batches (`setMaxUpdateDelayMillis`): each loc decides when the next one is needed (docs/design/battery.md). */
+internal fun locationRequestOf(poll: Poll): LocationRequest {
+    val priority = if (poll.needsGps) Priority.PRIORITY_HIGH_ACCURACY else Priority.PRIORITY_BALANCED_POWER_ACCURACY
+    val builder = LocationRequest.Builder(priority, poll.intervalMillis).setMinUpdateIntervalMillis(poll.minIntervalMillis)
+    if (poll.isUrgent) builder.setMaxUpdateAgeMillis(0) // else Play services may answer with the loc it already has
+    return builder.build()
 }

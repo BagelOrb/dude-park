@@ -56,7 +56,8 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Resume** | Tracking goes on without the user's *Start*: Android ended the app's process and recreates the tracking service, or the phone restarted or the app was updated and the tracking switch was on. |
 | **Tracking switch** | Whether the user wants tracking: on from *Start* until *Stop*, also while tracking fails. Code: `TrackingSwitch`; whether it runs is `TrackingState`. |
 | **Recorder** | The code that stores every loc a location source delivers into the location log (`LocationRecorder`); the tracking service only hosts it. |
-| **Polling interval** | Time between requested locs (POC: 60 s). |
+| **Polling interval** | Time between requested locs: the normal one, 60 s, or the sparse one, 120 s. |
+| **Adaptive sampling** | Asking for locs at the sparse interval where nothing is expected to change ([spec](specs/adaptive-sampling.md)). Code: `PollPlan`, `AdaptiveSource`. |
 | **Mode change** | The moment the user switches mode of transport, e.g. from driving to walking. *Planned.* |
 | **Candidate** | A loc or place that the filters think may be a mode change. *Planned.* |
 | **Filter** | A rule that keeps or drops candidates. *Planned.* |

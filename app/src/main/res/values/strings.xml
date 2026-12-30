@@ -217,6 +217,14 @@
     <string name="setting_tracking_resumeAfterRestart_summary">When the phone restarts or the app is updated while tracking is on, it goes on afterwards. Needs location allowed all the time.</string>
     <string name="setting_tracking_fixIntervalSeconds_title">Loc interval</string>
     <string name="setting_tracking_fixIntervalSeconds_summary">How often a location is requested while tracking. Applies when tracking starts.</string>
+    <string name="setting_tracking_sparseIntervalSeconds_title">Loc interval where nothing changes</string>
+    <string name="setting_tracking_sparseIntervalSeconds_summary">In fast travel, on a walk and while you stay in one place, locations are requested this seldom to spare the battery. Up to the loc interval, they never are. Applies when tracking starts.</string>
+    <string name="setting_tracking_fastKmh_title">Fast travel from</string>
+    <string name="setting_tracking_fastKmh_summary">From this speed nobody parks within a few minutes, so fewer locations are requested. Applies when tracking starts.</string>
+    <string name="setting_tracking_steadyMinutes_title">Watch a change of activity for</string>
+    <string name="setting_tracking_steadyMinutes_summary">After a change of the activity estimates, locations keep coming at the normal interval for this long. Applies when tracking starts.</string>
+    <string name="setting_tracking_stayMinutes_title">In one place after</string>
+    <string name="setting_tracking_stayMinutes_summary">Once all locations have been of one place for this long, fewer are requested, and without GPS while activity estimates come in. Applies when tracking starts.</string>
     <string name="setting_tracking_activityIntervalSeconds_title">Activity estimate interval</string>
     <string name="setting_tracking_activityIntervalSeconds_summary">How often Google is asked for an activity estimate. Applies when tracking starts.</string>
     <string name="setting_tracking_stillMinutes_title">Still before GPS rests</string>

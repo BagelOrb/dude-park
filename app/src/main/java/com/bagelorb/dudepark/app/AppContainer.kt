@@ -89,6 +89,7 @@ import com.bagelorb.dudepark.feature.map.BasemapServer
 import com.bagelorb.dudepark.feature.map.maplibre.MapLibreAdapter
 import com.bagelorb.dudepark.feature.map.parkings.OpenParking
 import com.bagelorb.dudepark.feature.map.parkings.SystemParkingNotification
+import com.bagelorb.dudepark.feature.tracking.AdaptiveSource
 import com.bagelorb.dudepark.feature.tracking.BlindWatch
 import com.bagelorb.dudepark.feature.tracking.LocationRecorder
 import com.bagelorb.dudepark.feature.tracking.ServiceTrackingController
@@ -125,7 +126,8 @@ class AppContainer(context: Context) {
     private val settingsSpec =
         SettingsSpec.parse(appContext.assets.open("settings/defaults.json").use { it.readBytes().toString(Charsets.UTF_8) })
     private val documents = ContentResolverSettingsDocuments(appContext.contentResolver)
-    val locationSource: LocationSource = FusedLocationSource(appContext)
+    private val fusedLocationSource = FusedLocationSource(appContext)
+    val locationSource: LocationSource = fusedLocationSource
     val placeFinder: PlaceFinder = GeocoderPlaceFinder(appContext)
 
     val backupState = SharedPreferencesBackupState.of(appContext)
@@ -231,7 +233,9 @@ class AppContainer(context: Context) {
     /** Whether a notification asks for the tracking screen; false again once that is open. */
     val isTrackingAsked = MutableStateFlow(false)
 
-    private val stillSkippingSource = StillSkippingSource(locationSource, activityEstimateRepository, settingsRepository, clock)
+    private val adaptiveSource =
+        AdaptiveSource(locationSource, fusedLocationSource, activityEstimateRepository, settingsRepository, appVisibility(appContext))
+    private val stillSkippingSource = StillSkippingSource(adaptiveSource, activityEstimateRepository, settingsRepository, clock)
     val locationRecorder = LocationRecorder(
         stillSkippingSource, locRepository, trackingState, activityUpdates, parkPinKeeper, backupRefresher, settingsRepository,
     ) { message, error -> Log.w("Tracking", message, error) }

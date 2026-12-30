@@ -1,17 +1,16 @@
 # Location
 
 ## POC: continuous logging
-The [POC spec](../specs/poc-location-log.md) records a loc every 60 s with the
-fused location provider (`PRIORITY_HIGH_ACCURACY`) from a foreground service
+The [POC spec](../specs/poc-location-log.md) records a loc every 60 s, or [less often](#sampling) where nothing is expected to change, with the
+fused location provider from a foreground service
 of type `location`, started while the app is visible, so starting needs no
 background-location permission (it helps resuming, see [below](#keeps-running)). Every loc is stored unfiltered.
 GPS rests while the user [is still](#still).
-**This drains the battery: see [battery](battery.md), a must-fix.**
+What this costs: [battery](battery.md).
 
 ### As built
-- `FusedLocationSource.locs(intervalMillis)`: `callbackFlow` around
-  `FusedLocationProviderClient.requestLocationUpdates` with
-  `PRIORITY_HIGH_ACCURACY`, interval and minimum interval 60 s; `awaitClose`
+- `FusedLocationSource.locs(poll)`: `callbackFlow` around
+  `FusedLocationProviderClient.requestLocationUpdates`, with the interval and priority of the `Poll`; `awaitClose`
   removes the updates. Missing or revoked fine location fails the flow with a
   `SecurityException`.
 - `LocationRecorder.run()` collects it and saves every loc unchanged to the
@@ -115,10 +114,18 @@ its next estimate may start the process again. So an estimate that comes in
 while nothing is recorded is dropped and ends the updates
 (`endUpdatesUnlessRecording`); a recording that resumes after it asks for them anew.
 
-Only these estimates are built so far; the transition API below is still planned.
+Only these estimates are used, not the transition API below.
+
+## <a id="sampling"></a>Fewer locs where nothing changes
+`AdaptiveSource` asks the fused provider (a `LocPoller`) for locs as its `PollPlan` says; when that is, is in the [spec](../specs/adaptive-sampling.md).
+- Another `Poll` ends the request and makes a new one. An urgent one takes no loc that Play services already has; a sparse one may, and
+  a loc that comes in twice is left out.
+- Every loc is delivered at once, never in batches.
+- `appVisibility` tells it whether a screen is visible; then locs come at the normal interval, with GPS.
+- After a rest it begins anew, at the normal interval.
 
 ## <a id="still"></a>No GPS while still
-`StillSkippingSource` sits between the location source and the recorder.
+`StillSkippingSource` sits between the `AdaptiveSource` and the recorder.
 - **Rest:** once every estimate has been at least `tracking.stillConfidencePercent`
   sure of `STILL` for `tracking.stillMinutes`, and a loc came in meanwhile, it
   removes the location request. A traffic light is too short for that.
@@ -152,7 +159,7 @@ when the blindness ends, or with *Stop*.
 | `NoBackgroundAccess` | locs are too late in a recording that Android restarted, without "Allow all the time" | the app's settings |
 | `NoLocs` | locs are too late otherwise | the tracking screen |
 
-- **Too late** is `tracking.noLocsMinutes` after the next loc was due, counted from the last *saved* one or the start.
+- **Too late** is `tracking.noLocsMinutes` after the next loc was due (by the longer of the two loc intervals), counted from the last *saved* one or the start.
 - **Not counted:** the time that GPS rests, and the time that the estimates are sure of *Still* after a first loc: somebody in a basement
   misses nothing. A standstill only pauses the count, or traffic lights would put it off for ever. Before the first loc a standstill does
   count, as Android may be giving the recording none at all, which the user has to know before leaving.
@@ -164,7 +171,9 @@ when the blindness ends, or with *Stop*.
 - **Sound:** `NoLocs` makes none once the recording has had a loc: mostly that is a garage or a mall. The others do.
 - **Not noticed:** GPS that rests although the user left, because Play services gives no more estimates ([silence](#still)).
 
-## Activity Recognition transitions (planned)
+## Activity Recognition transitions (not used)
+[Adaptive sampling](../specs/adaptive-sampling.md#decided-against) does without it.
+
 Google Play Services' Activity Recognition Transition API reports when the user
 starts or stops an activity: `IN_VEHICLE`, `ON_BICYCLE`, `WALKING`, `RUNNING`,
 `STILL` (each with an ENTER and EXIT event).
@@ -179,5 +188,5 @@ starts or stops an activity: `IN_VEHICLE`, `ON_BICYCLE`, `WALKING`, `RUNNING`,
   for the actual spot (for example, where the speed dropped to walking pace)
   rather than use the position at the time of the event.
 - **Permission:** `ACTIVITY_RECOGNITION` is a runtime permission on Android 10+.
-- **Use in this app:** an `IN_VEHICLE` exit or a `WALKING` enter is a candidate
+- **Possible use:** an `IN_VEHICLE` exit or a `WALKING` enter is a candidate
   mode-of-transport change; the filters then confirm it against the GPS track.

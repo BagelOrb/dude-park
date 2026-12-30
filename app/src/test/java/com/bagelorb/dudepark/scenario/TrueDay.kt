@@ -21,6 +21,9 @@ data class Spot(val east: Double, val north: Double) {
 /** A [Spot] in kilometres, the unit the scenarios are written in. */
 fun km(east: Double, north: Double) = Spot(east * 1000, north * 1000)
 
+/** A vehicle left at [spot], so many [second]s after the day began. */
+class TrueParking(val transport: Transport, val spot: Spot, val second: Int)
+
 /** What is true at one second. */
 class Moment(val spot: Spot, val metersPerSecond: Double, val activityClass: ActivityClass, val reception: Reception)
 
@@ -39,8 +42,12 @@ class Motion(
  */
 class TrueDay(seed: Long) {
     private val random = Random(seed)
+    private var legStart = 0
     val moments = ArrayList<Moment>()
     val parked = LinkedHashMap<Transport, Spot>()
+
+    /** Every time the tracked car or bicycle was left, also where it stood only for a while. */
+    val parkings = ArrayList<TrueParking>()
     var spot = Spot(0.0, 0.0)
         private set
 
@@ -55,7 +62,7 @@ class TrueDay(seed: Long) {
 
     fun cycle(to: Spot, kmh: Double = 17.0) {
         move(to, Motion(ActivityClass.BICYCLE, kmh, 0.7, metersBetweenHalts = 900.0, haltSeconds = 5..45))
-        parked[Transport.BICYCLE] = spot
+        park(Transport.BICYCLE)
     }
 
     fun driveInTown(to: Spot, kmh: Double = 42.0) = drive(to, Motion(ActivityClass.VEHICLE, kmh, 1.8, 600.0, 10..70))
@@ -70,7 +77,13 @@ class TrueDay(seed: Long) {
 
     private fun drive(to: Spot, motion: Motion) {
         move(to, motion)
-        parked[Transport.VEHICLE] = spot
+        park(Transport.VEHICLE)
+    }
+
+    private fun park(transport: Transport) {
+        parked[transport] = spot
+        if (parkings.lastOrNull().let { it?.transport == transport && it.second == legStart }) parkings.removeAt(parkings.lastIndex) // drove on
+        parkings += TrueParking(transport, spot, moments.size)
     }
 
     private fun still(seconds: Int, activityClass: ActivityClass, reception: Reception) =
@@ -78,6 +91,7 @@ class TrueDay(seed: Long) {
 
     private fun move(to: Spot, motion: Motion, reception: Reception = Reception.SKY) {
         val from = spot
+        legStart = moments.size
         val length = from.metersTo(to)
         val bend = length * 0.06 * random.nextGaussian().coerceIn(-1.5, 1.5)
         var done = 0.0

@@ -128,6 +128,10 @@ and the limits of `core.exits`, which must also work when the settings are what 
 |-----|------|---------|-------|------|
 | `tracking.resumeAfterRestart` | bool | true | | |
 | `tracking.fixIntervalSeconds` | int | 60 | 10–3600 | s |
+| `tracking.sparseIntervalSeconds` | int | 120 | 10–240 | s |
+| `tracking.fastKmh` | int | 70 | 20–300 | km/h |
+| `tracking.steadyMinutes` | int | 5 | 1–60 | min |
+| `tracking.stayMinutes` | int | 6 | 5–240 | min |
 | `tracking.activityIntervalSeconds` | int | 60 | 10–3600 | s |
 | `tracking.stillMinutes` | int | 3 | 1–1440 | min |
 | `tracking.stillConfidencePercent` | int | 75 | 51–100 | % |

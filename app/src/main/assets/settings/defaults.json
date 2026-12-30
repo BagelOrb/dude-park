@@ -3,6 +3,10 @@
   "settings": [
     {"key": "tracking.resumeAfterRestart", "type": "bool", "default": true, "group": "tracking"},
     {"key": "tracking.fixIntervalSeconds", "type": "int", "unit": "s", "default": 60, "min": 10, "max": 3600, "group": "tracking"},
+    {"key": "tracking.sparseIntervalSeconds", "type": "int", "unit": "s", "default": 120, "min": 10, "max": 240, "group": "tracking"},
+    {"key": "tracking.fastKmh", "type": "int", "unit": "km/h", "default": 70, "min": 20, "max": 300, "group": "tracking"},
+    {"key": "tracking.steadyMinutes", "type": "int", "unit": "min", "default": 5, "min": 1, "max": 60, "group": "tracking"},
+    {"key": "tracking.stayMinutes", "type": "int", "unit": "min", "default": 6, "min": 5, "max": 240, "group": "tracking"},
     {"key": "tracking.activityIntervalSeconds", "type": "int", "unit": "s", "default": 60, "min": 10, "max": 3600, "group": "tracking"},
     {"key": "tracking.stillMinutes", "type": "int", "unit": "min", "default": 3, "min": 1, "max": 1440, "group": "tracking"},
     {"key": "tracking.stillConfidencePercent", "type": "int", "unit": "%", "default": 75, "min": 51, "max": 100, "group": "tracking"},
