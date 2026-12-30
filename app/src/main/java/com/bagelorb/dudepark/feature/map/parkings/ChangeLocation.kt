@@ -19,20 +19,17 @@ internal data class LocationChange(val back: HomeMode = HomeMode.ANSWER, val pic
 
 /**
  * *Set* in *Change location*. A picked detected place is where it is, since that place's time. Else it is at [centre], the point under
- * the pin: what is still there keeps its parking and is moved there by [move]; what left or is a mere ride end, or a first vehicle, is
- * parked there now.
+ * the pin: what is still there keeps its parking and is moved there; what left or is a mere ride end, or a first vehicle, is parked there
+ * now. All of them lead to the answer, where the map shows the new place close by.
  */
-internal fun HomeViewModel.setLocation(centre: Place?, move: (Parking, Place) -> Unit) {
+internal fun HomeViewModel.setLocation(centre: Place?) {
     val state = uiState.value
     val parking = state.shown
     val picked = state.picked
     when {
         picked != null -> correctTo(picked)
         centre == null -> Unit // the map is not there yet
-        parking != null && parking.leftMillis == null && parking.source !is ParkingSource.RideEnd -> {
-            move(parking, centre)
-            setMode(state.back)
-        }
+        parking != null && parking.leftMillis == null && parking.source !is ParkingSource.RideEnd -> move(parking, centre)
         else -> placeAt(centre)
     }
 }

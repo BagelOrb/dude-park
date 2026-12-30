@@ -87,6 +87,20 @@ class TrackingBannerTest {
     }
 
     @Test
+    fun afterARefusedResumeTheTrackingScreenSaysWhatToAllow() {
+        val state = TrackingUiState(failure = TrackingFailure.NotResumed, hints = listOf(TrackingHint.MayNotResume), isLoaded = true)
+        val host = ComposeHost {
+            TestTheme { TrackingContent(state, onStart = {}, onStop = {}, onOpenAppSettings = {}, onOpenSettings = {}) }
+        }
+        host.shoot("tracking-not-resumed")
+        assertTrue(textsOf(host).any { it.startsWith("If the phone restarts") })
+
+        val banner = ComposeHost { TestTheme { TrackingBannerContent(state, onStart = {}, onDetails = {}) } }
+        banner.shoot("tracking-banner-not-resumed")
+        assertEquals("Android didn't let tracking resume. Location allowed all the time usually prevents this.", textsOf(banner).first())
+    }
+
+    @Test
     fun itOffersToStartWhenTrackingIsOff() {
         assertTrue(textsOf(TrackingUiState(isLoaded = true)).containsAll(listOf("Start tracking", "Tracking details")))
     }

@@ -31,8 +31,18 @@ GPS rests while the user [is still](#still).
   `ACCESS_BACKGROUND_LOCATION` ("Allow all the time") makes that less likely. It
   is optional: the tracking screen hints at it. A refused service is reported as
   `TrackingFailure.NotResumed` with a notification; Android 10–13 may instead
-  let it run but deliver no locs, which makes it [blind](#blind). Tracking doesn't start after a reboot,
-  an app update or *Force stop*.
+  let it run but deliver no locs, which makes it [blind](#blind).
+- <a id="restart"></a>**After a reboot or an app update** `RestartReceiver` hears `BOOT_COMPLETED` or `MY_PACKAGE_REPLACED`, and `TrackingResumer` starts the
+  service if `TrackingSwitch` is on and `tracking.resumeAfterRestart` allows it. The switch is what the user wants, in private
+  SharedPreferences ([why there](../specs/keep-tracking.md#restart)); `TrackingState` is what happens. It never records twice: there is one service, and a resume
+  that finds a recording leaves it alone, whether that came from *Start*, from Android or from the restart after damage.
+  - What Android allows ([start from the background](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start),
+    [Android 15](https://developer.android.com/about/versions/15/behavior-changes-15#fgs-boot-completed)): both broadcasts may
+    start a foreground service, and type `location` isn't among those barred after a boot. But without "Allow all the
+    time" Android 14+ throws a `SecurityException`, and Android 11–13 start a service that gets no locs. The service reports
+    `NotResumed` at once in both cases.
+  - The tap on that notification goes to the service: one started by a tap on a notification may use location without "Allow all the time".
+  - `BOOT_COMPLETED` comes after the first unlock, so nothing is recorded between a reboot at night and that.
 - **Notification** (`TrackingNotifications`): Android 13+ lets the user swipe it
   away; its delete intent makes the service post it again, but never starts
   tracking (the swipe may arrive after *Stop*).

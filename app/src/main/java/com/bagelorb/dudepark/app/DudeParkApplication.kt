@@ -9,6 +9,7 @@ import com.bagelorb.dudepark.feature.tracking.BlindWatch
 import com.bagelorb.dudepark.feature.tracking.LocationRecorder
 import com.bagelorb.dudepark.feature.tracking.TrackingHost
 import com.bagelorb.dudepark.feature.tracking.TrackingState
+import com.bagelorb.dudepark.feature.tracking.TrackingSwitch
 import java.time.Clock
 
 class DudeParkApplication :
@@ -18,6 +19,7 @@ class DudeParkApplication :
         private set
 
     override val trackingState: TrackingState get() = container.trackingState
+    override val trackingSwitch: TrackingSwitch get() = container.trackingSwitch
     override val locationRecorder: LocationRecorder get() = container.locationRecorder
     override val blindWatch: BlindWatch get() = container.blindWatch
     override suspend fun outlastRestart() = container.outlastRestart()

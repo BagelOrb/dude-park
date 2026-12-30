@@ -59,7 +59,7 @@ the same [location chooser](ui.md#location-chooser-locationchooser).
 flowchart TD
   m_answer(["The answer: sheet low"])
   m_details(["Details: sheet raised"])
-  m_location(["Location: crosshair, address bar, detected places, Set / Cancel"])
+  m_location(["Location: the vehicle's pin in the middle, address bar, detected places, Set / Cancel"])
   o_places{{"Detected places (expandable list)"}}
   o_hide_guesses{{"Hide guesses?"}}
   x_maps[["Maps app"]]
@@ -73,16 +73,14 @@ flowchart TD
   m_answer -->|"✕ on the damage notice: Undo offered"| m_answer
   m_answer -->|"drag up or arrow [something to show]"| m_details
   m_answer -->|"vehicle chip or map pin"| m_details
-  m_answer -->|"vehicle icon [park pin]: editor open"| m_details
   m_answer -->|"Set location [nothing to show, while tracking]"| m_location
   m_details -->|"Change location"| m_location
   m_details -->|"vehicle chip or map pin of another"| m_details
   m_details -->|"Mark as parked [left]"| m_answer
   m_details -->|"Remove vehicle [tracked, editor open]: Undo offered"| m_answer
-  m_details -->|"Navigate"| x_maps
+  m_details -->|"Navigate [not left]"| x_maps
   m_details -->|"drag down, arrow or back"| m_answer
-  m_location -->|"Set here [a detected place, or nothing was there]"| m_answer
-  m_location -->|"Set here [moves what is there]"| m_details
+  m_location -->|"Set here: Undo offered"| m_answer
   m_location -->|"Cancel or back [opened from the answer]"| m_answer
   m_location -->|"Cancel or back [opened from the details]"| m_details
   m_location -->|"map pin of the vehicle it is about [opened from the details]"| m_details
@@ -95,7 +93,7 @@ flowchart TD
   m_answer -->|"my-location button [permission missing]"| x_location_perm
   m_details -->|"my-location button [permission missing]"| x_location_perm
   m_location -->|"my-location button [permission missing]"| x_location_perm
-  m_answer -->|"Navigate"| x_maps
+  m_answer -->|"Navigate [not left]"| x_maps
   m_answer -->|"Start tracking, in the banner or on an empty Home [something not granted]"| x_perms
   m_answer -->|"Mark as parked [left]"| m_answer
   m_answer -->|"by itself [a vehicle just became tracked, guesses shown, pins.askAboutGuesses]"| o_hide_guesses
@@ -160,7 +158,7 @@ The note is edited in place. A parking of a ride end (no park pin or mark) has n
 | `s_history` | Where was it before? | Home | 1 | `HistoryScreen` |
 | `s_parking` | All about one past or present parking | `s_history` | 2 | `ParkingScreen` |
 | `m_parking_move` | Where exactly did this one stand? | `s_parking` | 3 | `ParkingScreen` |
-| `o_editor` | What is this vehicle called and like? | closes it (also *Done*, the icon) | 1 | `VehicleEditor` |
+| `o_editor` | What is this vehicle called and like? | closes it (also *Done*, the icon) | 2 | `VehicleEditor` |
 | `o_swap` | Which vehicle was it really? | leaves the details or page (*Cancel* closes it) | 2 | `VehicleSwap` |
 | `o_photo` | What did it look like there? | closes (also tap) | 2 | `PhotoImage` in `Details.kt` |
 
@@ -319,12 +317,14 @@ flowchart LR
   x_location_settings[["System's location settings"]]
   x_app_settings[["Android app settings"]]
   x_stopped[["Tracking stops, app not opened"]]
+  x_started[["Tracking starts, app not opened"]]
 
   x_launcher -->|"tap"| s_app
   x_tracking_note -->|"tap"| s_app
   x_tracking_note -->|"Stop tracking"| x_stopped
   x_tracking_note -->|"swipe away: it comes back"| x_tracking_note
-  x_stopped_note -->|"tap"| s_app
+  x_stopped_note -->|"tap [couldn't resume]"| x_started
+  x_stopped_note -->|"tap [otherwise]"| s_app
   x_blind_note -->|"tap [location is off]"| x_location_settings
   x_blind_note -->|"tap [resumed without background location]"| x_app_settings
   x_blind_note -->|"tap [no locs otherwise]"| s_tracking

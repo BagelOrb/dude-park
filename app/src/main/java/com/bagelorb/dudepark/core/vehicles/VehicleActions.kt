@@ -109,6 +109,18 @@ class VehicleActions(
         store(pins, stored, swapVehicle(pins, pin, current, rules(), clock.millis()))
     }
 
+    /**
+     * Does [change] to the pin with [pinId], such as moving it, which can make its vehicle a tracked one. Returns how to take both back, or
+     * null when it did nothing.
+     */
+    suspend fun undoably(pinId: Long, change: suspend () -> Boolean): PinsUndo? = editing.withLock {
+        parkPins.linkVehicles(rules().reachMeters) // or its vehicle before would be none
+        val pins = parkPins.observeAll().first()
+        if (!change()) return@withLock null
+        val after = parkPins.observeAll().first().filter { it.id == pinId }
+        PinsUndo(pins.filter { it.id == pinId }, after, made = emptyList(), known = pins.map { it.id }.toSet())
+    }
+
     private suspend fun store(pins: List<ParkPin>, stored: List<Vehicle>, changed: List<ParkPin>): PinsUndo? {
         val ids = changed.map { it.id }
         val known = pins.map { it.id }.toSet()

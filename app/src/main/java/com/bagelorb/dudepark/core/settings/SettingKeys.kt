@@ -10,6 +10,7 @@ class SettingKey<T>(val name: String)
 
 /** The keys code refers to. Their definitions (type, range, default) are in `assets/settings/defaults.json`. */
 object SettingKeys {
+    val RESUME_AFTER_RESTART = SettingKey<Boolean>("tracking.resumeAfterRestart")
     val LOC_INTERVAL_SECONDS = SettingKey<Int>("tracking.fixIntervalSeconds")
     val ACTIVITY_INTERVAL_SECONDS = SettingKey<Int>("tracking.activityIntervalSeconds")
     val STILL_MINUTES = SettingKey<Int>("tracking.stillMinutes")

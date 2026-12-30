@@ -140,7 +140,7 @@ fun HomeScreen(
         onItWasHere = viewModel::correctTo,
         onPick = onPick,
         onUnfold = { map.bringInView(state.others) },
-        onSet = { viewModel.setLocation(ring.place()) { parking, place -> viewModels?.details?.move(parking, place) } },
+        onSet = { viewModel.setLocation(ring.place()) },
         onAdd = onAdd,
         onFind = links.onFind,
     )
@@ -196,7 +196,7 @@ private fun HomeMap(
             if (marker is PinMarker.Numbered) actions.onPick(parking) else actions.onChoose(parking)
         }
         if (isChanging) {
-            LocationChooser(map, shownRing, choosing, onLetGo)
+            LocationChooser(map, shownRing, shown?.look(state.looks), choosing, onLetGo)
         } else {
             val aboveSheet = Modifier.align(Alignment.BottomEnd).padding(bottom = with(LocalDensity.current) { coveredPx.toDp() })
             MyLocationButton(choosing.myLocation, map, aboveSheet.padding(8.dp), about = Triple(state.mode, shown?.source, shown?.place))
@@ -209,12 +209,12 @@ private fun HomeMap(
 private fun aboutOf(parking: Parking, viewModels: ParkingViewModels, onMode: (HomeMode) -> Unit, home: HomeViewModel): AboutParking {
     val state by viewModels.parking.uiState.collectAsStateWithLifecycle()
     val details by viewModels.details.uiState.collectAsStateWithLifecycle()
+    // Undoing a move or a swap is in the snackbar.
     val detailsEdits = DetailsEdits(
         onMove = { onMode(HomeMode.CHANGE_LOCATION) },
-        onUndoMove = { viewModels.details.undoMove(parking) },
+        onUndoMove = {},
         viewModels.details::setNote, viewModels.details::removePhoto, rememberPicturePicker(viewModels.details::usePhoto),
     )
-    // Undoing these is in the snackbar.
     val edits = ParkingEdits(
         SwapEdits(home::swap, onUndo = {}), detailsEdits, viewModels.vehicle?.let { vehicleEditsOf(it) },
         changesWhatLeft = true, onRemoveVehicle = home::remove,
@@ -253,11 +253,9 @@ internal fun HomeContent(
     LeavingMode(state.mode, state.back, actions.onMode)
     val editsVehicle = key(parking?.source) { rememberSaveable { mutableStateOf(false) } }
     val isVehicleOpen = editsVehicle.value && state.mode == HomeMode.DETAILS
-    val onIcon = {
-        editsVehicle.value = !isVehicleOpen
-        if (state.mode != HomeMode.DETAILS) actions.onMode(HomeMode.DETAILS)
-    }
-    val vehicle = vehicleButtonsOf(parking, about?.edits, isVehicleOpen, onIcon)
+    val onIcon = { editsVehicle.value = !isVehicleOpen }
+    // The answer is for finding it: what can be changed is all in the raised sheet.
+    val vehicle = vehicleButtonsOf(parking.takeIf { state.mode == HomeMode.DETAILS }, about?.edits, isVehicleOpen, onIcon)
     BottomSheetScaffold(
         sheetContent = {
             Column(Modifier.onSizeChanged { peekPx = it.height }, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -385,6 +383,6 @@ internal fun Context.outcomeText(edit: ParkingEdit): String {
     return when (edit.kind) {
         ParkingEdit.Kind.PLACED -> getString(R.string.home_corrected)
         ParkingEdit.Kind.SWAPPED -> getString(R.string.home_swapped)
-        ParkingEdit.Kind.REMOVED -> undo.placed.removed.let { getString(R.string.home_removed, nameText(it, it?.transport)) }
+        ParkingEdit.Kind.REMOVED -> undo.removed.let { getString(R.string.home_removed, nameText(it, it?.transport)) }
     }
 }
