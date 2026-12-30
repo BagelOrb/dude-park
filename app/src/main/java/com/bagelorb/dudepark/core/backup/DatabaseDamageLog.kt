@@ -9,8 +9,11 @@ data class DatabaseDamage(val lastCopy: BackupCopy?)
 interface DatabaseDamageLog {
     val damage: StateFlow<DatabaseDamage?>
 
-    /** Forgets the [BackupState.copies], so that none from before the damage is ever deleted. It is stored when this returns. */
-    fun onDamaged()
+    /**
+     * Forgets the [BackupState.copies], so that none from before the damage is ever deleted. It is stored when this returns.
+     * True when earlier damage wasn't dealt with yet.
+     */
+    fun onDamaged(): Boolean
 
     /** The user restored a backup, or doesn't want to. */
     fun onDealtWith()

@@ -120,7 +120,7 @@ the map keeps its preset chips; a value that is no preset shows as a selected
 ## Not settings
 Drawing constants (dot sizes, zoom, style URL), identifiers (channel IDs,
 routes), definitions (the 68 % of Android's accuracy and what derives from it,
-`RADIUS_PER_SIGMA` = 1.510) plumbing (`MapViewModel.STOP_TIMEOUT_MILLIS`),
+`RADIUS_PER_SIGMA` = 1.510), plumbing (`MapViewModel.STOP_TIMEOUT_MILLIS`),
 and the limits of `core.exits`, which must also work when the settings are what fails.
 
 ## Keys (version 3)

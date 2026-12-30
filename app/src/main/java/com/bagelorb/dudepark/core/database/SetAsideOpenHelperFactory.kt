@@ -9,10 +9,12 @@ import java.io.File
  * Opens the database as Room does by default, except that a file which SQLite finds damaged is renamed to `<name>.corrupt` instead of
  * deleted (then `.corrupt2` and so on; none is replaced or deleted). Room then begins an empty one. [onDamaged] runs just before that, so
  * it must have stored what it wants to remember when it returns. [onUnusable] runs after damage that was found in an open database: Room
- * can't go on with it, so the process has to start again.
+ * can't go on with it, so the process has to start again. [onClosing] runs just before the closing that comes first, which makes the
+ * queries of other threads fail.
  */
 class SetAsideOpenHelperFactory(
     private val onDamaged: () -> Unit,
+    private val onClosing: () -> Unit,
     private val onUnusable: () -> Unit,
     private val log: (message: String) -> Unit,
 ) : SupportSQLiteOpenHelper.Factory {
@@ -65,8 +67,10 @@ class SetAsideOpenHelperFactory(
             log("The database is damaged, and " + if (aside == null) "couldn't be set aside" else "was set aside as ${aside.name}")
             if (isInUse) {
                 isUsedOneSetAside = true
+                val isWorthRestarting = aside != null // else the next start would only find the same damage
+                if (isWorthRestarting) onClosing()
                 db.close()
-                if (aside != null) onUnusable() // else the next start would only find the same damage
+                if (isWorthRestarting) onUnusable()
             }
         }
     }

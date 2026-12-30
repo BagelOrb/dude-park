@@ -8,7 +8,8 @@ import java.time.Duration
 
 /**
  * Saves each uncaught error with [save] and then always hands it on to [next], Android's own handler, which ends the app. It never throws,
- * and waits at most [maxWait] for [save], which runs on a thread of its own because a disk or lock may hang.
+ * and waits at most [maxWait] for [save], which runs on a thread of its own because a disk or lock may hang. An error for want of threads
+ * is therefore handed on without being saved.
  */
 class CrashRecorder(
     private val appVersion: String,

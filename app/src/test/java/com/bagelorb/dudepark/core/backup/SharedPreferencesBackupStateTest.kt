@@ -5,8 +5,10 @@ import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.testing.TestKind
 import java.time.Instant
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
@@ -59,7 +61,20 @@ class SharedPreferencesBackupStateTest {
         context.getSharedPreferences("backup", Context.MODE_PRIVATE).edit()
             .putString("file_uri", old.uri).putLong("last_backup_at", noon.toEpochMilli()).commit()
 
-        assertEquals(listOf(old.copy(bytes = 0)), SharedPreferencesBackupState.of(context).copies)
+        val state = SharedPreferencesBackupState.of(context)
+        val known = old.copy(bytes = null)
+        assertEquals("its size was not remembered", listOf(known), state.copies)
+        state.addCopy(new) { it }
+        assertEquals(listOf(new, known), SharedPreferencesBackupState.of(context).copies)
+    }
+
+    @Test
+    fun aKeptCopyWhoseSizeWasFoundOutIsNotReturned() {
+        val state = SharedPreferencesBackupState.of(context)
+        state.addCopy(old.copy(bytes = null)) { it }
+
+        assertEquals(emptyList<BackupCopy>(), state.addCopy(new) { listOf(old) })
+        assertEquals(listOf(new, old), state.copies)
     }
 
     @Test
@@ -87,6 +102,17 @@ class SharedPreferencesBackupStateTest {
 
         assertEquals(DatabaseDamage(old), state.damage.value)
         assertEquals(emptyList<BackupCopy>(), state.copies)
+    }
+
+    @Test
+    fun damageIsOnTopOnlyWhileTheEarlierOneWasNotDealtWith() {
+        assertFalse(SharedPreferencesBackupState.of(context).onDamaged())
+        val state = SharedPreferencesBackupState.of(context)
+        assertTrue("also after a restart", state.onDamaged())
+
+        state.onDealtWith()
+
+        assertFalse(state.onDamaged())
     }
 
     @Test

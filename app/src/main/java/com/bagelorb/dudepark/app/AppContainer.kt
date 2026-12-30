@@ -128,13 +128,20 @@ class AppContainer(context: Context) {
 
     val backupState = SharedPreferencesBackupState.of(appContext)
 
-    /** Not restarted for damage on top of damage, or a broken storage would have the app restart for ever. */
-    private val mayRestart = backupState.damage.value == null
+    /** Whether earlier damage wasn't dealt with yet at the last one. No restart then, or a broken storage would cause them for ever. */
+    @Volatile
+    private var isDamagedOnTop = false
+
+    /** Set before the damaged database closes, so before anything fails for that. */
+    @Volatile
+    private var isRestarting = false
     private val database = Room.databaseBuilder(appContext, DudeParkDatabase::class.java, DudeParkDatabase.FILE_NAME)
         .openHelperFactory(
-            SetAsideOpenHelperFactory(backupState::onDamaged, onUnusable = { if (mayRestart) restartApp(appContext) }) { message ->
-                Log.e("Database", message)
-            },
+            SetAsideOpenHelperFactory(
+                onDamaged = { isDamagedOnTop = backupState.onDamaged() },
+                onClosing = { isRestarting = !isDamagedOnTop },
+                onUnusable = { if (isRestarting) restartApp(appContext) },
+            ) { message -> Log.e("Database", message) },
         )
         .build()
     val locRepository: LocRepository = RoomLocRepository(database.locDao())
@@ -180,6 +187,8 @@ class AppContainer(context: Context) {
         onRestored = {
             backupState.onDealtWith()
             parkPinKeeper.startOver() // a restored pin may be one that a trip in my log has left from
+            // Or new damage would offer a copy from before the restore, which may hold next to nothing.
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { backupRefresher.backUpNow() }
         },
     )
 
@@ -302,9 +311,9 @@ class AppContainer(context: Context) {
         log = { message -> Log.w("Export", message) },
     )
 
-    /** Suspends for as long as a restart can take that new damage to the database may have asked for; that ends the process meanwhile. */
+    /** While damage to the database is making the app restart, suspends for as long as that can take; the process ends meanwhile. */
     suspend fun outlastRestart() {
-        if (mayRestart && backupState.damage.value != null) delay(RESTART_MILLIS)
+        if (isRestarting) delay(RESTART_MILLIS)
     }
 
     /** The user tapped the notification about a parking, which has done its work then. */
