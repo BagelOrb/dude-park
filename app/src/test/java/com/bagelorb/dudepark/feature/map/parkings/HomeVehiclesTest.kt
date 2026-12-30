@@ -73,11 +73,12 @@ class HomeVehiclesTest {
     }
 
     @Test
-    fun addingAVehicleStaysInViewAfterManyVehicles() {
+    fun addingAVehicleScrollsAlongAsTheLastOfManyVehicles() {
         val host = host("Red car", "Van of the neighbours", "Cargo bike", "Camper", "Old bicycle")
         host.shoot("home-many-vehicles")
         val add = host.boundsOf("Add vehicle")
-        assertTrue("$add is in view", add.right <= host.view.width && add.width >= 64)
+        assertTrue("$add is after the last", add.left >= host.boundsOf("Old bicycle").right)
+        assertTrue("$add is out of view until one scrolls", add.left >= host.view.width)
 
         val list = host.nodes().first { it.config.contains(SemanticsProperties.HorizontalScrollAxisRange) }
         list.config[SemanticsActions.ScrollBy].action!!.invoke(10_000f, 0f)
@@ -85,7 +86,8 @@ class HomeVehiclesTest {
         render(host.view)
         host.shoot("home-many-vehicles-end")
 
-        assertEquals("it doesn't move", add, host.boundsOf("Add vehicle"))
-        assertTrue("the last vehicle is before it", host.boundsOf("Old bicycle").right <= add.left)
+        val scrolled = host.boundsOf("Add vehicle")
+        assertTrue("$scrolled is in view", scrolled.right <= host.view.width && scrolled.width >= 64)
+        assertTrue("still after the last", scrolled.left >= host.boundsOf("Old bicycle").right)
     }
 }
