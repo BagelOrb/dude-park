@@ -29,6 +29,6 @@ class DataContentTest {
         host.shoot("data-restored-small")
 
         val texts = host.nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
-        assertTrue("$texts", texts.any { it.endsWith("For the locs, restore the newest full copy too.") })
+        assertTrue("$texts", texts.any { it.endsWith("The location history is in the full copies.") })
     }
 }

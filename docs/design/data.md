@@ -77,7 +77,7 @@ and never while a pin is of it.
   | Kind | Holds | Made |
   |------|-------|------|
   | **Small** (`dudepark-small-…`) | Every table but the `LOG_TABLES` (locs and activity estimates), which are there but empty | `tracking.backupAfterEditSeconds` (10) after a change, also while tracking; none when it would hold what the last one does |
-  | **Full** (`dudepark-full-…`; `dudepark-backup-…` in versions before there were small ones) | The whole database | When tracking stops, after a restore, and while tracking when the last one is `tracking.fullBackupHours` (24) old |
+  | **Full** (`dudepark-full-…`; `dudepark-backup-…` in versions before there were small ones) | The whole database | When tracking stops, after a restore of one, and while tracking when the last one is `tracking.fullBackupHours` (24) old |
 
   So at most a day of locs can be lost, and nothing that can't be recorded again. Both kinds are complete databases of the current
   version, so a restore reads them alike. Each says in a table of its own, `backup_copy`, which kind it is and when it was made (`CopyInfo`); Room
@@ -104,7 +104,7 @@ and never while a pin is of it.
   digest of the last small copy tells whether there is anything new. While there is nothing but settings and locs, there is no small copy: the first one after a
   reinstall would only stand between the user and the copies to restore.
 - **When a full one is made:** `BackupRefresher`, called by `LocationRecorder` after each saved loc and at the end of a recording. It counts from the last full copy it remembers, so a restart of
-  the app makes none, and tries again `tracking.backupRetryMinutes` after a failure. After a restore it makes one at once, so that new [damage](#a-damaged-database) finds a copy with everything in it.
+  the app makes none, and tries again `tracking.backupRetryMinutes` after a failure. After a restore with locs it makes one at once, so that new [damage](#a-damaged-database) finds a copy with everything in it.
 - A failed copy is logged and ignored; it never stops tracking. `BackupRefresher` makes one copy at a time and writes the time of each to
   `BackupState.lastBackupAt`; About shows it ("never" until then; not written on Android 10 and older, where there is no backup copy).
 - **What is written:** measured on a made-up year of one loc and one estimate a minute (525,600 of each) with 1,500 pins, a full copy is 83 MB and a small one
@@ -125,7 +125,7 @@ and never while a pin is of it.
   table lacks (same start, end and class: already there) are copied as they are, and the result message doesn't count them. A file that
   isn't a Dude Park database gives an error message, and a failure while
   writing into the live database (rolled back) gets its own message. 
-- **Several backups, in any order** (`RestoreMerge`): after a reinstall one restores the newest small and the newest full copy, or older ones too. What the live database has stays as described above when it is the user's own.
+- **Several backups, in any order** (`RestoreMerge`): after a reinstall one picks the last small and the last full copy from before, together or in turn, or older ones too. The new install makes copies of its own in the same folder, but no full one until locs are recorded or restored. What the live database has stays as described above when it is the user's own.
   But a row that an earlier restore brought, and that hasn't changed since, is only as good as the copy it came from, so the newer of the two copies decides: a car that left since the full copy isn't parked in
   its old place again. `RestoredRowsStore` remembers for that, in `restored-rows.txt` in the app's files, each restored vehicle, pin, mark and photo with the time of its copy and a digest. Without that file the live state stays.
   A copy of an earlier version doesn't say when it was made; the last thing in it tells no less than that. Nothing is deleted, so what the user deleted between the two copies does come back.
@@ -140,7 +140,7 @@ and never while a pin is of it.
   (`SnapshotBackup`'s `beforeSnapshot`), so a user who never opens Settings still gets them in the backup. An unchanged text isn't written, so the row keeps its
   `savedAt` and no copy is made for it. `imported.db` never gets or reads a row; `settings.json` stays the source of truth.
   On restore, `BackupRestorer` reads the backup's row into `RestoreResult.Restored.settings` and never copies it into the live
-  database; `DataViewModel` then applies it (fresh install: no override outside `map.*`) or asks *Replace* / *Keep mine*, through
+  database; `DataViewModel` then applies it (fresh install: no override outside `map.*`; or the settings only came from a backup saved earlier) or asks *Replace* / *Keep mine*, through
   `SettingsRepository.readText` (parsed once, before any dialog) and `replaceAll`. A backup without a row (from an older version, migrated by Room to an empty table) or with unreadable
   JSON restores the data, leaves the settings alone and says so. See the [spec](../specs/settings-carry-over.md).
 - Not backed up: anything outside the database. A change

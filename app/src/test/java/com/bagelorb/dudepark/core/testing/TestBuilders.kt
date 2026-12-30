@@ -17,4 +17,4 @@ fun testBackupRestorer(
     log: (String, Throwable) -> Unit = { _, _ -> },
     restored: RestoredRowsStore = RestoredRowsStore(File(cacheDir.path + "-rows.txt")) { _, error -> throw AssertionError(error) },
     onRestored: (String) -> Unit = {},
-) = BackupRestorer(context, live, opener, restored, cacheDir, Dispatchers.Unconfined, log, onRestored)
+) = BackupRestorer(context, live, opener, restored, cacheDir, Dispatchers.Unconfined, log) { uri, _ -> onRestored(uri) }

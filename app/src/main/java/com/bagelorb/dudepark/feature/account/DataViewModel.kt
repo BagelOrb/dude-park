@@ -47,7 +47,7 @@ enum class SettingsRestoreOutcome {
     Unreadable,
 }
 
-/** The readable settings of a restored backup, waiting for the user's choice, and when the backup saved them. */
+/** The readable settings of a restored backup, and when the backup saved them. */
 data class SettingsPrompt(val settings: Settings, val savedAt: Instant)
 
 data class DataUiState(
@@ -55,8 +55,10 @@ data class DataUiState(
     val backupAvailable: Boolean = true,
     /** A backup file is being merged into the database. */
     val restoreInProgress: Boolean = false,
-    /** Outcome of the last restore, if any since the app started. */
-    val restoreResult: RestoreResult? = null,
+    /** What the last restore added, all files together; null if none was restored since the app started. */
+    val restoreResult: RestoreResult.Restored? = null,
+    /** Why a file of the last restore wasn't restored (never [RestoreResult.Restored]); there can be a [restoreResult] beside it. */
+    val restoreFailure: RestoreResult? = null,
     /** What became of the settings of the last restored backup; null while the user still has to choose, or if none was restored. */
     val settingsOutcome: SettingsRestoreOutcome? = null,
     /** The backup's settings, waiting for the user's choice between *Replace* and *Keep mine*. */
@@ -91,6 +93,9 @@ class DataViewModel(
 ) : ViewModel() {
     private val local = MutableStateFlow(DataUiState(backupAvailable = backupAvailable))
     private var counting: Job? = null
+
+    /** The settings of the backup that were applied last; null while none were. */
+    private var fromBackup: SettingsPrompt? = null
 
     val uiState: StateFlow<DataUiState> = combine(local, dataSource.view) { local, view ->
         local.copy(viewing = (view as? DataView.Imported)?.info?.fileName)
@@ -189,20 +194,24 @@ class DataViewModel(
 
     // --- Restore from backup ---
 
-    /** The system file picker returned (null: cancelled). Merges the chosen backup file into the database. */
-    fun onBackupFilePicked(uri: String?) {
-        if (uri == null || local.value.restoreInProgress) return
-        local.update { it.copy(restoreInProgress = true, settingsOutcome = null, settingsPrompt = null) }
+    /** The system file picker returned (empty: cancelled). Merges the chosen backup files into the database. */
+    fun onBackupFilesPicked(uris: List<String>) {
+        if (uris.isEmpty() || local.value.restoreInProgress) return
+        local.update {
+            it.copy(restoreInProgress = true, restoreResult = null, restoreFailure = null, settingsOutcome = null, settingsPrompt = null)
+        }
         viewModelScope.launch {
-            val result = restore.restore(uri)
-            local.update { it.copy(restoreInProgress = false, restoreResult = result) }
-            if (result is RestoreResult.Restored) carrySettingsOver(result.settings)
+            val results = uris.map { restore.restore(it) }
+            val restored = results.filterIsInstance<RestoreResult.Restored>().reduceOrNull(RestoreResult.Restored::plus)
+            val failure = results.firstOrNull { it !is RestoreResult.Restored }
+            local.update { it.copy(restoreInProgress = false, restoreResult = restored, restoreFailure = failure) }
+            if (restored != null) carrySettingsOver(restored.settings)
         }
     }
 
     /**
      * A fresh install takes the backup's settings; changed settings ask first, unless the backup has the same; a missing or unreadable
-     * snapshot leaves them alone.
+     * snapshot leaves them alone. Settings that only came from another backup give way to later saved ones without asking.
      */
     private fun carrySettingsOver(snapshot: SettingsSnapshot?) {
         if (snapshot == null) {
@@ -210,26 +219,31 @@ class DataViewModel(
             return
         }
         val loaded = settings.readText(snapshot.text)
+        val earlier = fromBackup?.takeIf { settings.isSameOutsideMap(it.settings) }
         when {
             loaded == null -> local.update { it.copy(settingsOutcome = SettingsRestoreOutcome.Unreadable) }
-            !settings.hasOverridesOutsideMap() -> applySettings(loaded)
-            settings.isSameOutsideMap(loaded) -> local.update { it.copy(settingsOutcome = SettingsRestoreOutcome.Kept) }
+            (settings.isSameOutsideMap(loaded) && settings.hasOverridesOutsideMap()) || earlier?.isSavedAfter(snapshot) == true ->
+                local.update { it.copy(settingsOutcome = SettingsRestoreOutcome.Kept) }
+            earlier != null || !settings.hasOverridesOutsideMap() -> applySettings(SettingsPrompt(loaded, snapshot.savedAt))
             else -> local.update { it.copy(settingsPrompt = SettingsPrompt(loaded, snapshot.savedAt)) }
         }
     }
+
+    private fun SettingsPrompt.isSavedAfter(other: SettingsSnapshot) = savedAt >= other.savedAt
 
     /** *Replace* in the dialog: the backup's settings replace the user's. */
     fun onReplaceSettings() {
         val prompt = local.value.settingsPrompt ?: return
         local.update { it.copy(settingsPrompt = null) }
-        applySettings(prompt.settings)
+        applySettings(prompt)
     }
 
     /** *Keep mine* in the dialog: nothing changes. */
     fun onKeepMySettings() = local.update { it.copy(settingsPrompt = null, settingsOutcome = SettingsRestoreOutcome.Kept) }
 
-    private fun applySettings(loaded: Settings) {
-        settings.replaceAll(loaded)
+    private fun applySettings(loaded: SettingsPrompt) {
+        settings.replaceAll(loaded.settings)
+        fromBackup = loaded
         local.update { it.copy(settingsOutcome = SettingsRestoreOutcome.Applied) }
     }
 }

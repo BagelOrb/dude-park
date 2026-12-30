@@ -54,7 +54,7 @@ just before each backup snapshot (except as under *A damaged file*), so each bac
 Restore reads that row, `SettingsRepository.readText` parses it and `replaceAll` applies it exactly like loading a file: unknown keys ignored, invalid values
 default, an older `version` through `SettingsMigrations` (so **any layout change needs a version bump and a step with a test**, or old
 backups restore wrongly). A fresh install (no override outside `map.*`) applies it at once; otherwise the user chooses *Replace* or
-*Keep mine*, unless both are the same outside `map.*`.
+*Keep mine*, unless both are the same outside `map.*` or the current ones only came from another backup: then those saved last count.
 
 ## Code (`core.settings`)
 | Class | Role |
@@ -136,11 +136,11 @@ and the limits of `core.exits`, which must also work when the settings are what 
 | `tracking.stillMinutes` | int | 3 | 1–1440 | min |
 | `tracking.stillConfidencePercent` | int | 75 | 51–100 | % |
 | `tracking.noLocsMinutes` | int | 15 | 1–1440 | min |
-| `tracking.fullBackupHours` | int | 24 | 1–168 | h |
-| `tracking.backupRetryMinutes` | int | 30 | 5–1440 | min |
 | `tracking.backupAfterEditSeconds` | int | 10 | 1–600 | s |
+| `tracking.fullBackupHours` | int | 24 | 1–168 | h |
 | `tracking.backupDays` | int | 3 | 2–30 | |
 | `tracking.backupMuchLessPercent` | int | 50 | 1–100 | % |
+| `tracking.backupRetryMinutes` | int | 30 | 5–1440 | min |
 | `tracking.gpsSearchTimeoutSeconds` | int | 60 | 5–600 | s |
 | `map.timeRange` | enum | `last24h` | today, last24h, last7d, all, custom | |
 | `map.customFirstDay`, `map.customLastDay` | date | none | | |

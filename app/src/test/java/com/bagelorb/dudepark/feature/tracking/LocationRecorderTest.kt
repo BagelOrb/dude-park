@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.feature.tracking
 
+import android.database.sqlite.SQLiteException
 import com.bagelorb.dudepark.core.backup.BackupKind
 import com.bagelorb.dudepark.core.backup.BackupRefresher
 import com.bagelorb.dudepark.core.backup.DatabaseBackup
@@ -177,7 +178,7 @@ class LocationRecorderTest {
         LocationRecorder(failingWith(SecurityException("revoked")), repository, trackingState, activityUpdates, testParkPinKeeper(repository, settings = settings), refresher, settings) { message, _ -> logged += message }.run()
 
         assertEquals(TrackingFailure.PermissionRevoked, trackingState.failure.value)
-        assertEquals(listOf("Recording stopped: no permission"), logged)
+        assertEquals(listOf("Recording stopped: PermissionRevoked"), logged)
     }
 
     @Test
@@ -185,7 +186,7 @@ class LocationRecorderTest {
         LocationRecorder(failingWith(IllegalStateException("no Play Services")), repository, trackingState, activityUpdates, testParkPinKeeper(repository, settings = settings), refresher, settings) { message, _ -> logged += message }.run()
 
         assertEquals(TrackingFailure.LocationUnavailable, trackingState.failure.value)
-        assertEquals(listOf("Recording stopped"), logged)
+        assertEquals(listOf("Recording stopped: LocationUnavailable"), logged)
     }
 
     @Test
@@ -199,7 +200,28 @@ class LocationRecorderTest {
         runCurrent()
 
         assertTrue(job.isCompleted)
-        assertEquals(TrackingFailure.LocationUnavailable, trackingState.failure.value)
+        assertEquals(TrackingFailure.StorageFailed, trackingState.failure.value)
+    }
+
+    @Test
+    fun aSaveThatFailsIsNotBlamedOnTheLocationProvider() = runTest {
+        val full = object : LocRepository by repository {
+            override suspend fun save(loc: Loc) = error("disk full")
+        }
+        val job = launch { LocationRecorder(source, full, trackingState, activityUpdates, testParkPinKeeper(repository, settings = settings), refresher, settings) { message, _ -> logged += message }.run() }
+        runCurrent()
+        source.emitLoc(aLoc())
+        runCurrent()
+
+        assertTrue(job.isCompleted)
+        assertEquals(TrackingFailure.StorageFailed, trackingState.failure.value)
+    }
+
+    @Test
+    fun aDatabaseErrorWhileReadingIsNotBlamedOnTheLocationProviderEither() = runTest {
+        LocationRecorder(failingWith(SQLiteException()), repository, trackingState, activityUpdates, testParkPinKeeper(repository, settings = settings), refresher, settings) { message, _ -> logged += message }.run()
+
+        assertEquals(TrackingFailure.StorageFailed, trackingState.failure.value)
     }
 
     @Test

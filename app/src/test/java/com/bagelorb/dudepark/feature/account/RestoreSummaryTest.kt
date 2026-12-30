@@ -30,7 +30,7 @@ class RestoreSummaryTest {
         val result = RestoreResult.Restored(0, 0, 0, 0, marksAdded = 1, marksSkipped = 2, pinsAdded = 3, pinsSkipped = 4, holdsLog = false)
 
         assertEquals(
-            "Restored 1 parking marks and 3 park pins (6 already present). For the locs, restore the newest full copy too.",
+            "Restored the vehicles and 4 parkings (6 already present). The location history is in the full copies.",
             restoreSummary(resources, result),
         )
     }

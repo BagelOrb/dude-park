@@ -18,7 +18,7 @@ interface DatabaseBackup {
 }
 
 /**
- * Decides when a full backup copy is made: when tracking stops, after a restore, and while tracking once a day
+ * Decides when a full backup copy is made: when tracking stops, after a restore of locs, and while tracking once a day
  * (`tracking.fullBackupHours`), checked after a loc is saved. It counts from the last copy that [state] knows, so a restart of the app
  * makes none. The small ones are [ChangeBackup]'s. The time of each copy is recorded in [state]. A failure is passed to [log] and never
  * thrown, so it can't stop tracking; a full copy that failed is tried again after `tracking.backupRetryMinutes`, not with every loc.

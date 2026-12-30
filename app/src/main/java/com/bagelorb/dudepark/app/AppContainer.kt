@@ -212,11 +212,12 @@ class AppContainer(context: Context) {
         appContext, database, ContentResolverBackupFileOpener(appContext.contentResolver), restoredRows,
         File(appContext.cacheDir, "restore"),
         log = { message, error -> Log.w("Backup", message, error) },
-        onRestored = { uri ->
+        onRestored = { uri, result ->
             backupState.onRestored(uri)
             parkPinKeeper.startOver() // a restored pin may be one that a trip in my log has left from
-            // Or new damage would offer a copy from before the restore, which may hold next to nothing.
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { backupRefresher.backUpNow() }
+            // Or new damage would offer a full copy from before the restore, which may hold next to nothing. One without the restored log
+            // would only stand between the user and the full copy that is still to be restored.
+            if (result.holdsLog) CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { backupRefresher.backUpNow() }
         },
     )
 

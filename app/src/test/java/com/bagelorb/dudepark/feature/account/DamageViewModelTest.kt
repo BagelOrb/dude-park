@@ -74,8 +74,8 @@ class DamageViewModelTest {
         assertTrue(state.asksForFile)
         assertFalse(state.isRestoring)
         answer = CompletableDeferred(RestoreResult.Restored(3, 0, 0, 0))
-        vm.onFilePicked(null)
-        vm.onFilePicked("content://picked/1")
+        vm.onFilesPicked(emptyList())
+        vm.onFilesPicked(listOf("content://picked/1"))
         assertEquals(listOf("content://copy/1", "content://picked/1"), restored)
         assertNull(vm.uiState.value)
     }
@@ -142,6 +142,6 @@ class DamageViewModelTest {
         vm.onRestoreClicked()
 
         assertEquals(listOf(small.uri, full.uri), restored)
-        assertEquals(DamageUiState(DatabaseDamage(listOf(small)), failure = RestoreResult.Unreadable), vm.uiState.value)
+        assertEquals(DamageUiState(DatabaseDamage(listOf(small)), failure = RestoreResult.Unreadable, restored = full), vm.uiState.value)
     }
 }

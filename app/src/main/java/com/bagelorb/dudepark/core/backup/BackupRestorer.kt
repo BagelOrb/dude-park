@@ -41,7 +41,17 @@ sealed interface RestoreResult {
         val pinsSkipped: Int = 0,
         /** False for a small backup copy, which has no locs or estimates to add. */
         val holdsLog: Boolean = true,
-    ) : RestoreResult
+    ) : RestoreResult {
+        /** This and [other] as if they were one backup, with the settings that were saved last. */
+        operator fun plus(other: Restored) = Restored(
+            locsAdded + other.locsAdded, locsSkipped + other.locsSkipped,
+            estimatesAdded + other.estimatesAdded, estimatesSkipped + other.estimatesSkipped,
+            listOfNotNull(settings, other.settings).maxByOrNull { it.savedAt },
+            marksAdded + other.marksAdded, marksSkipped + other.marksSkipped,
+            pinsAdded + other.pinsAdded, pinsSkipped + other.pinsSkipped,
+            holdsLog || other.holdsLog,
+        )
+    }
 
     /** The backup comes from a newer app (database version [fileVersion]); nothing was changed. */
     data class TooNew(val fileVersion: Int, val appVersion: Int) : RestoreResult
@@ -77,7 +87,7 @@ class BackupRestorer(
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val log: (message: String, error: Throwable) -> Unit,
     /** Called with the URI after the backup's rows were added to [live]. */
-    private val onRestored: (uri: String) -> Unit,
+    private val onRestored: (uri: String, result: RestoreResult.Restored) -> Unit,
 ) : DatabaseRestore {
     @Suppress("TooGenericExceptionCaught") // any file, from any provider: whatever it throws, the answer is "unreadable"; logged
     override suspend fun restore(uri: String): RestoreResult = withContext(dispatcher) {
@@ -91,7 +101,7 @@ class BackupRestorer(
             when {
                 version < 1 -> RestoreResult.Unreadable
                 version > DudeParkDatabase.VERSION -> RestoreResult.TooNew(version, DudeParkDatabase.VERSION)
-                else -> mergeFrom(copy, info).also { if (it is RestoreResult.Restored) onRestored(uri) }
+                else -> mergeFrom(copy, info).also { if (it is RestoreResult.Restored) onRestored(uri, it) }
             }
         } catch (e: CancellationException) {
             throw e
