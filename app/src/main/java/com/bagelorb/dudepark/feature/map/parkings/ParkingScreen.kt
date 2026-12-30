@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -56,7 +55,7 @@ class ParkingViewModels(
     val choosing: ChooserViewModels,
 )
 
-/** The details of one parking: what stands there and its last trip, and what to do when it is wrong. */
+/** The details of one parking: what stands there, its last trip on the map, and what to do when it is wrong. */
 @Composable
 fun ParkingScreen(viewModels: ParkingViewModels, modifier: Modifier = Modifier) {
     val viewModel = viewModels.parking
@@ -165,8 +164,8 @@ class AboutParking(val state: ParkingUiState, val details: DetailsUiState, val e
 internal fun ParkingEdits.vehicleAt(parking: Parking): VehicleEdits? = vehicle?.takeIf { parking.source is ParkingSource.Pin }
 
 /**
- * All about [parking] but what it is and since when, which stands above it: the editor of its vehicle while [isVehicleOpen], the last trip,
- * and what the user adds and corrects. Without [tripOnMap] the map decides by itself what it shows of the trip.
+ * All about [parking] but what it is and since when, which stands above it: the editor of its vehicle while [isVehicleOpen], and what
+ * the user adds and corrects. Its trip is only on the map: without [tripOnMap] the map decides by itself how much of it.
  */
 @Composable
 internal fun ParkingAbout(
@@ -180,10 +179,7 @@ internal fun ParkingAbout(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val vehicle = edits.vehicleAt(parking)
         if (vehicle != null && isVehicleOpen) VehicleEditor(vehicle, nameText(parking), onCloseVehicle)
-        if (parking.transport != null) {
-            Trip(state.trip, tripOnMap)
-            HorizontalDivider()
-        }
+        if (tripOnMap != null && state.way.isNotEmpty()) TripOnMapButton(tripOnMap)
         val swaps = SwapEdits(
             onSwap = {
                 onCloseVehicle() // it has the name of the one it was
@@ -227,19 +223,9 @@ private fun Parked(state: ParkingUiState, parking: Parking) {
     Button(onClick = { context.navigateTo(parking) }) { Text(stringResource(R.string.parking_navigate)) }
 }
 
-/** The trip that ended here, or that its vehicle is making now. */
+/** Goes between all of the trip on the map and only where it is parked. */
 @Composable
-private fun Trip(search: TripSearch, onMap: TripOnMap?) {
-    val trip = (search as? TripSearch.Done)?.trip
-    val title = if (trip?.isUnderWay == true) R.string.parking_current_trip else R.string.parking_last_trip
-    Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-    if (trip == null) {
-        Text(stringResource(if (search is TripSearch.Running) R.string.parking_trip_searching else R.string.parking_trip_none))
-        return
-    }
-    Text(tripTimesText(trip), style = MaterialTheme.typography.bodyLarge)
-    Text(tripLengthText(trip), style = MaterialTheme.typography.bodyMedium)
-    if (onMap == null) return
+private fun TripOnMapButton(onMap: TripOnMap) {
     TextButton(onClick = { onMap.onChange(!onMap.isShown) }) {
         Text(stringResource(if (onMap.isShown) R.string.parking_trip_hide else R.string.parking_trip_show))
     }
