@@ -15,6 +15,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.IntSize
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -391,6 +392,36 @@ class HomeContentTest {
         map.onPan()
 
         assertEquals(null, state.picked)
+    }
+
+    /** A map that is resized while it starts can stay drawn for the size it had. */
+    @Test
+    fun theMapHasItsFinalSizeFromTheStartAlsoAfterAVisitToAnotherScreen() {
+        var isHome by mutableStateOf(true)
+        val sizes = mutableListOf<IntSize>()
+        val host = ComposeHost {
+            TestTheme {
+                if (isHome) {
+                    HomeContent(
+                        state,
+                        HomeSheetActions({}, {}, {}, {}, {}, {}, {}, {}),
+                        HomeLinks({}, {}, {}, null),
+                        snackbar,
+                        state.shown?.let(::aboutOf),
+                    ) { Box(Modifier.fillMaxSize().onSizeChanged { sizes += it }) }
+                }
+            }
+        }
+        val first = sizes.toList()
+        sizes.clear()
+
+        isHome = false
+        host.idle()
+        isHome = true
+        host.idle()
+
+        assertEquals("first $first, again $sizes", listOf(1, 1), listOf(first.size, sizes.size))
+        assertTrue("above the sheet", sizes.single().height < host.view.height)
     }
 
     /** The address bar is on the map, and one types in it. */

@@ -287,7 +287,7 @@ internal fun HomeContent(
     ) { padding ->
         // The map ends above the lowered sheet, so its attribution stays in view.
         Box(Modifier.fillMaxSize().padding(padding)) {
-            map(if (state.mode.isRaised) belowPx.toFloat() else 0f)
+            OnceMeasured(peekPx) { map(if (state.mode.isRaised) belowPx.toFloat() else 0f) }
             // The address bar is there while the location is changed, and nothing leads away then but what that is about.
             if (isChanging) return@Box
             Column(Modifier.fillMaxWidth().statusBarsPadding().padding(8.dp)) {
@@ -300,6 +300,15 @@ internal fun HomeContent(
             }
         }
     }
+}
+
+/**
+ * Shows the [map] once the height of the lowered sheet, [peekPx], is known. Before that it would get the height of the whole screen, and
+ * be resized while it draws its first frames.
+ */
+@Composable
+private fun OnceMeasured(peekPx: Int, map: @Composable () -> Unit) {
+    if (peekPx > 0) map()
 }
 
 /** The room for the navigation bar goes under what is lowest in the sheet: the answer is that only while the sheet is down. */
