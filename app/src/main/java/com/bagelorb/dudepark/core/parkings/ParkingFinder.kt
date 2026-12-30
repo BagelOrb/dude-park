@@ -13,6 +13,7 @@ import com.bagelorb.dudepark.core.track.readTrackLog
 import com.bagelorb.dudepark.core.track.tuningOf
 import com.bagelorb.dudepark.domain.parkings.CurrentParkings
 import com.bagelorb.dudepark.domain.parkings.LastTrip
+import com.bagelorb.dudepark.domain.parkings.OfferedSince
 import com.bagelorb.dudepark.domain.parkings.Parking
 import com.bagelorb.dudepark.domain.parkings.ParkingSource
 import com.bagelorb.dudepark.domain.parkings.currentParkings
@@ -64,10 +65,10 @@ class ParkingFinder(
     val history: Flow<List<Parking>> = combine(parkPins.observeAll(), marks, ::parkingHistory).distinctUntilChanged()
 
     /**
-     * Where it may be instead of at the [shown] parkings, the newest first: what happened in the `pins.candidateHours` before now. The
-     * log is analysed once per collection; pins and marks are followed.
+     * Where it may be instead of at the [shown] parking, the newest first: what happened in the `pins.candidateHours` before now, but
+     * for what is [known] to be of something else. The log is analysed once per collection; pins and marks are followed.
      */
-    fun others(shown: List<Parking>): Flow<List<Parking>> = flow {
+    fun others(shown: Parking? = null, known: List<Parking> = emptyList()): Flow<List<Parking>> = flow {
         val settings = own.settings.settings.value
         val rules = parkPinRulesOf(settings)
         val since = clock.instant().minus(Duration.ofHours(settings[SettingKeys.PINS_CANDIDATE_HOURS].toLong())).toEpochMilli()
@@ -75,7 +76,7 @@ class ParkingFinder(
         val track = analyse(TimeWindow(since, null), settings)
         val rides = rideEnds(track.points.map { it.point }, track.pieces, rules)
         val others = combine(parkPins.observeAll(), marks) { pins, marks ->
-            otherParkings(shown, pins, marks, rides, rules, since, guessesSince)
+            otherParkings(shown, known, pins, marks, rides, rules, OfferedSince(since, guessesSince))
         }
         others.distinctUntilChanged().collect { emit(it) }
     }.flowOn(dispatcher)

@@ -1,0 +1,70 @@
+package com.bagelorb.dudepark.feature.map.parkings
+
+import com.bagelorb.dudepark.core.testing.TestKind
+import com.bagelorb.dudepark.feature.map.CameraMove
+import com.bagelorb.dudepark.feature.map.GeoPoint
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.experimental.categories.Category
+
+/** What a [ParkingMapState] asks of its map to have the detected places in view. */
+@Category(TestKind.Logic::class)
+class PlacesInViewTest {
+    private class FakeCamera : ParkingCamera {
+        val zoomedOutTo = mutableListOf<Double>()
+
+        override fun centre() = GeoPoint(52.0, 5.0)
+
+        override fun execute(move: CameraMove) = Unit
+
+        var settled = 0
+
+        override fun settle() {
+            settled++
+        }
+
+        override fun zoomTo(meters: Double) = Unit
+
+        override fun zoomOutTo(meters: Double) {
+            zoomedOutTo += meters
+        }
+
+        override fun zoomBy(factor: Float) = Unit
+    }
+
+    private val camera = FakeCamera()
+    private val map = ParkingMapState().also { it.driver = camera }
+    private val near = GeoPoint(52.001, 5.0) // 111 m
+    private val far = GeoPoint(51.9, 5.0) // 11.1 km
+
+    @Test
+    fun theFarthestPlaceDecidesHowFarTheMapZoomsOut() {
+        map.bringInView(listOf(near, far))
+        map.zoomOutToView()
+
+        assertEquals("a fling is over first", 1, camera.settled)
+        assertEquals(11_120.0, camera.zoomedOutTo.single(), 10.0)
+    }
+
+    @Test
+    fun withoutPlacesTheMapStaysAsItIs() {
+        map.bringInView(emptyList<GeoPoint>())
+        map.zoomOutToView()
+
+        assertEquals(emptyList<Double>(), camera.zoomedOutTo)
+    }
+
+    @Test
+    fun onceTheMapIsMovedAnotherSizeOfItNoLongerZoomsItOut() {
+        val moves = listOf<ParkingMapState.() -> Unit>(
+            { onMove() }, { onPan() }, { centreOn(near) }, { closeUpOn(near) }, { goBack() }, { goTo(near) },
+        )
+        moves.forEach { move ->
+            map.bringInView(listOf(far))
+            map.move()
+            map.zoomOutToView()
+        }
+
+        assertEquals(emptyList<Double>(), camera.zoomedOutTo)
+    }
+}

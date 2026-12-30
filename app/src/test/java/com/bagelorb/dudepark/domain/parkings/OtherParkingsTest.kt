@@ -75,19 +75,20 @@ class OtherParkingsTest {
         .let { Parking(it, it.timeMillis, it.place, it.transport, stayed = Duration.ZERO) }
 
     private fun others(
-        shown: List<Parking> = emptyList(),
+        shown: Parking? = null,
+        known: List<Parking> = emptyList(),
         pins: List<ParkPin> = emptyList(),
         marks: List<ParkingMark> = emptyList(),
         rides: List<Parking> = emptyList(),
         sinceMinute: Int = 0,
         guessesSinceMinute: Int = 0,
-    ) = otherParkings(shown, pins, marks, rides, rules, sinceMinute * minute, guessesSinceMinute * minute).map { it.source }
+    ) = otherParkings(shown, known, pins, marks, rides, rules, OfferedSince(sinceMinute * minute, guessesSinceMinute * minute)).map { it.source }
 
     @Test
     fun theOthersAreNewestFirstWithoutTheShownPlace() {
         val rides = listOf(ride(10, 1), ride(20, 2), ride(30, 3))
 
-        assertEquals(listOf(rides[1].source, rides[0].source), others(shown = listOf(ride(99, 3)), rides = rides))
+        assertEquals(listOf(rides[1].source, rides[0].source), others(shown = ride(99, 3), rides = rides))
     }
 
     @Test
@@ -124,6 +125,35 @@ class OtherParkingsTest {
         assertEquals("its own ride", listOf(ParkingSource.Pin(1)), others(pins = listOf(left), rides = listOf(ride(1, 1)), sinceMinute = 0))
         val cycled = ride(20, 1).copy(transport = Transport.BICYCLE)
         assertEquals("by bicycle", listOf(ParkingSource.Pin(1)), others(pins = listOf(left), rides = listOf(cycled), sinceMinute = 10))
+    }
+
+    private fun knownAt(pin: ParkPin) = listOf(checkNotNull(pin.toParking()))
+
+    /** Two cars at home: I came back in the other one. */
+    @Test
+    fun aRideToWhereAnotherVehicleStandsIsOfferedButNotThatVehicleItself() {
+        val other = pin(1, 20, 1).copy(vehicle = car)
+        val itsRide = ride(20, 1)
+
+        assertEquals(listOf(ride(60, 1).source), others(known = knownAt(other), pins = listOf(other), rides = listOf(itsRide, ride(60, 1))))
+        val guess = pin(2, 60, 1)
+        assertEquals(listOf(ParkingSource.Pin(2)), others(known = knownAt(other), pins = listOf(other, guess), rides = listOf(itsRide, ride(60, 1))))
+        assertEquals("came first", listOf(ride(5, 1).source), others(known = knownAt(other), pins = listOf(other), rides = listOf(ride(5, 1), itsRide)))
+    }
+
+    @Test
+    fun whereAnotherVehicleStoodBeforeInTheSamePlaceIsNotOffered() {
+        val before = pin(1, 5, 1, PinRemoval(10 * minute, PinRemoval.By.TRIP)).copy(vehicle = car)
+        val other = pin(2, 20, 1).copy(vehicle = car)
+
+        assertEquals(emptyList<ParkingSource>(), others(known = knownAt(other), pins = listOf(before, other), rides = listOf(ride(5, 1), ride(20, 1))))
+    }
+
+    @Test
+    fun aRideToTheParkingMarkOnHomeIsOfferedButNoMarkThere() {
+        val marks = listOf(mark(7, 10, 1), mark(8, 20, 1))
+
+        assertEquals(listOf(ride(30, 1).source), others(known = listOf(marks[1].toParking()), marks = marks, rides = listOf(ride(30, 1))))
     }
 
     @Test

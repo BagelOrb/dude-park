@@ -90,6 +90,14 @@ class MapCameraDriver internal constructor(private val map: MapLibreMap, private
         if (across > 0f) zoomIn(metersPerPx() * across / meters)
     }
 
+    // By the zoom alone, as the place in the middle can't be asked while the map is being resized.
+    override fun zoomOutTo(meters: Double) {
+        val margin = fitMargin(view.width.toFloat(), view.height.toFloat(), bottomPadding, FIT_PADDING_PX)
+        val radius = minOf(view.width.toFloat(), view.height - bottomPadding) / 2 - margin
+        val factor = metersPerPx() * radius / meters
+        if (radius > 0f && factor < 1) move(CameraUpdateFactory.zoomBy(log2(factor)))
+    }
+
     override fun zoomBy(factor: Float) = zoomIn(factor.toDouble())
 
     /** One zoom level is twice as large. */

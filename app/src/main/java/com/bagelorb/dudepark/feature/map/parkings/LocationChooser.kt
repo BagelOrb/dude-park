@@ -80,7 +80,10 @@ internal fun LocationChooser(
     DisposableEffect(map) {
         val letGo = { currentOnLetGo() }
         map.panListeners += letGo
-        onDispose { map.panListeners -= letGo }
+        onDispose {
+            map.panListeners -= letGo
+            map.bringInView(emptyList<GeoPoint>()) // the places are no longer on it
+        }
     }
     Box(modifier.fillMaxSize()) {
         ring?.let { AccuracyRing(it) }
@@ -97,6 +100,9 @@ internal fun ParkingMapState.bringUnderPin(parking: Parking) {
     onPan() // a search for something else would take the map away again
     centreOn(parking.place.toGeoPoint())
 }
+
+/** Zooms out until the detected [places] are in view, while the same point stays under the pin. */
+internal fun ParkingMapState.bringInView(places: List<Parking>?) = bringInView(places.orEmpty().map { it.place.toGeoPoint() })
 
 /** The camera of the [map] under a [LocationChooser], while [picked] is the detected place under its pin. */
 @Composable
@@ -185,9 +191,12 @@ private fun Crosshair(modifier: Modifier = Modifier) {
 
 private val CROSSHAIR_SIZE = 48.dp
 
-/** A row that unfolds the detected [places], numbered as on the map; null while they are looked for. */
+/**
+ * A row that unfolds the detected [places], numbered as on the map; null while they are looked for. [onUnfold] is called when their
+ * list comes into view, for the map to show them too, but not again when they were looked for anew meanwhile.
+ */
 @Composable
-internal fun DetectedPlaces(places: List<Parking>?, picked: Parking?, onPick: (Parking) -> Unit) {
+internal fun DetectedPlaces(places: List<Parking>?, picked: Parking?, onUnfold: () -> Unit, onPick: (Parking) -> Unit) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
     val hasPlaces = !places.isNullOrEmpty()
     Row(
@@ -209,6 +218,7 @@ internal fun DetectedPlaces(places: List<Parking>?, picked: Parking?, onPick: (P
             )
         }
     }
+    TellsOfUnfolding(isOpen, hasPlaces, onUnfold)
     if (!isOpen || !hasPlaces) return
     BackHandler { isOpen = false }
     // Only so high that the map stays in view above it.
@@ -217,6 +227,17 @@ internal fun DetectedPlaces(places: List<Parking>?, picked: Parking?, onPick: (P
         places.orEmpty().forEachIndexed { index, parking ->
             NumberedParking(index + 1, parking, onClick = { onPick(parking) }, isChosen = parking.source == picked?.source)
         }
+    }
+}
+
+/** Calls [onUnfold] once each time the list [is open][isOpen], as soon as it [has places][hasPlaces]. */
+@Composable
+private fun TellsOfUnfolding(isOpen: Boolean, hasPlaces: Boolean, onUnfold: () -> Unit) {
+    val currentOnUnfold by rememberUpdatedState(onUnfold)
+    var isTold by remember { mutableStateOf(false) }
+    LaunchedEffect(isOpen, hasPlaces) {
+        if (isOpen && hasPlaces && !isTold) currentOnUnfold()
+        isTold = isOpen && (isTold || hasPlaces)
     }
 }
 

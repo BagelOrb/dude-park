@@ -229,6 +229,27 @@ class HomeViewModelTest {
         assertEquals("not beside itself", emptyList<ParkingSource>(), vm.state.others?.map { it.source })
     }
 
+    /** Two cars at home: mine stands there already as I come back in the other one, which the app has in town. */
+    @Test
+    fun aRideToWhereMyOtherCarStandsIsAmongTheDetectedPlaces() = runTest {
+        day.record()
+        day.vehicles.add(Vehicle(0, Transport.VEHICLE, 0, "Mine"))
+        day.vehicles.add(Vehicle(0, Transport.VEHICLE, 0, "Red car"))
+        val (mine, red) = day.vehicles.stored
+        day.addPin(1, east = 12_000.0, minutesAgo = 600, vehicle = mine)
+        day.addPin(2, east = 6_000.0, minutesAgo = 65, vehicle = red)
+        val vm = watched()
+        vm.choose(vm.state.answers.first { it.vehicle?.name == "Red car" })
+
+        vm.setMode(HomeMode.CHANGE_LOCATION)
+
+        val home = checkNotNull(vm.state.others).single()
+        assertTrue("$home", home.source is ParkingSource.RideEnd)
+        vm.correctTo(home)
+        assertEquals("both", listOf("Mine", "Red car"), vm.state.current?.parked?.mapNotNull { it.vehicle?.name }?.sorted())
+        assertEquals(home.place, vm.state.shown?.place)
+    }
+
     @Test
     fun theEndOfADriveIsNotWhereMyOnlyBicycleStands() = runTest {
         day.vehicles.add(Vehicle(0, Transport.BICYCLE, 0, "Gazelle"))

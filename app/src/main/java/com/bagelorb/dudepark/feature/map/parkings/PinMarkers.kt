@@ -31,6 +31,8 @@ sealed interface PinMarker {
 
 internal fun Place.toGeoPoint() = GeoPoint(latitude, longitude)
 
+internal fun GeoPoint.toPlace() = Place(latitude, longitude)
+
 /** A parking mark doesn't tell what is parked there, so it has a look of its own. */
 private val MARK_LOOK = PinLook(PinIcon.PARKING, PinColor.PURPLE)
 

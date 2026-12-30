@@ -108,6 +108,10 @@ class HomeContentTest {
                         calls += "pick ${it.timeMillis}"
                         state = state.copy(picked = it)
                     },
+                    onUnfold = {
+                        calls += "unfold"
+                        map.bringInView(state.others)
+                    },
                     onSet = { calls += "park" },
                     onAdd = { calls += "add" },
                     onFind = onFind,
@@ -155,6 +159,7 @@ class HomeContentTest {
 
         host.press("Show detected places")
         host.shoot("home-change-places")
+        assertEquals("the map shows them too", "unfold", calls.last())
         host.press("Car? · stayed 6 min")
         assertEquals("pick ${ride.timeMillis}", calls.last())
         assertTrue("no page", "Set here" in host.texts())
@@ -163,6 +168,36 @@ class HomeContentTest {
         host.back()
         assertEquals("back folds the list first", HomeMode.CHANGE_LOCATION, state.mode)
         assertFalse("Car? · stayed 6 min" in host.texts())
+    }
+
+    @Test
+    fun leavingWithTheListUnfoldedDoesNotKeepThePlacesInView() {
+        val host = host()
+        host.press("Show details")
+        host.press("Change location")
+        host.press("Show detected places")
+        assertEquals(1, map.inView.size)
+
+        host.press("Cancel")
+
+        assertTrue(map.inView.isEmpty())
+    }
+
+    @Test
+    fun placesThatAreLookedForAgainWhileTheListIsOpenDoNotZoomTheMapAgain() {
+        val host = host()
+        host.press("Show details")
+        host.press("Change location")
+        host.press("Show detected places")
+        state = state.copy(others = null)
+        host.idle()
+        state = state.copy(others = listOf(ride))
+        host.idle()
+        assertEquals(1, calls.count { it == "unfold" })
+
+        host.press("Hide detected places")
+        host.press("Show detected places")
+        assertEquals(2, calls.count { it == "unfold" })
     }
 
     @Test
@@ -374,7 +409,7 @@ class HomeContentTest {
             DudeParkTheme(darkTheme = false) {
                 MapAndForm(
                     map = { Box(Modifier.fillMaxSize().onSizeChanged { mapHeight = it.height }) },
-                    form = { AddVehicleContent(adding, AddVehicleActions({}, {}, {}, {}, {})) },
+                    form = { AddVehicleContent(adding, AddVehicleActions({}, {}, {}, {}, {}, {})) },
                 )
             }
         }
@@ -392,7 +427,7 @@ class HomeContentTest {
         val guess = car.copy(source = ParkingSource.Pin(3), vehicle = null)
         val picked = mutableListOf<Parking>()
         val adding = AddVehicleUiState("Red car", places = listOf(guess, ride), chosen = guess, looks = looks, ring = testRingRules)
-        val actions = AddVehicleActions({}, { calls += it }, { calls += it.name }, { picked += it }, { calls += "add" })
+        val actions = AddVehicleActions({}, { calls += it }, { calls += it.name }, { picked += it }, { calls += "unfold" }, { calls += "add" })
         val host = ComposeHost { DudeParkTheme(darkTheme = false) { AddVehicleContent(adding, actions) } }
         assertFalse("collapsed", "Car? · stayed 6 min" in host.texts())
 
@@ -404,7 +439,7 @@ class HomeContentTest {
         host.press("Add here")
 
         assertEquals(listOf(ride), picked)
-        assertEquals(listOf("VAN", "add"), calls)
+        assertEquals(listOf("unfold", "VAN", "add"), calls)
     }
 
     /** The scaffold puts it at the edge of the screen while the sheet is up. */

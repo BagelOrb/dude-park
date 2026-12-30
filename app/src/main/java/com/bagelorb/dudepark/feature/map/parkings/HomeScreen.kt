@@ -126,6 +126,7 @@ fun HomeScreen(
         onMode = onMode,
         onItWasHere = viewModel::correctTo,
         onPick = onPick,
+        onUnfold = { map.bringInView(state.others) },
         onSet = { viewModel.setLocation(ring.place()) { parking, place -> viewModels?.details?.move(parking, place) } },
         onAdd = onAdd,
         onFind = links.onFind,

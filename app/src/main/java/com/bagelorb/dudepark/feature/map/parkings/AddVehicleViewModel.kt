@@ -75,7 +75,7 @@ class AddVehicleViewModel(
 
     private val places: Flow<List<Parking>?> = flow {
         emit(null)
-        emitAll(parkings.others(shown = parkings.current.first().parked.filterNot { it.isGuess }))
+        emitAll(parkings.others(known = parkings.current.first().parked.filterNot { it.isGuess }))
     }
 
     val uiState: StateFlow<AddVehicleUiState> = combine(local, places, latestLoc) { local, places, recorded ->

@@ -10,6 +10,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
+import com.bagelorb.dudepark.domain.pins.metersBetween
 import com.bagelorb.dudepark.feature.map.CameraMove
 import com.bagelorb.dudepark.feature.map.CameraTarget
 import com.bagelorb.dudepark.feature.map.GeoPoint
@@ -30,6 +33,9 @@ interface ParkingCamera {
 
     /** Zooms so that [meters] fit across the shortest side of the uncovered map, around its middle. */
     fun zoomTo(meters: Double)
+
+    /** Zooms out as far as it takes to have what is within [meters] of the middle of the uncovered map in view; never in. */
+    fun zoomOutTo(meters: Double)
 
     /** Zooms in by [factor] around the middle of the uncovered map. */
     fun zoomBy(factor: Float)
@@ -57,7 +63,32 @@ class ParkingMapState(internal var before: GeoPoint? = null, ringMeters: Float? 
     /** Whether the user moved or zoomed the map, or had it brought to a place, since it last went to a camera. */
     internal var isMoved = false
 
-    internal fun onPan() = panListeners.toList().forEach { it() }
+    /** What is to be in view, whatever the size of the map, until the user or something else moves it. */
+    internal var inView by mutableStateOf(emptyList<GeoPoint>())
+        private set
+
+    internal fun onPan() {
+        inView = emptyList()
+        panListeners.toList().forEach { it() }
+    }
+
+    /** The user moved or zoomed the map. */
+    internal fun onMove() {
+        isMoved = true
+        inView = emptyList()
+    }
+
+    /** Zooms out until all [points] are in view, around the middle of the uncovered map, which stays where it is. */
+    fun bringInView(points: List<GeoPoint>) {
+        if (points.isNotEmpty()) driver?.settle() // or a fling would change what is in the middle
+        inView = points
+    }
+
+    /** Does what [bringInView] asked for, in the map as it is now. */
+    internal fun zoomOutToView() {
+        val centre = centre() ?: return
+        inView.maxOfOrNull { metersBetween(centre.toPlace(), it.toPlace()) }?.let { driver?.zoomOutTo(it) }
+    }
 
     /** The place in the middle of the uncovered map; null until the map is loaded. */
     fun centre(): GeoPoint? = driver?.centre()
@@ -65,13 +96,13 @@ class ParkingMapState(internal var before: GeoPoint? = null, ringMeters: Float? 
     /** Puts [point] in the middle of the uncovered map, at the zoom it has. Nothing happens until the map is loaded. */
     fun centreOn(point: GeoPoint) {
         driver?.execute(CameraMove.Centre(point))
-        isMoved = true
+        onMove()
     }
 
     /** Puts [point] in the middle of the uncovered map, close up. Nothing happens until the map is loaded. */
     fun closeUpOn(point: GeoPoint) {
         driver?.execute(CameraMove.CloseUp(point))
-        isMoved = true
+        onMove()
     }
 
     /**
@@ -97,12 +128,14 @@ class ParkingMapState(internal var before: GeoPoint? = null, ringMeters: Float? 
         before = null
         ringBefore = null
         ringMeters = null
+        inView = emptyList()
         returns++
     }
 
     /** To a camera with [point] in its middle that the map is given now, also if it was given that before and was moved since. */
     internal fun goTo(point: GeoPoint) {
         returns++
+        inView = emptyList()
         ringBefore = ringMeters
         before = point // where it is, should the screen be made anew before the map is loaded
     }
@@ -137,7 +170,7 @@ internal fun ParkingMap(
     val host = rememberMapHost()
     val currentMarkers by rememberUpdatedState(markers)
     val currentOnTap by rememberUpdatedState(onTap)
-    ParkingMapEffects(host, markers, me, way, state::onPan, onMove = { state.isMoved = true }) { index ->
+    ParkingMapEffects(host, markers, me, way, state::onPan, state::onMove) { index ->
         currentMarkers.getOrNull(index)?.let(currentOnTap)
     }
     val driver = rememberMapCameraDriver(host)
@@ -156,7 +189,10 @@ internal fun ParkingMap(
         }
         shown = wanted
     }
-    MapHostView(host, modifier)
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    // After the camera above, which has a zoom of its own.
+    LaunchedEffect(driver, state.inView, size, camera, coveredPx) { state.zoomOutToView() }
+    MapHostView(host, modifier.onSizeChanged { size = it })
 }
 
 /** What a [ParkingMap] was brought to, and why it can have to go there again. */

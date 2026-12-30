@@ -64,7 +64,7 @@ class ParkingFinderTest {
     fun theOtherParkingsAreWhereTheDrivesEndedNewestFirst() = runTest {
         record()
 
-        val others = finder().others(shown = emptyList()).first()
+        val others = finder().others().first()
 
         assertEquals(2, others.size)
         assertNear(12_000.0, others[0])
@@ -77,7 +77,7 @@ class ParkingFinderTest {
         pins.addPin(pin(1, 12_000.0))
         val finder = finder()
 
-        val others = finder.others(finder.current.first().guesses).first()
+        val others = finder.others(shown = finder.current.first().guesses.single()).first()
 
         assertNear(6_000.0, others.single())
     }
@@ -86,7 +86,7 @@ class ParkingFinderTest {
     fun theOthersGoBackAsFarAsTheSettingSays() = runTest {
         record()
 
-        val others = finder(mapOf("pins.candidateHours" to 1)).others(emptyList()).first()
+        val others = finder(mapOf("pins.candidateHours" to 1)).others().first()
 
         assertNear(12_000.0, others.single())
     }
@@ -95,7 +95,7 @@ class ParkingFinderTest {
     fun theLastTripToAParkingTellsWhenItWasAndItsWay() = runTest {
         record()
         val finder = finder()
-        val (second, first) = finder.others(emptyList()).first()
+        val (second, first) = finder.others().first()
 
         val trip = checkNotNull(finder.lastTrip(second))
 
@@ -109,7 +109,7 @@ class ParkingFinderTest {
     @Test
     fun aParkingWithoutARecordedTripHasNoLastTrip() = runTest {
         record()
-        val parking = finder().others(emptyList()).first().first()
+        val parking = finder().others().first().first()
 
         assertNull(finder().lastTrip(parking.copy(transport = Transport.BICYCLE)))
         assertNull(finder().lastTrip(parking.copy(timeMillis = parking.timeMillis - 86_400_000)))
