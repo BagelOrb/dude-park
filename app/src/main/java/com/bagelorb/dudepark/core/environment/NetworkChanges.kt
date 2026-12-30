@@ -7,6 +7,9 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 
+/** Whether the phone has a network now. */
+fun hasNetwork(context: Context): Boolean = context.getSystemService(ConnectivityManager::class.java).activeNetwork != null
+
 /** Emits each time the phone gets another network than it had, or one after none; not for the one it has at the start. */
 fun networkChanges(context: Context): Flow<Unit> = callbackFlow {
     val manager = context.getSystemService(ConnectivityManager::class.java)

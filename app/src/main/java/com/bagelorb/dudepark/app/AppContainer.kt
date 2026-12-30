@@ -44,6 +44,7 @@ import com.bagelorb.dudepark.core.datasource.ViewedParkPins
 import com.bagelorb.dudepark.core.environment.AndroidDeviceEnvironment
 import com.bagelorb.dudepark.core.environment.DeviceEnvironment
 import com.bagelorb.dudepark.core.environment.downloadText
+import com.bagelorb.dudepark.core.environment.hasNetwork
 import com.bagelorb.dudepark.core.environment.networkChanges
 import com.bagelorb.dudepark.core.export.DataExporter
 import com.bagelorb.dudepark.core.export.ExportApp
@@ -192,7 +193,7 @@ class AppContainer(context: Context) {
     )
 
     /** Where every map gets its streets when MapLibre itself couldn't load them. */
-    val basemapServer = BasemapServer(networkChanges(appContext), settingsRepository) { timeout ->
+    val basemapServer = BasemapServer(networkChanges(appContext), settingsRepository, { hasNetwork(appContext) }) { timeout ->
         downloadText(URL(MapLibreAdapter.STYLE_URL), timeout)
     }
 

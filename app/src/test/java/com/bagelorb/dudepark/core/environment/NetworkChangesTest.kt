@@ -7,6 +7,8 @@ import app.cash.turbine.test
 import com.bagelorb.dudepark.core.testing.TestKind
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
@@ -46,6 +48,15 @@ class NetworkChangesTest {
             callbacks.single().onAvailable(ShadowNetwork.newInstance(7))
             awaitItem()
         }
+    }
+
+    @Test
+    fun flightModeIsNoNetwork() {
+        assertTrue(hasNetwork(context))
+
+        shadowOf(manager).setActiveNetworkInfo(null)
+
+        assertFalse(hasNetwork(context))
     }
 
     @Test

@@ -49,7 +49,10 @@ Around each is a shaded circle of its accuracy, as around the locs of the raw da
 ## The basemap without a network
 Every map waits at most `map.streetsPatienceSeconds` for the streets (they come at once when MapLibre still has them in its cache). When they fail or
 take longer, the pins, circles, lines and the phone's own dot are drawn on an empty basemap in the colour of the streets' background, and everything on
-the map works as usual. No message says so. The streets come by themselves: they are asked for as soon as the phone gets another network and when one returns to the app, and
+the map works as usual. A crossed-out cloud (`NoStreetsIcon`) above the my-location button says so until the streets are there. On Home a pin alone
+tells nothing then, so the map of the answer shows it together with the phone: once for each answer, or when the phone's place is known later, but not
+after the user moved the map (`ShownCameras`). A trip, the details and a location chooser keep their own camera. Without a network, or after another map waited in
+vain, it waits only `map.streetsBriefPatienceSeconds`, for what is in the cache. The streets come by themselves: they are asked for as soon as the phone gets another network and when one returns to the app, and
 else every `map.streetsRetrySeconds` while the map is on the screen. The camera and what is drawn stay when they arrive. How: [architecture](architecture.md#the-basemap).
 
 ## Location chooser (`LocationChooser`)

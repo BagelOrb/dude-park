@@ -23,6 +23,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.bagelorb.dudepark.feature.map.Basemap
 import com.bagelorb.dudepark.feature.map.LocalBasemapServer
 import com.bagelorb.dudepark.feature.map.bringStreets
 import org.maplibre.android.MapLibre
@@ -36,6 +37,10 @@ class MapHost internal constructor(internal val view: MapView) {
 
     /** Another one, with nothing drawn on it yet, when the streets take the place of the empty basemap. */
     internal var style by mutableStateOf<Style?>(null)
+
+    /** What lies under what is drawn; null until there is a [style]. */
+    var basemap by mutableStateOf<Basemap.Shown?>(null)
+        internal set
 
     /** Whether the view has a size: the camera can't be fitted before that. */
     internal var laidOut by mutableStateOf(false)
@@ -125,7 +130,7 @@ internal fun MapContentEffects(host: MapHost, content: MapContent, ornamentsLift
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(map, server, lifecycle) {
         val readyMap = map ?: return@LaunchedEffect
-        val basemap = MapLibreBasemap(host.view, readyMap) { loadedStyle ->
+        val basemap = MapLibreBasemap(host, readyMap) { loadedStyle ->
             content.onStyleLoaded(loadedStyle, context)
             host.style = loadedStyle
         }

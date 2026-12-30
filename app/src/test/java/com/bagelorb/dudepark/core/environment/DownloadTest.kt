@@ -6,7 +6,13 @@ import java.net.ServerSocket
 import java.net.URL
 import java.time.Duration
 import kotlin.concurrent.thread
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -42,6 +48,27 @@ class DownloadTest {
     @Test
     fun aServerThatDoesNotAnswerIsGivenUp() = runTest {
         assertNull(download(answer = null, timeout = Duration.ofMillis(50)))
+    }
+
+    @Test
+    fun aCancelledDownloadEndsAtOnceAndClosesItsConnection() = runBlocking {
+        ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
+            server.soTimeout = 5_000
+            val download = launch(Dispatchers.Default) {
+                downloadText(URL("http://127.0.0.1:${server.localPort}/style"), Duration.ofSeconds(20))
+            }
+            withContext(Dispatchers.IO) {
+                server.accept().use { socket ->
+                    socket.soTimeout = 5_000
+                    val request = socket.getInputStream().bufferedReader()
+                    request.lineSequence().takeWhile { it.isNotEmpty() }.count()
+
+                    withTimeout(2_000) { download.cancelAndJoin() }
+
+                    assertNull("closed", request.readLine())
+                }
+            }
+        }
     }
 
     @Test

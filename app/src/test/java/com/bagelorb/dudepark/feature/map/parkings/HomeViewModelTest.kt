@@ -386,6 +386,23 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun withoutStreetsTheAnswerIsShownWithThePhone() = runTest {
+        add("Red car")
+        val vm = watched()
+        val parking = checkNotNull(vm.state.shown).place.toGeoPoint()
+        val far = GeoPoint(parking.latitude + 0.1, parking.longitude)
+        val near = GeoPoint(parking.latitude + 0.0002, parking.longitude)
+
+        assertEquals(cameraFor(listOf(parking, far)), cameraWithoutStreetsOf(vm.state, far, isUnderWay = false))
+        val between = CameraTarget.Single(GeoPoint(parking.latitude + 0.0001, parking.longitude))
+        assertEquals("close by", between, cameraWithoutStreetsOf(vm.state, near, isUnderWay = false))
+        assertNull("not known", cameraWithoutStreetsOf(vm.state, null, isUnderWay = false))
+        assertNull("the trip is shown", cameraWithoutStreetsOf(vm.state, far, isUnderWay = true))
+        vm.setMode(HomeMode.DETAILS)
+        assertNull("the details", cameraWithoutStreetsOf(vm.state, far, isUnderWay = false))
+    }
+
+    @Test
     fun theOnlyCarIsStillMeantAfterItsParkingIsRemoved() = runTest {
         add("Red car")
         val vm = watched()

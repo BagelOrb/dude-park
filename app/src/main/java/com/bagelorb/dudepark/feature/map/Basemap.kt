@@ -1,13 +1,16 @@
 package com.bagelorb.dudepark.feature.map
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.bagelorb.dudepark.core.settings.SettingKey
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.SettingsAccess
 import java.time.Duration
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** What lies under everything the app draws on a map: the streets, or an empty one while those can't be had. */
@@ -27,22 +30,43 @@ interface Basemap {
     enum class Shown { EMPTY, STREETS }
 }
 
-/** Where the streets come from when they weren't there at first: [download] gets their style, or null, within the time it is given. */
+/**
+ * Where the streets come from when they weren't there at first: [download] gets their style, or null, as when the server is silent for
+ * longer than the time it is given.
+ */
 class BasemapServer(
     /** Each time the phone gets another network than it had, or one after none. */
     val networkChanges: Flow<Unit>,
     private val settings: SettingsAccess,
+    private val isOnline: () -> Boolean,
     private val download: suspend (Duration) -> String?,
 ) {
-    /** How long a map stays blank for the streets. */
-    val patience: Duration get() = seconds(settings.settings.value[SettingKeys.MAP_STREETS_PATIENCE_SECONDS])
+    /** Whether a map waited for it in vain and none has had its streets since. Main thread only. */
+    private var isSlow = false
+
+    /**
+     * How long a map stays blank for the streets. Without a network MapLibre doesn't say that they can't be had, so then, as when the
+     * server [is slow][isSlow], it is only as long as it takes to read what the phone kept.
+     */
+    val patience: Duration
+        get() = secondsOf(
+            if (isSlow || !isOnline()) SettingKeys.MAP_STREETS_BRIEF_PATIENCE_SECONDS else SettingKeys.MAP_STREETS_PATIENCE_SECONDS,
+        )
+
+    internal fun onWaitedInVain() {
+        if (isOnline()) isSlow = true // else it says nothing about the server
+    }
+
+    internal fun onStreets() {
+        isSlow = false
+    }
 
     /** The time between two attempts while the network stays the same. */
-    val retryInterval: Duration get() = seconds(settings.settings.value[SettingKeys.MAP_STREETS_RETRY_SECONDS])
+    val retryInterval: Duration get() = secondsOf(SettingKeys.MAP_STREETS_RETRY_SECONDS)
 
-    suspend fun style(): String? = download(retryInterval)
+    suspend fun style(): String? = download(secondsOf(SettingKeys.MAP_STREETS_TIMEOUT_SECONDS))
 
-    private fun seconds(count: Int) = Duration.ofSeconds(count.toLong())
+    private fun secondsOf(key: SettingKey<Int>) = Duration.ofSeconds(settings.settings.value[key].toLong())
 }
 
 /** The [BasemapServer] of all maps. */
@@ -54,20 +78,18 @@ val LocalBasemapServer = staticCompositionLocalOf<BasemapServer> { error("No bas
  */
 suspend fun bringStreets(map: Basemap, server: BasemapServer) {
     if (map.shown == null) {
-        withTimeoutOrNull(server.patience.toMillis()) { map.load() }
+        withTimeoutOrNull(server.patience.toMillis()) { map.load() } ?: server.onWaitedInVain()
         if (map.shown == null) map.showEmpty()
     }
-    if (map.shown == Basemap.Shown.STREETS) return
-    coroutineScope {
-        // One that comes during an attempt still counts: the attempt may have been on the network from before.
-        val changes = Channel<Unit>(Channel.CONFLATED)
-        val watch = launch { server.networkChanges.collect { changes.trySend(Unit) } }
-        while (!map.takesStreetsOf(server)) withTimeoutOrNull(server.retryInterval.toMillis()) { changes.receive() }
-        watch.cancel()
-    }
+    if (map.shown == Basemap.Shown.EMPTY) server.styles().first { style -> map.show(style).also { isRead -> if (!isRead) map.showEmpty() } }
+    server.onStreets()
 }
 
-private suspend fun Basemap.takesStreetsOf(server: BasemapServer): Boolean {
-    val style = server.style() ?: return false
-    return show(style).also { isRead -> if (!isRead) showEmpty() }
+/** The answers of the server, asked now, at each change of the network, which ends an attempt that is going on, and each interval. */
+@OptIn(ExperimentalCoroutinesApi::class)
+private fun BasemapServer.styles(): Flow<String> = networkChanges.onStart { emit(Unit) }.transformLatest {
+    while (true) {
+        style()?.let { emit(it) }
+        delay(retryInterval.toMillis())
+    }
 }

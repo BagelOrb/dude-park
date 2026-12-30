@@ -128,8 +128,8 @@ separate: `TapShiftEffect`, with the pure `tapShift`. The rules: [ui](ui.md).
 ### The basemap
 What lies under the drawn layers is a MapLibre style, and a style change drops all sources, layers and images. Three facts of MapLibre 13.8
 shape `bringStreets`, which decides when a map gets which style (`MapLibreBasemap` carries it out):
-- A style that fails to load leaves the map without one, so nothing can be drawn. MapLibre retries by itself, but until then nothing shows. So
-  the empty style, a text in the app, takes its place; it loads within the call and ends those retries.
+- A style that fails to load leaves the map without one, so nothing can be drawn, and without a network MapLibre puts the request off without
+  telling. So there is a time limit too, and then the empty style, a text in the app, takes its place; it loads within the call and ends MapLibre's own attempts.
 - `setStyle` takes the images of the old style away at once, before the new one is there. A second attempt by address would therefore
   hide the pins for as long as the server takes to answer. So `BasemapServer` downloads the style beside the map, and only its text goes to `setStyle`.
 - The native camera only takes the place a style asks for while it was never moved, so the camera stays.

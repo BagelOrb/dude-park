@@ -8,18 +8,18 @@ import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 
 /**
- * The basemap of [map] is its style. Another style takes everything drawn along, so [onStyle] has to draw it again on each. The camera
- * stays, once it was moved. Main thread only.
+ * The basemap of [map], the one of [host], is its style. Another style takes everything drawn along, so [onStyle] has to draw it again
+ * on each. The camera stays, once it was moved. Main thread only.
  */
 internal class MapLibreBasemap(
-    private val view: MapView,
+    private val host: MapHost,
     private val map: MapLibreMap,
     private val onStyle: (Style) -> Unit,
 ) : Basemap {
-    override var shown: Basemap.Shown? = null
-        private set
+    private val view = host.view
+    override val shown get() = host.basemap
 
-    // MapLibre keeps trying by itself after a failure, and tells of each. That ends when it is given another style.
+    // MapLibre keeps trying by itself after a failure, until it is given another style. Without a network it tells nothing at all.
     override suspend fun load() = suspendCancellableCoroutine { waiting ->
         var onFailure: MapView.OnDidFailLoadingMapListener? = null
         fun finish() {
@@ -34,8 +34,18 @@ internal class MapLibreBasemap(
 
     override fun showEmpty() {
         set(Style.Builder().fromJson(EMPTY_STYLE), Basemap.Shown.EMPTY)
-        // MapLibre covers the view until it has drawn a few frames of a style, which an empty one may never need.
-        view.foreground = null
+        drawUntilUncovered()
+    }
+
+    /** MapLibre covers the view until it has drawn a few frames of a style. An empty one may not need as many, so this asks for them. */
+    private fun drawUntilUncovered() {
+        view.addOnDidFinishRenderingFrameListener(
+            object : MapView.OnDidFinishRenderingFrameListener {
+                override fun onDidFinishRenderingFrame(fully: Boolean, frameEncodingTime: Double, frameRenderingTime: Double) {
+                    if (view.foreground == null) view.removeOnDidFinishRenderingFrameListener(this) else map.triggerRepaint()
+                }
+            },
+        )
     }
 
     // A style given as text is there, or refused, when `setStyle` returns.
@@ -45,7 +55,7 @@ internal class MapLibreBasemap(
     }
 
     private fun set(style: Style.Builder, kind: Basemap.Shown, onLoaded: () -> Unit = {}) = map.setStyle(style) {
-        shown = kind
+        host.basemap = kind
         onStyle(it)
         onLoaded()
     }

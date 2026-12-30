@@ -77,3 +77,13 @@ internal fun cameraOf(state: HomeUiState, me: GeoPoint?, way: List<GeoPoint> = e
     if (parking != null && (isUnderWay || state.mode == HomeMode.DETAILS)) return cameraFor(way + parking)
     return cameraFor(listOfNotNull(parking ?: me))
 }
+
+/**
+ * What the home map looks at instead of [cameraOf] while it has no streets: the answer together with [me], as a pin alone tells nothing
+ * then. Null for the same, as where a trip is shown.
+ */
+internal fun cameraWithoutStreetsOf(state: HomeUiState, me: GeoPoint?, isUnderWay: Boolean): CameraTarget? {
+    if (isUnderWay || state.mode != HomeMode.ANSWER) return null
+    val parking = state.shown?.place?.toGeoPoint() ?: return null
+    return me?.let { cameraFor(listOf(parking, it)) }
+}

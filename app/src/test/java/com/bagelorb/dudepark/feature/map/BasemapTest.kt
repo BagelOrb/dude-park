@@ -22,20 +22,26 @@ import org.junit.experimental.categories.Category
 class BasemapTest {
     private val settings = testSettingsRepository().apply {
         set(SettingKeys.MAP_STREETS_PATIENCE_SECONDS.name, 4)
+        set(SettingKeys.MAP_STREETS_BRIEF_PATIENCE_SECONDS.name, 1)
         set(SettingKeys.MAP_STREETS_RETRY_SECONDS.name, 30)
     }
     private val networkChanges = MutableSharedFlow<Unit>()
 
     /** What the server answers, and when it was asked. */
     private var answer: String? = null
+    private var isHanging = false
+    private var isOnline = true
     private val askedAt = mutableListOf<Long>()
 
+    private var server: BasemapServer? = null
+
     private fun TestScope.bring(map: Basemap) = launch {
-        val server = BasemapServer(networkChanges, settings) {
+        val asked = server ?: BasemapServer(networkChanges, settings, { isOnline }) {
             askedAt += currentTime
+            if (isHanging) awaitCancellation()
             answer
-        }
-        bringStreets(map, server)
+        }.also { server = it }
+        bringStreets(map, asked)
     }
 
     /** [onLoad] is what the first load does; a style can be read when it is [STYLE]. */
@@ -83,6 +89,65 @@ class BasemapTest {
         runCurrent()
 
         assertEquals(Shown.EMPTY, map.shown)
+        job.cancel()
+    }
+
+    @Test
+    fun withoutANetworkOnlyTheStreetsThePhoneKeptAreWaitedFor() = runTest {
+        isOnline = false
+        val map = FakeBasemap { awaitCancellation() }
+
+        val job = bring(map)
+        advanceTimeBy(1_000)
+        assertEquals(null, map.shown)
+        runCurrent()
+
+        assertEquals(Shown.EMPTY, map.shown)
+        job.cancel()
+
+        isOnline = true
+        val next = FakeBasemap { awaitCancellation() }
+        val again = bring(next)
+        advanceTimeBy(4_000)
+        assertEquals("that says nothing about the server", null, next.shown)
+        again.cancel()
+    }
+
+    @Test
+    fun afterAServerThatDidNotAnswerTheNextMapsWaitBrieflyUntilStreetsHaveComeAgain() = runTest {
+        val first = bring(FakeBasemap { awaitCancellation() })
+        advanceTimeBy(4_001)
+        first.cancel()
+
+        val next = FakeBasemap { awaitCancellation() }
+        val job = bring(next)
+        advanceTimeBy(1_001)
+        assertEquals(Shown.EMPTY, next.shown)
+
+        answer = STYLE
+        networkChanges.emit(Unit)
+        job.join()
+        val last = FakeBasemap { awaitCancellation() }
+        val again = bring(last)
+        advanceTimeBy(4_000)
+        assertEquals(null, last.shown)
+        again.cancel()
+    }
+
+    @Test
+    fun anotherNetworkEndsAnAttemptThatHangs() = runTest {
+        val map = FakeBasemap {}
+        isHanging = true
+        val job = bring(map)
+        advanceTimeBy(5_000)
+
+        isHanging = false
+        answer = STYLE
+        networkChanges.emit(Unit)
+        runCurrent()
+
+        assertEquals(Shown.STREETS, map.shown)
+        assertEquals(listOf(0L, 5_000L), askedAt)
         job.cancel()
     }
 
