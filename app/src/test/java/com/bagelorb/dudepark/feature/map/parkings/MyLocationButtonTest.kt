@@ -1,6 +1,5 @@
 package com.bagelorb.dudepark.feature.map.parkings
 
-import android.graphics.Bitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,10 +10,10 @@ import com.bagelorb.dudepark.core.location.LocResult
 import com.bagelorb.dudepark.core.testing.ComposeHost
 import com.bagelorb.dudepark.core.testing.FakeLocationSource
 import com.bagelorb.dudepark.core.testing.TestKind
+import com.bagelorb.dudepark.core.testing.TestTheme
 import com.bagelorb.dudepark.core.testing.aLoc
-import com.bagelorb.dudepark.core.testing.render
+import com.bagelorb.dudepark.core.testing.shoot
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
-import com.bagelorb.dudepark.core.ui.DudeParkTheme
 import com.bagelorb.dudepark.feature.map.GeoPoint
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
@@ -42,19 +41,13 @@ class MyLocationButtonTest {
     private var about by mutableStateOf("the answer")
 
     private fun host() =
-        ComposeHost { DudeParkTheme(darkTheme = false) { if (isShown) MyLocationButton(viewModel, map, about = about) } }
+        ComposeHost { TestTheme { if (isShown) MyLocationButton(viewModel, map, about = about) } }
 
     private fun ComposeHost.label() = nodes().flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }.single()
 
     private fun ComposeHost.press() {
         nodes().first { it.config.contains(SemanticsActions.OnClick) }.config[SemanticsActions.OnClick].action!!.invoke()
         idle()
-    }
-
-    /** Kept when `DUDEPARK_SHOTS` names a folder, to look at. */
-    private fun ComposeHost.shoot(name: String) {
-        val folder = System.getenv("DUDEPARK_SHOTS") ?: return
-        java.io.File(folder, "$name.png").outputStream().use { render(view).compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test
@@ -112,7 +105,7 @@ class MyLocationButtonTest {
     fun itTellsWhereThePhoneIsAndGoesOnLooking() {
         val found = mutableListOf<GeoPoint>()
         source.lastKnown = aLoc(latitude = 51.0)
-        val host = ComposeHost { DudeParkTheme(darkTheme = false) { MyLocationButton(viewModel, found::add) } }
+        val host = ComposeHost { TestTheme { MyLocationButton(viewModel, found::add) } }
 
         host.press()
         assertEquals(listOf(GeoPoint(51.0, 5.0)), found)

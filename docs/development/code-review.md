@@ -19,6 +19,9 @@ Don't merge the two lists: a change can pass one and fail the other.
 - Docs are updated (see the [workflow](workflow.md) list); every doc is still
   linked from `README.md`.
 - PR body has evidence (test output, screenshots) and a merge-danger call.
+- A change that the user sees has its *UX* part filled in: the task, the choice and what the
+  [UX review](../design/ux.md#reviewing) found. An open finding that **blocks**, or a missing review, is a blocking finding here. Don't
+  redo that review.
 - The `Tests:` line [fits the change](testing.md#choosing-tests); too few for what the change can break is a finding. Fewer than all is not.
 - Report what affects correctness, architecture or maintainability; skip
   pure style: `scripts/lint.sh` checks that.

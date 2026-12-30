@@ -32,7 +32,7 @@ The owner's taste, for every new or changed screen:
   not "You said your red car is here". An explanation is for a dialog, an error, an empty screen or a setting's summary.
 - **Edit in place.** Something is changed where it is shown, by tapping it, not on a separate screen or tab.
 
-How the screens apply this is in [user interface](../design/ui.md).
+How the screens apply this is in [user interface](../design/ui.md); how to decide what is easy to use, in [UX](../design/ux.md).
 
 ## Automatic checks
 `scripts/lint.sh` runs them all in about 10 seconds, without Gradle or the Android

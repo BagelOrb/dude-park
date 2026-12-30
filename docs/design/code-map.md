@@ -4,7 +4,7 @@ Where to look first. Open only the row you need; each file starts with KDoc that
 [architecture](architecture.md). Paths are under `app/src/main/java/com/bagelorb/dudepark/`, tests mirror them under
 `app/src/test/`. The links are checked by `scripts/lint.sh`. Add a row for a new entry point, not for every file.
 
-How the user gets from one screen or dialog to another, and UX questions: [navigation](navigation.md).
+How the user gets from one screen or dialog to another, and UX questions: [navigation](navigation.md). How to decide on UX: [UX](ux.md).
 
 | To change… | Open |
 |------------|------|

@@ -1,7 +1,6 @@
 package com.bagelorb.dudepark.app
 
 import android.content.Context
-import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -14,8 +13,8 @@ import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.set
 import com.bagelorb.dudepark.core.testing.ComposeHost
 import com.bagelorb.dudepark.core.testing.TestKind
-import com.bagelorb.dudepark.core.testing.render
-import com.bagelorb.dudepark.core.ui.DudeParkTheme
+import com.bagelorb.dudepark.core.testing.TestTheme
+import com.bagelorb.dudepark.core.testing.shoot
 import com.bagelorb.dudepark.feature.account.SettingsPage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -39,7 +38,7 @@ class ScreensTest {
     @Composable
     private fun App(start: String) {
         navController = rememberNavController()
-        DudeParkTheme(darkTheme = false) {
+        TestTheme {
             NavHost(navController, startDestination = start) {
                 homeGraph(container, navController)
                 settingsGraph(container, navController)
@@ -59,12 +58,6 @@ class ScreensTest {
         }
         generateSequence(node) { it.parent }.first { SemanticsActions.OnClick in it.config }.config[SemanticsActions.OnClick].action!!.invoke()
         idle()
-    }
-
-    /** Kept when `DUDEPARK_SHOTS` names a folder, to look at. */
-    private fun ComposeHost.shoot(name: String) {
-        val folder = System.getenv("DUDEPARK_SHOTS") ?: return
-        java.io.File(folder, "$name.png").outputStream().use { render(view).compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test

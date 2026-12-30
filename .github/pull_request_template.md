@@ -14,6 +14,13 @@ Closes #
 - **Before:** <!-- failing test run / screenshot / output -->
 - **After:** <!-- passing test run (command + output) / screenshot -->
 
+## UX
+
+<!-- Only when the user sees the change; else "not visible". docs/design/ux.md -->
+
+- **Task and choice:** <!-- which task of docs/product/users.md, the ways considered with their presses, why this one -->
+- **UX review:** <!-- what ux-reviewer found, and what was done about each -->
+
 ## Docs updated
 
 - [ ] Architecture / design docs

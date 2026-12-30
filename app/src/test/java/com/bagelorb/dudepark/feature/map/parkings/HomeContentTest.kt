@@ -2,7 +2,6 @@ package com.bagelorb.dudepark.feature.map.parkings
 
 import android.app.Application
 import android.content.Intent
-import android.graphics.Bitmap
 import android.view.MotionEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,9 +25,10 @@ import com.bagelorb.dudepark.core.testing.ComposeHost
 import com.bagelorb.dudepark.core.testing.FakeLocationSource
 import com.bagelorb.dudepark.core.testing.FakePlaceFinder
 import com.bagelorb.dudepark.core.testing.TestKind
+import com.bagelorb.dudepark.core.testing.TestTheme
 import com.bagelorb.dudepark.core.testing.render
+import com.bagelorb.dudepark.core.testing.shoot
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
-import com.bagelorb.dudepark.core.ui.DudeParkTheme
 import com.bagelorb.dudepark.core.ui.PinColor
 import com.bagelorb.dudepark.core.ui.PinIcon
 import com.bagelorb.dudepark.core.ui.PinLook
@@ -97,7 +97,7 @@ class HomeContentTest {
     }
 
     private fun host(onFind: (() -> Unit)? = { calls += "find" }) = ComposeHost {
-        DudeParkTheme(darkTheme = false) {
+        TestTheme {
             HomeContent(
                 state,
                 HomeSheetActions(
@@ -135,12 +135,6 @@ class HomeContentTest {
         val node = nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } || node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().contains(label) }
         generateSequence(node) { it.parent }.first { it.config.contains(SemanticsActions.OnClick) }.config[SemanticsActions.OnClick].action!!.invoke()
         idle()
-    }
-
-    /** Kept when `DUDEPARK_SHOTS` names a folder, to look at. */
-    private fun ComposeHost.shoot(name: String) {
-        val folder = System.getenv("DUDEPARK_SHOTS") ?: return
-        java.io.File(folder, "$name.png").outputStream().use { render(view).compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test
@@ -363,7 +357,7 @@ class HomeContentTest {
     @Test
     fun askingAboutGuessesTakesTheAnswerAndWhetherToAskAgain() {
         val answers = mutableListOf<Pair<Boolean, Boolean>>()
-        val host = ComposeHost { DudeParkTheme(darkTheme = false) { HideGuessesQuestion { hides, asksAgain -> answers += hides to asksAgain } } }
+        val host = ComposeHost { TestTheme { HideGuessesQuestion { hides, asksAgain -> answers += hides to asksAgain } } }
 
         host.press("Hide guesses")
         host.press("Don't ask again")
@@ -406,7 +400,7 @@ class HomeContentTest {
         val adding = AddVehicleUiState(places = places, looks = looks, ring = testRingRules)
         var mapHeight = 0
         val host = ComposeHost {
-            DudeParkTheme(darkTheme = false) {
+            TestTheme {
                 MapAndForm(
                     map = { Box(Modifier.fillMaxSize().onSizeChanged { mapHeight = it.height }) },
                     form = { AddVehicleContent(adding, AddVehicleActions({}, {}, {}, {}, {}, {})) },
@@ -428,7 +422,7 @@ class HomeContentTest {
         val picked = mutableListOf<Parking>()
         val adding = AddVehicleUiState("Red car", places = listOf(guess, ride), chosen = guess, looks = looks, ring = testRingRules)
         val actions = AddVehicleActions({}, { calls += it }, { calls += it.name }, { picked += it }, { calls += "unfold" }, { calls += "add" })
-        val host = ComposeHost { DudeParkTheme(darkTheme = false) { AddVehicleContent(adding, actions) } }
+        val host = ComposeHost { TestTheme { AddVehicleContent(adding, actions) } }
         assertFalse("collapsed", "Car? · stayed 6 min" in host.texts())
 
         host.press("Show detected places")

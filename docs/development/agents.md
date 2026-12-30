@@ -12,6 +12,8 @@ how we use them; the short rules they must follow are in
 - **Reviewer**: a *fresh* agent that hasn't seen the implementer's reasoning
   (that's the point). Reviews along the two axes in [code review](code-review.md)
   and posts the verdict on the PR. Does not edit code.
+- **UX reviewer** (`.claude/agents/ux-reviewer.md`): a *fresh* agent that walks the [user's tasks](../product/users.md) through
+  [pictures](ui-shots.md) of the screens, for a change that the user sees. Reports to the implementer; does not edit code.
 
 Implementation and review run on a fast model (Sonnet); planning and
 merging stay with the orchestrator.
@@ -48,8 +50,10 @@ and Matt Pocock's [skills](https://github.com/mattpocock/skills):
   (`.claude/hooks/guard-git.sh`) blocks direct pushes to `main`, force pushes
   and destructive resets. Branch protection on `main` is the backstop.
 - **Procedures as project skills** in `.claude/skills/` (`tdd`,
-  `review-pr`, `ship-ticket`), which point to these docs instead of
+  `review-pr`, `ship-ticket`, `ux`), which point to these docs instead of
   repeating them.
+- **Rules that load by themselves** in `.claude/rules/`: `ui.md` points to the `ux` skill as soon as a UI file is opened, so that
+  `CLAUDE.md` needn't say it all.
 - **Shared vocabulary**: the [glossary](../glossary.md) is used in code, tests and docs.
 - **Small PRs with a PR body that shows**: a summary visual, before/after
   evidence and a merge-danger call (one-way or two-way door, blast radius),

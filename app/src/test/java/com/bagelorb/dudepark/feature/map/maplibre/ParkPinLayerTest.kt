@@ -12,6 +12,7 @@ import com.bagelorb.dudepark.core.model.Picture
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.testing.TestKind
+import com.bagelorb.dudepark.core.testing.shoot
 import com.bagelorb.dudepark.core.ui.PinColor
 import com.bagelorb.dudepark.core.ui.PinIcon
 import com.bagelorb.dudepark.core.ui.PinLook
@@ -104,12 +105,6 @@ class ParkPinLayerTest {
             assertTrue("$icon", inner.count(Color.WHITE) > inner.width * inner.height / 12)
         }
         assertEquals("no two logos are the same", images.size, images.map { image -> image.count(Color.WHITE) to image.count(PinColor.RED.argb) }.distinct().size)
-    }
-
-    /** Kept when `DUDEPARK_SHOTS` names a folder, to look at. */
-    private fun shoot(name: String, image: Bitmap) {
-        val folder = System.getenv("DUDEPARK_SHOTS") ?: return
-        java.io.File(folder, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test
