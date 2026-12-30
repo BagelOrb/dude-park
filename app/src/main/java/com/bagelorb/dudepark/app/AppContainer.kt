@@ -131,7 +131,8 @@ class AppContainer(context: Context) {
 
     val parkingMarkRepository: ParkingMarkRepository = RoomParkingMarkRepository(database.parkingMarkDao(), clock)
     private val classCorrectionRepository: ClassCorrectionRepository = RoomClassCorrectionRepository(database.classCorrectionDao(), clock)
-    private val activityUpdates: ActivityUpdates = GoogleActivityUpdates(appContext, ActivityEstimateReceiver::class.java)
+    private val activityUpdates: ActivityUpdates =
+        GoogleActivityUpdates(appContext, ActivityEstimateReceiver::class.java) { locationPrerequisites.activityRecognitionGranted() }
 
     // Backup copy in Documents/DudePark/, and restoring from it by merging. Android 11+ only: the snapshot uses
     // `VACUUM INTO`, which needs SQLite 3.27, and Android 10 (API 29) ships 3.22.

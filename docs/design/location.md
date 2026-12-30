@@ -18,6 +18,9 @@ GPS rests while the user [is still](#still).
   Room location log. `TrackingService` (foreground service, type `location`,
   `START_STICKY`) hosts the recorder, shows an ongoing low-importance
   notification with a **Stop** action, and stops itself if the recorder fails.
+  *Stop*, also from the app, is a command to the service: the notification goes at once, but the service ends only when the
+  recorder has finished (last locs, park pins, backup copy). A *Start* meanwhile keeps the service and
+  waits for the last locs of the stopped recording, so the log stays in order.
   It is started from the visible tracking screen or its banner on Home.
 - <a id="keeps-running"></a>**Keeps running** ([spec](../specs/keep-tracking.md)):
   switching apps or swiping the app from the recents leaves the service alone.
@@ -92,9 +95,17 @@ receiver turns each `ActivityRecognitionResult` into an
 `goAsync()` in a coroutine. The estimate that belongs to a loc is the latest one
 at or before the loc, at most 2 minutes earlier (`estimateFor`).
 `ACTIVITY_RECOGNITION` is asked on Start (Android 10+) together with the
-location permissions; without it tracking still runs, `start()` only logs the
-refusal, and the tracking screen says activity isn't recorded. Only these
-estimates are built so far; the transition API below is still planned.
+location permissions; without it tracking still runs, `start()` returns false,
+and the tracking screen says activity isn't recorded. The recorder then tries
+again at each loc, so a permission granted while tracking gives estimates about
+a loc interval later.
+
+Play Services keeps the registration when the process dies while tracking, and
+its next estimate may start the process again. So an estimate that comes in
+while nothing is recorded is dropped and ends the updates
+(`endUpdatesUnlessRecording`); a recording that resumes after it asks for them anew.
+
+Only these estimates are built so far; the transition API below is still planned.
 
 ## <a id="still"></a>No GPS while still
 `StillSkippingSource` sits between the location source and the recorder.
@@ -114,7 +125,8 @@ estimates are built so far; the transition API below is still planned.
   standstill, on phones that can wake on significant motion, and begins again
   on movement. So GPS keeps resting without estimates, and the repeated locs of that
   time are written on a timer, up to one estimate interval ago. The timer stands still while the phone sleeps and
-  catches up after that, so stopping right after a sleep, or the process ending in one, can lose it.
+  catches up after that. *Stop* writes what is still missing, up to the same interval before the stop; only the process
+  ending in a sleep can lose it.
 - **Start:** each run begins with GPS on, and estimates from before it don't
   count. Without the permission or Play services there are no estimates, so
   GPS never rests.

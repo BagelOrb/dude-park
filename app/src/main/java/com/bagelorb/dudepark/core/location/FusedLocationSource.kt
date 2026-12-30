@@ -29,7 +29,7 @@ class FusedLocationSource(
 
     // The caller must hold fine location; a SecurityException (also on revocation) fails the flow.
     @SuppressLint("MissingPermission")
-    override fun locs(intervalMillis: Long): Flow<Loc> = callbackFlow {
+    override fun locs(intervalMillis: Long, onCancelled: suspend (List<Loc>) -> Unit): Flow<Loc> = callbackFlow {
         val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, intervalMillis)
             .setMinUpdateIntervalMillis(intervalMillis)
             .build()
