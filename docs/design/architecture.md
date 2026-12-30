@@ -141,6 +141,11 @@ shape `bringStreets`, which decides when a map gets which style (`MapLibreBasema
 
 `MapHost.style` becomes another object then, and the effects that draw have it as a key, so each draws its data again.
 
+### The size of the map
+MapLibre 13.8 (Vulkan) takes on a new size of its view only after some more drawn frames, and a map on which nothing moves draws none. So
+Home shows its map only once the sheet is measured, so it doesn't start at the height of the screen, and `MapHost` has a map draw on for a
+few frames after each later resize, such as when the sheet's answer changes (`ResizeFrames`).
+
 ## When to split into Gradle modules
 When the build gets noticeably slow, a package rule is broken in review more than once, or a second app needs `core` or
 `domain`. The packages are shaped for it: a package becomes a module.
