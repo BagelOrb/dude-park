@@ -411,7 +411,6 @@ class HomeViewModelTest {
         assertFalse(vm.state.asksToHideGuesses)
     }
 
-    /** My red car at pin 1 and my van at pin 2, both still there. */
     private val HomeViewModel.shows get() = state.shown?.source to state.mode
 
     @Test
