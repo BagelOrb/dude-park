@@ -41,6 +41,8 @@ class ParkingEdits(
     val vehicle: VehicleEdits?,
     /** Whether the location of what has left can be changed too, as on Home. */
     val changesWhatLeft: Boolean = false,
+    /** Stops following the vehicle; null where that isn't offered, as on the page of one parking. */
+    val onRemoveVehicle: (() -> Unit)? = null,
 )
 
 /** What the details of a parking are shown from; the [vehicle] only for a park pin. */
@@ -174,7 +176,7 @@ internal fun ParkingAbout(about: AboutParking, parking: Parking, editor: OpenEdi
         }
         VehicleSwap(state, parking, SwapEdits(edits.swaps.onSwap, onUndo), editor.current == ParkingEditor.SWAP, editor::close)
         val vehicle = edits.vehicleAt(parking)
-        if (vehicle != null && editor.current == ParkingEditor.VEHICLE) VehicleEditor(vehicle, nameText(parking), editor::close)
+        if (vehicle != null && editor.current == ParkingEditor.VEHICLE) VehicleEditor(vehicle, editor::close)
         if (tripOnMap != null && state.way.isNotEmpty()) TripOnMapButton(tripOnMap)
         if (parking.source !is ParkingSource.RideEnd) Details(about.details, parking, edits.details)
     }

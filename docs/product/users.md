@@ -28,6 +28,7 @@ The nodes are those of [Navigation](../design/navigation.md), which also has the
 | 6 | Get tracking going again | the banner is gone | `m_answer` → `s_tracking` |
 | 7 | Add a vehicle | it is on Home with its own look | `m_answer` → `s_add` |
 | 8 | Look up where it was before | I found that day | `m_answer` → `s_history` → `s_parking` |
+| 9 | Stop following a vehicle | it is off Home, and its history is still there | `m_answer` → `m_details` → `o_editor` → bin |
 
 Task 1 pays for nothing: a change for any other task may not add a press, a choice or a line to read to it.
 

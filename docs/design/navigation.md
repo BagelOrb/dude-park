@@ -77,6 +77,7 @@ flowchart TD
   m_details -->|"Change location, next to Navigate or Mark as parked"| m_location
   m_details -->|"vehicle chip or map pin of another"| m_details
   m_details -->|"Mark as parked [left]"| m_answer
+  m_details -->|"Remove vehicle [tracked, editor open]: Undo offered"| m_answer
   m_details -->|"Navigate [not left]"| x_maps
   m_details -->|"drag down, arrow or back"| m_answer
   m_location -->|"Set here: Undo offered"| m_answer
@@ -119,7 +120,6 @@ flowchart TD
   o_editor{{"Vehicle editor"}}
   o_swap{{"Swap vehicle list"}}
   o_photo{{"Photo, full screen"}}
-  o_remove_vehicle{{"Remove vehicle?"}}
   m_answer(["Home: the answer"])
   s_add["Add vehicle"]
   x_picture[["Photo picker or camera app"]]
@@ -143,7 +143,6 @@ flowchart TD
   g_about -->|"Parking situation: choose or take [park pin or mark]"| x_picture
   g_about -->|"tap the photo"| o_photo
   o_editor -->|"choose or take picture"| x_picture
-  o_editor -->|"Remove vehicle [tracked]"| o_remove_vehicle
   s_add -->|"Add here: shows the new vehicle"| m_answer
   s_add -->|"drag the accuracy ring: zooms to it"| s_add
   s_add -->|"address bar, or a detected place in the list or on the map: centres the map there"| s_add
@@ -161,7 +160,6 @@ The note is edited in place. A parking of a ride end (no park pin or mark) has n
 | `m_parking_move` | Where exactly did this one stand? | `s_parking` | 3 | `ParkingScreen` |
 | `o_editor` | What is this vehicle called and like? | closes it (also *Done*, the icon) | 2 | `VehicleEditor` |
 | `o_swap` | Which vehicle was it really? | leaves the details or page (*Cancel* or the button closes it) | 2 | `VehicleSwap`, button in `ParkingButtons` |
-| `o_remove_vehicle` | Sure? It can't be undone | closes | 2 | `RemoveVehicle` |
 | `o_photo` | What did it look like there? | closes (also tap) | 2 | `PhotoImage` in `Details.kt` |
 
 ## Settings

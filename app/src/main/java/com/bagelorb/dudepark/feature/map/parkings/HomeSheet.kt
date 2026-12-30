@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -52,8 +53,11 @@ class HomeSheetActions(
     val onFind: (() -> Unit)?,
 )
 
-/** The editor of the shown vehicle, which its icon opens and closes; [onToggle] is null for what can't be edited, or not now. */
-internal class VehicleToggle(val isOpen: Boolean, val onToggle: (() -> Unit)?)
+/**
+ * What one does to the shown vehicle beside its name: its icon opens and closes its editor, and [onRemove] stops following it, while that
+ * is open. Each is null for what that can't be done to, or not now.
+ */
+internal class VehicleButtons(val isEditorOpen: Boolean, val onToggleEditor: (() -> Unit)?, val onRemove: (() -> Unit)?)
 
 /**
  * The part of the sheet that is always in view: the answer and what one does with it, or *Change location*. The [corrections] are only
@@ -63,7 +67,7 @@ internal class VehicleToggle(val isOpen: Boolean, val onToggle: (() -> Unit)?)
 internal fun HomeAnswer(
     state: HomeUiState,
     actions: HomeSheetActions,
-    vehicle: VehicleToggle,
+    vehicle: VehicleButtons,
     corrections: ParkingCorrections?,
     modifier: Modifier = Modifier,
     insteadOfNoParking: (@Composable () -> Unit)? = null,
@@ -87,7 +91,7 @@ private fun Answer(
     state: HomeUiState,
     shown: Parking,
     actions: HomeSheetActions,
-    vehicle: VehicleToggle,
+    vehicle: VehicleButtons,
     corrections: ParkingCorrections?,
 ) {
     if (state.answers.size > 1) {
@@ -106,12 +110,16 @@ private fun Answer(
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         val look = shown.look(state.looks)
         val isLeft = shown.leftMillis != null
-        val onIcon = vehicle.onToggle
-        if (onIcon == null) PinBadge(look, size = 56.dp, isFaded = isLeft) else EditablePinBadge(look, isLeft, vehicle.isOpen, onIcon)
+        val onIcon = vehicle.onToggleEditor
+        if (onIcon == null) PinBadge(look, size = 56.dp, isFaded = isLeft) else EditablePinBadge(look, isLeft, vehicle.isEditorOpen, onIcon)
         Column(Modifier.weight(1f)) {
             Text(nameText(shown), style = MaterialTheme.typography.titleLarge)
             PlateText(shown)
             Text(sinceText(shown), style = MaterialTheme.typography.bodyLarge)
+        }
+        // Elsewhere it would seem to be about the parking, and is easily hit instead of the arrow.
+        if (vehicle.isEditorOpen && vehicle.onRemove != null) {
+            IconButton(onClick = vehicle.onRemove) { Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.remove_vehicle)) }
         }
         DetailsButton(isOpen = state.mode == HomeMode.DETAILS, actions.onMode)
     }

@@ -112,7 +112,12 @@ Tapping the icon of a park pin, which has a small pencil on it (not on the answe
 the icon again, *Done* or back closes them, and so does a swap. The icon and the name above show the result. Every choice is stored at once, there
 is no *Save*. Three icon buttons are for the picture: one opens the system's photo picker and one the camera app, so neither needs a
 permission. A picture goes before the logo; the third removes it, which brings the logo back. An unreadable one says so and changes nothing.
-*Remove vehicle*, for a tracked one, asks first: it leaves from where it stands and its parkings stay in the history with its name, which can't be edited any more.
+
+### Remove vehicle
+While the editor is open on Home, a tracked vehicle has a bin beside its name, at the top where one needn't scroll for it. The rest of the details has
+none: there it would seem to be about the parking, and be hit instead of the arrow beside it; nor has the page of one parking. A guess can't be removed.
+The vehicle is gone from Home at once, without a question, and the snackbar names it and offers *Undo*. It leaves from where it stands, and its
+parkings stay in the history with its name, which can't be edited any more.
 
 ## History (`HistoryScreen`)
 All parkings by day, newest first; each opens its details. A parking says *still parked* while its vehicle stands there, wherever the phone is, and else when it left. The chip *Guesses*, there when there are any, shows or hides them; it starts as `pins.showGuesses`.

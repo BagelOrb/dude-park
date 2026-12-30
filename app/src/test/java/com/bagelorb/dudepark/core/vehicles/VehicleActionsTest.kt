@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.core.vehicles
 
 import com.bagelorb.dudepark.core.model.ParkPin
+import com.bagelorb.dudepark.core.model.Picture
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
@@ -19,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -223,7 +225,7 @@ class VehicleActionsTest {
         actions.edit(7) { it.copy(name = "Gazelle") }
         clock.advance(Duration.ofMinutes(1))
 
-        assertTrue(actions.remove(vehicles.stored.single { it.name == "Gazelle" }.id))
+        assertNotNull(actions.remove(vehicles.stored.single { it.name == "Gazelle" }.id))
 
         val gone = pins.stored.first { it.id == 7L }
         assertEquals(PinRemoval(clock.millis(), PinRemoval.By.CORRECTION), gone.removal)
@@ -235,7 +237,41 @@ class VehicleActionsTest {
 
     @Test
     fun aVehicleThatIsNotThereIsNotRemoved() = runTest {
-        assertFalse(actions.remove(99))
+        assertNull(actions.remove(99))
+    }
+
+    @Test
+    fun aRemovalIsTakenBackWithEverythingAsItWas() = runTest {
+        actions.edit(7) { it.copy(name = "Gazelle", picture = Picture(byteArrayOf(1))) }
+        val before = pins.stored to vehicles.stored
+
+        val undo = checkNotNull(actions.remove(vehicles.stored.single { it.isTracked }.id))
+
+        assertTrue(actions.undo(undo))
+        assertEquals(before, pins.stored to vehicles.stored)
+    }
+
+    @Test
+    fun theRemovalOfAVehicleThatStandsNowhereIsTakenBackToo() = runTest {
+        actions.edit(7) { it.copy(name = "Gazelle") }
+        pins.remove(7)
+        val id = vehicles.stored.single { it.isTracked }.id
+
+        val undo = checkNotNull(actions.remove(id))
+        assertTrue(vehicles.stored.none { it.isTracked })
+
+        assertTrue(actions.undo(undo))
+        assertEquals(listOf(id), vehicles.stored.filter { it.isTracked }.map { it.id })
+    }
+
+    @Test
+    fun aRemovalIsNotTakenBackOnceARideHasEndedSince() = runTest {
+        actions.edit(7) { it.copy(name = "Gazelle") }
+        val undo = checkNotNull(actions.remove(vehicles.stored.single { it.isTracked }.id))
+        pins.apply(PinChanges(emptyMap(), emptySet(), listOf(NewPin(Transport.BICYCLE, 900_000, Place(53.0, 5.0)))))
+
+        assertFalse(actions.undo(undo))
+        assertTrue(vehicles.stored.none { it.isTracked })
     }
 
     @Test

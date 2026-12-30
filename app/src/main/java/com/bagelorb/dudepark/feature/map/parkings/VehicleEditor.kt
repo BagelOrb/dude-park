@@ -63,7 +63,6 @@ class VehicleEdits(
     val onIcon: (PinIcon) -> Unit,
     val onColor: (PinColor) -> Unit,
     val onRemovePicture: () -> Unit,
-    val onRemove: () -> Unit,
     val picker: PicturePicker,
 )
 
@@ -76,7 +75,7 @@ internal fun vehicleEditsOf(viewModel: VehicleViewModel): VehicleEdits? {
     return state?.let {
         VehicleEdits(
             it, viewModel::rename, viewModel::setPlate, viewModel::chooseIcon, viewModel::chooseColor, viewModel::removePicture,
-            viewModel::remove, picker,
+            picker,
         )
     }
 }
@@ -102,26 +101,18 @@ internal fun EditablePinBadge(look: PinLook, isFaded: Boolean, isOpen: Boolean, 
 }
 
 /**
- * The name, number plate, logo, colour and picture of the vehicle at a pin, which is called [name] now. Every choice counts at once, so
- * [onClose] only folds this away.
+ * The name, number plate, logo, colour and picture of the vehicle at a pin. Every choice counts at once, so [onClose] only folds this
+ * away.
  */
 @Composable
-internal fun VehicleEditor(edits: VehicleEdits, name: String, onClose: () -> Unit) {
+internal fun VehicleEditor(edits: VehicleEdits, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         NameAndPlate({ Name(edits.state.name, edits.onRename, it) }, { Plate(edits.state.plate, edits.onPlate, it) })
         Pictures(edits)
         Icons(edits.state.look, edits.onIcon)
         Colors(edits.state.look, edits.onColor)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = onClose) { Text(stringResource(R.string.vehicle_done)) }
-            if (edits.state.trackedId != null) {
-                RemoveVehicle(name) {
-                    onClose()
-                    edits.onRemove()
-                }
-            }
-        }
+        TextButton(onClick = onClose) { Text(stringResource(R.string.vehicle_done)) }
     }
 }
 
