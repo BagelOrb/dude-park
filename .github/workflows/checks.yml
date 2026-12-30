@@ -164,4 +164,6 @@ jobs:
 
       - name: Show the scores
         if: always() && steps.tests.outputs.real_tracks == 'true'
-        run: tee -a "$GITHUB_STEP_SUMMARY" < app/build/real-tracks/scores.md # fails when nothing was scored
+        run: |
+          set -o pipefail # without a table, cat fails, and then so must the step
+          cat app/build/real-tracks/scores.md app/build/real-tracks/polling.md | tee -a "$GITHUB_STEP_SUMMARY"

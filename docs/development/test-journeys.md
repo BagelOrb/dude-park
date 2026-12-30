@@ -11,6 +11,9 @@ with. They show how well the app does, also where it does badly. Code: `app/src/
 - `ScenarioTest` runs each ten times with fixed seeds and fails when one gets worse, or when less of the day gets a class. **The minimums say what the app does now, not what it
   should do**: a low one is a known weakness. An improvement tightens them.
 
+- `PollingTest` runs them with the phone asked for locs by the app's own [sampling](../specs/adaptive-sampling.md) and every minute, and compares the GPS use and
+  the parkings. Its tables go to `app/build/scenarios/polling.md`; [battery](../design/battery.md#before-and-after) keeps them.
+
 A new day is one entry in `Scenarios`. Never copy a real log of a user into the repo: rebuild what was odd about it.
 
 ```
@@ -37,7 +40,7 @@ scripts/geolife.py
 ./gradlew testDebugUnitTest --rerun --tests '*RealTracksTest'
 ```
 The first downloads 300 MB once, to `~/.cache/dude-park-geolife/`, and writes the days to `app/build/real-tracks/`. The second writes
-`scores.md` there, and `report-20.html` and `report-60.html` with the 60 worst days.
+`scores.md` and `polling.md` (asked every minute or adaptively) there, and `report-20.html` and `report-60.html` with the 60 worst days.
 
 What is real and what isn't: the locs, their times and the way of travelling are real. GeoLife has no accuracy (a guess of 15 m), no speed
 (worked out from the neighbouring locs) and no estimates of Google; those are made up: often without an idea, but never

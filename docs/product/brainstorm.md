@@ -62,10 +62,8 @@ active vehicle types, …
 - Database explorer
 
 ## Recording
-- Adaptive GPS sampling: choose the interval from the activity estimate (still,
-  on foot, vehicle) and from the movement the GPS track itself shows; sample
-  densely around likely mode changes and sparsely while still. A large feature,
-  and the likely route to the battery must-fix.
+- Fewer locs on rides at a normal speed too ([adaptive sampling](../specs/adaptive-sampling.md#decided-against)). First the detection has to
+  work out where between the last loc of a ride and the first of the walk the vehicle was left; now it takes the former.
 
 ## Open questions
 - How often to record GPS, and what that costs in battery (background location

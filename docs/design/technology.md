@@ -30,7 +30,7 @@ map (see [architecture](architecture.md)).
 | On-device database | Room (SQLite); Android Studio's Database Inspector helps with exploring the data |
 | Background jobs (pruning, export) | WorkManager |
 | Continuous location | Fused location provider (Google Play Services) |
-| Mode-of-transport changes | Activity Recognition Transition API (see [location](location.md)) |
+| Mode-of-transport changes | the track with Activity Recognition's estimates (see [location](location.md)) |
 | Direct GPS reads | Kept as a debug mode |
 | Maps | MapLibre Native Android with OpenFreeMap tiles (open source, no API key, no Google account needed) |
 | Looking up an address | Android's `Geocoder`: no key, account or library. The text goes to the phone's provider (mostly Google), only when the user presses search |

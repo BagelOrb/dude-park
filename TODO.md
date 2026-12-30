@@ -14,7 +14,6 @@ phone, so there are no phone-check items. Finished items are removed; the specs 
 
 | State | Items |
 |-------|-------|
-| Being built | DP-1 ([#243](https://github.com/BagelOrb/dude-park/issues/243)), DP-5 ([#250](https://github.com/BagelOrb/dude-park/pull/250)), DP-40 ([#247](https://github.com/BagelOrb/dude-park/pull/247)) |
 | Chosen, agents start on the evening of 30 December | DP-12, DP-14, DP-16, DP-17, DP-18, DP-20, DP-25 |
 | Waits for the owner | DP-10, DP-11, DP-27, DP-28, DP-30, DP-34, DP-37 |
 | Open, not chosen yet | DP-26, DP-29, DP-32, DP-33, DP-35, DP-36, DP-38, DP-39, DP-41 |
@@ -22,20 +21,7 @@ phone, so there are no phone-check items. Finished items are removed; the specs 
 
 ## Highest
 
-### DP-1: Use far less battery while moving
-Improvement · L · ready · related DP-17, DP-25
-
-GPS rests while the user is still, but polls at high accuracy every minute during all movement. This must be better before any real-world use: an app that drains the phone gets switched off, and then it knows nothing. The owner's phone is needed for the measurements.
-
-- [ ] Write down how to measure drain per hour, and take a baseline; the guessed costs in *Battery use* then become measured ones
-- [ ] Use balanced priority where precision isn't needed, and deliver locs in batches (`setMaxUpdateDelayMillis`)
-- [ ] Spec for adaptive GPS sampling: the interval follows from the activity estimate and from the movement the GPS itself shows, dense around likely changes of transport. Consider Google's Transition API as a cheap trigger
-- [ ] Build adaptive GPS sampling
-- [ ] Measure again and record before and after
-
-**Done when:** Drain per hour is recorded before and after, and parkings are found as well as before on the test journeys.
-
-**See:** [Battery](docs/design/battery.md), [Location](docs/design/location.md), [Brainstorm](docs/product/brainstorm.md)
+Nothing now.
 
 ## High
 
@@ -114,7 +100,7 @@ Feature · S · chosen · related DP-37
 **See:** [Brainstorm](docs/product/brainstorm.md)
 
 ### DP-25: Fewer false stops during a stroll
-Improvement · M · chosen · related DP-1, DP-29, DP-30, DP-31
+Improvement · M · chosen · related DP-29, DP-30, DP-31
 
 Slow walking with GPS errors that drift together is sometimes seen as standing still. Google's activity estimates are the main candidate to tell them apart; now they only count afterwards, for the class.
 
@@ -150,7 +136,7 @@ Steps:
 **See:** [Park pins](docs/specs/park-pins.md)
 
 ### DP-17: Stop copying the whole database every half hour
-Improvement · M · chosen · related DP-1, DP-15, DP-23
+Improvement · M · chosen · related DP-15, DP-23
 
 **Why there is a copy at all:** the database is in the app's private storage, which Android deletes with the app, and a file can get damaged. The copy in `Documents/DudePark/` survives both. It doesn't help when the phone is lost, as it never leaves the phone.
 

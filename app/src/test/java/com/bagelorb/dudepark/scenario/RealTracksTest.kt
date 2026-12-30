@@ -2,12 +2,13 @@ package com.bagelorb.dudepark.scenario
 
 import com.bagelorb.dudepark.core.model.ActivityClass
 import com.bagelorb.dudepark.core.model.Loc
+import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.domain.detection.distanceMeters
 import java.io.File
+import java.time.Instant
 import java.util.Locale
-import java.util.stream.Collectors
 import kotlin.math.abs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -27,7 +28,7 @@ class RealTracksTest {
         assumeTrue("No real tracks", files.isNotEmpty())
         val text = StringBuilder()
         val tooLow = LEAST.flatMap { (seconds, least) ->
-            score(files.parallelStream().map { scored(it, seconds) }.collect(Collectors.toList()), seconds, least, text)
+            score(files.inParallel { scored(it, seconds) }, seconds, least, text)
         }
         println(text)
         File(FOLDER, "scores.md").writeText(text.toString())
@@ -54,6 +55,51 @@ class RealTracksTest {
     /** Too little time right, or too little of it given a class at all. */
     private fun Confusion.isBelow(leastRight: Int) = (rightPercent ?: 0.0) < leastRight || coveredPercent < LEAST_COVERED
 
+    /**
+     * Asking less often, as the app does, mustn't cost parkings on these tracks either, compared with asking every minute. A track holds
+     * what a GPS found that was always on, so this doesn't show what it costs a GPS to begin again (docs/specs/adaptive-sampling.md).
+     */
+    @Test
+    fun askingLessOftenCostsNoParkings() {
+        val files = File(FOLDER).listFiles { file -> file.extension == "json" }.orEmpty().sortedBy { it.name }
+        assumeTrue("No real tracks", files.isNotEmpty())
+        val text = StringBuilder("### The same days, asked every minute or adaptively\n\n")
+        text.appendLine("| Google | Sampling | GPS asked per hour | GPS on, s per hour (est.) | Cars found | Bicycles found | Pins | Right |\n|---|---|--:|--:|--:|--:|--:|--:|")
+        val lost = listOf(Google.VAGUE, Google.SILENT).flatMap { google ->
+            val (before, after) = listOf(false, true).map { isAdaptive ->
+                files.inParallel { asked(it, google, isAdaptive) }.also { text.appendLine(row(google, isAdaptive, it)) }
+            }
+            Transport.entries.filter { transport -> after.found(transport) < before.found(transport) - SPARE_PINS }.map { "$it with Google $google" }
+        }
+        println(text)
+        File(FOLDER, "polling.md").writeText(text.toString())
+        assertEquals("Fewer parkings than when asked every minute; see the table above", emptyList<String>(), lost)
+    }
+
+    private class Asked(val cost: PollCost, val parkings: List<Pair<Transport, Boolean>>, val pins: Int, val right: Confusion)
+
+    private fun List<Asked>.found(transport: Transport) = sumOf { day -> day.parkings.count { it == transport to true } }
+
+    private fun row(google: Google, isAdaptive: Boolean, days: List<Asked>): String {
+        val cost = days.map { it.cost }.reduce { a, b -> a + b }
+        val found = Transport.entries.associateWith { transport -> "${days.found(transport)} of ${days.sumOf { day -> day.parkings.count { it.first == transport } }}" }
+        return String.format(
+            Locale.ROOT, "| %s | %s | %.1f | %.0f | %s | %s | %d | %.1f %% |", google.name.lowercase(), if (isAdaptive) "adaptive" else "every minute",
+            cost.gpsAsks / cost.hours, cost.gpsSeconds / cost.hours, found[Transport.VEHICLE], found[Transport.BICYCLE],
+            days.sumOf { it.pins }, days.map { it.right }.reduce { a, b -> a + b }.rightPercent,
+        )
+    }
+
+    private fun asked(file: File, google: Google, isAdaptive: Boolean): Asked {
+        val real = readTrueRecording(file.readText())
+        val start = real.recording.locs.first().time
+        val seed = file.nameWithoutExtension.hashCode().toLong()
+        val sky = skyOf(real.recording.locs, start, seed)
+        val polled = record(sky, estimatesOf(real.truth, google, start, sky.seconds, seed), start, isAdaptive)
+        val pins = runBlocking { pinsAfter(polled.recording) }
+        return Asked(polled.cost, parkingsOf(real, pins), pins.size, compare(real.truth, analyse(polled.recording).periods))
+    }
+
     private class Leg(val by: String, val vague: Confusion, val silent: Confusion)
 
     private class Score(val by: String, val vague: Confusion, val silent: Confusion)
@@ -67,15 +113,17 @@ class RealTracksTest {
         val locs = silent.recording.locs
         val start = locs.first().time
         val seconds = (locs.last().time.epochSecond - start.epochSecond).toInt()
-        val estimates = Google.VAGUE.estimates(start, seconds, file.nameWithoutExtension.hashCode().toLong()) { second ->
-            val millis = start.toEpochMilli() + second * 1000L
-            silent.truth.find { millis in it.startMillis..<it.endMillis }?.activityClass
-        }
+        val estimates = estimatesOf(silent.truth, Google.VAGUE, start, seconds, file.nameWithoutExtension.hashCode().toLong())
         val vague = TrueRecording(Recording(locs, estimates), silent.truth, silent.by)
         val foundVague = analyse(vague.recording).periods
         val foundSilent = analyse(silent.recording).periods
         val legs = silent.truth.zip(silent.by) { period, by -> Leg(by, compare(listOf(period), foundVague), compare(listOf(period), foundSilent)) }
         return Day(ReportItem(file.nameWithoutExtension, "", vague, foundVague), legs, pinsOf(vague))
+    }
+
+    private fun estimatesOf(truth: List<TruePeriod>, google: Google, start: Instant, seconds: Int, seed: Long) = google.estimates(start, seconds, seed) { second ->
+        val millis = start.toEpochMilli() + second * 1000L
+        truth.find { millis in it.startMillis..<it.endMillis }?.activityClass
     }
 
     /** The locs of [locs] at least so many [seconds] apart. */
@@ -86,16 +134,15 @@ class RealTracksTest {
     }
 
     /** The last car and bicycle of the day, if their driver walked on from there. */
-    private fun pinsOf(track: TrueRecording): List<Pair<Transport, Boolean>> {
-        val pins = runBlocking { pinsAfter(track.recording) }
-        return OWN.mapNotNull { (by, transport) ->
-            val i = track.by.lastIndexOf(by)
-            val end = track.truth.getOrNull(i)?.endMillis
-            val next = track.truth.getOrNull(i + 1)
-            if (end == null || next == null || !next.isWalkFrom(end)) return@mapNotNull null
-            val spot = track.recording.locs.minBy { abs(it.time.toEpochMilli() - end) }
-            transport to pins.any { it.transport == transport && distanceMeters(it.latitude, it.longitude, spot.latitude, spot.longitude) <= PIN_METERS }
-        }
+    private fun pinsOf(track: TrueRecording) = parkingsOf(track, runBlocking { pinsAfter(track.recording) })
+
+    private fun parkingsOf(track: TrueRecording, pins: List<ParkPin>): List<Pair<Transport, Boolean>> = OWN.mapNotNull { (by, transport) ->
+        val i = track.by.lastIndexOf(by)
+        val end = track.truth.getOrNull(i)?.endMillis
+        val next = track.truth.getOrNull(i + 1)
+        if (end == null || next == null || !next.isWalkFrom(end)) return@mapNotNull null
+        val spot = track.recording.locs.minBy { abs(it.time.toEpochMilli() - end) }
+        transport to pins.any { it.transport == transport && distanceMeters(it.latitude, it.longitude, spot.latitude, spot.longitude) <= PIN_METERS }
     }
 
     private fun TruePeriod.isWalkFrom(end: Long) =
@@ -154,6 +201,8 @@ class RealTracksTest {
 
         /** Of each way of travelling, with and without Google. */
         const val LEAST_COVERED = 96
+        /** There are few parkings in the tracks, and another second to ask at can turn one. */
+        const val SPARE_PINS = 1
         val LEAST_PINS = mapOf(Transport.VEHICLE to 12, Transport.BICYCLE to 9)
     }
 }

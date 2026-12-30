@@ -10,6 +10,7 @@ How the user gets from one screen or dialog to another, and UX questions: [navig
 |------------|------|
 | **Recording** |  |
 | What is recorded, how often | [`LocationRecorder`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/LocationRecorder.kt) |
+| How often locs are asked for, and when without GPS | [`PollPlan`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/PollPlan.kt) decides, [`AdaptiveSource`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/AdaptiveSource.kt) asks |
 | When GPS rests because the user is still | [`StillSkippingSource`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/StillSkippingSource.kt) |
 | When a recording counts as blind (nothing comes in, location off) | [`BlindWatch`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/BlindWatch.kt) |
 | The foreground service and its notification | [`TrackingService`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/TrackingService.kt), [`TrackingNotifications`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/TrackingNotifications.kt); what it gets from the application: [`TrackingHost`](../../app/src/main/java/com/bagelorb/dudepark/feature/tracking/TrackingHost.kt) |

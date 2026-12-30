@@ -44,7 +44,8 @@ class BlindWatch(
 
     private suspend fun watch(isResumed: Boolean) {
         val current = settings.settings.value
-        val limit = current[SettingKeys.LOC_INTERVAL_SECONDS].seconds + current[SettingKeys.NO_LOCS_MINUTES].minutes
+        val longestInterval = maxOf(current[SettingKeys.LOC_INTERVAL_SECONDS], current[SettingKeys.SPARSE_INTERVAL_SECONDS])
+        val limit = longestInterval.seconds + current[SettingKeys.NO_LOCS_MINUTES].minutes
         var left = limit
         var savedLocs = trackingState.savedLocs.value
         combine(prerequisites.observeLocationEnabled(), trackingState.savedLocs, mayBeSilent, ::Signs)
