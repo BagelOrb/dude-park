@@ -51,7 +51,8 @@ they miss what only shows between screens. So the author checks each finding fir
 The owner's phone has the last word.
 
 ## Why it is done this way
-Looked at in December 2026, for how to have Claude make good UX decisions:
+Looked at in December 2026, for how to have Claude make good UX decisions. The skills and workflows were read at their source; of the
+two about how accurate AI reviews are, only a search engine's extracts.
 
 | Idea | From | Here |
 |------|------|------|

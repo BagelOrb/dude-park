@@ -22,7 +22,7 @@ The nodes are those of [Navigation](../design/navigation.md), which also has the
 |-|------|-----------|-----|
 | 1 | Find my vehicle | I see where it is and can walk there | open → `m_answer` → *Navigate* |
 | 2 | Find another of my vehicles | the same, for that one | `m_answer` → chip or pin → `m_details` |
-| 3 | Put a wrong place right | the pin is where it really is | `m_answer` → `m_details` → `m_location` → *Set* |
+| 3 | Put a wrong place right | the pin is where it really is | `m_answer` → `m_details` → `m_location` → *Set here* |
 | 4 | Put a wrong vehicle right | both pins are right again | `m_details` → `o_swap` |
 | 5 | Remember the exact place | the note or photo is there when I come back | `m_details` → *Parking situation* |
 | 6 | Get tracking going again | the banner is gone | `m_answer` → `s_tracking` |

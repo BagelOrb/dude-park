@@ -3,6 +3,8 @@ package com.bagelorb.dudepark.core.testing
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
@@ -30,13 +32,15 @@ private val look: String? = System.getenv("DUDEPARK_SHOTS_LOOK")
 
 private const val LARGE_TEXT = 2f
 
-/** The app's theme in the look that is asked for. */
+/** The app's theme in the look that is asked for. For a picture there is a background too, which a part of a screen lacks by itself. */
 @Composable
 fun TestTheme(content: @Composable () -> Unit) {
     val density = LocalDensity.current
     val fontScale = if (look == "large") LARGE_TEXT else density.fontScale
     CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-        DudeParkTheme(darkTheme = look == "dark", content = content)
+        DudeParkTheme(darkTheme = look == "dark") {
+            if (folder == null) content() else Surface(color = MaterialTheme.colorScheme.background, content = content)
+        }
     }
 }
 

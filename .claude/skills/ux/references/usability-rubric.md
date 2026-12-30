@@ -1,47 +1,9 @@
 <!-- From impeccable 4.13.22 by Paul Bakaus (https://github.com/pbakaus/impeccable, reference/critique-rubric.md), Apache License 2.0, see LICENSE-impeccable.
-Changed here: the scores and the choice of personas are left out. Don't edit further; the project's own rules are in docs/design/ux.md and win. -->
+Changed here: only the cognitive load checklist and the heuristics are kept, without the scores. Don't edit further; the project's own rules are in docs/design/ux.md and win. -->
 
-# Critique rubric
+# Usability rubric
 
-### Cognitive Load Assessment
-
-Cognitive load is the total mental effort required to use an interface. Overloaded users make mistakes, get frustrated, and leave. This reference helps identify and fix cognitive overload.
-
----
-
-#### Three Types of Cognitive Load
-
-##### Intrinsic Load: The Task Itself
-Complexity inherent to what the user is trying to do. You can't eliminate this, but you can structure it.
-
-**Manage it by**:
-- Breaking complex tasks into discrete steps
-- Providing scaffolding (templates, defaults, examples)
-- Progressive disclosure: show what's needed now, hide the rest
-- Grouping related decisions together
-
-##### Extraneous Load: Bad Design
-Mental effort caused by poor design choices. **Eliminate this ruthlessly.** It's pure waste.
-
-**Common sources**:
-- Confusing navigation that requires mental mapping
-- Unclear labels that force users to guess meaning
-- Visual clutter competing for attention
-- Inconsistent patterns that prevent learning
-- Unnecessary steps between user intent and result
-
-##### Germane Load: Learning Effort
-Mental effort spent building understanding. This is *good* cognitive load; it leads to mastery.
-
-**Support it by**:
-- Progressive disclosure that reveals complexity gradually
-- Consistent patterns that reward learning
-- Feedback that confirms correct understanding
-- Onboarding that teaches through action, not walls of text
-
----
-
-#### Cognitive Load Checklist
+## Cognitive Load Checklist
 
 Evaluate the interface against these 8 items:
 
@@ -54,63 +16,9 @@ Evaluate the interface against these 8 items:
 - [ ] **Working memory**: Does the user need to remember information from a previous screen to act on the current one?
 - [ ] **Progressive disclosure**: Is complexity revealed only when the user needs it?
 
----
+## Nielsen's 10 Heuristics
 
-#### The Working Memory Rule
-
-**Humans can hold ≤4 items in working memory at once** (Miller's Law revised by Cowan, 2001).
-
-At any decision point, count the number of distinct options, actions, or pieces of information a user must simultaneously consider:
-- **≤4 items**: Within working memory limits, manageable
-- **5–7 items**: Pushing the boundary; consider grouping or progressive disclosure
-- **8+ items**: Overloaded; users will skip, misclick, or abandon
-
-**Practical applications**:
-- Action buttons: 1 primary, 1–2 secondary, group the rest in a menu
-- Navigation menus: ≤5 top-level items (group the rest under clear categories)
-- Long-form articles: one reading path; gather related links into a single block at the end instead of scattering them mid-flow
-- Documentation sidebars: ≤4 sibling choices visible per level before grouping kicks in
-- Portfolio and gallery indexes: one decision per screen (which piece to open), not filter, sort, and tag controls all at once
-
----
-
-#### Common Cognitive Load Violations
-
-##### 1. The Wall of Options
-**Problem**: Presenting 10+ choices at once with no hierarchy.
-**Fix**: Group into categories, highlight recommended, use progressive disclosure.
-
-##### 2. The Memory Bridge
-**Problem**: User must remember info from step 1 to complete step 3.
-**Fix**: Keep relevant context visible, or repeat it where it's needed.
-
-##### 3. The Hidden Navigation
-**Problem**: User must build a mental map of where things are.
-**Fix**: Always show current location (breadcrumbs, active states, progress indicators).
-
-##### 4. The Jargon Barrier
-**Problem**: Technical or domain language forces translation effort.
-**Fix**: Use plain language. If domain terms are unavoidable, define them inline.
-
-##### 5. The Visual Noise Floor
-**Problem**: Every element has the same visual weight; nothing stands out.
-**Fix**: Establish clear hierarchy: one primary element, 2–3 secondary, everything else muted.
-
-##### 6. The Inconsistent Pattern
-**Problem**: Similar actions work differently in different places.
-**Fix**: Standardize interaction patterns. Same type of action = same type of UI.
-
-##### 7. The Multi-Task Demand
-**Problem**: Interface requires processing multiple simultaneous inputs (reading + deciding + navigating).
-**Fix**: Sequence the steps. Let the user do one thing at a time.
-
-##### 8. The Context Switch
-**Problem**: User must jump between screens/tabs/modals to gather info for a single decision.
-**Fix**: Co-locate the information needed for each decision. Reduce back-and-forth.
-
-### Nielsen's 10 Heuristics
-
-##### 1. Visibility of System Status
+### 1. Visibility of System Status
 
 Keep users informed about what's happening through timely, appropriate feedback.
 
@@ -121,7 +29,7 @@ Keep users informed about what's happening through timely, appropriate feedback.
 - Current location in navigation (breadcrumbs, active states)
 - Form validation feedback (inline, not just on submit)
 
-##### 2. Match Between System and Real World
+### 2. Match Between System and Real World
 
 Speak the user's language. Follow real-world conventions. Information appears in natural, logical order.
 
@@ -132,7 +40,7 @@ Speak the user's language. Follow real-world conventions. Information appears in
 - Domain-appropriate language for the target audience
 - Natural reading flow (left-to-right, top-to-bottom priority)
 
-##### 3. User Control and Freedom
+### 3. User Control and Freedom
 
 Users need a clear "emergency exit" from unwanted states without extended dialogue.
 
@@ -143,7 +51,7 @@ Users need a clear "emergency exit" from unwanted states without extended dialog
 - Easy way to clear filters, search, selections
 - Escape from long or multi-step processes
 
-##### 4. Consistency and Standards
+### 4. Consistency and Standards
 
 Users shouldn't wonder whether different words, situations, or actions mean the same thing.
 
@@ -154,7 +62,7 @@ Users shouldn't wonder whether different words, situations, or actions mean the 
 - Visual consistency (colors, typography, spacing, components)
 - Consistent interaction patterns (same gesture = same behavior)
 
-##### 5. Error Prevention
+### 5. Error Prevention
 
 Better than good error messages is a design that prevents problems in the first place.
 
@@ -165,7 +73,7 @@ Better than good error messages is a design that prevents problems in the first 
 - Clear labels that prevent misunderstanding
 - Autosave and draft recovery
 
-##### 6. Recognition Rather Than Recall
+### 6. Recognition Rather Than Recall
 
 Minimize memory load. Make objects, actions, and options visible or easily retrievable.
 
@@ -176,7 +84,7 @@ Minimize memory load. Make objects, actions, and options visible or easily retri
 - Autocomplete and suggestions
 - Labels on icons (not icon-only navigation)
 
-##### 7. Flexibility and Efficiency of Use
+### 7. Flexibility and Efficiency of Use
 
 Accelerators, invisible to novices, speed up expert interaction.
 
@@ -187,7 +95,7 @@ Accelerators, invisible to novices, speed up expert interaction.
 - Bulk/batch actions
 - Power user features that don't complicate the basics
 
-##### 8. Aesthetic and Minimalist Design
+### 8. Aesthetic and Minimalist Design
 
 Interfaces should not contain irrelevant or rarely needed information. Every element should serve a purpose.
 
@@ -198,7 +106,7 @@ Interfaces should not contain irrelevant or rarely needed information. Every ele
 - No decorative clutter competing for attention
 - Focused, uncluttered layouts
 
-##### 9. Help Users Recognize, Diagnose, and Recover from Errors
+### 9. Help Users Recognize, Diagnose, and Recover from Errors
 
 Error messages should use plain language, precisely indicate the problem, and constructively suggest a solution.
 
@@ -209,7 +117,7 @@ Error messages should use plain language, precisely indicate the problem, and co
 - Errors displayed near the source of the problem
 - Non-blocking error handling (don't wipe the form)
 
-##### 10. Help and Documentation
+### 10. Help and Documentation
 
 Even if the system is usable without docs, help should be easy to find, task-focused, and concise.
 
@@ -219,145 +127,3 @@ Even if the system is usable without docs, help should be easy to find, task-foc
 - Task-focused organization (not feature-organized)
 - Concise, scannable content
 - Easy access without leaving current context
-
-### Persona-Based Design Testing
-
-Test the interface through the eyes of 5 distinct user archetypes. Each persona exposes different failure modes that a single "design director" perspective would miss.
-
-**How to use**: Select 2–3 personas most relevant to the interface being critiqued. Walk through the primary user action as each persona. Report specific red flags, not generic concerns.
-
----
-
-#### 1. Impatient Power User: "Alex"
-
-**Profile**: Expert with similar products. Expects efficiency, hates hand-holding. Will find shortcuts or leave.
-
-**Behaviors**:
-- Skips all onboarding and instructions
-- Looks for keyboard shortcuts immediately
-- Tries to bulk-select, batch-edit, and automate
-- Gets frustrated by required steps that feel unnecessary
-- Abandons if anything feels slow or patronizing
-
-**Test Questions**:
-- Can Alex complete the core task in under 60 seconds?
-- Are there keyboard shortcuts for common actions?
-- Can onboarding be skipped entirely?
-- Do modals have keyboard dismiss (Esc)?
-- Is there a "power user" path (shortcuts, bulk actions)?
-
-**Red Flags** (report these specifically):
-- Forced tutorials or unskippable onboarding
-- No keyboard navigation for primary actions
-- Slow animations that can't be skipped
-- One-item-at-a-time workflows where batch would be natural
-- Redundant confirmation steps for low-risk actions
-
----
-
-#### 2. Confused First-Timer: "Jordan"
-
-**Profile**: Never used this type of product. Needs guidance at every step. Will abandon rather than figure it out.
-
-**Behaviors**:
-- Reads all instructions carefully
-- Hesitates before clicking anything unfamiliar
-- Looks for help or support constantly
-- Misunderstands jargon and abbreviations
-- Takes the most literal interpretation of any label
-
-**Test Questions**:
-- Is the first action obviously clear within 5 seconds?
-- Are all icons labeled with text?
-- Is there contextual help at decision points?
-- Does terminology assume prior knowledge?
-- Is there a clear "back" or "undo" at every step?
-
-**Red Flags** (report these specifically):
-- Icon-only navigation with no labels
-- Technical jargon without explanation
-- No visible help option or guidance
-- Ambiguous next steps after completing an action
-- No confirmation that an action succeeded
-
----
-
-#### 3. Accessibility-Dependent User: "Sam"
-
-**Profile**: Uses screen reader (VoiceOver/NVDA), keyboard-only navigation. May have low vision, motor impairment, or cognitive differences.
-
-**Behaviors**:
-- Tabs through the interface linearly
-- Relies on ARIA labels and heading structure
-- Cannot see hover states or visual-only indicators
-- Needs adequate color contrast (4.5:1 minimum)
-- May use browser zoom up to 200%
-
-**Test Questions**:
-- Can the entire primary flow be completed keyboard-only?
-- Are all interactive elements focusable with visible focus indicators?
-- Do images have meaningful alt text?
-- Is color contrast WCAG AA compliant (4.5:1 for text)?
-- Does the screen reader announce state changes (loading, success, errors)?
-
-**Red Flags** (report these specifically):
-- Click-only interactions with no keyboard alternative
-- Missing or invisible focus indicators
-- Meaning conveyed by color alone (red = error, green = success)
-- Unlabeled form fields or buttons
-- Time-limited actions without extension option
-- Custom components that break screen reader flow
-
----
-
-#### 4. Deliberate Stress Tester: "Riley"
-
-**Profile**: Methodical user who pushes interfaces beyond the happy path. Tests edge cases, tries unexpected inputs, and probes for gaps in the experience.
-
-**Behaviors**:
-- Tests edge cases intentionally (empty states, long strings, special characters)
-- Submits forms with unexpected data (emoji, RTL text, very long values)
-- Tries to break workflows by navigating backwards, refreshing mid-flow, or opening in multiple tabs
-- Looks for inconsistencies between what the UI promises and what actually happens
-- Documents problems methodically
-
-**Test Questions**:
-- What happens at the edges (0 items, 1000 items, very long text)?
-- Do error states recover gracefully or leave the UI in a broken state?
-- What happens on refresh mid-workflow? Is state preserved?
-- Are there features that appear to work but produce broken results?
-- How does the UI handle unexpected input (emoji, special chars, paste from Excel)?
-
-**Red Flags** (report these specifically):
-- Features that appear to work but silently fail or produce wrong results
-- Error handling that exposes technical details or leaves UI in a broken state
-- Empty states that show nothing useful ("No results" with no guidance)
-- Workflows that lose user data on refresh or navigation
-- Inconsistent behavior between similar interactions in different parts of the UI
-
----
-
-#### 5. Distracted Mobile User: "Casey"
-
-**Profile**: Using phone one-handed on the go. Frequently interrupted. Possibly on a slow connection.
-
-**Behaviors**:
-- Uses thumb only; prefers bottom-of-screen actions
-- Gets interrupted mid-flow and returns later
-- Switches between apps frequently
-- Has limited attention span and low patience
-- Types as little as possible, prefers taps and selections
-
-**Test Questions**:
-- Are primary actions in the thumb zone (bottom half of screen)?
-- Is state preserved if the user leaves and returns?
-- Does it work on slow connections (3G)?
-- Can forms use autocomplete and smart defaults?
-- Are touch targets at least 44×44pt?
-
-**Red Flags** (report these specifically):
-- Important actions positioned at the top of the screen (unreachable by thumb)
-- No state persistence; progress lost on tab switch or interruption
-- Large text inputs required where selection would work
-- Heavy assets loading on every page (no lazy loading)
-- Tiny tap targets or targets too close together

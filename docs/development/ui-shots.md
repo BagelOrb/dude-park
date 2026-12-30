@@ -26,6 +26,8 @@ that does nothing. Give a new state its own picture; the names are shared by all
 ## What they don't show
 - The map: Home has an empty background there. How pins look is in `pin-*.png`.
 - Dialogs and menus, which are windows of their own.
+- The right day beside a time: the test's clock differs from the made-up data, so *Wed* or a full date can stand where the phone says
+  "2 hours ago".
 - Movement, dragging, the keyboard and the system bars.
 
 The pictures aren't compared with earlier ones: nothing fails when a screen changes.
