@@ -45,8 +45,16 @@ class MapHost internal constructor(internal val view: MapView) {
     /** Whether the view has a size: the camera can't be fitted before that. */
     internal var laidOut by mutableStateOf(false)
 
+    /** The frames that the map still has to draw to take on the size of its view. */
+    internal val resizeFrames = ResizeFrames()
+
     /** Called while the map is still there, before it is paused and, when it is left, destroyed. */
     internal var beforePause: () -> Unit = {}
+
+    /** Has the map draw a frame, if it is there. */
+    internal fun repaint() {
+        if (!view.isDestroyed) map?.triggerRepaint()
+    }
 }
 
 /** The [MapHost] of this composition; its view follows the lifecycle and is released when it leaves the composition. */
@@ -56,7 +64,13 @@ fun rememberMapHost(): MapHost {
     val host = remember {
         MapLibre.getInstance(context)
         MapHost(MapView(context)).also { created ->
-            created.view.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ -> created.laidOut = view.width > 0 && view.height > 0 }
+            created.view.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
+                created.laidOut = view.width > 0 && view.height > 0
+                if (created.resizeFrames.onSize(view.width, view.height)) created.repaint()
+            }
+            created.view.addOnDidFinishRenderingFrameListener { _: Boolean, _: Double, _: Double ->
+                if (created.resizeFrames.onFrame()) created.repaint()
+            }
         }
     }
     MapViewLifecycle(host)
