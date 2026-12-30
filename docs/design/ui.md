@@ -69,7 +69,7 @@ The map follows where it begins (the phone, or the parking) only while the user 
 ## Add vehicle (`AddVehicleScreen` + `AddVehicleViewModel`)
 The [location chooser](#location-chooser-locationchooser) on a map `pins.addMapMeters` wide around the phone. Below it are a name and next to it a number plate if wanted, all logos,
 *Add here* and the detected places. Which trips take the vehicle along isn't asked: the logo tells (`PinIcon.transport`), or for a star, heart, parking
-sign, moped or scooter the detected place that was picked, and else it is a drive. Changing the logo later is only about the look. A picked guess becomes the vehicle, so its earlier parkings come along. It asks for the location permission once; without
+sign, moped or scooter the detected place that was picked last, also after moving the map from there, and else it is a drive. Changing the logo later is only about the look. A picked guess becomes the vehicle, so its earlier parkings come along. It asks for the location permission once; without
 it one moves the map.
 
 ## Parking details (`ParkingScreen` + `ParkingViewModel`)

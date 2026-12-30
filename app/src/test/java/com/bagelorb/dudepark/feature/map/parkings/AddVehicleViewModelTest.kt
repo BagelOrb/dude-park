@@ -128,6 +128,18 @@ class AddVehicleViewModelTest {
     }
 
     @Test
+    fun movingTheMapAfterPickingABicycleStillAddsABicycle() = runTest {
+        day.addPin(1, transport = Transport.BICYCLE)
+        val vm = viewModel()
+        vm.choose(vm.state.places?.single())
+        vm.choose(null)
+
+        vm.addAt(here)
+
+        assertEquals(listOf(Transport.BICYCLE), day.vehicles.stored.filter { it.isTracked }.map { it.transport })
+    }
+
+    @Test
     fun aGuessOfACarThatIsABicycleAfterAllIsANewVehicle() = runTest {
         day.addPin(1)
         val vm = viewModel()

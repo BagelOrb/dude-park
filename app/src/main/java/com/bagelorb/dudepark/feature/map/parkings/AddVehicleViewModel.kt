@@ -42,6 +42,8 @@ data class AddVehicleUiState(
     val places: List<Parking>? = null,
     /** The one of the [places] where it stands, or null when the user points it out. */
     val chosen: Parking? = null,
+    /** What the app found at the place chosen last, also once the user has moved the map from there. */
+    val found: Transport? = null,
     val latestLoc: Loc? = null,
     val looks: Map<Transport, PinLook>,
     val ring: RingRules,
@@ -51,8 +53,8 @@ data class AddVehicleUiState(
     /** It has been added, so there is nothing left to do here. */
     val isDone: Boolean = false,
 ) {
-    /** Which trips take it along: as the logo tells, or else as the app found it at the [chosen] place. */
-    val transport: Transport get() = icon?.transport ?: chosen?.transport ?: Transport.VEHICLE
+    /** Which trips take it along: as the logo tells, or else as it was [found]. */
+    val transport: Transport get() = icon?.transport ?: found ?: Transport.VEHICLE
 
     /** How it will look. */
     val look: PinLook? get() = looks[transport]?.let { it.copy(icon = icon ?: it.icon) }
@@ -107,7 +109,7 @@ class AddVehicleViewModel(
     fun chooseIcon(icon: PinIcon) = local.update { it.copy(icon = icon) }
 
     /** It stands at [parking]; null to point out a place after all. */
-    fun choose(parking: Parking?) = local.update { it.copy(chosen = parking) }
+    fun choose(parking: Parking?) = local.update { it.copy(chosen = parking, found = parking?.transport ?: it.found) }
 
     /** Adds it at the chosen place, or else where the user points, at [place]. */
     fun addAt(place: Place) {
