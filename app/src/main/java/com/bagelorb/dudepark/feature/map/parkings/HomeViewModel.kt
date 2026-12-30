@@ -23,6 +23,7 @@ import com.bagelorb.dudepark.domain.pins.SwapOption
 import com.bagelorb.dudepark.feature.map.pinLooksOf
 import java.time.Clock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,6 +42,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** How deep the home screen is: the answer, all about it, or changing the location of what is shown. */
 enum class HomeMode {
@@ -286,7 +288,11 @@ class HomeViewModel(
         val id = uiState.value.shown?.vehicle?.takeIf { it.isTracked }?.id ?: return
         broughtBack = null
         mode.value = HomeMode.ANSWER
-        viewModelScope.launch { edits.emit(ParkingEdit(vehicles.remove(id)?.let(::ParkingUndo), ParkingEdit.Kind.REMOVED)) }
+        viewModelScope.launch {
+            // Leaving the app at once doesn't leave it half removed.
+            val undo = withContext(NonCancellable) { vehicles.remove(id) }
+            edits.emit(ParkingEdit(undo?.let(::ParkingUndo), ParkingEdit.Kind.REMOVED))
+        }
     }
 
     /** The user pointed out where it is parked now. */
@@ -321,7 +327,7 @@ class HomeViewModel(
         if (!edit.isAboutVehicle) chosen.update { if (it?.source == null) it else it.copy(key = null) }
         viewModelScope.launch {
             broughtBack = undo.placed.removed?.id
-            val isUndone = actions.undo(undo)
+            val isUndone = withContext(NonCancellable) { actions.undo(undo) }
             if (!isUndone) broughtBack = null
             followVehicle()
             if (chosen.value?.key == null) chosen.value = before

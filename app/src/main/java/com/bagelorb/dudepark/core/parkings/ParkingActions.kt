@@ -12,9 +12,9 @@ import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.StandsAt
 import kotlinx.coroutines.flow.first
 
-/** What a correction changed, enough to take it back: the pins that say where a vehicle stands. */
+/** What a correction or a removal changed, enough to take it back: the pins that say where a vehicle stands. */
 data class ParkingUndo(val placed: PinsUndo) {
-    /** The pin where the vehicle stands now. */
+    /** The pin where the vehicle stands now; there is none after a removal. */
     val placedPin: Long get() = placed.after.last().id
 }
 

@@ -66,7 +66,7 @@ sees no guesses.
   place, and the guesses. Tapping a guess chooses that place. Car or bicycle, and a name if wanted. A vehicle is never added without a place.
 - **First open:** without a vehicle and a guess, Home offers *Add vehicle* and *Start tracking*.
 - After adding or claiming one, while guesses are shown: *Hide guesses?*, which can be told not to ask again (`pins.askAboutGuesses`).
-- Removing a vehicle, with the bin beside its name while it is edited, takes it off Home and can be undone right after; its parkings stay in the history with its name and look, and no trip is linked to it any more. Without
+- Removing a vehicle takes it off Home; its parkings stay in the history with its name and look, and no trip is linked to it any more. Without
   either, its parkings are guesses again.
 
 ## Tickets
