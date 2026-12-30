@@ -52,18 +52,6 @@ Task · S · for the owner · related DP-32
 
 ## Medium
 
-### DP-14: Keep Android from putting the app to sleep
-Improvement · S · chosen
-
-Some phones, Samsung's among them, restrict apps in the background to save battery. The app neither checks for that nor mentions it.
-
-- [ ] Read whether the app is restricted, and show it in About
-- [ ] A hint beside the ones for background location and notifications, with a button to the right system screen
-
-**Done when:** On a phone that restricts the app the hint shows; after lifting the restriction it is gone.
-
-**See:** [Keep tracking](docs/specs/keep-tracking.md)
-
 ### DP-16: Make long time ranges finish while tracking
 Improvement · M · chosen · related DP-15, DP-23
 
