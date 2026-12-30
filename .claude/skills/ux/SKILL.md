@@ -11,6 +11,7 @@ Rules: `docs/design/ux.md`. The bar: somebody standing outside with one hand fre
 1. Read `docs/product/users.md`, `docs/design/ux.md`, and the part of `docs/design/navigation.md` and `docs/design/ui.md` that
    the change touches.
 2. Look at the screens as they are: `scripts/ui-shots.py <TestClass>` (`docs/development/ui-shots.md`), then open the `.png` files.
+   Note the `bounds` of what you will move; the next run replaces them.
 3. Follow *Deciding* in `docs/design/ux.md`. Write down the task, the two or three ways with their presses, the choice, and the
    states. Read `references/material-android.md` for a new screen or component. Ask the owner only when the ways differ
    in what the app is for; after "Go." settle it yourself and name the choice at the end.

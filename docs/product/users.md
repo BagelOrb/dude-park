@@ -33,7 +33,8 @@ Task 1 pays for nothing: a change for any other task may not add a press, a choi
 
 ## What they fear
 - Being sent to the wrong place: the app shows by the look of a pin how sure it is, and never claims more than it knows.
-- Losing something they entered: what is changed can be undone, and what can't is asked first.
+- Losing something they entered: the aim is that what is changed can be undone, and what can't
+  is asked first (*Reset all* in Settings does neither yet).
 - An empty battery, and somebody else seeing where they have been: the log stays on the phone unless they share it.
 
 ## Assumed

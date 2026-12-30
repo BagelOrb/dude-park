@@ -278,7 +278,7 @@ Some parts are only drawn, so a screen reader finds nothing there.
 - [ ] Timeline: an own description for each item; the Canvas has one summary now
 - [ ] Accuracy ring: a way to set it without dragging
 - [ ] Vehicles on the map: readable and selectable
-- [ ] Settings and Filters: each switch is met twice, once as its row and once without a name (`SettingItem`, `SwitchRow`). Make the row `toggleable` with `Role.Switch` and give the `Switch` no action of its own
+- [ ] Settings and Filters: the switches have no name (`SettingItem`, `SwitchRow`), and in Settings each is met twice, as its row too. Make the row `toggleable` with `Role.Switch` and give the `Switch` no action of its own
 - [ ] Check every screen at the largest text size: `scripts/ui-shots.py --looks large` ([pictures](docs/development/ui-shots.md)); the map and dialogs aren't on those
 
 **Done when:** A parking can be found, corrected and navigated to with TalkBack alone.
@@ -438,7 +438,7 @@ Task · M · blocked · blocked by DP-33 · related DP-11
 No test starts the real app, so drawing on the map and the real tracking service are only checked on the owner's phone.
 
 - [ ] Smoke test on an emulator: open the app, start and stop tracking
-- [ ] Screenshot tests of the main screens
+- [ ] Pictures of the main screens from that emulator, with the map and the dialogs, which `scripts/ui-shots.py` lacks; to look at, not to compare ([decision](docs/decisions.md))
 - [ ] Automatic PRs for library updates
 
 **Done when:** CI fails when the app crashes at opening.

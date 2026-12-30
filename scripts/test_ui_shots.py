@@ -28,6 +28,11 @@ class Findings(unittest.TestCase):
     def test_a_button_without_a_name_is_suspect(self):
         self.assertIn("screen reader", suspect(button())[0])
 
+    def test_a_button_without_a_number_is_found_by_its_place(self):
+        node = button((10, 20, 106, 116))
+        del node["n"]
+        self.assertIn("[10, 20, 106, 116]", suspect(node)[0])
+
     def test_the_text_inside_a_button_names_it(self):
         self.assertEqual([], suspect(button(children=[{"bounds": [0, 0, 9, 9], "properties": {"Text": "[Navigate]"}}])))
 

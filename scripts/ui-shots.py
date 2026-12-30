@@ -49,7 +49,8 @@ def findings(tree):
         if "OnClick" not in node.get("actions", []) or right <= left or bottom <= top:
             continue
         name = name_of(node)
-        label = f"#{node.get('n', '?')} {name[:40]!r}"
+        # A nameless button inside another element has no number, so say where it is.
+        label = f"#{node['n']} {name[:40]!r}" if "n" in node else f"{name[:40]!r} at {node['bounds']}"
         if not name:
             lines.append(f"{label}: a screen reader has nothing to say for it")
         width, height = (right - left) / PIXELS_PER_DP, (bottom - top) / PIXELS_PER_DP
