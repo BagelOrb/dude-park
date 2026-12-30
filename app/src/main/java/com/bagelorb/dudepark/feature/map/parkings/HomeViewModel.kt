@@ -231,10 +231,15 @@ class HomeViewModel(
 
     /** Shows the parking that a notification was about; one that is gone by now leaves the answer. */
     fun open(request: OpenParking) {
-        chosen.value = Chosen(null, ParkingSource.Pin(request.pinId))
+        val asked = Chosen(null, ParkingSource.Pin(request.pinId))
+        chosen.value = asked
         change.value = LocationChange(back = HomeMode.DETAILS)
         mode.value = if (request.changesLocation) HomeMode.CHANGE_LOCATION else HomeMode.DETAILS
-        viewModelScope.launch { followVehicle() }
+        viewModelScope.launch {
+            // Nor does one that gets its id later open by itself, as a restore can bring.
+            val isGone = asked.among(parkings.current.first().parkings) == null
+            if (isGone && chosen.compareAndSet(asked, null)) mode.value = HomeMode.ANSWER else followVehicle()
+        }
     }
 
     fun setMode(mode: HomeMode) {

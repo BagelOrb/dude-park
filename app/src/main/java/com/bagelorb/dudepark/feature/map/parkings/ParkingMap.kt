@@ -1,5 +1,8 @@
 package com.bagelorb.dudepark.feature.map.parkings
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -9,13 +12,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import com.bagelorb.dudepark.domain.pins.metersBetween
+import com.bagelorb.dudepark.feature.map.Basemap
 import com.bagelorb.dudepark.feature.map.CameraMove
 import com.bagelorb.dudepark.feature.map.CameraTarget
 import com.bagelorb.dudepark.feature.map.GeoPoint
+import com.bagelorb.dudepark.feature.map.NoStreetsIcon
 import com.bagelorb.dudepark.feature.map.maplibre.MapHostView
 import com.bagelorb.dudepark.feature.map.maplibre.ParkingMapEffects
 import com.bagelorb.dudepark.feature.map.maplibre.rememberMapCameraDriver
@@ -153,7 +160,8 @@ class ParkingMapState(internal var before: GeoPoint? = null, ringMeters: Float? 
 /**
  * A map with [markers], the place the phone was last at ([me]) and the [way] of a trip. It goes to [camera] whenever that or the sheet
  * changes and is the user's in between; [coveredPx] at its bottom are under a sheet. A camera that [follows] something, such as a trip that
- * is still growing, no longer does so once the user has moved the map.
+ * is still growing, no longer does so once the user has moved the map. While the streets are missing it goes to [cameraWithoutStreets]
+ * instead, if there is one.
  */
 @Composable
 internal fun ParkingMap(
@@ -165,6 +173,7 @@ internal fun ParkingMap(
     coveredPx: Float = 0f,
     way: List<GeoPoint> = emptyList(),
     follows: Any? = null,
+    cameraWithoutStreets: CameraTarget? = null,
     onTap: (PinMarker) -> Unit = {},
 ) {
     val host = rememberMapHost()
@@ -176,23 +185,27 @@ internal fun ParkingMap(
     val driver = rememberMapCameraDriver(host)
     state.driver = driver
     LaunchedEffect(driver, state) { driver?.watchScale { state.metersPerPx = it } }
-    var shown by remember(driver) { mutableStateOf<ShownCamera?>(null) }
-    LaunchedEffect(driver, camera, coveredPx, state.returns, follows) {
+    val cameras = remember(driver) { ShownCameras() }
+    val withoutStreets = cameraWithoutStreets.takeIf { host.basemap == Basemap.Shown.EMPTY }
+    LaunchedEffect(driver, camera, coveredPx, state.returns, follows, withoutStreets) {
         if (driver == null) return@LaunchedEffect
         // Also without anything to look at: the pin one places by hand is in the middle of what is left uncovered.
         driver.setBottomPadding(coveredPx)
         if (camera == null) return@LaunchedEffect
         val wanted = ShownCamera(camera, coveredPx, state.returns, follows)
-        if (wanted.isDueAfter(shown, state.isMoved)) {
-            driver.execute(CameraMove.Show(camera))
+        cameras.next(wanted, withoutStreets, state.isMoved)?.let {
+            driver.execute(CameraMove.Show(it))
             state.isMoved = false
         }
-        shown = wanted
     }
     var size by remember { mutableStateOf(IntSize.Zero) }
     // After the camera above, which has a zoom of its own.
     LaunchedEffect(driver, state.inView, size, camera, coveredPx) { state.zoomOutToView() }
-    MapHostView(host, modifier.onSizeChanged { size = it })
+    Box(modifier.onSizeChanged { size = it }) {
+        MapHostView(host, Modifier.fillMaxSize())
+        val aboveSheet = Modifier.align(Alignment.BottomEnd).padding(bottom = with(LocalDensity.current) { coveredPx.toDp() })
+        NoStreetsIcon(host.basemap, aboveSheet)
+    }
 }
 
 /** What a [ParkingMap] was brought to, and why it can have to go there again. */
@@ -201,5 +214,29 @@ internal data class ShownCamera(val target: CameraTarget, val coveredPx: Float, 
     fun isDueAfter(last: ShownCamera?, isMoved: Boolean): Boolean {
         val isSameFollowed = follows != null && copy(target = last?.target ?: target) == last
         return this != last && !(isMoved && isSameFollowed)
+    }
+}
+
+/** Which cameras one map goes to, one after the other. */
+internal class ShownCameras {
+    private var last: ShownCamera? = null
+
+    /** Whether the map went to the camera [without streets][next] that goes with the [last] one. */
+    private var isWithoutStreets = false
+
+    /**
+     * Where the map goes now that [wanted] is its camera; null when it stays. While there is one [withoutStreets] it goes to that instead,
+     * but only once for each [wanted], also when it comes later, unless the user [has moved the map][isMoved]. It stays there when the
+     * streets come.
+     */
+    fun next(wanted: ShownCamera, withoutStreets: CameraTarget?, isMoved: Boolean): CameraTarget? {
+        val isDue = wanted.isDueAfter(last, isMoved)
+        last = wanted
+        if (isDue) isWithoutStreets = false
+        return when {
+            withoutStreets != null && (isDue || !(isWithoutStreets || isMoved)) -> withoutStreets.also { isWithoutStreets = true }
+            isDue -> wanted.target
+            else -> null
+        }
     }
 }

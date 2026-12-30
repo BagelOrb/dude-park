@@ -18,6 +18,8 @@ object SettingKeys {
     val GPS_SEARCH_TIMEOUT_SECONDS = SettingKey<Int>("tracking.gpsSearchTimeoutSeconds")
 
     val BACKUP_AFTER_EDIT_SECONDS = SettingKey<Int>("tracking.backupAfterEditSeconds")
+    val BACKUP_DAYS = SettingKey<Int>("tracking.backupDays")
+    val BACKUP_MUCH_LESS_PERCENT = SettingKey<Int>("tracking.backupMuchLessPercent")
 
     val MAP_TIME_RANGE = SettingKey<String>("map.timeRange")
     val MAP_CUSTOM_FIRST_DAY = SettingKey<LocalDate?>("map.customFirstDay")
@@ -30,6 +32,10 @@ object SettingKeys {
     val MAP_SHOW_SEGMENTS = SettingKey<Boolean>("map.showSegments")
     val MAP_SHOW_PARK_PINS = SettingKey<Boolean>("map.showParkPins")
     val MAP_SHOW_RAW_DATA = SettingKey<Boolean>("map.showRawData")
+    val MAP_STREETS_PATIENCE_SECONDS = SettingKey<Int>("map.streetsPatienceSeconds")
+    val MAP_STREETS_BRIEF_PATIENCE_SECONDS = SettingKey<Int>("map.streetsBriefPatienceSeconds")
+    val MAP_STREETS_TIMEOUT_SECONDS = SettingKey<Int>("map.streetsTimeoutSeconds")
+    val MAP_STREETS_RETRY_SECONDS = SettingKey<Int>("map.streetsRetrySeconds")
 
     val PINS_AUTOMATIC = SettingKey<Boolean>("pins.automatic")
     val PINS_NOTIFY = SettingKey<Boolean>("pins.notify")

@@ -32,6 +32,7 @@ walks on. Of a guess only the trip is known, so the title is about that.
   until it can't (over half an hour) would miss the point, so the notification follows instead.
 - **Only for a pin that a look has just added.** A pin that was there is no news, so neither a restart of the process nor a restore brings a notification.
   What a look after a restore or a merged activity period adds isn't announced either, as that decides the past anew.
+- **Not after damage to the database** either: one from before goes, as its pin is no longer there, and restoring the copy brings none.
 - **Not when it is late:** a trip that is only found more than `pins.notifyLateMinutes` (30) after it could be known to have ended, as when the app was
   gone for hours, gives none. One that ended just before the app came back does.
 - **Not for what the user set.**

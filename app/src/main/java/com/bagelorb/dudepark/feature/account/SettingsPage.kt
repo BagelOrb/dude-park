@@ -13,7 +13,7 @@ enum class SettingsPage(@param:StringRes val title: Int) {
     /** What tracking records, and how often. */
     TRACKING(R.string.settings_page_tracking_settings),
 
-    /** When the backup copy is refreshed. */
+    /** When the backup copy is refreshed, and which ones are kept. */
     BACKUP(R.string.settings_page_backup),
 
     /** What the raw data map draws; only of use in developer mode. */
@@ -32,4 +32,7 @@ fun settingsPageOf(def: SettingDef): SettingsPage = when {
     else -> SettingsPage.ADVANCED
 }
 
-private val BACKUP_KEYS = setOf(SettingKeys.BACKUP_INTERVAL_MINUTES.name, SettingKeys.BACKUP_AFTER_EDIT_SECONDS.name)
+private val BACKUP_KEYS = setOf(
+    SettingKeys.BACKUP_INTERVAL_MINUTES, SettingKeys.BACKUP_AFTER_EDIT_SECONDS,
+    SettingKeys.BACKUP_DAYS, SettingKeys.BACKUP_MUCH_LESS_PERCENT,
+).map { it.name }

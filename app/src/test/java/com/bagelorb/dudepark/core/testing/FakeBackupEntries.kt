@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.core.testing
 
+import com.bagelorb.dudepark.core.backup.BackupCopy
 import com.bagelorb.dudepark.core.backup.BackupEntries
 import com.bagelorb.dudepark.core.backup.BackupState
 import com.bagelorb.dudepark.core.backup.NewBackupEntry
@@ -33,6 +34,12 @@ class FakeBackupEntries : BackupEntries {
 
 class FakeBackupState(
     override var installId: String = "install-1",
-    override var fileUri: String? = null,
+    override var copies: List<BackupCopy> = emptyList(),
     override var lastBackupAt: Instant? = null,
-) : BackupState
+) : BackupState {
+    override fun addCopy(copy: BackupCopy, keep: (older: List<BackupCopy>) -> List<BackupCopy>): List<BackupCopy> {
+        val older = copies
+        copies = listOf(copy) + keep(older)
+        return older - copies.toSet()
+    }
+}

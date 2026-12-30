@@ -120,7 +120,8 @@ the map keeps its preset chips; a value that is no preset shows as a selected
 ## Not settings
 Drawing constants (dot sizes, zoom, style URL), identifiers (channel IDs,
 routes), definitions (the 68 % of Android's accuracy and what derives from it,
-`RADIUS_PER_SIGMA` = 1.510) and plumbing (`MapViewModel.STOP_TIMEOUT_MILLIS`).
+`RADIUS_PER_SIGMA` = 1.510) plumbing (`MapViewModel.STOP_TIMEOUT_MILLIS`),
+and the limits of `core.exits`, which must also work when the settings are what fails.
 
 ## Keys (version 3)
 | Key | Type | Default | Range | Unit |
@@ -131,6 +132,8 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `tracking.stillConfidencePercent` | int | 75 | 51–100 | % |
 | `tracking.backupIntervalMinutes` | int | 30 | 5–1440 | min |
 | `tracking.backupAfterEditSeconds` | int | 10 | 1–600 | s |
+| `tracking.backupDays` | int | 3 | 2–30 | |
+| `tracking.backupMuchLessPercent` | int | 50 | 1–100 | % |
 | `tracking.gpsSearchTimeoutSeconds` | int | 60 | 5–600 | s |
 | `map.timeRange` | enum | `last24h` | today, last24h, last7d, all, custom | |
 | `map.customFirstDay`, `map.customLastDay` | date | none | | |
@@ -139,6 +142,10 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `map.showLegend` | bool | true | | |
 | `map.showDetection`, `map.showParking`, `map.showSegments` | bool | true | | |
 | `map.showParkPins`, `map.showRawData` | bool | true | | |
+| `map.streetsPatienceSeconds` | int | 4 | 1–60 | s |
+| `map.streetsBriefPatienceSeconds` | int | 2 | 1–60 | s |
+| `map.streetsTimeoutSeconds` | int | 10 | 1–120 | s |
+| `map.streetsRetrySeconds` | int | 30 | 10–3600 | s |
 | `pins.automatic` | bool | true | | |
 | `pins.notify` | bool | true | | |
 | `pins.showGuesses` | bool | true | | |

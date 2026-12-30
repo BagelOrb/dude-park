@@ -29,6 +29,7 @@ import java.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -295,6 +296,29 @@ class ParkingAnnouncerTest {
 
         record { stay(20).drive(10).walk(3).stay(20) }
         assertEquals("the next trip is", 1, shade.loud)
+    }
+
+    @Test
+    fun afterDamageTheOldOneGoesAndTheRestoredPinsBringNone() = runTest {
+        track("Red car")
+        record { stay(20).drive(10).walk(3).stay(10) }
+        process.cancel()
+        val restored = pins.stored
+        val empty = FakeParkPinRepository(FakeVehicleRepository())
+        val emptyLocs = FakeLocRepository()
+        val lost = OwnData(emptyLocs, estimates, FakeParkingMarkRepository(clock::millis), settings, FakeClassCorrectionRepository())
+        val finder = ParkingFinder(lost, empty, FakeVehicleRepository(), clock, Dispatchers.Unconfined)
+        val scope = CoroutineScope(Job() + Dispatchers.Unconfined)
+        val afterwards = ParkingAnnouncer(finder, empty, emptyLocs.observeLatest(), settings, clock, shade, scope)
+        val newKeeper = testParkPinKeeper(emptyLocs, estimates, empty, settings, clock, onNewPins = { afterwards.announce(it) })
+        assertNull("its pin is not in the new database", shade.now)
+
+        locs.observeAll().first().forEach { emptyLocs.save(it) }
+        restored.dropLast(1).forEach(empty::addPin) // the copy is from before the last pin was set
+        newKeeper.startOver()
+
+        assertEquals(1, empty.parked.size)
+        assertEquals("only the one from before the damage", 1, shade.all.size)
     }
 
     @Test

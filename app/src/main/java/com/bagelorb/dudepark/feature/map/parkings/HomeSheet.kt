@@ -56,13 +56,19 @@ internal class VehicleToggle(val isOpen: Boolean, val onToggle: (() -> Unit)?)
 
 /** The part of the sheet that is always in view: the answer and what one does with it, or *Change location*. */
 @Composable
-internal fun HomeAnswer(state: HomeUiState, actions: HomeSheetActions, vehicle: VehicleToggle, modifier: Modifier = Modifier) {
+internal fun HomeAnswer(
+    state: HomeUiState,
+    actions: HomeSheetActions,
+    vehicle: VehicleToggle,
+    modifier: Modifier = Modifier,
+    insteadOfNoParking: (@Composable () -> Unit)? = null,
+) {
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val shown = state.shown
         when {
             state.mode == HomeMode.CHANGE_LOCATION -> ChangeLocation(state, actions)
             state.current == null -> Text(stringResource(R.string.home_loading))
-            shown == null -> NoParking(actions)
+            shown == null -> if (insteadOfNoParking != null) insteadOfNoParking() else NoParking(actions)
             else -> Answer(state, shown, actions, vehicle)
         }
     }

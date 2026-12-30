@@ -91,7 +91,7 @@ class ScreensTest {
 
         assertTrue(host.texts().containsAll(listOf("Raw data", "GPS check")))
         host.press("Battery use")
-        host.idle()
+        host.idleUntil { "Last 24 hours" in host.texts() } // counted in the database
         host.shoot("battery")
         assertTrue(host.texts().containsAll(listOf("Last 24 hours", "4500 mAh")))
         navController.popBackStack()

@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.app
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +14,7 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import com.bagelorb.dudepark.core.datasource.DataView
+import com.bagelorb.dudepark.feature.map.LocalBasemapServer
 import com.bagelorb.dudepark.feature.map.parkings.OpenParking
 
 /**
@@ -24,10 +26,12 @@ import com.bagelorb.dudepark.feature.map.parkings.OpenParking
 @Composable
 fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
     val navController = rememberNavController()
-    NavHost(navController, startDestination = Routes.HOME, modifier = modifier.fillMaxSize()) {
-        homeGraph(container, navController)
-        settingsGraph(container, navController)
-        rawDataGraph(container, navController)
+    CompositionLocalProvider(LocalBasemapServer provides container.basemapServer) {
+        NavHost(navController, startDestination = Routes.HOME, modifier = modifier.fillMaxSize()) {
+            homeGraph(container, navController)
+            settingsGraph(container, navController)
+            rawDataGraph(container, navController)
+        }
     }
 
     val toOpen by container.parkingToOpen.collectAsStateWithLifecycle()
