@@ -268,7 +268,8 @@ class HomeViewModel(
     fun swap(option: SwapOption) {
         val state = uiState.value
         val pin = state.shown?.source as? ParkingSource.Pin ?: return
-        val before = chosen.value
+        // In the answer nothing may have been chosen yet.
+        val before = chosen.value ?: Chosen(state.shown)
         val isChanging = state.mode == HomeMode.CHANGE_LOCATION
         if (isChanging) mode.value = state.back
         val isAboutVehicle = isChanging && state.shown.vehicle?.isTracked == true
