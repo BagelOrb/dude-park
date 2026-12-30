@@ -13,6 +13,12 @@ enum class TrackingFailure {
     /** The location provider failed, e.g. Google Play Services is missing or refused the request. */
     LocationUnavailable,
 
+    /** The database failed, mostly while saving a loc, e.g. because the phone's storage is full. */
+    StorageFailed,
+
+    /** Android refused to run the service on a *Start* by the user, although precise location is allowed. */
+    StartRefused,
+
     /** Android ended the app while tracking, or it or the phone restarted, and then didn't let the service use location again. */
     NotResumed,
 }
@@ -39,8 +45,13 @@ class TrackingState {
 
     private val _failure = MutableStateFlow<TrackingFailure?>(null)
 
-    /** Set when tracking stopped because of an error; cleared when tracking starts again. */
+    /** What to tell the user after tracking stopped because of an error; gone once they start it again. */
     val failure: StateFlow<TrackingFailure?> = _failure.asStateFlow()
+
+    /** Like [failure], but it stays after [dismissFailure]: a recording that failed can still be finishing then. */
+    @Volatile
+    internal var lastFailure: TrackingFailure? = null
+        private set
 
     private val _blindness = MutableStateFlow<Blindness?>(null)
 
@@ -59,13 +70,25 @@ class TrackingState {
     }
 
     internal fun set(tracking: Boolean) {
-        if (tracking) _failure.value = null
+        if (tracking) forgetFailure()
         _isTracking.value = tracking
+    }
+
+    /** The user starts tracking again: an old [failure] is no news any more. */
+    internal fun dismissFailure() {
+        _failure.value = null
+    }
+
+    /** A new recording starts: nothing has gone wrong with it yet. */
+    internal fun forgetFailure() {
+        lastFailure = null
+        dismissFailure()
     }
 
     /** Tracking is (or stays) off because of [reason]. */
     internal fun fail(reason: TrackingFailure) {
         _isTracking.value = false
+        lastFailure = reason
         _failure.value = reason
     }
 }

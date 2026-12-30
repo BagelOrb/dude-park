@@ -51,19 +51,6 @@ Task · S · for the owner · related DP-32
 
 ## Medium
 
-### DP-12: Give the real reason when tracking fails
-Bug · S · chosen
-
-A wrong reason sends the user to the wrong solution.
-
-- [ ] Give a database error while saving a loc its own reason; now it shows as `LocationUnavailable`
-- [ ] Give a refused foreground start (`IllegalStateException`) its own reason; now it can show as `PermissionRevoked`
-- [ ] Clear the message when *Start* is tapped; now it stays until the next successful start, also while the permission prompt is up
-
-**Done when:** Each failure has its own text, and an old one is gone after tapping *Start*.
-
-**See:** [Location](docs/design/location.md)
-
 ### DP-14: Keep Android from putting the app to sleep
 Improvement · S · chosen
 

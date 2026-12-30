@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.feature.tracking
 
+import android.database.SQLException
 import com.bagelorb.dudepark.core.activity.ActivityUpdates
 import com.bagelorb.dudepark.core.backup.BackupRefresher
 import com.bagelorb.dudepark.core.data.LocRepository
@@ -40,7 +41,7 @@ class LocationRecorder(
 
     /**
      * Suspends until cancelled or the source fails, saving each loc; [TrackingState] is on meanwhile.
-     * A source failure ends the run normally with [TrackingState.failure] set, so the UI can say why.
+     * A failure of the source or the database ends the run normally with [TrackingState.failure] set, so the UI can say why.
      * A cancelled run ends only after saving what the source still had.
      */
     suspend fun run() {
@@ -63,9 +64,12 @@ class LocationRecorder(
             activityUpdates.start(activityInterval)
         }
         var lastSaved = Instant.MIN
+        var isSaving = false // stays true if a save fails, whatever it throws
         // Not cancellable: a cancelled save doesn't say whether the loc was stored.
         suspend fun save(loc: Loc) = withContext(NonCancellable) {
+            isSaving = true
             repository.save(loc)
+            isSaving = false
             lastSaved = loc.time
             trackingState.onLocSaved()
         }
@@ -83,19 +87,22 @@ class LocationRecorder(
             }
         } catch (e: CancellationException) {
             currentCoroutineContext().ensureActive()
-            // Nobody stopped it: a closed database cancels its queries, for one.
-            log("Recording stopped", e)
-            trackingState.fail(TrackingFailure.LocationUnavailable)
+            fail(e, TrackingFailure.StorageFailed) // nobody stopped it: a closed database cancels its queries
+        } catch (e: SQLException) {
+            fail(e, TrackingFailure.StorageFailed)
         } catch (e: SecurityException) {
-            log("Recording stopped: no permission", e)
-            trackingState.fail(TrackingFailure.PermissionRevoked)
+            fail(e, TrackingFailure.PermissionRevoked)
         } catch (e: Exception) {
-            log("Recording stopped", e)
-            trackingState.fail(TrackingFailure.LocationUnavailable)
+            fail(e, if (isSaving) TrackingFailure.StorageFailed else TrackingFailure.LocationUnavailable)
         } finally {
             activityUpdates.stop()
-            if (trackingState.failure.value == null) trackingState.set(false)
+            if (trackingState.lastFailure == null) trackingState.set(false)
         }
+    }
+
+    private fun fail(error: Exception, reason: TrackingFailure) {
+        log("Recording stopped: $reason", error)
+        trackingState.fail(reason)
     }
 
     /**
