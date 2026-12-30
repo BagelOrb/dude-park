@@ -18,6 +18,8 @@ object SettingKeys {
     val GPS_SEARCH_TIMEOUT_SECONDS = SettingKey<Int>("tracking.gpsSearchTimeoutSeconds")
 
     val BACKUP_AFTER_EDIT_SECONDS = SettingKey<Int>("tracking.backupAfterEditSeconds")
+    val BACKUP_DAYS = SettingKey<Int>("tracking.backupDays")
+    val BACKUP_MUCH_LESS_PERCENT = SettingKey<Int>("tracking.backupMuchLessPercent")
 
     val MAP_TIME_RANGE = SettingKey<String>("map.timeRange")
     val MAP_CUSTOM_FIRST_DAY = SettingKey<LocalDate?>("map.customFirstDay")

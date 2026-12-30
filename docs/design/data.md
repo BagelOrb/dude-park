@@ -9,7 +9,8 @@ app's private storage. The location log never goes to cloud backup
 |-----------|---------------------|
 | Install a newer APK over the app | Same signing key (committed debug keystore) and a higher version code: Android updates in place. See [build](../development/build.md). |
 | Storage format changes | Room migrations (below). |
-| Uninstall | `hasFragileUserData`: Android 10+ may offer "keep app data". Independently, a backup copy in `Documents/DudePark/` (one file per install, Android 11+ only) survives the uninstall. |
+| Uninstall | `hasFragileUserData`: Android 10+ may offer "keep app data". Independently, a backup copy in `Documents/DudePark/` (Android 11+ only) survives the uninstall. |
+| Damaged database | The file is set aside, not deleted, and the backup copies from before stay ([below](#a-damaged-database)). |
 | Reinstall after uninstall | *Restore from backup* (Settings › Data & storage) merges a picked backup file into the database. |
 
 ## The `extra` column of the location log
@@ -74,14 +75,19 @@ and never while a pin is of it.
 - **Backup copy** (Android 11+; Android 7–10 get none, because `VACUUM INTO` needs SQLite 3.27 and Android 10 ships 3.22): `DatabaseSnapshot`
   runs `VACUUM INTO` a cache file on the live database (a consistent copy,
   also of the WAL), and `MediaStoreBackupTarget` writes it to
-  `Documents/DudePark/dudepark-backup-<install id>.db` through `MediaStore` (no
+  `Documents/DudePark/dudepark-backup-<date>-<time>-<install id>.db` through `MediaStore` (no
   permission). The install id is a random UUID in private SharedPreferences;
-  the entry's content URI is remembered there. Each backup inserts a new entry,
-  writes it completely, remembers its URI and only then deletes the previous
-  entry this install created, so the only backup is never truncated half-way
-  (a failed write deletes the partial new entry and keeps the old one). Files
-  this install didn't create are never touched or deleted, so after reinstalls
-  several backup files exist.
+  the content URI, time and size of each copy are remembered there. Each backup inserts a new entry,
+  writes it completely, remembers it and only then deletes older ones of this install, so no copy is ever truncated half-way
+  (a failed write deletes the partial new entry and keeps the others). Until it is complete the entry is *pending* (`IS_PENDING`): other apps
+  don't see it. When the app is ended while writing, as by the restart after [damage](#a-damaged-database), nothing remembers the partial entry, and
+  `MediaStore` deletes it itself after about a week. Files
+  this install doesn't remember are never touched or deleted, so after reinstalls
+  those of earlier installs are still there.
+- **Which copies stay** (`BackupKeeping`): the newest, and the last one of the days before, of `tracking.backupDays` (3) days with a backup
+  in all. Also every copy that the new one is smaller than `tracking.backupMuchLessPercent` (50) of: something may have gone wrong with
+  the data. A small new copy is still written, so backups go on; the large one goes once a copy holds enough again.
+  Versions that kept one copy didn't remember its size; it is asked from the file, and while that can't be read, the copy stays.
 - **When:** `BackupRefresher` (called by `LocationRecorder`) backs up when
   tracking stops and, while tracking, after a saved loc if the last attempt
   was ≥ 30 minutes ago. A failure is logged and ignored; it never stops
@@ -91,6 +97,7 @@ and never while a pin is of it.
   After a parking mark, park pin or class correction change, `EditBackup` backs up once the
   edits have paused for `tracking.backupAfterEditSeconds` (10), unless
   tracking is on, whose own backups cover it.
+  After a restore it backs up at once, so that new [damage](#a-damaged-database) finds a copy with everything in it.
 - **Restore:** *Restore from backup* in Settings › Data & storage picks a file with the
   system picker; `BackupRestorer` copies it to the cache, reads
   `PRAGMA user_version` (newer than `DudeParkDatabase.VERSION` → refused,
@@ -107,6 +114,7 @@ and never while a pin is of it.
   isn't a Dude Park database gives an error message, and a failure while
   writing into the live database (rolled back) gets its own message. Restoring several backups
   in turn is fine.
+- **Backing up a damaged database** fails, as `VACUUM INTO` reads all of it, and leaves the copies as they are.
 - **Settings in the backup:** the table `settings_snapshot` holds one row (`id` = 1, `json` = the text of `settings.json`,
   `savedAt` = epoch millis), so the snapshot carries the settings. `SettingsRepository` hands every new file text to the
   `SettingsMirror` seam; `RoomSettingsMirror` writes the row on an IO coroutine through one lock and keeps only the newest
@@ -120,6 +128,24 @@ and never while a pin is of it.
   JSON restores the data, leaves the settings alone and says so. See the [spec](../specs/settings-carry-over.md).
 - Not backed up: anything outside the database (there is none yet). A change
   to the backup format is a database change: it follows the migration rules.
+
+## A damaged database
+When SQLite finds the database damaged, Android's default is to delete it. `SetAsideOpenHelperFactory` replaces that for `dudepark.db`:
+1. `DatabaseDamageLog.onDamaged` stores, in one write that is on disk before anything else happens, that there was damage and which backup
+   copy was the last, and forgets the remembered copies. So no later backup deletes one from before the damage, however long it takes the user to notice.
+2. The file is renamed to `dudepark.db.corrupt`, with its `-wal`, `-journal` and `-shm`, which can hold the newest rows. A next one is
+   `.corrupt2` and so on; none is ever replaced or deleted. Renaming needs no free space. When it fails, everything stays where it was.
+3. The next open makes an empty database. Damage found while opening is over with that.
+4. Damage found by a query on the open database closes it, and Room can't go on with a closed one: a restore would fail too. So `restartApp` ends the process at
+   once. Home opens again if the app was in view, and Android resumes a recording as after any end of the process ([location](location.md#keeps-running)): when it
+   refuses, there is a notification. Locs not saved yet are lost. When earlier damage isn't dealt with yet at that moment, the app isn't restarted, or a
+   broken storage would have it restart for ever; what it does then fails until it is started again. Only the first such call in a run of the app sets anything aside, because other
+   threads can report the same damage after the new database is there.
+
+`DamageNotice` on Home ([ui](ui.md#home-homescreen--homeviewmodel)) tells the user, until a backup is restored or it is dismissed. It restores the last copy from before the damage at once, and
+asks for a file when there was none or it can't be read. It leaves the settings alone: `settings.json` wasn't damaged. The files that were set aside are in the
+app's private storage; nothing in the app opens them.
+`imported.db` and the copy that a restore reads keep Android's default, as both can be made again.
 
 ## Export and the import database
 - **Export:** *Export…* in Settings › Data & storage writes a time range of the log, the effective settings and the app version to one JSON

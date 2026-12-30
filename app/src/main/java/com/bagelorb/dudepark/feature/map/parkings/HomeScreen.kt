@@ -79,7 +79,7 @@ class HomeLinks(
  * The home screen: a map with what is parked and a sheet about one of them on it. Pulling the sheet up, or choosing one, shows all about
  * it, from [viewModelsOf] its parking, and its last trip on the map; in *Change location* the map has a [LocationChooser] and the detected
  * places on it. [banner] is what must be said above it all, such as that tracking is off; it gets whether the app knows of nothing yet, so
- * that the sheet offers to start it.
+ * that the sheet offers to start it. [insteadOfNoParking] is what the sheet says then, if there is something better.
  */
 @Composable
 fun HomeScreen(
@@ -88,11 +88,12 @@ fun HomeScreen(
     links: HomeLinks,
     viewModelsOf: @Composable (ParkingSource) -> ParkingViewModels,
     modifier: Modifier = Modifier,
+    snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    insteadOfNoParking: (@Composable () -> Unit)? = null,
     banner: @Composable (isFirst: Boolean) -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val map = rememberSaveable(saver = ParkingMapState.Saver) { ParkingMapState() }
-    val snackbar = remember { SnackbarHostState() }
     ParkingEditSnackbar(viewModel.outcomes, snackbar, viewModel::undo)
     val shown = state.shown
     val viewModels = shown?.let { key(it.source) { viewModelsOf(it.source) } }
@@ -133,7 +134,10 @@ fun HomeScreen(
     )
     // Not over the Undo of what made it a tracked one.
     if (state.asksToHideGuesses && snackbar.currentSnackbarData == null) HideGuessesDialog(viewModel::answerHideGuesses)
-    HomeContent(state, actions, links, snackbar, about, modifier, { banner(state.current != null && state.shown == null) }) { coveredPx ->
+    HomeContent(
+        state, actions, links, snackbar, about, modifier, insteadOfNoParking,
+        banner = { if (state.current != null) banner(state.shown == null) },
+    ) { coveredPx ->
         HomeMap(viewModel, state, actions, about, choosing, ring, coveredPx)
     }
 }
@@ -221,6 +225,7 @@ internal fun HomeContent(
     snackbar: SnackbarHostState,
     about: AboutParking?,
     modifier: Modifier = Modifier,
+    insteadOfNoParking: (@Composable () -> Unit)? = null,
     banner: @Composable () -> Unit = {},
     map: @Composable (coveredPx: Float) -> Unit,
 ) {
@@ -246,7 +251,8 @@ internal fun HomeContent(
             Column(Modifier.onSizeChanged { peekPx = it.height }, horizontalAlignment = Alignment.CenterHorizontally) {
                 // Only where there is something to pull up.
                 if (canSwipe) BottomSheetDefaults.DragHandle() else Spacer(Modifier.height(16.dp))
-                HomeAnswer(state, actions, vehicle, Modifier.padding(bottom = 8.dp).clearOfNavigationBar(!state.mode.isRaised))
+                val ofAnswer = Modifier.padding(bottom = 8.dp).clearOfNavigationBar(!state.mode.isRaised)
+                HomeAnswer(state, actions, vehicle, ofAnswer, insteadOfNoParking)
             }
             if (!isChanging && parking != null && about != null) {
                 val height = with(density) { (screenPx * BELOW_SHARE).toDp() }

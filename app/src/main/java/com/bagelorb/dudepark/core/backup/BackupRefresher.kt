@@ -41,7 +41,7 @@ class BackupRefresher(
         if (last == null || !clock.instant().isBefore(last + interval)) attempt()
     }
 
-    /** After an edit of the parking marks or park pins ([EditBackup]): not held back by the interval, but it starts a new one. */
+    /** After a restore, or an edit of the parking marks or park pins ([EditBackup]): not held back by the interval, but it starts one. */
     suspend fun backUpNow() = attempt()
 
     /** Runs to the end even while the recording is being cancelled. */

@@ -65,7 +65,12 @@ flowchart TD
   x_maps[["Maps app"]]
   x_location_perm[["Location permission"]]
   x_perms[["Location, notification, activity permissions"]]
+  x_backup_files[["System file picker"]]
 
+  m_answer -->|"Restore from backup [data was damaged, a copy is known]: vehicles come back"| m_answer
+  m_answer -->|"Choose backup file [data was damaged, no readable copy known]"| x_backup_files
+  x_backup_files -->|"a backup picked: vehicles come back"| m_answer
+  m_answer -->|"✕ on the damage notice: Undo offered"| m_answer
   m_answer -->|"drag up or arrow [something to show]"| m_details
   m_answer -->|"vehicle chip or map pin"| m_details
   m_answer -->|"vehicle icon [park pin]: editor open"| m_details
@@ -229,7 +234,7 @@ and battery sections start folded. `s_data` has *Close export* while one is open
 | `s_tracking` | Is it recording, and what does it lack? | `s_settings`, or Home from the banner | 2; 1 by the banner | `TrackingScreen` |
 | `s_recording` | What is recorded, how often? | `s_tracking` | 3; 2 by the banner | `SettingsScreen`, page `TRACKING` |
 | `s_data` | Export, open, restore, back up | `s_settings` | 2 | `DataScreen` |
-| `s_backup` | How often is the backup refreshed? | `s_data` | 3 | `SettingsScreen`, page `BACKUP` |
+| `s_backup` | How often is the backup refreshed, how many stay? | `s_data` | 3 | `SettingsScreen`, page `BACKUP` |
 | `s_advanced` | Fine-tuning; developer mode | `s_settings` | 2 | `SettingsScreen`, page `ADVANCED`; `DeveloperEntries` |
 | `s_map_display` | What does the raw data map draw? | `s_advanced` | 3 | `SettingsScreen`, page `MAP` |
 | `s_gps` | Does GPS work right now? | `s_advanced` | 3 | `GpsCheckScreen` |
