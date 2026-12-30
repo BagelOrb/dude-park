@@ -53,6 +53,8 @@ walks on. Of a guess only the trip is known, so the title is about that.
 - When another pin takes the place of one for the same trip (a drive that turns out to be a ride), the notification is about the new one: again without a
   sound if the one before was heard, also when it was swiped away since. If that one was silent or not announced, as at a short stop on the way, the new one
   follows the rules above, so the real parking is heard.
+- **Known limit:** after a stop of about five minutes at the vehicle, driving off can give one sound for that stop, before the real parking gives its own.
+  The stop was announced silently, and gets another pin, with an earlier time, when the drive goes on.
 - Swiped away, it stays away until the next parking. Tapping it or its button takes it away too.
 - Which parking it is about, and whether that was heard, is kept in the notification itself, so it is still followed after a restart of the process. Of one
   that was swiped away before the restart nothing is known any more: a correction then can be heard.

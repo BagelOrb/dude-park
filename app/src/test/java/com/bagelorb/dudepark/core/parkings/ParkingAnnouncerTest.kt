@@ -52,17 +52,25 @@ class ParkingAnnouncerTest {
         val all = mutableListOf<Shown>()
         var now: Shown? = null
         var failure: Exception? = null
+
+        /** Whether it still reports what was there before the last change, as Android can for a moment. */
+        var isLagging = false
+        private var before: Shown? = null
         val loud get() = all.count { !it.quiet }
 
         val pinId get() = (now?.parking?.source as? ParkingSource.Pin)?.id
-        override val announced get() = pinId?.let { Announced(it, now?.isHeard == true) }
+        override val announced get() = (if (isLagging) before else now)?.let { shown ->
+            (shown.parking.source as? ParkingSource.Pin)?.let { Announced(it.id, shown.isHeard) }
+        }
 
         override fun show(parking: Parking, latest: Loc?, quiet: Boolean, isHeard: Boolean) {
             failure?.let { throw it }
+            before = now
             now = Shown(parking, quiet, isHeard, latest).also { all += it }
         }
 
         override fun hide() {
+            before = now
             now = null
         }
     }
@@ -326,6 +334,58 @@ class ParkingAnnouncerTest {
         assertEquals(1, logged.size)
         shade.failure = null
         pins.remove(checkNotNull(shade.pinId))
+
+        assertNull(shade.now)
+    }
+
+    /** Parks the car and then the bicycle, while the shade still reports the car. */
+    private suspend fun parkTwoWithALaggingShade(): Vehicle {
+        track("Red car")
+        val bicycle = track("Bicycle of Kim", Transport.BICYCLE)
+        record { stay(20).drive(10).stay(30).drive(10, eastPerMinute = -600.0).stay(30).cycle(10).stay(30) }
+        assertEquals("Bicycle of Kim", said)
+        shade.isLagging = true
+        assertEquals(pins.parked.single { it.transport == Transport.VEHICLE }.id, shade.announced?.pinId)
+        return bicycle
+    }
+
+    @Test
+    fun aShadeThatStillReportsTheParkingBeforeDoesNotBringThatBack() = runTest {
+        val bicycle = parkTwoWithALaggingShade()
+
+        vehicles.update(bicycle.copy(name = "Old bicycle"))
+
+        assertEquals("Old bicycle", said)
+    }
+
+    @Test
+    fun aShadeThatStillReportsAParkingThatIsGoneDoesNotHideTheNewOne() = runTest {
+        parkTwoWithALaggingShade()
+
+        pins.remove(pins.parked.single { it.transport == Transport.VEHICLE }.id)
+
+        assertEquals("Bicycle of Kim", said)
+    }
+
+    @Test
+    fun aParkingThatGoesBeforeTheShadeReportsItIsStillHidden() = runTest {
+        track("Red car")
+        record { stay(20).drive(10).walk(3).stay(20) }
+        shade.isLagging = true
+
+        pins.remove(checkNotNull(shade.pinId))
+
+        assertNull(shade.now)
+    }
+
+    @Test
+    fun whatWasHiddenStaysHiddenWhileTheShadeStillReportsIt() = runTest {
+        track("Red car")
+        record { stay(20).drive(10).walk(3).stay(20) }
+        shade.isLagging = true
+
+        settings.set(SettingKeys.PINS_NOTIFY, false)
+        settings.set(SettingKeys.PINS_NOTIFY, true)
 
         assertNull(shade.now)
     }
