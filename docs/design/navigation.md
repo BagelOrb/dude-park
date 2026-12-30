@@ -15,7 +15,7 @@ reasoning about UX; what the screens hold is in [User interface](ui.md).
 In the tables, **Presses** is the fewest taps or drags from Home as it opens (`m_answer`).
 
 ## UX checks
-After a change, walk the graph:
+After a change, walk the graph (how a change is decided on is in [UX](ux.md#deciding)):
 - **Depth:** is what is needed daily at most 1 press away, and nothing rare above it?
 - **Dead ends and traps:** can every node be left, by back and by something visible? Does back lead where one came from?
 - **Two ways:** two edges to one node from the same place, or two nodes answering the same question?

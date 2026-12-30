@@ -15,8 +15,8 @@ import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.testing.ComposeHost
 import com.bagelorb.dudepark.core.testing.TestKind
-import com.bagelorb.dudepark.core.testing.render
-import com.bagelorb.dudepark.core.ui.DudeParkTheme
+import com.bagelorb.dudepark.core.testing.TestTheme
+import com.bagelorb.dudepark.core.testing.shoot
 import com.bagelorb.dudepark.core.ui.PinColor
 import com.bagelorb.dudepark.core.ui.PinIcon
 import com.bagelorb.dudepark.core.ui.PinLook
@@ -50,10 +50,8 @@ class ParkingContentTest {
     private val car = Parking(ParkingSource.Pin(1), parkedAt, Place(52.0, 5.0), Transport.VEHICLE)
 
     private fun textsOf(name: String, content: @Composable () -> Unit): List<String> {
-        val host = ComposeHost { DudeParkTheme(darkTheme = false) { content() } }
-        System.getenv("DUDEPARK_SHOTS")?.let { folder ->
-            java.io.File(folder, "$name.png").outputStream().use { render(host.view).compress(Bitmap.CompressFormat.PNG, 100, it) }
-        }
+        val host = ComposeHost { TestTheme { content() } }
+        host.shoot(name)
         return host.nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
     }
 
@@ -71,7 +69,7 @@ class ParkingContentTest {
     fun onlyWhatIsStoredCanGetANoteAndAPhotoAndOnlyWhatIsThereCanBeMoved() {
         val offers = listOf("Change location", "Take photo")
         fun offered(parking: Parking): List<String> {
-            val host = ComposeHost { DudeParkTheme(darkTheme = false) { Content(ParkingUiState(parking, looks = looks, ring = testRingRules)) } }
+            val host = ComposeHost { TestTheme { Content(ParkingUiState(parking, looks = looks, ring = testRingRules)) } }
             assertTrue("an icon", offers.last() !in host.texts())
             return (host.texts() + host.descriptions()).filter { it in offers }
         }
@@ -85,7 +83,7 @@ class ParkingContentTest {
     fun theNoteAndThePhotoAreUnderOneHeadingThatNamesThemBoth() {
         val jpeg = ByteArrayOutputStream().also { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 90, it) }
         val details = DetailsUiState(photo = Picture(jpeg.toByteArray()))
-        val host = ComposeHost { DudeParkTheme(darkTheme = false) { Content(ParkingUiState(car, looks = looks, ring = testRingRules), details) } }
+        val host = ComposeHost { TestTheme { Content(ParkingUiState(car, looks = looks, ring = testRingRules), details) } }
         fun top(label: String) = host.nodes().first { node ->
             node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } ||
                 label in node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
@@ -167,13 +165,11 @@ class ParkingContentTest {
     @Test
     fun theIconOpensTheNameLogoColourAndPictureRightThere() {
         val offers = listOf("Name", "Number plate", "Picture", "Logo", "Colour")
-        val host = ComposeHost { DudeParkTheme(darkTheme = false) { Content(ParkingUiState(car, looks = looks, ring = testRingRules)) } }
+        val host = ComposeHost { TestTheme { Content(ParkingUiState(car, looks = looks, ring = testRingRules)) } }
         assertTrue(host.texts().none { it in offers })
 
         host.click(host.icon())
-        System.getenv("DUDEPARK_SHOTS")?.let { folder ->
-            java.io.File(folder, "vehicle.png").outputStream().use { render(host.view).compress(Bitmap.CompressFormat.PNG, 100, it) }
-        }
+        host.shoot("vehicle")
         assertTrue(host.texts().containsAll(offers + "Last trip"))
         assertTrue("icons", host.texts().none { "picture" in it })
         assertEquals(listOf("Choose picture", "Take picture"), host.descriptions().filter { "picture" in it })
@@ -189,7 +185,7 @@ class ParkingContentTest {
 
     @Test
     fun theWholePencilIsPartOfTheButtonWhichTellsWhetherItIsOpen() {
-        val host = ComposeHost { DudeParkTheme(darkTheme = false) { Content(ParkingUiState(car, looks = looks, ring = testRingRules)) } }
+        val host = ComposeHost { TestTheme { Content(ParkingUiState(car, looks = looks, ring = testRingRules)) } }
         val corner = checkNotNull(host.icon()).boundsInWindow.bottomRight
         assertTrue(checkNotNull(host.icon()).config.contains(SemanticsActions.Expand))
 
@@ -204,7 +200,7 @@ class ParkingContentTest {
     fun undoingASwapClosesTheNameOfTheOneItWas() {
         val vehicle = Vehicle(1, Transport.VEHICLE, 0, "Volvo")
         val undo = PinsUndo(emptyList(), emptyList(), listOf(vehicle), emptySet())
-        val host = ComposeHost { DudeParkTheme(darkTheme = false) { Content(ParkingUiState(car, looks = looks, ring = testRingRules, swap = SwapState(undo = undo))) } }
+        val host = ComposeHost { TestTheme { Content(ParkingUiState(car, looks = looks, ring = testRingRules, swap = SwapState(undo = undo))) } }
         host.click(host.icon())
 
         host.click("Undo")
@@ -215,7 +211,7 @@ class ParkingContentTest {
     @Test
     fun aSwapClosesTheNameOfTheOneItWas() {
         val state = ParkingUiState(car, looks = looks, ring = testRingRules, swap = SwapState(listOf(SwapOption.New)))
-        val host = ComposeHost { DudeParkTheme(darkTheme = false) { Content(state) } }
+        val host = ComposeHost { TestTheme { Content(state) } }
         host.click(host.icon())
         host.click("Change vehicle")
         assertTrue("Colour" in host.texts())
@@ -232,7 +228,7 @@ class ParkingContentTest {
     fun onlyAPinHasANameAndAPinToChoose() {
         val mark = car.copy(source = ParkingSource.Mark(1), transport = null)
 
-        assertEquals(null, ComposeHost { DudeParkTheme(darkTheme = false) { Content(ParkingUiState(mark, looks = looks, ring = testRingRules)) } }.icon())
+        assertEquals(null, ComposeHost { TestTheme { Content(ParkingUiState(mark, looks = looks, ring = testRingRules)) } }.icon())
     }
 
     @Test

@@ -90,6 +90,8 @@ android {
                 "robolectric.dependency.repo.url",
                 "https://maven-central.storage-download.googleapis.com/maven2",
             )
+            // A run of scripts/ui-shots.py in another look doesn't count as a normal one.
+            it.inputs.property("shots", providers.environmentVariable("DUDEPARK_SHOTS").orElse(""))
             // -Pkinds=logic,database runs only those kinds of tests (docs/development/testing.md#choosing-tests).
             val kinds = providers.gradleProperty("kinds").orNull?.split(",").orEmpty()
             it.useJUnit { includeCategories(*kinds.map(::testCategory).toTypedArray()) }
@@ -151,6 +153,7 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
     testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.room.testing)
 }

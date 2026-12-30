@@ -5,7 +5,7 @@ phone, so there are no phone-check items. Finished items are removed; the specs 
 
 - **Order** is importance: first what loses data or parkings, or keeps the app from daily use; then what makes the answer better or
   quicker; then comfort, and what only a public release needs. Move an item when that changes.
-- **Number:** an item keeps its DP number when it moves, and a number is never used again. Next free number: DP-40.
+- **Number:** an item keeps its DP number when it moves, and a number is never used again. Next free number: DP-41.
 - **Size** is a rough guess: S is one small PR, M one or two, L several.
 - **Needs a decision:** the owner answers first; a proposal helps. New ideas start in the [brainstorm](docs/product/brainstorm.md).
 
@@ -278,7 +278,8 @@ Some parts are only drawn, so a screen reader finds nothing there.
 - [ ] Timeline: an own description for each item; the Canvas has one summary now
 - [ ] Accuracy ring: a way to set it without dragging
 - [ ] Vehicles on the map: readable and selectable
-- [ ] Check every screen at the largest text size
+- [ ] Settings and Filters: the switches have no name (`SettingItem`, `SwitchRow`), and in Settings each is met twice, as its row too. Make the row `toggleable` with `Role.Switch` and give the `Switch` no action of its own
+- [ ] Check every screen at the largest text size: `scripts/ui-shots.py --looks large` ([pictures](docs/development/ui-shots.md)); the map and dialogs aren't on those
 
 **Done when:** A parking can be found, corrected and navigated to with TalkBack alone.
 
@@ -340,6 +341,22 @@ Slow walking with GPS errors that drift together is sometimes seen as standing s
 **Done when:** The numbers of false and missed stops, before and after, are in the spec.
 
 **See:** [Track segmentation](docs/specs/track-segmentation.md), [Test journeys](docs/development/test-journeys.md)
+
+### DP-40: Make correcting a wrong place easier
+Improvement · M · needs a decision
+
+What the first [UX review](docs/design/ux.md#reviewing) found on the way from Home to a corrected pin. Each is a proposal.
+
+- [ ] A vehicle that has left still has *Navigate* as its main button, to where it no longer is. Proposal: only *Mark as parked* there
+- [ ] On Home the pencil is the only sign for changing something, and it opens the name and look; *Change location* is behind the arrow. Proposal: show the pencil only in the raised sheet
+- [ ] While choosing the place, nothing tells which vehicle it is for. Proposal: give the middle pin that vehicle's look
+- [ ] Suspected, check first: *Set here* ends in the low sheet for a detected place, but in the raised one for a place chosen on the map
+- [ ] At the largest text size the number of a detected place doesn't fit its circle
+- [ ] Shoot what has no picture yet: a vehicle that left, the distance line, the tracking banner, many vehicles, a long name
+
+**Done when:** The owner has decided on each, and what was chosen is built.
+
+**See:** [Users](docs/product/users.md), [Navigation](docs/design/navigation.md#home)
 
 ## Low
 
@@ -421,7 +438,7 @@ Task · M · blocked · blocked by DP-33 · related DP-11
 No test starts the real app, so drawing on the map and the real tracking service are only checked on the owner's phone.
 
 - [ ] Smoke test on an emulator: open the app, start and stop tracking
-- [ ] Screenshot tests of the main screens
+- [ ] Pictures of the main screens from that emulator, with the map and the dialogs, which `scripts/ui-shots.py` lacks; to look at, not to compare ([decision](docs/decisions.md))
 - [ ] Automatic PRs for library updates
 
 **Done when:** CI fails when the app crashes at opening.

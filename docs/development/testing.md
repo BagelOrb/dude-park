@@ -61,6 +61,7 @@ change can break against the time it takes:
 | Comments, a script, a workflow | `none` |
 | Code in one area | the kinds it touches there: `logic viewmodel in feature.map` |
 | A table, a query, backup or import | `database`, or narrower: `logic database in core.data core.database core.backup core.export` |
+| Only how a screen looks or what it says | `screen`, in its area |
 | Detection, classification or park pins | `logic simulation in domain core.pins core.track scenario` |
 | A dependency, the Gradle setup, a model or setting that is used everywhere | `all` |
 
@@ -105,7 +106,7 @@ script; until then the tests download it from the mirror.
 ## Composables
 Keep logic out of composables, so that plain tests reach it. Where a gesture or a dialog's text has to be pinned down, `ComposeHost`
 (`core/testing`) shows the composable in a Robolectric activity, reads its semantics and touches it (`ScrubberGestureTest`,
-`InspectDialogTest`).
+`InspectDialogTest`). `host.shoot(name)` keeps a [picture](ui-shots.md) of it.
 
 ## Commands
 - A selection: `scripts/run-tests.py …` ([choosing tests](#choosing-tests)); in Gradle itself, `-Pkinds=logic,database`

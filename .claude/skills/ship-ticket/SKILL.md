@@ -13,7 +13,7 @@ Process: `docs/development/workflow.md`.
    `docs/glossary.md`.
    Let a subagent find the files to change with `docs/design/code-map.md` (see `CLAUDE.md`).
 2. `git checkout main && git pull --ff-only && git checkout -b feat/<short-name>`.
-3. Build it with the `tdd` skill. Commit in small steps with clear messages.
+3. When the user sees the change, design and check it with the `ux` skill. Build it with the `tdd` skill. Commit in small steps with clear messages.
 4. Update the docs in the same branch (architecture, glossary, TODO, spec
    status, `docs/README.md` links; `docs/decisions.md` only for a real decision). Run `python3 scripts/check-doc-links.py`.
 5. Run `scripts/lint.sh --fix`. Decide which tests are worth running, none, some or all (`docs/development/testing.md`,

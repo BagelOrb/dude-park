@@ -1,6 +1,5 @@
 package com.bagelorb.dudepark.feature.map.parkings
 
-import android.graphics.Bitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -9,9 +8,9 @@ import com.bagelorb.dudepark.core.location.PlaceAnswer
 import com.bagelorb.dudepark.core.testing.ComposeHost
 import com.bagelorb.dudepark.core.testing.FakePlaceFinder
 import com.bagelorb.dudepark.core.testing.TestKind
-import com.bagelorb.dudepark.core.testing.render
+import com.bagelorb.dudepark.core.testing.TestTheme
+import com.bagelorb.dudepark.core.testing.shoot
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
-import com.bagelorb.dudepark.core.ui.DudeParkTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -33,7 +32,7 @@ class PlaceSearchFieldTest {
     private val map = ParkingMapState()
     private var searches = 0
 
-    private fun host() = ComposeHost { DudeParkTheme(darkTheme = false) { PlaceSearchField(viewModel, map, { searches++ }) } }
+    private fun host() = ComposeHost { TestTheme { PlaceSearchField(viewModel, map, { searches++ }) } }
 
     private fun ComposeHost.field() = nodes().single { it.config.contains(SemanticsActions.SetText) }.config
 
@@ -53,12 +52,6 @@ class PlaceSearchFieldTest {
                 node.children.any { label in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
         }.config[SemanticsActions.OnClick].action!!.invoke()
         idle()
-    }
-
-    /** Kept when `DUDEPARK_SHOTS` names a folder, to look at. */
-    private fun ComposeHost.shoot(name: String) {
-        val folder = System.getenv("DUDEPARK_SHOTS") ?: return
-        java.io.File(folder, "$name.png").outputStream().use { render(view).compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test

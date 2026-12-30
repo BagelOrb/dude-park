@@ -18,8 +18,10 @@ until the PR is approved and merged, without requiring further human interaction
 them in its closing message.
 
 1. **Branch** from the latest `main`: `feat/…`, `fix/…`, `docs/…`, `chore/…`.
-2. **Build test-first** ([testing](testing.md)): one failing test, the least
-   code to pass it, repeat.
+2. **Decide on the UX first** when the change is one the user sees: the `ux` skill, by [UX](../design/ux.md#deciding).
+   Then **build test-first** ([testing](testing.md)): one failing test, the least
+   code to pass it, repeat. Look at [pictures](ui-shots.md) of the result, and have the `ux-reviewer` agent
+   [walk the tasks](../design/ux.md#reviewing).
 3. **Update the docs in the same PR**: architecture, glossary, TODO, and the
    spec's status. A PR that changes behaviour without the docs is not done.
    The [decision log](../decisions.md) gets a row only for a real decision; most PRs have none.

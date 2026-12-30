@@ -4,6 +4,7 @@ The project wiki: decisions and how things work, as short articles. Keep it
 current: docs change in the same PR as the code they describe.
 
 ## Product
+- [Users](product/users.md): who uses the app, when, and their tasks in order of importance
 - [Brainstorm](product/brainstorm.md): undecided ideas for the final app
 - [Spec: POC location log](specs/poc-location-log.md): record a loc every minute, show it on a map
 - [Spec: Map explore mode and the stationary filter](specs/map-explore.md): map modes; merge stationary periods
@@ -37,11 +38,13 @@ current: docs change in the same PR as the code they describe.
 - [Export file format](design/export-format.md): the `dudepark-export` JSON file, so a person or Claude can read it
 - [Battery](design/battery.md): **must fix**: current drain and the plan
 - [User interface](design/ui.md): screens
+- [UX](design/ux.md): how to decide what is easy to use, and how it is reviewed
 - [Navigation](design/navigation.md): the graph of screens, menus and dialogs and the interactions between them
 
 ## Development
 - [Workflow](development/workflow.md): specs, tickets, PRs, review, squash-merge
 - [Testing](development/testing.md): test-driven development rules
+- [Pictures of the screens](development/ui-shots.md): look at the app without a phone
 - [Test journeys](development/test-journeys.md): made-up and real days with a known truth, scored; files to open in the app
 - [Coding standards](development/coding-standards.md)
 - [Code review](development/code-review.md)

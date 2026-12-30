@@ -19,7 +19,8 @@ Rules: `docs/development/code-review.md`. You review; you don't edit code.
 5. **Standards axis**: `docs/development/coding-standards.md`,
    `docs/development/testing.md`, `docs/design/architecture.md`; cite the rule.
    Smells are judgement calls.
-6. Check the docs are updated and the PR body has evidence and a merge-danger call.
+6. Check the docs are updated and the PR body has evidence, a merge-danger call and, when the user sees the change, its *UX* part
+   (`docs/development/code-review.md`, *Also check*).
 7. Post it: `gh api repos/BagelOrb/dude-park/pulls/<n>/reviews -f event=COMMENT -F body=@review.md` with sections
    `## Spec`, `## Standards`, `## Checks run`, and the last line
    `Verdict: APPROVE` or `Verdict: REQUEST CHANGES` (blocking findings listed first).

@@ -48,6 +48,8 @@ subagent yourself, explore directly.
   in `docs/design/architecture.md` (`feature` → `core`, never `feature` → `feature`).
 - KDoc: prose with `[references]`, no `@param` lists, no ticket numbers. Fix lint findings; a `@Suppress` needs a reason.
 - Use the words in `docs/glossary.md`.
+- What the user sees or does: decide and check it with the `ux` skill (`docs/design/ux.md`), and look at the result with
+  `scripts/ui-shots.py`. Finding the parked vehicle comes before everything else (`docs/product/users.md`).
 - UI: icons instead of text where a well-known icon exists, no full sentences for what the app shows, edit in place
   (`docs/development/coding-standards.md`, *User interface*).
 - A GPS position reading is a *loc* (plural *locs*), never a "fix". User-facing sentences may say "location".
