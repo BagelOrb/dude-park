@@ -158,7 +158,7 @@ class LocationRecorderTest {
     }
 
     private fun failingWith(error: Exception) = object : LocationSource by source {
-        override fun locs(intervalMillis: Long) = flow<Loc> { throw error }
+        override fun locs(intervalMillis: Long, onCancelled: suspend (List<Loc>) -> Unit) = flow<Loc> { throw error }
     }
 
     @Test
@@ -223,6 +223,45 @@ class LocationRecorderTest {
         runCurrent()
         assertFalse(activityUpdates.running)
         assertEquals(1, activityUpdates.startCount)
+    }
+
+    @Test
+    fun activityUpdatesStartOnceThePermissionIsGrantedWhileTracking() = runTest {
+        activityUpdates.permitted = false
+        val job = launch { recorder.run() }
+        runCurrent()
+        source.emitLoc(aLoc())
+        runCurrent()
+        assertFalse(activityUpdates.running)
+
+        activityUpdates.permitted = true
+        repeat(2) {
+            source.emitLoc(aLoc())
+            runCurrent()
+        }
+
+        assertEquals(listOf(60_000L), activityUpdates.startIntervals)
+        job.cancel()
+    }
+
+    @Test
+    fun updatesLeftByAProcessThatDiedAreEnded() {
+        activityUpdates.start(60_000)
+
+        assertTrue(recorder.endUpdatesUnlessRecording())
+
+        assertFalse(activityUpdates.running)
+    }
+
+    @Test
+    fun updatesOfTheRunningRecordingGoOn() = runTest {
+        val job = launch { recorder.run() }
+        runCurrent()
+
+        assertFalse(recorder.endUpdatesUnlessRecording())
+
+        assertTrue(activityUpdates.running)
+        job.cancel()
     }
 
     @Test

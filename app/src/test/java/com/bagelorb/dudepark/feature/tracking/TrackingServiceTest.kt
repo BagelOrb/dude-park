@@ -6,17 +6,19 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.ComponentName
 import android.content.Intent
+import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.backup.BackupRefresher
+import com.bagelorb.dudepark.core.backup.DatabaseBackup
 import com.bagelorb.dudepark.core.testing.FakeActivityUpdates
-import com.bagelorb.dudepark.core.testing.FakeDatabaseBackup
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationSource
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.testParkPinKeeper
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -39,9 +41,15 @@ class FakeHostApplication :
     Application(),
     TrackingHost {
     override val trackingState = TrackingState()
+
+    /** Completed unless a test holds up the end of a recording with it. */
+    var mayFinish = CompletableDeferred(Unit)
     override val locationRecorder by lazy {
         val settings = testSettingsRepository()
-        val refresher = BackupRefresher(FakeDatabaseBackup(), TestClock(), settings, null) { _, _ -> }
+        val backup = object : DatabaseBackup {
+            override suspend fun backUp() = mayFinish.await()
+        }
+        val refresher = BackupRefresher(backup, TestClock(), settings, null) { _, _ -> }
         LocationRecorder(
             FakeLocationSource(), FakeLocRepository(), trackingState, FakeActivityUpdates(), testParkPinKeeper(settings = settings), refresher, settings, { _, _ -> },
         )
@@ -248,6 +256,60 @@ class TrackingServiceTest {
 
         assertTrue(shadowOf(fresh).isStoppedBySelf)
         assertEquals(emptyList<String>(), shownTitles())
+    }
+
+    @Test
+    fun afterStopTheServiceLivesUntilTheRecordingHasFinished() {
+        service.onStartCommand(start, 0, 1)
+        awaitTracking(true)
+        host.mayFinish = CompletableDeferred()
+
+        service.onStartCommand(stop, 0, 2)
+        awaitTracking(false)
+        assertTrue("the notification is gone at once", shadowOf(service).isForegroundStopped)
+        assertFalse(stopsItself(withinMillis = 300))
+        host.mayFinish.complete(Unit)
+
+        assertTrue(stopsItself(withinMillis = 10_000))
+        service.onDestroy()
+    }
+
+    @Test
+    fun startingWhileTheStoppedRecordingFinishesTracksOn() {
+        service.onStartCommand(start, 0, 1)
+        awaitTracking(true)
+        host.mayFinish = CompletableDeferred()
+        service.onStartCommand(stop, 0, 2)
+        awaitTracking(false)
+
+        assertEquals(Service.START_STICKY, service.onStartCommand(start, 0, 3))
+        awaitTracking(true)
+        host.mayFinish.complete(Unit)
+
+        assertFalse(stopsItself(withinMillis = 300))
+        assertTrue(host.trackingState.isTracking.value)
+        service.onDestroy()
+    }
+
+    @Test
+    fun theAppStopsTheServiceByAskingItSoThatItCanFinish() {
+        ServiceTrackingController(host).stop()
+
+        val asked = shadowOf(host).nextStartedService
+        assertEquals(stop.action, asked?.action)
+        assertEquals(stop.component, asked?.component)
+    }
+
+    private fun awaitTracking(on: Boolean) = runBlocking { withTimeout(10_000) { host.trackingState.isTracking.first { it == on } } }
+
+    /** Runs what the service left for the main thread meanwhile. */
+    private fun stopsItself(withinMillis: Long): Boolean {
+        val end = System.nanoTime() + withinMillis * 1_000_000
+        while (!shadowOf(service).isStoppedBySelf && System.nanoTime() < end) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+        return shadowOf(service).isStoppedBySelf
     }
 
     private fun shownTitles() = shadowOf(notifications).allNotifications.map { shadowOf(it).contentTitle.toString() }

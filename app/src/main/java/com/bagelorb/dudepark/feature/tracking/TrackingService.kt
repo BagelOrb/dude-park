@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.feature.tracking
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
@@ -20,8 +21,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Foreground service of type `location` that only hosts the [LocationRecorder]: it shows the persistent notification and runs
- * the recorder while it lives. Start it while the app is visible. It is sticky: if Android ends the process, it creates the
- * service again, without an intent, and tracking resumes. The `Application` must be a [TrackingHost].
+ * the recorder until that has finished, also after *Stop*. Start it while the app is visible. It is sticky: if Android ends the
+ * process, it creates the service again, without an intent, and tracking resumes. The `Application` must be a [TrackingHost].
  */
 class TrackingService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -32,12 +33,18 @@ class TrackingService : Service() {
     /** This instance asked to be stopped; it still gets the calls that were already queued. */
     private var leaving = false
 
+    /** The id of the newest call of [onStartCommand]: stopping with it leaves alone a start that is still on its way. */
+    private var lastStartId = ANY_START
+
     override fun onBind(intent: Intent?): IBinder? = null
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = when (intent?.action) {
-        ACTION_STOP -> stopTracking()
-        ACTION_NOTIFICATION_SWIPED -> showNotificationAgain()
-        else -> track(resuming = intent == null)
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
+        return when (intent?.action) {
+            ACTION_STOP -> stopTracking()
+            ACTION_NOTIFICATION_SWIPED -> showNotificationAgain()
+            else -> track(resuming = intent == null)
+        }
     }
 
     /**
@@ -48,10 +55,10 @@ class TrackingService : Service() {
         if (recording == null && !leaving) track(resuming = true)
     }
 
-    /** Ends the service and returns the start mode that keeps Android from recreating it. */
+    /** Ends the service, once a recording has finished, and returns the start mode that keeps Android from recreating it. */
     private fun leave(): Int {
         leaving = true
-        stopSelf()
+        if (recording?.isCompleted != false) stopSelf(lastStartId) // else [startRecording] does it
         return START_NOT_STICKY
     }
 
@@ -83,8 +90,19 @@ class TrackingService : Service() {
             return leave()
         }
         notifications.hideNotResumed()
-        if (recording == null) recording = scope.launch { record() }
+        leaving = false
+        if (recording?.isActive != true) startRecording()
         return START_STICKY
+    }
+
+    /** Records, and ends the service after that, unless tracking was started again meanwhile. */
+    private fun startRecording() {
+        val job = scope.launch { record() }
+        recording = job
+        scope.launch(Dispatchers.Main) {
+            job.join()
+            if (recording === job) stopSelf(lastStartId)
+        }
     }
 
     @Suppress("TooGenericExceptionCaught") // the last line of defence: an uncaught error would end the process; logged and shown
@@ -97,8 +115,6 @@ class TrackingService : Service() {
         } catch (e: Exception) {
             Log.e(TAG, "Recording crashed", e)
             host.trackingState.fail(TrackingFailure.LocationUnavailable)
-        } finally {
-            stopSelf()
         }
     }
 
@@ -132,9 +148,13 @@ class TrackingService : Service() {
 
     private fun toSelf(action: String) = Intent(this, TrackingService::class.java).setAction(action)
 
-    private companion object {
-        const val TAG = "TrackingService"
-        const val ACTION_STOP = "com.bagelorb.dudepark.action.STOP_TRACKING"
-        const val ACTION_NOTIFICATION_SWIPED = "com.bagelorb.dudepark.action.NOTIFICATION_SWIPED"
+    companion object {
+        /** Asks the service to stop. Unlike `Context.stopService` this lets it finish the recording first. */
+        fun stopIntent(context: Context): Intent = Intent(context, TrackingService::class.java).setAction(ACTION_STOP)
+
+        private const val ANY_START = -1
+        private const val TAG = "TrackingService"
+        private const val ACTION_STOP = "com.bagelorb.dudepark.action.STOP_TRACKING"
+        private const val ACTION_NOTIFICATION_SWIPED = "com.bagelorb.dudepark.action.NOTIFICATION_SWIPED"
     }
 }

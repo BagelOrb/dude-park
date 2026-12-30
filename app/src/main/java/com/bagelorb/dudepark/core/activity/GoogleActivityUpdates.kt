@@ -9,22 +9,30 @@ import com.google.android.gms.location.ActivityRecognition
 
 /**
  * [ActivityUpdates] on Google Play Services' `ActivityRecognitionClient`: an estimate at the requested interval,
- * delivered to [receiver] (a manifest-registered, non-exported `BroadcastReceiver`).
+ * delivered to [receiver] (a manifest-registered, non-exported `BroadcastReceiver`). [isPermitted] tells whether the activity
+ * permission is granted now.
  */
-class GoogleActivityUpdates(context: Context, private val receiver: Class<*>) : ActivityUpdates {
+class GoogleActivityUpdates(
+    context: Context,
+    private val receiver: Class<*>,
+    private val isPermitted: () -> Boolean,
+) : ActivityUpdates {
     private val appContext = context.applicationContext
     private val client = ActivityRecognition.getClient(appContext)
 
     @Suppress("TooGenericExceptionCaught") // Play services is closed source and tracking goes on without estimates; logged
-    override fun start(intervalMillis: Long) {
+    override fun start(intervalMillis: Long): Boolean {
+        if (!isPermitted()) return false
         try {
             client.requestActivityUpdates(intervalMillis, pendingIntent())
                 .addOnFailureListener { Log.w(TAG, "Activity updates were refused", it) }
         } catch (e: SecurityException) {
             Log.w(TAG, "No permission for activity updates", e)
+            return false
         } catch (e: RuntimeException) {
             Log.w(TAG, "Activity updates unavailable", e)
         }
+        return true
     }
 
     @Suppress("TooGenericExceptionCaught") // as for start
