@@ -345,9 +345,11 @@ class HomeContentTest {
         val names = listOf("Red car", "Van of the neighbours", "Cargo bike", "Camper", "Old bicycle")
         state = stateOf(CurrentParkings(names.mapIndexed { i, name -> car.copy(source = ParkingSource.Pin(i + 1L), vehicle = redCar.copy(id = i + 1L, name = name)) }))
         val host = host()
+        render(host.view) // the sheet finds its place when it is drawn
+        host.idle()
         host.shoot("home-many-vehicles")
         val add = host.boundsOf("Add vehicle")
-        assertTrue("$add is in view", add.right <= host.view.width)
+        assertTrue("$add is in view", add.right <= host.view.width && add.width >= 64)
 
         host.nodes().first { it.config.contains(SemanticsProperties.HorizontalScrollAxisRange) }.config[SemanticsActions.ScrollBy].action!!.invoke(10_000f, 0f)
         host.idle()
