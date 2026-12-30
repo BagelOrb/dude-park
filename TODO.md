@@ -54,19 +54,6 @@ When SQLite finds the database corrupt, Android's default is to delete it, and t
 
 **See:** [Data storage](docs/design/data.md)
 
-### DP-4: Show the vehicle on a map without a network
-Bug · S · ready · blocks DP-36
-
-Without a network, or when the tile server is down, the map style can fail to load. The map is then blank, and the vehicle's marker, dots and line aren't drawn either. That is the app's main question unanswered, for instance in an underground garage.
-
-- [ ] Handle the failed style load: fall back to an empty style inside the app
-- [ ] Draw the marker, dots and line on that fallback, on Home and in the raw data
-- [ ] Load the real style when the network is back
-
-**Done when:** In flight mode with an empty map cache, Home shows the marker and the phone's own place.
-
-**See:** [User interface](docs/design/ui.md)
-
 ## High
 
 ### DP-5: Tracking comes back after a reboot or an app update
@@ -486,9 +473,9 @@ Only needed if other people are going to use the app.
 **See:** [Build](docs/development/build.md)
 
 ### DP-36: Map of the surroundings without a network
-Feature · M · blocked · blocked by DP-4
+Feature · M · ready
 
-After the fallback the marker shows without a network, but on an empty background.
+Without a network the marker shows, but on an empty basemap unless MapLibre still has the streets in its cache.
 
 - [ ] Save the map around each parking when it is made, within a space limit
 - [ ] Check what the tile server allows

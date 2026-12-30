@@ -22,6 +22,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import com.bagelorb.dudepark.feature.map.LocalBasemapServer
+import com.bagelorb.dudepark.feature.map.bringStreets
 import org.maplibre.android.MapLibre
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
@@ -30,6 +33,8 @@ import org.maplibre.android.maps.Style
 /** The screen's handle on its `MapView` and, once they are loaded, its map and style. */
 class MapHost internal constructor(internal val view: MapView) {
     internal var map by mutableStateOf<MapLibreMap?>(null)
+
+    /** Another one, with nothing drawn on it yet, when the streets take the place of the empty basemap. */
     internal var style by mutableStateOf<Style?>(null)
 
     /** Whether the view has a size: the camera can't be fitted before that. */
@@ -112,12 +117,19 @@ internal fun MapContentEffects(host: MapHost, content: MapContent, ornamentsLift
             loaded.uiSettings.isAttributionEnabled = true
             loaded.uiSettings.isLogoEnabled = true
             content.onMapLoaded(host.view, loaded)
-            loaded.setStyle(Style.Builder().fromUri(MapLibreAdapter.STYLE_URL)) { loadedStyle ->
-                content.onStyleLoaded(loadedStyle, context)
-                host.style = loadedStyle
-            }
             host.map = loaded
         }
+    }
+
+    val server = LocalBasemapServer.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(map, server, lifecycle) {
+        val readyMap = map ?: return@LaunchedEffect
+        val basemap = MapLibreBasemap(host.view, readyMap) { loadedStyle ->
+            content.onStyleLoaded(loadedStyle, context)
+            host.style = loadedStyle
+        }
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { bringStreets(basemap, server) }
     }
 }
 

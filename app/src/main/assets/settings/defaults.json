@@ -20,6 +20,8 @@
     {"key": "map.showSegments", "type": "bool", "default": true, "group": "map"},
     {"key": "map.showParkPins", "type": "bool", "default": true, "group": "map"},
     {"key": "map.showRawData", "type": "bool", "default": true, "group": "map"},
+    {"key": "map.streetsPatienceSeconds", "type": "int", "unit": "s", "default": 4, "min": 1, "max": 60, "group": "map"},
+    {"key": "map.streetsRetrySeconds", "type": "int", "unit": "s", "default": 30, "min": 10, "max": 3600, "group": "map"},
 
     {"key": "pins.automatic", "type": "bool", "default": true, "group": "pins"},
     {"key": "pins.showGuesses", "type": "bool", "default": true, "group": "pins"},

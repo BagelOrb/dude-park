@@ -46,6 +46,12 @@ off) or *Show guesses*, with *Don't ask again* (`pins.askAboutGuesses` off). It 
 (`PinLook.isGuess`), and what has left is faded. Badges in lists (`PinBadge`) look the same. No sentence says how sure the app is or who set a pin.
 Around each is a shaded circle of its accuracy, as around the locs of the raw data: that of the end of the trip, or what the user said. Where it isn't known the circle is `pins.handAccuracyMeters`.
 
+## The basemap without a network
+Every map waits at most `map.streetsPatienceSeconds` for the streets (they come at once when MapLibre still has them in its cache). When they fail or
+take longer, the pins, circles, lines and the phone's own dot are drawn on an empty basemap in the colour of the streets' background, and everything on
+the map works as usual. No message says so. The streets come by themselves: they are asked for as soon as the phone gets another network and when one returns to the app, and
+else every `map.streetsRetrySeconds` while the map is on the screen. The camera and what is drawn stay when they arrive. How: [architecture](architecture.md#the-basemap).
+
 ## Location chooser (`LocationChooser`)
 The one way to point out where a vehicle is: in *Add vehicle*, in *Change location* on Home and on the page of a parking. The map moves under a fixed pin
 in its middle, with the address bar over it and [*My location*](#home-homescreen--homeviewmodel) at the bottom right.

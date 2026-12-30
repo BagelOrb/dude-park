@@ -30,6 +30,8 @@ object SettingKeys {
     val MAP_SHOW_SEGMENTS = SettingKey<Boolean>("map.showSegments")
     val MAP_SHOW_PARK_PINS = SettingKey<Boolean>("map.showParkPins")
     val MAP_SHOW_RAW_DATA = SettingKey<Boolean>("map.showRawData")
+    val MAP_STREETS_PATIENCE_SECONDS = SettingKey<Int>("map.streetsPatienceSeconds")
+    val MAP_STREETS_RETRY_SECONDS = SettingKey<Int>("map.streetsRetrySeconds")
 
     val PINS_AUTOMATIC = SettingKey<Boolean>("pins.automatic")
     val PINS_SHOW_GUESSES = SettingKey<Boolean>("pins.showGuesses")
