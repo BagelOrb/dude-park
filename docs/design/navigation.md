@@ -40,7 +40,7 @@ flowchart LR
   x_file[["Export file in another app"]]
 
   x_launcher -->|"tap"| s_home
-  s_home -->|"+ button, or Add vehicle [nothing to show yet]"| s_add
+  s_home -->|"+ after the last vehicle, or Add vehicle [nothing to show yet, no backup copy to restore]"| s_add
   s_home -->|"History button"| s_history
   s_history -->|"tap a parking"| s_parking
   s_home -->|"banner: Tracking details [off or needs action]"| s_tracking
@@ -52,7 +52,8 @@ flowchart LR
 ```
 
 ## Home
-The `+`, History and Settings buttons are there in every state of Home but `m_location`. `m_location`, `m_parking_move` and the map of `s_add` are
+The History and Settings buttons are there in every state of Home but `m_location`; so is the `+`, after the last vehicle, once there is
+one to show. `m_location`, `m_parking_move` and the map of `s_add` are
 the same [location chooser](ui.md#location-chooser-locationchooser).
 
 ```mermaid

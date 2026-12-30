@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -83,8 +85,8 @@ internal fun HomeAnswer(
     }
 }
 
-/** So wide that a chip with a long name still leaves the next one in view; the whole name is below it. */
-private val CHIP_NAME_MAX = 160.dp
+/** So wide that a chip with a long name still leaves the next one in view before the plus; the whole name is below it. */
+private val CHIP_NAME_MAX = 148.dp
 
 @Composable
 private fun Answer(
@@ -94,19 +96,7 @@ private fun Answer(
     vehicle: VehicleButtons,
     corrections: ParkingCorrections?,
 ) {
-    if (state.answers.size > 1) {
-        val nameWidth = Modifier.widthIn(max = CHIP_NAME_MAX)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            state.answers.forEach { answer ->
-                FilterChip(
-                    selected = answer.key == shown.key,
-                    onClick = { actions.onChoose(answer) },
-                    label = { Text(nameText(answer), nameWidth, overflow = TextOverflow.Ellipsis, maxLines = 1) },
-                    leadingIcon = { PinBadge(answer.look(state.looks), size = 24.dp, isFaded = answer.leftMillis != null) },
-                )
-            }
-        }
-    }
+    Vehicles(state, shown, actions)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         val look = shown.look(state.looks)
         val isLeft = shown.leftMillis != null
@@ -128,6 +118,29 @@ private fun Answer(
     val loc = state.latestLoc
     if (loc != null && onItWasHere == null) Text(distanceText(shown, loc), style = MaterialTheme.typography.bodyMedium)
     ParkingButtons(shown, corrections, onItWasHere)
+}
+
+/**
+ * The vehicles to choose from, also when there is only one: adding another is the last in the list and so always in the same place.
+ * Only the vehicles scroll, so that it stays in view after many.
+ */
+@Composable
+private fun Vehicles(state: HomeUiState, shown: Parking, actions: HomeSheetActions) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        val nameWidth = Modifier.widthIn(max = CHIP_NAME_MAX)
+        val scrolling = Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState())
+        Row(scrolling, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            state.answers.forEach { answer ->
+                FilterChip(
+                    selected = answer.key == shown.key,
+                    onClick = { actions.onChoose(answer) },
+                    label = { Text(nameText(answer), nameWidth, overflow = TextOverflow.Ellipsis, maxLines = 1) },
+                    leadingIcon = { PinBadge(answer.look(state.looks), size = 24.dp, isFaded = answer.leftMillis != null) },
+                )
+            }
+        }
+        AssistChip(onClick = actions.onAdd, label = { Icon(Icons.Filled.Add, stringResource(R.string.add_title)) })
+    }
 }
 
 /** Does what dragging the sheet does, for who doesn't think of that or can't. */
