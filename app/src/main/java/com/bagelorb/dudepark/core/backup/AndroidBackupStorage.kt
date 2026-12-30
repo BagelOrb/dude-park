@@ -37,7 +37,7 @@ class SharedPreferencesBackupState(private val prefs: SharedPreferences) :
         val older = copies
         val kept = keep(older)
         prefs.edit(commit = true) { putString(KEY_COPIES, textOf(listOf(copy) + kept)) }
-        return older - kept.toSet()
+        return older.filter { dropped -> kept.none { it.uri == dropped.uri } }
     }
 
     override var lastBackupAt: Instant?
@@ -76,15 +76,15 @@ class SharedPreferencesBackupState(private val prefs: SharedPreferences) :
         _damage.value = damage
     }
 
-    /** Earlier versions kept one copy and only remembered where. Its size is unknown, so it is replaced as they did. */
+    /** Earlier versions kept one copy and only remembered where, not its size. */
     private fun copyOfEarlierVersion() =
-        prefs.getString(KEY_FILE_URI, null)?.let { BackupCopy(it, lastBackupAt ?: Instant.EPOCH, bytes = 0) }
+        prefs.getString(KEY_FILE_URI, null)?.let { BackupCopy(it, lastBackupAt ?: Instant.EPOCH, bytes = null) }
 
     private fun textOf(copies: List<BackupCopy>) = copies.joinToString("\n") { "${it.madeAt.toEpochMilli()} ${it.bytes} ${it.uri}" }
 
     private fun copyOf(line: String): BackupCopy? {
         val (madeAt, bytes, uri) = line.split(" ", limit = 3).takeIf { it.size == 3 } ?: return null
-        return BackupCopy(uri, Instant.ofEpochMilli(madeAt.toLong()), bytes.toLong())
+        return BackupCopy(uri, Instant.ofEpochMilli(madeAt.toLong()), bytes.toLongOrNull())
     }
 
     companion object {
@@ -124,10 +124,24 @@ class MediaStoreBackupEntries(
             put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
             put(MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream")
             put(MediaStore.MediaColumns.RELATIVE_PATH, RELATIVE_PATH)
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
         val uri = resolver.insert(collection, values) ?: throw IOException("MediaStore refused to create $displayName")
         val stream = resolver.openOutputStream(uri, "w") ?: throw IOException("Can't write $uri")
         return NewBackupEntry(uri.toString(), stream)
+    }
+
+    override fun complete(uri: String) {
+        val changed = resolver.update(uri.toUri(), ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+        if (changed == 0) throw IOException("$uri stays pending")
+    }
+
+    @Suppress("TooGenericExceptionCaught") // whatever the provider throws, the size is unknown; logged
+    override fun sizeOf(uri: String): Long? = try {
+        resolver.openFileDescriptor(uri.toUri(), "r")?.use { it.statSize }?.takeIf { it >= 0 }
+    } catch (e: Exception) {
+        log("Reading the size of a backup file failed", e)
+        null
     }
 
     companion object {

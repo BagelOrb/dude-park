@@ -125,13 +125,18 @@ class AppContainer(context: Context) {
 
     val backupState = SharedPreferencesBackupState.of(appContext)
 
-    /** Not restarted for damage on top of damage, or a broken storage would have the app restart for ever. */
-    private val mayRestart = backupState.damage.value == null
+    /** Whether earlier damage wasn't dealt with yet at the last one. No restart then, or a broken storage would cause them for ever. */
+    @Volatile
+    private var isDamagedOnTop = false
     private val database = Room.databaseBuilder(appContext, DudeParkDatabase::class.java, DudeParkDatabase.FILE_NAME)
         .openHelperFactory(
-            SetAsideOpenHelperFactory(backupState::onDamaged, onUnusable = { if (mayRestart) restartApp(appContext) }) { message ->
-                Log.e("Database", message)
-            },
+            SetAsideOpenHelperFactory(
+                onDamaged = {
+                    isDamagedOnTop = backupState.damage.value != null
+                    backupState.onDamaged()
+                },
+                onUnusable = { if (!isDamagedOnTop) restartApp(appContext) },
+            ) { message -> Log.e("Database", message) },
         )
         .build()
     val locRepository: LocRepository = RoomLocRepository(database.locDao())
@@ -177,6 +182,8 @@ class AppContainer(context: Context) {
         onRestored = {
             backupState.onDealtWith()
             parkPinKeeper.startOver() // a restored pin may be one that a trip in my log has left from
+            // Or new damage would offer a copy from before the restore, which may hold next to nothing.
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { backupRefresher.backUpNow() }
         },
     )
 

@@ -1,13 +1,20 @@
 package com.bagelorb.dudepark.app
 
 import android.app.Application
+import android.content.ContentUris
 import android.content.Context
+import android.database.DatabaseUtils
+import android.database.sqlite.SQLiteDatabase
+import android.net.Uri
 import android.os.Process
+import androidx.core.net.toUri
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.bagelorb.dudepark.core.backup.RestoreResult
 import com.bagelorb.dudepark.core.backup.SharedPreferencesBackupState
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.toEntity
+import com.bagelorb.dudepark.core.testing.FakeMediaProvider
 import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
 import java.io.File
@@ -85,6 +92,35 @@ class AppContainerDamageTest {
 
         awaitTrue { File(file.path + ".corrupt").exists() }
         assertFalse(ShadowProcess.wasKilled(Process.myPid()))
+    }
+
+    @Test
+    fun newDamageAfterTheEarlierOneWasDealtWithRestartsTheAppAgain() {
+        SharedPreferencesBackupState.of(context).onDamaged()
+        damagedDatabase(locs = 3_000, from = 0.5, until = 1.0)
+        val container = AppContainer(context)
+
+        container.backupState.onDealtWith()
+        container.runIntoTheDamage()
+
+        awaitTrue { ShadowProcess.wasKilled(Process.myPid()) }
+    }
+
+    @Test
+    fun aRestoreIsFollowedByABackupSoThatNewDamageOffersAFullCopy() {
+        val media = FakeMediaProvider.register()
+        SharedPreferencesBackupState.of(context).onDamaged()
+        damagedDatabase(locs = 100, from = 0.0, until = 0.0)
+        val backup = File(context.cacheDir, "picked.db").also { file.renameTo(it) }
+        val container = AppContainer(context)
+
+        val result = runBlocking { container.databaseRestore.restore(Uri.fromFile(backup).toString()) }
+
+        assertEquals(100, (result as RestoreResult.Restored).locsAdded)
+        awaitTrue { container.backupState.copies.isNotEmpty() }
+        val copy = container.backupState.copies.single()
+        val copied = SQLiteDatabase.openDatabase(media.fileOf(ContentUris.parseId(copy.uri.toUri())).path, null, SQLiteDatabase.OPEN_READONLY)
+        assertEquals(100, copied.use { DatabaseUtils.queryNumEntries(it, "location_fix") })
     }
 
     private fun awaitTrue(condition: () -> Boolean) {
