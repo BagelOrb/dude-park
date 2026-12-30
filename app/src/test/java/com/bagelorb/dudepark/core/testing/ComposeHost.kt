@@ -55,6 +55,8 @@ class ComposeHost(content: @Composable () -> Unit) {
             if (!frames.hasAwaiters) return
             frameNanos += FRAME_NANOS
             frames.sendFrame(frameNanos)
+            // As on a phone, where an animated scroll sees in each frame how far the last one got.
+            composeRoots(view).forEach { it.measureAndLayoutForTest() }
         }
         looper.idle()
     }

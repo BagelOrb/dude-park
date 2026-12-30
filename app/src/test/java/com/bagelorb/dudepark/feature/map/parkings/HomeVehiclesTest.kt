@@ -1,6 +1,9 @@
 package com.bagelorb.dudepark.feature.map.parkings
 
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -35,19 +38,31 @@ import org.robolectric.annotation.GraphicsMode
 class HomeVehiclesTest {
     private var added = 0
 
-    private fun host(vararg names: String): ComposeHost {
+    private var state by mutableStateOf(HomeUiState(looks = emptyMap(), ring = testRingRules))
+
+    /** Vehicles in the order in which they were added, the last one parked first of all, as when it was added there. */
+    private fun show(vararg names: String, shown: String = names.first()) {
         val parkings = names.mapIndexed { i, name ->
-            val vehicle = Vehicle(i + 1L, Transport.VEHICLE, 0, name, color = "red")
-            Parking(ParkingSource.Pin(i + 1L), System.currentTimeMillis(), Place(52.0, 5.0), Transport.VEHICLE, vehicle = vehicle)
+            val vehicle = Vehicle(i + 1L, Transport.VEHICLE, i * 1_000L, name, color = "red")
+            Parking(ParkingSource.Pin(i + 1L), System.currentTimeMillis() + i, Place(52.0, 5.0), Transport.VEHICLE, vehicle = vehicle)
         }
-        val state = HomeUiState(CurrentParkings(parkings), shown = parkings.first(), looks = emptyMap(), ring = testRingRules)
+        state = state.copy(current = CurrentParkings(parkings.reversed()), shown = parkings.first { it.vehicle?.name == shown })
+    }
+
+    private fun host(vararg names: String, shown: String = names.first()): ComposeHost {
+        show(*names, shown = shown)
         val actions = HomeSheetActions({}, {}, {}, {}, {}, {}, onAdd = { added++ }, onFind = null)
         val host = ComposeHost {
             TestTheme { HomeContent(state, actions, HomeLinks({}, {}, {}, null), SnackbarHostState(), about = null) {} }
         }
-        render(host.view) // the sheet finds its place when it is drawn
-        host.idle()
+        host.settle()
         return host
+    }
+
+    /** The sheet finds its place when it is drawn, and what scrolls after that is drawn there the next time. */
+    private fun ComposeHost.settle() = repeat(2) {
+        idle()
+        render(view)
     }
 
     private fun SemanticsNode.isCalled(label: String) = config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } ||
@@ -82,12 +97,49 @@ class HomeVehiclesTest {
 
         val list = host.nodes().first { it.config.contains(SemanticsProperties.HorizontalScrollAxisRange) }
         list.config[SemanticsActions.ScrollBy].action!!.invoke(10_000f, 0f)
-        host.idle()
-        render(host.view)
+        host.settle()
         host.shoot("home-many-vehicles-end")
 
         val scrolled = host.boundsOf("Add vehicle")
         assertTrue("$scrolled is in view", scrolled.right <= host.view.width && scrolled.width >= 64)
         assertTrue("still after the last", scrolled.left >= host.boundsOf("Old bicycle").right)
+    }
+
+    @Test
+    fun aNewVehicleIsTheLastBeforeThePlusAndInView() {
+        val names = arrayOf("Red car", "Van of the neighbours", "Cargo bike", "Camper", "Old bicycle")
+        val host = host(*names)
+
+        show(*names, "New moped", shown = "New moped")
+        host.settle()
+        host.shoot("home-new-vehicle")
+
+        val new = host.boundsOf("New moped")
+        val others = names.map { host.boundsOf(it).left }
+        assertEquals("in the order they were added", others.sorted(), others)
+        assertTrue("$new is after them", new.left >= host.boundsOf(names.last()).right)
+        assertTrue("before the plus", new.right <= host.boundsOf("Add vehicle").left)
+        assertTrue("$new is in view", new.left >= 0 && new.right <= host.view.width)
+        val add = host.boundsOf("Add vehicle")
+        assertTrue("$add too, for the next one", add.right <= host.view.width)
+    }
+
+    @Test
+    fun whatIsShownIsInViewWhenHomeOpens() {
+        val host = host("Red car", "Van of the neighbours", "Cargo bike", "Camper", "Old bicycle", shown = "Old bicycle")
+
+        val shown = host.boundsOf("Old bicycle")
+        assertTrue("$shown", shown.left >= 0 && shown.right <= host.view.width)
+    }
+
+    @Test
+    fun aGuessComesBeforeTheVehiclesSoThatTheNewestIsLast() {
+        val host = host("Red car", "Van")
+        val guess = Parking(ParkingSource.Pin(9), System.currentTimeMillis(), Place(52.1, 5.0), Transport.BICYCLE)
+        state = state.copy(current = state.current?.copy(guesses = listOf(guess)))
+        host.settle()
+
+        val lefts = listOf("Bicycle?", "Red car", "Van", "Add vehicle").map { host.boundsOf(it).left }
+        assertEquals(lefts.sorted(), lefts)
     }
 }
