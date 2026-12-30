@@ -75,7 +75,7 @@ flowchart TD
   m_answer -->|"drag up or arrow [something to show]"| m_details
   m_answer -->|"vehicle chip or map pin"| m_details
   m_answer -->|"Set location [nothing to show, while tracking]"| m_location
-  m_details -->|"Change location"| m_location
+  m_details -->|"Change location, next to Navigate or Mark as parked"| m_location
   m_details -->|"vehicle chip or map pin of another"| m_details
   m_details -->|"Mark as parked [left]"| m_answer
   m_details -->|"Remove vehicle [tracked, editor open]: Undo offered"| m_answer
@@ -119,7 +119,7 @@ flowchart TD
   g_about["All about a parking"]
   m_parking_move(["Parking: moving the pin"])
   o_editor{{"Vehicle editor"}}
-  o_swap{{"Change vehicle list"}}
+  o_swap{{"Swap vehicle list"}}
   o_photo{{"Photo, full screen"}}
   m_answer(["Home: the answer"])
   s_add["Add vehicle"]
@@ -140,7 +140,7 @@ flowchart TD
   s_parking -->|"Show trip / Show location [a trip is known]"| s_parking
   s_parking -->|"Navigate"| x_maps
   g_about -->|"vehicle icon [park pin]"| o_editor
-  g_about -->|"Change vehicle [park pin with another option]"| o_swap
+  g_about -->|"Swap vehicle, next to Navigate [park pin with another option]"| o_swap
   g_about -->|"Parking situation: choose or take [park pin or mark]"| x_picture
   g_about -->|"tap the photo"| o_photo
   o_editor -->|"choose or take picture"| x_picture
@@ -160,7 +160,7 @@ The note is edited in place. A parking of a ride end (no park pin or mark) has n
 | `s_parking` | All about one past or present parking | `s_history` | 2 | `ParkingScreen` |
 | `m_parking_move` | Where exactly did this one stand? | `s_parking` | 3 | `ParkingScreen` |
 | `o_editor` | What is this vehicle called and like? | closes it (also *Done*, the icon) | 2 | `VehicleEditor` |
-| `o_swap` | Which vehicle was it really? | leaves the details or page (*Cancel* closes it) | 2 | `VehicleSwap` |
+| `o_swap` | Which vehicle was it really? | leaves the details or page (*Cancel* or the button closes it) | 2 | `VehicleSwap`, button in `ParkingButtons` |
 | `o_photo` | What did it look like there? | closes (also tap) | 2 | `PhotoImage` in `Details.kt` |
 
 ## Settings
