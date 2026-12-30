@@ -24,4 +24,14 @@ class RestoreSummaryTest {
 
         assertEquals("Restored 1 locs, 3 activity estimates, 7 parking marks and 9 park pins (24 already present)", restoreSummary(resources, result))
     }
+
+    @Test
+    fun aSmallCopySaysThatTheLocsAreInAnother() {
+        val result = RestoreResult.Restored(0, 0, 0, 0, marksAdded = 1, marksSkipped = 2, pinsAdded = 3, pinsSkipped = 4, holdsLog = false)
+
+        assertEquals(
+            "Restored 1 parking marks and 3 park pins (6 already present). For the locs, restore the newest full copy too.",
+            restoreSummary(resources, result),
+        )
+    }
 }

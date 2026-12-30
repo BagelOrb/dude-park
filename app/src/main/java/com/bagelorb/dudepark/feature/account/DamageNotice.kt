@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.backup.BackupCopy
+import com.bagelorb.dudepark.core.backup.BackupKind
 import com.bagelorb.dudepark.core.backup.RestoreResult
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -79,6 +80,7 @@ fun DamageNotice(state: DamageUiState, actions: DamageActions, modifier: Modifie
             val style = if (isMain) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge
             Text(stringResource(R.string.damage_text), style = style)
             Text(copyText(state))
+            locsText(state)?.let { Text(it) }
             if (actions.onRestore != null) {
                 val label = when {
                     state.isRestoring -> R.string.data_restore_in_progress
@@ -119,6 +121,14 @@ private fun copyText(state: DamageUiState): String {
         is RestoreResult.Restored, null ->
             if (copy == null) stringResource(R.string.damage_no_copy) else stringResource(R.string.damage_copy, timeOf(copy))
     }
+}
+
+/** Up to when the locs come back, where that isn't the time of the last copy, as that is a small one. */
+@Composable
+private fun locsText(state: DamageUiState): String? {
+    if (state.failure != null || state.damage.lastCopy?.kind != BackupKind.SMALL) return null
+    val full = state.damage.copies.firstOrNull { it.kind == BackupKind.FULL } ?: return stringResource(R.string.damage_copy_no_locs)
+    return stringResource(R.string.damage_copy_locs, timeOf(full))
 }
 
 private fun timeOf(copy: BackupCopy): String =

@@ -33,7 +33,7 @@ data class DamageUiState(
 
 /** What is said once, when the damage is no longer on Home. */
 sealed interface DamageMessage {
-    /** [copy] is back, or a file that the user picked if null. */
+    /** What was backed up until the time of [copy] is back, or a file that the user picked if null. */
     data class Restored(val copy: BackupCopy?) : DamageMessage
 
     /** The user dismissed [damage], which can be undone. */
@@ -57,23 +57,24 @@ class DamageViewModel(private val log: DatabaseDamageLog, private val restore: D
     private fun stateOf(damage: DatabaseDamage?, attempt: Attempt) =
         damage?.let { DamageUiState(it, attempt.isRestoring, attempt.failure, attempt.hasPickedFile) }
 
-    /** Restores the last copy from before the damage. */
+    /** Restores the last copies from before the damage. One that can't be used doesn't keep the others from being restored. */
     fun onRestoreClicked() {
-        log.damage.value?.lastCopy?.let { restoreFrom(it.uri, it) }
+        val copies = log.damage.value?.copies.orEmpty()
+        if (copies.isNotEmpty()) restoreFrom(copies.map { it.uri }, copies.first())
     }
 
     /** The system file picker returned (null: cancelled). */
     fun onFilePicked(uri: String?) {
-        if (uri != null) restoreFrom(uri, copy = null)
+        if (uri != null) restoreFrom(listOf(uri), copy = null)
     }
 
-    private fun restoreFrom(uri: String, copy: BackupCopy?) {
+    private fun restoreFrom(uris: List<String>, copy: BackupCopy?) {
         if (attempt.value.isRestoring) return
         attempt.update { it.copy(isRestoring = true) }
         viewModelScope.launch {
-            val result = restore.restore(uri)
-            attempt.value = Attempt(failure = result.takeIf { it !is RestoreResult.Restored }, hasPickedFile = copy == null)
-            if (result is RestoreResult.Restored) _messages.send(DamageMessage.Restored(copy))
+            val failure = uris.map { restore.restore(it) }.firstOrNull { it !is RestoreResult.Restored }
+            attempt.value = Attempt(failure = failure, hasPickedFile = copy == null)
+            if (failure == null) _messages.send(DamageMessage.Restored(copy))
         }
     }
 

@@ -55,6 +55,11 @@ class ParkPinKeeper(
      * Gets the ids of the pins that a look has just added, once they have their vehicle; not after [startOver], as those are of the past.
      */
     private val onNewPins: suspend (ids: Set<Long>) -> Unit,
+    /**
+     * Up to when the pins are right although the log may miss why, as after restoring a backup without the log: no missing trip undoes
+     * what they were by then. Null for never.
+     */
+    private val pinsKnownUntil: () -> Instant?,
     private val log: (message: String, error: Throwable) -> Unit,
 ) {
     private val running = Mutex()
@@ -151,7 +156,8 @@ class ParkPinKeeper(
         val unsettled = unsettledSince(ridden, rules, recent)
         // The first part of the log read may miss the beginning of what it shows.
         val undecided = minOf(if (settled == null) unsettled else minOf(settled, unsettled), reopenedSince(changed, rules))
-        val decisionsSince = maxOf(undecided, from + lookback)
+        val known = pinsKnownUntil()?.let { minOf(it, now) } ?: Instant.MIN // a clock that was set back mustn't freeze them
+        val decisionsSince = maxOf(undecided, from + lookback, known)
         val tripsAfter = settled ?: if (isCut) from + lookback else from
         val open = OpenPeriod(tripsAfter.toEpochMilli(), decisionsSince.toEpochMilli())
         val trips = tripsOf(ridden, rules, now, closed, isCut)

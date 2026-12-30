@@ -10,15 +10,21 @@ import android.os.Process
 import androidx.core.net.toUri
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.bagelorb.dudepark.core.backup.BackupCopy
+import com.bagelorb.dudepark.core.backup.BackupKind
 import com.bagelorb.dudepark.core.backup.DatabaseDamage
 import com.bagelorb.dudepark.core.backup.RestoreResult
 import com.bagelorb.dudepark.core.backup.SharedPreferencesBackupState
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.LabelEntity
 import com.bagelorb.dudepark.core.database.toEntity
+import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.testing.FakeMediaProvider
 import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
+import com.bagelorb.dudepark.domain.pins.NewPin
+import com.bagelorb.dudepark.domain.pins.PinChanges
+import com.bagelorb.dudepark.domain.pins.Place
 import java.io.File
 import java.time.Instant
 import kotlinx.coroutines.flow.first
@@ -94,7 +100,7 @@ class AppContainerDamageTest {
         val locs = runBlocking { container.locRepository.observeAll().first() }
 
         assertEquals("an empty one took its place", 0, locs.size)
-        assertEquals(DatabaseDamage(null), container.backupState.damage.value)
+        assertEquals(DatabaseDamage(emptyList()), container.backupState.damage.value)
         assertArrayEquals(damaged, File(file.path + ".corrupt").readBytes())
         assertFalse("the new one works at once", ShadowProcess.wasKilled(Process.myPid()))
     }
@@ -127,7 +133,7 @@ class AppContainerDamageTest {
         val container = AppContainer(context)
         runBlocking { container.locRepository.observeAll().first() }
 
-        assertEquals(DatabaseDamage(null), container.backupState.damage.value)
+        assertEquals(DatabaseDamage(emptyList()), container.backupState.damage.value)
         assertTrue(container.isOutlastedSoon())
     }
 
@@ -178,10 +184,24 @@ class AppContainerDamageTest {
         val result = container.restorePicked()
 
         assertEquals(100, (result as RestoreResult.Restored).locsAdded)
-        awaitTrue { container.backupState.copies.isNotEmpty() }
-        val copy = container.backupState.copies.single()
+        awaitTrue { container.backupState.copies(BackupKind.FULL).isNotEmpty() }
+        val copy = container.backupState.copies(BackupKind.FULL).single()
         val copied = SQLiteDatabase.openDatabase(media.fileOf(ContentUris.parseId(copy.uri.toUri())).path, null, SQLiteDatabase.OPEN_READONLY)
         assertEquals(100, copied.use { DatabaseUtils.queryNumEntries(it, "location_fix") })
+    }
+
+    @Test
+    fun whatTheAppSetsByItselfGetsASmallCopyAlsoWhileTracking() {
+        FakeMediaProvider.register()
+        val container = AppContainer(context)
+        container.settingsRepository.set("tracking.backupAfterEditSeconds", 1)
+        container.trackingState.set(true)
+        val pin = NewPin(Transport.VEHICLE, 1_000, Place(52.0, 4.0))
+
+        runBlocking { container.parkPinRepository.apply(PinChanges(emptyMap(), emptySet(), listOf(pin))) }
+
+        awaitTrue { container.backupState.copies(BackupKind.SMALL).isNotEmpty() }
+        assertEquals(emptyList<BackupCopy>(), container.backupState.copies(BackupKind.FULL))
     }
 
     private fun awaitTrue(condition: () -> Boolean) {

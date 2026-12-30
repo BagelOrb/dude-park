@@ -42,7 +42,7 @@ class SettingsFormatTest {
         assertEquals(120, settings[SettingKeys.LOC_INTERVAL_SECONDS])
         assertFalse(settings[SettingKeys.MAP_HIDE_INACCURATE])
         assertEquals(1.5, settings[SettingKeys.SIGNIFICANCE_PERCENT], 0.0)
-        assertEquals(30, settings[SettingKeys.BACKUP_INTERVAL_MINUTES])
+        assertEquals(30, settings[SettingKeys.BACKUP_RETRY_MINUTES])
     }
 
     @Test
@@ -68,11 +68,11 @@ class SettingsFormatTest {
 
     @Test
     fun aValueOutsideItsRangeFallsBackToTheDefault() {
-        val settings = read(file(""""tracking.fixIntervalSeconds": 9, "detection.maxGapMinutes": 61, "tracking.backupIntervalMinutes": 5"""))
+        val settings = read(file(""""tracking.fixIntervalSeconds": 9, "detection.maxGapMinutes": 61, "tracking.backupRetryMinutes": 5"""))
 
         assertEquals(60, settings[SettingKeys.LOC_INTERVAL_SECONDS])
         assertEquals(5, settings[SettingKeys.MAX_GAP_MINUTES])
-        assertEquals(5, settings[SettingKeys.BACKUP_INTERVAL_MINUTES])
+        assertEquals(5, settings[SettingKeys.BACKUP_RETRY_MINUTES])
         assertEquals(2, logged.size)
     }
 

@@ -140,7 +140,12 @@ class SettingsRepository(
     }
 
     /** Whether the user changed a setting outside `map.*` (the map's view state changes by using the map, so it doesn't count). */
-    fun hasOverridesOutsideMap(): Boolean = state.value.changed().keys.any { !it.startsWith(SettingKeys.MAP_PREFIX) }
+    fun hasOverridesOutsideMap(): Boolean = overridesOutsideMap(state.value).isNotEmpty()
+
+    /** Whether replacing the settings with [other] would change nothing outside `map.*`. */
+    fun isSameOutsideMap(other: Settings): Boolean = overridesOutsideMap(state.value) == overridesOutsideMap(other)
+
+    private fun overridesOutsideMap(settings: Settings) = settings.changed().filterKeys { !it.startsWith(SettingKeys.MAP_PREFIX) }
 
     /**
      * The settings that the settings file [text] holds, without applying them: unknown keys are ignored, invalid values fall back

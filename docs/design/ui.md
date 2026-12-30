@@ -19,7 +19,7 @@ export is open. The sheet has one of these (`HomeMode`):
   it is or was last, those that are parked first, then what else is shown, and last a **+** (add a vehicle), also after a single one, which scrolls along with them; `pins.showGuesses` adds the newest guess of each transport.
   One without any parking, as when its only pin was deleted in the raw data, isn't there; pointing out a place puts it back when it is the only one, and *Swap vehicle* at another parking offers it. When there is nothing at all, as at the first open,
   Home offers *Add vehicle* and *Start tracking* (*Set location* when that runs already). After [damage](data.md#a-damaged-database) it instead says so there, with
-  the time of the last backup copy and *Restore from backup* (`DamageNotice`); without a known copy, or with something parked, that is a banner above
+  the time of the last backup copy, up to when it has locs if that is earlier, and *Restore from backup* (`DamageNotice`); without a known copy, or with something parked, that is a banner above
   the map. *Choose backup file…* when no copy is known or it can't be read. ✕ dismisses it, with *Undo*;
 - **the details** (drag the sheet up, the arrow, a chip or a pin on the map): next to *Navigate* or *Mark as parked* what puts it right, *Swap vehicle* and *Change location* (`ParkingButtons`), which
   the low sheet leaves out so that finding it stays the only thing there; below the answer all of the [parking details](#parking-details-parkingscreen--parkingviewmodel),
@@ -365,8 +365,8 @@ all settings.
     why in red under the entries (not an export, newer format, damaged, could not be read) and changes nothing.
   - **Restore from backup** (moved here from About): opens the system file picker (starting in `Documents/DudePark/`); afterwards
     a message says e.g. "Restored 120 locs and 40 activity estimates (15 already present)", or why the file was refused (newer
-    database version, not a Dude Park backup). If the backup carries settings, a fresh install (no override outside `map.*`) gets
-    them applied; otherwise a dialog asks *Replace* / *Keep mine* ("saved <date>"). A backup without usable settings says so.
+    database version, not a Dude Park backup). After a small copy it says that the locs are in the full one. If the backup carries settings, a fresh install (no override outside `map.*`) gets
+    them applied; otherwise a dialog asks *Replace* / *Keep mine* ("saved <date>"), unless they are the same. A backup without usable settings says so.
   - While an export is open, a first row says "Viewing <file>" with **Close export**.
 - **About** (`AboutScreen` + `AboutViewModel`): a plain overview of
   `label   value` rows in four groups, with no explanatory text. **App**:

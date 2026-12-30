@@ -12,13 +12,14 @@ import com.bagelorb.dudepark.core.activity.GoogleActivityUpdates
 import com.bagelorb.dudepark.core.backup.BackupRefresher
 import com.bagelorb.dudepark.core.backup.BackupRestorer
 import com.bagelorb.dudepark.core.backup.BackupTarget
+import com.bagelorb.dudepark.core.backup.ChangeBackup
 import com.bagelorb.dudepark.core.backup.ContentResolverBackupFileOpener
 import com.bagelorb.dudepark.core.backup.DatabaseRestore
 import com.bagelorb.dudepark.core.backup.DatabaseSnapshot
-import com.bagelorb.dudepark.core.backup.EditBackup
 import com.bagelorb.dudepark.core.backup.MediaStoreBackupEntries
 import com.bagelorb.dudepark.core.backup.MediaStoreBackupTarget
 import com.bagelorb.dudepark.core.backup.NoBackupTarget
+import com.bagelorb.dudepark.core.backup.RestoredRowsStore
 import com.bagelorb.dudepark.core.backup.SharedPreferencesBackupState
 import com.bagelorb.dudepark.core.backup.SnapshotBackup
 import com.bagelorb.dudepark.core.backup.backupKeepingOf
@@ -40,6 +41,7 @@ import com.bagelorb.dudepark.core.data.VehicleRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.RoomSettingsMirror
 import com.bagelorb.dudepark.core.database.SetAsideOpenHelperFactory
+import com.bagelorb.dudepark.core.database.changesBesideLog
 import com.bagelorb.dudepark.core.datasource.DataSource
 import com.bagelorb.dudepark.core.datasource.DataView
 import com.bagelorb.dudepark.core.datasource.ViewedParkPins
@@ -104,6 +106,7 @@ import java.net.URI
 import java.net.URL
 import java.time.Clock
 import java.time.Duration
+import java.time.ZoneId
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -112,6 +115,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -174,22 +178,42 @@ class AppContainer(context: Context) {
     val backupAvailable: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
     private val backupTarget: BackupTarget = if (backupAvailable) {
         val entries = MediaStoreBackupEntries(appContext.contentResolver) { message, error -> Log.w("Backup", message, error) }
-        MediaStoreBackupTarget(entries, backupState, SystemZoneClock) { backupKeepingOf(settingsRepository.settings.value) }
+        MediaStoreBackupTarget(entries, backupState, ZoneId::systemDefault) { backupKeepingOf(settingsRepository.settings.value) }
     } else {
         NoBackupTarget
     }
-    private val backup = SnapshotBackup(DatabaseSnapshot(database, File(appContext.cacheDir, "backup/snapshot.db")), backupTarget) {
+    private val backup = SnapshotBackup(DatabaseSnapshot(database, File(appContext.cacheDir, "backup/snapshot.db"), clock), backupTarget) {
         settingsRepository.flushMirror()
     }
     private val backupRefresher =
         BackupRefresher(backup, clock, settingsRepository, backupState.takeIf { backupAvailable }) { message, error ->
             Log.w("Backup", message, error)
         }
+    private val changeBackup = ChangeBackup(
+        CoroutineScope(SupervisorJob() + Dispatchers.IO),
+        wait = { Duration.ofSeconds(settingsRepository.settings.value[SettingKeys.BACKUP_AFTER_EDIT_SECONDS].toLong()) },
+        retryAfter = { Duration.ofMinutes(settingsRepository.settings.value[SettingKeys.BACKUP_RETRY_MINUTES].toLong()) },
+        backUp = backupRefresher::backUpChanges,
+    ).also { if (backupAvailable) backUpWhatChanges(it) }
+
+    /** Also what changed just before the process ended the last time, as the first one comes at once. */
+    private fun backUpWhatChanges(changeBackup: ChangeBackup) {
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            database.changesBesideLog()
+                .catch { Log.w("Backup", "Following the changes ended", it) } // damage closed the database
+                .collect { changeBackup.onChanged() }
+        }
+    }
+
+    private val restoredRows = RestoredRowsStore(File(appContext.filesDir, "restored-rows.txt")) { message, error ->
+        Log.w("Backup", message, error)
+    }
     val databaseRestore: DatabaseRestore = BackupRestorer(
-        appContext, database, ContentResolverBackupFileOpener(appContext.contentResolver), File(appContext.cacheDir, "restore"),
+        appContext, database, ContentResolverBackupFileOpener(appContext.contentResolver), restoredRows,
+        File(appContext.cacheDir, "restore"),
         log = { message, error -> Log.w("Backup", message, error) },
-        onRestored = {
-            backupState.onDealtWith()
+        onRestored = { uri ->
+            backupState.onRestored(uri)
             parkPinKeeper.startOver() // a restored pin may be one that a trip in my log has left from
             // Or new damage would offer a copy from before the restore, which may hold next to nothing.
             CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { backupRefresher.backUpNow() }
@@ -225,7 +249,7 @@ class AppContainer(context: Context) {
 
     private val parkPinKeeper = ParkPinKeeper(
         ownData, parkPinRepository, clock, CoroutineScope(SupervisorJob() + Dispatchers.Default),
-        onNewPins = parkingAnnouncer::announce,
+        onNewPins = parkingAnnouncer::announce, pinsKnownUntil = { restoredRows.current.pinsKnownUntil },
     ) { message, error -> Log.w("ParkPins", message, error) }.also { it.lookSoon() } // a trip may have ended while the app was gone
 
     val trackingState = TrackingState()
@@ -242,12 +266,6 @@ class AppContainer(context: Context) {
     /** The selection and playhead the Map and the Timeline share. */
     val selectionStore = SelectionStore()
 
-    private val editBackup = EditBackup(
-        CoroutineScope(SupervisorJob() + Dispatchers.IO),
-        delay = { Duration.ofSeconds(settingsRepository.settings.value[SettingKeys.BACKUP_AFTER_EDIT_SECONDS].toLong()) },
-        isTracking = { trackingState.isTracking.value },
-        backUp = backupRefresher::backUpNow,
-    )
     val trackingController: TrackingController = ServiceTrackingController(appContext)
     val trackingResumer = TrackingResumer(trackingSwitch, trackingState, trackingController, settingsRepository)
     val locationPrerequisites: LocationPrerequisites = AndroidLocationPrerequisites(appContext)
@@ -282,20 +300,20 @@ class AppContainer(context: Context) {
     /** The edits of parking marks, park pins and activity periods; all refuse while an export is open. */
     val markerActions = StoredMarkerActions(
         dataSource.parkingMarks, viewedParkPins, dataSource.classCorrections,
-        onClassesChanged = parkPinKeeper::onClassesChanged, afterEdit = editBackup::onDataEdited,
+        onClassesChanged = parkPinKeeper::onClassesChanged, afterEdit = changeBackup::onChanged,
     )
 
     /** What the user adds to a parking; as [parkingActions], always to my own. */
-    val parkingDetails = ParkingDetails(parkPinRepository, parkingMarkRepository, parkingPhotoRepository, editBackup::onDataEdited)
+    val parkingDetails = ParkingDetails(parkPinRepository, parkingMarkRepository, parkingPhotoRepository, changeBackup::onChanged)
 
     /** What the user says about the vehicles; as [parkingActions], always about my own. */
     val vehicleActions = VehicleActions(
-        vehicleRepository, parkPinRepository, { parkPinRulesOf(settingsRepository.settings.value) }, clock, editBackup::onDataEdited,
+        vehicleRepository, parkPinRepository, { parkPinRulesOf(settingsRepository.settings.value) }, clock, changeBackup::onChanged,
     )
 
     /** What the user says about the parkings; unlike [markerActions] it works while an export is open, on my own data. */
     val parkingActions: ParkingActions =
-        StoredParkingActions(vehicleActions, parkPinRepository, parkingPhotoRepository, parkingDetails, editBackup::onDataEdited)
+        StoredParkingActions(vehicleActions, parkPinRepository, parkingPhotoRepository, parkingDetails, changeBackup::onChanged)
 
     val pictureReader: PictureReader = ContentPictureReader(appContext.contentResolver, fileAuthorityOf(appContext)) { message, error ->
         Log.w("Pictures", message, error)

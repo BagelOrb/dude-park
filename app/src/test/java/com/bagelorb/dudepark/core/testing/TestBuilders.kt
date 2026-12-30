@@ -3,6 +3,7 @@ package com.bagelorb.dudepark.core.testing
 import android.content.Context
 import com.bagelorb.dudepark.core.backup.BackupFileOpener
 import com.bagelorb.dudepark.core.backup.BackupRestorer
+import com.bagelorb.dudepark.core.backup.RestoredRowsStore
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -14,5 +15,6 @@ fun testBackupRestorer(
     opener: BackupFileOpener,
     cacheDir: File,
     log: (String, Throwable) -> Unit = { _, _ -> },
-    onRestored: () -> Unit = {},
-) = BackupRestorer(context, live, opener, cacheDir, Dispatchers.Unconfined, log, onRestored)
+    restored: RestoredRowsStore = RestoredRowsStore(File(cacheDir.path + "-rows.txt")) { _, error -> throw AssertionError(error) },
+    onRestored: (String) -> Unit = {},
+) = BackupRestorer(context, live, opener, restored, cacheDir, Dispatchers.Unconfined, log, onRestored)

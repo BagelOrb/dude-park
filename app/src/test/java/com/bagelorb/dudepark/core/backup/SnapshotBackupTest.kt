@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.RoomSettingsMirror
+import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.TestKind
 import java.io.File
 import java.time.Clock
@@ -29,7 +30,7 @@ class SnapshotBackupTest {
     private fun withBackup(target: BackupTarget, beforeSnapshot: suspend (DudeParkDatabase) -> Unit = {}, block: suspend (SnapshotBackup) -> Unit) {
         val db = Room.inMemoryDatabaseBuilder(context, DudeParkDatabase::class.java).allowMainThreadQueries().build()
         try {
-            runBlocking { block(SnapshotBackup(DatabaseSnapshot(db, cacheFile), target, Dispatchers.Unconfined) { beforeSnapshot(db) }) }
+            runBlocking { block(SnapshotBackup(DatabaseSnapshot(db, cacheFile, TestClock()), target, Dispatchers.Unconfined) { beforeSnapshot(db) }) }
         } finally {
             db.close()
         }
@@ -38,7 +39,10 @@ class SnapshotBackupTest {
     @Test
     fun theTargetGetsTheSnapshotAndTheCacheFileIsDeletedAfterwards() {
         var size = 0L
-        withBackup({ size = it.length() }) { it.backUp() }
+        withBackup({ written ->
+            size = written.file.length()
+            true
+        }) { it.backUp(BackupKind.FULL) }
 
         assertEquals(true, size > 0)
         assertFalse(cacheFile.exists())
@@ -47,7 +51,7 @@ class SnapshotBackupTest {
     @Test
     fun theCacheFileIsDeletedWhenTheTargetFails() {
         withBackup({ throw java.io.IOException("no space") }) {
-            assertThrows(java.io.IOException::class.java) { runBlocking { it.backUp() } }
+            assertThrows(java.io.IOException::class.java) { runBlocking { it.backUp(BackupKind.FULL) } }
         }
 
         assertFalse(cacheFile.exists())
@@ -57,10 +61,11 @@ class SnapshotBackupTest {
     fun theSettingsAreInTheSnapshotWhenTheyWereSyncedJustBefore() {
         // Settings was never opened: only the sync that runs before the snapshot puts the row in the backup.
         var rowInSnapshot: String? = null
-        val target = BackupTarget { file ->
-            SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use {
+        val target = BackupTarget { written ->
+            SQLiteDatabase.openDatabase(written.file.path, null, SQLiteDatabase.OPEN_READONLY).use {
                 it.rawQuery("SELECT json FROM settings_snapshot WHERE id = 1", null).use { c -> rowInSnapshot = if (c.moveToFirst()) c.getString(0) else null }
             }
+            true
         }
         val beforeSnapshot: suspend (DudeParkDatabase) -> Unit = { db ->
             val mirror = RoomSettingsMirror(db.settingsSnapshotDao(), Clock.systemUTC(), CoroutineScope(Dispatchers.Unconfined)) { }
@@ -68,7 +73,7 @@ class SnapshotBackupTest {
             mirror.flush()
         }
 
-        withBackup(target, beforeSnapshot) { it.backUp() }
+        withBackup(target, beforeSnapshot) { it.backUp(BackupKind.FULL) }
 
         assertEquals("""{"version":2,"values":{}}""", rowInSnapshot)
     }
@@ -77,7 +82,7 @@ class SnapshotBackupTest {
     fun theSyncRunsBeforeTheSnapshotIsTaken() {
         val order = mutableListOf<String>()
 
-        withBackup({ order += "target" }, { order += "sync" }) { it.backUp() }
+        withBackup({ order.add("target") }, { order += "sync" }) { it.backUp(BackupKind.FULL) }
 
         assertEquals(listOf("sync", "target"), order)
     }

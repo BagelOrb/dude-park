@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.core.testing
 
+import com.bagelorb.dudepark.core.backup.BackupCopy
 import com.bagelorb.dudepark.core.backup.DatabaseDamage
 import com.bagelorb.dudepark.core.backup.DatabaseDamageLog
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -10,8 +11,12 @@ class FakeDatabaseDamageLog(damage: DatabaseDamage?) : DatabaseDamageLog {
 
     override fun onDamaged(): Boolean {
         val isOnTop = damage.value != null
-        damage.value = damage.value ?: DatabaseDamage(null)
+        damage.value = damage.value ?: DatabaseDamage(emptyList())
         return isOnTop
+    }
+
+    override fun keepOnly(copies: List<BackupCopy>) {
+        damage.value = DatabaseDamage(copies)
     }
 
     override fun onDealtWith() {

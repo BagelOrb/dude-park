@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import com.bagelorb.dudepark.core.backup.BackupCopy
+import com.bagelorb.dudepark.core.backup.BackupKind
 import com.bagelorb.dudepark.core.backup.DatabaseDamage
 import com.bagelorb.dudepark.core.backup.RestoreResult
 import com.bagelorb.dudepark.core.testing.ComposeHost
@@ -45,8 +46,8 @@ import org.robolectric.annotation.GraphicsMode
 @Config(qualifiers = "w400dp-h800dp-xhdpi")
 @Category(TestKind.Screen::class)
 class DamageNoticeTest {
-    private val copy = BackupCopy("content://copy/1", Instant.parse("2026-12-30T12:50:00Z"), 1_000)
-    private val log = FakeDatabaseDamageLog(DatabaseDamage(copy))
+    private val copy = BackupCopy("content://copy/1", Instant.parse("2026-12-30T12:50:00Z"), 1_000, BackupKind.FULL)
+    private val log = FakeDatabaseDamageLog(DatabaseDamage(listOf(copy)))
     private val restore = FakeDatabaseRestore()
     private val viewModel by lazy { DamageViewModel(log, restore) }
 
@@ -152,7 +153,7 @@ class DamageNoticeTest {
 
     @Test
     fun withoutACopyItSaysSoAndLetsOnePickAFile() {
-        log.damage.value = DatabaseDamage(null)
+        log.damage.value = DatabaseDamage(emptyList())
         val host = host(isInSheet = false)
         host.shoot("home-damaged-no-copy")
 
@@ -169,8 +170,22 @@ class DamageNoticeTest {
 
     @Test
     fun anAndroidWithoutBackupCopiesOffersNone() {
-        log.damage.value = DatabaseDamage(null)
+        log.damage.value = DatabaseDamage(emptyList())
 
         assertFalse("Choose backup file…" in host(isInSheet = false, backupAvailable = false).texts())
+    }
+
+    @Test
+    fun aSmallLastCopySaysUpToWhenTheLocsComeBack() {
+        val small = BackupCopy("content://small", Instant.parse("2026-12-30T18:00:00Z"), 10, BackupKind.SMALL)
+        log.damage.value = DatabaseDamage(listOf(small, copy))
+        val host = host()
+        host.shoot("home-damaged-two-copies")
+        assertTrue("${host.texts()}", host.texts().any { it.startsWith("Locs until ") })
+
+        log.damage.value = DatabaseDamage(listOf(small))
+        host.idle()
+
+        assertTrue("Without locs" in host.texts())
     }
 }

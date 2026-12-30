@@ -298,11 +298,14 @@ private fun RestoreMessage(result: RestoreResult) {
 }
 
 /** What a finished restore says: what was added, and how much the phone already had. */
-internal fun restoreSummary(resources: Resources, result: RestoreResult.Restored): String =
-    resources.getString(
+internal fun restoreSummary(resources: Resources, result: RestoreResult.Restored): String {
+    val spotsSkipped = result.marksSkipped + result.pinsSkipped
+    if (!result.holdsLog) return resources.getString(R.string.data_restore_done_small, result.marksAdded, result.pinsAdded, spotsSkipped)
+    return resources.getString(
         R.string.data_restore_done, result.locsAdded, result.estimatesAdded, result.marksAdded, result.pinsAdded,
-        result.locsSkipped + result.estimatesSkipped + result.marksSkipped + result.pinsSkipped,
+        result.locsSkipped + result.estimatesSkipped + spotsSkipped,
     )
+}
 
 /** What a data export may be delivered as: `.json` files often arrive as one of the last two (see the intent filters). */
 private val EXPORT_MIME_TYPES = arrayOf("application/json", "application/octet-stream", "text/plain")

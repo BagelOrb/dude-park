@@ -200,7 +200,10 @@ class DataViewModel(
         }
     }
 
-    /** A fresh install takes the backup's settings; changed settings ask first; a missing or unreadable snapshot leaves them alone. */
+    /**
+     * A fresh install takes the backup's settings; changed settings ask first, unless the backup has the same; a missing or unreadable
+     * snapshot leaves them alone.
+     */
     private fun carrySettingsOver(snapshot: SettingsSnapshot?) {
         if (snapshot == null) {
             local.update { it.copy(settingsOutcome = SettingsRestoreOutcome.NoneInBackup) }
@@ -209,8 +212,9 @@ class DataViewModel(
         val loaded = settings.readText(snapshot.text)
         when {
             loaded == null -> local.update { it.copy(settingsOutcome = SettingsRestoreOutcome.Unreadable) }
-            settings.hasOverridesOutsideMap() -> local.update { it.copy(settingsPrompt = SettingsPrompt(loaded, snapshot.savedAt)) }
-            else -> applySettings(loaded)
+            !settings.hasOverridesOutsideMap() -> applySettings(loaded)
+            settings.isSameOutsideMap(loaded) -> local.update { it.copy(settingsOutcome = SettingsRestoreOutcome.Kept) }
+            else -> local.update { it.copy(settingsPrompt = SettingsPrompt(loaded, snapshot.savedAt)) }
         }
     }
 

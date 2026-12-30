@@ -50,11 +50,11 @@ default and skips `map.*` (the sender's view state).
 
 ## Carry over in the backup
 `settings.json` is mirrored into the database table `settings_snapshot` after every change, reset and file load, at app start and
-just before each backup snapshot (except as under *A damaged file*), so the one backup file carries the settings ([data](data.md), [spec](../specs/settings-carry-over.md)).
+just before each backup snapshot (except as under *A damaged file*), so each backup file carries the settings ([data](data.md), [spec](../specs/settings-carry-over.md)).
 Restore reads that row, `SettingsRepository.readText` parses it and `replaceAll` applies it exactly like loading a file: unknown keys ignored, invalid values
 default, an older `version` through `SettingsMigrations` (so **any layout change needs a version bump and a step with a test**, or old
 backups restore wrongly). A fresh install (no override outside `map.*`) applies it at once; otherwise the user chooses *Replace* or
-*Keep mine*.
+*Keep mine*, unless both are the same outside `map.*`.
 
 ## Code (`core.settings`)
 | Class | Role |
@@ -82,7 +82,7 @@ the current ones; anything else changes nothing.
   becomes a fraction. Tests build it from the defaults file
   (`testDetection`), which they read from the source tree.
 - `LocationRecorder` reads the loc and activity intervals when `run()` starts,
-  so a change applies after Stop/Start. `BackupRefresher` reads its interval on
+  so a change applies after Stop/Start. `BackupRefresher` reads its intervals on
   every saved loc (live). `GpsCheckViewModel` reads the timeout at each search.
 - `MapViewModel` keeps no state of its own: the filters are `map.*` and
   `detection.*` settings, so they survive a restart, and a change in the
@@ -136,7 +136,8 @@ and the limits of `core.exits`, which must also work when the settings are what 
 | `tracking.stillMinutes` | int | 3 | 1–1440 | min |
 | `tracking.stillConfidencePercent` | int | 75 | 51–100 | % |
 | `tracking.noLocsMinutes` | int | 15 | 1–1440 | min |
-| `tracking.backupIntervalMinutes` | int | 30 | 5–1440 | min |
+| `tracking.fullBackupHours` | int | 24 | 1–168 | h |
+| `tracking.backupRetryMinutes` | int | 30 | 5–1440 | min |
 | `tracking.backupAfterEditSeconds` | int | 10 | 1–600 | s |
 | `tracking.backupDays` | int | 3 | 2–30 | |
 | `tracking.backupMuchLessPercent` | int | 50 | 1–100 | % |

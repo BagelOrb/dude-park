@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.feature.account
 
 import com.bagelorb.dudepark.core.backup.BackupCopy
+import com.bagelorb.dudepark.core.backup.BackupKind
 import com.bagelorb.dudepark.core.backup.DatabaseDamage
 import com.bagelorb.dudepark.core.backup.DatabaseRestore
 import com.bagelorb.dudepark.core.backup.RestoreResult
@@ -27,7 +28,7 @@ import org.junit.experimental.categories.Category
 @OptIn(ExperimentalCoroutinesApi::class)
 @Category(TestKind.ViewModel::class)
 class DamageViewModelTest {
-    private val damage = DatabaseDamage(BackupCopy("content://copy/1", Instant.EPOCH, 1_000))
+    private val damage = DatabaseDamage(listOf(BackupCopy("content://copy/1", Instant.EPOCH, 1_000, BackupKind.FULL)))
     private val log = FakeDatabaseDamageLog(damage)
     private val restored = mutableListOf<String>()
     private var answer = CompletableDeferred<RestoreResult>()
@@ -91,7 +92,7 @@ class DamageViewModelTest {
 
     @Test
     fun withoutAKnownCopyAFileIsAskedFor() {
-        log.damage.value = DatabaseDamage(null)
+        log.damage.value = DatabaseDamage(emptyList())
 
         assertEquals(true, viewModel().uiState.value?.asksForFile)
     }
@@ -106,5 +107,41 @@ class DamageViewModelTest {
         vm.onUndoDismiss(message.damage)
 
         assertEquals(DamageUiState(damage), vm.uiState.value)
+    }
+
+    private val full = BackupCopy("content://full", Instant.EPOCH, 1_000, BackupKind.FULL)
+    private val small = BackupCopy("content://small", Instant.EPOCH.plusSeconds(60), 10, BackupKind.SMALL)
+
+    /** A restore that answers by URI. */
+    private fun viewModelWith(answers: Map<String, RestoreResult>): DamageViewModel {
+        log.damage.value = DatabaseDamage(listOf(small, full))
+        val restore = object : DatabaseRestore {
+            override suspend fun restore(uri: String) = answers.getValue(uri).also {
+                restored += uri
+                if (it is RestoreResult.Restored) log.onRestored(uri)
+            }
+        }
+        return DamageViewModel(log, restore)
+    }
+
+    @Test
+    fun oneTapRestoresTheSmallAndTheFullCopy() = runTest {
+        val vm = viewModelWith(mapOf(small.uri to RestoreResult.Restored(0, 0, 0, 0), full.uri to RestoreResult.Restored(3, 0, 0, 0)))
+
+        vm.onRestoreClicked()
+
+        assertEquals(listOf(small.uri, full.uri), restored)
+        assertNull(vm.uiState.value)
+        assertEquals(DamageMessage.Restored(small), vm.messages.first())
+    }
+
+    @Test
+    fun whenOneOfThemCannotBeReadTheOtherIsRestoredAndTheNoticeStaysAboutTheFirst() {
+        val vm = viewModelWith(mapOf(small.uri to RestoreResult.Unreadable, full.uri to RestoreResult.Restored(3, 0, 0, 0)))
+
+        vm.onRestoreClicked()
+
+        assertEquals(listOf(small.uri, full.uri), restored)
+        assertEquals(DamageUiState(DatabaseDamage(listOf(small)), failure = RestoreResult.Unreadable), vm.uiState.value)
     }
 }

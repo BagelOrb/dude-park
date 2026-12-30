@@ -33,6 +33,6 @@ fun settingsPageOf(def: SettingDef): SettingsPage = when {
 }
 
 private val BACKUP_KEYS = setOf(
-    SettingKeys.BACKUP_INTERVAL_MINUTES, SettingKeys.BACKUP_AFTER_EDIT_SECONDS,
+    SettingKeys.BACKUP_AFTER_EDIT_SECONDS, SettingKeys.FULL_BACKUP_HOURS, SettingKeys.BACKUP_RETRY_MINUTES,
     SettingKeys.BACKUP_DAYS, SettingKeys.BACKUP_MUCH_LESS_PERCENT,
 ).map { it.name }

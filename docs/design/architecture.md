@@ -65,7 +65,9 @@ LocationSource ──▶ StillSkippingSource ──▶ LocationRecorder ──�
 newest estimate ──▶ ┘                          ├──▶ switches ActivityUpdates ──▶ ActivityEstimateReceiver ──▶ ActivityEstimateRepository ──▶ Room
                                                ├──▶ ParkPinKeeper ──▶ ParkPinRepository ──▶ Room
                                                │         └──▶ ParkingAnnouncer ──▶ ParkingNotification
-                                               └──▶ BackupRefresher ──▶ backup copy
+                                               └──▶ BackupRefresher ──▶ full backup copy
+
+any other table of Room than the log ──▶ ChangeBackup ──▶ BackupRefresher ──▶ small backup copy
 ```
 
 Beside it `BlindWatch` watches for a [recording that records nothing](location.md#blind).
