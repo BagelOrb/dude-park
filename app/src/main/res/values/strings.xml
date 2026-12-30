@@ -257,7 +257,7 @@
     <string name="setting_pins_automatic_title">Automatic park pins</string>
     <string name="setting_pins_automatic_summary">Set a pin where a drive or a bicycle ride ends, and remove it when the next one starts there.</string>
     <string name="setting_pins_notify_title">Notify after parking</string>
-    <string name="setting_pins_notify_summary">Say where a vehicle is parked when a trip has ended. Not for guesses once you have added a vehicle.</string>
+    <string name="setting_pins_notify_summary">Say where a vehicle is parked when a trip has ended. Not for guesses while Home shows a vehicle you added.</string>
     <string name="setting_pins_showGuesses_title">Show guesses</string>
     <string name="setting_pins_showGuesses_summary">Also show where a vehicle that you haven\'t added may have been parked, such as after a bus ride. When off, you find those under \"Detected places\".</string>
     <string name="setting_pins_vehicleIcon_title">Car pin logo</string>

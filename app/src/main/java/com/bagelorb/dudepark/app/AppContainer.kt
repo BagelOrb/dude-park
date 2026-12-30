@@ -212,9 +212,9 @@ class AppContainer(context: Context) {
         // Tracking must go on when a notification can't be shown.
         CoroutineScope(
             SupervisorJob() + Dispatchers.Default +
-                CoroutineExceptionHandler { _, error -> Log.w("Parkings", "Following the notification failed", error) },
+                CoroutineExceptionHandler { _, error -> Log.w("Parkings", "Following the parkings ended", error) },
         ),
-    )
+    ) { message, error -> Log.w("Parkings", message, error) }
 
     /** The parking that the notification asks Home to open; null once that is done. */
     val parkingToOpen = MutableStateFlow<OpenParking?>(null)

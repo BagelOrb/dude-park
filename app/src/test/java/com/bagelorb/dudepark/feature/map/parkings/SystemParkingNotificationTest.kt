@@ -11,6 +11,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
+import com.bagelorb.dudepark.core.parkings.Announced
 import com.bagelorb.dudepark.core.testing.SimulatedLog
 import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.domain.parkings.Parking
@@ -50,7 +51,7 @@ class SystemParkingNotificationTest {
 
     @Test
     fun itSaysWhichVehicleIsParkedAndHowFarFromThePhone() {
-        notification.show(parking(1, redCar), phone, quiet = false)
+        notification.show(parking(1, redCar), phone, quiet = false, isHeard = true)
 
         assertEquals("Red car parked", shown.title)
         assertTrue(shown.text, shown.text.orEmpty().matches(Regex("1(79|80) m away at .+")))
@@ -59,39 +60,41 @@ class SystemParkingNotificationTest {
 
     @Test
     fun ofAGuessItSaysThatTheTripEndedAndWhatIsThere() {
-        notification.show(parking(1, null), latest = null, quiet = true)
+        notification.show(parking(1, null), latest = null, quiet = true, isHeard = false)
         assertEquals("Drive ended" to null, shown.title to shown.text)
 
-        notification.show(parking(1, null, Transport.BICYCLE), latest = null, quiet = true)
+        notification.show(parking(1, null, Transport.BICYCLE), latest = null, quiet = true, isHeard = false)
         assertEquals("Bicycle ride ended", shown.title)
 
-        notification.show(parking(1, null), phone, quiet = true)
+        notification.show(parking(1, null), phone, quiet = true, isHeard = false)
         assertTrue(shown.text, shown.text.orEmpty().matches(Regex("Parked vehicle 1(79|80) m away at .+")))
     }
 
     @Test
     fun aNewerParkingTakesItsPlace() {
-        notification.show(parking(1, redCar), phone, quiet = false)
-        notification.show(parking(2, redCar.copy(name = "Van")), phone, quiet = false)
+        notification.show(parking(1, redCar), phone, quiet = false, isHeard = true)
+        notification.show(parking(2, redCar.copy(name = "Van")), phone, quiet = false, isHeard = true)
 
         assertEquals("Van parked", shown.title)
-        assertEquals(2L, notification.pinId)
+        assertEquals(2L, notification.announced?.pinId)
     }
 
     @Test
     fun aSecondOneKnowsWhichParkingItIsAboutUntilItIsGone() {
-        assertNull(notification.pinId)
-        notification.show(parking(7, redCar), phone, quiet = false)
-        assertEquals(7L, SystemParkingNotification(app).pinId)
+        assertNull(notification.announced)
+        notification.show(parking(7, redCar), phone, quiet = false, isHeard = true)
+        assertEquals(Announced(7, isHeard = true), SystemParkingNotification(app).announced)
+        notification.show(parking(7, redCar), phone, quiet = true, isHeard = false)
+        assertEquals(Announced(7, isHeard = false), SystemParkingNotification(app).announced)
 
         notification.hide()
-        assertNull(notification.pinId)
+        assertNull(notification.announced)
     }
 
     @Test
     fun aTapAsksForTheDetailsAndTheButtonForTheChangeOfTheLocation() {
-        notification.show(parking(6, redCar), phone, quiet = false)
-        notification.show(parking(7, redCar), phone, quiet = false)
+        notification.show(parking(6, redCar), phone, quiet = false, isHeard = true)
+        notification.show(parking(7, redCar), phone, quiet = false, isHeard = true)
 
         assertEquals(OpenParking(7, changesLocation = false), openParkingOf(shown.contentIntent.intent))
         assertEquals("Change location", shown.actions.single().title)
@@ -100,7 +103,7 @@ class SystemParkingNotificationTest {
 
     @Test
     fun itOpensTheTaskOfTheAppsIconAndClosesWhatLiesOverIt() {
-        notification.show(parking(7, redCar), phone, quiet = false)
+        notification.show(parking(7, redCar), phone, quiet = false, isHeard = true)
 
         val intent = shown.contentIntent.intent
         val icon = checkNotNull(app.packageManager.getLaunchIntentForPackage(app.packageName)).setPackage(null)
@@ -111,19 +114,19 @@ class SystemParkingNotificationTest {
 
     @Test
     fun itHasAChannelOfItsOwnThatCanMakeASound() {
-        notification.show(parking(7, redCar), phone, quiet = false)
+        notification.show(parking(7, redCar), phone, quiet = false, isHeard = true)
 
         val channel = manager.notificationChannels.single()
         assertEquals("Parkings" to NotificationManager.IMPORTANCE_DEFAULT, channel.name to channel.importance)
         val loud = shown
-        notification.show(parking(7, redCar), phone, quiet = true)
+        notification.show(parking(7, redCar), phone, quiet = true, isHeard = false)
         assertNotEquals("only the quiet one is without a sound", loud.groupAlertBehavior, shown.groupAlertBehavior)
     }
 
     /** Android draws only the outline of it. */
     @Test
     fun itsIconIsNotTheFilledSquareOfTheLauncher() {
-        notification.show(parking(7, redCar), phone, quiet = false)
+        notification.show(parking(7, redCar), phone, quiet = false, isHeard = true)
 
         val icon = checkNotNull(shown.smallIcon.loadDrawable(app)).toBitmap(48, 48)
         assertEquals("transparent at the corner", 0, Color.alpha(icon.getPixel(0, 0)))
@@ -134,13 +137,13 @@ class SystemParkingNotificationTest {
     @Test
     fun withoutPermissionThereIsNoneAndNothingFails() {
         shadowOf(manager).setNotificationsEnabled(false)
-        notification.show(parking(7, redCar), phone, quiet = false)
+        notification.show(parking(7, redCar), phone, quiet = false, isHeard = true)
         notification.hide()
     }
 
     @Test
     fun theAppsIconAndAReplayFromTheRecentsListAskForNoParking() {
-        notification.show(parking(7, redCar), phone, quiet = false)
+        notification.show(parking(7, redCar), phone, quiet = false, isHeard = true)
 
         assertNull(openParkingOf(Intent(Intent.ACTION_MAIN)))
         assertNull(openParkingOf(Intent(shown.contentIntent.intent).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)))

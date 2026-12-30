@@ -11,6 +11,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.Transport
+import com.bagelorb.dudepark.core.parkings.Announced
 import com.bagelorb.dudepark.core.parkings.ParkingNotification
 import com.bagelorb.dudepark.domain.parkings.Parking
 import com.bagelorb.dudepark.domain.parkings.ParkingSource
@@ -23,11 +24,11 @@ import com.bagelorb.dudepark.domain.parkings.isGuess
 class SystemParkingNotification(private val context: Context) : ParkingNotification {
     private val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-    override val pinId: Long?
+    override val announced: Announced?
         get() = manager.activeNotifications.firstOrNull { it.tag == TAG && it.id == ID }
-            ?.notification?.extras?.takeIf { PIN in it.keySet() }?.getLong(PIN)
+            ?.notification?.extras?.takeIf { PIN in it.keySet() }?.let { Announced(it.getLong(PIN), it.getBoolean(HEARD)) }
 
-    override fun show(parking: Parking, latest: Loc?, quiet: Boolean) {
+    override fun show(parking: Parking, latest: Loc?, quiet: Boolean, isHeard: Boolean) {
         val pinId = (parking.source as? ParkingSource.Pin)?.id ?: return
         val channel = NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_DEFAULT)
             .setName(context.getString(R.string.parking_channel_name)).build()
@@ -44,7 +45,12 @@ class SystemParkingNotification(private val context: Context) : ParkingNotificat
             .addAction(0, context.getString(R.string.change_location), change)
             .setAutoCancel(true)
             .setSilent(quiet)
-            .addExtras(Bundle().apply { putLong(PIN, pinId) })
+            .addExtras(
+                Bundle().apply {
+                    putLong(PIN, pinId)
+                    putBoolean(HEARD, isHeard)
+                },
+            )
             .build()
         manager.notify(TAG, ID, notification)
     }
@@ -79,6 +85,7 @@ class SystemParkingNotification(private val context: Context) : ParkingNotificat
         const val TAG = "parking"
         const val ID = 1
         const val PIN = "pin"
+        const val HEARD = "heard"
 
         // Extras don't tell two pending intents apart; 0 is the tracking notification's.
         const val DETAILS_REQUEST = 101
