@@ -3,7 +3,10 @@ package com.bagelorb.dudepark.core.model
 /** A place on the map, in degrees, and how accurate it is, as of a loc; null when that is not known. */
 data class LatLon(val latitude: Double, val longitude: Double, val accuracyMeters: Float? = null)
 
-/** What can be parked: the activity classes that leave something behind. The database stores the names. */
+/**
+ * The activity classes that leave something behind, so which trips take a pin: no kind of vehicle that the user is to choose from. The
+ * database stores the names.
+ */
 enum class Transport(val activityClass: ActivityClass) {
     VEHICLE(ActivityClass.VEHICLE),
     BICYCLE(ActivityClass.BICYCLE),
@@ -21,7 +24,7 @@ data class ParkPin(
     val transport: Transport,
     val createdMillis: Long,
     val removal: PinRemoval? = null,
-    /** Which car or bicycle stands here, the same one on all its parkings; null only until the app has worked that out. */
+    /** Which vehicle stands here, the same one on all its parkings; null only until the app has worked that out. */
     val vehicle: Vehicle? = null,
     /** When a trip left that the app thought was this one's, and the user said it wasn't; null otherwise. */
     val keptMillis: Long? = null,

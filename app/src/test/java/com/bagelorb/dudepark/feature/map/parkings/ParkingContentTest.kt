@@ -131,7 +131,7 @@ class ParkingContentTest {
     @Test
     fun aPinOffersToChangeItsVehicleAndListsTheOthers() {
         val fiat = ParkPin(2, parkedAt - 60_000, 52.001, 5.0, Transport.VEHICLE, 0, vehicle = Vehicle(2, Transport.VEHICLE, 0, "Fiat"))
-        val van = SwapOption.Unparked(Vehicle(3, Transport.VEHICLE, 0, "Van", icon = "van", color = "purple"))
+        val van = SwapOption.Unparked(Vehicle(3, Transport.VEHICLE, 0, icon = "van", color = "purple"))
         val left = fiat.copy(id = 4, removal = PinRemoval(parkedAt, PinRemoval.By.TRIP), vehicle = null)
         val state = ParkingUiState(car, looks = looks, ring = testRingRules, swap = SwapState(listOf(SwapOption.Other(fiat), SwapOption.Other(left), van, SwapOption.New)))
         assertTrue("Change vehicle" in detailsOf(state))

@@ -3,23 +3,27 @@ package com.bagelorb.dudepark.core.ui
 import androidx.annotation.DrawableRes
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.model.Picture
+import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.model.isGuess
 
-/** The logos a park pin can have; [option] is the stored value of the `pins.*Icon` settings. */
-enum class PinIcon(val option: String, @param:DrawableRes val drawable: Int) {
-    CAR("car", R.drawable.ic_pin_car),
-    ELECTRIC_CAR("electricCar", R.drawable.ic_pin_electric_car),
-    VAN("van", R.drawable.ic_pin_van),
-    TRUCK("truck", R.drawable.ic_pin_truck),
-    BUS("bus", R.drawable.ic_pin_bus),
-    TRAIN("train", R.drawable.ic_pin_train),
-    MOTORCYCLE("motorcycle", R.drawable.ic_pin_motorcycle),
+/**
+ * The logos a park pin can have; [option] is the stored value of the `pins.*Icon` settings. [transport] is what a vehicle with it moves
+ * as, null when the logo doesn't tell: a moped or a scooter can be as slow as a bicycle.
+ */
+enum class PinIcon(val option: String, @param:DrawableRes val drawable: Int, val transport: Transport? = null) {
+    CAR("car", R.drawable.ic_pin_car, Transport.VEHICLE),
+    ELECTRIC_CAR("electricCar", R.drawable.ic_pin_electric_car, Transport.VEHICLE),
+    VAN("van", R.drawable.ic_pin_van, Transport.VEHICLE),
+    TRUCK("truck", R.drawable.ic_pin_truck, Transport.VEHICLE),
+    BUS("bus", R.drawable.ic_pin_bus, Transport.VEHICLE),
+    TRAIN("train", R.drawable.ic_pin_train, Transport.VEHICLE),
+    MOTORCYCLE("motorcycle", R.drawable.ic_pin_motorcycle, Transport.VEHICLE),
     MOPED("moped", R.drawable.ic_pin_moped),
     SCOOTER("scooter", R.drawable.ic_pin_scooter),
-    BICYCLE("bicycle", R.drawable.ic_pin_bicycle),
-    CYCLIST("cyclist", R.drawable.ic_pin_cyclist),
-    ELECTRIC_BICYCLE("electricBicycle", R.drawable.ic_pin_electric_bicycle),
+    BICYCLE("bicycle", R.drawable.ic_pin_bicycle, Transport.BICYCLE),
+    CYCLIST("cyclist", R.drawable.ic_pin_cyclist, Transport.BICYCLE),
+    ELECTRIC_BICYCLE("electricBicycle", R.drawable.ic_pin_electric_bicycle, Transport.BICYCLE),
     PARKING("parking", R.drawable.ic_pin_parking),
     STAR("star", R.drawable.ic_pin_star),
     HEART("heart", R.drawable.ic_pin_heart),

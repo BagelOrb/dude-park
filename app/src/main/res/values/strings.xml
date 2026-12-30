@@ -539,7 +539,7 @@
     <string name="home_loading">Looking up where you parked…</string>
     <string name="home_mark_parked">Mark as parked</string>
     <string name="home_no_parking">Nothing parked yet</string>
-    <string name="home_no_parking_explained">Add a car or bicycle, or let Dude Park find where a drive or a bicycle ride ends.</string>
+    <string name="home_no_parking_explained">Add a vehicle, or let Dude Park find where a drive or a bicycle ride ends.</string>
     <string name="hide_guesses_title">Hide guesses?</string>
     <string name="hide_guesses_explained">Dude Park also shows its guesses of where something was parked. Without them your map is calmer. You can still find them under \"Detected places\".</string>
     <string name="hide_guesses_yes">Hide guesses</string>

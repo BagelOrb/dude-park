@@ -56,13 +56,13 @@ app. No photo is larger than 1.9 MB: Android can't read a row of more than 2 MB 
 `set_by_hand` is 1 for a pin that the user set, or claimed: it needs no trip that ended there.
 
 ## Vehicles
-`vehicles(id, transport, created_millis, name, icon, color, picture, is_known, plate)`: cars and bicycles ([spec](../specs/vehicles.md)).
+`vehicles(id, transport, created_millis, name, icon, color, picture, is_known, plate)`: anything one parks ([spec](../specs/vehicles.md)).
 All parkings of one vehicle point to its one row, and nothing about it is copied to them: a new name is one change of that row.
 `is_known` (in code `isTracked`) is 1 for a [tracked vehicle](../specs/tracked-vehicles.md) and 0 while the user has said nothing about it. Then it can be a bus, so the lists don't
 offer it, its pins are guesses, and which pins are of it is only what the app thinks. `domain.pins.vehicleLinks` works that out for the pins without a vehicle, by the trips that took one pin and
 left the next: with a tracked vehicle, before or after it, or else a new one that isn't. Two of those that such a pin connects become one. The keeper does so after
 each look, so also at the first start after an update and after a restore. Saying something about it makes it a tracked one, for all its parkings. `icon` and
-`color` are options of `pins.carIcon` and the like; `null`, or an option this version doesn't know, means the one in the settings.
+`color` are options of `pins.vehicleIcon` and the like; `null`, or an option this version doesn't know, means the one in the settings.
 `plate` is the number plate as the user typed it, only for them to look up: nothing is matched by it.
 `picture` is a small square JPEG in the table itself, so that the backup copy holds it. A photo that is being taken waits in
 `cache/camera/` and is deleted once it is read. A tracked vehicle that the user removed (`Vehicle.isFormer`) has `is_known` 0 but still its name, look or number plate, which one that the user

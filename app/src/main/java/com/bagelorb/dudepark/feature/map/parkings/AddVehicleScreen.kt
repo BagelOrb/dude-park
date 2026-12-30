@@ -4,19 +4,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -29,15 +25,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
-import com.bagelorb.dudepark.core.model.Transport
-import com.bagelorb.dudepark.core.ui.PinBadge
+import com.bagelorb.dudepark.core.ui.PinIcon
 import com.bagelorb.dudepark.domain.parkings.Parking
 
 /** What one does to add a vehicle. */
 class AddVehicleActions(
-    val onTransport: (Transport) -> Unit,
     val onName: (String) -> Unit,
     val onPlate: (String) -> Unit,
+    val onIcon: (PinIcon) -> Unit,
     /** One of the detected places was chosen. */
     val onPick: (Parking) -> Unit,
     /** The list of the detected places came into view. */
@@ -61,7 +56,7 @@ fun AddVehicleScreen(viewModel: AddVehicleViewModel, choosing: ChooserViewModels
     }
     val onLetGo = { viewModel.choose(null) }
     val actions = AddVehicleActions(
-        viewModel::chooseTransport, viewModel::rename, viewModel::setPlate, onPick,
+        viewModel::rename, viewModel::setPlate, viewModel::chooseIcon, onPick,
         onUnfold = { map.bringInView(state.places) },
         onAdd = { (state.chosen?.place ?: ring.place())?.let(viewModel::addAt) },
     )
@@ -93,21 +88,10 @@ internal fun MapAndForm(modifier: Modifier = Modifier, map: @Composable () -> Un
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AddVehicleContent(state: AddVehicleUiState, actions: AddVehicleActions, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
         Column(Modifier.navigationBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Transport.entries.forEach { transport ->
-                    FilterChip(
-                        selected = transport == state.transport,
-                        onClick = { actions.onTransport(transport) },
-                        label = { Text(nameText(vehicle = null, transport)) },
-                        leadingIcon = { state.looks[transport]?.let { PinBadge(it, size = 24.dp) } },
-                    )
-                }
-            }
             NameAndPlate(
                 name = { modifier ->
                     OutlinedTextField(
@@ -120,6 +104,7 @@ internal fun AddVehicleContent(state: AddVehicleUiState, actions: AddVehicleActi
                 },
                 plate = { PlateField(state.plate, actions.onPlate, it) },
             )
+            state.look?.let { IconChoices(it, actions.onIcon) }
             if (state.isRefused) Text(stringResource(R.string.add_refused), color = MaterialTheme.colorScheme.error)
             Button(onClick = actions.onAdd) { Text(stringResource(R.string.add_here)) }
             DetectedPlaces(state.places, state.chosen, actions.onUnfold, actions.onPick)

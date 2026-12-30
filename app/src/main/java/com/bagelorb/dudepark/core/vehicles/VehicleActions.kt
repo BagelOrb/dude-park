@@ -25,7 +25,7 @@ import kotlinx.coroutines.sync.withLock
 data class PinsUndo(val before: List<ParkPin>, val after: List<ParkPin>, val made: List<Vehicle>, val known: Set<Long>)
 
 /**
- * What the user says about the car or bicycle at a park pin, stored in [vehicles] and [parkPins]. All parkings of a vehicle point to
+ * What the user says about the vehicle at a park pin, stored in [vehicles] and [parkPins]. All parkings of a vehicle point to
  * the one that is stored, so a change is one change of that. [afterEdit] is told about every change, so it can back the database up.
  */
 class VehicleActions(
