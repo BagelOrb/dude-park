@@ -240,6 +240,7 @@ class HomeContentTest {
         assertTrue("in the way of finding it", host.texts().none { it in corrections })
 
         host.press("Show details")
+        render(host.view) // the sheet finds its place when it is drawn
         host.shoot("home-details-swap")
 
         val row = (listOf("Navigate") + corrections).map { host.boundsOf(it) }

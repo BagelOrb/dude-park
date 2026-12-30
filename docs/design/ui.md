@@ -98,7 +98,7 @@ vehicle of the parking itself stands now isn't on it.
 to the newest loc; it grows with each loc, and the map keeps it whole in view, also in Home's answer, until the user moves the map or taps *My location*. The map opens on its whole way; on the page *Show location* zooms to where it is parked and *Show trip* back.
 Without locs of it in the log it says so. Home looks it up while the sheet is still low, so that it is there on opening, and keeps the last
 outcome while it reads the log again. *Swap vehicle* (only for a
-pin that is there) opens and closes, right below the buttons, the list of what it can be instead: the other parked ones of that transport, the one under way, the other vehicles and *New vehicle*; the
+pin that is there) opens and closes, right below the buttons, the list of what it can be instead: the other parked ones of that transport, the one under way, the other vehicles and *New vehicle*. Only one of that list and the [editor](#edit-vehicle-vehicleeditor--vehicleviewmodel) is open at a time; the
 choice can be undone.
 A parking can't be removed: when it is wrong, one says where the vehicle is or which one it was.
 

@@ -12,16 +12,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.BottomSheetScaffold
@@ -29,7 +26,6 @@ import androidx.compose.material3.BottomSheetScaffoldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -38,7 +34,6 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -251,15 +246,14 @@ internal fun HomeContent(
     val canSwipe = !isChanging && parking != null
     SheetFollowsMode(scaffold, state.mode, canRaise = parking != null, actions.onMode)
     LeavingMode(state.mode, state.back, actions.onMode)
-    val editsVehicle = key(parking?.source) { rememberSaveable { mutableStateOf(false) } }
-    val isVehicleOpen = editsVehicle.value && state.mode == HomeMode.DETAILS
+    val editor = key(parking?.source) { rememberOpenEditor(isShown = state.mode == HomeMode.DETAILS) }
     val onIcon = {
-        editsVehicle.value = !isVehicleOpen
+        editor.toggle(ParkingEditor.VEHICLE)
         if (state.mode != HomeMode.DETAILS) actions.onMode(HomeMode.DETAILS)
     }
+    val isVehicleOpen = editor.current == ParkingEditor.VEHICLE
     val vehicle = VehicleToggle(isVehicleOpen, onIcon.takeIf { parking != null && about?.edits?.vehicleAt(parking) != null })
-    val swaps = key(parking?.source) { rememberSaveable { mutableStateOf(false) } }
-    val corrections = about?.correctionsWith(swaps)?.takeIf { state.mode == HomeMode.DETAILS }
+    val corrections = about?.corrections(editor)?.takeIf { state.mode == HomeMode.DETAILS }
     BottomSheetScaffold(
         sheetContent = {
             Column(Modifier.onSizeChanged { peekPx = it.height }, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -272,8 +266,7 @@ internal fun HomeContent(
                 val height = with(density) { (screenPx * BELOW_SHARE).toDp() }
                 // Above the keyboard, which is no reason for the map to move.
                 val below = Modifier.imePadding().onSizeChanged { belowPx = it.height }.heightIn(max = height)
-                val open = OpenEditors(isVehicleOpen, { editsVehicle.value = false }, swaps.value, { swaps.value = false })
-                key(parking.source) { SheetDetails(about, parking, open, below) }
+                key(parking.source) { SheetDetails(about, parking, editor, below) }
             }
         },
         modifier = modifier,
@@ -301,24 +294,14 @@ internal fun HomeContent(
     }
 }
 
-/** Its buttons open and close the list to swap with by [isOpen]; moving it is the end of choosing from that. */
-private fun AboutParking.correctionsWith(isOpen: MutableState<Boolean>): ParkingCorrections {
-    val corrections = corrections(onSwap = { isOpen.value = !isOpen.value })
-    val onMove = corrections.onMove ?: return corrections
-    return ParkingCorrections(corrections.onSwap) {
-        isOpen.value = false
-        onMove()
-    }
-}
-
 /** What the raised sheet has below the answer. */
 @Composable
-private fun SheetDetails(about: AboutParking, parking: Parking, open: OpenEditors, modifier: Modifier) {
+private fun SheetDetails(about: AboutParking, parking: Parking, editor: OpenEditor, modifier: Modifier) {
     val scroll = rememberScrollState()
-    // The list opens at the top, right below its button.
-    LaunchedEffect(open.isSwapOpen) { if (open.isSwapOpen) scroll.scrollTo(0) }
+    // An editor opens at the top, right below its button.
+    LaunchedEffect(editor.current) { if (editor.current != null) scroll.scrollTo(0) }
     Column(modifier.verticalScroll(scroll).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        ParkingAbout(about, parking, open, tripOnMap = null)
+        ParkingAbout(about, parking, editor, tripOnMap = null)
     }
 }
 

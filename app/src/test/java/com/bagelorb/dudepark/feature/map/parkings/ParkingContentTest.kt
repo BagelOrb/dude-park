@@ -209,17 +209,21 @@ class ParkingContentTest {
     }
 
     @Test
-    fun aSwapClosesTheNameOfTheOneItWas() {
+    fun onlyOneOfTheEditorAndTheListToSwapWithIsOpen() {
         val state = ParkingUiState(car, looks = looks, ring = testRingRules, swap = SwapState(listOf(SwapOption.New)))
         val host = ComposeHost { TestTheme { Content(state) } }
+        fun open() = host.texts().filter { it == "Colour" || it == "New vehicle" }
+        fun swapButton() = host.nodes().first { it.config.contains(SemanticsActions.OnClick) && it.hasText("Swap vehicle") }.config
+
         host.click(host.icon())
+        assertTrue("says that it opens something", swapButton().contains(SemanticsActions.Expand))
         host.click("Swap vehicle")
         host.shoot("parking-swap-open")
-        assertTrue("Colour" in host.texts())
+        assertEquals(listOf("New vehicle"), open())
+        assertTrue(swapButton().contains(SemanticsActions.Collapse))
 
-        host.click(host.nodes().last { node -> node.config.getOrNull(SemanticsActions.OnClick) != null && node.hasText("New vehicle") })
-
-        assertTrue("Colour" !in host.texts())
+        host.click(host.icon())
+        assertEquals(listOf("Colour"), open())
     }
 
     private fun SemanticsNode.hasText(text: String): Boolean =

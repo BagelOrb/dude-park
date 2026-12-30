@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,7 +31,6 @@ import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.ui.PinBadge
 import com.bagelorb.dudepark.domain.parkings.Parking
 import com.bagelorb.dudepark.domain.parkings.ParkingSource
-import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.feature.map.CameraTarget
 import com.bagelorb.dudepark.feature.map.cameraFor
 
@@ -148,52 +145,36 @@ internal fun ParkingContent(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val parking = state.parking ?: return@Column
-        var isVehicleOpen by rememberSaveable { mutableStateOf(false) }
-        val onIcon = { isVehicleOpen = !isVehicleOpen }
-        PinAndName(state, parking, isVehicleOpen, onIcon.takeIf { edits.vehicleAt(parking) != null })
-        var isSwapOpen by rememberSaveable { mutableStateOf(false) }
+        val editor = rememberOpenEditor()
+        val onIcon = { editor.toggle(ParkingEditor.VEHICLE) }
+        PinAndName(state, parking, editor.current == ParkingEditor.VEHICLE, onIcon.takeIf { edits.vehicleAt(parking) != null })
         val about = AboutParking(state, details, edits)
-        Parked(state, parking, about.corrections(onSwap = { isSwapOpen = !isSwapOpen }))
-        val open = OpenEditors(isVehicleOpen, onCloseVehicle = { isVehicleOpen = false }, isSwapOpen, onCloseSwap = { isSwapOpen = false })
-        ParkingAbout(about, parking, open, tripOnMap)
+        Parked(state, parking, about.corrections(editor))
+        ParkingAbout(about, parking, editor, tripOnMap)
     }
 }
 
 /** What is known of a parking, what can be done to it and where it leads. */
 class AboutParking(val state: ParkingUiState, val details: DetailsUiState, val edits: ParkingEdits)
 
-/** Which of the editors that a button above the details opens are open, and how they are closed from within. */
-internal class OpenEditors(
-    val isVehicleOpen: Boolean,
-    val onCloseVehicle: () -> Unit,
-    val isSwapOpen: Boolean,
-    val onCloseSwap: () -> Unit,
-)
-
 /** Only the vehicle at a pin can be edited. */
 internal fun ParkingEdits.vehicleAt(parking: Parking): VehicleEdits? = vehicle?.takeIf { parking.source is ParkingSource.Pin }
 
 /**
- * All about [parking] but what it is, since when and the [ParkingButtons], which stand above it: what is [open], the last trip, and what
- * the user adds. Without [tripOnMap] the map decides by itself what it shows of the trip.
+ * All about [parking] but what it is, since when and the [ParkingButtons], which stand above it: what the [editor] has open, the last
+ * trip, and what the user adds. Without [tripOnMap] the map decides by itself what it shows of the trip.
  */
 @Composable
-internal fun ParkingAbout(about: AboutParking, parking: Parking, open: OpenEditors, tripOnMap: TripOnMap?) {
+internal fun ParkingAbout(about: AboutParking, parking: Parking, editor: OpenEditor, tripOnMap: TripOnMap?) {
     val (state, edits) = about.state to about.edits
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        val swaps = SwapEdits(
-            onSwap = {
-                open.onCloseVehicle() // it has the name of the one it was
-                edits.swaps.onSwap(it)
-            },
-            onUndo = {
-                open.onCloseVehicle()
-                edits.swaps.onUndo()
-            },
-        )
-        VehicleSwap(state, parking, swaps, open.isSwapOpen, open.onCloseSwap)
+        val onUndo = {
+            editor.close() // it has the name of the one it was
+            edits.swaps.onUndo()
+        }
+        VehicleSwap(state, parking, SwapEdits(edits.swaps.onSwap, onUndo), editor.current == ParkingEditor.SWAP, editor::close)
         val vehicle = edits.vehicleAt(parking)
-        if (vehicle != null && open.isVehicleOpen) VehicleEditor(vehicle, nameText(parking), open.onCloseVehicle)
+        if (vehicle != null && editor.current == ParkingEditor.VEHICLE) VehicleEditor(vehicle, nameText(parking), editor::close)
         if (parking.transport != null) {
             Trip(state.trip, tripOnMap)
             HorizontalDivider()
