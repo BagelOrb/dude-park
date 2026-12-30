@@ -53,7 +53,7 @@ data class TrackingUiState(
 class TrackingViewModel(
     repository: LocRepository,
     activityRepository: ActivityEstimateRepository,
-    trackingState: TrackingState,
+    private val trackingState: TrackingState,
     private val controller: TrackingController,
     private val prerequisites: LocationPrerequisites,
 ) : ViewModel() {
@@ -86,13 +86,14 @@ class TrackingViewModel(
         viewModelScope.launch { prerequisites.observeLocationEnabled().collect { onResumed() } }
     }
 
-    /** The Start button: asks for what is missing, otherwise starts the service. */
+    /** The Start button: asks for what is missing, otherwise starts the service. What went wrong before is no longer shown. */
     fun onStartClicked() {
+        trackingState.dismissFailure()
         if (prerequisites.locationAccess() != LocationAccess.Precise ||
             !prerequisites.notificationsGranted() ||
             !prerequisites.activityRecognitionGranted()
         ) {
-            local.update { it.copy(promptPending = true) }
+            local.update { it.copy(promptPending = true, problem = null) }
         } else {
             startIfLocationIsOn()
         }

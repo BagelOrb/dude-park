@@ -49,11 +49,20 @@ What this costs: [battery](battery.md).
   `TrackingFailure` in `TrackingState` and shown on the tracking screen.
   `FusedLocationSource` closes its flow with the error when the
   `requestLocationUpdates` task fails (e.g. no Play Services);
-  `LocationRecorder.run()` turns a `SecurityException` into `PermissionRevoked`
-  and any other error into `LocationUnavailable`, and returns normally.
-  `TrackingService` reports `PermissionRevoked` itself when `startForeground`
-  is refused (Android 14+ throws if location was revoked just before the start)
-  and stops, with the recording if there is one. A recording that fails gives a notification, unless the user had stopped it. `ACTION_STOP` on a fresh service enters the foreground first, so
+  `LocationRecorder.run()` returns normally with one of these reasons, and `TrackingService` gives the reason when it is refused itself.
+  Each has its own text (`failureText`):
+
+  | Reason | When |
+  |--------|------|
+  | `PermissionRevoked` | The source throws a `SecurityException`, or `startForeground` is refused and precise location isn't allowed |
+  | `StorageFailed` | Saving a loc fails, or another query of the recording does. A closed database cancels its queries, so a cancellation that nobody asked for counts too |
+  | `LocationUnavailable` | Any other error |
+  | `StartRefused` | Android refuses the service on *Start*, although precise location is allowed |
+  | `NotResumed` | The same, on a resume or a tap on the notification about one |
+
+  *Start* takes the message away at once (`TrackingState.dismissFailure`), before the permission prompt. A failed recording can still be
+  finishing its pins and backup then, so the service goes by `TrackingState.lastFailure`, which stays until a new recording starts.
+  A refused service stops, with the recording if there is one. A recording that fails gives a notification, unless the user had stopped it. `ACTION_STOP` on a fresh service enters the foreground first, so
   it can't trip the "did not call startForeground" crash.
 - `allowBackup="false"`: the location log is not uploaded to cloud backup
   or copied by device transfer.

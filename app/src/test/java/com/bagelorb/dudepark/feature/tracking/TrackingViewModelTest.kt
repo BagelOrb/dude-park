@@ -262,6 +262,31 @@ class TrackingViewModelTest {
     }
 
     @Test
+    fun startClearsTheMessageOfAnEarlierFailure() = runTest {
+        val vm = viewModel()
+        trackingState.fail(TrackingFailure.LocationUnavailable)
+        runCurrent()
+        vm.onStartClicked()
+        runCurrent()
+
+        assertNull(vm.uiState.value.failure)
+    }
+
+    @Test
+    fun noOldMessageStaysWhileThePermissionPromptIsUp() = runTest {
+        prerequisites.access = LocationAccess.None
+        val vm = viewModel()
+        trackingState.fail(TrackingFailure.PermissionRevoked)
+        vm.onPermissionResult() // denied before
+        vm.onStartClicked()
+        runCurrent()
+
+        val state = vm.uiState.value
+        assertTrue(state.permissionPromptPending)
+        assertEquals(listOf(null, null), listOf(state.failure, state.problem))
+    }
+
+    @Test
     fun stopStopsTracking() = runTest {
         val vm = viewModel()
         vm.onStopClicked()

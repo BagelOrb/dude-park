@@ -135,7 +135,7 @@ tracking is on, a Start/Stop button, the number of stored locs, the latest loc
 **activity estimate** (most likely type and confidence, e.g. "Walking (80%)";
 no line when there is none, or when it only says *Tilting* or *Unknown*) and **Recording settings**. Messages appear only when something needs action: precise location
 denied or only approximate, location switched off in the system (re-checked
-each time the screen resumes), tracking stopped by itself, the activity
+each time the screen resumes), tracking stopped by itself or couldn't start ([why](location.md), until *Start* is tapped), the activity
 recognition permission missing, or, once precise location is allowed, a hint
 that background location or notifications aren't, with an **Open app settings** button. Start asks for fine + coarse location and, on
 Android 13+, notifications, and on Android 10+ activity recognition (optional:

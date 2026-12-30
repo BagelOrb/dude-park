@@ -115,7 +115,7 @@ class TrackingService : Service() {
             enterForeground()
             stopTracking()
         }
-        recording?.isActive == true && host.trackingState.failure.value == null -> {
+        recording?.isActive == true && host.trackingState.lastFailure == null -> {
             enterForeground() // a refusal is no reason to end what works
             START_STICKY
         }
@@ -126,10 +126,7 @@ class TrackingService : Service() {
         if (!cause.isResume) host.trackingSwitch.isOn = true // whatever happens next: only Stop says otherwise
         if (!host.trackingSwitch.isOn) return stopTracking() // Android recreated what the user had stopped
         if (!enterForeground() || getsNoLocs(cause)) {
-            // E.g. location permission revoked just before the start (SecurityException on Android 14+); that also ends the
-            // process, so a resume can meet it too. A resume with permission was refused for coming from the background.
-            val isRefused = cause != Cause.User && mayUse(Manifest.permission.ACCESS_FINE_LOCATION)
-            val reason = if (isRefused) TrackingFailure.NotResumed else TrackingFailure.PermissionRevoked
+            val reason = refusalOf(cause)
             host.trackingState.fail(reason)
             val wasRecording = recording?.isActive == true
             recording?.cancel()
@@ -137,20 +134,32 @@ class TrackingService : Service() {
                 // After a tap that didn't help, the next one opens the app.
                 cause.isResume && reason == TrackingFailure.NotResumed -> notifications.showNotResumed(tappedIntent(this))
                 cause != Cause.User || wasRecording -> notifications.showStopped(reason)
+                else -> notifications.hideProblem() // it can still give an earlier reason
             }
             stopForeground(STOP_FOREGROUND_REMOVE)
             return leave()
         }
         notifications.hideProblem()
         leaving = false
-        val hasFailed = host.trackingState.failure.value != null
+        val hasFailed = host.trackingState.lastFailure != null
         if (recording?.isActive != true || hasFailed) startRecording(cause.isResume)
         return START_STICKY
+    }
+
+    /**
+     * Why Android refused the service. What it throws doesn't tell: a `SecurityException` can be about the permission or about coming
+     * from the background. Location can be revoked just before the start; that also ends the process, so a resume can meet it too.
+     */
+    private fun refusalOf(cause: Cause) = when {
+        !mayUse(Manifest.permission.ACCESS_FINE_LOCATION) -> TrackingFailure.PermissionRevoked
+        cause == Cause.User -> TrackingFailure.StartRefused
+        else -> TrackingFailure.NotResumed
     }
 
     /** Records, and ends the service after that, unless tracking was started again meanwhile. Says so if the recording failed. */
     private fun startRecording(isResumed: Boolean) {
         recording?.cancel() // one that failed can still be busy with the pins and the backup; it finishes those
+        host.trackingState.forgetFailure()
         val job = scope.launch { record(isResumed) }
         val earlier = ending
         recording = job
@@ -159,7 +168,7 @@ class TrackingService : Service() {
             if (!job.isCancelled) host.outlastRestart()
             if (recording === job && !job.isCancelled && !leaving) {
                 stopForeground(STOP_FOREGROUND_REMOVE)
-                host.trackingState.failure.value?.let(notifications::showStopped)
+                host.trackingState.lastFailure?.let(notifications::showStopped)
             }
             earlier?.join()
             if (recording === job) stopSelf(lastStartId)
@@ -184,7 +193,8 @@ class TrackingService : Service() {
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive() // else it was stopped; a closed database also throws a CancellationException
             Log.e(TAG, "Recording crashed", e)
-            host.trackingState.fail(TrackingFailure.LocationUnavailable)
+            // After a failure the rest can fail too, such as the last pin in a closed database: the first reason is the real one.
+            if (host.trackingState.lastFailure == null) host.trackingState.fail(TrackingFailure.LocationUnavailable)
         }
     }
 
