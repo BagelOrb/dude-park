@@ -90,6 +90,14 @@ class ParkPinRepositoryTest {
     }
 
     @Test
+    fun whoAddsPinsGetsTheirIds() = runBlocking {
+        add(new(1000))
+
+        assertEquals(listOf(2L, 3L), add(new(3000), new(2000)))
+        assertEquals(emptyList<Long>(), pins.apply(PinChanges(mapOf(1L to 1500L), emptySet(), emptyList())))
+    }
+
+    @Test
     fun addedPinsComeBackWholeAndOldestFirst() = runBlocking {
         add(new(2000), new(1000, Transport.BICYCLE))
 

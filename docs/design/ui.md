@@ -18,7 +18,9 @@ export is open. The sheet has one of these (`HomeMode`):
   **Navigate** (a `geo:` link to any maps app) and, for what left, *Mark as parked*. Chips choose between the tracked vehicles, each where
   it is or was last, those that are parked first, then what else is shown; `pins.showGuesses` adds the newest guess of each transport.
   One without any parking, as when its only pin was deleted in the raw data, isn't there; pointing out a place puts it back when it is the only one, and *Change vehicle* at another parking offers it. When there is nothing at all, as at the first open,
-  Home offers *Add vehicle* and *Start tracking* (*Set location* when that runs already);
+  Home offers *Add vehicle* and *Start tracking* (*Set location* when that runs already). After [damage](data.md#a-damaged-database) it instead says so there, with
+  the time of the last backup copy and *Restore from backup* (`DamageNotice`); without a known copy, or with something parked, that is a banner above
+  the map. *Choose backup file…* when no copy is known or it can't be read. ✕ dismisses it, with *Undo*;
 - **the details** (drag the sheet up, the arrow, a chip or a pin on the map): below the answer all of the [parking details](#parking-details-parkingscreen--parkingviewmodel),
   and on the map above it the whole last trip. Lowering the sheet, the arrow or back goes to the answer, where the map shows the parking close by. So
   opening the app tells where it is, and choosing a vehicle tells all about it, without another screen;
@@ -45,6 +47,18 @@ off) or *Show guesses*, with *Don't ask again* (`pins.askAboutGuesses` off). It 
 **Pins show what is known, without words:** a tracked vehicle is a solid pin, a guess and a numbered detected place are see-through with a dashed outline
 (`PinLook.isGuess`), and what has left is faded. Badges in lists (`PinBadge`) look the same. No sentence says how sure the app is or who set a pin.
 Around each is a shaded circle of its accuracy, as around the locs of the raw data: that of the end of the trip, or what the user said. Where it isn't known the circle is `pins.handAccuracyMeters`.
+
+**Notification after parking** ([spec](../specs/parking-notification.md)): *Red car parked*, with how far away that was and when. A tap opens the
+details of that parking here, *Change location* its location chooser. There is one at most; it goes when the vehicle leaves.
+
+## The basemap without a network
+Every map waits at most `map.streetsPatienceSeconds` for the streets (they come at once when MapLibre still has them in its cache). When they fail or
+take longer, the pins, circles, lines and the phone's own dot are drawn on an empty basemap in the colour of the streets' background, and everything on
+the map works as usual. A crossed-out cloud (`NoStreetsIcon`) above the my-location button says so until the streets are there. On Home a pin alone
+tells nothing then, so the map of the answer shows it together with the phone: once for each answer, or when the phone's place is known later, but not
+after the user moved the map (`ShownCameras`). A trip, the details and a location chooser keep their own camera. Without a network, or after another map waited in
+vain, it waits only `map.streetsBriefPatienceSeconds`, for what is in the cache. The streets come by themselves: they are asked for as soon as the phone gets another network and when one returns to the app, and
+else every `map.streetsRetrySeconds` while the map is on the screen. The camera and what is drawn stay when they arrive. How: [architecture](architecture.md#the-basemap).
 
 ## Location chooser (`LocationChooser`)
 The one way to point out where a vehicle is: in *Add vehicle*, in *Change location* on Home and on the page of a parking. The map moves under a fixed pin
@@ -362,7 +376,12 @@ all settings.
   all* in the top bar copies every row as plain text. Values that aren't
   observed (permissions, Play services, database size, last backup) are
   re-read when the screen resumes; the imported file follows the open export.
-  About has no buttons: *Restore from backup* is in Data & storage.
+  About has no other buttons: *Restore from backup* is in Data & storage.
+  Below these are **App closed**, Android's own list of when and why the app's process ended, with its description ("—" before
+  Android 11, which keeps none), and **Errors**, the last 5 uncaught errors (time and class; a press unfolds the version, thread and
+  stack trace). *Copy all* takes both along, with "[message left out]" for the messages of the errors and Android's descriptions,
+  which can name a location or a file; they can be selected by hand. Before Android 13, which shows it itself, a toast says
+  "Copied". How they are kept: [data](data.md#errors-of-the-app).
 
 ### Viewing an export
 While an opened export is the data source (`DataSource`, [data](data.md)), the raw data shows the export's locs and estimates

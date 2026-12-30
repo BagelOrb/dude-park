@@ -148,6 +148,9 @@ when the blindness ends, or with *Stop*.
   count, as Android may be giving the recording none at all, which the user has to know before leaving.
 - **No wake-ups:** the count is a coroutine `delay`, which stands still while the phone sleeps, as in Doze, and doesn't see the clock being
   changed. The price: with a sleeping phone the notification comes later than the setting says.
+- **Damage to the database** can fail the recording just before `restartApp` ends the process ([data](data.md#a-damaged-database)).
+  So the service first waits a few seconds (`outlastRestart`): ending itself would keep Android from resuming the recording, and the
+  notification would be wrong a moment later. A problem notification that outlives the process goes when the recording resumes.
 - **Sound:** `NoLocs` makes none once the recording has had a loc: mostly that is a garage or a mall. The others do.
 - **Not noticed:** GPS that rests although the user left, because Play services gives no more estimates ([silence](#still)).
 

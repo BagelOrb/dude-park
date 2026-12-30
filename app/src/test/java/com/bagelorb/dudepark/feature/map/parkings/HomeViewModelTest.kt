@@ -81,6 +81,47 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun aNotificationOpensTheDetailsOfItsParkingOrTheChangeOfItsLocation() = runTest {
+        day.record()
+        day.addPin()
+        day.addPin(2, east = 6_000.0, transport = Transport.BICYCLE, minutesAgo = 50)
+        val vm = watched()
+        vm.setMode(HomeMode.CHANGE_LOCATION) // of the other one
+
+        vm.open(OpenParking(2, changesLocation = false))
+        assertEquals(ParkingSource.Pin(2) to HomeMode.DETAILS, vm.state.shown?.source to vm.state.mode)
+
+        vm.open(OpenParking(1, changesLocation = true))
+        assertEquals(ParkingSource.Pin(1) to HomeMode.CHANGE_LOCATION, vm.state.shown?.source to vm.state.mode)
+        assertEquals("where Cancel leads", HomeMode.DETAILS, vm.state.back)
+    }
+
+    @Test
+    fun aNotificationThatOpensTheAppFindsItsParkingOnceTheyAreRead() = runTest {
+        day.addPin()
+        day.addPin(2, east = 6_000.0, transport = Transport.BICYCLE, minutesAgo = 50)
+        val vm = day.homeViewModel()
+
+        vm.open(OpenParking(2, changesLocation = true))
+        watched(vm)
+
+        assertEquals(ParkingSource.Pin(2) to HomeMode.CHANGE_LOCATION, vm.state.shown?.source to vm.state.mode)
+    }
+
+    @Test
+    fun aNotificationOfAParkingThatIsGoneShowsTheAnswer() = runTest {
+        day.addPin()
+        val vm = watched()
+
+        for (changesLocation in listOf(true, false)) {
+            vm.open(OpenParking(9, changesLocation))
+            assertEquals(ParkingSource.Pin(1) to HomeMode.ANSWER, vm.state.shown?.source to vm.state.mode)
+        }
+        day.addPin(9, east = 6_000.0, transport = Transport.BICYCLE, minutesAgo = 50) // as a restore can bring one with that id
+        assertEquals("doesn't open by itself", ParkingSource.Pin(1) to HomeMode.ANSWER, vm.state.shown?.source to vm.state.mode)
+    }
+
+    @Test
     fun changingTheLocationEndsWhenItsParkingGoesAway() = runTest {
         day.record()
         day.vehicles.add(Vehicle(0, Transport.VEHICLE, 0, "Red car"))
@@ -383,6 +424,23 @@ class HomeViewModelTest {
         vm.setMode(HomeMode.DETAILS)
         assertEquals(cameraFor(way), cameraOf(vm.state, null, way))
         assertEquals("no trip", CameraTarget.Single(parking), cameraOf(vm.state, null))
+    }
+
+    @Test
+    fun withoutStreetsTheAnswerIsShownWithThePhone() = runTest {
+        add("Red car")
+        val vm = watched()
+        val parking = checkNotNull(vm.state.shown).place.toGeoPoint()
+        val far = GeoPoint(parking.latitude + 0.1, parking.longitude)
+        val near = GeoPoint(parking.latitude + 0.0002, parking.longitude)
+
+        assertEquals(cameraFor(listOf(parking, far)), cameraWithoutStreetsOf(vm.state, far, isUnderWay = false))
+        val between = CameraTarget.Single(GeoPoint(parking.latitude + 0.0001, parking.longitude))
+        assertEquals("close by", between, cameraWithoutStreetsOf(vm.state, near, isUnderWay = false))
+        assertNull("not known", cameraWithoutStreetsOf(vm.state, null, isUnderWay = false))
+        assertNull("the trip is shown", cameraWithoutStreetsOf(vm.state, far, isUnderWay = true))
+        vm.setMode(HomeMode.DETAILS)
+        assertNull("the details", cameraWithoutStreetsOf(vm.state, far, isUnderWay = false))
     }
 
     @Test

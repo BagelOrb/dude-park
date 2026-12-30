@@ -58,6 +58,10 @@ class FakeHostApplication :
     var maySave = CompletableDeferred(Unit)
     val isSaving = CompletableDeferred<Unit>()
     val source = FakeLocationSource()
+
+    /** Completed unless a test has the app about to restart. */
+    var restart = CompletableDeferred(Unit)
+    override suspend fun outlastRestart() = restart.await()
     private val repository = object : LocRepository by FakeLocRepository() {
         override suspend fun save(loc: Loc) {
             isSaving.complete(Unit)
@@ -384,6 +388,55 @@ class TrackingServiceTest {
         failTheNextSave()
 
         awaitTitles("Tracking has stopped")
+        service.onDestroy()
+    }
+
+    // Stopping the service would also keep Android from resuming the recording after the restart.
+    @Test
+    fun aRecordingThatFailsJustBeforeTheAppRestartsNeitherNotifiesNorEndsTheService() {
+        host.restart = CompletableDeferred()
+        service.onStartCommand(start, 0, 1)
+        awaitListeners(1)
+
+        failTheNextSave()
+
+        assertFalse(stopsItself(withinMillis = 300))
+        assertEquals(listOf(TRACKING), shownTitles())
+        host.restart.complete(Unit) // it didn't come
+        awaitTitles("Tracking has stopped")
+        assertTrue(stopsItself(withinMillis = 10_000))
+        service.onDestroy()
+    }
+
+    @Test
+    fun stopWhileAFailureWaitsForARestartKeepsItQuiet() {
+        host.restart = CompletableDeferred()
+        service.onStartCommand(start, 0, 1)
+        awaitListeners(1)
+        failTheNextSave()
+        assertFalse(stopsItself(withinMillis = 300))
+
+        service.onStartCommand(stop, 0, 2)
+        host.restart.complete(Unit)
+
+        assertTrue(stopsItself(withinMillis = 10_000))
+        assertEquals(emptyList<String>(), shownTitles())
+        service.onDestroy()
+    }
+
+    @Test
+    fun aRecordingResumedAfterARestartTakesTheOldNotificationAway() {
+        service.onStartCommand(start, 0, 1)
+        awaitListeners(1)
+        host.phone.locationEnabled = false
+        awaitTitles(TRACKING, BLIND)
+        host.phone.locationEnabled = true // the process ends now, so nothing takes the notification away
+        val fresh = Robolectric.buildService(TrackingService::class.java).create().get()
+
+        fresh.onStartCommand(null, 0, 1)
+
+        assertFalse(BLIND in shownTitles())
+        fresh.onDestroy()
         service.onDestroy()
     }
 

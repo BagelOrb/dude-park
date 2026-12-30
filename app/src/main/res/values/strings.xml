@@ -75,6 +75,22 @@
     <string name="about_value_denied">denied</string>
     <string name="about_value_granted">granted</string>
     <string name="about_copy_all">Copy all</string>
+    <string name="about_copied">Copied</string>
+    <string name="exits_errors">Errors</string>
+    <string name="exits_closed">App closed</string>
+    <string name="exits_message_left_out">[message left out]</string>
+    <string name="exit_reason_error">error</string>
+    <string name="exit_reason_native_error">error in native code</string>
+    <string name="exit_reason_not_responding">not responding</string>
+    <string name="exit_reason_low_memory">low memory</string>
+    <string name="exit_reason_too_many_resources">too much battery or memory</string>
+    <string name="exit_reason_by_user">by the user or an update</string>
+    <string name="exit_reason_permission_change">permission changed</string>
+    <string name="exit_reason_updated">updated</string>
+    <string name="exit_reason_signal">killed (signal %1$d)</string>
+    <string name="exit_reason_self">by itself (status %1$d)</string>
+    <string name="exit_reason_system">by the system (%1$d)</string>
+    <string name="exit_reason_unknown">unknown (%1$d)</string>
     <string name="data_restore">Restore from backup</string>
     <string name="data_restore_in_progress">Restoring…</string>
     <string name="data_restore_done" tools:ignore="PluralsCandidate">Restored %1$d locs, %2$d activity estimates, %3$d parking marks and %4$d park pins (%5$d already present)</string>
@@ -159,6 +175,12 @@
     <string name="tracking_notification_title">Dude Park is tracking your location</string>
     <string name="tracking_notification_stop">Stop</string>
     <string name="tracking_problem_channel_name">Tracking problems</string>
+    <string name="parking_channel_name">Parkings</string>
+    <string name="parking_notification_title">%1$s parked</string>
+    <string name="parking_notification_away">%1$s away at %2$s</string>
+    <string name="parking_notification_guess_away">Parked vehicle %1$s away at %2$s</string>
+    <string name="parking_notification_drive_ended">Drive ended</string>
+    <string name="parking_notification_ride_ended">Bicycle ride ended</string>
     <string name="tracking_not_resumed_title">Tracking has stopped</string>
     <!-- Settings screen (Account › Settings): a title and a one-line summary per setting, named after its key (checked by SettingsStringsTest) -->
     <string name="settings_title">Settings</string>
@@ -204,6 +226,10 @@
     <string name="setting_tracking_backupIntervalMinutes_summary">The backup copy is refreshed at most this often while tracking.</string>
     <string name="setting_tracking_backupAfterEditSeconds_title">Backup delay after an edit</string>
     <string name="setting_tracking_backupAfterEditSeconds_summary">After a parking mark or park pin change while not tracking, the backup copy is refreshed once you pause this long.</string>
+    <string name="setting_tracking_backupDays_title">Backup copies kept</string>
+    <string name="setting_tracking_backupDays_summary">Of this many days with a backup, the last copy stays.</string>
+    <string name="setting_tracking_backupMuchLessPercent_title">Smaller backup</string>
+    <string name="setting_tracking_backupMuchLessPercent_summary">A new copy below this part of the size of an older one doesn\'t replace it.</string>
     <string name="setting_tracking_gpsSearchTimeoutSeconds_title">GPS search timeout</string>
     <string name="setting_tracking_gpsSearchTimeoutSeconds_summary">How long the GPS check and the my-location button wait for a location before giving up.</string>
 
@@ -230,6 +256,8 @@
     <string name="setting_map_mergeStationary_summary">Show a period of standing still as one point.</string>
     <string name="setting_pins_automatic_title">Automatic park pins</string>
     <string name="setting_pins_automatic_summary">Set a pin where a drive or a bicycle ride ends, and remove it when the next one starts there.</string>
+    <string name="setting_pins_notify_title">Notify after parking</string>
+    <string name="setting_pins_notify_summary">Say where a vehicle is parked when a trip has ended. Not for guesses once you have added a vehicle.</string>
     <string name="setting_pins_showGuesses_title">Show guesses</string>
     <string name="setting_pins_showGuesses_summary">Also show where a vehicle that you haven\'t added may have been parked, such as after a bus ride. When off, you find those under \"Detected places\".</string>
     <string name="setting_pins_vehicleIcon_title">Car pin logo</string>
@@ -294,6 +322,8 @@
     <string name="setting_pins_minTripMeters_summary">A drive or ride that gets less far than this from its start sets and removes no pin.</string>
     <string name="setting_pins_minStopMinutes_title">Trip ends after</string>
     <string name="setting_pins_minStopMinutes_summary">Standing still or walking this long ends a trip; a shorter stop, like a traffic light, doesn\'t.</string>
+    <string name="setting_pins_notifyLateMinutes_title">Notify no later than</string>
+    <string name="setting_pins_notifyLateMinutes_summary">A parking that is noticed later than this after the trip ended gives no notification.</string>
     <string name="setting_pins_walkMetersPerMinute_title">Walking pace up to</string>
     <string name="setting_pins_walkMetersPerMinute_summary">A first or last part of a trip up to this pace, where Google also saw walking, is a walk to or from the pin and not part of the trip.</string>
     <string name="setting_pins_runMetersPerMinute_title">Running pace up to</string>
@@ -336,6 +366,14 @@
     <string name="setting_map_showParkPins_summary">Show on the map where the car and the bicycle are parked.</string>
     <string name="setting_map_showRawData_title">Show raw data</string>
     <string name="setting_map_showRawData_summary">Show the recorded track on the map with all that belongs to it; the layers in Filters choose what.</string>
+    <string name="setting_map_streetsPatienceSeconds_title">Wait for the streets</string>
+    <string name="setting_map_streetsPatienceSeconds_summary">How long a map waits for its streets before it shows the pins without them.</string>
+    <string name="setting_map_streetsBriefPatienceSeconds_title">Wait for the streets, briefly</string>
+    <string name="setting_map_streetsBriefPatienceSeconds_summary">The same without a network, or after the last map waited in vain: only the streets that the phone kept can come then.</string>
+    <string name="setting_map_streetsTimeoutSeconds_title">Give up on the streets</string>
+    <string name="setting_map_streetsTimeoutSeconds_summary">How long the map server may be silent before an attempt to get the streets ends.</string>
+    <string name="setting_map_streetsRetrySeconds_title">Try the streets again</string>
+    <string name="setting_map_streetsRetrySeconds_summary">The time between two attempts to get the streets of a map that is shown without them. Another network is tried at once.</string>
     <string name="setting_map_showLegend_title">Show map legend</string>
     <string name="setting_map_showLegend_summary">Show the legend of activity colours on the map; tap it there to collapse it.</string>
 
@@ -519,7 +557,7 @@
     <string name="settings_page_advanced_summary">Fine-tune stops and moves; developer mode</string>
     <string name="settings_page_map">Raw map display</string>
     <string name="settings_page_map_summary">What the raw data map draws</string>
-    <string name="settings_page_about_summary">Version, permissions and stored amounts</string>
+    <string name="settings_page_about_summary">Version, permissions, stored amounts and errors</string>
     <string name="settings_open_raw_data">Raw data</string>
     <string name="settings_open_raw_data_summary">Every loc and activity estimate, on a map and a timeline</string>
     <string name="battery_title">Battery use</string>
@@ -535,11 +573,20 @@
     <string name="settings_open_gps_check_summary">Ask for one location now and see what comes back</string>
     <string name="tracking_open_settings">Recording settings</string>
     <string name="data_backup_settings">Backup settings</string>
-    <string name="data_backup_settings_summary">How often the backup copy is refreshed</string>
+    <string name="data_backup_settings_summary">How often the backup copy is refreshed, how many are kept</string>
     <string name="back">Back</string>
     <string name="banner_tracking_off">Tracking is off, so new parkings are not noticed.</string>
     <string name="banner_no_locs">No location is coming in.</string>
     <string name="banner_details">Tracking details</string>
+    <string name="damage_text">The saved data was damaged, so the app started empty.</string>
+    <string name="damage_copy">Last backup copy: %1$s</string>
+    <string name="damage_no_copy">No backup copy known</string>
+    <string name="damage_choose_file">Choose backup file…</string>
+    <string name="damage_dismiss">Dismiss</string>
+    <string name="damage_dismissed">Restore later in Data &amp; storage</string>
+    <string name="damage_restored">Backup restored</string>
+    <string name="damage_restored_copy">Backup of %1$s restored</string>
+    <string name="damage_copy_unreadable">Backup copy of %1$s couldn\'t be read</string>
 
     <!-- Home: where it is parked, changing that, the history and the details of a parking -->
     <string name="home_loading">Looking up where you parked…</string>
@@ -568,6 +615,7 @@
     <string name="detected_none">None</string>
     <string name="detected_show">Show detected places</string>
     <string name="detected_hide">Hide detected places</string>
+    <string name="map_no_streets">The streets are missing</string>
     <string name="my_location">My location</string>
     <string name="my_location_searching">Looking for your location…</string>
     <string name="my_location_denied">Location permission denied. Allow it in Settings › Apps › Dude Park › Permissions.</string>

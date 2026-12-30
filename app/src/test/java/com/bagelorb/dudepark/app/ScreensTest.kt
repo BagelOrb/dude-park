@@ -18,6 +18,7 @@ import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.TestTheme
 import com.bagelorb.dudepark.core.testing.shoot
 import com.bagelorb.dudepark.feature.account.SettingsPage
+import com.bagelorb.dudepark.feature.map.parkings.OpenParking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -90,13 +91,35 @@ class ScreensTest {
 
         assertTrue(host.texts().containsAll(listOf("Raw data", "GPS check")))
         host.press("Battery use")
-        host.idle()
+        host.idleUntil { "Last 24 hours" in host.texts() } // counted in the database
         host.shoot("battery")
         assertTrue(host.texts().containsAll(listOf("Last 24 hours", "4500 mAh")))
         navController.popBackStack()
         host.idle()
         host.press("Raw map display")
         assertEquals(Routes.settingsPage(SettingsPage.MAP), navController.currentDestination?.route)
+    }
+
+    @Test
+    fun aNotificationAboutAParkingLeadsBackToHomeFromAnyScreen() {
+        val toOpen = mutableStateOf<OpenParking?>(null)
+        val host = ComposeHost {
+            navController = rememberNavController()
+            NavHost(navController, startDestination = Routes.HOME) {
+                composable(Routes.HOME) {} // the real one has a map
+                settingsGraph(container, navController)
+            }
+            GoesHomeFor(toOpen.value, navController)
+        }
+        navController.navigate(Routes.SETTINGS)
+        navController.navigate(Routes.ABOUT)
+        host.idle()
+        assertEquals(Routes.ABOUT, navController.currentDestination?.route)
+
+        toOpen.value = OpenParking(1, changesLocation = true)
+        host.idle()
+
+        assertEquals(Routes.HOME, navController.currentDestination?.route)
     }
 
     @Test

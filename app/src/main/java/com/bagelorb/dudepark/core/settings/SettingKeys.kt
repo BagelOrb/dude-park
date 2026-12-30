@@ -19,6 +19,8 @@ object SettingKeys {
     val GPS_SEARCH_TIMEOUT_SECONDS = SettingKey<Int>("tracking.gpsSearchTimeoutSeconds")
 
     val BACKUP_AFTER_EDIT_SECONDS = SettingKey<Int>("tracking.backupAfterEditSeconds")
+    val BACKUP_DAYS = SettingKey<Int>("tracking.backupDays")
+    val BACKUP_MUCH_LESS_PERCENT = SettingKey<Int>("tracking.backupMuchLessPercent")
 
     val MAP_TIME_RANGE = SettingKey<String>("map.timeRange")
     val MAP_CUSTOM_FIRST_DAY = SettingKey<LocalDate?>("map.customFirstDay")
@@ -31,8 +33,13 @@ object SettingKeys {
     val MAP_SHOW_SEGMENTS = SettingKey<Boolean>("map.showSegments")
     val MAP_SHOW_PARK_PINS = SettingKey<Boolean>("map.showParkPins")
     val MAP_SHOW_RAW_DATA = SettingKey<Boolean>("map.showRawData")
+    val MAP_STREETS_PATIENCE_SECONDS = SettingKey<Int>("map.streetsPatienceSeconds")
+    val MAP_STREETS_BRIEF_PATIENCE_SECONDS = SettingKey<Int>("map.streetsBriefPatienceSeconds")
+    val MAP_STREETS_TIMEOUT_SECONDS = SettingKey<Int>("map.streetsTimeoutSeconds")
+    val MAP_STREETS_RETRY_SECONDS = SettingKey<Int>("map.streetsRetrySeconds")
 
     val PINS_AUTOMATIC = SettingKey<Boolean>("pins.automatic")
+    val PINS_NOTIFY = SettingKey<Boolean>("pins.notify")
     val PINS_SHOW_GUESSES = SettingKey<Boolean>("pins.showGuesses")
     val PINS_ASK_ABOUT_GUESSES = SettingKey<Boolean>("pins.askAboutGuesses")
     val PINS_VEHICLE_ICON = SettingKey<String>("pins.vehicleIcon")
@@ -43,6 +50,7 @@ object SettingKeys {
     val PINS_NEAR_METERS = SettingKey<Int>("pins.nearMeters")
     val PINS_MIN_TRIP_METERS = SettingKey<Int>("pins.minTripMeters")
     val PINS_MIN_STOP_MINUTES = SettingKey<Int>("pins.minStopMinutes")
+    val PINS_NOTIFY_LATE_MINUTES = SettingKey<Int>("pins.notifyLateMinutes")
     val PINS_WALK_METERS_PER_MINUTE = SettingKey<Int>("pins.walkMetersPerMinute")
     val PINS_RUN_METERS_PER_MINUTE = SettingKey<Int>("pins.runMetersPerMinute")
     val PINS_ESTIMATE_LAG_MINUTES = SettingKey<Int>("pins.estimateLagMinutes")

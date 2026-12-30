@@ -88,7 +88,7 @@ the current ones; anything else changes nothing.
   `detection.*` settings, so they survive a restart, and a change in the
   Settings screen reaches the map at once through the flow.
 
-- `ParkPinKeeper` reads the `pins.*` rules (`core.settings.parkPinRulesOf`) at every look (live).
+- `ParkPinKeeper` reads the `pins.*` rules (`core.settings.parkPinRulesOf`) at every look (live), and `ParkingAnnouncer` `pins.notify*` at every new pin.
 
 ## Settings screen
 One screen per `SettingsPage` (`SettingsScreen`, `SettingsViewModel`): Detection settings, Tracking, Backup, the raw data's map, and
@@ -120,7 +120,8 @@ the map keeps its preset chips; a value that is no preset shows as a selected
 ## Not settings
 Drawing constants (dot sizes, zoom, style URL), identifiers (channel IDs,
 routes), definitions (the 68 % of Android's accuracy and what derives from it,
-`RADIUS_PER_SIGMA` = 1.510) and plumbing (`MapViewModel.STOP_TIMEOUT_MILLIS`).
+`RADIUS_PER_SIGMA` = 1.510) plumbing (`MapViewModel.STOP_TIMEOUT_MILLIS`),
+and the limits of `core.exits`, which must also work when the settings are what fails.
 
 ## Keys (version 3)
 | Key | Type | Default | Range | Unit |
@@ -132,6 +133,8 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `tracking.noLocsMinutes` | int | 15 | 1–1440 | min |
 | `tracking.backupIntervalMinutes` | int | 30 | 5–1440 | min |
 | `tracking.backupAfterEditSeconds` | int | 10 | 1–600 | s |
+| `tracking.backupDays` | int | 3 | 2–30 | |
+| `tracking.backupMuchLessPercent` | int | 50 | 1–100 | % |
 | `tracking.gpsSearchTimeoutSeconds` | int | 60 | 5–600 | s |
 | `map.timeRange` | enum | `last24h` | today, last24h, last7d, all, custom | |
 | `map.customFirstDay`, `map.customLastDay` | date | none | | |
@@ -140,12 +143,18 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `map.showLegend` | bool | true | | |
 | `map.showDetection`, `map.showParking`, `map.showSegments` | bool | true | | |
 | `map.showParkPins`, `map.showRawData` | bool | true | | |
+| `map.streetsPatienceSeconds` | int | 4 | 1–60 | s |
+| `map.streetsBriefPatienceSeconds` | int | 2 | 1–60 | s |
+| `map.streetsTimeoutSeconds` | int | 10 | 1–120 | s |
+| `map.streetsRetrySeconds` | int | 30 | 10–3600 | s |
 | `pins.automatic` | bool | true | | |
+| `pins.notify` | bool | true | | |
 | `pins.showGuesses` | bool | true | | |
 | `pins.takeMeters` | int | 500 | 10–100000 | m |
 | `pins.nearMeters` | int | 100 | 10–1000 | m |
 | `pins.minTripMeters` | int | 300 | 50–5000 | m |
 | `pins.minStopMinutes` | int | 5 | 1–60 | min |
+| `pins.notifyLateMinutes` | int | 30 | 1–240 | min |
 | `pins.walkMetersPerMinute` | int | 120 | 20–300 | m/min |
 | `pins.runMetersPerMinute` | int | 300 | 120–600 | m/min |
 | `pins.estimateLagMinutes` | int | 3 | 0–5 | min |

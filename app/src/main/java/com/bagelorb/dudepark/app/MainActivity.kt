@@ -9,13 +9,15 @@ import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
 import com.bagelorb.dudepark.core.ui.DudeParkTheme
 import com.bagelorb.dudepark.feature.account.openFailureText
+import com.bagelorb.dudepark.feature.map.parkings.openParkingOf
 import com.bagelorb.dudepark.feature.tracking.asksForTracking
 import kotlinx.coroutines.launch
 
 /**
  * The only activity. It is `singleTop`, so a data export shared or opened from another app while the app is running arrives in
  * [onNewIntent]; one that starts the app arrives in [onCreate]. Either way the file is handed to the [AppContainer.dataSource],
- * and the navigation shows the Map when it opened. A notification asks for the tracking screen in the same two ways.
+ * and the navigation shows the Map when it opened. The notification about a parking has it opened on Home in the same two ways, and one
+ * about tracking asks for the tracking screen.
  */
 class MainActivity : ComponentActivity() {
     private val container get() = (application as DudeParkApplication).container
@@ -40,6 +42,7 @@ class MainActivity : ComponentActivity() {
 
     internal fun handle(intent: Intent) {
         if (asksForTracking(intent)) container.isTrackingAsked.value = true
+        openParkingOf(intent)?.let(container::openParking)
         openExportOf(intent)
     }
 

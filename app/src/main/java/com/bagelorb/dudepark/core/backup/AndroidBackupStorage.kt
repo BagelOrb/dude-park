@@ -14,17 +14,31 @@ import java.io.IOException
 import java.io.OutputStream
 import java.time.Instant
 import java.util.UUID
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
-/** [BackupState] in private SharedPreferences. */
-class SharedPreferencesBackupState(private val prefs: SharedPreferences) : BackupState {
+/**
+ * [BackupState] and [DatabaseDamageLog] in private SharedPreferences. They are one object, as damage changes both in one step. What is
+ * about files is on disk when a call returns: the app may crash right after it.
+ */
+class SharedPreferencesBackupState(private val prefs: SharedPreferences) :
+    BackupState,
+    DatabaseDamageLog {
     override val installId: String
         get() = prefs.getString(KEY_INSTALL_ID, null) ?: UUID.randomUUID().toString().also {
             prefs.edit { putString(KEY_INSTALL_ID, it) }
         }
 
-    override var fileUri: String?
-        get() = prefs.getString(KEY_FILE_URI, null)
-        set(value) = prefs.edit { putString(KEY_FILE_URI, value) }
+    override val copies: List<BackupCopy>
+        get() = prefs.getString(KEY_COPIES, null)?.lines()?.mapNotNull(::copyOf) ?: listOfNotNull(copyOfEarlierVersion())
+
+    @Synchronized
+    override fun addCopy(copy: BackupCopy, keep: (older: List<BackupCopy>) -> List<BackupCopy>): List<BackupCopy> {
+        val older = copies
+        val kept = keep(older)
+        prefs.edit(commit = true) { putString(KEY_COPIES, textOf(listOf(copy) + kept)) }
+        return older - kept.toSet()
+    }
 
     override var lastBackupAt: Instant?
         get() = if (prefs.contains(KEY_LAST_BACKUP_AT)) Instant.ofEpochMilli(prefs.getLong(KEY_LAST_BACKUP_AT, 0)) else null
@@ -32,10 +46,55 @@ class SharedPreferencesBackupState(private val prefs: SharedPreferences) : Backu
             if (value == null) remove(KEY_LAST_BACKUP_AT) else putLong(KEY_LAST_BACKUP_AT, value.toEpochMilli())
         }
 
+    private val _damage = MutableStateFlow(
+        // Empty when there was no copy; not there without damage.
+        prefs.getString(KEY_DAMAGED_COPY, null)?.let { DatabaseDamage(copyOf(it)) },
+    )
+    override val damage: StateFlow<DatabaseDamage?> = _damage
+
+    @Synchronized
+    override fun onDamaged() {
+        // Damaged again before the first time was dealt with: the copy from before that one has the most.
+        val told = _damage.value?.takeIf { it.lastCopy != null } ?: DatabaseDamage(copies.firstOrNull())
+        prefs.edit(commit = true) {
+            putString(KEY_COPIES, "")
+            putString(KEY_DAMAGED_COPY, textOf(listOfNotNull(told.lastCopy)))
+        }
+        _damage.value = told
+    }
+
+    @Synchronized
+    override fun onDealtWith() {
+        prefs.edit { remove(KEY_DAMAGED_COPY) }
+        _damage.value = null
+    }
+
+    @Synchronized
+    override fun tellAgain(damage: DatabaseDamage) {
+        if (_damage.value?.lastCopy != null) return // damaged again meanwhile
+        prefs.edit { putString(KEY_DAMAGED_COPY, textOf(listOfNotNull(damage.lastCopy))) }
+        _damage.value = damage
+    }
+
+    /** Earlier versions kept one copy and only remembered where. Its size is unknown, so it is replaced as they did. */
+    private fun copyOfEarlierVersion() =
+        prefs.getString(KEY_FILE_URI, null)?.let { BackupCopy(it, lastBackupAt ?: Instant.EPOCH, bytes = 0) }
+
+    private fun textOf(copies: List<BackupCopy>) = copies.joinToString("\n") { "${it.madeAt.toEpochMilli()} ${it.bytes} ${it.uri}" }
+
+    private fun copyOf(line: String): BackupCopy? {
+        val (madeAt, bytes, uri) = line.split(" ", limit = 3).takeIf { it.size == 3 } ?: return null
+        return BackupCopy(uri, Instant.ofEpochMilli(madeAt.toLong()), bytes.toLong())
+    }
+
     companion object {
         const val FILE_NAME = "backup"
         private const val KEY_LAST_BACKUP_AT = "last_backup_at"
         private const val KEY_INSTALL_ID = "install_id"
+        private const val KEY_COPIES = "copies"
+        private const val KEY_DAMAGED_COPY = "damaged_copy"
+
+        /** The one copy, as versions before [KEY_COPIES] stored it. */
         private const val KEY_FILE_URI = "file_uri"
 
         fun of(context: Context) = SharedPreferencesBackupState(context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE))

@@ -26,33 +26,6 @@ GPS rests while the user is still, but polls at high accuracy every minute durin
 
 **See:** [Battery](docs/design/battery.md), [Location](docs/design/location.md), [Brainstorm](docs/product/brainstorm.md)
 
-### DP-3: Never lose the database and its backup together
-Bug · M · ready · related DP-13, DP-17, DP-28, DP-34
-
-When SQLite finds the database corrupt, Android's default is to delete it, and the app doesn't override that. The next saved loc then makes a new backup copy, which replaces the last good one with a nearly empty one. Unlikely, but it would cost everything.
-
-- [ ] Set a corrupt database aside instead of deleting it
-- [ ] Keep the previous backup copies: a few generations instead of one
-- [ ] Don't replace a backup copy by one that holds much less
-- [ ] Tell the user, and offer *Restore from backup*
-
-**Done when:** A test corrupts the database file: the file is kept, the last good backup copy is still there, and restoring brings the data back.
-
-**See:** [Data storage](docs/design/data.md)
-
-### DP-4: Show the vehicle on a map without a network
-Bug · S · ready · blocks DP-36
-
-Without a network, or when the tile server is down, the map style can fail to load. The map is then blank, and the vehicle's marker, dots and line aren't drawn either. That is the app's main question unanswered, for instance in an underground garage.
-
-- [ ] Handle the failed style load: fall back to an empty style inside the app
-- [ ] Draw the marker, dots and line on that fallback, on Home and in the raw data
-- [ ] Load the real style when the network is back
-
-**Done when:** In flight mode with an empty map cache, Home shows the marker and the phone's own place.
-
-**See:** [User interface](docs/design/ui.md)
-
 ## High
 
 ### DP-5: Tracking comes back after a reboot or an app update
@@ -67,33 +40,6 @@ Tracking stays off after a reboot, an app update or a *Force stop*, and only the
 **Done when:** After a reboot with tracking on, recording goes on or a notification says it doesn't. With tracking off, nothing happens.
 
 **See:** [Keep tracking](docs/specs/keep-tracking.md), [Location](docs/design/location.md)
-
-### DP-8: See why the app stopped
-Feature · M · ready · related DP-14
-
-Nothing records a crash or why Android ended the app, so a failure on the phone can only be described as "it stopped". This makes every other bug easier to fix, and keeps everything on the phone.
-
-- [ ] Keep the last uncaught errors in a small file
-- [ ] Read Android's own list of the app's last exits (Android 11+)
-- [ ] Show both in About, with a button to copy or share
-- [ ] Optionally add them to the export
-
-**Done when:** A forced crash shows up in About after reopening, with its time and stack trace.
-
-**See:** [Export format](docs/design/export-format.md)
-
-### DP-9: Notification when the app thinks you parked
-Feature · M · ready · related DP-19, DP-24, DP-26
-
-A wrong parking is easiest to correct while you still stand next to the car. Now you have to open the app to see what it made of the trip. It says where the vehicle is and asks nothing: "Was this your car?" was rejected earlier.
-
-- [ ] Short spec: when it appears, for which vehicles, and the setting that turns it off
-- [ ] Notification with the vehicle and the place, and *Change location*
-- [ ] It follows a corrected or withdrawn parking, instead of piling up
-
-**Done when:** Ending a trip gives one notification; *Change location* opens the editor for that parking.
-
-**See:** [Parking first](docs/specs/spot-first-ui.md)
 
 ### DP-10: Reserve a vehicle for the next trip
 Feature · M · needs a decision · related DP-20
@@ -135,7 +81,7 @@ A wrong reason sends the user to the wrong solution.
 **See:** [Location](docs/design/location.md)
 
 ### DP-13: Show that the backup copy is healthy
-Improvement · S · ready · related DP-3, DP-17
+Improvement · S · ready · related DP-17
 
 A failing backup is only written to the system log. About shows when the last one was made, but nobody looks there until it is needed.
 
@@ -148,7 +94,7 @@ A failing backup is only written to the system log. About shows when the last on
 **See:** [Data storage](docs/design/data.md)
 
 ### DP-14: Keep Android from putting the app to sleep
-Improvement · S · ready · related DP-8
+Improvement · S · ready
 
 Some phones, Samsung's among them, restrict apps in the background to save battery. The app neither checks for that nor mentions it.
 
@@ -185,7 +131,7 @@ A week recorded without a gap of 5 minutes takes several seconds on a 4-core com
 **See:** [Track segmentation](docs/specs/track-segmentation.md)
 
 ### DP-17: Make backup copies cheaper
-Improvement · M · blocked · blocked by DP-15 · related DP-1, DP-3, DP-13, DP-23
+Improvement · M · blocked · blocked by DP-15 · related DP-1, DP-13, DP-23
 
 While tracking, the whole database is copied every 30 minutes. The data levels spec estimates 80 MB a year, so that becomes a lot of writing every day, for battery and storage both.
 
@@ -208,7 +154,7 @@ Feature · S · ready · related DP-37
 **See:** [Brainstorm](docs/product/brainstorm.md)
 
 ### DP-19: Home-screen widget and shortcuts
-Feature · M · ready · related DP-9
+Feature · M · ready
 
 The answer without opening the app.
 
@@ -281,7 +227,7 @@ Raw data grows without a limit. The draft spec stores periods as a second level,
 **See:** [Data levels](docs/specs/data-levels.md)
 
 ### DP-24: Parking timer
-Feature · M · needs a decision · related DP-9
+Feature · M · needs a decision
 
 Paid parking has an end time, and the app knows both when and where you parked. A reminder that counts in the walk back is something a normal alarm can't do.
 
@@ -324,15 +270,14 @@ What the first [UX review](docs/design/ux.md#reviewing) found on the way from Ho
 ## Low
 
 ### DP-26: Proper icons and a calm notification
-Bug · S · ready · related DP-9
+Bug · S · ready
 
-The launcher icon doubles as the notification icon. It is a filled square, and Android shows only the outline there, so it probably appears as a plain block.
+The launcher icon is a filled square that can't adapt to the phone's icon shape or theme.
 
-- [ ] Own one-colour icon for notifications
 - [ ] Adaptive launcher icon, with a themed version
 - [ ] *Stop* on a fresh service briefly shows and removes the notification; avoid that flicker
 
-**Done when:** The status bar shows a recognisable P, and *Stop* never flashes a notification.
+**Done when:** The launcher shows the icon in the phone's shape and theme, and *Stop* never flashes a notification.
 
 **See:** [User interface](docs/design/ui.md)
 
@@ -349,7 +294,7 @@ The app follows dark mode, but the map stays light and the first window is light
 **See:** [User interface](docs/design/ui.md)
 
 ### DP-28: Protect the backup copy
-Improvement · M · needs a decision · related DP-3, DP-22, DP-35
+Improvement · M · needs a decision · related DP-22, DP-35
 
 The backup copy lies unencrypted in `Documents/DudePark/`, with the whole location history, photos and number plates. Copies of earlier installs pile up there.
 
@@ -421,7 +366,7 @@ The APK only contains `arm64-v8a` native code (MapLibre), to stay small for the 
 **See:** [Build](docs/development/build.md)
 
 ### DP-34: Sign releases with a secret key
-Task · M · needs a decision · blocks DP-35 · related DP-3
+Task · M · needs a decision · blocks DP-35
 
 Anyone can sign with the committed debug key. A different key can't update the installed app, so this is also a move for the owner's own data. The signing key of the current app never changes: that would break updates.
 
@@ -449,9 +394,9 @@ Only needed if other people are going to use the app.
 **See:** [Build](docs/development/build.md)
 
 ### DP-36: Map of the surroundings without a network
-Feature · M · blocked · blocked by DP-4
+Feature · M · ready
 
-After the fallback the marker shows without a network, but on an empty background.
+Without a network the marker shows, but on an empty basemap unless MapLibre still has the streets in its cache.
 
 - [ ] Save the map around each parking when it is made, within a space limit
 - [ ] Check what the tile server allows

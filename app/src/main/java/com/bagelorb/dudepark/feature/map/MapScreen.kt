@@ -85,6 +85,7 @@ fun MapScreen(
             val covered = with(LocalDensity.current) { coveredPx.toDp() }
             val corner = Modifier.align(Alignment.BottomEnd).padding(bottom = covered).padding(8.dp)
             MyLocationButton(myLocation, viewModel::showMyLocation, corner)
+            NoStreetsIcon(host.basemap, Modifier.align(Alignment.BottomEnd).padding(bottom = covered))
             MapOverlays(viewModel, state, controls, screen, snackbar, maxSheet, sheetActions)
         }
         if (range != null && overlays.rawData) MapControlBar(viewModel, range, controls, state.tracking, onMove = myLocation::stop)

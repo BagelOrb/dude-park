@@ -21,6 +21,7 @@ import com.bagelorb.dudepark.core.backup.MediaStoreBackupTarget
 import com.bagelorb.dudepark.core.backup.NoBackupTarget
 import com.bagelorb.dudepark.core.backup.SharedPreferencesBackupState
 import com.bagelorb.dudepark.core.backup.SnapshotBackup
+import com.bagelorb.dudepark.core.backup.backupKeepingOf
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.ClassCorrectionRepository
 import com.bagelorb.dudepark.core.data.LocRepository
@@ -38,11 +39,18 @@ import com.bagelorb.dudepark.core.data.RoomVehicleRepository
 import com.bagelorb.dudepark.core.data.VehicleRepository
 import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.database.RoomSettingsMirror
+import com.bagelorb.dudepark.core.database.SetAsideOpenHelperFactory
 import com.bagelorb.dudepark.core.datasource.DataSource
 import com.bagelorb.dudepark.core.datasource.DataView
 import com.bagelorb.dudepark.core.datasource.ViewedParkPins
 import com.bagelorb.dudepark.core.environment.AndroidDeviceEnvironment
 import com.bagelorb.dudepark.core.environment.DeviceEnvironment
+import com.bagelorb.dudepark.core.environment.downloadText
+import com.bagelorb.dudepark.core.environment.hasNetwork
+import com.bagelorb.dudepark.core.environment.networkChanges
+import com.bagelorb.dudepark.core.exits.AndroidExitHistory
+import com.bagelorb.dudepark.core.exits.CrashLog
+import com.bagelorb.dudepark.core.exits.ExitHistory
 import com.bagelorb.dudepark.core.export.DataExporter
 import com.bagelorb.dudepark.core.export.ExportApp
 import com.bagelorb.dudepark.core.export.ExportDevice
@@ -58,8 +66,10 @@ import com.bagelorb.dudepark.core.location.PlaceFinder
 import com.bagelorb.dudepark.core.model.AppVersion
 import com.bagelorb.dudepark.core.model.SystemZoneClock
 import com.bagelorb.dudepark.core.parkings.ParkingActions
+import com.bagelorb.dudepark.core.parkings.ParkingAnnouncer
 import com.bagelorb.dudepark.core.parkings.ParkingDetails
 import com.bagelorb.dudepark.core.parkings.ParkingFinder
+import com.bagelorb.dudepark.core.parkings.ParkingNotification
 import com.bagelorb.dudepark.core.parkings.StoredParkingActions
 import com.bagelorb.dudepark.core.pictures.ContentPictureReader
 import com.bagelorb.dudepark.core.pictures.PictureReader
@@ -75,7 +85,10 @@ import com.bagelorb.dudepark.core.settings.detectionSettingsOf
 import com.bagelorb.dudepark.core.settings.parkPinRulesOf
 import com.bagelorb.dudepark.core.track.TrackAnalysis
 import com.bagelorb.dudepark.core.vehicles.VehicleActions
+import com.bagelorb.dudepark.feature.map.BasemapServer
 import com.bagelorb.dudepark.feature.map.maplibre.MapLibreAdapter
+import com.bagelorb.dudepark.feature.map.parkings.OpenParking
+import com.bagelorb.dudepark.feature.map.parkings.SystemParkingNotification
 import com.bagelorb.dudepark.feature.tracking.BlindWatch
 import com.bagelorb.dudepark.feature.tracking.LocationRecorder
 import com.bagelorb.dudepark.feature.tracking.ServiceTrackingController
@@ -85,12 +98,15 @@ import com.bagelorb.dudepark.feature.tracking.TrackingState
 import java.io.File
 import java.io.IOException
 import java.net.URI
+import java.net.URL
 import java.time.Clock
 import java.time.Duration
 import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -110,7 +126,17 @@ class AppContainer(context: Context) {
     val locationSource: LocationSource = FusedLocationSource(appContext)
     val placeFinder: PlaceFinder = GeocoderPlaceFinder(appContext)
 
-    private val database = Room.databaseBuilder(appContext, DudeParkDatabase::class.java, DudeParkDatabase.FILE_NAME).build()
+    val backupState = SharedPreferencesBackupState.of(appContext)
+
+    /** Not restarted for damage on top of damage, or a broken storage would have the app restart for ever. */
+    private val mayRestart = backupState.damage.value == null
+    private val database = Room.databaseBuilder(appContext, DudeParkDatabase::class.java, DudeParkDatabase.FILE_NAME)
+        .openHelperFactory(
+            SetAsideOpenHelperFactory(backupState::onDamaged, onUnusable = { if (mayRestart) restartApp(appContext) }) { message ->
+                Log.e("Database", message)
+            },
+        )
+        .build()
     val locRepository: LocRepository = RoomLocRepository(database.locDao())
 
     /**
@@ -135,10 +161,9 @@ class AppContainer(context: Context) {
     // Backup copy in Documents/DudePark/, and restoring from it by merging. Android 11+ only: the snapshot uses
     // `VACUUM INTO`, which needs SQLite 3.27, and Android 10 (API 29) ships 3.22.
     val backupAvailable: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
-    val backupState = SharedPreferencesBackupState.of(appContext)
     private val backupTarget: BackupTarget = if (backupAvailable) {
         val entries = MediaStoreBackupEntries(appContext.contentResolver) { message, error -> Log.w("Backup", message, error) }
-        MediaStoreBackupTarget(entries, backupState)
+        MediaStoreBackupTarget(entries, backupState, SystemZoneClock) { backupKeepingOf(settingsRepository.settings.value) }
     } else {
         NoBackupTarget
     }
@@ -152,7 +177,10 @@ class AppContainer(context: Context) {
     val databaseRestore: DatabaseRestore = BackupRestorer(
         appContext, database, ContentResolverBackupFileOpener(appContext.contentResolver), File(appContext.cacheDir, "restore"),
         log = { message, error -> Log.w("Backup", message, error) },
-        onRestored = { parkPinKeeper.startOver() }, // a restored pin may be one that a trip in my log has left from
+        onRestored = {
+            backupState.onDealtWith()
+            parkPinKeeper.startOver() // a restored pin may be one that a trip in my log has left from
+        },
     )
 
     private val vehicleRepository: VehicleRepository = RoomVehicleRepository(database.vehicleDao())
@@ -165,8 +193,26 @@ class AppContainer(context: Context) {
     private val ownData = OwnData(
         locRepository, activityEstimateRepository, parkingMarkRepository, settingsRepository, classCorrectionRepository,
     )
+
+    /** The parkings, always those in my own data. */
+    val parkingFinder = ParkingFinder(ownData, parkPinRepository, vehicleRepository, clock, Dispatchers.Default)
+
+    private val parkingNotification: ParkingNotification = SystemParkingNotification(appContext)
+    private val parkingAnnouncer = ParkingAnnouncer(
+        parkingFinder, parkPinRepository, locRepository.observeLatest(), settingsRepository, clock, parkingNotification,
+        // Tracking must go on when a notification can't be shown.
+        CoroutineScope(
+            SupervisorJob() + Dispatchers.Default +
+                CoroutineExceptionHandler { _, error -> Log.w("Parkings", "Following the notification failed", error) },
+        ),
+    )
+
+    /** The parking that the notification asks Home to open; null once that is done. */
+    val parkingToOpen = MutableStateFlow<OpenParking?>(null)
+
     private val parkPinKeeper = ParkPinKeeper(
         ownData, parkPinRepository, clock, CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        onNewPins = parkingAnnouncer::announce,
     ) { message, error -> Log.w("ParkPins", message, error) }.also { it.lookSoon() } // a trip may have ended while the app was gone
 
     val trackingState = TrackingState()
@@ -194,6 +240,12 @@ class AppContainer(context: Context) {
     val deviceEnvironment: DeviceEnvironment = AndroidDeviceEnvironment(
         appContext, DudeParkDatabase.FILE_NAME, BuildConfig.MAPLIBRE_VERSION, URI(MapLibreAdapter.STYLE_URL).host,
     )
+    val exitHistory: ExitHistory = AndroidExitHistory(appContext, CrashLog.of(appContext))
+
+    /** Where every map gets its streets when MapLibre itself couldn't load them. */
+    val basemapServer = BasemapServer(networkChanges(appContext), settingsRepository, { hasNetwork(appContext) }) { timeout ->
+        downloadText(URL(MapLibreAdapter.STYLE_URL), timeout)
+    }
 
     /**
      * Own data or an opened export (the Map reads [DataSource.locs], [DataSource.estimates] and [DataSource.settings]). The import
@@ -215,9 +267,6 @@ class AppContainer(context: Context) {
         dataSource.parkingMarks, viewedParkPins, dataSource.classCorrections,
         onClassesChanged = parkPinKeeper::onClassesChanged, afterEdit = editBackup::onDataEdited,
     )
-
-    /** The parkings, always those in my own data. */
-    val parkingFinder = ParkingFinder(ownData, parkPinRepository, vehicleRepository, clock, Dispatchers.Default)
 
     /** What the user adds to a parking; as [parkingActions], always to my own. */
     val parkingDetails = ParkingDetails(parkPinRepository, parkingMarkRepository, parkingPhotoRepository, editBackup::onDataEdited)
@@ -252,4 +301,20 @@ class AppContainer(context: Context) {
         },
         log = { message -> Log.w("Export", message) },
     )
+
+    /** Suspends for as long as a restart can take that new damage to the database may have asked for; that ends the process meanwhile. */
+    suspend fun outlastRestart() {
+        if (mayRestart && backupState.damage.value != null) delay(RESTART_MILLIS)
+    }
+
+    /** The user tapped the notification about a parking, which has done its work then. */
+    fun openParking(request: OpenParking) {
+        parkingNotification.hide()
+        parkingToOpen.value = request
+    }
+
+    private companion object {
+        /** Ample: between finding the damage and the end of the process are only the closing of the database and the start of Home. */
+        const val RESTART_MILLIS = 5_000L
+    }
 }

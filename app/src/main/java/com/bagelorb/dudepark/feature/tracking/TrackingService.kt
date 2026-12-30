@@ -113,7 +113,8 @@ class TrackingService : Service() {
         recording = job
         ending = scope.launch(Dispatchers.Main) {
             job.join()
-            if (recording === job && !job.isCancelled) {
+            if (!job.isCancelled) (application as TrackingHost).outlastRestart()
+            if (recording === job && !job.isCancelled && !leaving) {
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 (application as TrackingHost).trackingState.failure.value?.let(notifications::showStopped)
             }
