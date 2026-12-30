@@ -67,13 +67,14 @@ that begins on it zooms as anywhere else, and a tap on it is for the pin below i
 The map follows where it begins (the phone, or the parking) only while the user hasn't moved it or asked for something.
 
 ## Add vehicle (`AddVehicleScreen` + `AddVehicleViewModel`)
-The [location chooser](#location-chooser-locationchooser) on a map `pins.addMapMeters` wide around the phone. Below it are *Car* or *Bicycle*, a name and next to it a number plate if wanted,
-*Add here* and the detected places. A picked guess becomes the vehicle, so its earlier parkings come along. It asks for the location permission once; without
+The [location chooser](#location-chooser-locationchooser) on a map `pins.addMapMeters` wide around the phone. Below it are a name and next to it a number plate if wanted, all logos,
+*Add here* and the detected places. Which trips take the vehicle along isn't asked: the logo tells (`PinIcon.transport`), or for a star, heart, parking
+sign, moped or scooter the detected place that was picked last, also after moving the map from there, and else it is a drive. Changing the logo later is only about the look. A picked guess becomes the vehicle, so its earlier parkings come along. It asks for the location permission once; without
 it one moves the map.
 
 ## Parking details (`ParkingScreen` + `ParkingViewModel`)
 The same content in two places (`ParkingAbout`): in Home's sheet for what is shown there, and on a page of its own, with a small map, for one from the
-history. The page has above it what is parked there: its pin, its name (or *Car*, *Bicycle*), its number plate if entered and the time, with *Navigate*.
+history. The page has above it what is parked there: its pin, its name (or else what its logo shows, or *Car*, *Bicycle* without one), its number plate if entered and the time, with *Navigate*.
 Its map also has the other pins that Home has, each where it is or was last, but doesn't zoom out to them; tapping one does nothing. Where the
 vehicle of the parking itself stands now isn't on it.
 

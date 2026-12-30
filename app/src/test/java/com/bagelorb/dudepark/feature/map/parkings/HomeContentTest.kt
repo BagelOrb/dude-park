@@ -392,7 +392,7 @@ class HomeContentTest {
         val guess = car.copy(source = ParkingSource.Pin(3), vehicle = null)
         val picked = mutableListOf<Parking>()
         val adding = AddVehicleUiState("Red car", places = listOf(guess, ride), chosen = guess, looks = looks, ring = testRingRules)
-        val actions = AddVehicleActions({ calls += it.name }, {}, { calls += it }, { picked += it }, { calls += "add" })
+        val actions = AddVehicleActions({}, { calls += it }, { calls += it.name }, { picked += it }, { calls += "add" })
         val host = ComposeHost { DudeParkTheme(darkTheme = false) { AddVehicleContent(adding, actions) } }
         assertFalse("collapsed", "Car? · stayed 6 min" in host.texts())
 
@@ -400,11 +400,11 @@ class HomeContentTest {
         host.shoot("add")
         assertTrue("Number plate" in host.texts())
         host.press("Car? · stayed 6 min")
-        host.press("Bicycle")
+        host.press("Van")
         host.press("Add here")
 
         assertEquals(listOf(ride), picked)
-        assertEquals(listOf("BICYCLE", "add"), calls)
+        assertEquals(listOf("VAN", "add"), calls)
     }
 
     /** The scaffold puts it at the edge of the screen while the sheet is up. */

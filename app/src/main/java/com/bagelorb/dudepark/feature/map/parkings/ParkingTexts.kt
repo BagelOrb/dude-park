@@ -22,6 +22,7 @@ import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
+import com.bagelorb.dudepark.core.ui.PinIcon
 import com.bagelorb.dudepark.core.ui.formatNumber
 import com.bagelorb.dudepark.domain.parkings.LastTrip
 import com.bagelorb.dudepark.domain.parkings.Parking
@@ -32,13 +33,14 @@ import java.time.Duration
 import java.util.Locale
 import kotlinx.coroutines.delay
 
-/** What is parked there: the name the user gave it, or else its transport, with a question mark when that is a guess. */
+/** What is parked there: the name the user gave it, or else its logo or its transport, with a question mark when that is a guess. */
 @Composable
 internal fun nameText(parking: Parking): String =
     nameText(parking.vehicle, parking.transport).let { if (parking.isGuess) stringResource(R.string.parking_guess, it) else it }
 
 @Composable
-internal fun nameText(vehicle: Vehicle?, transport: Transport?): String = vehicle?.name ?: stringResource(kindOf(transport))
+internal fun nameText(vehicle: Vehicle?, transport: Transport?): String =
+    vehicle?.name ?: PinIcon.find(vehicle?.icon)?.let { iconText(it) } ?: stringResource(kindOf(transport))
 
 /** The number plate of what is parked there, if the user entered it. */
 @Composable
