@@ -12,13 +12,19 @@ import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.StandsAt
 import kotlinx.coroutines.flow.first
 
-/** What a correction changed, enough to take it back. */
+/** What a correction or a removal changed, enough to take it back. */
 sealed interface ParkingUndo {
+    /** The vehicle that is no longer tracked, if that is what it was. */
+    val removed: Vehicle? get() = (this as? Removed)?.pins?.removed
+
     /** The [pins] that say where a vehicle stands. */
     data class Placed(val pins: PinsUndo) : ParkingUndo {
         /** The pin where the vehicle stands now. */
         val placedPin: Long get() = pins.after.last().id
     }
+
+    /** The [pins] of a vehicle that is no longer tracked. */
+    data class Removed(val pins: PinsUndo) : ParkingUndo
 
     /** A parking mark that was moved, as it was [before]. */
     data class Moved(val before: Parking) : ParkingUndo
@@ -77,6 +83,7 @@ class StoredParkingActions(
 
     override suspend fun undo(undo: ParkingUndo): Boolean = when (undo) {
         is ParkingUndo.Placed -> takeBack(undo.pins)
+        is ParkingUndo.Removed -> takeBack(undo.pins)
         is ParkingUndo.Moved -> details.move(undo.before, undo.before.place)
     }
 

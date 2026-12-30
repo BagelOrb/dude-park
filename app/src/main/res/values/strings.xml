@@ -606,9 +606,7 @@
     <string name="add_here">Add here</string>
     <string name="add_refused">Something changed meanwhile. Try again.</string>
     <string name="remove_vehicle">Remove vehicle</string>
-    <string name="remove_vehicle_title">Remove %1$s?</string>
-    <string name="remove_vehicle_explained">Where it was parked stays in the history.</string>
-    <string name="remove_vehicle_yes">Remove</string>
+    <string name="home_removed">%1$s removed</string>
     <string name="home_details_show">Show details</string>
     <string name="home_details_hide">Hide details</string>
     <string name="change_location">Change location</string>
