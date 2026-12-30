@@ -204,14 +204,19 @@ internal fun PictureButton(@DrawableRes icon: Int, @StringRes label: Int, onClic
     FilledTonalIconButton(onClick, Modifier.size(48.dp)) { Icon(painterResource(icon), stringResource(label)) }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Icons(look: PinLook, onIcon: (PinIcon) -> Unit) {
     Text(stringResource(R.string.vehicle_icon), style = MaterialTheme.typography.titleMedium)
+    IconChoices(look, onIcon)
+}
+
+/** Every logo, with a ring around that of the [look]. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun IconChoices(look: PinLook, onIcon: (PinIcon) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PinIcon.entries.forEach { icon ->
-            val label = stringByName(settingOptionStringName(SettingKeys.PINS_VEHICLE_ICON.name, icon.option))
-            Choice(label, isChosen = look.picture == null && icon == look.icon, onChoose = { onIcon(icon) }) {
+            Choice(iconText(icon), isChosen = look.picture == null && icon == look.icon, onChoose = { onIcon(icon) }) {
                 Icon(painterResource(icon.drawable), contentDescription = null, Modifier.size(28.dp))
             }
         }
@@ -231,6 +236,10 @@ private fun Colors(look: PinLook, onColor: (PinColor) -> Unit) {
         }
     }
 }
+
+/** What the [icon] shows, such as "Van". */
+@Composable
+internal fun iconText(icon: PinIcon): String = stringByName(settingOptionStringName(SettingKeys.PINS_VEHICLE_ICON.name, icon.option))
 
 /** One option, with a ring around the chosen one. */
 @Composable

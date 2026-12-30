@@ -11,6 +11,7 @@ import com.bagelorb.dudepark.core.model.isGuess
 import com.bagelorb.dudepark.core.parkings.ParkingActions
 import com.bagelorb.dudepark.core.parkings.ParkingFinder
 import com.bagelorb.dudepark.core.settings.SettingsAccess
+import com.bagelorb.dudepark.core.ui.PinIcon
 import com.bagelorb.dudepark.core.ui.PinLook
 import com.bagelorb.dudepark.core.vehicles.VehicleActions
 import com.bagelorb.dudepark.domain.parkings.Parking
@@ -35,7 +36,8 @@ import kotlinx.coroutines.withContext
 data class AddVehicleUiState(
     val name: String = "",
     val plate: String = "",
-    val transport: Transport = Transport.VEHICLE,
+    /** The logo the user chose; null while it is the one in the settings. */
+    val icon: PinIcon? = null,
     /** The places the app found, where no tracked vehicle stands; null while they are looked for. */
     val places: List<Parking>? = null,
     /** The one of the [places] where it stands, or null when the user points it out. */
@@ -48,9 +50,15 @@ data class AddVehicleUiState(
     val isRefused: Boolean = false,
     /** It has been added, so there is nothing left to do here. */
     val isDone: Boolean = false,
-)
+) {
+    /** Which trips take it along: as the logo tells, or else as the app found it at the [chosen] place. */
+    val transport: Transport get() = icon?.transport ?: chosen?.transport ?: Transport.VEHICLE
 
-/** Adding a car or bicycle: where the user points on the map or at one of the places the app found. */
+    /** How it will look. */
+    val look: PinLook? get() = looks[transport]?.let { it.copy(icon = icon ?: it.icon) }
+}
+
+/** Adding a vehicle: where the user points on the map or at one of the places the app found. */
 class AddVehicleViewModel(
     private val parkings: ParkingFinder,
     private val actions: ParkingActions,
@@ -96,10 +104,10 @@ class AddVehicleViewModel(
 
     fun setPlate(plate: String) = local.update { it.copy(plate = plate) }
 
-    fun chooseTransport(transport: Transport) = local.update { it.copy(transport = transport) }
+    fun chooseIcon(icon: PinIcon) = local.update { it.copy(icon = icon) }
 
-    /** It stands at [parking], and is what the app thought it to be there; null to point out a place after all. */
-    fun choose(parking: Parking?) = local.update { it.copy(chosen = parking, transport = parking?.transport ?: it.transport) }
+    /** It stands at [parking]; null to point out a place after all. */
+    fun choose(parking: Parking?) = local.update { it.copy(chosen = parking) }
 
     /** Adds it at the chosen place, or else where the user points, at [place]. */
     fun addAt(place: Place) {
@@ -107,7 +115,7 @@ class AddVehicleViewModel(
         isAdding = true
         val state = uiState.value
         val (name, plate) = listOf(state.name, state.plate).map { it.trim().ifEmpty { null } }
-        val vehicle = Vehicle(0, state.transport, clock.millis(), name, plate = plate)
+        val vehicle = Vehicle(0, state.transport, clock.millis(), name, state.icon?.option, plate = plate)
         viewModelScope.launch {
             // Leaving the screen at once doesn't stop it.
             val isDone = withContext(NonCancellable) { store(vehicle, state.chosen, place) }
@@ -122,8 +130,8 @@ class AddVehicleViewModel(
         // It is what stood there all along, so its earlier parkings are of it too.
         val guess = chosen.vehicle?.takeIf { it.isGuess && it.transport == vehicle.transport }
         val pin = actions.confirm(guess ?: vehicle, chosen)?.placedPin ?: return false
-        if (guess != null && (vehicle.name != null || vehicle.plate != null)) {
-            vehicles.edit(pin) { it.copy(name = vehicle.name, plate = vehicle.plate) }
+        if (guess != null && listOf(vehicle.name, vehicle.icon, vehicle.plate).any { it != null }) {
+            vehicles.edit(pin) { it.copy(name = vehicle.name, icon = vehicle.icon, plate = vehicle.plate) }
         }
         return true
     }

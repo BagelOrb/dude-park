@@ -3,7 +3,7 @@ package com.bagelorb.dudepark.core.model
 import java.util.UUID
 
 /**
- * A car or bicycle, on all its parkings. What is null hasn't been chosen, and is as for any pin of its [transport].
+ * Anything one parks, on all its parkings. What is null hasn't been chosen, and is as for any pin of its [transport].
  * [icon] and [color] are the stored values of the options, [picture] goes before the logo. [plate] is
  * the number plate, only there for the user to look up. [id] is the database id, 0 before it is
  * stored. It [is tracked][isTracked] once the user has told the app about it, whoever owns it; until then it can be a bus, or one that

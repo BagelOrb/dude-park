@@ -6,6 +6,7 @@ import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.testing.FakeLocationSource
 import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
+import com.bagelorb.dudepark.core.ui.PinIcon
 import com.bagelorb.dudepark.domain.parkings.ParkingSource
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.metersBetween
@@ -45,7 +46,7 @@ class AddVehicleViewModelTest {
     @Test
     fun itIsAddedWhereTheUserPoints() = runTest {
         val vm = viewModel()
-        vm.chooseTransport(Transport.BICYCLE)
+        vm.chooseIcon(PinIcon.ELECTRIC_BICYCLE)
         vm.rename(" Gazelle ")
         vm.setPlate(" AB-123-C ")
 
@@ -54,7 +55,7 @@ class AddVehicleViewModelTest {
         val pin = day.pins.stored.single()
         assertEquals(here, Place(pin.latitude, pin.longitude))
         assertEquals(Triple("Gazelle", Transport.BICYCLE, true), pin.vehicle?.let { Triple(it.name, it.transport, it.isTracked) })
-        assertEquals("AB-123-C", pin.vehicle?.plate)
+        assertEquals("AB-123-C" to "electricBicycle", pin.vehicle?.let { it.plate to it.icon })
         assertTrue(vm.state.isDone)
     }
 
@@ -89,11 +90,49 @@ class AddVehicleViewModelTest {
     }
 
     @Test
+    fun aChosenGuessGetsTheLogoWithoutAName() = runTest {
+        day.vehicles.add(Vehicle(0, Transport.VEHICLE, 0, isTracked = false))
+        day.addPin(1, vehicle = day.vehicles.stored.single())
+        val vm = viewModel()
+        vm.choose(vm.state.places?.single())
+        vm.chooseIcon(PinIcon.VAN)
+
+        vm.addAt(here)
+
+        assertEquals(listOf("van"), day.pins.stored.map { it.vehicle?.icon })
+        assertEquals("the guess itself", 1, day.vehicles.stored.size)
+    }
+
+    @Test
+    fun withoutAChosenLogoItLooksAsTheSettingsSay() = runTest {
+        val vm = viewModel()
+        assertEquals(PinIcon.CAR, vm.state.look?.icon)
+
+        vm.addAt(here)
+
+        assertEquals(listOf(null to Transport.VEHICLE), day.vehicles.stored.map { it.icon to it.transport })
+    }
+
+    @Test
+    fun aLogoThatDoesNotTellLeavesItToTheChosenPlace() = runTest {
+        day.addPin(1, transport = Transport.BICYCLE)
+        val vm = viewModel()
+        vm.chooseIcon(PinIcon.STAR)
+        assertEquals(Transport.VEHICLE, vm.state.transport)
+
+        vm.choose(vm.state.places?.single())
+        assertEquals(Transport.BICYCLE, vm.state.transport)
+        vm.addAt(here)
+
+        assertEquals(listOf("star" to Transport.BICYCLE), day.pins.stored.map { it.vehicle?.icon to it.transport })
+    }
+
+    @Test
     fun aGuessOfACarThatIsABicycleAfterAllIsANewVehicle() = runTest {
         day.addPin(1)
         val vm = viewModel()
         vm.choose(vm.state.places?.single())
-        vm.chooseTransport(Transport.BICYCLE)
+        vm.chooseIcon(PinIcon.BICYCLE)
 
         vm.addAt(here)
 

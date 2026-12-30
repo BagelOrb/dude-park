@@ -37,7 +37,7 @@ data class Parking(
     val leftMillis: Long? = null,
     /** How long the phone stayed near after a ride ended here; only known for a [ParkingSource.RideEnd]. */
     val stayed: Duration? = null,
-    /** Which car or bicycle it is. */
+    /** Which vehicle it is. */
     val vehicle: Vehicle? = null,
     /** What the user wrote about this parking. */
     val note: String? = null,
