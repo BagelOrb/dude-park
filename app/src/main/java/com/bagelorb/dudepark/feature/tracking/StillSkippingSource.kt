@@ -11,7 +11,9 @@ import com.bagelorb.dudepark.domain.detection.distanceMeters
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,12 +24,13 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.withContext
 
 /**
  * A [LocationSource] whose [locs] leave the GPS of [source] alone while the [estimates] are sure that the user is still: from
  * `tracking.stillMinutes` of nothing but sure *Still* until the first estimate that isn't. Meanwhile the most accurate loc of that
  * standstill is repeated at the loc interval, with [Loc.REPEATED] as its provider, so what reads the log sees someone who stays, not a
- * recording gap. Without estimates the GPS just goes on.
+ * recording gap. Without estimates the GPS just goes on. A cancelled collector is told what was still to be repeated.
  */
 class StillSkippingSource(
     private val source: LocationSource,
@@ -36,7 +39,7 @@ class StillSkippingSource(
     private val clock: Clock,
 ) : LocationSource by source {
     @OptIn(ExperimentalCoroutinesApi::class)
-    override fun locs(intervalMillis: Long): Flow<Loc> = flow {
+    override fun locs(intervalMillis: Long, onCancelled: suspend (List<Loc>) -> Unit): Flow<Loc> = flow {
         val current = settings.settings.value
         val standstill = Standstill(
             surePercent = current[SettingKeys.STILL_CONFIDENCE_PERCENT],
@@ -49,20 +52,21 @@ class StillSkippingSource(
         val polled = isPolling.flatMapLatest { if (it) source.locs(intervalMillis).map(Event::Polled) else ticks(intervalMillis) }
         // The first one is the newest of before this recording: it says nothing about now.
         val estimated = estimates.observeLatest().drop(1).filterNotNull().distinctUntilChanged()
-        merge(polled, estimated.map(Event::Estimated)).collect { event ->
-            when (event) {
-                is Event.Polled -> {
-                    standstill.onLoc(event.loc)
-                    isPolling.value = !standstill.isSettled
-                    emit(event.loc)
+        var due = emptyList<Loc>()
+        try {
+            merge(polled, estimated.map(Event::Estimated)).collect { event ->
+                due = when (event) {
+                    is Event.Polled -> listOf(event.loc).also { standstill.onLoc(event.loc) }
+                    Event.Tick -> standstill.onSilence(clock.instant())
+                    is Event.Estimated -> standstill.onEstimate(event.estimate)
                 }
-                Event.Tick -> standstill.onSilence(clock.instant()).forEach { emit(it) }
-                is Event.Estimated -> {
-                    val repeated = standstill.onEstimate(event.estimate)
-                    isPolling.value = !standstill.isSettled
-                    repeated.forEach { emit(it) }
-                }
+                isPolling.value = !standstill.isSettled
+                due.forEach { emit(it) }
+                due = emptyList()
             }
+        } catch (e: CancellationException) {
+            withContext(NonCancellable) { onCancelled(due + standstill.onSilence(clock.instant())) }
+            throw e
         }
     }
 
@@ -136,7 +140,7 @@ private class Standstill(
     }
 
     /** The locs to repeat when it is [now] and no estimate came: not the last interval, in which the user can have left. */
-    fun onSilence(now: Instant): List<Loc> = repeatUntil(now - estimateInterval)
+    fun onSilence(now: Instant): List<Loc> = if (isSettled) repeatUntil(now - estimateInterval) else emptyList()
 
     private fun areApart(a: Loc, b: Loc): Boolean =
         distanceMeters(a.latitude, a.longitude, b.latitude, b.longitude) > nearMeters + (a.accuracyMeters ?: 0f) + (b.accuracyMeters ?: 0f)

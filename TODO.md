@@ -82,17 +82,6 @@ Tracking stays off after a reboot, an app update or a *Force stop*, and only the
 
 **See:** [Keep tracking](docs/specs/keep-tracking.md), [Location](docs/design/location.md)
 
-### DP-7: Stop keeps the locs of the last still period
-Bug · S · ready
-
-While GPS rests, *Stop* within a minute of waking the phone loses the locs that were still to be repeated, so the end of a still period is missing from the log.
-
-- [ ] Write the waiting locs when the recording stops
-
-**Done when:** A test stops a recording after a long sleep, and the log holds the still period up to the stop.
-
-**See:** [Location](docs/design/location.md)
-
 ### DP-8: See why the app stopped
 Feature · M · ready · related DP-2, DP-14
 

@@ -38,7 +38,7 @@ class FakeLocationSource : LocationSource {
         return waiting.await()
     }
 
-    override fun locs(intervalMillis: Long): Flow<Loc> {
+    override fun locs(intervalMillis: Long, onCancelled: suspend (List<Loc>) -> Unit): Flow<Loc> {
         requestedIntervals += intervalMillis
         return stream
     }

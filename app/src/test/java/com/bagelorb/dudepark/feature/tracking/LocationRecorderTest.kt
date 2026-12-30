@@ -158,7 +158,7 @@ class LocationRecorderTest {
     }
 
     private fun failingWith(error: Exception) = object : LocationSource by source {
-        override fun locs(intervalMillis: Long) = flow<Loc> { throw error }
+        override fun locs(intervalMillis: Long, onCancelled: suspend (List<Loc>) -> Unit) = flow<Loc> { throw error }
     }
 
     @Test
