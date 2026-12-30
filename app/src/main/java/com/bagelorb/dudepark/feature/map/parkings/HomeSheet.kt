@@ -16,13 +16,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,7 +27,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -55,22 +51,15 @@ class HomeSheetActions(
     val onFind: (() -> Unit)?,
 )
 
-/**
- * What one does to the shown vehicle beside its name: its icon opens and closes its editor, and [onRemove] stops following it, while that
- * is open. Each is null for what that can't be done to, or not now.
- */
-internal class VehicleButtons(val isEditorOpen: Boolean, val onToggleEditor: (() -> Unit)?, val onRemove: (() -> Unit)?)
+/** What one does to the shown vehicle: the [menu] beside its name, and what its icon opens, or null when that is no button. */
+internal class VehicleButtons(val menu: VehicleActionsMenu, val onIcon: (() -> Unit)?)
 
-/**
- * The part of the sheet that is always in view: the answer and what one does with it, or *Change location*. The [corrections] are only
- * for the raised sheet: in the low one they would be in the way of finding the vehicle.
- */
+/** The part of the sheet that is always in view: the answer and what one does with it, or *Change location*. */
 @Composable
 internal fun HomeAnswer(
     state: HomeUiState,
     actions: HomeSheetActions,
-    vehicle: VehicleButtons,
-    corrections: ParkingCorrections?,
+    vehicle: VehicleButtons?,
     modifier: Modifier = Modifier,
     insteadOfNoParking: (@Composable () -> Unit)? = null,
 ) {
@@ -80,7 +69,7 @@ internal fun HomeAnswer(
             state.mode == HomeMode.CHANGE_LOCATION -> ChangeLocation(state, actions)
             state.current == null -> Text(stringResource(R.string.home_loading))
             shown == null -> if (insteadOfNoParking != null) insteadOfNoParking() else NoParking(actions)
-            else -> Answer(state, shown, actions, vehicle, corrections)
+            else -> Answer(state, shown, actions, vehicle)
         }
     }
 }
@@ -89,35 +78,24 @@ internal fun HomeAnswer(
 private val CHIP_NAME_MAX = 160.dp
 
 @Composable
-private fun Answer(
-    state: HomeUiState,
-    shown: Parking,
-    actions: HomeSheetActions,
-    vehicle: VehicleButtons,
-    corrections: ParkingCorrections?,
-) {
+private fun Answer(state: HomeUiState, shown: Parking, actions: HomeSheetActions, vehicle: VehicleButtons?) {
     Vehicles(state, shown, actions)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         val look = shown.look(state.looks)
         val isLeft = shown.leftMillis != null
-        val onIcon = vehicle.onToggleEditor
-        if (onIcon == null) PinBadge(look, size = 56.dp, isFaded = isLeft) else EditablePinBadge(look, isLeft, vehicle.isEditorOpen, onIcon)
+        VehicleBadge(look, isLeft, vehicle?.onIcon)
         Column(Modifier.weight(1f)) {
             Text(nameText(shown), style = MaterialTheme.typography.titleLarge)
             PlateText(shown)
             Text(sinceText(shown), style = MaterialTheme.typography.bodyLarge)
         }
-        // Elsewhere it would seem to be about the parking, and is easily hit instead of the arrow.
-        if (vehicle.isEditorOpen && vehicle.onRemove != null) {
-            IconButton(onClick = vehicle.onRemove) { Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.remove_vehicle)) }
-        }
-        DetailsButton(isOpen = state.mode == HomeMode.DETAILS, actions.onMode)
+        if (vehicle != null) VehicleMenuButton(vehicle.menu)
     }
     // Nothing leads to where a vehicle no longer is, but it can be there after all.
     val onItWasHere = { actions.onItWasHere(shown) }.takeIf { shown.leftMillis != null }
     val loc = state.latestLoc
     if (loc != null && onItWasHere == null) Text(distanceText(shown, loc), style = MaterialTheme.typography.bodyMedium)
-    ParkingButtons(shown, corrections, onItWasHere)
+    ParkingButton(shown, onItWasHere)
 }
 
 /** The vehicles to choose from, also when there is only one: adding another is the last in the list, and scrolls along with it. */
@@ -138,17 +116,6 @@ private fun Vehicles(state: HomeUiState, shown: Parking, actions: HomeSheetActio
             )
         }
         AssistChip(onClick = actions.onAdd, label = { Icon(Icons.Filled.Add, stringResource(R.string.add_title)) })
-    }
-}
-
-/** Does what dragging the sheet does, for who doesn't think of that or can't. */
-@Composable
-private fun DetailsButton(isOpen: Boolean, onMode: (HomeMode) -> Unit) {
-    IconButton(onClick = { onMode(if (isOpen) HomeMode.ANSWER else HomeMode.DETAILS) }) {
-        Icon(
-            if (isOpen) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
-            stringResource(if (isOpen) R.string.home_details_hide else R.string.home_details_show),
-        )
     }
 }
 

@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.feature.map.parkings
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +35,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -246,25 +248,21 @@ internal fun HomeContent(
     val canSwipe = !isChanging && parking != null
     SheetFollowsMode(scaffold, state.mode, canRaise = parking != null, actions.onMode)
     LeavingMode(state.mode, state.back, actions.onMode)
-    val editor = key(parking?.source) { rememberOpenEditor(isShown = state.mode == HomeMode.DETAILS) }
-    val onIcon = { editor.toggle(ParkingEditor.VEHICLE) }
-    // The answer is for finding it: what can be changed is all in the raised sheet.
-    val isVehicleOpen = editor.current == ParkingEditor.VEHICLE
-    val vehicle = vehicleButtonsOf(parking.takeIf { state.mode == HomeMode.DETAILS }, about?.edits, isVehicleOpen, onIcon)
-    val corrections = about?.corrections(editor)?.takeIf { state.mode == HomeMode.DETAILS }
+    val popup = key(parking?.source) { rememberVehiclePopup() }
+    val vehicle = if (parking != null) about?.buttonsOf(parking, popup, state.mode) else null
     BottomSheetScaffold(
         sheetContent = {
             Column(Modifier.onSizeChanged { peekPx = it.height }, horizontalAlignment = Alignment.CenterHorizontally) {
                 // Only where there is something to pull up.
-                if (canSwipe) BottomSheetDefaults.DragHandle() else Spacer(Modifier.height(16.dp))
+                if (canSwipe) Handle(state.mode, actions.onMode) else Spacer(Modifier.height(16.dp))
                 val ofAnswer = Modifier.padding(bottom = 8.dp).clearOfNavigationBar(!state.mode.isRaised)
-                HomeAnswer(state, actions, vehicle, corrections, ofAnswer, insteadOfNoParking)
+                HomeAnswer(state, actions, vehicle, ofAnswer, insteadOfNoParking)
             }
             if (!isChanging && parking != null && about != null) {
                 val height = with(density) { (screenPx * BELOW_SHARE).toDp() }
                 // Above the keyboard, which is no reason for the map to move.
                 val below = Modifier.imePadding().onSizeChanged { belowPx = it.height }.heightIn(max = height)
-                key(parking.source) { SheetDetails(about, parking, editor, below) }
+                key(parking.source) { SheetDetails(about, parking, popup, below) }
             }
         },
         modifier = modifier,
@@ -291,22 +289,28 @@ internal fun HomeContent(
     }
 }
 
+/** Raises and lowers the sheet by a tap too, for who doesn't think of dragging it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Handle(mode: HomeMode, onMode: (HomeMode) -> Unit) {
+    val onTap = { onMode(if (mode.isRaised) HomeMode.ANSWER else HomeMode.DETAILS) }
+    BottomSheetDefaults.DragHandle(Modifier.clickable(interactionSource = null, indication = null, onClick = onTap))
+}
+
 /** What the raised sheet has below the answer. */
 @Composable
-private fun SheetDetails(about: AboutParking, parking: Parking, editor: OpenEditor, modifier: Modifier) {
-    val scroll = rememberScrollState()
-    // An editor opens at the top, right below its button.
-    LaunchedEffect(editor.current) { if (editor.current != null) scroll.scrollTo(0) }
-    Column(modifier.verticalScroll(scroll).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        ParkingAbout(about, parking, editor, tripOnMap = null)
+private fun SheetDetails(about: AboutParking, parking: Parking, popup: MutableState<VehiclePopup?>, modifier: Modifier) {
+    Column(
+        modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        ParkingAbout(about, parking, popup, tripOnMap = null)
     }
 }
 
-/** Only the vehicle at a pin can be edited, and only a tracked one removed: a guess is none. */
-private fun vehicleButtonsOf(parking: Parking?, edits: ParkingEdits?, isEditorOpen: Boolean, onIcon: () -> Unit) = VehicleButtons(
-    isEditorOpen,
-    onToggleEditor = onIcon.takeIf { parking != null && edits?.vehicleAt(parking) != null },
-    onRemove = edits?.onRemoveVehicle?.takeIf { parking?.vehicle?.isTracked == true },
+/** The icon is for editing only in the raised sheet: the answer is for finding it. */
+private fun AboutParking.buttonsOf(parking: Parking, popup: MutableState<VehiclePopup?>, mode: HomeMode) = VehicleButtons(
+    menuOf(parking, popup),
+    onIcon = { popup.value = VehiclePopup.EDITOR }.takeIf { mode.isRaised && edits.vehicleAt(parking) != null },
 )
 
 /** The room for the navigation bar goes under what is lowest in the sheet: the answer is that only while the sheet is down. */
