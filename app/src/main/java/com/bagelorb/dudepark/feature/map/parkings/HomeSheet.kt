@@ -42,6 +42,8 @@ class HomeSheetActions(
     val onItWasHere: (Parking) -> Unit,
     /** One of the detected places was chosen in *Change location*. */
     val onPick: (Parking) -> Unit,
+    /** The list of the detected places came into view. */
+    val onUnfold: () -> Unit,
     /** The place in the middle of the map is where it is parked, or where the pin that is being moved stands exactly. */
     val onSet: () -> Unit,
     val onAdd: () -> Unit,

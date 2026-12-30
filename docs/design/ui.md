@@ -52,8 +52,9 @@ in its middle, with the address bar over it and [*My location*](#home-homescreen
 
 The **detected places** are numbered on the map (not on the page of a parking, which moves only the pin of that parking): where drives and rides of the last `pins.candidateHours` ended, older pins and marks in that time, where a trip
 took a tracked vehicle in that time however long it had stood there (it may have been a bus), and guesses of the last `pins.guessDays`, shown on Home or not
-(but for the one it is about). The row *Detected places* below the map has their number (or *Searching…*, *None*) and unfolds their list,
-newest first, while the map stays in use. A tap on a row or a marker puts that place under the pin and picks it; whatever moves the map lets go of it.
+(but for the one it is about). Where another tracked vehicle stands is not among them, but a ride that ended beside it is: two can stand side by side.
+The row *Detected places* below the map has their number (or *Searching…*, *None*) and unfolds their list,
+newest first, while the map stays in use. Unfolding it zooms the map out until all of them are in view, with the same point under the pin. A tap on a row or a marker puts that place under the pin and picks it; whatever moves the map lets go of it.
 
 The address bar (`PlaceSearchField`) brings the map to an address or a named place: close up for something in a street, `pins.addMapMeters` wide for a
 town or area. What was asked for last wins: dragging the map, picking a place or *My location* ends the search. A toast says when nothing is

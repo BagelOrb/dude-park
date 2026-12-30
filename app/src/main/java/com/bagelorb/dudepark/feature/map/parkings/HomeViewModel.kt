@@ -139,11 +139,11 @@ class HomeViewModel(
         combine(parkings.current, chosen) { current, chosen ->
             // A guess on Home can be where the shown vehicle is.
             val shown = shownOf(current.parkings, chosen)
-            current.parkings.filter { it == shown || !it.isGuess }
-        }.distinctUntilChanged().flatMapLatest { taken ->
+            shown to current.parkings.filter { it != shown && !it.isGuess }
+        }.distinctUntilChanged().flatMapLatest { (shown, known) ->
             flow {
                 emit(null)
-                emitAll(parkings.others(shown = taken))
+                emitAll(parkings.others(shown, known))
             }
         }
     }

@@ -66,5 +66,5 @@ internal fun ChangeLocation(state: HomeUiState, actions: HomeSheetActions) {
         Button(onClick = actions.onSet) { Text(stringResource(R.string.place_set)) }
         TextButton(onClick = { actions.onMode(state.back) }) { Text(stringResource(R.string.settings_cancel)) }
     }
-    DetectedPlaces(state.others, state.picked, actions.onPick)
+    DetectedPlaces(state.others, state.picked, actions.onUnfold, actions.onPick)
 }

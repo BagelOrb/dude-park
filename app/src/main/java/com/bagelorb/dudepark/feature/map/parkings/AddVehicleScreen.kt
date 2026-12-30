@@ -40,6 +40,8 @@ class AddVehicleActions(
     val onPlate: (String) -> Unit,
     /** One of the detected places was chosen. */
     val onPick: (Parking) -> Unit,
+    /** The list of the detected places came into view. */
+    val onUnfold: () -> Unit,
     val onAdd: () -> Unit,
 )
 
@@ -60,6 +62,7 @@ fun AddVehicleScreen(viewModel: AddVehicleViewModel, choosing: ChooserViewModels
     val onLetGo = { viewModel.choose(null) }
     val actions = AddVehicleActions(
         viewModel::chooseTransport, viewModel::rename, viewModel::setPlate, onPick,
+        onUnfold = { map.bringInView(state.places) },
         onAdd = { (state.chosen?.place ?: ring.place())?.let(viewModel::addAt) },
     )
     MapAndForm(
@@ -119,7 +122,7 @@ internal fun AddVehicleContent(state: AddVehicleUiState, actions: AddVehicleActi
             )
             if (state.isRefused) Text(stringResource(R.string.add_refused), color = MaterialTheme.colorScheme.error)
             Button(onClick = actions.onAdd) { Text(stringResource(R.string.add_here)) }
-            DetectedPlaces(state.places, state.chosen, actions.onPick)
+            DetectedPlaces(state.places, state.chosen, actions.onUnfold, actions.onPick)
         }
     }
 }

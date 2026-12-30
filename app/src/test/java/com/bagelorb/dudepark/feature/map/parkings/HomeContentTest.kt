@@ -108,6 +108,7 @@ class HomeContentTest {
                         calls += "pick ${it.timeMillis}"
                         state = state.copy(picked = it)
                     },
+                    onUnfold = { calls += "unfold" },
                     onSet = { calls += "park" },
                     onAdd = { calls += "add" },
                     onFind = onFind,
@@ -155,6 +156,7 @@ class HomeContentTest {
 
         host.press("Show detected places")
         host.shoot("home-change-places")
+        assertEquals("the map shows them too", "unfold", calls.last())
         host.press("Car? · stayed 6 min")
         assertEquals("pick ${ride.timeMillis}", calls.last())
         assertTrue("no page", "Set here" in host.texts())
@@ -374,7 +376,7 @@ class HomeContentTest {
             DudeParkTheme(darkTheme = false) {
                 MapAndForm(
                     map = { Box(Modifier.fillMaxSize().onSizeChanged { mapHeight = it.height }) },
-                    form = { AddVehicleContent(adding, AddVehicleActions({}, {}, {}, {}, {})) },
+                    form = { AddVehicleContent(adding, AddVehicleActions({}, {}, {}, {}, {}, {})) },
                 )
             }
         }
@@ -392,7 +394,7 @@ class HomeContentTest {
         val guess = car.copy(source = ParkingSource.Pin(3), vehicle = null)
         val picked = mutableListOf<Parking>()
         val adding = AddVehicleUiState("Red car", places = listOf(guess, ride), chosen = guess, looks = looks, ring = testRingRules)
-        val actions = AddVehicleActions({ calls += it.name }, {}, { calls += it }, { picked += it }, { calls += "add" })
+        val actions = AddVehicleActions({ calls += it.name }, {}, { calls += it }, { picked += it }, { calls += "unfold" }, { calls += "add" })
         val host = ComposeHost { DudeParkTheme(darkTheme = false) { AddVehicleContent(adding, actions) } }
         assertFalse("collapsed", "Car? · stayed 6 min" in host.texts())
 
@@ -404,7 +406,7 @@ class HomeContentTest {
         host.press("Add here")
 
         assertEquals(listOf(ride), picked)
-        assertEquals(listOf("BICYCLE", "add"), calls)
+        assertEquals(listOf("unfold", "BICYCLE", "add"), calls)
     }
 
     /** The scaffold puts it at the edge of the screen while the sheet is up. */

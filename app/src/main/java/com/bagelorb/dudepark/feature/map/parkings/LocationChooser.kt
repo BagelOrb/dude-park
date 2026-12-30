@@ -98,6 +98,9 @@ internal fun ParkingMapState.bringUnderPin(parking: Parking) {
     centreOn(parking.place.toGeoPoint())
 }
 
+/** Zooms out until the detected [places] are in view, while the same point stays under the pin. */
+internal fun ParkingMapState.bringInView(places: List<Parking>?) = bringInView(places.orEmpty().map { it.place.toGeoPoint() })
+
 /** The camera of the [map] under a [LocationChooser], while [picked] is the detected place under its pin. */
 @Composable
 internal fun chooserCameraOf(
@@ -185,9 +188,12 @@ private fun Crosshair(modifier: Modifier = Modifier) {
 
 private val CROSSHAIR_SIZE = 48.dp
 
-/** A row that unfolds the detected [places], numbered as on the map; null while they are looked for. */
+/**
+ * A row that unfolds the detected [places], numbered as on the map; null while they are looked for. [onUnfold] is called whenever their
+ * list comes into view, for the map to show them too.
+ */
 @Composable
-internal fun DetectedPlaces(places: List<Parking>?, picked: Parking?, onPick: (Parking) -> Unit) {
+internal fun DetectedPlaces(places: List<Parking>?, picked: Parking?, onUnfold: () -> Unit, onPick: (Parking) -> Unit) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
     val hasPlaces = !places.isNullOrEmpty()
     Row(
@@ -210,6 +216,8 @@ internal fun DetectedPlaces(places: List<Parking>?, picked: Parking?, onPick: (P
         }
     }
     if (!isOpen || !hasPlaces) return
+    val currentOnUnfold by rememberUpdatedState(onUnfold)
+    LaunchedEffect(Unit) { currentOnUnfold() }
     BackHandler { isOpen = false }
     // Only so high that the map stays in view above it.
     val height = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * BELOW_SHARE).toDp() }

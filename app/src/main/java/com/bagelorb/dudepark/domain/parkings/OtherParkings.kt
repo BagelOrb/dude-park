@@ -53,36 +53,53 @@ fun rideEnds(points: List<TrackPoint>, pieces: List<TrackPiece>, rules: ParkPinR
 
 private fun transportOf(activityClass: ActivityClass): Transport? = Transport.entries.firstOrNull { it.activityClass == activityClass }
 
+/** From when on places are offered: [millis], but parked guesses already from [guessesMillis] on. */
+data class OfferedSince(val millis: Long, val guessesMillis: Long)
+
 /**
- * Where it may be instead of at the [shown] parkings, the newest first: the tracked vehicles that are parked, whatever the age of their
- * pins, parked guesses since [guessesSinceMillis], and since [sinceMillis] the marks, other pins and [rides], and where a trip took a
- * tracked vehicle: it can still be where it stood for days, when that trip was by bus. Parkings within [ParkPinRules.nearMeters] are one
- * place, for which the user's word goes before a pin and a pin before a ride, unless the ride came back after the pin was left. A ride
- * whose pin the user has removed is not offered again.
+ * Where it may be instead of at the [shown] parking, the newest first: the tracked vehicles that are parked, whatever the age of their
+ * pins, parked guesses, the marks, other pins and [rides], as far as they are [since] then, and where a trip took a tracked vehicle: it
+ * can still be where it stood for days, when that trip was by bus. Parkings within [ParkPinRules.nearMeters] are one place, for which
+ * the user's word goes before a pin and a pin before a ride, unless the ride came back after the pin was left. A ride whose pin the user
+ * has removed is not offered again. Neither is what is [known] to be of something else, such as the other tracked vehicles; but what
+ * else came to where one of those stands is, as two can stand side by side.
  */
 fun otherParkings(
-    shown: List<Parking>,
+    shown: Parking?,
+    known: List<Parking>,
     pins: List<ParkPin>,
     marks: List<ParkingMark>,
     rides: List<Parking>,
     rules: ParkPinRules,
-    sinceMillis: Long,
-    guessesSinceMillis: Long,
+    since: OfferedSince,
 ): List<Parking> {
     val refused = pins.filter { it.removal?.by == PinRemoval.By.USER }
     val ends = rides.filterNot { ride -> refused.any { it.isEndOf(ride, rules) } }
-    val takenLately = pins.filter { it.trackedVehicle != null && it.wasTakenSince(sinceMillis) }.map { ParkingSource.Pin(it.id) }
+    val takenLately = pins.filter { it.trackedVehicle != null && it.wasTakenSince(since.millis) }.map { ParkingSource.Pin(it.id) }
     val byTrust = marks.asParkings() +
         pins.mapNotNull { it.toParking() }.filterNot { pin -> ends.any { it.isBackAt(pin, rules) } }.newestFirst() +
         ends.newestFirst()
     val others = mutableListOf<Parking>()
     byTrust.forEach { parking ->
         val isStillThere = parking.source is ParkingSource.Pin && parking.leftMillis == null && !hasMovedOn(parking, pins)
-        val canBeOlder = isStillThere && (!parking.isGuess || parking.timeMillis >= guessesSinceMillis)
-        val isRecent = canBeOlder || parking.timeMillis >= sinceMillis || parking.source in takenLately
-        if (isRecent && (shown + others).none { it.isNear(parking, rules.nearMeters) }) others += parking
+        val canBeOlder = isStillThere && (!parking.isGuess || parking.timeMillis >= since.guessesMillis)
+        val isRecent = canBeOlder || parking.timeMillis >= since.millis || parking.source in takenLately
+        val isTaken = (others + listOfNotNull(shown)).any { it.isNear(parking, rules.nearMeters) }
+        if (isRecent && !isTaken && known.none { it.isSameAs(parking, pins, rules) }) others += parking
     }
     return others.newestFirst()
+}
+
+/**
+ * Whether the [other] parking tells nothing but that what is here was here: it is this one, or one or the ride of the same vehicle, as far
+ * as the [pins] tell, in the same place.
+ */
+private fun Parking.isSameAs(other: Parking, pins: List<ParkPin>, rules: ParkPinRules): Boolean {
+    if (source == other.source) return true
+    if (!isNear(other, rules.nearMeters)) return false
+    val id = vehicle?.id ?: return other.source is ParkingSource.Mark
+    return other.vehicle?.id == id ||
+        (other.source is ParkingSource.RideEnd && pins.any { it.vehicle?.id == id && it.isEndOf(other, rules) })
 }
 
 /** Whether the vehicle at [parking] is tracked and stood somewhere else since. */

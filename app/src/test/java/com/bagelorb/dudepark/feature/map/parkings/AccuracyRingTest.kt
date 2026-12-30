@@ -51,6 +51,10 @@ class AccuracyRingTest {
             zooms += "to $meters"
         }
 
+        override fun zoomOutTo(meters: Double) {
+            zooms += "out to $meters"
+        }
+
         override fun zoomBy(factor: Float) {
             zooms += "by $factor"
         }
