@@ -40,9 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
@@ -86,14 +84,7 @@ internal fun vehicleEditsOf(viewModel: VehicleViewModel): VehicleEdits? {
 @Composable
 internal fun EditablePinBadge(look: PinLook, isFaded: Boolean, isOpen: Boolean, onClick: () -> Unit) {
     val label = stringResource(R.string.vehicle_edit)
-    val button = Modifier.semantics {
-        contentDescription = label
-        val toggle = {
-            onClick()
-            true
-        }
-        if (isOpen) collapse(action = toggle) else expand(action = toggle)
-    }
+    val button = Modifier.semantics { contentDescription = label }.opens(isOpen, onClick)
     // Not clipped to the circle, as the pencil sticks out of it and is what one aims at.
     val ripple = ripple(bounded = false, radius = 28.dp)
     Box(button.clickable(interactionSource = null, indication = ripple, role = Role.Button, onClick = onClick)) {

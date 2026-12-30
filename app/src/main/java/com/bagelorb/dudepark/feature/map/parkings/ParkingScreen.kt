@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,7 +23,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,7 +31,6 @@ import com.bagelorb.dudepark.core.ui.PinBadge
 import com.bagelorb.dudepark.core.ui.PinLook
 import com.bagelorb.dudepark.domain.parkings.Parking
 import com.bagelorb.dudepark.domain.parkings.ParkingSource
-import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.feature.map.CameraTarget
 import com.bagelorb.dudepark.feature.map.cameraFor
 
@@ -152,11 +147,12 @@ internal fun ParkingContent(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val parking = state.parking ?: return@Column
-        var isVehicleOpen by rememberSaveable { mutableStateOf(false) }
-        val onIcon = { isVehicleOpen = !isVehicleOpen }
-        PinAndName(state, parking, isVehicleOpen, onIcon.takeIf { edits.vehicleAt(parking) != null })
-        Parked(state, parking)
-        ParkingAbout(AboutParking(state, details, edits), parking, isVehicleOpen, onCloseVehicle = { isVehicleOpen = false }, tripOnMap)
+        val editor = rememberOpenEditor()
+        val onIcon = { editor.toggle(ParkingEditor.VEHICLE) }
+        PinAndName(state, parking, editor.current == ParkingEditor.VEHICLE, onIcon.takeIf { edits.vehicleAt(parking) != null })
+        val about = AboutParking(state, details, edits)
+        Parked(state, parking, about.corrections(editor))
+        ParkingAbout(about, parking, editor, tripOnMap)
     }
 }
 
@@ -167,37 +163,21 @@ class AboutParking(val state: ParkingUiState, val details: DetailsUiState, val e
 internal fun ParkingEdits.vehicleAt(parking: Parking): VehicleEdits? = vehicle?.takeIf { parking.source is ParkingSource.Pin }
 
 /**
- * All about [parking] but what it is and since when, which stands above it: the editor of its vehicle while [isVehicleOpen], and what
- * the user adds and corrects. Its trip is only on the map: without [tripOnMap] the map decides by itself how much of it.
+ * All about [parking] but what it is, since when and the [ParkingButtons], which stand above it: what the [editor] has open, and what
+ * the user adds. Its trip is only on the map: without [tripOnMap] the map decides by itself how much of it.
  */
 @Composable
-internal fun ParkingAbout(
-    about: AboutParking,
-    parking: Parking,
-    isVehicleOpen: Boolean,
-    onCloseVehicle: () -> Unit,
-    tripOnMap: TripOnMap?,
-) {
+internal fun ParkingAbout(about: AboutParking, parking: Parking, editor: OpenEditor, tripOnMap: TripOnMap?) {
     val (state, edits) = about.state to about.edits
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        val vehicle = edits.vehicleAt(parking)
-        if (vehicle != null && isVehicleOpen) VehicleEditor(vehicle, onCloseVehicle)
-        if (tripOnMap != null && state.way.isNotEmpty()) TripOnMapButton(tripOnMap)
-        val swaps = SwapEdits(
-            onSwap = {
-                onCloseVehicle() // it has the name of the one it was
-                edits.swaps.onSwap(it)
-            },
-            onUndo = {
-                onCloseVehicle()
-                edits.swaps.onUndo()
-            },
-        )
-        VehicleSwap(state, parking, swaps)
-        // What isn't there any more, or was never set, has no place to correct, but on Home it can be parked elsewhere.
-        if (state.canMove || edits.changesWhatLeft) {
-            TextButton(onClick = edits.details.onMove) { Text(stringResource(R.string.change_location)) }
+        val onUndo = {
+            editor.close() // it has the name of the one it was
+            edits.swaps.onUndo()
         }
+        VehicleSwap(state, parking, SwapEdits(edits.swaps.onSwap, onUndo), editor.current == ParkingEditor.SWAP, editor::close)
+        val vehicle = edits.vehicleAt(parking)
+        if (vehicle != null && editor.current == ParkingEditor.VEHICLE) VehicleEditor(vehicle, editor::close)
+        if (tripOnMap != null && state.way.isNotEmpty()) TripOnMapButton(tripOnMap)
         if (parking.source !is ParkingSource.RideEnd) Details(about.details, parking, edits.details)
     }
 }
@@ -216,14 +196,13 @@ private fun PinAndName(state: ParkingUiState, parking: Parking, isOpen: Boolean,
     }
 }
 
-/** Since when it stands there, how far that is, and the way to it. */
+/** Since when it stands there, how far that is, the way to it and its [corrections]. */
 @Composable
-private fun Parked(state: ParkingUiState, parking: Parking) {
+private fun Parked(state: ParkingUiState, parking: Parking, corrections: ParkingCorrections) {
     Text(agoText(parking.timeMillis), style = MaterialTheme.typography.bodyLarge)
     parking.leftMillis?.let { Text(stringResource(R.string.parking_left_at, momentText(it))) }
     state.latestLoc?.let { Text(distanceText(parking, it), style = MaterialTheme.typography.bodyMedium) }
-    val context = LocalContext.current
-    Button(onClick = { context.navigateTo(parking) }) { Text(stringResource(R.string.parking_navigate)) }
+    ParkingButtons(parking, corrections)
 }
 
 /** Goes between all of the trip on the map and only where it is parked. */
