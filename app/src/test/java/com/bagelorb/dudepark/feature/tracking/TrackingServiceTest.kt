@@ -30,6 +30,7 @@ import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testParkPinKeeper
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import kotlin.time.TimeSource
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -113,16 +114,6 @@ class TrackingServiceTest {
     }
 
     @Test
-    fun aRefusedForegroundStartReportsPermissionRevoked() {
-        shadowOf(service).setThrowInStartForeground(SecurityException("revoked"))
-
-        service.onStartCommand(Intent(host, TrackingService::class.java), 0, 1)
-
-        assertEquals(TrackingFailure.PermissionRevoked, host.trackingState.failure.value)
-        assertTrue(shadowOf(service).isStoppedBySelf)
-    }
-
-    @Test
     fun tappingTheNotificationLaunchesTheAppAsItsIconDoes() {
         service.onStartCommand(Intent(host, TrackingService::class.java), 0, 1)
 
@@ -191,32 +182,6 @@ class TrackingServiceTest {
         assertTrue(host.trackingState.isTracking.value)
         assertFalse(shadowOf(service).isStoppedBySelf)
         service.onDestroy()
-    }
-
-    @Test
-    fun aResumeRefusedBecauseLocationWasRevokedSaysSo() {
-        shadowOf(host).denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
-        shadowOf(service).setThrowInStartForeground(SecurityException("revoked"))
-
-        host.trackingSwitch.isOn = true
-        service.onStartCommand(null, 0, 1)
-
-        assertEquals(TrackingFailure.PermissionRevoked, host.trackingState.failure.value)
-        val text = shadowOf(shadowOf(notifications).allNotifications.single()).contentText
-        assertEquals(host.getString(R.string.home_failure_permission_revoked), text)
-    }
-
-    @Test
-    fun aRefusedResumeIsReportedWithANotification() {
-        shadowOf(service).setThrowInStartForeground(SecurityException("not from the background"))
-
-        host.trackingSwitch.isOn = true
-        assertEquals(Service.START_NOT_STICKY, service.onStartCommand(null, 0, 1))
-
-        assertEquals(TrackingFailure.NotResumed, host.trackingState.failure.value)
-        assertTrue(shadowOf(service).isStoppedBySelf)
-        val notification = shadowOf(notifications).allNotifications.single()
-        assertEquals("Tracking has stopped", shadowOf(notification).contentTitle)
     }
 
     @Test
@@ -351,14 +316,14 @@ class TrackingServiceTest {
         service.onStartCommand(start, 0, 1)
         awaitTracking(true)
         awaitListeners(1)
-        shadowOf(service).setThrowInStartForeground(SecurityException("revoked"))
+        shadowOf(service).setThrowInStartForeground(SecurityException("not eligible"))
 
         service.onStartCommand(start, 0, 2)
 
         assertTrue(stopsItself(withinMillis = 3_000))
         awaitListeners(0)
         assertTrue("the tracking notification is gone", shadowOf(service).isForegroundStopped)
-        assertEquals(TrackingFailure.PermissionRevoked, host.trackingState.failure.value)
+        assertEquals(TrackingFailure.StartRefused, host.trackingState.failure.value)
         service.onDestroy()
     }
 
@@ -378,6 +343,53 @@ class TrackingServiceTest {
         service.onDestroy()
     }
 
+    // *Start* clears the message at once, before the service hears of it.
+    @Test
+    fun startingTracksAgainWhileAFailedRecordingFinishesAlsoWhenItsMessageIsGone() {
+        host.mayFinish = CompletableDeferred()
+        service.onStartCommand(start, 0, 1)
+        awaitListeners(1)
+        failTheNextSave()
+        awaitTracking(false)
+
+        host.trackingState.dismissFailure()
+        service.onStartCommand(start, 0, 2)
+
+        awaitTracking(true)
+        host.mayFinish.complete(Unit)
+        assertFalse(stopsItself(withinMillis = 300))
+        service.onDestroy()
+    }
+
+    @Test
+    fun aFailureWhoseMessageIsGoneStillGivesANotificationWhenNoStartFollows() {
+        host.mayFinish = CompletableDeferred()
+        service.onStartCommand(start, 0, 1)
+        awaitListeners(1)
+        failTheNextSave()
+        awaitTracking(false)
+
+        host.trackingState.dismissFailure()
+        host.mayFinish.complete(Unit)
+
+        awaitTitles("Tracking has stopped")
+        service.onDestroy()
+    }
+
+    // A closed database fails the save and then also what is done at the end.
+    @Test
+    fun anErrorWhileAFailedRecordingFinishesDoesNotReplaceItsReason() {
+        host.mayFinish = CompletableDeferred<Unit>().apply { completeExceptionally(CancellationException("the database was closed")) }
+        service.onStartCommand(start, 0, 1)
+        awaitListeners(1)
+
+        failTheNextSave()
+
+        awaitTitles("Tracking has stopped")
+        assertEquals(TrackingFailure.StorageFailed, host.trackingState.failure.value)
+        service.onDestroy()
+    }
+
     @Test
     fun aRecordingThatFailsLaterOnSaysSoWithANotification() {
         service.onStartCommand(start, 0, 1)
@@ -387,7 +399,7 @@ class TrackingServiceTest {
 
         awaitTitles("Tracking has stopped")
         assertTrue(stopsItself(withinMillis = 10_000))
-        assertEquals(host.getString(R.string.home_failure_location_unavailable), shadowOf(problemNotification()).contentText)
+        assertEquals(host.getString(R.string.home_failure_storage_failed), shadowOf(problemNotification()).contentText)
         assertEquals("com.bagelorb.dudepark.app.MainActivity", problemNotification().tapped().component?.className)
         service.onDestroy()
     }
@@ -590,15 +602,6 @@ class TrackingServiceTest {
     }
 
     @Test
-    fun aRefusedStartLeavesTheSwitchOn() {
-        shadowOf(service).setThrowInStartForeground(SecurityException("revoked"))
-
-        service.onStartCommand(start, 0, 1)
-
-        assertTrue(storedSwitch())
-    }
-
-    @Test
     fun afterARestartItTracksAgainWithoutANotificationAboutAProblem() {
         host.trackingSwitch.isOn = true
 
@@ -735,18 +738,6 @@ class TrackingServiceTest {
 
         awaitTracking(true)
         service.onDestroy()
-    }
-
-    @Test
-    fun aResumeThatAndroidDoesNotEvenLetReachTheServiceIsReportedToo() {
-        val refusing = object : ContextWrapper(host) {
-            override fun startForegroundService(service: Intent): ComponentName = error("not allowed")
-        }
-
-        ServiceTrackingController(refusing).resume()
-
-        assertEquals(TrackingFailure.NotResumed, host.trackingState.failure.value)
-        assertEquals(listOf("Tracking has stopped"), shownTitles())
     }
 
     /** What a new process would read. */

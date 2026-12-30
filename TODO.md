@@ -14,8 +14,8 @@ phone, so there are no phone-check items. Finished items are removed; the specs 
 
 | State | Items |
 |-------|-------|
-| Being built | DP-12, DP-16, DP-17, DP-18 |
-| Chosen, starts when the one it waits for is merged | DP-14 (after DP-12), DP-25 (after DP-16), DP-20 (after DP-17) |
+| Being built | DP-14, DP-16, DP-17, DP-18 |
+| Chosen, starts when the one it waits for is merged | DP-25 (after DP-16), DP-20 (after DP-17) |
 | Waits for the owner | DP-10, DP-11, DP-27, DP-28, DP-30, DP-34, DP-37 |
 | Open, not chosen yet | DP-26, DP-29, DP-32, DP-33, DP-35, DP-36, DP-38, DP-39, DP-41 |
 | Postponed by the owner | DP-15, DP-19, DP-22, DP-23, DP-24, DP-31 |
@@ -51,19 +51,6 @@ Task · S · for the owner · related DP-32
 **See:** [Workflow](docs/development/workflow.md)
 
 ## Medium
-
-### DP-12: Give the real reason when tracking fails
-Bug · S · chosen
-
-A wrong reason sends the user to the wrong solution.
-
-- [ ] Give a database error while saving a loc its own reason; now it shows as `LocationUnavailable`
-- [ ] Give a refused foreground start (`IllegalStateException`) its own reason; now it can show as `PermissionRevoked`
-- [ ] Clear the message when *Start* is tapped; now it stays until the next successful start, also while the permission prompt is up
-
-**Done when:** Each failure has its own text, and an old one is gone after tapping *Start*.
-
-**See:** [Location](docs/design/location.md)
 
 ### DP-14: Keep Android from putting the app to sleep
 Improvement · S · chosen
