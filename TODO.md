@@ -39,19 +39,6 @@ GPS rests while the user is still, but polls at high accuracy every minute durin
 
 ## High
 
-### DP-5: Tracking comes back after a reboot or an app update
-Feature · M · needs a decision
-
-Tracking stays off after a reboot, an app update or a *Force stop*, and only the banner on Home says so. Phones often restart at night for updates, so the next parkings are missed. After a Force stop Android doesn't let an app start itself, so that case stays with the banner.
-
-- [ ] Decide: resume by itself, or only a notification with *Start*. Proposal: resume if it was on, otherwise do nothing
-- [ ] Remember that tracking was on. This changes the 2026-12-23 decision to store nothing
-- [ ] React to the reboot and to the app update; check what Android allows without background location, and fall back to a notification
-
-**Done when:** After a reboot with tracking on, recording goes on or a notification says it doesn't. With tracking off, nothing happens.
-
-**See:** [Keep tracking](docs/specs/keep-tracking.md), [Location](docs/design/location.md)
-
 ### DP-10: Reserve a vehicle for the next trip
 Feature · M · needs a decision · related DP-20
 

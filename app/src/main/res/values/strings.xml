@@ -33,10 +33,10 @@
     <string name="home_problem_location_off">Location is off. Turn it on in quick settings.</string>
     <string name="home_failure_permission_revoked">Tracking stopped: allow precise location in Settings › Apps › Dude Park › Permissions.</string>
     <string name="home_failure_location_unavailable">Tracking stopped: location provider failed. Check Google Play services, then start again.</string>
-    <string name="home_hint_may_not_resume">If Android closes the app, tracking may not resume. Allow it: Permissions › Location › Allow all the time.</string>
+    <string name="home_hint_may_not_resume">If the phone restarts or Android closes the app, tracking may not resume. Allow it: Permissions › Location › Allow all the time.</string>
     <string name="home_hint_notification_hidden">The tracking notification with its Stop button is hidden. Allow it: Notifications.</string>
     <string name="home_open_app_settings">Open app settings</string>
-    <string name="home_failure_not_resumed">Android closed the app and didn\'t let tracking resume. Start tracking again.</string>
+    <string name="home_failure_not_resumed">Android didn\'t let tracking resume. Location allowed all the time usually prevents this.</string>
     <string name="about_group_app">App</string>
     <string name="about_group_environment">Environment</string>
     <string name="about_group_permissions">Permissions</string>
@@ -184,6 +184,7 @@
     <string name="tracking_not_resumed_title">Tracking has stopped</string>
     <!-- Settings screen (Account › Settings): a title and a one-line summary per setting, named after its key (checked by SettingsStringsTest) -->
     <string name="settings_title">Settings</string>
+    <string name="tracking_not_resumed_tap">Android didn\'t let tracking resume. Tap to start it again.</string>
     <string name="tracking_blind_title">New parkings are not noticed</string>
     <string name="tracking_blind_no_background">Android gives the app no location in the background. Allow it: Permissions › Location › Allow all the time.</string>
     <string name="tracking_blind_no_locs">No location is coming in. Without reception that is normal; otherwise stop tracking and start it again.</string>
@@ -212,6 +213,8 @@
     <string name="settings_loaded">Settings loaded from the file.</string>
     <string name="settings_load_failed">That file is not a Dude Park settings file or export.</string>
 
+    <string name="setting_tracking_resumeAfterRestart_title">Resume tracking after a restart</string>
+    <string name="setting_tracking_resumeAfterRestart_summary">When the phone restarts or the app is updated while tracking is on, it goes on afterwards. Needs location allowed all the time.</string>
     <string name="setting_tracking_fixIntervalSeconds_title">Loc interval</string>
     <string name="setting_tracking_fixIntervalSeconds_summary">How often a location is requested while tracking. Applies when tracking starts.</string>
     <string name="setting_tracking_activityIntervalSeconds_title">Activity estimate interval</string>

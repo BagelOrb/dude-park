@@ -8,11 +8,18 @@ class FakeTrackingController : TrackingController {
     var stopCalls = 0
         private set
 
+    var resumeCalls = 0
+        private set
+
     override fun start() {
         startCalls++
     }
 
     override fun stop() {
         stopCalls++
+    }
+
+    override fun resume() {
+        resumeCalls++
     }
 }

@@ -10,6 +10,7 @@ import com.bagelorb.dudepark.domain.parkings.Parking
 import com.bagelorb.dudepark.domain.parkings.ParkingSource
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.feature.map.parkings.SystemParkingNotification
+import com.bagelorb.dudepark.feature.tracking.FakeHostApplication
 import com.bagelorb.dudepark.feature.tracking.TrackingService
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -19,6 +20,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
 /** The service casts the application to `TrackingHost`, so a wrong application only fails at runtime: run it with the real one. */
 @RunWith(RobolectricTestRunner::class)
@@ -35,15 +37,18 @@ class TrackingServiceHostTest {
         assertTrue(shadowOf(service).isStoppedBySelf)
     }
 
+    // Not the real application: that follows what is parked, so it takes away a notification about a made-up parking.
     @Test
+    @Config(application = FakeHostApplication::class)
     fun theNotificationsOfTrackingAndOfAParkingLeaveEachOtherAlone() {
-        val application = ApplicationProvider.getApplicationContext<DudeParkApplication>()
+        val application = ApplicationProvider.getApplicationContext<FakeHostApplication>()
         val manager = application.getSystemService(NotificationManager::class.java)
         val parked = SystemParkingNotification(application)
         val service = Robolectric.buildService(TrackingService::class.java).create().get()
         val parking = Parking(ParkingSource.Pin(1), 1_000, Place(52.0, 5.0), Transport.VEHICLE, vehicle = Vehicle(1, Transport.VEHICLE, 0, "Red car"))
 
         shadowOf(service).setThrowInStartForeground(SecurityException("not from the background"))
+        application.trackingSwitch.isOn = true
         service.onStartCommand(null, 0, 1) // can't resume
         parked.show(parking, latest = null, quiet = false, isHeard = true)
         assertEquals(setOf("tracking_problems", "parkings"), manager.activeNotifications.map { it.notification.channelId }.toSet())

@@ -41,6 +41,7 @@ class ManifestTest {
         assertEquals("com.bagelorb.dudepark.app.DudeParkApplication", info.applicationInfo?.className)
         assertTrue("com.bagelorb.dudepark.app.MainActivity" in info.activities.orEmpty().map { it.name })
         assertTrue("com.bagelorb.dudepark.app.ActivityEstimateReceiver" in info.receivers.orEmpty().map { it.name })
+        assertTrue("com.bagelorb.dudepark.app.RestartReceiver" in info.receivers.orEmpty().map { it.name })
         assertTrue("com.bagelorb.dudepark.feature.tracking.TrackingService" in info.services.orEmpty().map { it.name })
     }
 
