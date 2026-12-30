@@ -375,6 +375,20 @@ class TrackingViewModelTest {
     }
 
     @Test
+    fun aRestrictionInTheBackgroundIsHintedUntilItIsLifted() = runTest {
+        prerequisites.backgroundLocation = true
+        prerequisites.restricted = true
+        val vm = viewModel()
+        runCurrent()
+        assertEquals(listOf(TrackingHint.BackgroundRestricted), vm.uiState.value.hints)
+
+        prerequisites.restricted = false
+        vm.onResumed()
+        runCurrent()
+        assertEquals(emptyList<TrackingHint>(), vm.uiState.value.hints)
+    }
+
+    @Test
     fun beforeLocationIsAllowedThereAreNoHintsAsStartAsksFirst() = runTest {
         prerequisites.access = LocationAccess.None
         prerequisites.backgroundLocation = false

@@ -81,6 +81,7 @@ class AboutViewModel(
         val permissions = PermissionStates(
             prerequisites.locationAccess(), prerequisites.backgroundLocationGranted(),
             prerequisites.notificationsGranted(), prerequisites.activityRecognitionGranted(),
+            prerequisites.backgroundRestricted(),
         )
         val activityRecognition = when {
             !environment.playServicesAvailable() -> ActivityRecognitionStatus.NoPlayServices

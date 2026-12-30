@@ -101,6 +101,20 @@ class TrackingBannerTest {
     }
 
     @Test
+    fun whatTheUserCouldStillAllowSharesOneButton() {
+        for (hints in listOf(listOf(TrackingHint.BackgroundRestricted), TrackingHint.entries.toList())) {
+            val state = TrackingUiState(isTracking = true, hints = hints, isLoaded = true)
+            val host = ComposeHost {
+                TestTheme { TrackingContent(state, onStart = {}, onStop = {}, onOpenAppSettings = {}, onOpenSettings = {}) }
+            }
+            host.shoot(if (hints.size == 1) "tracking-hint-restricted" else "tracking-hints-all")
+
+            assertEquals(1, textsOf(host).count { it.startsWith("Android restricts the app in the background") })
+            assertEquals(1, textsOf(host).count { it == "Open app settings" })
+        }
+    }
+
+    @Test
     fun eachFailureHasItsOwnText() {
         val texts = TrackingFailure.entries.map { failure ->
             val state = TrackingUiState(failure = failure, isLoaded = true)

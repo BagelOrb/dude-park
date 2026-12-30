@@ -132,7 +132,7 @@ no line when there is none, or when it only says *Tilting* or *Unknown*) and **R
 denied or only approximate, location switched off in the system (re-checked
 each time the screen resumes), tracking stopped by itself or couldn't start ([why](location.md), until *Start* is tapped), the activity
 recognition permission missing, or, once precise location is allowed, a hint
-that background location or notifications aren't, with an **Open app settings** button. Start asks for fine + coarse location and, on
+that the phone [restricts the app in the background](location.md#restricted) or that background location or notifications aren't allowed, with one **Open app settings** button for all. Start asks for fine + coarse location and, on
 Android 13+, notifications, and on Android 10+ activity recognition (optional:
 tracking starts without it). The tracking notification has a title and a Stop
 action; tapping it brings the app forward, as its launcher icon does. Swiped
@@ -375,7 +375,7 @@ all settings.
   (API level), Google Play services version, activity recognition
   (`available`, `no-play-services` or `not-granted`), MapLibre version, map
   tiles host. **Permissions**: location (precise / approximate / denied),
-  background location, notifications, physical activity. **Data**: locs,
+  background location, notifications, physical activity, and background use (allowed / [restricted](location.md#restricted)). **Data**: locs,
   activity estimates, oldest loc date, database size, last backup (or
   "never"), imported file (the name of the export being viewed, or "none") and Parking marks (count). A value that can't be read shows "—". The pure `AboutRows`
   builder turns `AboutData` into the rows; values are selectable and *Copy

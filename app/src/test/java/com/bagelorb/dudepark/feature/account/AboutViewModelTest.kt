@@ -120,6 +120,19 @@ class AboutViewModelTest {
     }
 
     @Test
+    fun aRestrictionInTheBackgroundShowsUntilItIsLiftedInTheSystemSettings() = runTest {
+        prerequisites.restricted = true
+        val vm = viewModel()
+        runCurrent()
+        assertTrue(vm.uiState.value.data.permissions.backgroundRestricted)
+
+        prerequisites.restricted = false
+        vm.onResumed()
+        runCurrent()
+        assertFalse(vm.uiState.value.data.permissions.backgroundRestricted)
+    }
+
+    @Test
     fun permissionsGrantedInSystemSettingsShowWhenTheScreenResumes() = runTest {
         prerequisites.access = LocationAccess.None
         prerequisites.notifications = false

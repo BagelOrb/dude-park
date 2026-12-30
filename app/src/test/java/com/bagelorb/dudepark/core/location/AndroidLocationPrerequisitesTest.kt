@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.core.location
 
+import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.experimental.categories.Category
@@ -33,6 +35,17 @@ class AndroidLocationPrerequisitesTest {
         shadowOf(manager).setLocationEnabled(on)
         app.sendBroadcast(Intent(LocationManager.MODE_CHANGED_ACTION))
         shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @Test
+    fun aRestrictionInTheBackgroundIsReadEachTime() {
+        val activityManager = shadowOf(app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager)
+        val prerequisites = AndroidLocationPrerequisites(app)
+        assertFalse(prerequisites.backgroundRestricted())
+        activityManager.setBackgroundRestricted(true)
+        assertTrue(prerequisites.backgroundRestricted())
+        activityManager.setBackgroundRestricted(false)
+        assertFalse(prerequisites.backgroundRestricted())
     }
 
     @Test

@@ -55,6 +55,8 @@ fun AboutContent(state: AboutUiState, modifier: Modifier = Modifier) {
         approximate = stringResource(R.string.about_value_approximate),
         denied = stringResource(R.string.about_value_denied),
         granted = stringResource(R.string.about_value_granted),
+        allowed = stringResource(R.string.about_value_allowed),
+        restricted = stringResource(R.string.about_value_restricted),
     )
     val zone = ZoneId.systemDefault()
     val groups = AboutRows.build(state.data, texts, zone)
