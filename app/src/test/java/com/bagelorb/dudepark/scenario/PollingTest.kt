@@ -17,7 +17,6 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.experimental.categories.Category
 
@@ -31,14 +30,18 @@ class PollingTest {
     @Test
     fun askingLessOftenCostsNoParkings() {
         val before = runs(isAdaptive = false)
-        val after = runs(isAdaptive = true)
-        val text = table(before, after)
+        val phones = Network.entries.associateWith { runs(isAdaptive = true, network = it) }
+        val text = table(before, phones)
         println(text)
         File("build/scenarios").apply { mkdirs() }.resolve("polling.md").writeText(text)
 
-        assertEquals(text, emptyList<String>(), worse(Quality(before), Quality(after)))
-        val (cost, oldCost) = costOf(after) to costOf(before)
-        assertTrue("$cost, was $oldCost", cost.gpsAsks < 0.7 * oldCost.gpsAsks && cost.gpsSeconds < 0.6 * oldCost.gpsSeconds)
+        val failures = phones.flatMap { (network, after) ->
+            val (cost, oldCost) = costOf(after) to costOf(before)
+            val (asks, seconds) = MOST.getValue(network)
+            val isCostly = cost.gpsAsks > asks * oldCost.gpsAsks || cost.gpsSeconds > seconds * oldCost.gpsSeconds
+            (worse(Quality(before), Quality(after)) + listOfNotNull("$cost, was $oldCost".takeIf { isCostly })).map { "$network: $it" }
+        }
+        assertEquals(text, emptyList<String>(), failures)
     }
 
     private fun worse(old: Quality, new: Quality) = listOfNotNull(
@@ -78,14 +81,13 @@ class PollingTest {
 
     private fun costOf(runs: List<Run>) = runs.map { it.cost }.reduce { a, b -> a + b }
 
-    private fun runs(isAdaptive: Boolean, googles: List<Google> = GOOGLES, secondsPerTrackLoc: Int? = null): List<Run> {
+    private fun runs(isAdaptive: Boolean, googles: List<Google> = GOOGLES, network: Network = Network.WIFI, secondsPerTrackLoc: Int? = null): List<Run> {
         val jobs = SCENARIOS.flatMap { scenario -> googles.flatMap { google -> SEEDS.map { Triple(scenario, google, it * 1000L) } } }
-        return jobs.inParallel { (scenario, google, seed) -> run(scenario, google, seed, isAdaptive, secondsPerTrackLoc) }
+        return jobs.inParallel { (scenario, google, seed) -> run(scenario, scenario.phone.with(google, network), google, seed, isAdaptive, secondsPerTrackLoc) }
     }
 
-    private fun run(scenario: Scenario, google: Google, seed: Long, isAdaptive: Boolean, secondsPerTrackLoc: Int?): Run {
+    private fun run(scenario: Scenario, phone: Phone, google: Google, seed: Long, isAdaptive: Boolean, secondsPerTrackLoc: Int?): Run {
         val day = TrueDay(seed).apply(scenario.day)
-        val phone = scenario.phone.with(google)
         val sky = phone.sky(day, START, seed + 1).let { sky ->
             if (secondsPerTrackLoc == null) sky else skyOf((0 until sky.seconds step secondsPerTrackLoc).mapNotNull { sky.loc(it, true) }, START, seed)
         }
@@ -133,7 +135,8 @@ class PollingTest {
         return pins.stored
     }
 
-    private fun table(before: List<Run>, after: List<Run>) = buildString {
+    private fun table(before: List<Run>, phones: Map<Network, List<Run>>) = buildString {
+        val after = phones.getValue(Network.WIFI)
         fun row(name: String, vararg cells: Any) = appendLine("| $name | " + cells.joinToString(" | ") { if (it is Double) String.format(Locale.ROOT, "%.1f", it) else "$it" } + " |")
         val both = listOf("before" to before, "after" to after)
         appendLine("| Per hour | GPS asked | Asked without GPS | GPS on, s (est.) | Wake-ups | Locs | mAh (est.) |\n|---|--:|--:|--:|--:|--:|--:|")
@@ -143,6 +146,11 @@ class PollingTest {
                 val cost = costOf(runs.filter(isIn))
                 row("$name, $time", cost.gpsAsks / cost.hours, cost.otherAsks / cost.hours, cost.gpsSeconds / cost.hours, cost.wakeUps / cost.hours, cost.locs / cost.hours, cost.milliampHours / cost.hours)
             }
+        }
+        appendLine("\n| Without GPS the phone finds | GPS asked per hour | GPS on, s per hour (est.) | mAh per hour (est.) | Found | Extra pins | Metres off | Minutes until found |\n|---|--:|--:|--:|--:|--:|--:|--:|")
+        for ((name, runs) in listOf("every minute (before)" to before) + phones.map { (network, runs) -> network.name.lowercase().replace('_', ' ') to runs }) {
+            val (cost, quality) = costOf(runs) to Quality(runs)
+            row(name, cost.gpsAsks / cost.hours, cost.gpsSeconds / cost.hours, cost.milliampHours / cost.hours, "${quality.found} of ${quality.all}", quality.extra, quality.meters, quality.minutes)
         }
         appendLine("\n| GPS asked per hour of | before | after | after, without GPS |\n|---|--:|--:|--:|")
         for (activityClass in ActivityClass.entries) {
@@ -165,6 +173,9 @@ class PollingTest {
         val SEEDS = 1..20
         val GOOGLES = listOf(Google.RIGHT, Google.VAGUE, Google.LATE, Google.SILENT)
         const val PERCENT = 0.01
+
+        /** The most GPS locs asked for and time of GPS, as a share of what asking every minute takes. */
+        val MOST = mapOf(Network.WIFI to (0.7 to 0.65), Network.CELL_TOWERS to (0.8 to 0.75), Network.NONE to (0.8 to 0.75))
         const val FOUND_METERS = 150.0
         const val FOUND_SECONDS = 900
     }

@@ -22,7 +22,7 @@ class PollPlanTest {
     private val sparse = Poll(120_000, minIntervalMillis = 60_000, isUrgent = false)
 
     private fun loc(minute: Int, eastMeters: Double, accuracyMeters: Float = 5f, metersPerSecond: Float? = null) =
-        plan.onLoc(aLoc(longitude = SimulatedLog.longitudeOf(eastMeters), accuracyMeters = accuracyMeters, time = at(minute)).copy(speedMetersPerSecond = metersPerSecond))
+        plan.onLoc(aLoc(longitude = SimulatedLog.longitudeOf(eastMeters), accuracyMeters = accuracyMeters, time = at(minute)).copy(speedMetersPerSecond = metersPerSecond), usedGps = true)
 
     private fun estimate(minute: Int, type: ActivityType, confidence: Int = 90) = plan.onEstimate(ActivityEstimate(at(minute), mapOf(type to confidence)))
 
@@ -127,10 +127,52 @@ class PollPlanTest {
             estimate(it, ActivityType.UNKNOWN)
             loc(it, 0.0)
         }
-        estimate(10, ActivityType.UNKNOWN)
+        estimate(9, ActivityType.UNKNOWN)
         assertEquals(sparse.copy(needsGps = false), plan.poll)
-        estimate(11, ActivityType.UNKNOWN)
+        estimate(10, ActivityType.UNKNOWN)
 
+        assertEquals("in time to leave no recording gap", dense, plan.poll)
+    }
+
+    /** In one place, with estimates that have no idea. */
+    private fun stay(minutes: IntRange, eastMeters: Double = 0.0) = minutes.forEach {
+        estimate(it, ActivityType.UNKNOWN)
+        loc(it, eastMeters)
+    }
+
+    @Test
+    fun whereNoLocComesWithoutGpsItStaysOnForTheRestOfTheStay() {
+        stay(0..6)
+        estimate(10, ActivityType.UNKNOWN)
+        stay(10..30)
+        assertEquals(sparse, plan.poll)
+        stay(31..38, eastMeters = 1_000.0)
+
+        assertEquals("elsewhere it can work again", sparse.copy(needsGps = false), plan.poll)
+    }
+
+    @Test
+    fun aLocWithoutGpsThatIsTooCoarseIsOfNoUseAndKeepsGpsOnForTheRestOfTheStay() {
+        stay(0..6)
+        val coarse = aLoc(longitude = SimulatedLog.longitudeOf(900.0), accuracyMeters = 1_200f, time = at(8))
+        assertEquals(false, plan.onLoc(coarse, usedGps = false))
         assertEquals(dense, plan.poll)
+        stay(8..20)
+
+        assertEquals(sparse, plan.poll)
+    }
+
+    // The source begins a new plan each time that recording goes on after the user was still.
+    @Test
+    fun aNewPlanCanBeToldWhereTheNetworkIsOfNoUse() {
+        stay(0..6)
+        estimate(10, ActivityType.UNKNOWN)
+        val next = PollPlan(pollRulesOf(testSettingsRepository().settings.value, Duration.ofMinutes(1)), plan.noNetworkAt)
+        (20..27).forEach {
+            next.onEstimate(ActivityEstimate(at(it), mapOf(ActivityType.UNKNOWN to 40)))
+            next.onLoc(aLoc(longitude = SimulatedLog.longitudeOf(0.0), time = at(it)), usedGps = true)
+        }
+
+        assertEquals(sparse, next.poll)
     }
 }

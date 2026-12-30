@@ -35,7 +35,11 @@ data class PollRules(
  * goes on, and staying in one place. Any doubt ends that. A ride at a normal speed is always watched closely: it can end at any moment,
  * and then the place where the vehicle stands is only as good as the last loc before that.
  */
-class PollPlan(private val rules: PollRules) {
+class PollPlan(private val rules: PollRules, noNetworkAt: Loc? = null) {
+    /** Where the user stayed when asking without GPS gave nothing or too coarse a loc, until they are elsewhere. GPS stays on there. */
+    var noNetworkAt: Loc? = noNetworkAt
+        private set
+
     private val dense = Poll(rules.interval.toMillis())
     private val sparse = Poll(rules.sparseInterval.toMillis(), minIntervalMillis = dense.intervalMillis, isUrgent = false)
 
@@ -53,7 +57,13 @@ class PollPlan(private val rules: PollRules) {
     var poll: Poll = dense
         private set
 
-    fun onLoc(loc: Loc) {
+    /** Whether [loc] is worth recording: one without GPS that is too coarse to tell where the user is, isn't, as one with GPS follows. */
+    fun onLoc(loc: Loc, usedGps: Boolean): Boolean {
+        if (!usedGps && !isAccurate(loc)) {
+            onNoNetwork()
+            return false
+        }
+        if (isAccurate(loc) && noNetworkAt?.let { meters(it, loc) > rules.nearMeters } == true) noNetworkAt = null
         recent.addLast(loc)
         while (recent.size > 1 && recent[1].time <= loc.time - rules.stayTime) recent.removeFirst()
         poll = when {
@@ -62,12 +72,18 @@ class PollPlan(private val rules: PollRules) {
             loc.time < closeUntil -> dense
 
             // Without estimates only the locs can tell that one leaves, so then they have to be good.
-            isStaying() -> sparse.copy(needsGps = Duration.between(lastEstimate, loc.time) > rules.sparseInterval)
+            isStaying() -> sparse.copy(needsGps = noNetworkAt != null || Duration.between(lastEstimate, loc.time) > rules.sparseInterval)
 
             isWalking() -> sparse
 
             else -> dense
         }
+        return true
+    }
+
+    private fun onNoNetwork() {
+        noNetworkAt = recent.lastOrNull(::isAccurate)
+        poll = dense
     }
 
     /** An estimate can only make the locs come sooner: whether they can do with less, the next one shows. */
@@ -81,8 +97,13 @@ class PollPlan(private val rules: PollRules) {
             poll = dense
         }
         val last = recent.lastOrNull()
-        val isLate = last != null && Duration.between(last.time, estimate.time) > rules.sparseInterval.multipliedBy(2)
-        if (isLate) poll = dense // no locs come in this way
+        val waited = if (last == null) Duration.ZERO else Duration.between(last.time, estimate.time)
+        when {
+            // Sooner than with GPS, so that one with GPS comes before there is a recording gap.
+            !poll.needsGps && waited > rules.sparseInterval + rules.interval -> onNoNetwork()
+
+            waited > rules.sparseInterval.multipliedBy(2) -> poll = dense // no locs come in this way
+        }
     }
 
     /** Whether the last two moves were, as one loc far off mustn't count, and the phone itself doesn't say that it goes slower. */

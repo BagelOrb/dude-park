@@ -39,6 +39,18 @@ enum class Google {
     SILENT,
 }
 
+/** What a phone finds when it is asked for a loc without GPS. How good each is, is a guess. */
+enum class Network {
+    /** Mostly 20 to 60 m off, now and then hundreds. */
+    WIFI,
+
+    /** Around a kilometre off, and honest about it. */
+    CELL_TOWERS,
+
+    /** Nothing at all, as without a data connection. */
+    NONE,
+}
+
 /**
  * A phone that records a [TrueDay]. Successive errors of the locs are alike, as real ones are. Indoors the locs come from the network:
  * no speed, less accurate, now and then hundreds of metres off, and honest about it. A share [wildShare] of all locs is far off while
@@ -49,19 +61,20 @@ class Phone(
     private val hasSpeeds: Boolean = true,
     private val wildShare: Double = 0.0,
     private val secondsPerLoc: Int = 20,
+    private val network: Network = Network.WIFI,
 ) {
     fun record(day: TrueDay, start: Instant, seed: Long): Recording =
         Recording(locs(day, start, Random(seed)), google.estimates(start, day.moments.size, seed + 1) { second -> day.moments[second].activityClass })
 
-    /** The same phone with another [google]. */
-    fun with(google: Google) = Phone(google, hasSpeeds, wildShare, secondsPerLoc)
+    /** The same phone with another [google] and [network]. */
+    fun with(google: Google, network: Network = Network.WIFI) = Phone(google, hasSpeeds, wildShare, secondsPerLoc, network)
 
     fun estimates(day: TrueDay, start: Instant, seed: Long): List<ActivityEstimate> =
         google.estimates(start, day.moments.size, seed) { second -> day.moments[second].activityClass }
 
     /**
      * What this phone finds at any second it is asked. The errors go on whether it is asked or not, so two ways of asking meet the same
-     * ones and differ only by when they ask. Without GPS the loc comes from Wi-Fi: a guess of how good that is.
+     * ones and differ only by when they ask. Without GPS the loc comes from the [network].
      */
     fun sky(day: TrueDay, start: Instant, seed: Long): Sky {
         val random = Random(seed)
@@ -79,10 +92,26 @@ class Phone(
             val chances = Random(seed * SEED_STEP + second).also { it.nextLong() }
             val worse = if (needsGps) 1.0 else NETWORK_ERROR
             val off = Spot(errors[second].east * worse, errors[second].north * worse)
-            loc(seen, start.plusSeconds(second.toLong()), off, chances).takeIf { moment.reception != Reception.NONE }
-                ?.let { it.copy(accuracyMeters = checkNotNull(it.accuracyMeters) * worse.toFloat()) }
+            val time = start.plusSeconds(second.toLong())
+            when {
+                moment.reception == Reception.NONE || (!needsGps && network == Network.NONE) -> null
+                !needsGps && network == Network.CELL_TOWERS -> cellLoc(moment.spot, time, errors[second])
+                else -> loc(seen, time, off, chances).let { it.copy(accuracyMeters = checkNotNull(it.accuracyMeters) * worse.toFloat()) }
+            }
         }
     }
+
+    private fun cellLoc(spot: Spot, time: Instant, error: Spot) = Loc(
+        latitude = SimulatedLog.latitudeOf(spot.north + error.north * CELL_SIGMA_METERS),
+        longitude = SimulatedLog.longitudeOf(spot.east + error.east * CELL_SIGMA_METERS),
+        accuracyMeters = (CELL_SIGMA_METERS * RADIUS_68).toFloat(),
+        altitudeMeters = null,
+        speedMetersPerSecond = null,
+        bearingDegrees = null,
+        time = time,
+        provider = "fused",
+        extra = null,
+    )
 
     private fun locs(day: TrueDay, start: Instant, random: Random): List<Loc> {
         val locs = ArrayList<Loc>()
@@ -142,6 +171,7 @@ class Phone(
 
         /** So much worse than indoors with GPS is a loc without it: mostly 20 to 60 m. */
         const val NETWORK_ERROR = 2.0
+        const val CELL_SIGMA_METERS = 800.0
         const val SEED_STEP = 1_000_003L
 
         /** The radius that holds 68 % of a round normal error, in standard deviations. */

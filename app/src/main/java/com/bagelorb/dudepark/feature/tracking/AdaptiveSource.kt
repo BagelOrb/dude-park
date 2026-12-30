@@ -36,6 +36,10 @@ class AdaptiveSource(
     private val settings: SettingsRepository,
     private val isVisible: StateFlow<Boolean>,
 ) : LocationSource by source {
+    /** Outlives a plan, as recording begins anew after the user was still, often at the same place. */
+    @Volatile
+    private var noNetworkAt: Loc? = null
+
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun locs(intervalMillis: Long, onCancelled: suspend (List<Loc>) -> Unit): Flow<Loc> = flow {
         val rules = pollRulesOf(settings.settings.value, Duration.ofMillis(intervalMillis))
@@ -43,28 +47,35 @@ class AdaptiveSource(
             emitAll(poller.locs(Poll(intervalMillis)))
             return@flow
         }
-        val plan = PollPlan(rules)
+        val plan = PollPlan(rules, noNetworkAt)
         val planned = MutableStateFlow(plan.poll)
         val asked = combine(planned, isVisible) { poll, visible -> if (visible) Poll(intervalMillis) else poll }.distinctUntilChanged()
         // The first one is the newest of before this: it says nothing about now.
         val estimated = estimates.observeLatest().drop(1).filterNotNull().distinctUntilChanged()
         var last: Loc? = null
-        merge(asked.flatMapLatest(poller::locs).map(Event::Polled), estimated.map(Event::Estimated)).collect { event ->
+        val polled = asked.flatMapLatest { poll -> poller.locs(poll).map { Event.Polled(it, poll.needsGps) } }
+        merge(polled, estimated.map(Event::Estimated)).collect { event ->
             when (event) {
                 is Event.Estimated -> plan.onEstimate(event.estimate)
 
-                is Event.Polled -> if (event.loc.time != last?.time) {
-                    last = event.loc
-                    plan.onLoc(event.loc)
-                    emit(event.loc)
+                is Event.Polled -> if (!event.loc.isOlderThan(last, rules.sparseInterval)) {
+                    val isOfUse = plan.onLoc(event.loc, event.usedGps)
+                    if (isOfUse) {
+                        last = event.loc
+                        emit(event.loc)
+                    }
                 }
             }
+            noNetworkAt = plan.noNetworkAt
             planned.value = plan.poll
         }
     }
 
+    /** Whether this is [last] again or one from before it. If it is by more than the [longest] time between two, the clock was set back. */
+    private fun Loc.isOlderThan(last: Loc?, longest: Duration) = last != null && time <= last.time && time >= last.time - longest
+
     private sealed interface Event {
-        class Polled(val loc: Loc) : Event
+        class Polled(val loc: Loc, val usedGps: Boolean) : Event
 
         class Estimated(val estimate: ActivityEstimate) : Event
     }

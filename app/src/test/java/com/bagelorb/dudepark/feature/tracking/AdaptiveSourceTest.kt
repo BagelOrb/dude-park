@@ -74,6 +74,32 @@ class AdaptiveSourceTest {
         assertEquals(4, received.size)
     }
 
+    // Play services may begin a request with a loc it already has; the log is in order.
+    @Test
+    fun aLocFromBeforeTheLastOneIsLeftOutUnlessTheClockWasSetBack() = recording {
+        fast(5..6)
+        fast(5..5)
+        assertEquals(2, received.size)
+        fast(0..0)
+
+        assertEquals(3, received.size)
+    }
+
+    @Test
+    fun aLocWithoutGpsThatIsTooCoarseIsNotRecordedAndGpsIsAskedAtOnce() = recording {
+        (0..8).forEach {
+            val time = start + Duration.ofMinutes(it.toLong())
+            estimates.save(ActivityEstimate(time, mapOf(ActivityType.UNKNOWN to 40)))
+            runCurrent()
+            stream.emit(aLoc(accuracyMeters = if (it == 8) 1_200f else 5f, time = time))
+            runCurrent()
+        }
+
+        assertEquals(8, received.size)
+        assertEquals(listOf(true, false, true), polls.map { it.needsGps })
+        assertEquals(Poll(60_000), polls.last())
+    }
+
     @Test
     fun whileTheAppIsVisibleItAsksAsOftenAsItWasTold() = recording {
         fast(0..2)

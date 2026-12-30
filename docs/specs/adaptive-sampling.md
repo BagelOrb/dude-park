@@ -19,7 +19,7 @@ at each loc; the first line that applies wins.
 | has the app open | a visible screen | normal, with GPS: they may be looking at it |
 | travels fast | the last two moves were `tracking.fastKmh` (70 km/h) or more, beyond the errors, and the phone doesn't say it goes slower | sparse |
 | may be changing how they move | an estimate sure of another class than the last sure one, less than `tracking.steadyMinutes` (5 min) ago | normal; the first one at once |
-| stays in one place | all locs of the last `tracking.stayMinutes` (6 min) are within `pins.nearMeters` of the newest, which is accurate enough to tell | sparse; without GPS while activity estimates come in |
+| stays in one place | all locs of the last `tracking.stayMinutes` (6 min) are within `pins.nearMeters` of the newest, which is accurate enough to tell | sparse; without GPS while activity estimates come in and [the network can place the phone](#without-gps) |
 | walks on | sure of *On foot* for `tracking.steadyMinutes`, estimates still coming, and the last loc at a walking pace | sparse |
 | does anything else, such as a ride in town | | normal |
 
@@ -30,6 +30,16 @@ at each loc; the first line that applies wins.
 - **Off:** a sparse interval no longer than the normal one turns all of it off.
 - **Others' locs are free:** while sparse, a loc that another app makes the phone find, such as navigation, is still taken once a minute.
 - **A loc is late** ([blind](../design/location.md#blind)) only after the longest of the two intervals.
+
+### Without GPS
+Wi-Fi places a phone within tens of metres, but some phones and places have only cell towers, or nothing. While the user stays in one place:
+- **Too coarse:** a loc less accurate than `pins.nearMeters` isn't recorded, as it can't tell whether the user left. One with GPS is asked for at once.
+- **Too late:** none within the sparse interval and the normal one together (3 min). Then too GPS is asked at once, in time to leave no recording gap.
+- **GPS stays on for the rest of the stay** after either, also when recording goes on after a rest, until an accurate loc is elsewhere. So one coarse
+  loc on good Wi-Fi costs some of the saving.
+
+A loc from before the last one is dropped, as Play services can begin with one it still had. Only if it is older by more than the sparse interval
+was the clock set back, and then it counts.
 
 ## Decided against
 - **A sparse ride at a normal speed**, with Google sure of *Vehicle* or *Bicycle* for a while. It saved 9 % more GPS with a Google that is
@@ -46,7 +56,8 @@ at each loc; the first line that applies wins.
 ## How it is tested
 - `PollPlanTest` and `AdaptiveSourceTest`: the rules above, one by one.
 - `PollingTest` (a simulation) sends the real `StillSkippingSource`, `AdaptiveSource` and `PollPlan` through the [test journeys](../development/test-journeys.md), each day
-  with a Google that is right, vague, late or silent, against the same days asked every minute. It fails when more than 1 % of the parkings are lost or
+  with a Google that is right, vague, late or silent, against the same days asked every minute. It does so for a phone that without GPS finds good Wi-Fi locs,
+  only cell towers, or nothing. The same limits for the parkings hold for each; the least saving is set per kind. It fails when more than 1 % of the parkings are lost or
   wrong ones come, when they are found later or further off, or when the saving is gone.
 - `RealTracksTest` does the same on the [real tracks](../development/test-journeys.md#real-tracks), in CI: at most one car and one bicycle fewer.
 
@@ -55,5 +66,7 @@ For the decisions and the detection it is: `PollingTest` asks a made-up phone di
 equally many parkings. What it can't show:
 - A GPS that was off needs time, and its first loc can be worse than that of one that was always on, more so between buildings. The
   tracks come from GPS that was always on.
+- **Stale network locs.** Without GPS Play services may give a loc that is minutes old, accurate for where the user was then. Right after leaving
+  that can look like staying; the made-up locs without GPS are always of the moment itself.
 - Play services decides itself when GPS goes on, and may give a loc sooner, later or from another app.
 - Locs without GPS are made up in both, with a guessed error, as are Google's estimates on the real tracks.
