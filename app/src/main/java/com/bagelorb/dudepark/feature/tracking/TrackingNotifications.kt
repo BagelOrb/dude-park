@@ -18,7 +18,7 @@ internal class TrackingNotifications(private val context: Context) {
     fun tracking(stop: Intent, swiped: Intent): Notification {
         createChannel(TRACKING_CHANNEL, NotificationManagerCompat.IMPORTANCE_LOW, R.string.tracking_channel_name)
         return NotificationCompat.Builder(context, TRACKING_CHANNEL)
-            .setSmallIcon(R.drawable.ic_launcher)
+            .setSmallIcon(R.drawable.ic_pin_parking)
             .setContentTitle(context.getString(R.string.tracking_notification_title))
             .setContentIntent(openApp())
             .setDeleteIntent(toService(SWIPED_REQUEST, swiped))

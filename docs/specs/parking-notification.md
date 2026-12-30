@@ -13,7 +13,7 @@ without being opened. It states where the vehicle is and asks nothing: *"Was thi
 - Problems with tracking, which have a channel of their own.
 
 ## User stories
-1. I park and walk off. A few minutes later: *Red car parked · 180 m from where you were at 14:37*.
+1. I park and walk off. A few minutes later: *Red car parked · 180 m away at 14:37*.
 2. I still stand at the car and it says 400 m. I press *Change location* and am in the editor for that parking.
 3. I want to add a photo. I tap the notification and have the details of the parking.
 4. I drive off again, and the notification is gone.
@@ -21,11 +21,11 @@ without being opened. It states where the vehicle is and asks nothing: *"Was thi
 ## What it says
 | | Title | Text | Tap | Button |
 |-|-------|------|-----|--------|
-| Tracked vehicle | *Red car parked* | how far it is from where the phone was, and when | the details on Home | *Change location*, on Home |
-| Guess | *Drive ended*, *Bicycle ride ended* | the same | the same | the same |
+| Tracked vehicle | *Red car parked* | *180 m away at 14:37* | the details on Home | *Change location*, on Home |
+| Guess | *Drive ended*, *Bicycle ride ended* | *Parked vehicle 180 m away at 14:37* | the same | the same |
 
-The time in its header is that of the parking. The distance is from the newest loc, with its time, as on Home, so it doesn't become untrue while one
-walks on. Of a guess only the trip is known, so that is all it says.
+The time in its header is that of the parking. The distance is from the newest loc, with its time, so it doesn't become untrue while one
+walks on. Of a guess only the trip is known, so the title is about that.
 
 ## When it appears
 - **As soon as the pin is set:** a trip has ended after `pins.minStopMinutes` without the vehicle, or when tracking is stopped. A later look can still withdraw the pin; waiting
@@ -37,7 +37,8 @@ walks on. Of a guess only the trip is known, so that is all it says.
 - **Not for what the user set.**
 
 ## For which vehicles
-- **Tracked vehicles**, with a sound.
+- **Tracked vehicles**, with a sound, unless the phone is still there (within `pins.nearMeters` of the pin) when the parking is noticed: that can be a jam or
+  a ferry, with the driver at the wheel. Then it stands there silently, and walking away later makes no sound either.
 - **A guess only while no vehicle is tracked** and guesses are shown (`pins.showGuesses`), without a sound. Then a guess is all that Home has. With a tracked vehicle, a trip with something else is mostly a bus, and
   somebody who commutes by bus would hear about it every day.
 - When a bus takes the pin of the car, it is about the car, and wrong: just what *Change location* is for.

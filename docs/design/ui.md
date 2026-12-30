@@ -46,7 +46,7 @@ off) or *Show guesses*, with *Don't ask again* (`pins.askAboutGuesses` off). It 
 (`PinLook.isGuess`), and what has left is faded. Badges in lists (`PinBadge`) look the same. No sentence says how sure the app is or who set a pin.
 Around each is a shaded circle of its accuracy, as around the locs of the raw data: that of the end of the trip, or what the user said. Where it isn't known the circle is `pins.handAccuracyMeters`.
 
-**Notification after parking** ([spec](../specs/parking-notification.md)): *Red car parked*, with how far that is from where the phone was. A tap opens the
+**Notification after parking** ([spec](../specs/parking-notification.md)): *Red car parked*, with how far away that was and when. A tap opens the
 details of that parking here, *Change location* its location chooser. There is one at most; it goes when the vehicle leaves.
 
 ## Location chooser (`LocationChooser`)

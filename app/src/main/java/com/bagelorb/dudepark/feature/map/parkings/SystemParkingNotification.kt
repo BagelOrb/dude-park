@@ -35,9 +35,9 @@ class SystemParkingNotification(private val context: Context) : ParkingNotificat
         val details = opening(OpenParking(pinId, changesLocation = false), DETAILS_REQUEST)
         val change = opening(OpenParking(pinId, changesLocation = true), CHANGE_REQUEST)
         val notification = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_launcher)
+            .setSmallIcon(R.drawable.ic_pin_parking)
             .setContentTitle(titleOf(parking))
-            .setContentText(latest?.let { context.distanceText(parking, it) })
+            .setContentText(latest?.let { context.distanceText(parking, it, awayOf(parking)) })
             .setWhen(parking.timeMillis)
             .setShowWhen(true)
             .setContentIntent(details)
@@ -57,6 +57,10 @@ class SystemParkingNotification(private val context: Context) : ParkingNotificat
         parking.transport == Transport.BICYCLE -> context.getString(R.string.parking_notification_ride_ended)
         else -> context.getString(R.string.parking_notification_drive_ended)
     }
+
+    /** The title of a guess is about the trip, so its text says what is that far away. */
+    private fun awayOf(parking: Parking): Int =
+        if (parking.isGuess) R.string.parking_notification_guess_away else R.string.parking_notification_away
 
     /**
      * The app's own icon with a [request] on top, so that Android takes it for the same task. What lies over the open activity, such as

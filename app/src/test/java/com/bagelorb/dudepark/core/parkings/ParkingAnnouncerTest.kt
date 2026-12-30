@@ -135,6 +135,17 @@ class ParkingAnnouncerTest {
     }
 
     @Test
+    fun whoIsStillAtTheVehicleAsInAJamHearsNothing() = runTest {
+        track("Red car")
+
+        record { stay(20).drive(10).stay(20) }
+        assertEquals(listOf(true), shade.all.map { it.quiet })
+
+        record { walk(5).stay(20) }
+        assertEquals("not later either", 1, shade.all.size)
+    }
+
+    @Test
     fun stoppingTheTrackingAtTheCarSaysSoAtOnce() = runTest {
         track("Red car")
         record { stay(20).drive(10) }
@@ -147,12 +158,12 @@ class ParkingAnnouncerTest {
     @Test
     fun drivingOffTakesItAwayAndTheNextParkingIsAnnouncedAnew() = runTest {
         track("Red car")
-        record { stay(20).drive(10).stay(60) }
+        record { stay(20).drive(10).walk(3).stay(60).walk(3, northPerMinute = -80.0) }
 
         record { drive(6) }
         assertNull(shade.now)
 
-        record { drive(6).stay(20) }
+        record { drive(6).walk(3).stay(20) }
         assertEquals(2, shade.loud)
     }
 
@@ -188,7 +199,7 @@ class ParkingAnnouncerTest {
     fun aCorrectionOfATrackedVehicleMakesNoSecondSound() = runTest {
         val bicycle = track("Bicycle of Kim", Transport.BICYCLE)
         track("Red car")
-        record { stay(20).drive(10).stay(20) }
+        record { stay(20).drive(10).walk(3).stay(20) }
         val car = pins.parked.first { it.transport == Transport.VEHICLE }
 
         val place = Place(car.latitude, car.longitude)
@@ -204,7 +215,7 @@ class ParkingAnnouncerTest {
     @Test
     fun itFollowsWhatTheUserChangesWithoutASound() = runTest {
         val car = track("Red car")
-        record { stay(20).drive(10).stay(20) }
+        record { stay(20).drive(10).walk(3).stay(20) }
 
         pins.move(checkNotNull(shade.pinId), LatLon(52.1, 5.1))
         vehicles.update(car.copy(name = "Old car"))
@@ -282,7 +293,7 @@ class ParkingAnnouncerTest {
         assertEquals(1, pins.parked.size)
         assertNull(shade.now)
 
-        record { stay(20).drive(10).stay(20) }
+        record { stay(20).drive(10).walk(3).stay(20) }
         assertEquals("the next trip is", 1, shade.loud)
     }
 

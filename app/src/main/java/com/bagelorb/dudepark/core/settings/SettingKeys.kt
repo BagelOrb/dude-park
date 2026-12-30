@@ -33,7 +33,6 @@ object SettingKeys {
 
     val PINS_AUTOMATIC = SettingKey<Boolean>("pins.automatic")
     val PINS_NOTIFY = SettingKey<Boolean>("pins.notify")
-    val PINS_NOTIFY_LATE_MINUTES = SettingKey<Int>("pins.notifyLateMinutes")
     val PINS_SHOW_GUESSES = SettingKey<Boolean>("pins.showGuesses")
     val PINS_ASK_ABOUT_GUESSES = SettingKey<Boolean>("pins.askAboutGuesses")
     val PINS_VEHICLE_ICON = SettingKey<String>("pins.vehicleIcon")
@@ -44,6 +43,7 @@ object SettingKeys {
     val PINS_NEAR_METERS = SettingKey<Int>("pins.nearMeters")
     val PINS_MIN_TRIP_METERS = SettingKey<Int>("pins.minTripMeters")
     val PINS_MIN_STOP_MINUTES = SettingKey<Int>("pins.minStopMinutes")
+    val PINS_NOTIFY_LATE_MINUTES = SettingKey<Int>("pins.notifyLateMinutes")
     val PINS_WALK_METERS_PER_MINUTE = SettingKey<Int>("pins.walkMetersPerMinute")
     val PINS_RUN_METERS_PER_MINUTE = SettingKey<Int>("pins.runMetersPerMinute")
     val PINS_ESTIMATE_LAG_MINUTES = SettingKey<Int>("pins.estimateLagMinutes")

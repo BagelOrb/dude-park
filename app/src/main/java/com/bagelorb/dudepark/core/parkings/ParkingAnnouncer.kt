@@ -10,6 +10,8 @@ import com.bagelorb.dudepark.domain.parkings.CurrentParkings
 import com.bagelorb.dudepark.domain.parkings.Parking
 import com.bagelorb.dudepark.domain.parkings.ParkingSource
 import com.bagelorb.dudepark.domain.parkings.isGuess
+import com.bagelorb.dudepark.domain.pins.Place
+import com.bagelorb.dudepark.domain.pins.metersBetween
 import java.time.Clock
 import java.time.Duration
 import kotlin.math.abs
@@ -62,15 +64,15 @@ class ParkingAnnouncer(
 
     /**
      * The keeper has just added the pins with these [ids]. The newest is announced, if it is still there and its trip ended lately. A
-     * guess is only while no vehicle is tracked, and without a sound: a bus leaves one too. So is what replaces a parking of the same
-     * trip, which was announced before.
+     * guess is only while no vehicle is tracked: a bus leaves one too. It makes no sound, and neither does what replaces a parking of the
+     * same trip, which was announced before, or a parking where the phone still is, as in a jam or on a ferry.
      */
     suspend fun announce(ids: Set<Long>) = running.withLock {
         if (!settings.settings.value[SettingKeys.PINS_NOTIFY]) return@withLock
         val current = parkings.current.first()
         val isTracking = (current.parked + current.left).any { it.vehicle?.isTracked == true }
         val new = (if (isTracking) current.parked else current.standing).filter { it.pinId in ids }.maxByOrNull { it.timeMillis }
-        if (new != null && !isLate(new)) show(new, quiet = new.isGuess || isCorrection(new))
+        if (new != null && !isLate(new)) show(new, quiet = new.isGuess || isCorrection(new) || isStillAt(new))
     }
 
     /** The parkings have changed. Reads them anew, as [announce] can have come in between. */
@@ -93,6 +95,11 @@ class ParkingAnnouncer(
     private fun isLate(parking: Parking): Boolean {
         val late = Duration.ofMinutes(settings.settings.value[SettingKeys.PINS_NOTIFY_LATE_MINUTES].toLong())
         return clock.millis() - parking.timeMillis > (minStop + late).toMillis()
+    }
+
+    private suspend fun isStillAt(parking: Parking): Boolean {
+        val phone = latestLoc.first() ?: return false
+        return metersBetween(parking.place, Place(phone.latitude, phone.longitude)) <= parkPinRulesOf(settings.settings.value).nearMeters
     }
 
     /** Whether the trip that ended at [parking] had another pin before, which the keeper took back. */

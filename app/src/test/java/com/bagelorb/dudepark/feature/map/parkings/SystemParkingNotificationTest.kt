@@ -5,6 +5,8 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
+import android.graphics.Color
+import androidx.core.graphics.drawable.toBitmap
 import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.Transport
@@ -24,8 +26,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(application = Application::class)
 @Category(TestKind.Android::class)
 class SystemParkingNotificationTest {
@@ -49,17 +53,20 @@ class SystemParkingNotificationTest {
         notification.show(parking(1, redCar), phone, quiet = false)
 
         assertEquals("Red car parked", shown.title)
-        assertTrue(shown.text, shown.text.orEmpty().matches(Regex("1(79|80) m from where you were at .+")))
+        assertTrue(shown.text, shown.text.orEmpty().matches(Regex("1(79|80) m away at .+")))
         assertEquals(1_000, shown.`when`)
     }
 
     @Test
-    fun ofAGuessItOnlySaysThatTheTripEnded() {
+    fun ofAGuessItSaysThatTheTripEndedAndWhatIsThere() {
         notification.show(parking(1, null), latest = null, quiet = true)
         assertEquals("Drive ended" to null, shown.title to shown.text)
 
         notification.show(parking(1, null, Transport.BICYCLE), latest = null, quiet = true)
         assertEquals("Bicycle ride ended", shown.title)
+
+        notification.show(parking(1, null), phone, quiet = true)
+        assertTrue(shown.text, shown.text.orEmpty().matches(Regex("Parked vehicle 1(79|80) m away at .+")))
     }
 
     @Test
@@ -111,6 +118,17 @@ class SystemParkingNotificationTest {
         val loud = shown
         notification.show(parking(7, redCar), phone, quiet = true)
         assertNotEquals("only the quiet one is without a sound", loud.groupAlertBehavior, shown.groupAlertBehavior)
+    }
+
+    /** Android draws only the outline of it. */
+    @Test
+    fun itsIconIsNotTheFilledSquareOfTheLauncher() {
+        notification.show(parking(7, redCar), phone, quiet = false)
+
+        val icon = checkNotNull(shown.smallIcon.loadDrawable(app)).toBitmap(48, 48)
+        assertEquals("transparent at the corner", 0, Color.alpha(icon.getPixel(0, 0)))
+        val seen = (0 until 48).sumOf { x -> (0 until 48).count { y -> Color.alpha(icon.getPixel(x, y)) > 128 } }
+        assertTrue("$seen", seen in 200..1200)
     }
 
     @Test

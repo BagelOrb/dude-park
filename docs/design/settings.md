@@ -141,12 +141,12 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `map.showParkPins`, `map.showRawData` | bool | true | | |
 | `pins.automatic` | bool | true | | |
 | `pins.notify` | bool | true | | |
-| `pins.notifyLateMinutes` | int | 30 | 1–240 | min |
 | `pins.showGuesses` | bool | true | | |
 | `pins.takeMeters` | int | 500 | 10–100000 | m |
 | `pins.nearMeters` | int | 100 | 10–1000 | m |
 | `pins.minTripMeters` | int | 300 | 50–5000 | m |
 | `pins.minStopMinutes` | int | 5 | 1–60 | min |
+| `pins.notifyLateMinutes` | int | 30 | 1–240 | min |
 | `pins.walkMetersPerMinute` | int | 120 | 20–300 | m/min |
 | `pins.runMetersPerMinute` | int | 300 | 120–600 | m/min |
 | `pins.estimateLagMinutes` | int | 3 | 0–5 | min |

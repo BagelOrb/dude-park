@@ -327,9 +327,9 @@ What the first [UX review](docs/design/ux.md#reviewing) found on the way from Ho
 ### DP-26: Proper icons and a calm notification
 Bug · S · ready
 
-The launcher icon doubles as the notification icon. It is a filled square, and Android shows only the outline there, so it probably appears as a plain block.
+The launcher icon is a filled square that can't adapt to the phone's icon shape or theme. The notification that tracking couldn't resume still uses it, and Android shows only its outline there: a plain block. The others have the P of `ic_pin_parking`.
 
-- [ ] Own one-colour icon for notifications
+- [ ] That P for the tracking-not-resumed notification too
 - [ ] Adaptive launcher icon, with a themed version
 - [ ] *Stop* on a fresh service briefly shows and removes the notification; avoid that flicker
 

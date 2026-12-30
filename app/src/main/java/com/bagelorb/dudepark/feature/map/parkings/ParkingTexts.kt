@@ -95,11 +95,12 @@ internal fun clockText(timeMillis: Long): String =
 
 /** How far [parking] is from where the phone was [last] seen, and when that was, as it may have moved on since. */
 @Composable
-internal fun distanceText(parking: Parking, last: Loc): String = LocalContext.current.distanceText(parking, last)
+internal fun distanceText(parking: Parking, last: Loc): String = LocalContext.current.distanceText(parking, last, R.string.parking_distance)
 
-internal fun Context.distanceText(parking: Parking, last: Loc): String {
+/** The same outside a screen, in the words of [format]. */
+internal fun Context.distanceText(parking: Parking, last: Loc, @StringRes format: Int): String {
     val meters = metersBetween(parking.place, Place(last.latitude, last.longitude))
-    return getString(R.string.parking_distance, metersText(meters), momentText(last.time.toEpochMilli()))
+    return getString(format, metersText(meters), momentText(last.time.toEpochMilli()))
 }
 
 @Composable
