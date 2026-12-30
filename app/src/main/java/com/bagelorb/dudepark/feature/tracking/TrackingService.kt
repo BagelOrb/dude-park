@@ -123,7 +123,8 @@ class TrackingService : Service() {
     }
 
     private fun track(cause: Cause): Int {
-        host.trackingSwitch.isOn = true // whatever happens next: only Stop says otherwise
+        if (!cause.isResume) host.trackingSwitch.isOn = true // whatever happens next: only Stop says otherwise
+        if (!host.trackingSwitch.isOn) return stopTracking() // Android recreated what the user had stopped
         if (!enterForeground() || getsNoLocs(cause)) {
             // E.g. location permission revoked just before the start (SecurityException on Android 14+); that also ends the
             // process, so a resume can meet it too. A resume with permission was refused for coming from the background.

@@ -13,7 +13,14 @@ class TrackingSwitch(private val prefs: SharedPreferences) {
     /** A change is on disk soon after, and in any case before Android regards the service call or broadcast that made it as done. */
     var isOn: Boolean
         get() = prefs.getBoolean(KEY_IS_ON, false)
-        set(value) = prefs.edit { putBoolean(KEY_IS_ON, value) }
+        set(value) {
+            isSaidNow = true
+            prefs.edit { putBoolean(KEY_IS_ON, value) }
+        }
+
+    /** Whether it was said in this process, and so after any restart of the phone or update of the app. */
+    var isSaidNow = false
+        private set
 
     companion object {
         private const val FILE_NAME = "tracking"

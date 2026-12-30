@@ -20,6 +20,9 @@ import org.robolectric.annotation.Config
 @Category(TestKind.Android::class)
 class TrackingResumerTest {
     private val switch = TrackingSwitch.of(ApplicationProvider.getApplicationContext())
+
+    /** The switch in the process of before the restart. */
+    private val earlier = TrackingSwitch.of(ApplicationProvider.getApplicationContext())
     private val state = TrackingState()
     private val controller = FakeTrackingController()
     private val settings = testSettingsRepository()
@@ -27,7 +30,7 @@ class TrackingResumerTest {
 
     @Test
     fun trackingThatWasOnResumes() {
-        switch.isOn = true
+        earlier.isOn = true
 
         resumer.onRestarted()
 
@@ -44,7 +47,7 @@ class TrackingResumerTest {
 
     @Test
     fun trackingThatRunsAlreadyIsLeftAlone() {
-        switch.isOn = true
+        earlier.isOn = true
         state.set(true)
 
         resumer.onRestarted()
@@ -54,7 +57,7 @@ class TrackingResumerTest {
 
     @Test
     fun withTheSettingOffItStaysOffAlsoWhenTheSettingIsTurnedOnLater() {
-        switch.isOn = true
+        earlier.isOn = true
         settings.set(SettingKeys.RESUME_AFTER_RESTART, false)
         resumer.onRestarted()
         assertFalse(switch.isOn)
@@ -66,8 +69,18 @@ class TrackingResumerTest {
     }
 
     @Test
+    fun aStartJustBeforeItIsToldOfTheRestartStaysWanted() {
+        settings.set(SettingKeys.RESUME_AFTER_RESTART, false)
+        switch.isOn = true // the recording isn't running yet
+
+        resumer.onRestarted()
+
+        assertTrue(switch.isOn)
+    }
+
+    @Test
     fun theSettingLeavesTrackingThatRunsWanted() {
-        switch.isOn = true
+        earlier.isOn = true
         state.set(true)
         settings.set(SettingKeys.RESUME_AFTER_RESTART, false)
 

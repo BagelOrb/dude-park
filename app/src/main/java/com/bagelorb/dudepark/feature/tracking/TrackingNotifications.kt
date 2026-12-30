@@ -5,12 +5,12 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.provider.Settings
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.app.PendingIntentCompat
 import com.bagelorb.dudepark.R
 
 /** The notifications of [TrackingService]: the persistent one while tracking, and the one that says that nothing is recorded. */
@@ -40,7 +40,11 @@ internal class TrackingNotifications(private val context: Context) {
 
     /** Says that Android didn't let tracking resume. A tap sends [start] to the service, without opening the app. */
     fun showNotResumed(start: Intent) {
-        val starting = PendingIntentCompat.getForegroundService(context, START_REQUEST, start, PendingIntent.FLAG_UPDATE_CURRENT, false)
+        val starting = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            PendingIntent.getForegroundService(context, START_REQUEST, start, PENDING_FLAGS)
+        } else {
+            toService(START_REQUEST, start)
+        }
         showProblem(R.string.tracking_not_resumed_title, R.string.tracking_not_resumed_tap, starting, untilTapped = true)
     }
 

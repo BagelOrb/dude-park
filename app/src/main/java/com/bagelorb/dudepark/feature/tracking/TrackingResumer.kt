@@ -13,6 +13,9 @@ class TrackingResumer(
     /** Resumes if tracking was on and the setting allows it. If it doesn't, tracking is off from now on, as the user chose. */
     fun onRestarted() {
         if (!switch.isOn || trackingState.isTracking.value) return
-        if (settings.settings.value[SettingKeys.RESUME_AFTER_RESTART]) controller.resume() else switch.isOn = false
+        when {
+            settings.settings.value[SettingKeys.RESUME_AFTER_RESTART] -> controller.resume()
+            !switch.isSaidNow -> switch.isOn = false // otherwise the user has just started tracking, which may not run yet
+        }
     }
 }

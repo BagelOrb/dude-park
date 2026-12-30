@@ -162,6 +162,7 @@ class TrackingServiceTest {
 
     @Test
     fun aServiceRecreatedWithoutAnIntentTracksAgain() {
+        host.trackingSwitch.isOn = true
         assertEquals(Service.START_STICKY, service.onStartCommand(null, 0, 1))
 
         assertNotEquals(0, shadowOf(service).lastForegroundNotificationId)
@@ -172,6 +173,7 @@ class TrackingServiceTest {
     // Android recreates the service this way, without onStartCommand, when the app was swiped from the recents around its end.
     @Test
     fun aServiceRecreatedOnlyToHearThatTheAppWasSwipedAwayTracksAgain() {
+        host.trackingSwitch.isOn = true
         service.onTaskRemoved(null)
 
         assertNotEquals(0, shadowOf(service).lastForegroundNotificationId)
@@ -196,6 +198,7 @@ class TrackingServiceTest {
         shadowOf(host).denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
         shadowOf(service).setThrowInStartForeground(SecurityException("revoked"))
 
+        host.trackingSwitch.isOn = true
         service.onStartCommand(null, 0, 1)
 
         assertEquals(TrackingFailure.PermissionRevoked, host.trackingState.failure.value)
@@ -207,6 +210,7 @@ class TrackingServiceTest {
     fun aRefusedResumeIsReportedWithANotification() {
         shadowOf(service).setThrowInStartForeground(SecurityException("not from the background"))
 
+        host.trackingSwitch.isOn = true
         assertEquals(Service.START_NOT_STICKY, service.onStartCommand(null, 0, 1))
 
         assertEquals(TrackingFailure.NotResumed, host.trackingState.failure.value)
@@ -218,6 +222,7 @@ class TrackingServiceTest {
     @Test
     fun startingAgainRemovesTheNotificationOfARefusedResume() {
         shadowOf(service).setThrowInStartForeground(SecurityException("not from the background"))
+        host.trackingSwitch.isOn = true
         service.onStartCommand(null, 0, 1)
         shadowOf(service).setThrowInStartForeground(null)
 
@@ -242,6 +247,7 @@ class TrackingServiceTest {
     @Test
     fun swipingTheAppAwayAfterARefusedResumeKeepsTheReport() {
         shadowOf(service).setThrowInStartForeground(SecurityException("not from the background"))
+        host.trackingSwitch.isOn = true
         service.onStartCommand(null, 0, 1)
         shadowOf(service).setThrowInStartForeground(null)
 
@@ -388,6 +394,7 @@ class TrackingServiceTest {
 
     @Test
     fun aResumedRecordingThatFailsLaterOnSaysSoToo() {
+        host.trackingSwitch.isOn = true
         service.onStartCommand(null, 0, 1)
         awaitListeners(1)
 
@@ -439,6 +446,7 @@ class TrackingServiceTest {
         host.phone.locationEnabled = true // the process ends now, so nothing takes the notification away
         val fresh = Robolectric.buildService(TrackingService::class.java).create().get()
 
+        host.trackingSwitch.isOn = true
         fresh.onStartCommand(null, 0, 1)
 
         assertFalse(BLIND in shownTitles())
@@ -478,6 +486,7 @@ class TrackingServiceTest {
 
     @Test
     fun withoutBackgroundAccessATapOpensTheSettingsOfTheApp() {
+        host.trackingSwitch.isOn = true
         service.onStartCommand(null, 0, 1)
         awaitListeners(1)
         host.trackingState.setBlindness(Blindness.NoBackgroundAccess)
@@ -601,7 +610,17 @@ class TrackingServiceTest {
     }
 
     @Test
+    fun whatTheUserStoppedStaysOffIfAndroidRecreatesTheService() {
+        assertEquals(Service.START_NOT_STICKY, service.onStartCommand(null, 0, 1))
+
+        assertFalse(storedSwitch())
+        assertFalse(host.trackingState.isTracking.value)
+        assertEquals(emptyList<String>(), shownTitles())
+    }
+
+    @Test
     fun aResumeWhileTrackingChangesNothing() {
+        host.trackingSwitch.isOn = true
         service.onStartCommand(null, 0, 1) // Android recreated it
         awaitListeners(1)
 
@@ -662,9 +681,18 @@ class TrackingServiceTest {
         service.onDestroy()
     }
 
+    // Android 7 has no foreground start by a tap, and needs none.
+    @Test
+    fun onAndroid7ThatTapStartsTheServiceInTheOrdinaryWay() = onSdk(24) {
+        TrackingNotifications(host).showNotResumed(TrackingService.tappedIntent(host))
+
+        assertTrue(shadowOf(problemNotification().contentIntent).isService)
+    }
+
     @Test
     fun whenThatTapIsRefusedTooTheNextOneOpensTheApp() {
         shadowOf(service).setThrowInStartForeground(SecurityException("not from the background"))
+        host.trackingSwitch.isOn = true
         service.onStartCommand(null, 0, 1)
 
         service.onStartCommand(problemNotification().tapped(), 0, 2)
