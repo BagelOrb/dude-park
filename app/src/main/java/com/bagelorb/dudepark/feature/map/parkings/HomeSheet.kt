@@ -85,8 +85,8 @@ internal fun HomeAnswer(
     }
 }
 
-/** So wide that a chip with a long name still leaves the next one in view before the plus; the whole name is below it. */
-private val CHIP_NAME_MAX = 148.dp
+/** So wide that a chip with a long name still leaves the next one in view; the whole name is below it. */
+private val CHIP_NAME_MAX = 160.dp
 
 @Composable
 private fun Answer(
@@ -120,24 +120,22 @@ private fun Answer(
     ParkingButtons(shown, corrections, onItWasHere)
 }
 
-/**
- * The vehicles to choose from, also when there is only one: adding another is the last in the list and so always in the same place.
- * Only the vehicles scroll, so that it stays in view after many.
- */
+/** The vehicles to choose from, also when there is only one: adding another is the last in the list, and scrolls along with it. */
 @Composable
 private fun Vehicles(state: HomeUiState, shown: Parking, actions: HomeSheetActions) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        val nameWidth = Modifier.widthIn(max = CHIP_NAME_MAX)
-        val scrolling = Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState())
-        Row(scrolling, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            state.answers.forEach { answer ->
-                FilterChip(
-                    selected = answer.key == shown.key,
-                    onClick = { actions.onChoose(answer) },
-                    label = { Text(nameText(answer), nameWidth, overflow = TextOverflow.Ellipsis, maxLines = 1) },
-                    leadingIcon = { PinBadge(answer.look(state.looks), size = 24.dp, isFaded = answer.leftMillis != null) },
-                )
-            }
+    val nameWidth = Modifier.widthIn(max = CHIP_NAME_MAX)
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        state.answers.forEach { answer ->
+            FilterChip(
+                selected = answer.key == shown.key,
+                onClick = { actions.onChoose(answer) },
+                label = { Text(nameText(answer), nameWidth, overflow = TextOverflow.Ellipsis, maxLines = 1) },
+                leadingIcon = { PinBadge(answer.look(state.looks), size = 24.dp, isFaded = answer.leftMillis != null) },
+            )
         }
         AssistChip(onClick = actions.onAdd, label = { Icon(Icons.Filled.Add, stringResource(R.string.add_title)) })
     }
