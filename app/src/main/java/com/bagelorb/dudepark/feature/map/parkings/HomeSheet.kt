@@ -78,8 +78,8 @@ internal fun HomeAnswer(
     }
 }
 
-/** So wide that a chip with a long name still leaves the next one in view; the whole name is below it. */
-private val CHIP_NAME_MAX = 160.dp
+/** So wide that a chip with a long name still leaves the next one in view before the plus; the whole name is below it. */
+private val CHIP_NAME_MAX = 148.dp
 
 @Composable
 private fun Answer(state: HomeUiState, shown: Parking, actions: HomeSheetActions, vehicle: VehicleToggle) {
