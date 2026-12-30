@@ -26,6 +26,7 @@ current: docs change in the same PR as the code they describe.
 - [Spec: The parking spot first](specs/spot-first-ui.md): home is the answer; possible places, details and raw data lie behind it
 - [Spec: Vehicles](specs/vehicles.md): a pin stands for one car or bicycle; its last trip, name and picture; swapping; exact place, note, photo
 - [Spec: Tracked vehicles](specs/tracked-vehicles.md): the vehicles the app follows; guesses look like guesses and can be off; adding one by hand; tickets T49–T52
+- [Spec: Notification after parking](specs/parking-notification.md): says where a vehicle was parked once a trip has ended; when, for which vehicles, how it follows
 - [Glossary](glossary.md): the words we use
 
 ## Design

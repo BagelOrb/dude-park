@@ -78,8 +78,8 @@ class HomeLinks(
 /**
  * The home screen: a map with what is parked and a sheet about one of them on it. Pulling the sheet up, or choosing one, shows all about
  * it, from [viewModelsOf] its parking, and its last trip on the map; in *Change location* the map has a [LocationChooser] and the detected
- * places on it. [banner] is what must be said above it all, such as that tracking is off; it gets whether the app knows of nothing yet, so
- * that the sheet offers to start it.
+ * places on it. [toOpen] is the parking that a notification asks for, until it is [opened][onOpened]. [banner] is what must be said above
+ * it all, such as that tracking is off; it gets whether the app knows of nothing yet, so that the sheet offers to start it.
  */
 @Composable
 fun HomeScreen(
@@ -87,6 +87,8 @@ fun HomeScreen(
     choosing: ChooserViewModels,
     links: HomeLinks,
     viewModelsOf: @Composable (ParkingSource) -> ParkingViewModels,
+    toOpen: OpenParking?,
+    onOpened: (OpenParking) -> Unit,
     modifier: Modifier = Modifier,
     banner: @Composable (isFirst: Boolean) -> Unit = {},
 ) {
@@ -116,6 +118,14 @@ fun HomeScreen(
         }
     }
     ForgetsWhenClosed(viewModels?.details, isOpen = state.isAboutShown)
+    LaunchedEffect(toOpen) {
+        if (toOpen == null) return@LaunchedEffect
+        if (shown?.source != ParkingSource.Pin(toOpen.pinId)) viewModels?.details?.forget()
+        choosing.search.clear()
+        map.goBack()
+        viewModel.open(toOpen)
+        onOpened(toOpen)
+    }
     val onPick = { parking: Parking ->
         map.bringUnderPin(parking)
         viewModel.pick(parking)

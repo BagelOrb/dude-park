@@ -36,6 +36,8 @@ class SettingKeysTest {
         pin(SettingKeys.MAP_SHOW_PARK_PINS, "map.showParkPins"),
         pin(SettingKeys.MAP_SHOW_RAW_DATA, "map.showRawData"),
         pin(SettingKeys.PINS_AUTOMATIC, "pins.automatic"),
+        pin(SettingKeys.PINS_NOTIFY, "pins.notify"),
+        pin(SettingKeys.PINS_NOTIFY_LATE_MINUTES, "pins.notifyLateMinutes"),
         pin(SettingKeys.PINS_SHOW_GUESSES, "pins.showGuesses"),
         pin(SettingKeys.PINS_VEHICLE_ICON, "pins.vehicleIcon"),
         pin(SettingKeys.PINS_VEHICLE_COLOR, "pins.vehicleColor"),

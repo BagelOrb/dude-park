@@ -81,6 +81,44 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun aNotificationOpensTheDetailsOfItsParkingOrTheChangeOfItsLocation() = runTest {
+        day.record()
+        day.addPin()
+        day.addPin(2, east = 6_000.0, transport = Transport.BICYCLE, minutesAgo = 50)
+        val vm = watched()
+        vm.setMode(HomeMode.CHANGE_LOCATION) // of the other one
+
+        vm.open(OpenParking(2, changesLocation = false))
+        assertEquals(ParkingSource.Pin(2) to HomeMode.DETAILS, vm.state.shown?.source to vm.state.mode)
+
+        vm.open(OpenParking(1, changesLocation = true))
+        assertEquals(ParkingSource.Pin(1) to HomeMode.CHANGE_LOCATION, vm.state.shown?.source to vm.state.mode)
+        assertEquals("where Cancel leads", HomeMode.DETAILS, vm.state.back)
+    }
+
+    @Test
+    fun aNotificationThatOpensTheAppFindsItsParkingOnceTheyAreRead() = runTest {
+        day.addPin()
+        day.addPin(2, east = 6_000.0, transport = Transport.BICYCLE, minutesAgo = 50)
+        val vm = day.homeViewModel()
+
+        vm.open(OpenParking(2, changesLocation = true))
+        watched(vm)
+
+        assertEquals(ParkingSource.Pin(2) to HomeMode.CHANGE_LOCATION, vm.state.shown?.source to vm.state.mode)
+    }
+
+    @Test
+    fun aNotificationOfAParkingThatIsGoneShowsTheAnswer() = runTest {
+        day.addPin()
+        val vm = watched()
+
+        vm.open(OpenParking(9, changesLocation = true))
+
+        assertEquals(ParkingSource.Pin(1) to HomeMode.ANSWER, vm.state.shown?.source to vm.state.mode)
+    }
+
+    @Test
     fun changingTheLocationEndsWhenItsParkingGoesAway() = runTest {
         day.record()
         day.vehicles.add(Vehicle(0, Transport.VEHICLE, 0, "Red car"))

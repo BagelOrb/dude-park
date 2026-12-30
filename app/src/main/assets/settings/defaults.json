@@ -22,6 +22,8 @@
     {"key": "map.showRawData", "type": "bool", "default": true, "group": "map"},
 
     {"key": "pins.automatic", "type": "bool", "default": true, "group": "pins"},
+    {"key": "pins.notify", "type": "bool", "default": true, "group": "pins"},
+    {"key": "pins.notifyLateMinutes", "type": "int", "unit": "min", "default": 30, "min": 1, "max": 240, "group": "pins"},
     {"key": "pins.showGuesses", "type": "bool", "default": true, "group": "pins"},
     {"key": "pins.askAboutGuesses", "type": "bool", "default": true, "group": "pins"},
     {"key": "pins.vehicleIcon", "type": "enum", "default": "car", "options": ["car", "electricCar", "van", "truck", "bus", "train", "motorcycle", "moped", "scooter", "bicycle", "cyclist", "electricBicycle", "parking", "star", "heart"], "group": "pins"},

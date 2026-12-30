@@ -159,6 +159,10 @@
     <string name="tracking_notification_title">Dude Park is tracking your location</string>
     <string name="tracking_notification_stop">Stop</string>
     <string name="tracking_problem_channel_name">Tracking problems</string>
+    <string name="parking_channel_name">Parkings</string>
+    <string name="parking_notification_title">%1$s parked</string>
+    <string name="parking_notification_drive_ended">Drive ended</string>
+    <string name="parking_notification_ride_ended">Bicycle ride ended</string>
     <string name="tracking_not_resumed_title">Tracking has stopped</string>
     <!-- Settings screen (Account › Settings): a title and a one-line summary per setting, named after its key (checked by SettingsStringsTest) -->
     <string name="settings_title">Settings</string>
@@ -225,6 +229,10 @@
     <string name="setting_map_mergeStationary_summary">Show a period of standing still as one point.</string>
     <string name="setting_pins_automatic_title">Automatic park pins</string>
     <string name="setting_pins_automatic_summary">Set a pin where a drive or a bicycle ride ends, and remove it when the next one starts there.</string>
+    <string name="setting_pins_notify_title">Notify after parking</string>
+    <string name="setting_pins_notify_summary">Say where a vehicle is parked when a trip has ended. Not for guesses once you have added a vehicle.</string>
+    <string name="setting_pins_notifyLateMinutes_title">Notify no later than</string>
+    <string name="setting_pins_notifyLateMinutes_summary">A parking that is noticed later than this after the trip ended gives no notification.</string>
     <string name="setting_pins_showGuesses_title">Show guesses</string>
     <string name="setting_pins_showGuesses_summary">Also show where a vehicle that you haven\'t added may have been parked, such as after a bus ride. When off, you find those under \"Detected places\".</string>
     <string name="setting_pins_vehicleIcon_title">Car pin logo</string>

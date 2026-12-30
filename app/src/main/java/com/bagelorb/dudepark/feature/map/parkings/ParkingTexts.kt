@@ -40,7 +40,11 @@ internal fun nameText(parking: Parking): String =
 
 @Composable
 internal fun nameText(vehicle: Vehicle?, transport: Transport?): String =
-    vehicle?.name ?: PinIcon.find(vehicle?.icon)?.let { iconText(it) } ?: stringResource(kindOf(transport))
+    LocalContext.current.nameText(vehicle, transport)
+
+/** The same outside a screen, as are the others with a context. */
+internal fun Context.nameText(vehicle: Vehicle?, transport: Transport?): String =
+    vehicle?.name ?: PinIcon.find(vehicle?.icon)?.let { iconText(it) } ?: getString(kindOf(transport))
 
 /** The number plate of what is parked there, if the user entered it. */
 @Composable
@@ -73,14 +77,16 @@ internal fun agoText(timeMillis: Long): String {
 
 /** "Tue 14:32", without the day when it is today; with the date when that is more than a week ago. */
 @Composable
-internal fun momentText(timeMillis: Long): String {
+internal fun momentText(timeMillis: Long): String = LocalContext.current.momentText(timeMillis)
+
+private fun Context.momentText(timeMillis: Long): String {
     val time = DateUtils.FORMAT_SHOW_TIME
     val flags = when {
         DateUtils.isToday(timeMillis) -> time
         System.currentTimeMillis() - timeMillis < DateUtils.WEEK_IN_MILLIS -> time or DateUtils.FORMAT_SHOW_WEEKDAY
         else -> time or DateUtils.FORMAT_SHOW_DATE
     }
-    return DateUtils.formatDateTime(LocalContext.current, timeMillis, flags or DateUtils.FORMAT_ABBREV_ALL)
+    return DateUtils.formatDateTime(this, timeMillis, flags or DateUtils.FORMAT_ABBREV_ALL)
 }
 
 @Composable
@@ -89,16 +95,20 @@ internal fun clockText(timeMillis: Long): String =
 
 /** How far [parking] is from where the phone was [last] seen, and when that was, as it may have moved on since. */
 @Composable
-internal fun distanceText(parking: Parking, last: Loc): String {
+internal fun distanceText(parking: Parking, last: Loc): String = LocalContext.current.distanceText(parking, last)
+
+internal fun Context.distanceText(parking: Parking, last: Loc): String {
     val meters = metersBetween(parking.place, Place(last.latitude, last.longitude))
-    return stringResource(R.string.parking_distance, metersText(meters), momentText(last.time.toEpochMilli()))
+    return getString(R.string.parking_distance, metersText(meters), momentText(last.time.toEpochMilli()))
 }
 
 @Composable
-internal fun metersText(meters: Double): String = if (meters < 1000) {
-    stringResource(R.string.timeline_distance_m, meters.toInt())
+internal fun metersText(meters: Double): String = LocalContext.current.metersText(meters)
+
+private fun Context.metersText(meters: Double): String = if (meters < 1000) {
+    getString(R.string.timeline_distance_m, meters.toInt())
 } else {
-    stringResource(R.string.timeline_distance_km, String.format(Locale.getDefault(), "%.1f", meters / 1000))
+    getString(R.string.timeline_distance_km, String.format(Locale.getDefault(), "%.1f", meters / 1000))
 }
 
 /** "Tue 14:02 – 14:32". */

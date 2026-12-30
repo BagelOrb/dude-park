@@ -88,7 +88,7 @@ the current ones; anything else changes nothing.
   `detection.*` settings, so they survive a restart, and a change in the
   Settings screen reaches the map at once through the flow.
 
-- `ParkPinKeeper` reads the `pins.*` rules (`core.settings.parkPinRulesOf`) at every look (live).
+- `ParkPinKeeper` reads the `pins.*` rules (`core.settings.parkPinRulesOf`) at every look (live), and `ParkingAnnouncer` `pins.notify*` at every new pin.
 
 ## Settings screen
 One screen per `SettingsPage` (`SettingsScreen`, `SettingsViewModel`): Detection settings, Tracking, Backup, the raw data's map, and
@@ -140,6 +140,8 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `map.showDetection`, `map.showParking`, `map.showSegments` | bool | true | | |
 | `map.showParkPins`, `map.showRawData` | bool | true | | |
 | `pins.automatic` | bool | true | | |
+| `pins.notify` | bool | true | | |
+| `pins.notifyLateMinutes` | int | 30 | 1–240 | min |
 | `pins.showGuesses` | bool | true | | |
 | `pins.takeMeters` | int | 500 | 10–100000 | m |
 | `pins.nearMeters` | int | 100 | 10–1000 | m |

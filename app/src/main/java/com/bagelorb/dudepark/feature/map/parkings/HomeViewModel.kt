@@ -229,6 +229,14 @@ class HomeViewModel(
         mode.value = HomeMode.DETAILS
     }
 
+    /** Shows the parking that a notification was about; one that is gone by now leaves the answer. */
+    fun open(request: OpenParking) {
+        chosen.value = Chosen(null, ParkingSource.Pin(request.pinId))
+        change.value = LocationChange(back = HomeMode.DETAILS)
+        mode.value = if (request.changesLocation) HomeMode.CHANGE_LOCATION else HomeMode.DETAILS
+        viewModelScope.launch { followVehicle() }
+    }
+
     fun setMode(mode: HomeMode) {
         // The details and the changes stay those of what is shown now, also when a newer one comes in.
         if (mode != HomeMode.ANSWER) uiState.value.shown?.let { chosen.value = Chosen(it) }

@@ -40,7 +40,11 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
             onSettings = { navController.navigate(Routes.SETTINGS) },
             onFind = tracking::onStartClicked.takeIf { trackingState.isLoaded && !trackingState.isTracking },
         )
-        HomeScreen(viewModel, choosing, links, viewModelsOf = { container.parkingViewModels(it, choosing) }) { isFirst ->
+        val toOpen by container.parkingToOpen.collectAsStateWithLifecycle()
+        HomeScreen(
+            viewModel, choosing, links, viewModelsOf = { container.parkingViewModels(it, choosing) },
+            toOpen, onOpened = { container.parkingToOpen.compareAndSet(it, null) },
+        ) { isFirst ->
             TrackingBanner(tracking, onDetails = { navController.navigate(Routes.TRACKING) }, isOffered = isFirst)
         }
     }

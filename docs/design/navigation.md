@@ -305,8 +305,11 @@ flowchart LR
   x_launcher[["App icon"]]
   x_tracking_note[["Tracking notification"]]
   x_stopped_note[["Tracking-not-resumed notification"]]
+  x_parking_note[["Notification after parking"]]
   x_file[["Export file in another app"]]
   s_app["The app, where it was left (at first Home)"]
+  m_details(["Home: details"])
+  m_location(["Home: location"])
   s_raw_map["Raw data: Map"]
   x_stopped[["Tracking stops, app not opened"]]
 
@@ -315,8 +318,11 @@ flowchart LR
   x_tracking_note -->|"Stop tracking"| x_stopped
   x_tracking_note -->|"swipe away: it comes back"| x_tracking_note
   x_stopped_note -->|"tap"| s_app
+  x_parking_note -->|"tap [its parking is on Home]"| m_details
+  x_parking_note -->|"Change location [its parking is on Home]"| m_location
   x_file -->|"open or share [also without developer mode]"| s_raw_map
 ```
 
 A file that can't be read shows a toast and opens nothing. Code: `MainActivity`, `importUriOf`, `TrackingNotifications`,
-`openRawData` in `RawDataGraph.kt`. There are no widgets, app shortcuts or deep links.
+`SystemParkingNotification`, `openParkingOf`, `openRawData` in `RawDataGraph.kt`. The [notification after parking](../specs/parking-notification.md) closes the screens over Home; when its
+parking is no longer there it opens `m_answer`. Back from its `m_location` leads to `m_details`. There are no widgets, app shortcuts or deep links.

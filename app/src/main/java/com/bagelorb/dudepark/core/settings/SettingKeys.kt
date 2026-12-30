@@ -32,6 +32,8 @@ object SettingKeys {
     val MAP_SHOW_RAW_DATA = SettingKey<Boolean>("map.showRawData")
 
     val PINS_AUTOMATIC = SettingKey<Boolean>("pins.automatic")
+    val PINS_NOTIFY = SettingKey<Boolean>("pins.notify")
+    val PINS_NOTIFY_LATE_MINUTES = SettingKey<Int>("pins.notifyLateMinutes")
     val PINS_SHOW_GUESSES = SettingKey<Boolean>("pins.showGuesses")
     val PINS_ASK_ABOUT_GUESSES = SettingKey<Boolean>("pins.askAboutGuesses")
     val PINS_VEHICLE_ICON = SettingKey<String>("pins.vehicleIcon")
