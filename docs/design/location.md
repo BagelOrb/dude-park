@@ -95,9 +95,17 @@ receiver turns each `ActivityRecognitionResult` into an
 `goAsync()` in a coroutine. The estimate that belongs to a loc is the latest one
 at or before the loc, at most 2 minutes earlier (`estimateFor`).
 `ACTIVITY_RECOGNITION` is asked on Start (Android 10+) together with the
-location permissions; without it tracking still runs, `start()` only logs the
-refusal, and the tracking screen says activity isn't recorded. Only these
-estimates are built so far; the transition API below is still planned.
+location permissions; without it tracking still runs, `start()` returns false,
+and the tracking screen says activity isn't recorded. The recorder then tries
+again at each loc, so a permission granted while tracking gives estimates about
+a loc interval later.
+
+Play Services keeps the registration when the process dies while tracking, and
+its next estimate may start the process again. So an estimate that comes in
+while nothing is recorded is dropped and ends the updates
+(`endUpdatesUnlessRecording`); a recording that resumes after it asks for them anew.
+
+Only these estimates are built so far; the transition API below is still planned.
 
 ## <a id="still"></a>No GPS while still
 `StillSkippingSource` sits between the location source and the recorder.

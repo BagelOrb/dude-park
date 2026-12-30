@@ -136,6 +136,22 @@ class StopWhileStillTest {
         assertFalse(trackingState.isTracking.value)
     }
 
+    @Test
+    fun whatIsSavedAfterStopDoesNotStartTheActivityUpdates() = runTest {
+        activityUpdates.permitted = false
+        val job = launch { recorder.run() }
+        sleepWhileStill()
+        estimate(20)
+        advanceTimeBy(5 * SAVE_MILLIS + SAVE_MILLIS / 2)
+
+        activityUpdates.permitted = true
+        job.cancel()
+        job.join()
+
+        assertEquals((0..20).toList(), minutesSaved())
+        assertEquals(0, activityUpdates.startCount)
+    }
+
     private companion object {
         const val SAVE_MILLIS = 10L
     }
