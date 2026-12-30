@@ -15,6 +15,7 @@ import com.bagelorb.dudepark.domain.pins.metersBetween
 import java.time.Clock
 import java.time.Duration
 import kotlin.math.abs
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -27,19 +28,25 @@ import kotlinx.coroutines.sync.withLock
 
 /** The one notification that says where something was parked. */
 interface ParkingNotification {
-    /** The id of the pin it is about; null while it isn't there, also when the user swiped it away. */
-    val pinId: Long?
+    /** What it is about; null while it isn't there, also when the user swiped it away. */
+    val announced: Announced?
 
-    /** Shows it, in place of what it said, with how far that is from [latest]; a [quiet] one makes no sound. */
-    fun show(parking: Parking, latest: Loc?, quiet: Boolean)
+    /**
+     * Shows it, in place of what it said, with how far that is from [latest]; a [quiet] one makes no sound. It keeps whether the parking
+     * [has been heard][isHeard], also when the process ends.
+     */
+    fun show(parking: Parking, latest: Loc?, quiet: Boolean, isHeard: Boolean)
 
     fun hide()
 }
 
+/** The parking with [pinId] was announced, and [with a sound][isHeard] or without. */
+data class Announced(val pinId: Long, val isHeard: Boolean)
+
 /**
  * Says where a vehicle was parked, as soon as the keeper of the pins has found that, in one [notification] that is about the newest
  * parking only (docs/specs/parking-notification.md). It is about a parking that Home shows, and follows what becomes of it. What it is
- * about is asked of the [notification] itself, so a restart needs no memory.
+ * about, and whether that was heard, is asked of the [notification] itself, so a restart needs no memory.
  */
 class ParkingAnnouncer(
     private val parkings: ParkingFinder,
@@ -49,46 +56,64 @@ class ParkingAnnouncer(
     private val clock: Clock,
     private val notification: ParkingNotification,
     scope: CoroutineScope,
+    private val log: (message: String, error: Throwable) -> Unit,
 ) {
     private val running = Mutex()
 
     /** What the notification says; null when that isn't known, as after a restart. */
     private var said: Parking? = null
 
+    /** What the notification was last about, which counts on when it is gone: swiped away, or hidden as its pin was taken back. */
+    private var last: Announced? = null
+
     init {
         scope.launch {
             combine(parkings.current, settings.settings.map { it[SettingKeys.PINS_NOTIFY] }.distinctUntilChanged(), ::Pair)
-                .collect { follow() }
+                .collect {
+                    runCatching { follow() }.onFailure { error ->
+                        if (error !is Exception || error is CancellationException) throw error
+                        log("Following the parking failed", error)
+                    }
+                }
         }
     }
 
     /**
-     * The keeper has just added the pins with these [ids]. The newest is announced, if it is still there and its trip ended lately. A
-     * guess is only while no vehicle is tracked: a bus leaves one too. It makes no sound, and neither does what replaces a parking of the
-     * same trip, which was announced before, or a parking where the phone still is, as in a jam or on a ferry.
+     * The keeper has just added the pins with these [ids]. The newest is announced, if it is still there, its trip ended lately and
+     * the notification isn't about a newer one. A guess is only while Home has no tracked vehicle to show: a bus leaves one too. It makes
+     * no sound, and neither does what replaces a parking of the same trip that was heard, or a parking where the phone still is, as in a
+     * jam or on a ferry.
      */
     suspend fun announce(ids: Set<Long>) = running.withLock {
         if (!settings.settings.value[SettingKeys.PINS_NOTIFY]) return@withLock
         val current = parkings.current.first()
         val isTracking = (current.parked + current.left).any { it.vehicle?.isTracked == true }
         val new = (if (isTracking) current.parked else current.standing).filter { it.pinId in ids }.maxByOrNull { it.timeMillis }
-        if (new != null && !isLate(new)) show(new, quiet = new.isGuess || isCorrection(new) || isStillAt(new))
+        if (new == null || isLate(new)) return@withLock
+        last = notification.announced ?: last
+        val shown = last?.let { last -> current.standing.firstOrNull { it.pinId == last.pinId } }
+        if (shown != null && shown.timeMillis > new.timeMillis) return@withLock
+        val wasHeard = last?.isHeard == true && (shown?.pinId == new.pinId || isCorrection(new, last?.pinId))
+        val quiet = wasHeard || new.isGuess || isStillAt(new)
+        show(new, quiet, isHeard = wasHeard || !quiet)
     }
 
     /** The parkings have changed. Reads them anew, as [announce] can have come in between. */
     private suspend fun follow() = running.withLock {
-        val pinId = notification.pinId ?: return@withLock
-        val parking = parkings.current.first().standing.firstOrNull { it.pinId == pinId }
+        val announced = notification.announced ?: return@withLock
+        last = announced
+        val parking = parkings.current.first().standing.firstOrNull { it.pinId == announced.pinId }
         if (parking == null || !settings.settings.value[SettingKeys.PINS_NOTIFY]) {
             notification.hide()
         } else if (parking != said) {
-            show(parking, quiet = true)
+            show(parking, quiet = true, announced.isHeard)
         }
     }
 
-    private suspend fun show(parking: Parking, quiet: Boolean) {
-        notification.show(parking, latestLoc.first(), quiet)
+    private suspend fun show(parking: Parking, quiet: Boolean, isHeard: Boolean) {
+        notification.show(parking, latestLoc.first(), quiet, isHeard)
         said = parking
+        last = parking.pinId?.let { Announced(it, isHeard) }
     }
 
     /** Whether [parking] was found so late that it is no news, counted from when its trip could be known to have ended. */
@@ -102,9 +127,9 @@ class ParkingAnnouncer(
         return metersBetween(parking.place, Place(phone.latitude, phone.longitude)) <= parkPinRulesOf(settings.settings.value).nearMeters
     }
 
-    /** Whether the trip that ended at [parking] had another pin before, which the keeper took back. */
-    private suspend fun isCorrection(parking: Parking): Boolean = pins.observeAll().first().any {
-        it.id != parking.pinId && it.removal?.by == PinRemoval.By.TRIP && abs(it.timeMillis - parking.timeMillis) < minStop.toMillis()
+    /** Whether the pin with [pinId] was of the trip that ended at [parking], and the keeper took it back. */
+    private suspend fun isCorrection(parking: Parking, pinId: Long?): Boolean = pins.observeAll().first().any {
+        it.id == pinId && it.removal?.by == PinRemoval.By.TRIP && abs(it.timeMillis - parking.timeMillis) < minStop.toMillis()
     }
 
     private val minStop: Duration get() = parkPinRulesOf(settings.settings.value).minStop

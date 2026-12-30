@@ -156,9 +156,12 @@ class ParkPinKeeper(
         val open = OpenPeriod(tripsAfter.toEpochMilli(), decisionsSince.toEpochMilli())
         val trips = tripsOf(ridden, rules, now, closed, isCut)
         val changes = pinChanges(pins.parkedOrSince(from.toEpochMilli()), trips, rules, open)
-        val added = if (changes.isEmpty) emptyList() else pins.apply(changes)
-        if (!isRedoing) newPins += added
-        isRedoing = false
+        // A look that is cut short once the pins are stored leaves them for the next to pass on.
+        withContext(NonCancellable) {
+            val added = if (changes.isEmpty) emptyList() else pins.apply(changes)
+            if (!isRedoing) newPins += added
+            isRedoing = false
+        }
         settledUntil = maxOf(settled ?: unsettled, unsettled) // final stays final
         classChange.compareAndSet(changed, null) // one made during this look is left for the next
     }

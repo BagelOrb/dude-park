@@ -1,9 +1,11 @@
 package com.bagelorb.dudepark.core.parkings
 
 import com.bagelorb.dudepark.core.data.OwnData
+import com.bagelorb.dudepark.core.data.ParkPinRepository
 import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.model.ParkPin
+import com.bagelorb.dudepark.core.model.ParkingMark
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
@@ -26,10 +28,13 @@ import com.bagelorb.dudepark.domain.pins.NewPin
 import com.bagelorb.dudepark.domain.pins.PinChanges
 import com.bagelorb.dudepark.domain.pins.Place
 import java.time.Duration
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -42,16 +47,19 @@ import org.junit.experimental.categories.Category
 class ParkingAnnouncerTest {
     /** Keeps what it was told, as the notification shade does also when the process dies. */
     private class Shade : ParkingNotification {
-        data class Shown(val parking: Parking, val quiet: Boolean, val latest: Loc?)
+        data class Shown(val parking: Parking, val quiet: Boolean, val isHeard: Boolean, val latest: Loc?)
 
         val all = mutableListOf<Shown>()
         var now: Shown? = null
+        var failure: Exception? = null
         val loud get() = all.count { !it.quiet }
 
-        override val pinId get() = (now?.parking?.source as? ParkingSource.Pin)?.id
+        val pinId get() = (now?.parking?.source as? ParkingSource.Pin)?.id
+        override val announced get() = pinId?.let { Announced(it, now?.isHeard == true) }
 
-        override fun show(parking: Parking, latest: Loc?, quiet: Boolean) {
-            now = Shown(parking, quiet, latest).also { all += it }
+        override fun show(parking: Parking, latest: Loc?, quiet: Boolean, isHeard: Boolean) {
+            failure?.let { throw it }
+            now = Shown(parking, quiet, isHeard, latest).also { all += it }
         }
 
         override fun hide() {
@@ -60,6 +68,7 @@ class ParkingAnnouncerTest {
     }
 
     private val shade = Shade()
+    private val logged = mutableListOf<Throwable>()
     private val locs = FakeLocRepository()
     private val estimates = FakeActivityEstimateRepository()
     private val vehicles = FakeVehicleRepository()
@@ -67,24 +76,25 @@ class ParkingAnnouncerTest {
     private val settings = testSettingsRepository()
     private val log = SimulatedLog()
     private val clock = TestClock(log.now)
-    private val own = OwnData(locs, estimates, FakeParkingMarkRepository(clock::millis), settings, FakeClassCorrectionRepository())
+    private val marks = FakeParkingMarkRepository(clock::millis)
+    private val own = OwnData(locs, estimates, marks, settings, FakeClassCorrectionRepository())
     private var process = Job()
     private var announcer = announcer()
     private var keeper = keeper()
 
     private fun announcer() = ParkingAnnouncer(
         ParkingFinder(own, pins, vehicles, clock, Dispatchers.Unconfined), pins, locs.observeLatest(), settings, clock, shade,
-        CoroutineScope(process + Dispatchers.Unconfined),
-    )
+        CoroutineScope(process + Dispatchers.Unconfined + CoroutineExceptionHandler { _, _ -> }),
+    ) { _, error -> logged += error }
 
     private fun keeper() = testParkPinKeeper(locs, estimates, pins, settings, clock, onNewPins = { announcer.announce(it) })
 
-    private fun restart() {
+    private fun restart(looks: Boolean = true) {
         process.cancel()
         process = Job()
         announcer = announcer()
         keeper = keeper()
-        keeper.lookSoon()
+        if (looks) keeper.lookSoon()
     }
 
     /** Records what [block] adds to the log, with a look after each loc if the app [looks]. */
@@ -214,6 +224,136 @@ class ParkingAnnouncerTest {
     }
 
     @Test
+    fun afterAShortStopOnTheWayTheRealParkingIsHeard() = runTest {
+        for ((stop, drive) in (3..6).map { 4 to it } + (2..5).map { 5 to it }) {
+            val day = ParkingAnnouncerTest()
+            day.track("Red car")
+
+            day.record { stay(20).drive(10).stay(stop).drive(drive).walk(3).stay(30) }
+
+            assertEquals("$stop, $drive", false, day.shade.all.last().quiet)
+            if (stop < 5) assertEquals("$stop, $drive", 1, day.shade.loud)
+        }
+    }
+
+    /** The keeper takes [from] back and has one of [vehicle] in its place. */
+    private suspend fun replace(from: ParkPin, vehicle: Vehicle) {
+        val place = Place(from.latitude, from.longitude)
+        val new = NewPin(vehicle.transport, from.timeMillis, place, vehicleId = vehicle.id)
+        announcer.announce(pins.apply(PinChanges(mapOf(from.id to from.timeMillis), emptySet(), listOf(new))).toSet())
+    }
+
+    @Test
+    fun aGuessThatWasNotAnnouncedAndTurnsOutToBeATrackedVehicleIsHeard() = runTest {
+        val bicycle = track("Bicycle of Kim", Transport.BICYCLE)
+        record { stay(20).drive(10).walk(3).stay(20) }
+        assertNull(shade.now)
+
+        replace(pins.parked.first { it.transport == Transport.VEHICLE }, bicycle)
+
+        assertEquals("Bicycle of Kim" to 1, said to shade.loud)
+    }
+
+    @Test
+    fun correctionsOfWhatWasHeardStayQuietAlsoOneAfterTheOtherAndAfterARestart() = runTest {
+        val bicycle = track("Bicycle of Kim", Transport.BICYCLE)
+        val car = track("Red car")
+        record { stay(20).drive(10).walk(3).stay(10) }
+        assertEquals(1, shade.loud)
+
+        replace(pins.parked.first { it.id == shade.pinId }, bicycle)
+        vehicles.update(bicycle.copy(name = "Kim"))
+        assertEquals("Kim", said)
+        restart(looks = false)
+        replace(pins.parked.first { it.id == shade.pinId }, car)
+
+        assertEquals("Red car" to 1, said to shade.loud)
+    }
+
+    @Test
+    fun whatWasHeardAndSwipedAwayIsCorrectedQuietly() = runTest {
+        val bicycle = track("Bicycle of Kim", Transport.BICYCLE)
+        track("Red car")
+        record { stay(20).drive(10).walk(3).stay(10) }
+        val car = pins.parked.first { it.id == shade.pinId }
+        shade.hide()
+
+        replace(car, bicycle)
+
+        assertEquals("Bicycle of Kim" to 1, said to shade.loud)
+    }
+
+    @Test
+    fun anOlderParkingDoesNotTakeThePlaceOfANewerOne() = runTest {
+        val bicycle = track("Bicycle of Kim", Transport.BICYCLE)
+        track("Red car")
+        record { stay(20).drive(10).walk(3).stay(10) }
+
+        val older = NewPin(Transport.BICYCLE, checkNotNull(shade.now).parking.timeMillis - 900_000, Place(52.1, 5.1), vehicleId = bicycle.id)
+        announcer.announce(pins.apply(PinChanges(emptyMap(), emptySet(), listOf(older))).toSet())
+
+        assertEquals("Red car", said)
+    }
+
+    @Test
+    fun aNewerParkingMarkDoesNotKeepAParkingQuiet() = runTest {
+        track("Red car")
+        record { stay(20).drive(10).walk(3) }
+
+        marks.addMark(ParkingMark(1, clock.millis(), 52.1, 5.1, note = null, createdMillis = clock.millis()))
+        record { stay(20) }
+
+        assertEquals("Red car" to 1, said to shade.loud)
+    }
+
+    @Test
+    fun aGuessIsAnnouncedWhileTheOnlyTrackedVehicleHasNoPlace() = runTest {
+        track("Red car")
+        pins.remove(1)
+
+        record { stay(20).drive(10).walk(3).stay(20) }
+
+        assertEquals("it is what Home answers with", null to true, said to shade.now?.quiet)
+    }
+
+    @Test
+    fun oneFailureDoesNotEndTheFollowing() = runTest {
+        val car = track("Red car")
+        record { stay(20).drive(10).walk(3).stay(20) }
+
+        shade.failure = IllegalStateException("no notification service")
+        vehicles.update(car.copy(name = "Old car"))
+        assertEquals(1, logged.size)
+        shade.failure = null
+        pins.remove(checkNotNull(shade.pinId))
+
+        assertNull(shade.now)
+    }
+
+    @Test
+    fun aLookThatIsCutShortWhileItStoresThePinStillHasItAnnounced() = runTest {
+        track("Red car")
+        record(looks = false) { stay(20).drive(10).walk(3).stay(10) }
+        val stored = CompletableDeferred<Unit>()
+        val mayReturn = CompletableDeferred<Unit>()
+        val slow = object : ParkPinRepository by pins {
+            override suspend fun apply(changes: PinChanges) = pins.apply(changes).also {
+                stored.complete(Unit)
+                mayReturn.await()
+            }
+        }
+        keeper = testParkPinKeeper(locs, estimates, slow, settings, clock, onNewPins = { announcer.announce(it) })
+        keeper.lookSoon()
+        stored.await()
+
+        val stopping = launch(Dispatchers.Unconfined) { keeper.onTrackingStopped() }
+        mayReturn.complete(Unit)
+        stopping.join()
+
+        assertEquals("Red car" to 1, said to shade.all.size)
+    }
+
+    @Test
     fun itFollowsWhatTheUserChangesWithoutASound() = runTest {
         val car = track("Red car")
         record { stay(20).drive(10).walk(3).stay(20) }
@@ -309,7 +449,7 @@ class ParkingAnnouncerTest {
         val lost = OwnData(emptyLocs, estimates, FakeParkingMarkRepository(clock::millis), settings, FakeClassCorrectionRepository())
         val finder = ParkingFinder(lost, empty, FakeVehicleRepository(), clock, Dispatchers.Unconfined)
         val scope = CoroutineScope(Job() + Dispatchers.Unconfined)
-        val afterwards = ParkingAnnouncer(finder, empty, emptyLocs.observeLatest(), settings, clock, shade, scope)
+        val afterwards = ParkingAnnouncer(finder, empty, emptyLocs.observeLatest(), settings, clock, shade, scope) { _, error -> throw AssertionError(error) }
         val newKeeper = testParkPinKeeper(emptyLocs, estimates, empty, settings, clock, onNewPins = { afterwards.announce(it) })
         assertNull("its pin is not in the new database", shade.now)
 

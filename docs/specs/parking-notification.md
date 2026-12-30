@@ -40,17 +40,22 @@ walks on. Of a guess only the trip is known, so the title is about that.
 ## For which vehicles
 - **Tracked vehicles**, with a sound, unless the phone is still there (within `pins.nearMeters` of the pin) when the parking is noticed: that can be a jam or
   a ferry, with the driver at the wheel. Then it stands there silently, and walking away later makes no sound either.
-- **A guess only while no vehicle is tracked** and guesses are shown (`pins.showGuesses`), without a sound. Then a guess is all that Home has. With a tracked vehicle, a trip with something else is mostly a bus, and
+- **A guess only while Home has no tracked vehicle to show**, parked or left, and guesses are shown (`pins.showGuesses`), without a sound. Then the guess is Home's
+  answer, also when a vehicle is tracked whose place isn't known, as after its only parking was removed. With a tracked vehicle on Home, a trip with something else is mostly a bus, and
   somebody who commutes by bus would hear about it every day.
 - When a bus takes the pin of the car, it is about the car, and wrong: just what *Change location* is for.
 
 ## One, that follows
 - **There is one notification, about the newest parking.** With several vehicles the last one parked replaces the one before; Home has them all.
+  A pin that is added later for an earlier parking replaces nothing.
 - It follows its parking without a sound: moved or given another name, it says so; when the vehicle leaves, or the pin is withdrawn, removed or no
   longer shown on Home, it goes.
-- When another pin takes the place of one for the same trip (a drive that turns out to be a ride), the notification is about the new one, again without a sound.
+- When another pin takes the place of one for the same trip (a drive that turns out to be a ride), the notification is about the new one: again without a
+  sound if the one before was heard, also when it was swiped away since. If that one was silent or not announced, as at a short stop on the way, the new one
+  follows the rules above, so the real parking is heard.
 - Swiped away, it stays away until the next parking. Tapping it or its button takes it away too.
-- Which parking it is about is kept in the notification itself, so it is still followed after a restart of the process.
+- Which parking it is about, and whether that was heard, is kept in the notification itself, so it is still followed after a restart of the process. Of one
+  that was swiped away before the restart nothing is known any more: a correction then can be heard.
 
 ## Opening the app
 Both ways lead to Home, from whatever screen was open and also when the app wasn't running, with that parking chosen. If it is gone by then, Home just shows its answer. Going back
