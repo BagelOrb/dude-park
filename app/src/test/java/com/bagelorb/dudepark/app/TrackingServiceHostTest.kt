@@ -45,12 +45,12 @@ class TrackingServiceHostTest {
 
         shadowOf(service).setThrowInStartForeground(SecurityException("not from the background"))
         service.onStartCommand(null, 0, 1) // can't resume
-        parked.show(parking, latest = null, quiet = false)
+        parked.show(parking, latest = null, quiet = false, isHeard = true)
         assertEquals(setOf("tracking_problems", "parkings"), manager.activeNotifications.map { it.notification.channelId }.toSet())
 
         parked.hide()
         assertEquals(listOf("tracking_problems"), manager.activeNotifications.map { it.notification.channelId })
-        parked.show(parking, latest = null, quiet = false)
+        parked.show(parking, latest = null, quiet = false, isHeard = true)
         shadowOf(service).setThrowInStartForeground(null)
         service.onStartCommand(Intent(application, TrackingService::class.java), 0, 2)
 
