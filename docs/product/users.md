@@ -41,4 +41,6 @@ Task 1 pays for nothing: a change for any other task may not add a press, a choi
 Nobody has said these; the owner can correct them here.
 - The user has used other apps with a map.
 - The app is opened a few times a week for a few seconds, so nothing learnt last time can be counted on.
-- Some users have large text on, or a screen reader.
+- Some users have large text on.
+
+The app isn't made for use with a screen reader (the owner's choice, [decision log](../decisions.md)).
