@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.app
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +13,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import com.bagelorb.dudepark.core.datasource.DataView
+import com.bagelorb.dudepark.feature.map.LocalBasemapServer
 
 /**
  * The app's screens and how they link. There is one stack: the home screen with the answer, and on top of it whatever one digs into, a
@@ -22,10 +24,12 @@ import com.bagelorb.dudepark.core.datasource.DataView
 @Composable
 fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
     val navController = rememberNavController()
-    NavHost(navController, startDestination = Routes.HOME, modifier = modifier.fillMaxSize()) {
-        homeGraph(container, navController)
-        settingsGraph(container, navController)
-        rawDataGraph(container, navController)
+    CompositionLocalProvider(LocalBasemapServer provides container.basemapServer) {
+        NavHost(navController, startDestination = Routes.HOME, modifier = modifier.fillMaxSize()) {
+            homeGraph(container, navController)
+            settingsGraph(container, navController)
+            rawDataGraph(container, navController)
+        }
     }
 
     val view by container.dataSource.view.collectAsStateWithLifecycle()
