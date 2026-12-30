@@ -305,10 +305,11 @@ flowchart LR
   x_launcher[["App icon"]]
   x_tracking_note[["Tracking notification"]]
   x_stopped_note[["Tracking-has-stopped notification"]]
-  x_blind_note[["Nothing-is-being-recorded notification"]]
+  x_blind_note[["New-parkings-are-not-noticed notification"]]
   x_file[["Export file in another app"]]
   s_app["The app, where it was left (at first Home)"]
   s_raw_map["Raw data: Map"]
+  s_tracking["Tracking"]
   x_location_settings[["System's location settings"]]
   x_app_settings[["Android app settings"]]
   x_stopped[["Tracking stops, app not opened"]]
@@ -320,9 +321,9 @@ flowchart LR
   x_stopped_note -->|"tap"| s_app
   x_blind_note -->|"tap [location is off]"| x_location_settings
   x_blind_note -->|"tap [resumed without background location]"| x_app_settings
-  x_blind_note -->|"tap [no locs otherwise]"| s_app
+  x_blind_note -->|"tap [no locs otherwise]"| s_tracking
   x_file -->|"open or share [also without developer mode]"| s_raw_map
 ```
 
 A file that can't be read shows a toast and opens nothing. Code: `MainActivity`, `importUriOf`, `TrackingNotifications`,
-`openRawData` in `RawDataGraph.kt`. There are no widgets, app shortcuts or deep links.
+`openRawData` in `RawDataGraph.kt`. The tracking screen closes what was over Home (`GoesToTrackingWhen`), so back leads there. There are no widgets, app shortcuts or deep links.

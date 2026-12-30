@@ -33,7 +33,12 @@ fun TrackingBanner(viewModel: TrackingViewModel, onDetails: () -> Unit, isOffere
 /** What is wrong, but for tracking simply being off. */
 @StringRes
 private fun TrackingUiState.trouble(): Int? =
-    problem?.let(::problemText) ?: failure?.let(::failureText) ?: blindness?.let(::blindnessText)
+    problem?.let(::problemText) ?: failure?.let(::failureText) ?: blindness?.let(::shortTextOf)
+
+/** On Home there is no room for more than what is wrong; what to do about it is on [TrackingScreen]. */
+@StringRes
+private fun shortTextOf(blindness: Blindness): Int =
+    if (blindness == Blindness.NoLocs) R.string.banner_no_locs else blindnessText(blindness)
 
 @Composable
 internal fun TrackingBannerContent(state: TrackingUiState, onStart: () -> Unit, onDetails: () -> Unit, modifier: Modifier = Modifier) {

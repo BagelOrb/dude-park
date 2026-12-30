@@ -140,7 +140,7 @@ when the blindness ends, or with *Stop*.
 |-------------|------|-------------|
 | `LocationOff` | at once when location is switched off, also while GPS rests, until it is on again | the system's location settings |
 | `NoBackgroundAccess` | locs are too late in a recording that Android restarted, without "Allow all the time" | the app's settings |
-| `NoLocs` | locs are too late otherwise | the app |
+| `NoLocs` | locs are too late otherwise | the tracking screen |
 
 - **Too late** is `tracking.noLocsMinutes` after the next loc was due, counted from the last *saved* one or the start.
 - **Not counted:** the time that GPS rests, and the time that the estimates are sure of *Still* after a first loc: somebody in a basement
@@ -148,6 +148,7 @@ when the blindness ends, or with *Stop*.
   count, as Android may be giving the recording none at all, which the user has to know before leaving.
 - **No wake-ups:** the count is a coroutine `delay`, which stands still while the phone sleeps, as in Doze, and doesn't see the clock being
   changed. The price: with a sleeping phone the notification comes later than the setting says.
+- **Sound:** `NoLocs` makes none once the recording has had a loc: mostly that is a garage or a mall. The others do.
 - **Not noticed:** GPS that rests although the user left, because Play services gives no more estimates ([silence](#still)).
 
 ## Activity Recognition transitions (planned)

@@ -2,11 +2,13 @@ package com.bagelorb.dudepark.app
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.settings.SettingKeys
@@ -95,6 +97,32 @@ class ScreensTest {
         host.idle()
         host.press("Raw map display")
         assertEquals(Routes.settingsPage(SettingsPage.MAP), navController.currentDestination?.route)
+    }
+
+    @Test
+    fun aNotificationAboutTrackingOpensItsScreenFromAnyOtherAndLeadsBackToHome() {
+        val isAsked = mutableStateOf(false)
+        val host = ComposeHost {
+            navController = rememberNavController()
+            NavHost(navController, startDestination = Routes.HOME) {
+                composable(Routes.HOME) {} // the real one has a map
+                settingsGraph(container, navController)
+            }
+            GoesToTrackingWhen(isAsked.value, navController, onOpened = { isAsked.value = false })
+        }
+        navController.navigate(Routes.SETTINGS)
+        navController.navigate(Routes.ABOUT)
+        host.idle()
+
+        repeat(2) {
+            isAsked.value = true
+            host.idle()
+
+            assertEquals(Routes.TRACKING, navController.currentDestination?.route)
+            assertFalse(isAsked.value)
+        }
+        navController.popBackStack()
+        assertEquals(Routes.HOME, navController.currentDestination?.route)
     }
 
     @Test

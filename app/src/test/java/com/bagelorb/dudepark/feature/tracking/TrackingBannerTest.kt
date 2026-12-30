@@ -43,6 +43,7 @@ class TrackingBannerTest {
         }
 
         assertEquals("Location is off. Turn it on in quick settings.", texts[0].first())
+        assertEquals("No location is coming in.", texts[Blindness.NoLocs.ordinal].first())
         assertTrue(texts.all { it.size == 2 && it.last() == "Tracking details" })
     }
 
@@ -66,8 +67,23 @@ class TrackingBannerTest {
                 )
             }
         }
-        noLocs.shoot("tracking-blind")
-        assertEquals(1, textsOf(noLocs).count { it.startsWith("No location is coming in") })
+        noLocs.shoot("tracking-blind-NoLocs")
+        assertEquals(1, textsOf(noLocs).count { it.startsWith("No location is coming in. Without reception") })
+    }
+
+    @Test
+    fun withoutBackgroundAccessTheTrackingScreenLeadsToTheAppSettings() {
+        val host = ComposeHost {
+            TestTheme {
+                TrackingContent(
+                    TrackingUiState(isTracking = true, blindness = Blindness.NoBackgroundAccess, isLoaded = true),
+                    onStart = {}, onStop = {}, onOpenAppSettings = {}, onOpenSettings = {},
+                )
+            }
+        }
+        host.shoot("tracking-blind-NoBackgroundAccess")
+
+        assertTrue("Open app settings" in textsOf(host))
     }
 
     @Test

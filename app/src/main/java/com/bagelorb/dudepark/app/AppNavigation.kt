@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import com.bagelorb.dudepark.core.datasource.DataView
@@ -28,6 +29,9 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
         rawDataGraph(container, navController)
     }
 
+    val isTrackingAsked by container.isTrackingAsked.collectAsStateWithLifecycle()
+    GoesToTrackingWhen(isTrackingAsked, navController, onOpened = { container.isTrackingAsked.value = false })
+
     val view by container.dataSource.view.collectAsStateWithLifecycle()
     val log = (view as? DataView.Imported)?.log
     // An export was just opened (from Data & storage or from another app): show it. Not again after a recreation (rotation) with the
@@ -37,5 +41,15 @@ fun AppNavigation(container: AppContainer, modifier: Modifier = Modifier) {
         if (log === seenLog) return@LaunchedEffect
         seenLog = log
         if (log != null) openRawData(container, navController)
+    }
+}
+
+/** The tracking screen opens on Home when a notification [asks for it][isAsked], so that back leads to the answer. */
+@Composable
+internal fun GoesToTrackingWhen(isAsked: Boolean, navController: NavController, onOpened: () -> Unit) {
+    LaunchedEffect(isAsked) {
+        if (!isAsked) return@LaunchedEffect
+        navController.navigate(Routes.TRACKING) { popUpTo(Routes.HOME) }
+        onOpened()
     }
 }

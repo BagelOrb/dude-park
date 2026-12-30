@@ -409,7 +409,7 @@ class TrackingServiceTest {
 
         awaitTitles(TRACKING, BLIND)
         assertEquals(host.getString(R.string.home_problem_location_off), shadowOf(problemNotification()).contentText)
-        assertEquals("the launcher icon has no transparency", R.drawable.ic_pin_parking, problemNotification().smallIcon.resId)
+        assertEquals("not that of a parking or of tracking", R.drawable.ic_location_off, problemNotification().smallIcon.resId)
         assertEquals(Settings.ACTION_LOCATION_SOURCE_SETTINGS, problemNotification().tapped().action)
 
         host.phone.locationEnabled = true
@@ -431,13 +431,37 @@ class TrackingServiceTest {
     }
 
     @Test
-    fun withoutLocsForAnotherReasonATapOpensTheApp() {
+    fun withoutLocsForAnotherReasonATapOpensTheTrackingScreen() {
         service.onStartCommand(start, 0, 1)
         awaitListeners(1)
         host.trackingState.setBlindness(Blindness.NoLocs)
 
         awaitTitles(TRACKING, BLIND)
-        assertEquals("com.bagelorb.dudepark.app.MainActivity", problemNotification().tapped().component?.className)
+        val opened = problemNotification().tapped()
+        assertEquals("com.bagelorb.dudepark.app.MainActivity", opened.component?.className)
+        assertTrue(asksForTracking(opened))
+        val ongoing = shadowOf(notifications).allNotifications.single { shadowOf(it).contentTitle == TRACKING }
+        assertFalse("the other one still opens the app where it was", asksForTracking(ongoing.tapped()))
+        service.onDestroy()
+    }
+
+    @Test
+    fun losingReceptionMakesNoSoundButARecordingThatNeverGotALocDoes() {
+        service.onStartCommand(start, 0, 1)
+        awaitListeners(1)
+        host.trackingState.setBlindness(Blindness.NoLocs)
+        awaitTitles(TRACKING, BLIND)
+        assertFalse(problemNotification().isSilent())
+
+        runBlocking { host.source.emitLoc(aLoc()) }
+        awaitTitles(TRACKING)
+        host.trackingState.setBlindness(Blindness.NoLocs)
+        awaitTitles(TRACKING, BLIND)
+        assertTrue(problemNotification().isSilent())
+
+        host.trackingState.setBlindness(Blindness.LocationOff)
+        awaitProblemText(R.string.home_problem_location_off)
+        assertFalse(problemNotification().isSilent())
         service.onDestroy()
     }
 
@@ -509,6 +533,16 @@ class TrackingServiceTest {
 
     private fun problemNotification() = shadowOf(notifications).allNotifications.single { shadowOf(it).contentTitle != TRACKING }
 
+    private fun awaitProblemText(text: Int) {
+        val end = System.nanoTime() + 10_000_000_000
+        while (shadowOf(problemNotification()).contentText != host.getString(text) && System.nanoTime() < end) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+    }
+
+    private fun Notification.isSilent() = groupAlertBehavior == Notification.GROUP_ALERT_SUMMARY
+
     private fun Notification.tapped(): Intent = shadowOf(contentIntent).savedIntent
 
     /** Waits until [count] recordings listen for locs. */
@@ -530,6 +564,6 @@ class TrackingServiceTest {
 
     private companion object {
         const val TRACKING = "Dude Park is tracking your location"
-        const val BLIND = "Nothing is being recorded"
+        const val BLIND = "New parkings are not noticed"
     }
 }

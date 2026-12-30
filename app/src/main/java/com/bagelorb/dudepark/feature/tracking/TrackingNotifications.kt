@@ -37,27 +37,41 @@ internal class TrackingNotifications(private val context: Context) {
     fun showStopped(reason: TrackingFailure) =
         showProblem(R.string.tracking_not_resumed_title, failureText(reason), openApp(), untilTapped = true)
 
-    /** Says that tracking is on but records nothing, and what to do; a tap opens where that is done. It stays until [hideProblem]. */
-    fun showBlind(blindness: Blindness) {
+    /**
+     * Says that tracking is on but records nothing, and what to do; a tap opens where that is done. It stays until [hideProblem].
+     * It is silent when the recording [worked] before and only the locs stay away: mostly that is a garage or another place without
+     * reception.
+     */
+    fun showBlind(blindness: Blindness, worked: Boolean) {
         val solution = when (blindness) {
             Blindness.LocationOff -> open(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
             Blindness.NoBackgroundAccess -> open(appSettingsIntent(context))
-            Blindness.NoLocs -> openApp()
+            Blindness.NoLocs -> openTracking()
         }
-        showProblem(R.string.tracking_blind_title, blindnessText(blindness), solution, untilTapped = false)
+        showProblem(
+            R.string.tracking_blind_title, blindnessText(blindness), solution,
+            untilTapped = false, isSilent = worked && blindness == Blindness.NoLocs,
+        )
     }
 
     /** There is one at a time: each replaces the last. */
-    private fun showProblem(@StringRes title: Int, @StringRes message: Int, solution: PendingIntent?, untilTapped: Boolean) {
+    private fun showProblem(
+        @StringRes title: Int,
+        @StringRes message: Int,
+        solution: PendingIntent?,
+        untilTapped: Boolean,
+        isSilent: Boolean = false,
+    ) {
         createChannel(PROBLEM_CHANNEL, NotificationManagerCompat.IMPORTANCE_DEFAULT, R.string.tracking_problem_channel_name)
         val text = context.getString(message)
         val notification = NotificationCompat.Builder(context, PROBLEM_CHANNEL)
-            .setSmallIcon(R.drawable.ic_pin_parking) // transparent, as the status bar needs
+            .setSmallIcon(R.drawable.ic_location_off)
             .setContentTitle(context.getString(title))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(solution)
             .setAutoCancel(untilTapped)
+            .setSilent(isSilent)
             .build()
         manager.notify(PROBLEM_ID, notification)
     }
@@ -72,16 +86,24 @@ internal class TrackingNotifications(private val context: Context) {
     // What the app's icon does: it brings an open task forward. Without a launcher activity the tap does nothing.
     // The package is cleared because the icon's intent has none, and before Android 14 that difference starts a second
     // MainActivity on top of e.g. a file picker. The component stays explicit.
-    private fun openApp(): PendingIntent? =
-        context.packageManager.getLaunchIntentForPackage(context.packageName)?.setPackage(null)?.let(::open)
+    private fun openApp(): PendingIntent? = launcherIntent()?.let(::open)
 
-    private fun open(screen: Intent): PendingIntent = PendingIntent.getActivity(context, 0, screen, PENDING_FLAGS)
+    /** As [openApp], but what lies over the open activity, such as a file picker, is closed, so that the request goes to that activity. */
+    private fun openTracking(): PendingIntent? =
+        launcherIntent()?.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)?.askingForTracking()
+            ?.let { open(it, TRACKING_SCREEN_REQUEST) }
+
+    private fun launcherIntent(): Intent? = context.packageManager.getLaunchIntentForPackage(context.packageName)?.setPackage(null)
+
+    /** Extras don't tell two pending intents apart, so one with extras has a [request] of its own. */
+    private fun open(screen: Intent, request: Int = 0): PendingIntent = PendingIntent.getActivity(context, request, screen, PENDING_FLAGS)
 
     private fun toService(request: Int, intent: Intent): PendingIntent = PendingIntent.getService(context, request, intent, PENDING_FLAGS)
 
     companion object {
         const val TRACKING_ID = 1
         private const val PROBLEM_ID = 2
+        private const val TRACKING_SCREEN_REQUEST = 1
         private const val STOP_REQUEST = 1
         private const val SWIPED_REQUEST = 2
         private const val TRACKING_CHANNEL = "tracking"

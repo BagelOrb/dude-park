@@ -107,7 +107,7 @@ fun TrackingContent(
             } else {
                 Button(onClick = onStart) { Text(stringResource(R.string.home_start)) }
             }
-            TrackingHints(state.hints, onOpenAppSettings)
+            TrackingHints(state, onOpenAppSettings)
             Text(stringResource(R.string.home_stored_count, state.storedLocCount), style = MaterialTheme.typography.bodyLarge)
             val loc = state.latestLoc
             if (loc == null) {
@@ -131,9 +131,9 @@ fun TrackingContent(
 
 /** What the user could still allow, with a button to where that is done. Android 11+ allows background location only there. */
 @Composable
-private fun TrackingHints(hints: List<TrackingHint>, onOpenAppSettings: () -> Unit) {
-    if (hints.isEmpty()) return
-    hints.forEach { Text(stringResource(hintText(it))) }
+private fun TrackingHints(state: TrackingUiState, onOpenAppSettings: () -> Unit) {
+    if (state.hints.isEmpty() && state.blindness != Blindness.NoBackgroundAccess) return
+    state.hints.forEach { Text(stringResource(hintText(it))) }
     OutlinedButton(onClick = onOpenAppSettings) { Text(stringResource(R.string.home_open_app_settings)) }
 }
 

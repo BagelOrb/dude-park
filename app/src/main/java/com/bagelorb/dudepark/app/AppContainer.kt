@@ -92,6 +92,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -169,6 +170,9 @@ class AppContainer(context: Context) {
     ) { message, error -> Log.w("ParkPins", message, error) }.also { it.lookSoon() } // a trip may have ended while the app was gone
 
     val trackingState = TrackingState()
+    /** Whether a notification asks for the tracking screen; false again once that is open. */
+    val isTrackingAsked = MutableStateFlow(false)
+
     private val stillSkippingSource = StillSkippingSource(locationSource, activityEstimateRepository, settingsRepository, clock)
     val locationRecorder = LocationRecorder(
         stillSkippingSource, locRepository, trackingState, activityUpdates, parkPinKeeper, backupRefresher, settingsRepository,

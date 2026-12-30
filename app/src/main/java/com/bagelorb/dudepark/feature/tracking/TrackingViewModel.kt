@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /** Why tracking can't run (or start) right now. */
 enum class TrackingProblem { PermissionDenied, ApproximateOnly, LocationOff }
@@ -72,11 +73,18 @@ class TrackingViewModel(
         combine(trackingState.isTracking, trackingState.failure, trackingState.blindness, ::Triple),
         local,
     ) { count, latest, activity, (tracking, failure, blindness), local ->
+        // That recording already says to allow the same, with more reason.
+        val hints = if (blindness == Blindness.NoBackgroundAccess) local.hints - TrackingHint.MayNotResume else local.hints
         TrackingUiState(
-            tracking, count, latest, activity, local.activityGranted, local.problem, local.hints, failure, blindness,
+            tracking, count, latest, activity, local.activityGranted, local.problem, hints, failure, blindness,
             permissionPromptPending = local.promptPending, isLoaded = true,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, TrackingUiState())
+
+    init {
+        // The quick settings lie over the app without pausing it, so there is no [onResumed] after a switch there.
+        viewModelScope.launch { prerequisites.observeLocationEnabled().collect { onResumed() } }
+    }
 
     /** The Start button: asks for what is missing, otherwise starts the service. */
     fun onStartClicked() {

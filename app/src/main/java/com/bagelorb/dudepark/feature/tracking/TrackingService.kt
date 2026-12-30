@@ -125,10 +125,14 @@ class TrackingService : Service() {
     @Suppress("TooGenericExceptionCaught") // the last line of defence: an uncaught error would end the process; logged and shown
     private suspend fun record(isResumed: Boolean) {
         val host = application as TrackingHost
+        val locsBefore = host.trackingState.savedLocs.value
         try {
             coroutineScope {
                 val watch = launch {
-                    launch(Dispatchers.Main) { host.trackingState.blindness.collect(::report) } // there, it never comes after a Stop
+                    launch(Dispatchers.Main) {
+                        // there, it never comes after a Stop
+                        host.trackingState.blindness.collect { report(it, worked = host.trackingState.savedLocs.value != locsBefore) }
+                    }
                     host.blindWatch.run(isResumed)
                 }
                 host.locationRecorder.run()
@@ -141,7 +145,8 @@ class TrackingService : Service() {
         }
     }
 
-    private fun report(blindness: Blindness?) = if (blindness == null) notifications.hideProblem() else notifications.showBlind(blindness)
+    private fun report(blindness: Blindness?, worked: Boolean) =
+        if (blindness == null) notifications.hideProblem() else notifications.showBlind(blindness, worked)
 
     /** Returns false if the system refused to make this a foreground service. */
     // The location type constant only exists from API 29; ServiceCompat ignores the type below that.
