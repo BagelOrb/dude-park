@@ -110,6 +110,20 @@ class SharedPreferencesBackupStateTest {
     }
 
     @Test
+    fun dealingWithDamageCanBeUndone() {
+        val state = SharedPreferencesBackupState.of(context)
+        state.addCopy(old) { it }
+        state.onDamaged()
+        val damage = checkNotNull(state.damage.value)
+        state.onDealtWith()
+
+        state.tellAgain(damage)
+
+        assertEquals(DatabaseDamage(old), state.damage.value)
+        assertEquals(DatabaseDamage(old), SharedPreferencesBackupState.of(context).damage.value)
+    }
+
+    @Test
     fun theLastBackupTimeIsRememberedAcrossInstances() {
         assertNull(SharedPreferencesBackupState.of(context).lastBackupAt)
         SharedPreferencesBackupState.of(context).lastBackupAt = Instant.parse("2026-03-05T14:02:03Z")

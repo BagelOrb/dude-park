@@ -110,8 +110,15 @@ class AppContainer(context: Context) {
     val placeFinder: PlaceFinder = GeocoderPlaceFinder(appContext)
 
     val backupState = SharedPreferencesBackupState.of(appContext)
+
+    /** Not restarted for damage on top of damage, or a broken storage would have the app restart for ever. */
+    private val mayRestart = backupState.damage.value == null
     private val database = Room.databaseBuilder(appContext, DudeParkDatabase::class.java, DudeParkDatabase.FILE_NAME)
-        .openHelperFactory(SetAsideOpenHelperFactory(backupState::onDamaged) { message -> Log.e("Database", message) })
+        .openHelperFactory(
+            SetAsideOpenHelperFactory(backupState::onDamaged, onUnusable = { if (mayRestart) restartApp(appContext) }) { message ->
+                Log.e("Database", message)
+            },
+        )
         .build()
     val locRepository: LocRepository = RoomLocRepository(database.locDao())
 

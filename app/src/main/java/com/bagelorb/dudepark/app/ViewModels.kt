@@ -6,6 +6,7 @@ import com.bagelorb.dudepark.core.model.SystemZoneClock
 import com.bagelorb.dudepark.domain.parkings.ParkingSource
 import com.bagelorb.dudepark.feature.account.AboutViewModel
 import com.bagelorb.dudepark.feature.account.BatteryViewModel
+import com.bagelorb.dudepark.feature.account.DamageViewModel
 import com.bagelorb.dudepark.feature.account.DataViewModel
 import com.bagelorb.dudepark.feature.account.ImportBannerViewModel
 import com.bagelorb.dudepark.feature.account.SettingsPage
@@ -81,6 +82,8 @@ fun AppContainer.timelineViewModel() = TimelineViewModel(
 
 /** One [page] of the settings, or all of them. */
 fun AppContainer.settingsViewModel(page: SettingsPage?) = SettingsViewModel(settingsRepository, page)
+
+fun AppContainer.damageViewModel() = DamageViewModel(backupState, databaseRestore)
 
 fun AppContainer.dataViewModel() =
     DataViewModel(databaseRestore, backupAvailable, dataSource, dataExporter, settingsRepository) { message, error ->

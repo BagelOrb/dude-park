@@ -8,24 +8,16 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.bagelorb.dudepark.core.backup.BackupCopy
-import com.bagelorb.dudepark.core.data.RoomLocRepository
-import com.bagelorb.dudepark.core.database.DudeParkDatabase
 import com.bagelorb.dudepark.core.settings.SettingKeys
 import com.bagelorb.dudepark.core.settings.set
 import com.bagelorb.dudepark.core.testing.ComposeHost
 import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.TestTheme
-import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.shoot
 import com.bagelorb.dudepark.feature.account.SettingsPage
-import java.time.Instant
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.experimental.categories.Category
@@ -103,31 +95,6 @@ class ScreensTest {
         host.idle()
         host.press("Raw map display")
         assertEquals(Routes.settingsPage(SettingsPage.MAP), navController.currentDestination?.route)
-    }
-
-    @Test
-    fun theRestorePageBringsBackTheCopyFromBeforeTheDamage() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val backup = context.getDatabasePath("copy-before-damage.db")
-        runBlocking {
-            Room.databaseBuilder(context, DudeParkDatabase::class.java, backup.path).build().run {
-                RoomLocRepository(locDao()).save(aLoc())
-                close()
-            }
-        }
-        container.backupState.addCopy(BackupCopy(backup.toURI().toString(), Instant.EPOCH, backup.length())) { it }
-        container.backupState.onDamaged()
-
-        val host = host(Routes.RESTORE)
-        repeat(100) {
-            // the restore works on other threads
-            if (container.backupState.damage.value != null || "Restoring…" in host.texts()) Thread.sleep(50)
-            host.idle()
-        }
-
-        host.shoot("restore")
-        assertTrue("${host.texts()}", host.texts().any { it.startsWith("Restored 1 locs") })
-        assertNull(container.backupState.damage.value)
     }
 
     @Test

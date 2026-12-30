@@ -69,6 +69,13 @@ class SharedPreferencesBackupState(private val prefs: SharedPreferences) :
         _damage.value = null
     }
 
+    @Synchronized
+    override fun tellAgain(damage: DatabaseDamage) {
+        if (_damage.value?.lastCopy != null) return // damaged again meanwhile
+        prefs.edit { putString(KEY_DAMAGED_COPY, textOf(listOfNotNull(damage.lastCopy))) }
+        _damage.value = damage
+    }
+
     /** Earlier versions kept one copy and only remembered where. Its size is unknown, so it is replaced as they did. */
     private fun copyOfEarlierVersion() =
         prefs.getString(KEY_FILE_URI, null)?.let { BackupCopy(it, lastBackupAt ?: Instant.EPOCH, bytes = 0) }

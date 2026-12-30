@@ -55,8 +55,6 @@ data class DataUiState(
     val backupAvailable: Boolean = true,
     /** A backup file is being merged into the database. */
     val restoreInProgress: Boolean = false,
-    /** The screen should open the picker of a backup file, then report with [DataViewModel.onRestorePickerLaunched]. */
-    val pendingRestorePicker: Boolean = false,
     /** Outcome of the last restore, if any since the app started. */
     val restoreResult: RestoreResult? = null,
     /** What became of the settings of the last restored backup; null while the user still has to choose, or if none was restored. */
@@ -93,7 +91,6 @@ class DataViewModel(
 ) : ViewModel() {
     private val local = MutableStateFlow(DataUiState(backupAvailable = backupAvailable))
     private var counting: Job? = null
-    private var restoreAsked = false
 
     val uiState: StateFlow<DataUiState> = combine(local, dataSource.view) { local, view ->
         local.copy(viewing = (view as? DataView.Imported)?.info?.fileName)
@@ -191,15 +188,6 @@ class DataViewModel(
     }
 
     // --- Restore from backup ---
-
-    /** The screen was opened to restore the backup copy at [copyUri], or else one the user picks. Does it once. */
-    fun onOpenedToRestore(copyUri: String?) {
-        if (restoreAsked) return
-        restoreAsked = true
-        if (copyUri == null) local.update { it.copy(pendingRestorePicker = true) } else onBackupFilePicked(copyUri)
-    }
-
-    fun onRestorePickerLaunched() = local.update { it.copy(pendingRestorePicker = false) }
 
     /** The system file picker returned (null: cancelled). Merges the chosen backup file into the database. */
     fun onBackupFilePicked(uri: String?) {

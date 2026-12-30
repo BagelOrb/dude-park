@@ -39,7 +39,7 @@ class DamagedDatabaseTest {
     /** Runs [block] on the database as after a start of the app. */
     private fun <T> inApp(block: suspend (DudeParkDatabase) -> T): T {
         val database = Room.databaseBuilder(context, DudeParkDatabase::class.java, file.name)
-            .openHelperFactory(SetAsideOpenHelperFactory(state::onDamaged) { }).build()
+            .openHelperFactory(SetAsideOpenHelperFactory(state::onDamaged, onUnusable = {}) { }).build()
         return runBlocking { block(database) }.also { database.close() }
     }
 

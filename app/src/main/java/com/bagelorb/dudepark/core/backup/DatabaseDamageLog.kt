@@ -14,4 +14,7 @@ interface DatabaseDamageLog {
 
     /** The user restored a backup, or doesn't want to. */
     fun onDealtWith()
+
+    /** Takes back [onDealtWith] for [damage]. */
+    fun tellAgain(damage: DatabaseDamage)
 }

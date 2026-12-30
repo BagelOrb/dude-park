@@ -48,7 +48,7 @@ class RoutesTest {
     fun everyScreenIsThere() {
         assertEquals(
             setOf(
-                "home", "add-vehicle", "history", "spot/{source}", "settings", "tracking", "data", "restore", "about", "gps-check", "battery", "raw-map", "raw-timeline",
+                "home", "add-vehicle", "history", "spot/{source}", "settings", "tracking", "data", "about", "gps-check", "battery", "raw-map", "raw-timeline",
                 "settings-parking", "settings-tracking", "settings-backup", "settings-map", "settings-advanced",
             ),
             navController.graph.map { it.route }.toSet(),

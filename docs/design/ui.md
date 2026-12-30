@@ -18,7 +18,9 @@ export is open. The sheet has one of these (`HomeMode`):
   **Navigate** (a `geo:` link to any maps app) and, for what left, *Mark as parked*. Chips choose between the tracked vehicles, each where
   it is or was last, those that are parked first, then what else is shown; `pins.showGuesses` adds the newest guess of each transport.
   One without any parking, as when its only pin was deleted in the raw data, isn't there; pointing out a place puts it back when it is the only one, and *Change vehicle* at another parking offers it. When there is nothing at all, as at the first open,
-  Home offers *Add vehicle* and *Start tracking* (*Set location* when that runs already);
+  Home offers *Add vehicle* and *Start tracking* (*Set location* when that runs already). After [damage](data.md#a-damaged-database) it instead says so there, with
+  the time of the last backup copy and *Restore from backup* (`DamageNotice`); without a known copy, or with something parked, that is a banner above
+  the map. *Choose backup file…* when no copy is known or it can't be read. ✕ dismisses it, with *Undo*;
 - **the details** (drag the sheet up, the arrow, a chip or a pin on the map): below the answer all of the [parking details](#parking-details-parkingscreen--parkingviewmodel),
   and on the map above it the whole last trip. Lowering the sheet, the arrow or back goes to the answer, where the map shows the parking close by. So
   opening the app tells where it is, and choosing a vehicle tells all about it, without another screen;
@@ -345,8 +347,6 @@ all settings.
     a message says e.g. "Restored 120 locs and 40 activity estimates (15 already present)", or why the file was refused (newer
     database version, not a Dude Park backup). If the backup carries settings, a fresh install (no override outside `map.*`) gets
     them applied; otherwise a dialog asks *Replace* / *Keep mine* ("saved <date>"). A backup without usable settings says so.
-    `DamageBanner` on Home, there after the database got damaged ([data](data.md#a-damaged-database)), opens this page and restores the last copy from
-    before at once.
   - While an export is open, a first row says "Viewing <file>" with **Close export**.
 - **About** (`AboutScreen` + `AboutViewModel`): a plain overview of
   `label   value` rows in four groups, with no explanatory text. **App**:

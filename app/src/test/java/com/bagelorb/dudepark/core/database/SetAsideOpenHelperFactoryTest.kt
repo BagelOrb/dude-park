@@ -31,8 +31,11 @@ class SetAsideOpenHelperFactoryTest {
 
     private var timesDamaged = 0
 
+    /** For each time the app was asked to start again: whether the damaged file was aside already. */
+    private val restarts = mutableListOf<Boolean>()
+
     private fun open() = Room.databaseBuilder(context, DudeParkDatabase::class.java, file.name)
-        .openHelperFactory(SetAsideOpenHelperFactory({ timesDamaged++ }) { }).build()
+        .openHelperFactory(SetAsideOpenHelperFactory({ timesDamaged++ }, onUnusable = { restarts += aside().exists() && !file.exists() }) { }).build()
 
     private fun aside(suffix: String = "") = File(file.path + ".corrupt" + suffix)
 
@@ -68,6 +71,7 @@ class SetAsideOpenHelperFactoryTest {
 
         assertArrayEquals(damaged, aside().readBytes())
         assertEquals(1, timesDamaged)
+        assertEquals("the new one works at once", emptyList<Boolean>(), restarts)
     }
 
     @Test
@@ -110,6 +114,7 @@ class SetAsideOpenHelperFactoryTest {
         assertTrue(aside().exists())
         assertFalse(aside("2").exists())
         assertEquals(1, timesDamaged)
+        assertEquals(listOf(true), restarts)
         database.close()
 
         // Room can't go on with a closed database, so the app starts again, and what it saves from then on stays.

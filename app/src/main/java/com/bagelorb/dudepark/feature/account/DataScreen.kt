@@ -81,12 +81,6 @@ fun DataScreen(viewModel: DataViewModel, onOpenBackupSettings: () -> Unit, modif
             viewModel.onSavePickerLaunched()
         }
     }
-    LaunchedEffect(state.pendingRestorePicker) {
-        if (state.pendingRestorePicker) {
-            restoreLauncher.launch(BACKUP_MIME_TYPES)
-            viewModel.onRestorePickerLaunched()
-        }
-    }
 
     val actions = DataActions(
         onExport = viewModel::onExportClicked,
@@ -313,10 +307,10 @@ internal fun restoreSummary(resources: Resources, result: RestoreResult.Restored
 /** What a data export may be delivered as: `.json` files often arrive as one of the last two (see the intent filters). */
 private val EXPORT_MIME_TYPES = arrayOf("application/json", "application/octet-stream", "text/plain")
 
-private val BACKUP_MIME_TYPES = arrayOf("application/octet-stream", "*/*")
+internal val BACKUP_MIME_TYPES = arrayOf("application/octet-stream", "*/*")
 
 /** The system file picker, opened in `Documents/DudePark/` where the backup copies are. */
-private class OpenBackupFile : ActivityResultContracts.OpenDocument() {
+internal class OpenBackupFile : ActivityResultContracts.OpenDocument() {
     @SuppressLint("InlinedApi") // EXTRA_INITIAL_URI is only a string; versions before Android 8 ignore the extra
     override fun createIntent(context: Context, input: Array<String>): Intent {
         val intent = super.createIntent(context, input)

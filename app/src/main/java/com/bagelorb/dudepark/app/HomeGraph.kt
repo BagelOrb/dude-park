@@ -2,8 +2,10 @@ package com.bagelorb.dudepark.app
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -16,6 +18,10 @@ import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.ui.SubScreen
 import com.bagelorb.dudepark.domain.parkings.ParkingSource
 import com.bagelorb.dudepark.feature.account.DamageBanner
+import com.bagelorb.dudepark.feature.account.DamageNotice
+import com.bagelorb.dudepark.feature.account.DamageSnackbar
+import com.bagelorb.dudepark.feature.account.DamageViewModel
+import com.bagelorb.dudepark.feature.account.damageActionsOf
 import com.bagelorb.dudepark.feature.map.parkings.AddVehicleScreen
 import com.bagelorb.dudepark.feature.map.parkings.AddVehicleViewModel
 import com.bagelorb.dudepark.feature.map.parkings.ChooserViewModels
@@ -44,12 +50,22 @@ fun NavGraphBuilder.homeGraph(container: AppContainer, navController: NavControl
             onSettings = { navController.navigate(Routes.SETTINGS) },
             onFind = tracking::onStartClicked.takeIf { trackingState.isLoaded && !trackingState.isTracking },
         )
-        HomeScreen(viewModel, choosing, links, viewModelsOf = { container.parkingViewModels(it, choosing) }) { isFirst ->
+        val damageViewModel: DamageViewModel = viewModel { container.damageViewModel() }
+        val damage by damageViewModel.uiState.collectAsStateWithLifecycle()
+        val onDamage = damageActionsOf(damageViewModel, damage, container.backupAvailable)
+        val snackbar = remember { SnackbarHostState() }
+        DamageSnackbar(damageViewModel, snackbar)
+        // With a copy to restore that is what an empty Home is about: a vehicle added now would be there twice after it.
+        val inSheet = damage?.takeIf { it.damage.lastCopy != null && container.backupAvailable }
+        HomeScreen(
+            viewModel, choosing, links, viewModelsOf = { container.parkingViewModels(it, choosing) }, snackbar = snackbar,
+            insteadOfNoParking = inSheet?.let { { DamageNotice(it, onDamage) } },
+        ) { isFirst ->
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val damage by container.backupState.damage.collectAsStateWithLifecycle()
-                val onRestore = { navController.navigate(Routes.RESTORE) }
-                damage?.let { DamageBanner(it, onRestore.takeIf { container.backupAvailable }, container.backupState::onDealtWith) }
-                TrackingBanner(tracking, onDetails = { navController.navigate(Routes.TRACKING) }, isOffered = isFirst)
+                damage?.let { if (!isFirst || inSheet == null) DamageBanner(it, onDamage) }
+                TrackingBanner(
+                    tracking, onDetails = { navController.navigate(Routes.TRACKING) }, isOffered = isFirst && inSheet == null,
+                )
             }
         }
     }

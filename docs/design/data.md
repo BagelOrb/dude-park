@@ -131,12 +131,16 @@ When SQLite finds the database damaged, Android's default is to delete it. `SetA
    copy was the last, and forgets the remembered copies. So no later backup deletes one from before the damage, however long it takes the user to notice.
 2. The file is renamed to `dudepark.db.corrupt`, with its `-wal`, `-journal` and `-shm`, which can hold the newest rows. A next one is
    `.corrupt2` and so on; none is ever replaced or deleted. Renaming needs no free space. When it fails, everything stays where it was.
-3. The next open makes an empty database. Damage found while opening is over with that. When it is found by a query on the open database, that is closed and Room
-   can't go on with it: what the app then does fails until it starts again. Only the first such call in a run of the app sets anything aside,
-   because other threads can report the same damage after the new database is there.
+3. The next open makes an empty database. Damage found while opening is over with that.
+4. Damage found by a query on the open database closes it, and Room can't go on with a closed one: a restore would fail too. So `restartApp` ends the process at
+   once. Home opens again if the app was in view, and Android resumes a recording as after any end of the process ([location](location.md#keeps-running)): when it
+   refuses, there is a notification. Locs not saved yet are lost. While earlier damage isn't dealt with, the app isn't restarted, or a broken storage would
+   have it restart for ever; what it does then fails until it is started again. Only the first such call in a run of the app sets anything aside, because other
+   threads can report the same damage after the new database is there.
 
-`DamageBanner` on Home tells the user, until a backup is restored or it is dismissed. Its *Restore from backup* restores the last copy from before
-the damage at once, and asks for a file only when there was none. The files that were set aside are in the app's private storage; nothing in the app opens them.
+`DamageNotice` on Home ([ui](ui.md#home-homescreen--homeviewmodel)) tells the user, until a backup is restored or it is dismissed. It restores the last copy from before the damage at once, and
+asks for a file when there was none or it can't be read. It leaves the settings alone: `settings.json` wasn't damaged. The files that were set aside are in the
+app's private storage; nothing in the app opens them.
 `imported.db` and the copy that a restore reads keep Android's default, as both can be made again.
 
 ## Export and the import database

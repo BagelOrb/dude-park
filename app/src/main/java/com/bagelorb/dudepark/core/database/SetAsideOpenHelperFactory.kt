@@ -8,10 +8,12 @@ import java.io.File
 /**
  * Opens the database as Room does by default, except that a file which SQLite finds damaged is renamed to `<name>.corrupt` instead of
  * deleted (then `.corrupt2` and so on; none is replaced or deleted). Room then begins an empty one. [onDamaged] runs just before that, so
- * it must have stored what it wants to remember when it returns: the app often crashes right after.
+ * it must have stored what it wants to remember when it returns. [onUnusable] runs after damage that was found in an open database: Room
+ * can't go on with it, so the process has to start again.
  */
 class SetAsideOpenHelperFactory(
     private val onDamaged: () -> Unit,
+    private val onUnusable: () -> Unit,
     private val log: (message: String) -> Unit,
 ) : SupportSQLiteOpenHelper.Factory {
     override fun create(configuration: SupportSQLiteOpenHelper.Configuration): SupportSQLiteOpenHelper {
@@ -64,6 +66,7 @@ class SetAsideOpenHelperFactory(
             if (isInUse) {
                 isUsedOneSetAside = true
                 db.close()
+                if (aside != null) onUnusable() // else the next start would only find the same damage
             }
         }
     }

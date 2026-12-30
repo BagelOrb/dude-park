@@ -538,9 +538,13 @@
     <string name="back">Back</string>
     <string name="banner_tracking_off">Tracking is off, so new parkings are not noticed.</string>
     <string name="banner_details">Tracking details</string>
-    <string name="damage_banner_text">The saved data was damaged, so the app started empty.</string>
-    <string name="damage_banner_copy">Last backup copy: %1$s</string>
-    <string name="damage_banner_dismiss">Dismiss</string>
+    <string name="damage_text">The saved data was damaged, so the app started empty.</string>
+    <string name="damage_copy">Last backup copy: %1$s</string>
+    <string name="damage_no_copy">No backup copy found</string>
+    <string name="damage_choose_file">Choose backup file…</string>
+    <string name="damage_dismiss">Dismiss</string>
+    <string name="damage_dismissed">Backup not restored</string>
+    <string name="damage_restored">Backup restored</string>
 
     <!-- Home: where it is parked, changing that, the history and the details of a parking -->
     <string name="home_loading">Looking up where you parked…</string>
