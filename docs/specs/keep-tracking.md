@@ -24,6 +24,8 @@ notification.
 5. If Android refuses the service it recreated, a notification says so; tapping it
    opens the app.
 
+6. If tracking fails later on, or is on but records nothing, a notification says so and what to do.
+
 ## Behaviour details
 - **Resuming:** the service is sticky, so Android recreates it, without an
   intent, after ending its process. A *Force stop* by the user ends it for good.
@@ -38,6 +40,7 @@ notification.
   tab says so with the same button.
 - **Not resumed:** when Android refuses the restarted service, it stops with
   `TrackingFailure.NotResumed` (or `PermissionRevoked` if location isn't allowed any more), and a notification that opens the app says so.
+- **Records nothing:** see [location](../design/location.md#blind).
 
 ## Ticket
 ### T40: Keep tracking in the background · #113

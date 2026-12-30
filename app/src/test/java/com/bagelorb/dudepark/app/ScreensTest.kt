@@ -123,6 +123,32 @@ class ScreensTest {
     }
 
     @Test
+    fun aNotificationAboutTrackingOpensItsScreenFromAnyOtherAndLeadsBackToHome() {
+        val isAsked = mutableStateOf(false)
+        val host = ComposeHost {
+            navController = rememberNavController()
+            NavHost(navController, startDestination = Routes.HOME) {
+                composable(Routes.HOME) {} // the real one has a map
+                settingsGraph(container, navController)
+            }
+            GoesToTrackingWhen(isAsked.value, navController, onOpened = { isAsked.value = false })
+        }
+        navController.navigate(Routes.SETTINGS)
+        navController.navigate(Routes.ABOUT)
+        host.idle()
+
+        repeat(2) {
+            isAsked.value = true
+            host.idle()
+
+            assertEquals(Routes.TRACKING, navController.currentDestination?.route)
+            assertFalse(isAsked.value)
+        }
+        navController.popBackStack()
+        assertEquals(Routes.HOME, navController.currentDestination?.route)
+    }
+
+    @Test
     fun theTimelineIsOneOfTheTwoViewsOfTheRawData() {
         val host = host(Routes.RAW_TIMELINE)
         host.shoot("raw-timeline")

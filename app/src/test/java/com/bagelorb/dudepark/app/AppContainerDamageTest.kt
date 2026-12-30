@@ -23,6 +23,7 @@ import java.io.File
 import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -107,6 +108,42 @@ class AppContainerDamageTest {
         assertTrue(ShadowProcess.wasKilled(Process.myPid()))
         assertEquals(MainActivity::class.java.name, shadowOf(context as Application).nextStartedActivity.component?.className)
     }
+
+    @Test
+    fun aFailedRecordingWaitsForTheRestartThatDamageCauses() {
+        damageOutOfReach()
+        val container = AppContainer(context)
+        assertTrue("nothing found yet", container.isOutlastedSoon())
+
+        container.runIntoTheDamage()
+
+        assertFalse(container.isOutlastedSoon())
+    }
+
+    @Test
+    fun aFailedRecordingDoesNotWaitAfterDamageWithoutARestart() {
+        writeDatabase(locs = 3)
+        damage(from = 0.0, until = 0.01)
+        val container = AppContainer(context)
+        runBlocking { container.locRepository.observeAll().first() }
+
+        assertEquals(DatabaseDamage(null), container.backupState.damage.value)
+        assertTrue(container.isOutlastedSoon())
+    }
+
+    @Test
+    fun aFailedRecordingDoesNotWaitAfterDamageOnTopOfDamage() {
+        SharedPreferencesBackupState.of(context).onDamaged()
+        damageOutOfReach()
+        val container = AppContainer(context)
+
+        container.runIntoTheDamage()
+        container.backupState.onDealtWith() // says nothing about what was decided then
+
+        assertTrue(container.isOutlastedSoon())
+    }
+
+    private fun AppContainer.isOutlastedSoon() = runBlocking { withTimeoutOrNull(500) { outlastRestart() } != null }
 
     @Test
     fun damageOnTopOfDamageDoesNotKeepRestartingTheApp() {

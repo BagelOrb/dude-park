@@ -26,24 +26,10 @@ GPS rests while the user is still, but polls at high accuracy every minute durin
 
 **See:** [Battery](docs/design/battery.md), [Location](docs/design/location.md), [Brainstorm](docs/product/brainstorm.md)
 
-### DP-2: Say so when tracking runs but records nothing
-Bug · M · ready · related DP-5, DP-12, DP-14
-
-Tracking can stop or go blind without anyone being told: only a refused resume gives a notification. The user finds out when a parking is missing.
-
-- [ ] Notify when a recording fails later on, also after a resume
-- [ ] Notify when no locs come in for a set time while GPS should be polling (possible on Android 10–13 without background location). GPS resting while still doesn't count
-- [ ] Notice that location is switched off during a recording; now that is only checked when the tracking screen opens
-- [ ] Take the notification away when locs come in again
-
-**Done when:** Every way a recording can go blind gives one notification that says what to do, and none appears during a normal still period.
-
-**See:** [Location](docs/design/location.md)
-
 ## High
 
 ### DP-5: Tracking comes back after a reboot or an app update
-Feature · M · needs a decision · related DP-2
+Feature · M · needs a decision
 
 Tracking stays off after a reboot, an app update or a *Force stop*, and only the banner on Home says so. Phones often restart at night for updates, so the next parkings are missed. After a Force stop Android doesn't let an app start itself, so that case stays with the banner.
 
@@ -54,7 +40,6 @@ Tracking stays off after a reboot, an app update or a *Force stop*, and only the
 **Done when:** After a reboot with tracking on, recording goes on or a notification says it doesn't. With tracking off, nothing happens.
 
 **See:** [Keep tracking](docs/specs/keep-tracking.md), [Location](docs/design/location.md)
-
 
 ### DP-10: Reserve a vehicle for the next trip
 Feature · M · needs a decision · related DP-20
@@ -83,7 +68,7 @@ Task · S · for the owner · related DP-32
 ## Medium
 
 ### DP-12: Give the real reason when tracking fails
-Bug · S · ready · related DP-2
+Bug · S · ready
 
 A wrong reason sends the user to the wrong solution.
 
@@ -109,7 +94,7 @@ A failing backup is only written to the system log. About shows when the last on
 **See:** [Data storage](docs/design/data.md)
 
 ### DP-14: Keep Android from putting the app to sleep
-Improvement · S · ready · related DP-2
+Improvement · S · ready
 
 Some phones, Samsung's among them, restrict apps in the background to save battery. The app neither checks for that nor mentions it.
 
@@ -287,13 +272,12 @@ What the first [UX review](docs/design/ux.md#reviewing) found on the way from Ho
 ### DP-26: Proper icons and a calm notification
 Bug · S · ready
 
-The launcher icon is a filled square that can't adapt to the phone's icon shape or theme. The notification that tracking couldn't resume still uses it, and Android shows only its outline there: a plain block. The others have the P of `ic_pin_parking`.
+The launcher icon is a filled square that can't adapt to the phone's icon shape or theme.
 
-- [ ] That P for the tracking-not-resumed notification too
 - [ ] Adaptive launcher icon, with a themed version
 - [ ] *Stop* on a fresh service briefly shows and removes the notification; avoid that flicker
 
-**Done when:** The status bar shows a recognisable P, and *Stop* never flashes a notification.
+**Done when:** The launcher shows the icon in the phone's shape and theme, and *Stop* never flashes a notification.
 
 **See:** [User interface](docs/design/ui.md)
 

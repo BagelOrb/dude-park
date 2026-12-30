@@ -20,6 +20,7 @@ class SettingKeysTest {
         pin(SettingKeys.LOC_INTERVAL_SECONDS, "tracking.fixIntervalSeconds"),
         pin(SettingKeys.ACTIVITY_INTERVAL_SECONDS, "tracking.activityIntervalSeconds"),
         pin(SettingKeys.STILL_MINUTES, "tracking.stillMinutes"),
+        pin(SettingKeys.NO_LOCS_MINUTES, "tracking.noLocsMinutes"),
         pin(SettingKeys.STILL_CONFIDENCE_PERCENT, "tracking.stillConfidencePercent"),
         pin(SettingKeys.BACKUP_INTERVAL_MINUTES, "tracking.backupIntervalMinutes"),
         pin(SettingKeys.GPS_SEARCH_TIMEOUT_SECONDS, "tracking.gpsSearchTimeoutSeconds"),

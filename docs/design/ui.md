@@ -131,7 +131,9 @@ Android 13+, notifications, and on Android 10+ activity recognition (optional:
 tracking starts without it). The tracking notification has a title and a Stop
 action; tapping it brings the app forward, as its launcher icon does. Swiped
 away while tracking, it comes back. If tracking couldn't resume after Android
-ended the app, another notification says so.
+ended the app, or stops by itself later on, another notification says so, and
+also when tracking is on but [records nothing](location.md#blind); the screen and the banner then say it too,
+the banner without what to do when no locs come in.
 
 ## Raw data
 Two views of all that was recorded, with a switch between them that keeps the state of the other: the **Map** and the **Timeline**, for my own log or an

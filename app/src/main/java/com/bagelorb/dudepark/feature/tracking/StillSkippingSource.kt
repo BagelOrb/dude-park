@@ -17,6 +17,8 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
@@ -38,6 +40,14 @@ class StillSkippingSource(
     private val settings: SettingsRepository,
     private val clock: Clock,
 ) : LocationSource by source {
+    private val _mayBeSilent = MutableStateFlow(false)
+
+    /**
+     * Whether it is no wonder that no locs come in: the GPS rests, or the user is still where it has no reception. Before the first loc
+     * of a recording only the rest counts, as Android may be giving it none at all.
+     */
+    val mayBeSilent: StateFlow<Boolean> = _mayBeSilent.asStateFlow()
+
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun locs(intervalMillis: Long, onCancelled: suspend (List<Loc>) -> Unit): Flow<Loc> = flow {
         val current = settings.settings.value
@@ -61,12 +71,15 @@ class StillSkippingSource(
                     is Event.Estimated -> standstill.onEstimate(event.estimate)
                 }
                 isPolling.value = !standstill.isSettled
+                _mayBeSilent.value = standstill.mayBeSilent
                 due.forEach { emit(it) }
                 due = emptyList()
             }
         } catch (e: CancellationException) {
             withContext(NonCancellable) { onCancelled(due + standstill.onSilence(clock.instant())) }
             throw e
+        } finally {
+            _mayBeSilent.value = false
         }
     }
 
@@ -108,6 +121,8 @@ private class Standstill(
     /** Whether the user has been still long enough, at a known place, to do without the GPS. */
     var isSettled = false
         private set
+
+    val mayBeSilent get() = isSettled || (since != null && lastLoc != Instant.MIN)
 
     fun onLoc(loc: Loc) {
         lastLoc = loc.time

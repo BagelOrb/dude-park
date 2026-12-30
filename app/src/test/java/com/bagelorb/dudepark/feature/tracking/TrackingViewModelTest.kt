@@ -78,6 +78,19 @@ class TrackingViewModelTest {
     }
 
     @Test
+    fun aBlindRecordingShowsWhyUntilItRecordsAgain() = runTest {
+        val vm = viewModel()
+        trackingState.set(true)
+        trackingState.setBlindness(Blindness.NoLocs)
+        runCurrent()
+        assertEquals(Blindness.NoLocs, vm.uiState.value.blindness)
+
+        trackingState.setBlindness(null)
+        runCurrent()
+        assertNull(vm.uiState.value.blindness)
+    }
+
+    @Test
     fun startWithEverythingGrantedStartsTracking() = runTest {
         val vm = viewModel()
         vm.onStartClicked()
@@ -192,6 +205,35 @@ class TrackingViewModelTest {
         vm.onResumed()
         runCurrent()
         assertNull(vm.uiState.value.problem)
+    }
+
+    // Pulling down the quick settings doesn't pause the app, so the screen doesn't resume after it.
+    @Test
+    fun locationSwitchedInTheQuickSettingsIsNoticedWhileTheScreenIsOpen() = runTest {
+        for (tracking in listOf(true, false)) {
+            trackingState.set(tracking)
+            prerequisites.locationEnabled = false
+            val vm = viewModel()
+            vm.onResumed()
+            runCurrent()
+            assertEquals(TrackingProblem.LocationOff, vm.uiState.value.problem)
+
+            prerequisites.locationEnabled = true
+            runCurrent()
+
+            assertNull("tracking: $tracking", vm.uiState.value.problem)
+        }
+    }
+
+    @Test
+    fun aRecordingWithoutBackgroundAccessIsNotToldTwiceToAllowIt() = runTest {
+        prerequisites.notifications = false
+        trackingState.set(true)
+        trackingState.setBlindness(Blindness.NoBackgroundAccess)
+        val vm = viewModel()
+        runCurrent()
+
+        assertEquals(listOf(TrackingHint.NotificationHidden), vm.uiState.value.hints)
     }
 
     @Test
