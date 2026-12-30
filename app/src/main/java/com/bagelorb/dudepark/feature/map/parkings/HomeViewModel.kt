@@ -103,7 +103,7 @@ data class ParkingEdit(
     /** Whether what is shown stays the vehicle, also after a swap or its undoing, instead of the parking. */
     val isAboutVehicle: Boolean = kind != Kind.SWAPPED,
 ) {
-    enum class Kind { PLACED, SWAPPED }
+    enum class Kind { PLACED, SWAPPED, REMOVED }
 }
 
 /**
@@ -126,6 +126,9 @@ class HomeViewModel(
 
     /** The ids of the vehicles that were first tracked here, until the question about guesses is answered. */
     private val newVehicles = MutableStateFlow(emptySet<Long>())
+
+    /** The vehicle whose removal is being undone, which is no new one. */
+    private var broughtBack: Long? = null
     private val edits = MutableSharedFlow<ParkingEdit>(extraBufferCapacity = 8)
 
     /** How each correction ended. */
@@ -176,7 +179,7 @@ class HomeViewModel(
                 val isOpen = mode.value != HomeMode.ANSWER && chosen.value?.among(parkings.current.first().parkings) != null
                 if (new.isNotEmpty() && !isOpen) chosen.value = Chosen(new.last())
                 // One taken back or removed is nothing to ask about any more.
-                newVehicles.value = (newVehicles.value + new).intersect(now)
+                newVehicles.value = (newVehicles.value + new - setOfNotNull(broughtBack)).intersect(now)
                 known = now
             }
         }
@@ -278,6 +281,14 @@ class HomeViewModel(
         }
     }
 
+    /** The shown vehicle is no longer tracked, which leaves the answer about another one. */
+    fun remove() {
+        val id = uiState.value.shown?.vehicle?.takeIf { it.isTracked }?.id ?: return
+        broughtBack = null
+        mode.value = HomeMode.ANSWER
+        viewModelScope.launch { edits.emit(ParkingEdit(vehicles.remove(id)?.let(::ParkingUndo), ParkingEdit.Kind.REMOVED)) }
+    }
+
     /** The user pointed out where it is parked now. */
     fun placeAt(place: Place) = correct { vehicle -> actions.parkedAt(vehicle, place, clock.millis()) }
 
@@ -309,7 +320,9 @@ class HomeViewModel(
         // Back to the parking whose vehicle was changed. Any other correction is about the vehicle, and what is shown may be gone now.
         if (!edit.isAboutVehicle) chosen.update { if (it?.source == null) it else it.copy(key = null) }
         viewModelScope.launch {
+            broughtBack = undo.placed.removed?.id
             val isUndone = actions.undo(undo)
+            if (!isUndone) broughtBack = null
             followVehicle()
             if (chosen.value?.key == null) chosen.value = before
             if (!isUndone) edits.emit(ParkingEdit(null))

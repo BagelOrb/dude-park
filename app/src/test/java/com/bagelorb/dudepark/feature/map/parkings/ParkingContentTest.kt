@@ -55,7 +55,7 @@ class ParkingContentTest {
         return host.nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
     }
 
-    private val vehicle = VehicleEdits(VehicleUiState("Volvo", PinLook(PinIcon.VAN, PinColor.RED)), {}, {}, {}, {}, {}, {}, PicturePicker({}, {}))
+    private val vehicle = VehicleEdits(VehicleUiState("Volvo", PinLook(PinIcon.VAN, PinColor.RED)), {}, {}, {}, {}, {}, PicturePicker({}, {}))
 
     @Composable
     private fun Content(state: ParkingUiState, details: DetailsUiState = DetailsUiState()) {

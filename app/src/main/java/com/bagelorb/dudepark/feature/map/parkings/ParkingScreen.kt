@@ -46,6 +46,8 @@ class ParkingEdits(
     val vehicle: VehicleEdits?,
     /** Whether the location of what has left can be changed too, as on Home. */
     val changesWhatLeft: Boolean = false,
+    /** Stops following the vehicle; null where that isn't offered, as on the page of one parking. */
+    val onRemoveVehicle: (() -> Unit)? = null,
 )
 
 /** What the details of a parking are shown from; the [vehicle] only for a park pin. */
@@ -179,7 +181,7 @@ internal fun ParkingAbout(
     val (state, edits) = about.state to about.edits
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val vehicle = edits.vehicleAt(parking)
-        if (vehicle != null && isVehicleOpen) VehicleEditor(vehicle, nameText(parking), onCloseVehicle)
+        if (vehicle != null && isVehicleOpen) VehicleEditor(vehicle, onCloseVehicle)
         if (parking.transport != null) {
             Trip(state.trip, tripOnMap)
             HorizontalDivider()

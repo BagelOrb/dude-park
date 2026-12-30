@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.feature.map.parkings
 
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -216,7 +217,7 @@ private fun aboutOf(parking: Parking, viewModels: ParkingViewModels, onMode: (Ho
     // Undoing these is in the snackbar.
     val edits = ParkingEdits(
         SwapEdits(home::swap, onUndo = {}), detailsEdits, viewModels.vehicle?.let { vehicleEditsOf(it) },
-        changesWhatLeft = true,
+        changesWhatLeft = true, onRemoveVehicle = home::remove,
     )
     return AboutParking(state, details, edits)
 }
@@ -256,7 +257,7 @@ internal fun HomeContent(
         editsVehicle.value = !isVehicleOpen
         if (state.mode != HomeMode.DETAILS) actions.onMode(HomeMode.DETAILS)
     }
-    val vehicle = VehicleToggle(isVehicleOpen, onIcon.takeIf { parking != null && about?.edits?.vehicleAt(parking) != null })
+    val vehicle = vehicleButtonsOf(parking, about?.edits, isVehicleOpen, onIcon)
     BottomSheetScaffold(
         sheetContent = {
             Column(Modifier.onSizeChanged { peekPx = it.height }, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -301,6 +302,13 @@ internal fun HomeContent(
         }
     }
 }
+
+/** Only the vehicle at a pin can be edited, and only a tracked one removed: a guess is none. */
+private fun vehicleButtonsOf(parking: Parking?, edits: ParkingEdits?, isEditorOpen: Boolean, onIcon: () -> Unit) = VehicleButtons(
+    isEditorOpen,
+    onToggleEditor = onIcon.takeIf { parking != null && edits?.vehicleAt(parking) != null },
+    onRemove = edits?.onRemoveVehicle?.takeIf { parking?.vehicle?.isTracked == true },
+)
 
 /** The room for the navigation bar goes under what is lowest in the sheet: the answer is that only while the sheet is down. */
 private fun Modifier.clearOfNavigationBar(isLowest: Boolean): Modifier = if (isLowest) navigationBarsPadding() else this
@@ -363,14 +371,20 @@ private fun ParkingEditSnackbar(
     LaunchedEffect(outcomes, snackbar) {
         outcomes.collectLatest { edit ->
             val undo = edit.undo
-            val done = when (edit.kind) {
-                ParkingEdit.Kind.PLACED -> R.string.home_corrected
-                ParkingEdit.Kind.SWAPPED -> R.string.home_swapped
-            }
-            val message = context.getString(if (undo == null) R.string.map_edit_refused else done)
+            val message = context.outcomeText(edit)
             val label = undo?.let { context.getString(R.string.map_edit_undo) }
             val result = snackbar.showSnackbar(message, label, duration = SnackbarDuration.Long)
             if (undo != null && result == SnackbarResult.ActionPerformed) onUndo(edit)
         }
+    }
+}
+
+/** What the [edit] did, or that it did nothing. */
+internal fun Context.outcomeText(edit: ParkingEdit): String {
+    val undo = edit.undo ?: return getString(R.string.map_edit_refused)
+    return when (edit.kind) {
+        ParkingEdit.Kind.PLACED -> getString(R.string.home_corrected)
+        ParkingEdit.Kind.SWAPPED -> getString(R.string.home_swapped)
+        ParkingEdit.Kind.REMOVED -> undo.placed.removed.let { getString(R.string.home_removed, nameText(it, it?.transport)) }
     }
 }

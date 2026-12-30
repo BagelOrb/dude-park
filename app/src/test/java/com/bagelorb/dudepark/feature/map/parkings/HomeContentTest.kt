@@ -21,6 +21,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.model.Transport
 import com.bagelorb.dudepark.core.model.Vehicle
+import com.bagelorb.dudepark.core.parkings.ParkingUndo
 import com.bagelorb.dudepark.core.testing.ComposeHost
 import com.bagelorb.dudepark.core.testing.FakeLocationSource
 import com.bagelorb.dudepark.core.testing.FakePlaceFinder
@@ -32,6 +33,7 @@ import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.core.ui.PinColor
 import com.bagelorb.dudepark.core.ui.PinIcon
 import com.bagelorb.dudepark.core.ui.PinLook
+import com.bagelorb.dudepark.core.vehicles.PinsUndo
 import com.bagelorb.dudepark.domain.parkings.CurrentParkings
 import com.bagelorb.dudepark.domain.parkings.LastTrip
 import com.bagelorb.dudepark.domain.parkings.Parking
@@ -83,9 +85,9 @@ class HomeContentTest {
     private val trip = LastTrip(now - 9_000_000, now - 7_200_000, listOf(Place(52.0, 5.0), Place(52.1, 5.0)))
 
     private fun aboutOf(parking: Parking): AboutParking {
-        val vehicle = VehicleEdits(VehicleUiState("Red car", PinLook(PinIcon.CAR, PinColor.RED)), {}, {}, {}, {}, {}, {}, PicturePicker({}, {}))
+        val vehicle = VehicleEdits(VehicleUiState("Red car", PinLook(PinIcon.CAR, PinColor.RED)), {}, {}, {}, {}, {}, PicturePicker({}, {}))
         val details = DetailsEdits({ enter(HomeMode.CHANGE_LOCATION) }, {}, {}, {}, PicturePicker({}, {}))
-        val edits = ParkingEdits(SwapEdits({}, {}), details, vehicle, changesWhatLeft = true)
+        val edits = ParkingEdits(SwapEdits({}, {}), details, vehicle, changesWhatLeft = true, onRemoveVehicle = { calls += "remove" })
         return AboutParking(ParkingUiState(parking, TripSearch.Done(trip), looks = looks, ring = testRingRules), DetailsUiState(), edits)
     }
 
@@ -323,6 +325,56 @@ class HomeContentTest {
         val host = host(onFind = null)
         host.press("Set location")
         assertEquals(HomeMode.CHANGE_LOCATION, state.mode)
+    }
+
+    @Test
+    fun aTrackedVehicleIsRemovedBesideItsNameWhileItIsEdited() {
+        val host = host()
+        assertFalse("the answer is only about where it is", "Remove vehicle" in host.descriptions())
+
+        host.press("Show details")
+        assertFalse("nor would it be clear beside the parking", "Remove vehicle" in host.descriptions())
+
+        host.press("Edit vehicle")
+        host.press("Remove vehicle")
+        assertEquals("remove", calls.last())
+
+        host.press("Change location")
+        assertFalse("Remove vehicle" in host.descriptions())
+    }
+
+    @Test
+    fun aGuessIsNoVehicleToRemove() {
+        val untracked = redCar.copy(name = null, color = null, isTracked = false)
+        for (vehicle in listOf(null, untracked)) {
+            state = stateOf(CurrentParkings(guesses = listOf(car.copy(vehicle = vehicle))))
+            val host = host()
+            host.press("Edit vehicle")
+            assertFalse("Remove vehicle" in host.descriptions())
+        }
+    }
+
+    @Test
+    fun aLongNameLeavesRoomToRemoveTheVehicle() {
+        val long = redCar.copy(name = "The old red station wagon of my grandparents", plate = "AB-123-C")
+        state = stateOf(CurrentParkings(listOf(car.copy(vehicle = long))))
+        val host = host()
+        host.press("Edit vehicle")
+        host.shoot("home-vehicle-long")
+
+        val bin = host.nodes().first { "Remove vehicle" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+        assertTrue("${bin.boundsInWindow}", bin.boundsInWindow.width >= 48 && bin.boundsInWindow.right <= host.view.width)
+    }
+
+    @Test
+    fun theSnackbarSaysWhichVehicleWasRemoved() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        fun said(vehicle: Vehicle) =
+            context.outcomeText(ParkingEdit(ParkingUndo(PinsUndo(emptyList(), emptyList(), emptyList(), emptySet(), vehicle)), ParkingEdit.Kind.REMOVED))
+
+        assertEquals("Red car removed", said(redCar))
+        assertEquals("Van removed", said(redCar.copy(name = null, icon = "van")))
+        assertEquals("That edit isn't possible", context.outcomeText(ParkingEdit(null, ParkingEdit.Kind.REMOVED)))
     }
 
     @Test
