@@ -294,7 +294,14 @@ class TrackAnalysisTest {
     fun aRunFinishesWhileLocsComeInAndTheNextTakesThemAllAtOnce() = runTest {
         saveLocs(today, today.plusSeconds(60))
         val heldUp = HeldUp()
-        heldUpAnalysis(heldUp).view.test {
+        val firstIsSeen = CountDownLatch(1)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val analysis = testTrackAnalysis(data, clock, scope) { log, tuning, previous, blocks, check ->
+            // The view holds only the newest track: without this wait, that of the second run could replace the first unseen.
+            if (runs.isNotEmpty()) firstIsSeen.await(5, TimeUnit.SECONDS)
+            heldUp.analyse(log, tuning, previous, blocks, check)
+        }
+        analysis.view.test {
             assertNull(awaitItem())
             assertTrue(heldUp.running.await(5, TimeUnit.SECONDS))
 
@@ -305,6 +312,7 @@ class TrackAnalysisTest {
             heldUp.release.countDown()
 
             assertEquals(2, awaitItem()!!.times.size)
+            firstIsSeen.countDown()
             assertEquals(4, awaitItem()!!.times.size)
             assertEquals(listOf("done", "done"), heldUp.endings.toList())
         }
