@@ -53,7 +53,8 @@ class SharedPreferencesBackupState(private val prefs: SharedPreferences) :
     override val damage: StateFlow<DatabaseDamage?> = _damage
 
     @Synchronized
-    override fun onDamaged() {
+    override fun onDamaged(): Boolean {
+        val isOnTop = _damage.value != null
         // Damaged again before the first time was dealt with: the copy from before that one has the most.
         val told = _damage.value?.takeIf { it.lastCopy != null } ?: DatabaseDamage(copies.firstOrNull())
         prefs.edit(commit = true) {
@@ -61,6 +62,7 @@ class SharedPreferencesBackupState(private val prefs: SharedPreferences) :
             putString(KEY_DAMAGED_COPY, textOf(listOfNotNull(told.lastCopy)))
         }
         _damage.value = told
+        return isOnTop
     }
 
     @Synchronized
