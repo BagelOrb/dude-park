@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.provider.Settings
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationChannelCompat
@@ -36,6 +37,16 @@ internal class TrackingNotifications(private val context: Context) {
     /** Says that tracking has stopped by itself and why; a tap opens the app. */
     fun showStopped(reason: TrackingFailure) =
         showProblem(R.string.tracking_not_resumed_title, failureText(reason), openApp(), untilTapped = true)
+
+    /** Says that Android didn't let tracking resume. A tap sends [start] to the service, without opening the app. */
+    fun showNotResumed(start: Intent) {
+        val starting = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            PendingIntent.getForegroundService(context, START_REQUEST, start, PENDING_FLAGS)
+        } else {
+            toService(START_REQUEST, start)
+        }
+        showProblem(R.string.tracking_not_resumed_title, R.string.tracking_not_resumed_tap, starting, untilTapped = true)
+    }
 
     /**
      * Says that tracking is on but records nothing, and what to do; a tap opens where that is done. It stays until [hideProblem].
@@ -106,6 +117,7 @@ internal class TrackingNotifications(private val context: Context) {
         private const val TRACKING_SCREEN_REQUEST = 1
         private const val STOP_REQUEST = 1
         private const val SWIPED_REQUEST = 2
+        private const val START_REQUEST = 3
         private const val TRACKING_CHANNEL = "tracking"
         private const val PROBLEM_CHANNEL = "tracking_problems"
         private const val PENDING_FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT

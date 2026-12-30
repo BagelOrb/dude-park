@@ -70,7 +70,7 @@ fun AddVehicleScreen(viewModel: AddVehicleViewModel, choosing: ChooserViewModels
             ParkingMap(numbered(places, state.ring), me, camera, Modifier.fillMaxSize().dragsRing(shownRing), map) { marker ->
                 if (marker is PinMarker.Numbered) places.getOrNull(marker.number - 1)?.let(onPick)
             }
-            LocationChooser(map, shownRing, choosing, onLetGo)
+            LocationChooser(map, shownRing, state.look, choosing, onLetGo)
         },
         form = { AddVehicleContent(state, actions) },
     )

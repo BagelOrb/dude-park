@@ -17,6 +17,7 @@ class SettingKeysTest {
 
     /** Written out and never derived: a name is what stored values are found by, so it must not change or move to another constant. */
     private val pins = listOf(
+        pin(SettingKeys.RESUME_AFTER_RESTART, "tracking.resumeAfterRestart"),
         pin(SettingKeys.LOC_INTERVAL_SECONDS, "tracking.fixIntervalSeconds"),
         pin(SettingKeys.ACTIVITY_INTERVAL_SECONDS, "tracking.activityIntervalSeconds"),
         pin(SettingKeys.STILL_MINUTES, "tracking.stillMinutes"),

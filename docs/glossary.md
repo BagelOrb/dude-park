@@ -53,7 +53,8 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Explore mode** | The map mode that shows any data in the database through filters (time filter, hide inaccurate locs, merge stationary periods). The other modes (default, candidates) come later. |
 | **Tracking** | The app is recording locs in the background (foreground service running; `TrackingState`). It goes on until the user stops it. |
 | **Blind** | Said of a recording that goes on but records nothing: location is switched off, or no locs come in while they should. GPS resting while the user is still is not blind. Code: `Blindness`, `BlindWatch`. |
-| **Resume** | Android ended the app's process while tracking and recreates the tracking service, which records again without the user's *Start*. |
+| **Resume** | Tracking goes on without the user's *Start*: Android ended the app's process and recreates the tracking service, or the phone restarted or the app was updated and the tracking switch was on. |
+| **Tracking switch** | Whether the user wants tracking: on from *Start* until *Stop*, also while tracking fails. Code: `TrackingSwitch`; whether it runs is `TrackingState`. |
 | **Recorder** | The code that stores every loc a location source delivers into the location log (`LocationRecorder`); the tracking service only hosts it. |
 | **Polling interval** | Time between requested locs (POC: 60 s). |
 | **Mode change** | The moment the user switches mode of transport, e.g. from driving to walking. *Planned.* |
@@ -66,7 +67,7 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Former vehicle** | One that was tracked until the user removed it. Its parkings keep its name, look and number plate in the history; nothing new is linked to it. Code: `Vehicle.isFormer`. |
 | **Guess** | A park pin of something that isn't a tracked vehicle, as far as the app knows: where one *has* parked, perhaps. Setting `pins.showGuesses`; code: `ParkPin.trackedVehicle` is null, `Parking.isGuess`, `PinLook.isGuess`. Avoid: suggestion, possible parking spot (as if one could park there). |
 | **Set by hand** | Of a park pin: the user said that the vehicle stands there, so no trip has to end there. Code: `ParkPin.isSet`, `placeVehicle`. |
-| **Last trip** | The trip that ended at a park pin, as the details of the parking show it. Code: `domain.parkings.LastTrip`. |
+| **Last trip** | The trip that ended at a park pin, as the map shows it with the details of the parking. Code: `domain.parkings.LastTrip`. |
 | **Current trip** | The trip that a vehicle which has left its last parking is making now: it is *under way*, from that parking to the newest loc. Code: `LastTrip.isUnderWay`, `tripFrom`. |
 | **Swap** | Saying that a park pin is of another vehicle than the app thought, which gives back the pin that its trip wrongly took. Code: `domain.pins.swapVehicle`, `SwapOption`. |
 | **Details** | What the user adds to one parking: its exact place and how accurate that is, a note and a photo. Code: `core.parkings.ParkingDetails`. |
