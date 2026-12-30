@@ -1,5 +1,7 @@
 package com.bagelorb.dudepark.feature.account
 
+import com.bagelorb.dudepark.core.exits.Crash
+import com.bagelorb.dudepark.core.exits.PastExits
 import com.bagelorb.dudepark.core.location.LocationAccess
 import com.bagelorb.dudepark.core.model.ActivityEstimate
 import com.bagelorb.dudepark.core.model.ActivityType
@@ -8,6 +10,7 @@ import com.bagelorb.dudepark.core.model.LatLon
 import com.bagelorb.dudepark.core.testing.FakeActivityEstimateRepository
 import com.bagelorb.dudepark.core.testing.FakeBackupState
 import com.bagelorb.dudepark.core.testing.FakeDeviceEnvironment
+import com.bagelorb.dudepark.core.testing.FakeExitHistory
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
 import com.bagelorb.dudepark.core.testing.FakeLocationPrerequisites
 import com.bagelorb.dudepark.core.testing.FakeParkingMarkRepository
@@ -43,6 +46,7 @@ class AboutViewModelTest {
     private val importedFile = MutableStateFlow<String?>(null)
     private val environment = FakeDeviceEnvironment()
     private val backupState = FakeBackupState(installId = "0a1b2c3d-4e5f")
+    private val exitHistory = FakeExitHistory()
     private val settings = testSettingsRepository()
     private val version = AppVersion(name = "0.2-abc1234", code = 4242, databaseVersion = 7, commit = "abc1234")
 
@@ -52,7 +56,7 @@ class AboutViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = AboutViewModel(locs, estimates, marks, prerequisites, version, settings, backupState, environment, importedFile)
+    private fun viewModel() = AboutViewModel(locs, estimates, marks, prerequisites, version, settings, backupState, environment, exitHistory, importedFile)
 
     @Test
     fun stateCarriesTheVersion() = runTest {
@@ -60,6 +64,17 @@ class AboutViewModelTest {
         runCurrent()
 
         assertEquals(version, vm.uiState.value.data.version)
+    }
+
+    @Test
+    fun thePastExitsAreShownOnceTheyAreRead() = runTest {
+        val past = PastExits(listOf(Crash(Instant.parse("2026-01-01T10:00:00Z"), "0.2", "main", "trace")), exits = null)
+        exitHistory.past = past
+        val vm = viewModel()
+        assertNull(vm.uiState.value.pastExits)
+        runCurrent()
+
+        assertEquals(past, vm.uiState.value.pastExits)
     }
 
     @Test

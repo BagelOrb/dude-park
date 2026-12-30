@@ -77,3 +77,5 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Detected place** | A parking that the location chooser offers: another end of a drive or ride, or another pin or mark, or where a trip took a tracked vehicle, of the last `pins.candidateHours`, or a guess of the last `pins.guessDays`. Code: `otherParkings`. Avoid: other place, possible spot, candidate (a planned filter term). |
 | **Raw data** | All that was recorded or follows directly from it, on a map and a timeline. Reached through Settings › Advanced in developer mode, or by opening an export. |
 | **Developer mode** | The setting `app.developerMode` (off by default) that shows the ways to the raw data, its map settings, the GPS check and the battery use. |
+| **Error** (of the app) | An exception that nobody caught, so that the app stopped. Code: `core.exits.Crash`. |
+| **Exit** | One time that Android ended the app's process, for whatever reason, an error included. Shown as *App closed*. Code: `core.exits.AppExit`. Avoid: stop, which is standing still. |

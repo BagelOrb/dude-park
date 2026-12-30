@@ -27,7 +27,7 @@ GPS rests while the user is still, but polls at high accuracy every minute durin
 **See:** [Battery](docs/design/battery.md), [Location](docs/design/location.md), [Brainstorm](docs/product/brainstorm.md)
 
 ### DP-2: Say so when tracking runs but records nothing
-Bug · M · ready · related DP-5, DP-8, DP-12, DP-14
+Bug · M · ready · related DP-5, DP-12, DP-14
 
 Tracking can stop or go blind without anyone being told: only a refused resume gives a notification. The user finds out when a parking is missing.
 
@@ -68,20 +68,6 @@ Tracking stays off after a reboot, an app update or a *Force stop*, and only the
 **Done when:** After a reboot with tracking on, recording goes on or a notification says it doesn't. With tracking off, nothing happens.
 
 **See:** [Keep tracking](docs/specs/keep-tracking.md), [Location](docs/design/location.md)
-
-### DP-8: See why the app stopped
-Feature · M · ready · related DP-2, DP-14
-
-Nothing records a crash or why Android ended the app, so a failure on the phone can only be described as "it stopped". This makes every other bug easier to fix, and keeps everything on the phone.
-
-- [ ] Keep the last uncaught errors in a small file
-- [ ] Read Android's own list of the app's last exits (Android 11+)
-- [ ] Show both in About, with a button to copy or share
-- [ ] Optionally add them to the export
-
-**Done when:** A forced crash shows up in About after reopening, with its time and stack trace.
-
-**See:** [Export format](docs/design/export-format.md)
 
 ### DP-9: Notification when the app thinks you parked
 Feature · M · ready · related DP-19, DP-24, DP-26
@@ -149,7 +135,7 @@ A failing backup is only written to the system log. About shows when the last on
 **See:** [Data storage](docs/design/data.md)
 
 ### DP-14: Keep Android from putting the app to sleep
-Improvement · S · ready · related DP-2, DP-8
+Improvement · S · ready · related DP-2
 
 Some phones, Samsung's among them, restrict apps in the background to save battery. The app neither checks for that nor mentions it.
 

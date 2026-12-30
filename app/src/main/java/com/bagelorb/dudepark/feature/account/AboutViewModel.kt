@@ -7,6 +7,8 @@ import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.environment.DeviceEnvironment
+import com.bagelorb.dudepark.core.exits.ExitHistory
+import com.bagelorb.dudepark.core.exits.PastExits
 import com.bagelorb.dudepark.core.location.LocationPrerequisites
 import com.bagelorb.dudepark.core.model.AppVersion
 import com.bagelorb.dudepark.core.settings.SettingsRepository
@@ -16,11 +18,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
 data class AboutUiState(
     val data: AboutData,
+    /** Null until they are read. */
+    val pastExits: PastExits?,
 )
 
 /** State of the About screen: the overview values from their sources. */
@@ -34,6 +39,7 @@ class AboutViewModel(
     private val settings: SettingsRepository,
     private val backupState: BackupState,
     private val environment: DeviceEnvironment,
+    exitHistory: ExitHistory,
     /** The file name of the open export, or null. */
     importedFile: Flow<String?>,
 ) : ViewModel() {
@@ -58,9 +64,15 @@ class AboutViewModel(
         Observed(counts, oldest?.time, imported)
     }
 
-    val uiState: StateFlow<AboutUiState> = combine(observed, snapshot) { observed, snapshot ->
-        AboutUiState(data(snapshot, observed))
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, AboutUiState(data(snapshot.value, Observed(Counts(0, 0, 0), null, null))))
+    /** Read once: a new exit ends this screen too. */
+    private val pastExits = flow {
+        emit(null)
+        emit(exitHistory.read())
+    }
+
+    val uiState: StateFlow<AboutUiState> = combine(observed, snapshot, pastExits) { observed, snapshot, pastExits ->
+        AboutUiState(data(snapshot, observed), pastExits)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, AboutUiState(data(snapshot.value, Observed(Counts(0, 0, 0), null, null)), null))
 
     /** The screen came to the foreground: permissions may have changed in the system settings meanwhile. */
     fun onResumed() = snapshot.update { readSnapshot() }
