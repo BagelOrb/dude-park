@@ -25,6 +25,9 @@ class LocationRecorder(
     private val settings: SettingsRepository,
     private val log: (message: String, error: Throwable) -> Unit,
 ) {
+    /** Keeps [endUpdatesUnlessRecording] from ending the updates of a recording that is just starting. */
+    private val updatesLock = Any()
+
     /**
      * Suspends until cancelled or the source fails, saving each loc; [TrackingState] is on meanwhile.
      * A source failure ends the run normally with [TrackingState.failure] set, so the UI can say why.
@@ -32,11 +35,16 @@ class LocationRecorder(
     @Suppress("TooGenericExceptionCaught") // recording boundary: any failure ends the run with a reason on screen; logged
     suspend fun run() {
         val current = settings.settings.value
-        trackingState.set(true)
-        activityUpdates.start(current[SettingKeys.ACTIVITY_INTERVAL_SECONDS] * 1000L)
+        val activityInterval = current[SettingKeys.ACTIVITY_INTERVAL_SECONDS] * 1000L
+        var estimating = synchronized(updatesLock) {
+            trackingState.set(true)
+            activityUpdates.start(activityInterval)
+        }
         try {
             source.locs(current[SettingKeys.LOC_INTERVAL_SECONDS] * 1000L).collect {
                 repository.save(it)
+                // Android doesn't tell when the permission is granted. Without estimates GPS never rests, so locs keep coming to ask at.
+                if (!estimating) estimating = activityUpdates.start(activityInterval)
                 parkPins.lookSoon()
                 backupRefresher.onLocSaved()
             }
@@ -54,5 +62,15 @@ class LocationRecorder(
             parkPins.onTrackingStopped() // before the backup, so that it holds the last pin
             backupRefresher.onTrackingStopped()
         }
+    }
+
+    /**
+     * Ends the activity updates if nothing is recorded, and returns whether that was so. Call it when an estimate comes in: the
+     * registration outlives a process that dies while tracking, and then nothing else ends it.
+     */
+    fun endUpdatesUnlessRecording(): Boolean = synchronized(updatesLock) {
+        val isLeftover = !trackingState.isTracking.value
+        if (isLeftover) activityUpdates.stop()
+        isLeftover
     }
 }

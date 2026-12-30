@@ -226,6 +226,45 @@ class LocationRecorderTest {
     }
 
     @Test
+    fun activityUpdatesStartOnceThePermissionIsGrantedWhileTracking() = runTest {
+        activityUpdates.permitted = false
+        val job = launch { recorder.run() }
+        runCurrent()
+        source.emitLoc(aLoc())
+        runCurrent()
+        assertFalse(activityUpdates.running)
+
+        activityUpdates.permitted = true
+        repeat(2) {
+            source.emitLoc(aLoc())
+            runCurrent()
+        }
+
+        assertEquals(listOf(60_000L), activityUpdates.startIntervals)
+        job.cancel()
+    }
+
+    @Test
+    fun updatesLeftByAProcessThatDiedAreEnded() {
+        activityUpdates.start(60_000)
+
+        assertTrue(recorder.endUpdatesUnlessRecording())
+
+        assertFalse(activityUpdates.running)
+    }
+
+    @Test
+    fun updatesOfTheRunningRecordingGoOn() = runTest {
+        val job = launch { recorder.run() }
+        runCurrent()
+
+        assertFalse(recorder.endUpdatesUnlessRecording())
+
+        assertTrue(activityUpdates.running)
+        job.cancel()
+    }
+
+    @Test
     fun activityUpdatesStopWhenTheSourceFails() = runTest {
         LocationRecorder(failingWith(IllegalStateException("provider failed")), repository, trackingState, activityUpdates, testParkPinKeeper(repository, settings = settings), refresher, settings) { message, _ -> logged += message }.run()
 
