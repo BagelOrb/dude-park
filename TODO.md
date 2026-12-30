@@ -5,7 +5,7 @@ phone, so there are no phone-check items. Finished items are removed; the specs 
 
 - **Order** is importance: first what loses data or parkings, or keeps the app from daily use; then what makes the answer better or
   quicker; then comfort, and what only a public release needs. Move an item when that changes.
-- **Number:** an item keeps its DP number when it moves, and a number is never used again. Next free number: DP-41.
+- **Number:** an item keeps its DP number when it moves, and a number is never used again. Next free number: DP-42.
 - **Size** is a rough guess: S is one small PR, M one or two, L several.
 - **Needs a decision:** the owner answers first; a proposal helps. New ideas start in the [brainstorm](docs/product/brainstorm.md).
 
@@ -441,3 +441,15 @@ Only the Timeline adapts to a low screen; Home has one layout for all.
 **Done when:** In landscape, the map and the vehicle's buttons are visible together.
 
 **See:** [User interface](docs/design/ui.md)
+
+### DP-41: Announce a guess that is linked to its vehicle later
+Bug · S · ready
+
+A pin can be added as a guess and be linked to its tracked vehicle only one look later. It is a guess when it is announced, and those are left out while Home has a tracked vehicle, so that parking never gets a notification. Rare: 1 of 1500 random days.
+
+- [ ] Test with a bicycle and a car tracked: `stay(20).cycle(2).stay(5).drive(3).walk(3).stay(30)`
+- [ ] Announce the pin once it is linked, unless it is late by then
+
+**Done when:** That day ends with a notification about the car.
+
+**See:** [Notification after parking](docs/specs/parking-notification.md)

@@ -46,7 +46,7 @@ data class Announced(val pinId: Long, val isHeard: Boolean)
 /**
  * Says where a vehicle was parked, as soon as the keeper of the pins has found that, in one [notification] that is about the newest
  * parking only (docs/specs/parking-notification.md). It is about a parking that Home shows, and follows what becomes of it. What it is
- * about, and whether that was heard, is asked of the [notification] itself, so a restart needs no memory.
+ * about, and whether that was heard, is kept in the [notification] itself, so a restart needs no memory.
  */
 class ParkingAnnouncer(
     private val parkings: ParkingFinder,
@@ -60,10 +60,14 @@ class ParkingAnnouncer(
 ) {
     private val running = Mutex()
 
-    /** What the notification says; null when that isn't known, as after a restart. */
+    /** What the notification says; null when that isn't known, as after a restart, and once it was hidden here. */
     private var said: Parking? = null
 
-    /** What the notification was last about, which counts on when it is gone: swiped away, or hidden as its pin was taken back. */
+    /**
+     * What the notification was last about, which counts on when it is gone: swiped away, or hidden as its pin was taken back. Null when
+     * this process has neither shown nor hidden it. Only then the [notification] is asked, as Android can still report the one before for
+     * a moment after a change.
+     */
     private var last: Announced? = null
 
     init {
@@ -90,8 +94,8 @@ class ParkingAnnouncer(
         val isTracking = (current.parked + current.left).any { it.vehicle?.isTracked == true }
         val new = (if (isTracking) current.parked else current.standing).filter { it.pinId in ids }.maxByOrNull { it.timeMillis }
         if (new == null || isLate(new)) return@withLock
-        last = notification.announced ?: last
-        val shown = last?.let { last -> current.standing.firstOrNull { it.pinId == last.pinId } }
+        val last = last ?: notification.announced
+        val shown = last?.let { current.standing.firstOrNull { it.pinId == last.pinId } }
         if (shown != null && shown.timeMillis > new.timeMillis) return@withLock
         val wasHeard = last?.isHeard == true && (shown?.pinId == new.pinId || isCorrection(new, last?.pinId))
         val quiet = wasHeard || new.isGuess || isStillAt(new)
@@ -100,13 +104,17 @@ class ParkingAnnouncer(
 
     /** The parkings have changed. Reads them anew, as [announce] can have come in between. */
     private suspend fun follow() = running.withLock {
-        val announced = notification.announced ?: return@withLock
-        last = announced
-        val parking = parkings.current.first().standing.firstOrNull { it.pinId == announced.pinId }
+        val isHidden = last != null && said == null
+        val reported = notification.announced
+        val about = last ?: reported
+        if (isHidden || about == null) return@withLock
+        val parking = parkings.current.first().standing.firstOrNull { it.pinId == about.pinId }
         if (parking == null || !settings.settings.value[SettingKeys.PINS_NOTIFY]) {
             notification.hide()
-        } else if (parking != said) {
-            show(parking, quiet = true, announced.isHeard)
+            said = null
+            last = about
+        } else if (parking != said && reported != null) {
+            show(parking, quiet = true, about.isHeard)
         }
     }
 
