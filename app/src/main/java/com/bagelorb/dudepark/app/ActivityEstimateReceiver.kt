@@ -14,12 +14,15 @@ import kotlinx.coroutines.launch
 
 /**
  * Receives Activity Recognition results (see `GoogleActivityUpdates`) and stores each as an activity estimate.
+ * One that comes in while nothing is recorded is dropped, and ends the updates.
  * Never rename or move it: Play services holds `PendingIntent`s naming this class, also across app updates.
  */
 class ActivityEstimateReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val estimate = activityEstimateOf(intent) ?: return
-        val repository = (context.applicationContext as DudeParkApplication).container.activityEstimateRepository
+        val container = (context.applicationContext as DudeParkApplication).container
+        if (container.locationRecorder.endUpdatesUnlessRecording()) return
+        val repository = container.activityEstimateRepository
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {

@@ -12,7 +12,7 @@ phone, so there are no phone-check items. Finished items are removed; the specs 
 ## Highest
 
 ### DP-1: Use far less battery while moving
-Improvement · L · ready · related DP-6, DP-17, DP-25
+Improvement · L · ready · related DP-17, DP-25
 
 GPS rests while the user is still, but polls at high accuracy every minute during all movement. This must be better before any real-world use: an app that drains the phone gets switched off, and then it knows nothing. The owner's phone is needed for the measurements.
 
@@ -81,18 +81,6 @@ Tracking stays off after a reboot, an app update or a *Force stop*, and only the
 **Done when:** After a reboot with tracking on, recording goes on or a notification says it doesn't. With tracking off, nothing happens.
 
 **See:** [Keep tracking](docs/specs/keep-tracking.md), [Location](docs/design/location.md)
-
-### DP-6: Activity updates follow the permission and the recording
-Bug · S · ready · related DP-1
-
-Without activity estimates GPS never rests, so this costs battery without a sign of it.
-
-- [ ] Start the updates when the permission is granted while tracking; now that waits for the next *Start*
-- [ ] End a registration that outlived a process that died while tracking; now it lasts until the next *Start* or *Stop*
-
-**Done when:** Granting the permission during a recording gives estimates within a minute or so, and none come in when nothing is recorded.
-
-**See:** [Location](docs/design/location.md)
 
 ### DP-7: Stop keeps the locs of the last still period
 Bug · S · ready
