@@ -224,7 +224,7 @@ flowchart LR
 ```
 
 Developer mode is a switch on `s_advanced`. Switches change in place; on `s_advanced` the detection, classification
-and battery sections start folded. `s_data` has *Close export* while one is open. `s_about` has *Copy all*.
+and battery sections start folded. `s_data` has *Close export* while one is open. `s_about` has *Copy all*, and a press on an error unfolds its stack trace.
 
 | Node | Answers | Back | Presses | Code |
 |------|---------|------|---------|------|
@@ -239,7 +239,7 @@ and battery sections start folded. `s_data` has *Close export* while one is open
 | `s_map_display` | What does the raw data map draw? | `s_advanced` | 3 | `SettingsScreen`, page `MAP` |
 | `s_gps` | Does GPS work right now? | `s_advanced` | 3 | `GpsCheckScreen` |
 | `s_battery` | How much battery does recording take? | `s_advanced` | 3 | `BatteryScreen` |
-| `s_about` | Which version, permissions, amounts? | `s_settings` | 2 | `AboutScreen` |
+| `s_about` | Which version, permissions, amounts? Why did the app stop? | `s_settings` | 2 | `AboutScreen` |
 | `o_value` | Change one number or choice | closes | 3 | `EditDialog` in `SettingsScreen.kt` |
 | `o_export` | Which time range, and where to? | closes | 3 | `ExportDialog` in `DataScreen.kt` |
 | `o_range` | From which day to which? | closes | 4 | `CustomRangeDialog` |

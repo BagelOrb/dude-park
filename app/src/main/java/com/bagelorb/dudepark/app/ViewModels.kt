@@ -99,6 +99,7 @@ fun AppContainer.aboutViewModel() = AboutViewModel(
     settingsRepository,
     backupState,
     deviceEnvironment,
+    exitHistory,
     importedFileName,
 )
 

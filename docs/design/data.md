@@ -204,3 +204,10 @@ KB, are also packaged in the debug APK).
 
 Which app versions and commits use which database version:
 [versions](../development/build.md#versions).
+
+## Errors of the app
+`CrashRecorder` is set in `DudeParkApplication.attachBaseContext`, before anything else of the app exists. It writes an uncaught error on
+a thread of its own, waits at most 2 s for it, and always hands the error on to Android's handler, which ends the app. `CrashLog`
+keeps the last 5, each a text file in `no_backup/crashes/` (time, version, thread, stack trace; a long recursion loses its middle).
+They never leave the phone by themselves: they are in no backup and no [export](export-format.md). What *Copy all* on
+[About](ui.md#settings-featureaccount) takes along has no messages of errors (`withoutMessages`).

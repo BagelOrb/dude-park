@@ -176,7 +176,10 @@ private fun HomeMap(
         }
         // The camera of a trip that grows with each loc is still about the same.
         val follows = shown?.source?.takeIf { isUnderWay && !isChanging }?.let { it to state.mode }
-        ParkingMap(markersOf(state), me, camera, Modifier.fillMaxSize().dragsRing(shownRing), map, coveredPx, way, follows) { marker ->
+        ParkingMap(
+            markersOf(state), me, camera, Modifier.fillMaxSize().dragsRing(shownRing), map, coveredPx, way, follows,
+            cameraWithoutStreetsOf(state, me, isUnderWay),
+        ) { marker ->
             val parking = parkingOf(marker, state) ?: return@ParkingMap
             if (marker is PinMarker.Numbered) actions.onPick(parking) else actions.onChoose(parking)
         }

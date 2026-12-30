@@ -68,6 +68,9 @@ When the app shows something wrong on the real phone, send the data that produce
 3. Anyone with the app can reproduce the sender's map: open the file (tap it in a chat, or Settings › Data & storage › **Open export…**). The
    map shows the sender's data with the sender's settings; *Use my settings* in the banner compares the two.
 
+When the app stopped by itself, Settings › About › **Copy all** gives the stack traces and why Android closed it. It leaves out the
+messages of the errors, which can name a location; select one on the screen to add it.
+
 ## Why GitHub "approve" isn't used
 All PRs are opened under the repo owner's account, and GitHub doesn't let an
 account approve its own PR. So the review is recorded as a review comment with

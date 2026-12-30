@@ -17,6 +17,7 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Parking mark** | A user-assigned moment and place where something was parked (time, lat, lon, optional note), made on the map of the raw data; before T49 also by correcting a parking on Home. Code: `ParkingMark`. Not a park pin, which is of a vehicle and which trips take. |
 | **Park pin** | Where a vehicle was left: set by the app where a trip ended, or by the user; removed when a trip of the same class starts and it is the closest pin within reach. Is of a **vehicle**. Code: `ParkPin`, `ParkPinKeeper`. Not a parking mark, which no trip takes. |
 | **Trip** | One drive or ride, read from the track: line pieces of class Vehicle or Bicycle with less than `pins.minStopMinutes` between them. Code: `domain.pins.Trip`. |
+| **Basemap** | What lies under everything the app draws on a map: the *streets*, or an *empty* one while those can't be had. Code: `Basemap`, `BasemapServer`. |
 | **Overlay** | One of the two things the raw data's Map can show over the basemap, each with its own switch: *Park pins* and *Raw data* (all that is recorded or follows from it, chosen further by the layers). Code: `ShownOverlays`. |
 | **Selection** | The period picked on the Map or the Timeline (the two views of the raw data) that the action sheet acts on: a loc's moment, a stop, a Move, a line piece or a dragged range. Code: `core.selection.Selection`, `SelectionStore`. |
 | **Playhead** | The moment the scrubber (Map) or the cursor line (Timeline) points at; its place on the track is the cursor dot. |
@@ -76,3 +77,5 @@ Use these words, with these meanings, in code, tests, docs and UI.
 | **Detected place** | A parking that the location chooser offers: another end of a drive or ride, or another pin or mark, or where a trip took a tracked vehicle, of the last `pins.candidateHours`, or a guess of the last `pins.guessDays`. Code: `otherParkings`. Avoid: other place, possible spot, candidate (a planned filter term). |
 | **Raw data** | All that was recorded or follows directly from it, on a map and a timeline. Reached through Settings › Advanced in developer mode, or by opening an export. |
 | **Developer mode** | The setting `app.developerMode` (off by default) that shows the ways to the raw data, its map settings, the GPS check and the battery use. |
+| **Error** (of the app) | An exception that nobody caught, so that the app stopped. Code: `core.exits.Crash`. |
+| **Exit** | One time that Android ended the app's process, for whatever reason, an error included. Shown as *App closed*. Code: `core.exits.AppExit`. Avoid: stop, which is standing still. |
