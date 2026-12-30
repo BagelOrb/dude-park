@@ -35,6 +35,7 @@ at each loc; the first line that applies wins.
 Wi-Fi places a phone within tens of metres, but some phones and places have only cell towers, or nothing. While the user stays in one place:
 - **Too coarse:** a loc less accurate than `pins.nearMeters` isn't recorded, as it can't tell whether the user left. One with GPS is asked for at once.
 - **Too late:** none within the sparse interval and the normal one together (3 min). Then too GPS is asked at once, in time to leave no recording gap.
+  Only an estimate can notice that: if the estimates and the locs stop together, it asks without GPS until one of them returns.
 - **GPS stays on for the rest of the stay** after either, also when recording goes on after a rest, until an accurate loc is elsewhere. So one coarse
   loc on good Wi-Fi costs some of the saving.
 

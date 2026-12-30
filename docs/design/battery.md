@@ -87,7 +87,17 @@ Rides in town and by bicycle save next to nothing, on purpose: that is where par
 Days without a parking of one's own are left out. The jam was, and is, a known weakness.
 
 ### On real tracks
-<!-- REAL-TRACK TABLE GOES HERE: copy "The same days, asked every minute or adaptively" from the log of the CI job `real-tracks`. -->
+Counted on 30 December 2026 (loc errors and Google's estimates are made up, the rest is real; GPS time is an estimate):
+
+| Google | Sampling | GPS asked per hour | GPS on, s per hour (est.) | Cars found | Bicycles found | Pins | Right |
+|---|---|--:|--:|--:|--:|--:|--:|
+| vague | every minute | 60.1 | 480 | 9 of 16 | 9 of 11 | 1477 | 80.6 % |
+| vague | adaptive | 51.5 | 412 | 9 of 16 | 8 of 11 | 1495 | 83.2 % |
+| silent | every minute | 60.1 | 480 | 6 of 16 | 6 of 11 | 1635 | 60.3 % |
+| silent | adaptive | 57.3 | 459 | 7 of 16 | 6 of 11 | 1654 | 60.7 % |
+
+That saves 14 % and 5 %, less than on the made-up days: these tracks are mostly of moving, and staying is where most is saved.
+
 The job `real-tracks` counts the same on the [real tracks](../development/test-journeys.md#real-tracks), in its log and its summary.
 
 ### The estimate
