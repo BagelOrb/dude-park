@@ -124,10 +124,12 @@ class AboutRowsTest {
     }
 
     @Test
-    fun backgroundUseIsAllowedOrRestricted() {
+    fun backgroundUseIsAllowedRestrictedOrUnknown() {
         assertEquals("allowed", value(R.string.about_background_use))
-        val restricted = data.copy(permissions = data.permissions.copy(backgroundRestricted = true))
-        assertEquals("restricted", value(R.string.about_background_use, restricted))
+        fun backgroundUse(restricted: Boolean?) =
+            value(R.string.about_background_use, data.copy(permissions = data.permissions.copy(backgroundRestricted = restricted)))
+        assertEquals("restricted", backgroundUse(true))
+        assertEquals("—", backgroundUse(null))
     }
 
     @Test

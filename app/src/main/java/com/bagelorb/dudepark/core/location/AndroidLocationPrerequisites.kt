@@ -33,9 +33,9 @@ class AndroidLocationPrerequisites(private val context: Context) : LocationPrere
     override fun backgroundLocationGranted() =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
 
-    override fun backgroundRestricted(): Boolean {
+    override fun backgroundRestricted(): Boolean? {
         val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && manager.isBackgroundRestricted
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) manager.isBackgroundRestricted else null
     }
 
     override fun isLocationEnabled(): Boolean {

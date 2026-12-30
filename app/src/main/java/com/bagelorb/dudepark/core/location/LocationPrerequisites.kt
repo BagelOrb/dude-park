@@ -21,10 +21,10 @@ interface LocationPrerequisites {
     fun backgroundLocationGranted(): Boolean
 
     /**
-     * Whether the phone restricts the app in the background, by the user's choice or that of the phone's battery saving. Always
-     * false below Android 9, which can't tell. Android then ends tracking once the app isn't on the screen any more.
+     * Whether the phone restricts the app in the background, by the user's choice or that of the phone's battery saving; null
+     * below Android 9, which can't tell. Android then ends tracking once the app isn't on the screen any more.
      */
-    fun backgroundRestricted(): Boolean
+    fun backgroundRestricted(): Boolean?
 
     /** Whether location is switched on in the system settings. */
     fun isLocationEnabled(): Boolean

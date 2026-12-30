@@ -135,7 +135,7 @@ class TrackingViewModel(
         emptyList()
     } else {
         listOfNotNull(
-            TrackingHint.BackgroundRestricted.takeIf { prerequisites.backgroundRestricted() },
+            TrackingHint.BackgroundRestricted.takeIf { prerequisites.backgroundRestricted() == true },
             TrackingHint.MayNotResume.takeUnless { prerequisites.backgroundLocationGranted() },
             TrackingHint.NotificationHidden.takeUnless { prerequisites.notificationsGranted() },
         )

@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.experimental.categories.Category
@@ -41,11 +41,17 @@ class AndroidLocationPrerequisitesTest {
     fun aRestrictionInTheBackgroundIsReadEachTime() {
         val activityManager = shadowOf(app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager)
         val prerequisites = AndroidLocationPrerequisites(app)
-        assertFalse(prerequisites.backgroundRestricted())
+        assertEquals(false, prerequisites.backgroundRestricted())
         activityManager.setBackgroundRestricted(true)
-        assertTrue(prerequisites.backgroundRestricted())
+        assertEquals(true, prerequisites.backgroundRestricted())
         activityManager.setBackgroundRestricted(false)
-        assertFalse(prerequisites.backgroundRestricted())
+        assertEquals(false, prerequisites.backgroundRestricted())
+    }
+
+    @Test
+    @Config(sdk = [25])
+    fun beforeAndroid9ARestrictionCannotBeRead() {
+        assertNull(AndroidLocationPrerequisites(app).backgroundRestricted())
     }
 
     @Test

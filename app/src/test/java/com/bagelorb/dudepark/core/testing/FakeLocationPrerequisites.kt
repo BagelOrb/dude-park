@@ -12,7 +12,7 @@ class FakeLocationPrerequisites(
     locationEnabled: Boolean = true,
     var activityRecognition: Boolean = true,
     var backgroundLocation: Boolean = false,
-    var restricted: Boolean = false,
+    var restricted: Boolean? = false,
 ) : LocationPrerequisites {
     private val locationSwitch = MutableStateFlow(locationEnabled)
     var locationEnabled by locationSwitch::value

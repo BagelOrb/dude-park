@@ -12,14 +12,14 @@ import java.util.Locale
 /**
  * The current state of the permissions the app uses. Notifications are always true below Android 13,
  * activity recognition below Android 10 and background location below Android 10, where no runtime permission exists.
- * Not a permission, but lifted in the same place: whether the phone restricts the app in the background.
+ * Not a permission, but lifted in the same place: whether the phone restricts the app in the background, null when unknown.
  */
 data class PermissionStates(
     val location: LocationAccess,
     val backgroundLocation: Boolean,
     val notifications: Boolean,
     val activityRecognition: Boolean,
-    val backgroundRestricted: Boolean,
+    val backgroundRestricted: Boolean?,
 )
 
 /** Whether activity estimates can be delivered; when not, the one reason. Without Play services is reported first. */
@@ -128,7 +128,14 @@ object AboutRows {
                 AboutRow(R.string.about_permission_background_location, granted(permissions.backgroundLocation)),
                 AboutRow(R.string.about_permission_notifications, granted(permissions.notifications)),
                 AboutRow(R.string.about_permission_activity, granted(permissions.activityRecognition)),
-                AboutRow(R.string.about_background_use, if (permissions.backgroundRestricted) texts.restricted else texts.allowed),
+                AboutRow(
+                    R.string.about_background_use,
+                    when (permissions.backgroundRestricted) {
+                        true -> texts.restricted
+                        false -> texts.allowed
+                        null -> texts.missing
+                    },
+                ),
             ),
         )
     }

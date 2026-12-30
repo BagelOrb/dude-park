@@ -35,7 +35,7 @@
     <string name="home_failure_location_unavailable">Tracking stopped: location provider failed. Check Google Play services, then start again.</string>
     <string name="home_failure_storage_failed">Tracking stopped: saving failed. Check the phone\'s free storage, then start again.</string>
     <string name="home_failure_start_refused">Android didn\'t let tracking start. Start again and keep the app open until it is on.</string>
-    <string name="home_hint_background_restricted">Android restricts the app in the background, so tracking may stop. Allow it: Battery › Unrestricted.</string>
+    <string name="home_hint_background_restricted">Android restricts the app in the background, so tracking may stop. Allow it: Battery.</string>
     <string name="home_hint_may_not_resume">If the phone restarts or Android closes the app, tracking may not resume. Allow it: Permissions › Location › Allow all the time.</string>
     <string name="home_hint_notification_hidden">The tracking notification with its Stop button is hidden. Allow it: Notifications.</string>
     <string name="home_open_app_settings">Open app settings</string>

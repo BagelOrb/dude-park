@@ -124,12 +124,12 @@ class AboutViewModelTest {
         prerequisites.restricted = true
         val vm = viewModel()
         runCurrent()
-        assertTrue(vm.uiState.value.data.permissions.backgroundRestricted)
+        assertEquals(true, vm.uiState.value.data.permissions.backgroundRestricted)
 
         prerequisites.restricted = false
         vm.onResumed()
         runCurrent()
-        assertFalse(vm.uiState.value.data.permissions.backgroundRestricted)
+        assertEquals(false, vm.uiState.value.data.permissions.backgroundRestricted)
     }
 
     @Test
