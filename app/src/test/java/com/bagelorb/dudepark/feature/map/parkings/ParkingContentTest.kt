@@ -95,28 +95,20 @@ class ParkingContentTest {
     }
 
     @Test
-    fun theDetailsNameTheVehicleAndTellItsLastTrip() {
+    fun theDetailsNameTheVehicleAndLeaveItsTripToTheMap() {
         val volvo = car.copy(vehicle = Vehicle(1, Transport.VEHICLE, 0, name = "Volvo", color = "red"))
         val trip = LastTrip(parkedAt - 5_400_000, parkedAt, listOf(Place(52.0, 5.0), Place(52.1, 5.0)))
 
-        val texts = detailsOf(ParkingUiState(volvo, TripSearch.Done(trip), looks = looks, ring = testRingRules))
+        val texts = textsOf("parking-trip") { Content(ParkingUiState(volvo, TripSearch.Done(trip), looks = looks, ring = testRingRules)) }
 
-        assertTrue(texts.containsAll(listOf("Volvo", "Last trip", "1 h 30 min · 11.1 km", "Show trip", "Change location")))
+        assertTrue(texts.containsAll(listOf("Volvo", "Show trip", "Change location")))
+        assertTrue("$texts", texts.none { it == "Last trip" || "11.1 km" in it })
         assertFalse("a wrong parking is corrected, not removed", "Remove spot" in texts)
         assertTrue("Detection settings" !in texts)
-        assertTrue("No trip to here was recorded." in detailsOf(ParkingUiState(volvo, TripSearch.Done(null), looks = looks, ring = testRingRules)))
-        val mark = car.copy(source = ParkingSource.Mark(1), transport = null)
-        assertTrue(detailsOf(ParkingUiState(mark, TripSearch.Done(null), looks = looks, ring = testRingRules)).none { it == "Last trip" })
-    }
-
-    @Test
-    fun theTripOfAVehicleThatIsUnderWayIsTheCurrentOne() {
-        val trip = LastTrip(parkedAt, parkedAt + 1_800_000, listOf(Place(52.0, 5.0), Place(52.1, 5.0)), isUnderWay = true)
-
-        val texts = detailsOf(ParkingUiState(car.copy(leftMillis = parkedAt), TripSearch.Done(trip), looks = looks, ring = testRingRules))
-
-        assertTrue(texts.containsAll(listOf("Current trip", "30 min · 11.1 km")))
-        assertTrue("Last trip" !in texts)
+        for (search in listOf(TripSearch.Running, TripSearch.Done(null))) {
+            val without = detailsOf(ParkingUiState(volvo, search, looks = looks, ring = testRingRules))
+            assertTrue("$without", without.none { "trip" in it })
+        }
     }
 
     @Test
@@ -170,7 +162,7 @@ class ParkingContentTest {
 
         host.click(host.icon())
         host.shoot("vehicle")
-        assertTrue(host.texts().containsAll(offers + "Last trip"))
+        assertTrue(host.texts().containsAll(offers + "Change location"))
         assertTrue("icons", host.texts().none { "picture" in it })
         assertEquals(listOf("Choose picture", "Take picture"), host.descriptions().filter { "picture" in it })
 

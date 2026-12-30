@@ -94,9 +94,9 @@ history. The page has above it what is parked there: its pin, its name (or else 
 Its map also has the other pins that Home has, each where it is or was last, but doesn't zoom out to them; tapping one does nothing. Where the
 vehicle of the parking itself stands now isn't on it.
 
-**Last trip** comes first: from when to when, how long and how far. While the vehicle is under way it is the **Current trip**, from the parking it left
+The **last trip** is only on the map, not in words. While the vehicle is under way it is the **current trip**, from the parking it left
 to the newest loc; it grows with each loc, and the map keeps it whole in view, also in Home's answer, until the user moves the map or taps *My location*. The map opens on its whole way; on the page *Show location* zooms to where it is parked and *Show trip* back.
-Without locs of it in the log it says so. Home looks it up while the sheet is still low, so that it is there on opening, and keeps the last
+Without locs of it in the log the map shows no trip and the page doesn't have that button. Home looks it up while the sheet is still low, so that it is there on opening, and keeps the last
 outcome while it reads the log again. *Swap vehicle* (only for a
 pin that is there) opens and closes, right below the buttons, the list of what it can be instead: the other parked ones of that transport, the one under way, the other vehicles and *New vehicle*. Only one of that list and the [editor](#edit-vehicle-vehicleeditor--vehicleviewmodel) is open at a time; the
 choice can be undone.

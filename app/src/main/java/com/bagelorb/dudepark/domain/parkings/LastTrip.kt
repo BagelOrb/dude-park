@@ -3,17 +3,14 @@ package com.bagelorb.dudepark.domain.parkings
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.Trip
-import com.bagelorb.dudepark.domain.pins.metersBetween
 import com.bagelorb.dudepark.domain.pins.place
 import java.time.Duration
 
 /**
- * The trip that brought something to a parking, or that took it away from there: when it was, its [way] from start to end and how long that
- * is. While it [isUnderWay] the end is where it has got to.
+ * The trip that brought something to a parking, or that took it away from there: when it was and its [way] from start to end.
+ * While it [isUnderWay] the end is where it has got to.
  */
-data class LastTrip(val startMillis: Long, val endMillis: Long, val way: List<Place>, val isUnderWay: Boolean = false) {
-    val meters: Double get() = way.zipWithNext(::metersBetween).sum()
-}
+data class LastTrip(val startMillis: Long, val endMillis: Long, val way: List<Place>, val isUnderWay: Boolean = false)
 
 /**
  * The one of the [trips] that ended at [parking], with the [points] of the track it was read from; null when none did. Its end can have

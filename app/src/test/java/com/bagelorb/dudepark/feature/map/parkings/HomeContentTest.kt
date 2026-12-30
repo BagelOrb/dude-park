@@ -214,7 +214,7 @@ class HomeContentTest {
     }
 
     @Test
-    fun theDetailsWithTheLastTripAreTheRaisedSheetAndNotAnotherScreen() {
+    fun theDetailsAreTheRaisedSheetAndNotAnotherScreenAndLeaveTheTripToTheMap() {
         val host = host()
         assertFalse("Details" in host.texts())
 
@@ -222,7 +222,8 @@ class HomeContentTest {
         host.shoot("home-details")
 
         assertEquals(HomeMode.DETAILS, state.mode)
-        assertTrue(host.texts().containsAll(listOf("Last trip", "30 min · 11.1 km", "Change location")))
+        assertTrue("Change location" in host.texts())
+        assertTrue(host.texts().none { "trip" in it || "11.1 km" in it })
         assertEquals("said once", 1, host.texts().count { it == "Navigate" })
         assertFalse("the sheet does that", "Show location" in host.texts())
         host.press("Hide details")
@@ -246,7 +247,7 @@ class HomeContentTest {
         val row = (listOf("Navigate") + corrections).map { host.boundsOf(it) }
         assertEquals("next to it", row[0].center.y, row[1].center.y, 1f)
         assertEquals("in this order, on more rows with large text", row, row.sortedWith(compareBy({ it.center.y.toInt() }, { it.left })))
-        assertTrue("above the details", row.all { it.bottom < host.boundsOf("Last trip").top })
+        assertTrue("above the details", row.all { it.bottom < host.boundsOf("Parking situation").top })
         corrections.forEach { label -> assertEquals("once", 1, host.texts().count { it == label }) }
     }
 
@@ -257,7 +258,7 @@ class HomeContentTest {
         host.press("Show details")
         host.press("Swap vehicle")
         host.shoot("home-swap")
-        assertTrue(host.boundsOf("Choose the vehicle").top < host.boundsOf("Last trip").top)
+        assertTrue(host.boundsOf("Choose the vehicle").top < host.boundsOf("Parking situation").top)
 
         host.press("Swap vehicle")
         assertFalse("New vehicle" in host.texts())
@@ -295,7 +296,7 @@ class HomeContentTest {
     }
 
     @Test
-    @Config(qualifiers = "w400dp-h500dp-xhdpi") // low, so that there is something to scroll
+    @Config(qualifiers = "w400dp-h400dp-xhdpi") // low, so that there is something to scroll
     fun theListToSwapWithComesIntoViewWhenTheDetailsWereScrolled() {
         swap = SwapState(listOf(SwapOption.New))
         val host = host()
@@ -330,7 +331,7 @@ class HomeContentTest {
         val host = host()
         host.press("Show details")
         host.press("Change location")
-        assertFalse("Last trip" in host.texts())
+        assertFalse("Change location" in host.texts())
         host.back()
         assertEquals(HomeMode.DETAILS, state.mode)
 
