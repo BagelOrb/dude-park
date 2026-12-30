@@ -274,14 +274,20 @@ class HomeViewModel(
             val isPinGone = undo == null || undo.after.none { it.id == pin.id && it.removal == null }
             if (isPinGone && !isAboutVehicle) chosen.value = before
             followVehicle()
-            if (undo != null) edits.emit(ParkingEdit(ParkingUndo(undo), ParkingEdit.Kind.SWAPPED, isAboutVehicle))
+            if (undo != null) edits.emit(ParkingEdit(ParkingUndo.Placed(undo), ParkingEdit.Kind.SWAPPED, isAboutVehicle))
         }
+    }
+
+    /** [parking] is the same one, but exactly at [place]. */
+    fun move(parking: Parking, place: Place) {
+        mode.value = HomeMode.ANSWER
+        viewModelScope.launch { edits.emit(ParkingEdit(actions.move(parking, place))) }
     }
 
     /** The user pointed out where it is parked now. */
     fun placeAt(place: Place) = correct { vehicle -> actions.parkedAt(vehicle, place, clock.millis()) }
 
-    private fun correct(parking: Parking? = null, edit: suspend (Vehicle) -> ParkingUndo?) {
+    private fun correct(parking: Parking? = null, edit: suspend (Vehicle) -> ParkingUndo.Placed?) {
         val state = uiState.value
         mode.value = HomeMode.ANSWER
         viewModelScope.launch {
@@ -289,7 +295,7 @@ class HomeViewModel(
                 // Without anything to go by it is most likely a car.
                 ?: Vehicle(0, parking?.transport ?: Transport.VEHICLE, clock.millis())
             val undo = edit(vehicle)
-            undo?.placed?.after?.last()?.vehicle?.let { chosen.value = Chosen(it.id) }
+            undo?.pins?.after?.last()?.vehicle?.let { chosen.value = Chosen(it.id) }
             edits.emit(ParkingEdit(undo))
         }
     }

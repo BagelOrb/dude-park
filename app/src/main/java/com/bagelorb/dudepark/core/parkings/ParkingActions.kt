@@ -12,10 +12,16 @@ import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.StandsAt
 import kotlinx.coroutines.flow.first
 
-/** What a correction changed, enough to take it back: the pins that say where a vehicle stands. */
-data class ParkingUndo(val placed: PinsUndo) {
-    /** The pin where the vehicle stands now. */
-    val placedPin: Long get() = placed.after.last().id
+/** What a correction changed, enough to take it back. */
+sealed interface ParkingUndo {
+    /** The [pins] that say where a vehicle stands. */
+    data class Placed(val pins: PinsUndo) : ParkingUndo {
+        /** The pin where the vehicle stands now. */
+        val placedPin: Long get() = pins.after.last().id
+    }
+
+    /** A parking that was moved, as it was [before]. */
+    data class Moved(val before: Parking) : ParkingUndo
 }
 
 /**
@@ -24,10 +30,13 @@ data class ParkingUndo(val placed: PinsUndo) {
  */
 interface ParkingActions {
     /** [vehicle] stands at [place] since [timeMillis], and nowhere else. */
-    suspend fun parkedAt(vehicle: Vehicle, place: Place, timeMillis: Long): ParkingUndo?
+    suspend fun parkedAt(vehicle: Vehicle, place: Place, timeMillis: Long): ParkingUndo.Placed?
 
     /** [vehicle] stands at [parking], one that the app has already, and nowhere else. */
-    suspend fun confirm(vehicle: Vehicle, parking: Parking): ParkingUndo?
+    suspend fun confirm(vehicle: Vehicle, parking: Parking): ParkingUndo.Placed?
+
+    /** [parking] stays what it is, but was exactly at [place]. */
+    suspend fun move(parking: Parking, place: Place): ParkingUndo.Moved?
 
     /** False when something has changed since, so that nothing was put back. */
     suspend fun undo(undo: ParkingUndo): Boolean
@@ -35,31 +44,40 @@ interface ParkingActions {
 
 /**
  * [ParkingActions] on my own data. Where a vehicle stands is stored by [vehicles] as a park pin that was set by hand, so that the next trip
- * can take it. A parking mark, which can be from an earlier version or from the raw data, stays as it is. [afterEdit] is told about every
- * change, so it can back the database up.
+ * can take it. A parking mark, which can be from an earlier version or from the raw data, stays as it is then; only moving, which [details]
+ * does, is about the mark itself. [afterEdit] is told about every other change, so it can back the database up.
  */
 class StoredParkingActions(
     private val vehicles: VehicleActions,
     private val parkPins: ParkPinRepository,
     private val photos: ParkingPhotoRepository,
+    private val details: ParkingDetails,
     private val afterEdit: () -> Unit,
 ) : ParkingActions {
-    override suspend fun parkedAt(vehicle: Vehicle, place: Place, timeMillis: Long): ParkingUndo? =
-        vehicles.place(vehicle, StandsAt(timeMillis, place))?.let { ParkingUndo(it) }
+    override suspend fun parkedAt(vehicle: Vehicle, place: Place, timeMillis: Long): ParkingUndo.Placed? =
+        vehicles.place(vehicle, StandsAt(timeMillis, place))?.let { ParkingUndo.Placed(it) }
 
-    override suspend fun confirm(vehicle: Vehicle, parking: Parking): ParkingUndo? {
+    override suspend fun confirm(vehicle: Vehicle, parking: Parking): ParkingUndo.Placed? {
         val pin = (parking.source as? ParkingSource.Pin)?.let { source -> parkPins.observeAll().first().firstOrNull { it.id == source.id } }
         val at = StandsAt(parking.timeMillis, parking.place, pin, isFound = true, parking.note)
-        val undo = ParkingUndo(vehicles.place(vehicle, at) ?: return null)
+        val undo = ParkingUndo.Placed(vehicles.place(vehicle, at) ?: return null)
         // A new pin there is about the same parking.
-        val made = undo.placedPin.takeIf { id -> undo.placed.before.none { it.id == id } }
+        val made = undo.placedPin.takeIf { id -> undo.pins.before.none { it.id == id } }
         if (made != null) photographed(parking.source)?.let { photos.copy(it, Photographed.Pin(made)) }
         return undo
     }
 
-    override suspend fun undo(undo: ParkingUndo): Boolean {
-        if (!vehicles.undo(undo.placed)) return false
-        val made = undo.placed.after.map { it.id } - undo.placed.before.map { it.id }.toSet()
+    override suspend fun move(parking: Parking, place: Place): ParkingUndo.Moved? =
+        if (details.move(parking, place)) ParkingUndo.Moved(parking) else null
+
+    override suspend fun undo(undo: ParkingUndo): Boolean = when (undo) {
+        is ParkingUndo.Placed -> takeBack(undo.pins)
+        is ParkingUndo.Moved -> details.move(undo.before, undo.before.place)
+    }
+
+    private suspend fun takeBack(pins: PinsUndo): Boolean {
+        if (!vehicles.undo(pins)) return false
+        val made = pins.after.map { it.id } - pins.before.map { it.id }.toSet()
         made.forEach { photos.set(Photographed.Pin(it), null) }
         afterEdit()
         return true

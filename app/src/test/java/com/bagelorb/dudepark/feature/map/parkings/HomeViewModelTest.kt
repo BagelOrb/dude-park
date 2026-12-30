@@ -75,6 +75,7 @@ class HomeViewModelTest {
         assertEquals(1, vm.state.others?.size)
         assertEquals(listOf(PinMarker.Numbered::class, PinMarker.Pin::class), markersOf(vm.state).map { it::class })
         assertNull("the ring is there instead", markersOf(vm.state).last().accuracyMeters)
+        assertTrue("the pin in the middle is the one that counts", (markersOf(vm.state).last() as PinMarker.Pin).isFaded)
 
         vm.setMode(HomeMode.ANSWER)
         assertNull(vm.state.others)
@@ -189,7 +190,7 @@ class HomeViewModelTest {
     @Test
     fun aRefusedCorrectionSaysSo() = runTest {
         val refusing = object : ParkingActions by day.actions {
-            override suspend fun parkedAt(vehicle: Vehicle, place: Place, timeMillis: Long): ParkingUndo? = null
+            override suspend fun parkedAt(vehicle: Vehicle, place: Place, timeMillis: Long): ParkingUndo.Placed? = null
         }
         val vm = watched(HomeViewModel(day.finder, refusing, day.vehicleActions, day.locs.observeLatest(), day.settings, day.clock, SavedStateHandle()))
 
@@ -552,10 +553,6 @@ class HomeViewModelTest {
         assertEquals("once", 1, vm.state.answers.count { it.vehicle?.name == "Red car" })
     }
 
-    private val moves = mutableListOf<Pair<ParkingSource, Place>>()
-
-    private fun HomeViewModel.set(centre: Place?) = setLocation(centre) { parking, place -> moves += parking.source to place }
-
     @Test
     fun aDetectedPlaceThatIsChosenBecomesTheLocationWithItsTime() = runTest {
         day.record()
@@ -568,29 +565,33 @@ class HomeViewModelTest {
         vm.pick(right)
         assertEquals(right, vm.state.picked)
         vm.outcomes.test {
-            vm.set(Place(52.5, 5.5))
+            vm.setLocation(Place(52.5, 5.5))
 
             assertEquals(right.place to right.timeMillis, vm.state.shown?.let { it.place to it.timeMillis })
             assertEquals(HomeMode.ANSWER, vm.state.mode)
             vm.undo(awaitItem())
         }
         assertEquals(ParkingSource.Pin(1), vm.state.shown?.source)
-        assertTrue(moves.isEmpty())
     }
 
     @Test
-    fun aPointByHandMovesWhatIsStillThereAndLeadsBack() = runTest {
+    fun aPointByHandMovesWhatIsStillThereAndShowsItWithUndo() = runTest {
         day.addPin()
         val vm = watched()
+        val before = checkNotNull(vm.state.shown)
         vm.setMode(HomeMode.DETAILS)
         vm.setMode(HomeMode.CHANGE_LOCATION)
         vm.pick(ride())
         vm.pick(null)
 
-        vm.set(Place(52.5, 5.5))
+        vm.outcomes.test {
+            vm.setLocation(Place(52.5, 5.5))
 
-        assertEquals(listOf(ParkingSource.Pin(1) to Place(52.5, 5.5)), moves)
-        assertEquals(HomeMode.DETAILS, vm.state.mode)
+            assertEquals(HomeMode.ANSWER, vm.state.mode)
+            assertEquals(Triple(before.source, before.timeMillis, Place(52.5, 5.5)), vm.state.shown?.let { Triple(it.source, it.timeMillis, it.place) })
+            vm.undo(awaitItem())
+        }
+        assertEquals(before.source to before.place, vm.state.shown?.let { it.source to it.place })
     }
 
     @Test
@@ -601,10 +602,10 @@ class HomeViewModelTest {
         val vm = watched()
         vm.setMode(HomeMode.CHANGE_LOCATION)
 
-        vm.set(Place(52.5, 5.5))
+        vm.setLocation(Place(52.5, 5.5))
 
         assertEquals(Place(52.5, 5.5) to day.clock.millis(), vm.state.shown?.let { it.place to it.timeMillis })
-        assertTrue(moves.isEmpty())
+        assertEquals(HomeMode.ANSWER, vm.state.mode)
     }
 
     @Test

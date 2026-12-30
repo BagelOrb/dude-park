@@ -37,7 +37,7 @@ internal class ParkingDay(start: java.time.Instant = java.time.Instant.parse("20
     val photos = FakeParkingPhotoRepository()
     val details = ParkingDetails(pins, marks, photos) {}
     val vehicleActions = VehicleActions(vehicles, pins, { parkPinRulesOf(settings.settings.value) }, clock) {}
-    val actions = StoredParkingActions(vehicleActions, pins, photos) {}
+    val actions = StoredParkingActions(vehicleActions, pins, photos, details) {}
 
     suspend fun record() {
         log.locs.forEach { locs.save(it) }

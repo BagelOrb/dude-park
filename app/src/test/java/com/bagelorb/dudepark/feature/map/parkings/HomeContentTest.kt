@@ -4,17 +4,23 @@ import android.app.Application
 import android.content.Intent
 import android.view.MotionEvent
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.Density
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -26,6 +32,7 @@ import com.bagelorb.dudepark.core.testing.FakeLocationSource
 import com.bagelorb.dudepark.core.testing.FakePlaceFinder
 import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.TestTheme
+import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.render
 import com.bagelorb.dudepark.core.testing.shoot
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
@@ -37,7 +44,10 @@ import com.bagelorb.dudepark.domain.parkings.LastTrip
 import com.bagelorb.dudepark.domain.parkings.Parking
 import com.bagelorb.dudepark.domain.parkings.ParkingSource
 import com.bagelorb.dudepark.domain.pins.Place
+import com.bagelorb.dudepark.feature.tracking.TrackingBannerContent
+import com.bagelorb.dudepark.feature.tracking.TrackingUiState
 import java.time.Duration
+import java.time.Instant
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -96,7 +106,7 @@ class HomeContentTest {
         state = state.copy(mode = mode, back = back, others = found.takeIf { mode == HomeMode.CHANGE_LOCATION }, picked = null)
     }
 
-    private fun host(onFind: (() -> Unit)? = { calls += "find" }) = ComposeHost {
+    private fun host(banner: @Composable () -> Unit = {}, onFind: (() -> Unit)? = { calls += "find" }) = ComposeHost {
         TestTheme {
             HomeContent(
                 state,
@@ -119,9 +129,10 @@ class HomeContentTest {
                 HomeLinks({ calls += "add" }, { calls += "history" }, { calls += "settings" }, null),
                 snackbar,
                 state.shown?.let(::aboutOf),
+                banner = banner,
             ) {
                 if (state.mode == HomeMode.CHANGE_LOCATION) {
-                    LocationChooser(map, RingOnMap(map, testRingRules), choosing, onLetGo = { state = state.copy(picked = null) })
+                    LocationChooser(map, RingOnMap(map, testRingRules), state.shown?.look(looks), choosing, { state = state.copy(picked = null) }, Modifier.testTag("map"))
                 }
             }
         }
@@ -226,9 +237,17 @@ class HomeContentTest {
     }
 
     @Test
-    fun theIconOnTheAnswerRaisesTheSheetWithTheEditorAndBackClosesThatFirst() {
+    fun theIconIsEditedInTheRaisedSheetOnlyAndBackClosesTheEditorFirst() {
         val host = host()
+        assertFalse("the answer is for finding it", "Edit vehicle" in host.descriptions())
+        fun nameLeft(): Float {
+            render(host.view) // the sheet is placed when it is drawn
+            return host.nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Red car" } }.boundsInWindow.left
+        }
+        val left = nameLeft()
 
+        host.press("Show details")
+        assertEquals("nothing shifts when the pencil comes", left, nameLeft())
         host.press("Edit vehicle")
         host.shoot("home-vehicle")
         assertEquals(HomeMode.DETAILS, state.mode)
@@ -293,13 +312,91 @@ class HomeContentTest {
         val left = car.copy(leftMillis = now - 600_000)
         state = stateOf(CurrentParkings(emptyList(), listOf(left)))
 
+        state = state.copy(latestLoc = aLoc(latitude = 52.01, time = Instant.ofEpochMilli(now)))
+
         val host = host()
+        host.shoot("home-left")
         assertTrue(host.texts().any { it.startsWith("Left: ") })
+        assertTrue("no way to where it no longer is", host.texts().none { it == "Navigate" || "from where" in it })
         host.press("Show details")
+        assertFalse("Navigate" in host.texts())
         assertTrue("also what left can be put elsewhere", "Change location" in host.texts())
         host.press("Hide details")
         host.press("Mark as parked")
         assertEquals("was ${car.timeMillis}", calls.last())
+    }
+
+    @Test
+    fun theAnswerTellsHowFarItIs() {
+        state = state.copy(latestLoc = aLoc(latitude = 52.01, time = Instant.ofEpochMilli(now)))
+
+        val host = host()
+        host.shoot("home-distance")
+
+        assertTrue("${host.texts()}", host.texts().any { "1.1 km" in it })
+    }
+
+    @Test
+    fun theBannerLeavesTheAnswerInView() {
+        val host = host(banner = { TrackingBannerContent(TrackingUiState(isLoaded = true), {}, {}) })
+        host.shoot("home-banner")
+
+        assertTrue(host.texts().containsAll(listOf("Start tracking", "Red car", "Navigate")))
+    }
+
+    @Test
+    fun manyVehiclesAndALongNameStillLeaveRoomForNavigate() {
+        val long = "Grandmother's old dark green Volvo station wagon"
+        val names = listOf(long, "Van", "Bicycle", "Moped", "Borrowed car", "Trailer")
+        val all = names.mapIndexed { i, name ->
+            car.copy(source = ParkingSource.Pin(i + 1L), vehicle = redCar.copy(id = i + 1L, name = name, color = PinColor.entries[i].option))
+        }
+        state = stateOf(CurrentParkings(all))
+
+        val host = host()
+        host.shoot("home-many")
+
+        assertTrue(host.texts().containsAll(names + "Navigate"))
+        render(host.view) // the sheet is placed when it is drawn
+        val second = host.nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Van" } }
+        assertTrue("one sees that there are more", second.boundsInWindow.width == second.size.width.toFloat() && second.size.width > 0)
+    }
+
+    /** The colour at the head of the pin in the middle, whose tip is the middle of the map. */
+    private fun ComposeHost.middlePin(): Int {
+        val chooser = nodes().first { it.config.getOrNull(SemanticsProperties.TestTag) == "map" }.boundsInWindow.center
+        return render(view).getPixel(chooser.x.toInt(), chooser.y.toInt() - 14 * 2) // below the logo, in the drop's own colour
+    }
+
+    @Test
+    fun whileTheLocationIsChangedThePinInTheMiddleIsThatOfTheVehicle() {
+        val host = host()
+        state = state.copy(mode = HomeMode.CHANGE_LOCATION)
+        host.idle()
+        assertEquals(PinColor.RED.argb, host.middlePin())
+
+        // It stands there once it is set: not faded as what left, nor see-through as a guess.
+        state = stateOf(CurrentParkings(emptyList(), emptyList(), listOf(car.copy(vehicle = null)))).copy(mode = HomeMode.CHANGE_LOCATION)
+        host.idle()
+        assertEquals(PinColor.BLUE.argb, host.middlePin())
+    }
+
+    @Test
+    fun theNumberOfADetectedPlaceFitsItsCircleWithLargeText() {
+        found = List(12) { ride.copy(timeMillis = ride.timeMillis - it) }
+        state = state.copy(mode = HomeMode.CHANGE_LOCATION, others = found)
+        val host = ComposeHost {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                Column { DetectedPlaces(found, null, {}, {}) }
+            }
+        }
+        host.press("Show detected places")
+
+        val number = host.nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "10" } }
+        val circle = checkNotNull(number.layoutInfo.parentInfo)
+        val (width, height) = number.size // not its bounds, as those end where the list does
+        // The corners of the digits, which are lower than their line, are within the circle.
+        assertTrue("$width x $height in ${circle.width}", Math.hypot(width.toDouble(), height * 0.6) < circle.width)
     }
 
     @Test

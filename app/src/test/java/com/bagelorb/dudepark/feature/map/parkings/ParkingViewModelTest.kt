@@ -164,6 +164,7 @@ class ParkingViewModelTest {
         val easts = listOf(6_000.0, 0.0).map { SimulatedLog.longitudeOf(it) }
         assertEquals(easts, markers.map { it.position.longitude })
         assertEquals("the ring is there instead of its own circle", listOf(10f, null), markers.map { it.accuracyMeters })
+        assertEquals("the pin in the middle is the one that counts", listOf(false, true), markers.map { (it as PinMarker.Pin).isFaded })
     }
 
     @Test

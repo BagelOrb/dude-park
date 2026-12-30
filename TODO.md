@@ -189,6 +189,7 @@ Some parts are only drawn, so a screen reader finds nothing there.
 - [ ] Vehicles on the map: readable and selectable
 - [ ] Settings and Filters: the switches have no name (`SettingItem`, `SwitchRow`), and in Settings each is met twice, as its row too. Make the row `toggleable` with `Role.Switch` and give the `Switch` no action of its own
 - [ ] Check every screen at the largest text size: `scripts/ui-shots.py --looks large` ([pictures](docs/development/ui-shots.md)); the map and dialogs aren't on those
+- [ ] With large text the label *Number plate* is cut to *Number…* in the vehicle editor and *Add vehicle*
 
 **Done when:** A parking can be found, corrected and navigated to with TalkBack alone.
 
@@ -250,22 +251,6 @@ Slow walking with GPS errors that drift together is sometimes seen as standing s
 **Done when:** The numbers of false and missed stops, before and after, are in the spec.
 
 **See:** [Track segmentation](docs/specs/track-segmentation.md), [Test journeys](docs/development/test-journeys.md)
-
-### DP-40: Make correcting a wrong place easier
-Improvement · M · needs a decision
-
-What the first [UX review](docs/design/ux.md#reviewing) found on the way from Home to a corrected pin. Each is a proposal.
-
-- [ ] A vehicle that has left still has *Navigate* as its main button, to where it no longer is. Proposal: only *Mark as parked* there
-- [ ] On Home the pencil is the only sign for changing something, and it opens the name and look; *Change location* is behind the arrow. Proposal: show the pencil only in the raised sheet
-- [ ] While choosing the place, nothing tells which vehicle it is for. Proposal: give the middle pin that vehicle's look
-- [ ] Suspected, check first: *Set here* ends in the low sheet for a detected place, but in the raised one for a place chosen on the map
-- [ ] At the largest text size the number of a detected place doesn't fit its circle
-- [ ] Shoot what has no picture yet: a vehicle that left, the distance line, the tracking banner, many vehicles, a long name
-
-**Done when:** The owner has decided on each, and what was chosen is built.
-
-**See:** [Users](docs/product/users.md), [Navigation](docs/design/navigation.md#home)
 
 ## Low
 

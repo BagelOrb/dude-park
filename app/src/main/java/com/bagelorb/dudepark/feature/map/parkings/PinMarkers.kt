@@ -38,8 +38,11 @@ private val MARK_LOOK = PinLook(PinIcon.PARKING, PinColor.PURPLE)
 
 internal fun Parking.look(looks: Map<Transport, PinLook>): PinLook = transport?.let(looks::get)?.of(vehicle) ?: MARK_LOOK
 
-internal fun pinOf(parking: Parking, looks: Map<Transport, PinLook>, accuracyMeters: Float?) =
-    PinMarker.Pin(parking.place.toGeoPoint(), accuracyMeters, parking.look(looks), isFaded = parking.leftMillis != null)
+/** The pin of [parking]; while that [is moved][isMoving] it is faded, as the pin in the middle of the map is where it will be. */
+internal fun pinOf(parking: Parking, looks: Map<Transport, PinLook>, accuracyMeters: Float?, isMoving: Boolean = false): PinMarker.Pin {
+    val isFaded = isMoving || parking.leftMillis != null
+    return PinMarker.Pin(parking.place.toGeoPoint(), accuracyMeters.takeUnless { isMoving }, parking.look(looks), isFaded)
+}
 
 /**
  * What the home map draws: the numbered detected places below, so that the answers are never covered. A guess that is among them only has
@@ -50,7 +53,7 @@ internal fun markersOf(state: HomeUiState): List<PinMarker> {
     val answers = state.current?.parkings.orEmpty().filter { answer -> others.none { it.source == answer.source } }
     return numbered(others, state.ring) + answers.map { answer ->
         val isChanged = state.mode == HomeMode.CHANGE_LOCATION && answer.source == state.shown?.source
-        pinOf(answer, state.looks, state.ring.accuracyOf(answer).takeUnless { isChanged })
+        pinOf(answer, state.looks, state.ring.accuracyOf(answer), isChanged)
     }
 }
 
@@ -60,7 +63,7 @@ internal fun markersOf(state: HomeUiState): List<PinMarker> {
  */
 internal fun markersOf(state: ParkingUiState, isMoving: Boolean): List<PinMarker> =
     state.others.map { pinOf(it, state.looks, state.ring.accuracyOf(it)) } +
-        listOfNotNull(state.parking).map { pinOf(it, state.looks, state.ring.accuracyOf(it).takeUnless { isMoving }) }
+        listOfNotNull(state.parking).map { pinOf(it, state.looks, state.ring.accuracyOf(it), isMoving) }
 
 /** The detected [places], with the numbers they have in the list and their accuracy by [rules]. */
 internal fun numbered(places: List<Parking>, rules: RingRules): List<PinMarker.Numbered> =
