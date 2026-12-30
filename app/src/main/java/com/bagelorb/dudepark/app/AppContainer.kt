@@ -43,6 +43,9 @@ import com.bagelorb.dudepark.core.datasource.DataView
 import com.bagelorb.dudepark.core.datasource.ViewedParkPins
 import com.bagelorb.dudepark.core.environment.AndroidDeviceEnvironment
 import com.bagelorb.dudepark.core.environment.DeviceEnvironment
+import com.bagelorb.dudepark.core.environment.downloadText
+import com.bagelorb.dudepark.core.environment.hasNetwork
+import com.bagelorb.dudepark.core.environment.networkChanges
 import com.bagelorb.dudepark.core.export.DataExporter
 import com.bagelorb.dudepark.core.export.ExportApp
 import com.bagelorb.dudepark.core.export.ExportDevice
@@ -75,6 +78,7 @@ import com.bagelorb.dudepark.core.settings.detectionSettingsOf
 import com.bagelorb.dudepark.core.settings.parkPinRulesOf
 import com.bagelorb.dudepark.core.track.TrackAnalysis
 import com.bagelorb.dudepark.core.vehicles.VehicleActions
+import com.bagelorb.dudepark.feature.map.BasemapServer
 import com.bagelorb.dudepark.feature.map.maplibre.MapLibreAdapter
 import com.bagelorb.dudepark.feature.tracking.LocationRecorder
 import com.bagelorb.dudepark.feature.tracking.ServiceTrackingController
@@ -84,6 +88,7 @@ import com.bagelorb.dudepark.feature.tracking.TrackingState
 import java.io.File
 import java.io.IOException
 import java.net.URI
+import java.net.URL
 import java.time.Clock
 import java.time.Duration
 import kotlinx.coroutines.CoroutineScope
@@ -186,6 +191,11 @@ class AppContainer(context: Context) {
     val deviceEnvironment: DeviceEnvironment = AndroidDeviceEnvironment(
         appContext, DudeParkDatabase.FILE_NAME, BuildConfig.MAPLIBRE_VERSION, URI(MapLibreAdapter.STYLE_URL).host,
     )
+
+    /** Where every map gets its streets when MapLibre itself couldn't load them. */
+    val basemapServer = BasemapServer(networkChanges(appContext), settingsRepository, { hasNetwork(appContext) }) { timeout ->
+        downloadText(URL(MapLibreAdapter.STYLE_URL), timeout)
+    }
 
     /**
      * Own data or an opened export (the Map reads [DataSource.locs], [DataSource.estimates] and [DataSource.settings]). The import
