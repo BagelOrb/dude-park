@@ -135,7 +135,7 @@ The owner's rule: no user interaction ever makes the app analyse other trips aga
 **The rule in full, agreed by the owner:** new locs may still change what a trip did until the trip is final, about 40 minutes after it. Then that is stored and never decided again. What the user says changes only the vehicles and parkings it is about, never which pin a trip took.
 
 - Literally once, as soon as a trip ends, is too early: a ride that first looked like a drive, or a short stop, could no longer be put right by the locs that follow. Waiting 40 minutes instead would make the notification late
-- **Lost:** merging activity periods no longer moves pins; the user does that with *Change location* or *Change vehicle*. This reverses a decision of 2026-12-25
+- **Lost:** merging activity periods no longer moves pins; the user does that with *Change location* or *Swap vehicle*. This reverses a decision of 2026-12-25
 - **Exception:** a restore still looks at the last 24 hours, as it brings in new data
 - **Not touched:** the suggested places, the Timeline and the map, which never change a pin
 

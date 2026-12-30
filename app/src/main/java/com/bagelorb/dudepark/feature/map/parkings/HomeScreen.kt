@@ -13,16 +13,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.BottomSheetScaffold
@@ -30,7 +27,6 @@ import androidx.compose.material3.BottomSheetScaffoldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -251,29 +247,25 @@ internal fun HomeContent(
     val canSwipe = !isChanging && parking != null
     SheetFollowsMode(scaffold, state.mode, canRaise = parking != null, actions.onMode)
     LeavingMode(state.mode, state.back, actions.onMode)
-    val editsVehicle = key(parking?.source) { rememberSaveable { mutableStateOf(false) } }
-    val isVehicleOpen = editsVehicle.value && state.mode == HomeMode.DETAILS
-    val onIcon = { editsVehicle.value = !isVehicleOpen }
+    val editor = key(parking?.source) { rememberOpenEditor(isShown = state.mode == HomeMode.DETAILS) }
+    val onIcon = { editor.toggle(ParkingEditor.VEHICLE) }
     // The answer is for finding it: what can be changed is all in the raised sheet.
+    val isVehicleOpen = editor.current == ParkingEditor.VEHICLE
     val vehicle = vehicleButtonsOf(parking.takeIf { state.mode == HomeMode.DETAILS }, about?.edits, isVehicleOpen, onIcon)
+    val corrections = about?.corrections(editor)?.takeIf { state.mode == HomeMode.DETAILS }
     BottomSheetScaffold(
         sheetContent = {
             Column(Modifier.onSizeChanged { peekPx = it.height }, horizontalAlignment = Alignment.CenterHorizontally) {
                 // Only where there is something to pull up.
                 if (canSwipe) BottomSheetDefaults.DragHandle() else Spacer(Modifier.height(16.dp))
                 val ofAnswer = Modifier.padding(bottom = 8.dp).clearOfNavigationBar(!state.mode.isRaised)
-                HomeAnswer(state, actions, vehicle, ofAnswer, insteadOfNoParking)
+                HomeAnswer(state, actions, vehicle, corrections, ofAnswer, insteadOfNoParking)
             }
             if (!isChanging && parking != null && about != null) {
                 val height = with(density) { (screenPx * BELOW_SHARE).toDp() }
                 // Above the keyboard, which is no reason for the map to move.
                 val below = Modifier.imePadding().onSizeChanged { belowPx = it.height }.heightIn(max = height)
-                key(parking.source) {
-                    val content = below.verticalScroll(rememberScrollState()).navigationBarsPadding()
-                    Column(content.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        ParkingAbout(about, parking, isVehicleOpen, onCloseVehicle = { editsVehicle.value = false }, tripOnMap = null)
-                    }
-                }
+                key(parking.source) { SheetDetails(about, parking, editor, below) }
             }
         },
         modifier = modifier,
@@ -301,13 +293,15 @@ internal fun HomeContent(
     }
 }
 
-/**
- * Shows the [map] once the height of the lowered sheet, [peekPx], is known. Before that it would get the height of the whole screen, and
- * be resized while it draws its first frames.
- */
+/** What the raised sheet has below the answer. */
 @Composable
-private fun OnceMeasured(peekPx: Int, map: @Composable () -> Unit) {
-    if (peekPx > 0) map()
+private fun SheetDetails(about: AboutParking, parking: Parking, editor: OpenEditor, modifier: Modifier) {
+    val scroll = rememberScrollState()
+    // An editor opens at the top, right below its button.
+    LaunchedEffect(editor.current) { if (editor.current != null) scroll.scrollTo(0) }
+    Column(modifier.verticalScroll(scroll).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        ParkingAbout(about, parking, editor, tripOnMap = null)
+    }
 }
 
 /** Only the vehicle at a pin can be edited, and only a tracked one removed: a guess is none. */
@@ -394,4 +388,13 @@ internal fun Context.outcomeText(edit: ParkingEdit): String {
         ParkingEdit.Kind.SWAPPED -> getString(R.string.home_swapped)
         ParkingEdit.Kind.REMOVED -> undo.removed.let { getString(R.string.home_removed, nameText(it, it?.transport)) }
     }
+}
+
+/**
+ * Shows the [map] once the height of the lowered sheet, [peekPx], is known. Before that it would get the height of the whole screen, and
+ * be resized while it draws its first frames.
+ */
+@Composable
+private fun OnceMeasured(peekPx: Int, map: @Composable () -> Unit) {
+    if (peekPx > 0) map()
 }
