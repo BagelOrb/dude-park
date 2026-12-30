@@ -1,13 +1,18 @@
 package com.bagelorb.dudepark.feature.tracking
 
 import android.Manifest
+import android.app.ActivityManager
+import android.app.ActivityManager.RunningAppProcessInfo
 import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.Service
 import android.content.ComponentName
+import android.content.ContextWrapper
 import android.content.Intent
+import android.os.Build
 import android.os.Looper
+import android.os.Process
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.R
@@ -44,12 +49,14 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 
 /** An application that offers the service only what [TrackingHost] promises, over fakes. */
 class FakeHostApplication :
     Application(),
     TrackingHost {
     override val trackingState = TrackingState()
+    override val trackingSwitch by lazy { TrackingSwitch.of(this) }
 
     /** Completed unless a test holds up the end of a recording with it. */
     var mayFinish = CompletableDeferred(Unit)
@@ -155,6 +162,7 @@ class TrackingServiceTest {
 
     @Test
     fun aServiceRecreatedWithoutAnIntentTracksAgain() {
+        host.trackingSwitch.isOn = true
         assertEquals(Service.START_STICKY, service.onStartCommand(null, 0, 1))
 
         assertNotEquals(0, shadowOf(service).lastForegroundNotificationId)
@@ -165,6 +173,7 @@ class TrackingServiceTest {
     // Android recreates the service this way, without onStartCommand, when the app was swiped from the recents around its end.
     @Test
     fun aServiceRecreatedOnlyToHearThatTheAppWasSwipedAwayTracksAgain() {
+        host.trackingSwitch.isOn = true
         service.onTaskRemoved(null)
 
         assertNotEquals(0, shadowOf(service).lastForegroundNotificationId)
@@ -189,6 +198,7 @@ class TrackingServiceTest {
         shadowOf(host).denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
         shadowOf(service).setThrowInStartForeground(SecurityException("revoked"))
 
+        host.trackingSwitch.isOn = true
         service.onStartCommand(null, 0, 1)
 
         assertEquals(TrackingFailure.PermissionRevoked, host.trackingState.failure.value)
@@ -197,21 +207,22 @@ class TrackingServiceTest {
     }
 
     @Test
-    fun aRefusedResumeIsReportedWithANotificationThatOpensTheApp() {
+    fun aRefusedResumeIsReportedWithANotification() {
         shadowOf(service).setThrowInStartForeground(SecurityException("not from the background"))
 
+        host.trackingSwitch.isOn = true
         assertEquals(Service.START_NOT_STICKY, service.onStartCommand(null, 0, 1))
 
         assertEquals(TrackingFailure.NotResumed, host.trackingState.failure.value)
         assertTrue(shadowOf(service).isStoppedBySelf)
         val notification = shadowOf(notifications).allNotifications.single()
         assertEquals("Tracking has stopped", shadowOf(notification).contentTitle)
-        assertEquals("com.bagelorb.dudepark.app.MainActivity", shadowOf(notification.contentIntent).savedIntent.component?.className)
     }
 
     @Test
     fun startingAgainRemovesTheNotificationOfARefusedResume() {
         shadowOf(service).setThrowInStartForeground(SecurityException("not from the background"))
+        host.trackingSwitch.isOn = true
         service.onStartCommand(null, 0, 1)
         shadowOf(service).setThrowInStartForeground(null)
 
@@ -236,6 +247,7 @@ class TrackingServiceTest {
     @Test
     fun swipingTheAppAwayAfterARefusedResumeKeepsTheReport() {
         shadowOf(service).setThrowInStartForeground(SecurityException("not from the background"))
+        host.trackingSwitch.isOn = true
         service.onStartCommand(null, 0, 1)
         shadowOf(service).setThrowInStartForeground(null)
 
@@ -382,6 +394,7 @@ class TrackingServiceTest {
 
     @Test
     fun aResumedRecordingThatFailsLaterOnSaysSoToo() {
+        host.trackingSwitch.isOn = true
         service.onStartCommand(null, 0, 1)
         awaitListeners(1)
 
@@ -433,6 +446,7 @@ class TrackingServiceTest {
         host.phone.locationEnabled = true // the process ends now, so nothing takes the notification away
         val fresh = Robolectric.buildService(TrackingService::class.java).create().get()
 
+        host.trackingSwitch.isOn = true
         fresh.onStartCommand(null, 0, 1)
 
         assertFalse(BLIND in shownTitles())
@@ -472,6 +486,7 @@ class TrackingServiceTest {
 
     @Test
     fun withoutBackgroundAccessATapOpensTheSettingsOfTheApp() {
+        host.trackingSwitch.isOn = true
         service.onStartCommand(null, 0, 1)
         awaitListeners(1)
         host.trackingState.setBlindness(Blindness.NoBackgroundAccess)
@@ -557,6 +572,204 @@ class TrackingServiceTest {
         val asked = shadowOf(host).nextStartedService
         assertEquals(stop.action, asked?.action)
         assertEquals(stop.component, asked?.component)
+    }
+
+    @Test
+    fun startTurnsTheSwitchOnAndOnlyStopTurnsItOff() {
+        service.onStartCommand(start, 0, 1)
+        awaitListeners(1)
+        assertTrue(storedSwitch())
+
+        failTheNextSave()
+        assertTrue(stopsItself(withinMillis = 10_000))
+        service.onDestroy()
+        assertTrue("after a failure", storedSwitch())
+
+        Robolectric.buildService(TrackingService::class.java).create().get().onStartCommand(stop, 0, 1)
+        assertFalse(storedSwitch())
+    }
+
+    @Test
+    fun aRefusedStartLeavesTheSwitchOn() {
+        shadowOf(service).setThrowInStartForeground(SecurityException("revoked"))
+
+        service.onStartCommand(start, 0, 1)
+
+        assertTrue(storedSwitch())
+    }
+
+    @Test
+    fun afterARestartItTracksAgainWithoutANotificationAboutAProblem() {
+        host.trackingSwitch.isOn = true
+
+        assertEquals(Service.START_STICKY, service.onStartCommand(resumed(), 0, 1))
+
+        awaitTracking(true)
+        assertEquals(listOf(TRACKING), shownTitles())
+        service.onDestroy()
+    }
+
+    @Test
+    fun whatTheUserStoppedStaysOffIfAndroidRecreatesTheService() {
+        assertEquals(Service.START_NOT_STICKY, service.onStartCommand(null, 0, 1))
+
+        assertFalse(storedSwitch())
+        assertFalse(host.trackingState.isTracking.value)
+        assertEquals(emptyList<String>(), shownTitles())
+    }
+
+    @Test
+    fun aResumeWhileTrackingChangesNothing() {
+        host.trackingSwitch.isOn = true
+        service.onStartCommand(null, 0, 1) // Android recreated it
+        awaitListeners(1)
+
+        service.onStartCommand(resumed(), 0, 2)
+        service.onStartCommand(resumed(), 0, 3)
+
+        assertEquals(1, host.source.activeLocCollectors)
+        assertTrue(host.trackingState.isTracking.value)
+        assertEquals(listOf(TRACKING), shownTitles())
+        service.onDestroy()
+    }
+
+    // The user started tracking before the broadcast came, and left the app: Android then checks a second entry of the foreground again.
+    @Test
+    fun aResumeThatIsRefusedWhileTrackingLeavesTheRecordingAlone() {
+        service.onStartCommand(start, 0, 1)
+        awaitTracking(true)
+        awaitListeners(1)
+        shadowOf(service).setThrowInStartForeground(SecurityException("not from the background"))
+
+        assertEquals(Service.START_STICKY, service.onStartCommand(resumed(), 0, 2))
+
+        assertTrue(host.trackingState.isTracking.value)
+        assertEquals(1, host.source.activeLocCollectors)
+        assertEquals(listOf(TRACKING), shownTitles())
+        service.onDestroy()
+    }
+
+    @Test
+    fun aResumeThatArrivesAfterStopDoesNotTrack() {
+        service.onStartCommand(start, 0, 1)
+        val resume = resumed()
+        service.onStartCommand(stop, 0, 2)
+
+        assertEquals(Service.START_NOT_STICKY, service.onStartCommand(resume, 0, 3))
+
+        assertTrue(stopsItself(withinMillis = 10_000))
+        assertFalse(host.trackingState.isTracking.value)
+        assertEquals(emptyList<String>(), shownTitles())
+        service.onDestroy()
+    }
+
+    @Test
+    fun tappingTheNotificationOfARefusedResumeStartsTracking() {
+        host.trackingSwitch.isOn = true
+        shadowOf(service).setThrowInStartForeground(SecurityException("not from the background"))
+        service.onStartCommand(resumed(), 0, 1)
+        assertEquals(TrackingFailure.NotResumed, host.trackingState.failure.value)
+        assertEquals(host.getString(R.string.tracking_not_resumed_tap), shadowOf(problemNotification()).contentText)
+        assertTrue(shadowOf(problemNotification().contentIntent).isForegroundService)
+        val tapped = problemNotification().tapped()
+        shadowOf(service).setThrowInStartForeground(null)
+
+        service.onStartCommand(tapped, 0, 2)
+
+        awaitTracking(true)
+        assertEquals(listOf(TRACKING), shownTitles())
+        service.onDestroy()
+    }
+
+    // Android 7 has no foreground start by a tap, and needs none.
+    @Test
+    fun onAndroid7ThatTapStartsTheServiceInTheOrdinaryWay() = onSdk(24) {
+        TrackingNotifications(host).showNotResumed(TrackingService.tappedIntent(host))
+
+        assertTrue(shadowOf(problemNotification().contentIntent).isService)
+    }
+
+    @Test
+    fun whenThatTapIsRefusedTooTheNextOneOpensTheApp() {
+        shadowOf(service).setThrowInStartForeground(SecurityException("not from the background"))
+        host.trackingSwitch.isOn = true
+        service.onStartCommand(null, 0, 1)
+
+        service.onStartCommand(problemNotification().tapped(), 0, 2)
+
+        assertEquals("com.bagelorb.dudepark.app.MainActivity", problemNotification().tapped().component?.className)
+        assertEquals(host.getString(R.string.home_failure_not_resumed), shadowOf(problemNotification()).contentText)
+    }
+
+    // These versions start the service but give it no locs, and say nothing.
+    @Test
+    fun onAndroid11To13AResumeAfterARestartNeedsBackgroundLocation() = onSdk(33) {
+        appIsVisible(false)
+        host.trackingSwitch.isOn = true
+
+        assertEquals(Service.START_NOT_STICKY, service.onStartCommand(resumed(), 0, 1))
+        assertEquals(TrackingFailure.NotResumed, host.trackingState.failure.value)
+        assertEquals(listOf("Tracking has stopped"), shownTitles())
+
+        shadowOf(host).grantPermissions(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        assertEquals(Service.START_STICKY, service.onStartCommand(resumed(), 0, 2))
+        awaitTracking(true)
+        service.onDestroy()
+    }
+
+    @Test
+    fun onAndroid11To13AVisibleAppNeedsNoBackgroundLocationToResume() = onSdk(33) {
+        appIsVisible(true)
+        host.trackingSwitch.isOn = true
+
+        assertEquals(Service.START_STICKY, service.onStartCommand(resumed(), 0, 1))
+        service.onDestroy()
+    }
+
+    @Test
+    fun theControllerAsksTheServiceToResume() {
+        host.trackingSwitch.isOn = true
+        ServiceTrackingController(host).resume()
+
+        service.onStartCommand(shadowOf(host).nextStartedService, 0, 1)
+
+        awaitTracking(true)
+        service.onDestroy()
+    }
+
+    @Test
+    fun aResumeThatAndroidDoesNotEvenLetReachTheServiceIsReportedToo() {
+        val refusing = object : ContextWrapper(host) {
+            override fun startForegroundService(service: Intent): ComponentName = error("not allowed")
+        }
+
+        ServiceTrackingController(refusing).resume()
+
+        assertEquals(TrackingFailure.NotResumed, host.trackingState.failure.value)
+        assertEquals(listOf("Tracking has stopped"), shownTitles())
+    }
+
+    /** What a new process would read. */
+    private fun storedSwitch() = TrackingSwitch.of(host).isOn
+
+    private fun appIsVisible(isVisible: Boolean) {
+        val process = RunningAppProcessInfo().apply {
+            pid = Process.myPid()
+            importance = if (isVisible) RunningAppProcessInfo.IMPORTANCE_FOREGROUND else RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE
+        }
+        shadowOf(host.getSystemService(ActivityManager::class.java)).setProcesses(listOf(process))
+    }
+
+    private fun resumed() = TrackingService.resumeIntent(host)
+
+    private fun onSdk(version: Int, test: () -> Unit) {
+        val real = Build.VERSION.SDK_INT
+        ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", version)
+        try {
+            test()
+        } finally {
+            ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", real)
+        }
     }
 
     private fun awaitTracking(on: Boolean) = runBlocking { withTimeout(10_000) { host.trackingState.isTracking.first { it == on } } }

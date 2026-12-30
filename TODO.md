@@ -10,6 +10,16 @@ phone, so there are no phone-check items. Finished items are removed; the specs 
 - **Chosen:** the owner said to do it, so it goes before the others under its heading. **Postponed:** not to be started until the owner says so.
 - **Needs a decision:** the owner answers first; a proposal helps. New ideas start in the [brainstorm](docs/product/brainstorm.md).
 
+**Who works on what** (30 December 2026). Look here and at the open PRs before starting an item, and keep it up to date:
+
+| State | Items |
+|-------|-------|
+| Being built | DP-1 ([#243](https://github.com/BagelOrb/dude-park/issues/243)), DP-5 ([#250](https://github.com/BagelOrb/dude-park/pull/250)), DP-40 ([#247](https://github.com/BagelOrb/dude-park/pull/247)) |
+| Chosen, agents start on the evening of 30 December | DP-12, DP-14, DP-16, DP-17, DP-18, DP-20, DP-25 |
+| Waits for the owner | DP-10, DP-11, DP-27, DP-28, DP-30, DP-34, DP-37 |
+| Open, not chosen yet | DP-26, DP-29, DP-32, DP-33, DP-35, DP-36, DP-38, DP-39, DP-41 |
+| Postponed by the owner | DP-15, DP-19, DP-22, DP-23, DP-24, DP-31 |
+
 ## Highest
 
 ### DP-1: Use far less battery while moving
@@ -28,19 +38,6 @@ GPS rests while the user is still, but polls at high accuracy every minute durin
 **See:** [Battery](docs/design/battery.md), [Location](docs/design/location.md), [Brainstorm](docs/product/brainstorm.md)
 
 ## High
-
-### DP-5: Tracking comes back after a reboot or an app update
-Feature · M · needs a decision
-
-Tracking stays off after a reboot, an app update or a *Force stop*, and only the banner on Home says so. Phones often restart at night for updates, so the next parkings are missed. After a Force stop Android doesn't let an app start itself, so that case stays with the banner.
-
-- [ ] Decide: resume by itself, or only a notification with *Start*. Proposal: resume if it was on, otherwise do nothing
-- [ ] Remember that tracking was on. This changes the 2026-12-23 decision to store nothing
-- [ ] React to the reboot and to the app update; check what Android allows without background location, and fall back to a notification
-
-**Done when:** After a reboot with tracking on, recording goes on or a notification says it doesn't. With tracking off, nothing happens.
-
-**See:** [Keep tracking](docs/specs/keep-tracking.md), [Location](docs/design/location.md)
 
 ### DP-10: Reserve a vehicle for the next trip
 Feature · M · needs a decision · related DP-20
@@ -129,13 +126,13 @@ Slow walking with GPS errors that drift together is sometimes seen as standing s
 **See:** [Track segmentation](docs/specs/track-segmentation.md), [Test journeys](docs/development/test-journeys.md)
 
 ### DP-20: What the user says never changes what another trip did
-Bug · L · needs a decision · related DP-10
+Bug · L · chosen · related DP-10
 
-The owner's proposal: no user interaction ever makes the app analyse other trips again; the analysis runs once, to update the pins and to suggest places.
+The owner's rule: no user interaction ever makes the app analyse other trips again; the analysis runs once, to update the pins and to suggest places.
 
 **Now:** each look decides the trips of the last 40 minutes anew, and those of the last 24 hours after a restart of the app. It reads the pins as the user has changed them since, so placing one vehicle can, rarely, let an earlier trip take another tracked vehicle beside its start. Merging activity periods and a restore ask for such a look on purpose.
 
-**Proposed rule:** new locs may still change what a trip did until the trip is final, about 40 minutes after it. Then that is stored and never decided again. What the user says changes only the vehicles and parkings it is about, never which pin a trip took.
+**The rule in full, agreed by the owner:** new locs may still change what a trip did until the trip is final, about 40 minutes after it. Then that is stored and never decided again. What the user says changes only the vehicles and parkings it is about, never which pin a trip took.
 
 - Literally once, as soon as a trip ends, is too early: a ride that first looked like a drive, or a short stop, could no longer be put right by the locs that follow. Waiting 40 minutes instead would make the notification late
 - **Lost:** merging activity periods no longer moves pins; the user does that with *Change location* or *Swap vehicle*. This reverses a decision of 2026-12-25
@@ -143,7 +140,6 @@ The owner's proposal: no user interaction ever makes the app analyse other trips
 - **Not touched:** the suggested places, the Timeline and the map, which never change a pin
 
 Steps:
-- [ ] Owner: agree to the rule, with the loss and the exception
 - [ ] Store what each trip did: its start, end, class and the pin it took, or none; and until when trips are final. Database migration with its test, and restore
 - [ ] A stored choice stays when pins change, also before the trip is final; only other locs or estimates can change it
 - [ ] Remove what this makes needless, such as the new look after a merge, and update the [decision log](docs/decisions.md) and the spec
@@ -154,7 +150,7 @@ Steps:
 **See:** [Park pins](docs/specs/park-pins.md)
 
 ### DP-17: Stop copying the whole database every half hour
-Improvement · M · needs a decision · related DP-1, DP-15, DP-23
+Improvement · M · chosen · related DP-1, DP-15, DP-23
 
 **Why there is a copy at all:** the database is in the app's private storage, which Android deletes with the app, and a file can get damaged. The copy in `Documents/DudePark/` survives both. It doesn't help when the phone is lost, as it never leaves the phone.
 
@@ -162,7 +158,8 @@ Improvement · M · needs a decision · related DP-1, DP-15, DP-23
 
 **What it costs:** a day adds about 0.2 MB, but each copy writes everything, twice: to a cache file and then to `Documents/`. After a year of non-stop tracking (80 MB, an estimate) that is up to 48 × 2 × 80 MB, over 7 GB a day.
 
-- [ ] Decide what may be lost when the app is removed or the database gets damaged. Proposal: at most a day of raw locs, but never a vehicle, parking or note
+**Decided by the owner:** when the app is removed or the database gets damaged, at most a day of raw locs may be lost, but never a vehicle, parking or note.
+
 - [ ] A small copy of only the vehicles, parkings, notes, photos, corrections and settings, soon after each change, also while tracking; now an edit made while tracking waits for the next full copy
 - [ ] The full copy once a day and when tracking stops, no longer every 30 minutes and not at each restart of the app
 - [ ] Keep the two kinds apart when deleting old copies, and restore from both
@@ -170,22 +167,6 @@ Improvement · M · needs a decision · related DP-1, DP-15, DP-23
 **Done when:** The amount written per day is measured before and after, and a restore brings back every vehicle, parking and note, and all locs but those of the last day.
 
 **See:** [Data storage](docs/design/data.md#backup-copy-and-restore)
-
-### DP-40: Make correcting a wrong place easier
-Improvement · M · needs a decision
-
-What the first [UX review](docs/design/ux.md#reviewing) found on the way from Home to a corrected pin. Each is a proposal.
-
-- [ ] A vehicle that has left still has *Navigate* as its main button, to where it no longer is. Proposal: only *Mark as parked* there
-- [ ] On Home the pencil is the only sign for changing something, and it opens the name and look; *Change location*, next to *Navigate*, is behind the arrow. Proposal: show the pencil only in the raised sheet
-- [ ] While choosing the place, nothing tells which vehicle it is for. Proposal: give the middle pin that vehicle's look
-- [ ] Suspected, check first: *Set here* ends in the low sheet for a detected place, but in the raised one for a place chosen on the map
-- [ ] At the largest text size the number of a detected place doesn't fit its circle
-- [ ] Shoot what has no picture yet: a vehicle that left, the distance line, the tracking banner, many vehicles, a long name
-
-**Done when:** The owner has decided on each, and what was chosen is built.
-
-**See:** [Users](docs/product/users.md), [Navigation](docs/design/navigation.md#home)
 
 ## Low
 

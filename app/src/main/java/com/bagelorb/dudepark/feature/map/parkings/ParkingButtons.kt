@@ -58,14 +58,17 @@ internal fun AboutParking.corrections(editor: OpenEditor): ParkingCorrections {
     )
 }
 
-/** The way to [parking], and next to it what else there is to do: [onItWasHere] for what left, and the [corrections]. */
+/** The way to [parking], or instead of that [onItWasHere] if it is given, and next to it the [corrections]. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ParkingButtons(parking: Parking, corrections: ParkingCorrections?, onItWasHere: (() -> Unit)? = null) {
     val context = LocalContext.current
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { context.navigateTo(parking) }) { Text(stringResource(R.string.parking_navigate)) }
-        SideButton(R.string.home_mark_parked, onItWasHere)
+        if (onItWasHere != null) {
+            Button(onClick = onItWasHere) { Text(stringResource(R.string.home_mark_parked)) }
+        } else {
+            Button(onClick = { context.navigateTo(parking) }) { Text(stringResource(R.string.parking_navigate)) }
+        }
         val onSwap = corrections?.onSwap
         SideButton(R.string.swap_open, onSwap, if (onSwap != null) Modifier.opens(corrections.isSwapOpen, onSwap) else Modifier)
         SideButton(R.string.change_location, corrections?.onMove)

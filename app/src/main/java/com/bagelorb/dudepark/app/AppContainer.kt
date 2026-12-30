@@ -94,7 +94,9 @@ import com.bagelorb.dudepark.feature.tracking.LocationRecorder
 import com.bagelorb.dudepark.feature.tracking.ServiceTrackingController
 import com.bagelorb.dudepark.feature.tracking.StillSkippingSource
 import com.bagelorb.dudepark.feature.tracking.TrackingController
+import com.bagelorb.dudepark.feature.tracking.TrackingResumer
 import com.bagelorb.dudepark.feature.tracking.TrackingState
+import com.bagelorb.dudepark.feature.tracking.TrackingSwitch
 import java.io.File
 import java.io.IOException
 import java.net.URI
@@ -225,6 +227,7 @@ class AppContainer(context: Context) {
     ) { message, error -> Log.w("ParkPins", message, error) }.also { it.lookSoon() } // a trip may have ended while the app was gone
 
     val trackingState = TrackingState()
+    val trackingSwitch = TrackingSwitch.of(appContext)
     /** Whether a notification asks for the tracking screen; false again once that is open. */
     val isTrackingAsked = MutableStateFlow(false)
 
@@ -242,6 +245,7 @@ class AppContainer(context: Context) {
         backUp = backupRefresher::backUpNow,
     )
     val trackingController: TrackingController = ServiceTrackingController(appContext)
+    val trackingResumer = TrackingResumer(trackingSwitch, trackingState, trackingController, settingsRepository)
     val locationPrerequisites: LocationPrerequisites = AndroidLocationPrerequisites(appContext)
     val blindWatch =
         BlindWatch(trackingState, locationPrerequisites, stillSkippingSource.mayBeSilent, settingsRepository, TimeSource.Monotonic)
@@ -287,7 +291,7 @@ class AppContainer(context: Context) {
 
     /** What the user says about the parkings; unlike [markerActions] it works while an export is open, on my own data. */
     val parkingActions: ParkingActions =
-        StoredParkingActions(vehicleActions, parkPinRepository, parkingPhotoRepository, editBackup::onDataEdited)
+        StoredParkingActions(vehicleActions, parkPinRepository, parkingPhotoRepository, parkingDetails, editBackup::onDataEdited)
 
     val pictureReader: PictureReader = ContentPictureReader(appContext.contentResolver, fileAuthorityOf(appContext)) { message, error ->
         Log.w("Pictures", message, error)

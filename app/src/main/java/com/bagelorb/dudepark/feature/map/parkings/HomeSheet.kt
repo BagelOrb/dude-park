@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
@@ -28,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.ui.PinBadge
@@ -50,7 +52,7 @@ class HomeSheetActions(
     val onFind: (() -> Unit)?,
 )
 
-/** The editor of the shown vehicle, which its icon opens and closes; [onToggle] is null for what can't be edited. */
+/** The editor of the shown vehicle, which its icon opens and closes; [onToggle] is null for what can't be edited, or not now. */
 internal class VehicleToggle(val isOpen: Boolean, val onToggle: (() -> Unit)?)
 
 /**
@@ -77,6 +79,9 @@ internal fun HomeAnswer(
     }
 }
 
+/** So wide that a chip with a long name still leaves the next one in view; the whole name is below it. */
+private val CHIP_NAME_MAX = 160.dp
+
 @Composable
 private fun Answer(
     state: HomeUiState,
@@ -86,12 +91,13 @@ private fun Answer(
     corrections: ParkingCorrections?,
 ) {
     if (state.answers.size > 1) {
+        val nameWidth = Modifier.widthIn(max = CHIP_NAME_MAX)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             state.answers.forEach { answer ->
                 FilterChip(
                     selected = answer.key == shown.key,
                     onClick = { actions.onChoose(answer) },
-                    label = { Text(nameText(answer)) },
+                    label = { Text(nameText(answer), nameWidth, overflow = TextOverflow.Ellipsis, maxLines = 1) },
                     leadingIcon = { PinBadge(answer.look(state.looks), size = 24.dp, isFaded = answer.leftMillis != null) },
                 )
             }
@@ -101,7 +107,7 @@ private fun Answer(
         val look = shown.look(state.looks)
         val isLeft = shown.leftMillis != null
         val onIcon = vehicle.onToggle
-        if (onIcon == null) PinBadge(look, isFaded = isLeft) else EditablePinBadge(look, isLeft, vehicle.isOpen, onIcon)
+        if (onIcon == null) PinBadge(look, size = 56.dp, isFaded = isLeft) else EditablePinBadge(look, isLeft, vehicle.isOpen, onIcon)
         Column(Modifier.weight(1f)) {
             Text(nameText(shown), style = MaterialTheme.typography.titleLarge)
             PlateText(shown)
@@ -109,9 +115,11 @@ private fun Answer(
         }
         DetailsButton(isOpen = state.mode == HomeMode.DETAILS, actions.onMode)
     }
-    state.latestLoc?.let { Text(distanceText(shown, it), style = MaterialTheme.typography.bodyMedium) }
-    val onItWasHere = { actions.onItWasHere(shown) }
-    ParkingButtons(shown, corrections, onItWasHere.takeIf { shown.leftMillis != null })
+    // Nothing leads to where a vehicle no longer is, but it can be there after all.
+    val onItWasHere = { actions.onItWasHere(shown) }.takeIf { shown.leftMillis != null }
+    val loc = state.latestLoc
+    if (loc != null && onItWasHere == null) Text(distanceText(shown, loc), style = MaterialTheme.typography.bodyMedium)
+    ParkingButtons(shown, corrections, onItWasHere)
 }
 
 /** Does what dragging the sheet does, for who doesn't think of that or can't. */
