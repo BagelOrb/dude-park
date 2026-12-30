@@ -8,8 +8,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class FakeDatabaseDamageLog(damage: DatabaseDamage?) : DatabaseDamageLog {
     override val damage = MutableStateFlow(damage)
 
-    override fun onDamaged() {
+    override fun onDamaged(): Boolean {
+        val isOnTop = damage.value != null
         damage.value = damage.value ?: DatabaseDamage(null)
+        return isOnTop
     }
 
     override fun onDealtWith() {

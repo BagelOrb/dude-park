@@ -5,8 +5,10 @@ import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.core.testing.TestKind
 import java.time.Instant
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
@@ -100,6 +102,17 @@ class SharedPreferencesBackupStateTest {
 
         assertEquals(DatabaseDamage(old), state.damage.value)
         assertEquals(emptyList<BackupCopy>(), state.copies)
+    }
+
+    @Test
+    fun damageIsOnTopOnlyWhileTheEarlierOneWasNotDealtWith() {
+        assertFalse(SharedPreferencesBackupState.of(context).onDamaged())
+        val state = SharedPreferencesBackupState.of(context)
+        assertTrue("also after a restart", state.onDamaged())
+
+        state.onDealtWith()
+
+        assertFalse(state.onDamaged())
     }
 
     @Test

@@ -125,10 +125,7 @@ class AppContainer(context: Context) {
     private val database = Room.databaseBuilder(appContext, DudeParkDatabase::class.java, DudeParkDatabase.FILE_NAME)
         .openHelperFactory(
             SetAsideOpenHelperFactory(
-                onDamaged = {
-                    isDamagedOnTop = backupState.damage.value != null
-                    backupState.onDamaged()
-                },
+                onDamaged = { isDamagedOnTop = backupState.onDamaged() },
                 onUnusable = { if (!isDamagedOnTop) restartApp(appContext) },
             ) { message -> Log.e("Database", message) },
         )
