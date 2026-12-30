@@ -304,10 +304,13 @@ next stop, scrubber), the my-location button. On the Timeline: time range, day a
 flowchart LR
   x_launcher[["App icon"]]
   x_tracking_note[["Tracking notification"]]
-  x_stopped_note[["Tracking-not-resumed notification"]]
+  x_stopped_note[["Tracking-has-stopped notification"]]
+  x_blind_note[["Nothing-is-being-recorded notification"]]
   x_file[["Export file in another app"]]
   s_app["The app, where it was left (at first Home)"]
   s_raw_map["Raw data: Map"]
+  x_location_settings[["System's location settings"]]
+  x_app_settings[["Android app settings"]]
   x_stopped[["Tracking stops, app not opened"]]
 
   x_launcher -->|"tap"| s_app
@@ -315,6 +318,9 @@ flowchart LR
   x_tracking_note -->|"Stop tracking"| x_stopped
   x_tracking_note -->|"swipe away: it comes back"| x_tracking_note
   x_stopped_note -->|"tap"| s_app
+  x_blind_note -->|"tap [location is off]"| x_location_settings
+  x_blind_note -->|"tap [resumed without background location]"| x_app_settings
+  x_blind_note -->|"tap [no locs otherwise]"| s_app
   x_file -->|"open or share [also without developer mode]"| s_raw_map
 ```
 

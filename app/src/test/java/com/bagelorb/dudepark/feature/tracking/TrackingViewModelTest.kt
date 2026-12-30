@@ -78,6 +78,19 @@ class TrackingViewModelTest {
     }
 
     @Test
+    fun aBlindRecordingShowsWhyUntilItRecordsAgain() = runTest {
+        val vm = viewModel()
+        trackingState.set(true)
+        trackingState.setBlindness(Blindness.NoLocs)
+        runCurrent()
+        assertEquals(Blindness.NoLocs, vm.uiState.value.blindness)
+
+        trackingState.setBlindness(null)
+        runCurrent()
+        assertNull(vm.uiState.value.blindness)
+    }
+
+    @Test
     fun startWithEverythingGrantedStartsTracking() = runTest {
         val vm = viewModel()
         vm.onStartClicked()

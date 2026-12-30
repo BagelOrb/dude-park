@@ -162,6 +162,9 @@
     <string name="tracking_not_resumed_title">Tracking has stopped</string>
     <!-- Settings screen (Account › Settings): a title and a one-line summary per setting, named after its key (checked by SettingsStringsTest) -->
     <string name="settings_title">Settings</string>
+    <string name="tracking_blind_title">Nothing is being recorded</string>
+    <string name="tracking_blind_no_background">Android gives the app no location in the background. Allow it: Permissions › Location › Allow all the time.</string>
+    <string name="tracking_blind_no_locs">No location is coming in. Without reception that is normal; otherwise stop tracking and start it again.</string>
     <string name="settings_section_tracking">Tracking</string>
     <string name="settings_section_map">Map</string>
     <string name="settings_section_pins">Park pins</string>
@@ -195,6 +198,8 @@
     <string name="setting_tracking_stillMinutes_summary">GPS is left alone once all activity estimates have said still for this long. Applies when tracking starts.</string>
     <string name="setting_tracking_stillConfidencePercent_title">Sure of still</string>
     <string name="setting_tracking_stillConfidencePercent_summary">From this confidence an activity estimate is sure that you are still. Applies when tracking starts.</string>
+    <string name="setting_tracking_noLocsMinutes_title">Warn without locations after</string>
+    <string name="setting_tracking_noLocsMinutes_summary">A notification says so when a location is this late while tracking. Time in which the phone sleeps doesn\'t count, nor does GPS resting. Applies when tracking starts.</string>
     <string name="setting_tracking_backupIntervalMinutes_title">Backup interval</string>
     <string name="setting_tracking_backupIntervalMinutes_summary">The backup copy is refreshed at most this often while tracking.</string>
     <string name="setting_tracking_backupAfterEditSeconds_title">Backup delay after an edit</string>

@@ -11,12 +11,14 @@ import android.os.IBinder
 import android.util.Log
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 /**
@@ -71,6 +73,7 @@ class TrackingService : Service() {
         if (!inForeground) enterForeground()
         recording?.cancel() // now, not in onDestroy: a swipe of the notification may be next in line
         stopForeground(STOP_FOREGROUND_REMOVE)
+        notifications.hideProblem()
         return leave()
     }
 
@@ -89,43 +92,56 @@ class TrackingService : Service() {
             // process, so a resume can meet it too. A resume with permission was refused for coming from the background.
             val reason = if (resuming && mayUseLocation()) TrackingFailure.NotResumed else TrackingFailure.PermissionRevoked
             (application as TrackingHost).trackingState.fail(reason)
-            if (resuming) notifications.showNotResumed(reason)
+            val wasRecording = recording?.isActive == true
             recording?.cancel()
+            if (resuming || wasRecording) notifications.showStopped(reason)
             stopForeground(STOP_FOREGROUND_REMOVE)
             return leave()
         }
-        notifications.hideNotResumed()
+        notifications.hideProblem()
         leaving = false
         val hasFailed = (application as TrackingHost).trackingState.failure.value != null
-        if (recording?.isActive != true || hasFailed) startRecording()
+        if (recording?.isActive != true || hasFailed) startRecording(resuming)
         return START_STICKY
     }
 
-    /** Records, and ends the service after that, unless tracking was started again meanwhile. */
-    private fun startRecording() {
+    /** Records, and ends the service after that, unless tracking was started again meanwhile. Says so if the recording failed. */
+    private fun startRecording(isResumed: Boolean) {
         recording?.cancel() // one that failed can still be busy with the pins and the backup; it finishes those
-        val job = scope.launch { record() }
+        val job = scope.launch { record(isResumed) }
         val earlier = ending
         recording = job
         ending = scope.launch(Dispatchers.Main) {
             job.join()
+            if (recording === job && !job.isCancelled) {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                (application as TrackingHost).trackingState.failure.value?.let(notifications::showStopped)
+            }
             earlier?.join()
             if (recording === job) stopSelf(lastStartId)
         }
     }
 
     @Suppress("TooGenericExceptionCaught") // the last line of defence: an uncaught error would end the process; logged and shown
-    private suspend fun record() {
+    private suspend fun record(isResumed: Boolean) {
         val host = application as TrackingHost
         try {
-            host.locationRecorder.run()
-        } catch (e: CancellationException) {
-            throw e
+            coroutineScope {
+                val watch = launch {
+                    launch(Dispatchers.Main) { host.trackingState.blindness.collect(::report) } // there, it never comes after a Stop
+                    host.blindWatch.run(isResumed)
+                }
+                host.locationRecorder.run()
+                watch.cancel()
+            }
         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive() // else it was stopped; a closed database also throws a CancellationException
             Log.e(TAG, "Recording crashed", e)
             host.trackingState.fail(TrackingFailure.LocationUnavailable)
         }
     }
+
+    private fun report(blindness: Blindness?) = if (blindness == null) notifications.hideProblem() else notifications.showBlind(blindness)
 
     /** Returns false if the system refused to make this a foreground service. */
     // The location type constant only exists from API 29; ServiceCompat ignores the type below that.

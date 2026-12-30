@@ -40,6 +40,8 @@ data class TrackingUiState(
     val hints: List<TrackingHint> = emptyList(),
     /** Why tracking stopped by itself, if it did. */
     val failure: TrackingFailure? = null,
+    /** Why nothing is recorded although tracking is on, if so. */
+    val blindness: Blindness? = null,
     /** The screen should show the system permission dialog, then call [TrackingViewModel.onPermissionPromptShown]. */
     val permissionPromptPending: Boolean = false,
     /** False until the first real state: what is not known yet is no reason for a warning. */
@@ -67,12 +69,12 @@ class TrackingViewModel(
         repository.observeCount(),
         repository.observeLatest(),
         activityRepository.observeLatest(),
-        combine(trackingState.isTracking, trackingState.failure) { tracking, failure -> tracking to failure },
+        combine(trackingState.isTracking, trackingState.failure, trackingState.blindness, ::Triple),
         local,
-    ) { count, latest, activity, (tracking, failure), local ->
+    ) { count, latest, activity, (tracking, failure, blindness), local ->
         TrackingUiState(
-            tracking, count, latest, activity, local.activityGranted, local.problem, local.hints, failure, local.promptPending,
-            isLoaded = true,
+            tracking, count, latest, activity, local.activityGranted, local.problem, local.hints, failure, blindness,
+            permissionPromptPending = local.promptPending, isLoaded = true,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, TrackingUiState())
 

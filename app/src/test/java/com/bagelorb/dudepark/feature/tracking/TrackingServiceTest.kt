@@ -2,11 +2,13 @@ package com.bagelorb.dudepark.feature.tracking
 
 import android.Manifest
 import android.app.Application
+import android.app.Notification
 import android.app.NotificationManager
 import android.app.Service
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Looper
+import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.backup.BackupRefresher
@@ -15,14 +17,17 @@ import com.bagelorb.dudepark.core.data.LocRepository
 import com.bagelorb.dudepark.core.model.Loc
 import com.bagelorb.dudepark.core.testing.FakeActivityUpdates
 import com.bagelorb.dudepark.core.testing.FakeLocRepository
+import com.bagelorb.dudepark.core.testing.FakeLocationPrerequisites
 import com.bagelorb.dudepark.core.testing.FakeLocationSource
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testParkPinKeeper
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -51,12 +56,18 @@ class FakeHostApplication :
 
     /** Completed unless a test holds up the saving of a loc with it. */
     var maySave = CompletableDeferred(Unit)
+    val isSaving = CompletableDeferred<Unit>()
     val source = FakeLocationSource()
     private val repository = object : LocRepository by FakeLocRepository() {
-        override suspend fun save(loc: Loc) = maySave.await()
+        override suspend fun save(loc: Loc) {
+            isSaving.complete(Unit)
+            maySave.await()
+        }
     }
+    val phone = FakeLocationPrerequisites(backgroundLocation = true)
+    private val settings = testSettingsRepository()
+    override val blindWatch = BlindWatch(trackingState, phone, MutableStateFlow(false), settings, TimeSource.Monotonic)
     override val locationRecorder by lazy {
-        val settings = testSettingsRepository()
         val backup = object : DatabaseBackup {
             override suspend fun backUp() = mayFinish.await()
         }
@@ -307,8 +318,7 @@ class TrackingServiceTest {
         service.onStartCommand(start, 0, 1)
         awaitTracking(true)
         awaitListeners(1)
-        host.maySave = CompletableDeferred()
-        runBlocking { host.source.emitLoc(aLoc()) }
+        holdUpTheNextSave()
         service.onStartCommand(stop, 0, 2)
         service.onStartCommand(start, 0, 3)
 
@@ -341,8 +351,7 @@ class TrackingServiceTest {
         host.mayFinish = CompletableDeferred()
         service.onStartCommand(start, 0, 1)
         awaitListeners(1)
-        host.maySave = CompletableDeferred<Unit>().apply { completeExceptionally(IllegalStateException("disk full")) }
-        runBlocking { host.source.emitLoc(aLoc()) }
+        failTheNextSave()
         awaitTracking(false)
 
         service.onStartCommand(start, 0, 2)
@@ -350,6 +359,117 @@ class TrackingServiceTest {
         awaitTracking(true)
         host.mayFinish.complete(Unit)
         assertFalse(stopsItself(withinMillis = 300))
+        service.onDestroy()
+    }
+
+    @Test
+    fun aRecordingThatFailsLaterOnSaysSoWithANotification() {
+        service.onStartCommand(start, 0, 1)
+        awaitListeners(1)
+
+        failTheNextSave()
+
+        awaitTitles("Tracking has stopped")
+        assertTrue(stopsItself(withinMillis = 10_000))
+        assertEquals(host.getString(R.string.home_failure_location_unavailable), shadowOf(problemNotification()).contentText)
+        assertEquals("com.bagelorb.dudepark.app.MainActivity", problemNotification().tapped().component?.className)
+        service.onDestroy()
+    }
+
+    @Test
+    fun aResumedRecordingThatFailsLaterOnSaysSoToo() {
+        service.onStartCommand(null, 0, 1)
+        awaitListeners(1)
+
+        failTheNextSave()
+
+        awaitTitles("Tracking has stopped")
+        service.onDestroy()
+    }
+
+    @Test
+    fun aRecordingThatTheUserStoppedDoesNotNotify() {
+        service.onStartCommand(start, 0, 1)
+        awaitListeners(1)
+        holdUpTheNextSave()
+        service.onStartCommand(stop, 0, 2)
+
+        host.maySave.completeExceptionally(IllegalStateException("disk full"))
+
+        assertTrue(stopsItself(withinMillis = 10_000))
+        assertEquals(emptyList<String>(), shownTitles())
+        service.onDestroy()
+    }
+
+    @Test
+    fun locationSwitchedOffWhileTrackingSaysSoUntilItIsOnAgain() {
+        service.onStartCommand(start, 0, 1)
+        awaitListeners(1)
+        host.phone.locationEnabled = false
+
+        awaitTitles(TRACKING, BLIND)
+        assertEquals(host.getString(R.string.home_problem_location_off), shadowOf(problemNotification()).contentText)
+        assertEquals("the launcher icon has no transparency", R.drawable.ic_pin_parking, problemNotification().smallIcon.resId)
+        assertEquals(Settings.ACTION_LOCATION_SOURCE_SETTINGS, problemNotification().tapped().action)
+
+        host.phone.locationEnabled = true
+        awaitTitles(TRACKING)
+        service.onDestroy()
+    }
+
+    @Test
+    fun withoutBackgroundAccessATapOpensTheSettingsOfTheApp() {
+        service.onStartCommand(null, 0, 1)
+        awaitListeners(1)
+        host.trackingState.setBlindness(Blindness.NoBackgroundAccess)
+
+        awaitTitles(TRACKING, BLIND)
+        val opened = problemNotification().tapped()
+        assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, opened.action)
+        assertEquals("package:${host.packageName}", opened.dataString)
+        service.onDestroy()
+    }
+
+    @Test
+    fun withoutLocsForAnotherReasonATapOpensTheApp() {
+        service.onStartCommand(start, 0, 1)
+        awaitListeners(1)
+        host.trackingState.setBlindness(Blindness.NoLocs)
+
+        awaitTitles(TRACKING, BLIND)
+        assertEquals("com.bagelorb.dudepark.app.MainActivity", problemNotification().tapped().component?.className)
+        service.onDestroy()
+    }
+
+    @Test
+    fun aBlindRecordingThatThenFailsGivesOneNotification() {
+        service.onStartCommand(start, 0, 1)
+        awaitListeners(1)
+        host.phone.locationEnabled = false
+        awaitTitles(TRACKING, BLIND)
+
+        failTheNextSave()
+
+        assertTrue(stopsItself(withinMillis = 10_000))
+        assertEquals(1, shownTitles().count { it != TRACKING })
+        assertEquals("Tracking has stopped", shadowOf(problemNotification()).contentTitle)
+        service.onDestroy()
+    }
+
+    @Test
+    fun stopTakesTheNotificationOfABlindRecordingAwayAtOnce() {
+        service.onStartCommand(start, 0, 1)
+        awaitListeners(1)
+        host.phone.locationEnabled = false
+        awaitTitles(TRACKING, BLIND)
+        host.mayFinish = CompletableDeferred()
+
+        service.onStartCommand(stop, 0, 2)
+
+        assertFalse(BLIND in shownTitles())
+        host.mayFinish.complete(Unit)
+        assertTrue(stopsItself(withinMillis = 10_000))
+        assertFalse(BLIND in shownTitles())
         service.onDestroy()
     }
 
@@ -363,6 +483,33 @@ class TrackingServiceTest {
     }
 
     private fun awaitTracking(on: Boolean) = runBlocking { withTimeout(10_000) { host.trackingState.isTracking.first { it == on } } }
+
+    private fun holdUpTheNextSave() {
+        host.maySave = CompletableDeferred()
+        runBlocking {
+            host.source.emitLoc(aLoc())
+            withTimeout(10_000) { host.isSaving.await() }
+        }
+    }
+
+    private fun failTheNextSave() {
+        host.maySave = CompletableDeferred<Unit>().apply { completeExceptionally(IllegalStateException("disk full")) }
+        runBlocking { host.source.emitLoc(aLoc()) }
+    }
+
+    /** Waits until [titles] are those of all notifications, whatever their order. */
+    private fun awaitTitles(vararg titles: String) {
+        val end = System.nanoTime() + 10_000_000_000
+        while (shownTitles().sorted() != titles.sorted() && System.nanoTime() < end) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+        assertEquals(titles.sorted(), shownTitles().sorted())
+    }
+
+    private fun problemNotification() = shadowOf(notifications).allNotifications.single { shadowOf(it).contentTitle != TRACKING }
+
+    private fun Notification.tapped(): Intent = shadowOf(contentIntent).savedIntent
 
     /** Waits until [count] recordings listen for locs. */
     private fun awaitListeners(count: Int) = runBlocking {
@@ -380,4 +527,9 @@ class TrackingServiceTest {
     }
 
     private fun shownTitles() = shadowOf(notifications).allNotifications.map { shadowOf(it).contentTitle.toString() }
+
+    private companion object {
+        const val TRACKING = "Dude Park is tracking your location"
+        const val BLIND = "Nothing is being recorded"
+    }
 }

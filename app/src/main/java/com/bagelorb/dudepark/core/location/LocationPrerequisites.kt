@@ -1,5 +1,7 @@
 package com.bagelorb.dudepark.core.location
 
+import kotlinx.coroutines.flow.Flow
+
 enum class LocationAccess { None, ApproximateOnly, Precise }
 
 /** What has to be in place before tracking can start: permissions and the system's location switch. */
@@ -20,4 +22,7 @@ interface LocationPrerequisites {
 
     /** Whether location is switched on in the system settings. */
     fun isLocationEnabled(): Boolean
+
+    /** [isLocationEnabled] now and after each change, for as long as it is collected. */
+    fun observeLocationEnabled(): Flow<Boolean>
 }

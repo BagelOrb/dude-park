@@ -4,4 +4,5 @@ package com.bagelorb.dudepark.feature.tracking
 interface TrackingHost {
     val trackingState: TrackingState
     val locationRecorder: LocationRecorder
+    val blindWatch: BlindWatch
 }

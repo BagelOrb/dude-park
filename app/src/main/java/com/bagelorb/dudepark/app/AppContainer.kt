@@ -76,6 +76,7 @@ import com.bagelorb.dudepark.core.settings.parkPinRulesOf
 import com.bagelorb.dudepark.core.track.TrackAnalysis
 import com.bagelorb.dudepark.core.vehicles.VehicleActions
 import com.bagelorb.dudepark.feature.map.maplibre.MapLibreAdapter
+import com.bagelorb.dudepark.feature.tracking.BlindWatch
 import com.bagelorb.dudepark.feature.tracking.LocationRecorder
 import com.bagelorb.dudepark.feature.tracking.ServiceTrackingController
 import com.bagelorb.dudepark.feature.tracking.StillSkippingSource
@@ -86,6 +87,7 @@ import java.io.IOException
 import java.net.URI
 import java.time.Clock
 import java.time.Duration
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -167,9 +169,9 @@ class AppContainer(context: Context) {
     ) { message, error -> Log.w("ParkPins", message, error) }.also { it.lookSoon() } // a trip may have ended while the app was gone
 
     val trackingState = TrackingState()
+    private val stillSkippingSource = StillSkippingSource(locationSource, activityEstimateRepository, settingsRepository, clock)
     val locationRecorder = LocationRecorder(
-        StillSkippingSource(locationSource, activityEstimateRepository, settingsRepository, clock),
-        locRepository, trackingState, activityUpdates, parkPinKeeper, backupRefresher, settingsRepository,
+        stillSkippingSource, locRepository, trackingState, activityUpdates, parkPinKeeper, backupRefresher, settingsRepository,
     ) { message, error -> Log.w("Tracking", message, error) }
     /** The selection and playhead the Map and the Timeline share. */
     val selectionStore = SelectionStore()
@@ -182,6 +184,8 @@ class AppContainer(context: Context) {
     )
     val trackingController: TrackingController = ServiceTrackingController(appContext)
     val locationPrerequisites: LocationPrerequisites = AndroidLocationPrerequisites(appContext)
+    val blindWatch =
+        BlindWatch(trackingState, locationPrerequisites, stillSkippingSource.mayBeSilent, settingsRepository, TimeSource.Monotonic)
 
     val deviceEnvironment: DeviceEnvironment = AndroidDeviceEnvironment(
         appContext, DudeParkDatabase.FILE_NAME, BuildConfig.MAPLIBRE_VERSION, URI(MapLibreAdapter.STYLE_URL).host,

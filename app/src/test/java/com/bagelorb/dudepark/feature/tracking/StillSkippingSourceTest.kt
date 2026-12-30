@@ -39,8 +39,9 @@ class StillSkippingSourceTest {
 
     private val isPolling get() = gps.activeLocCollectors == 1
 
+    private val source = StillSkippingSource(gps, estimates, testSettingsRepository(), clock)
+
     private fun recording(block: suspend TestScope.() -> Unit) = runTest {
-        val source = StillSkippingSource(gps, estimates, testSettingsRepository(), clock)
         val job = launch { source.locs(60_000).collect { received += it } }
         runCurrent()
         block()
@@ -112,6 +113,45 @@ class StillSkippingSourceTest {
 
         assertTrue(isPolling)
         job.cancel()
+    }
+
+    @Test
+    fun itMayBeSilentWhileGpsRestsAndNotAfterThat() = recording {
+        assertEquals(false, source.mayBeSilent.value)
+        settle()
+        assertEquals(true, source.mayBeSilent.value)
+        estimate(4, ActivityType.IN_VEHICLE)
+
+        assertEquals(false, source.mayBeSilent.value)
+    }
+
+    // GPS can't rest without a place, so it goes on searching, but somebody who sits in a basement misses nothing.
+    @Test
+    fun itMayBeSilentWhereNoLocComesInDuringAStandstill() = recording {
+        loc(0)
+        estimate(1)
+        assertTrue(isPolling)
+
+        assertEquals(true, source.mayBeSilent.value)
+    }
+
+    // Then it isn't the place: Android may give this recording no locs at all, and the user has to know before leaving.
+    @Test
+    fun itMayNotBeSilentBeforeTheFirstLocAlsoDuringAStandstill() = recording {
+        (0..10).forEach { estimate(it) }
+
+        assertEquals(false, source.mayBeSilent.value)
+    }
+
+    @Test
+    fun theNextRecordingMayNotBeSilentBecauseTheLastOneEndedStill() = runTest {
+        val job = launch { source.locs(60_000).collect {} }
+        runCurrent()
+        settle()
+        job.cancel()
+        runCurrent()
+
+        assertEquals(false, source.mayBeSilent.value)
     }
 
     @Test

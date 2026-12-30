@@ -129,6 +129,7 @@ routes), definitions (the 68 % of Android's accuracy and what derives from it,
 | `tracking.activityIntervalSeconds` | int | 60 | 10–3600 | s |
 | `tracking.stillMinutes` | int | 3 | 1–1440 | min |
 | `tracking.stillConfidencePercent` | int | 75 | 51–100 | % |
+| `tracking.noLocsMinutes` | int | 15 | 1–1440 | min |
 | `tracking.backupIntervalMinutes` | int | 30 | 5–1440 | min |
 | `tracking.backupAfterEditSeconds` | int | 10 | 1–600 | s |
 | `tracking.gpsSearchTimeoutSeconds` | int | 60 | 5–600 | s |

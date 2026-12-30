@@ -99,6 +99,9 @@ fun TrackingContent(
             state.failure?.let {
                 Text(stringResource(failureText(it)), color = MaterialTheme.colorScheme.error)
             }
+            state.blindness?.takeIf { state.problem != TrackingProblem.LocationOff }?.let {
+                Text(stringResource(blindnessText(it)), color = MaterialTheme.colorScheme.error)
+            }
             if (state.isTracking) {
                 Button(onClick = onStop) { Text(stringResource(R.string.home_stop)) }
             } else {
@@ -134,8 +137,10 @@ private fun TrackingHints(hints: List<TrackingHint>, onOpenAppSettings: () -> Un
     OutlinedButton(onClick = onOpenAppSettings) { Text(stringResource(R.string.home_open_app_settings)) }
 }
 
-private fun Context.openAppSettings() =
-    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+private fun Context.openAppSettings() = startActivity(appSettingsIntent(this))
+
+internal fun appSettingsIntent(context: Context) =
+    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
 
 private val TIME_FORMAT: DateTimeFormatter =
     DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault())
@@ -152,6 +157,13 @@ internal fun failureText(failure: TrackingFailure): Int = when (failure) {
     TrackingFailure.PermissionRevoked -> R.string.home_failure_permission_revoked
     TrackingFailure.LocationUnavailable -> R.string.home_failure_location_unavailable
     TrackingFailure.NotResumed -> R.string.home_failure_not_resumed
+}
+
+@StringRes
+internal fun blindnessText(blindness: Blindness): Int = when (blindness) {
+    Blindness.LocationOff -> R.string.home_problem_location_off
+    Blindness.NoBackgroundAccess -> R.string.tracking_blind_no_background
+    Blindness.NoLocs -> R.string.tracking_blind_no_locs
 }
 
 @StringRes
