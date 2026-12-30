@@ -97,7 +97,7 @@ class TrackingBannerTest {
 
         val banner = ComposeHost { TestTheme { TrackingBannerContent(state, onStart = {}, onDetails = {}) } }
         banner.shoot("tracking-banner-not-resumed")
-        assertEquals("Android didn't let tracking resume. Start tracking again.", textsOf(banner).first())
+        assertEquals("Android didn't let tracking resume. Location allowed all the time usually prevents this.", textsOf(banner).first())
     }
 
     @Test

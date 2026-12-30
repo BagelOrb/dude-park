@@ -36,7 +36,7 @@
     <string name="home_hint_may_not_resume">If the phone restarts or Android closes the app, tracking may not resume. Allow it: Permissions › Location › Allow all the time.</string>
     <string name="home_hint_notification_hidden">The tracking notification with its Stop button is hidden. Allow it: Notifications.</string>
     <string name="home_open_app_settings">Open app settings</string>
-    <string name="home_failure_not_resumed">Android didn\'t let tracking resume. Start tracking again.</string>
+    <string name="home_failure_not_resumed">Android didn\'t let tracking resume. Location allowed all the time usually prevents this.</string>
     <string name="about_group_app">App</string>
     <string name="about_group_environment">Environment</string>
     <string name="about_group_permissions">Permissions</string>
@@ -214,7 +214,7 @@
     <string name="settings_load_failed">That file is not a Dude Park settings file or export.</string>
 
     <string name="setting_tracking_resumeAfterRestart_title">Resume tracking after a restart</string>
-    <string name="setting_tracking_resumeAfterRestart_summary">When the phone restarts or the app is updated while tracking is on, it goes on afterwards.</string>
+    <string name="setting_tracking_resumeAfterRestart_summary">When the phone restarts or the app is updated while tracking is on, it goes on afterwards. Needs location allowed all the time.</string>
     <string name="setting_tracking_fixIntervalSeconds_title">Loc interval</string>
     <string name="setting_tracking_fixIntervalSeconds_summary">How often a location is requested while tracking. Applies when tracking starts.</string>
     <string name="setting_tracking_activityIntervalSeconds_title">Activity estimate interval</string>
