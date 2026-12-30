@@ -11,6 +11,6 @@ class ServiceTrackingController(private val context: Context) : TrackingControll
     }
 
     override fun stop() {
-        context.stopService(Intent(context, TrackingService::class.java))
+        context.startService(TrackingService.stopIntent(context))
     }
 }

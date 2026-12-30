@@ -15,8 +15,11 @@ interface LocationSource {
      * A continuous stream of locs, about one per [intervalMillis], for as long as it is collected;
      * cancelling the collector stops the updates. Fails with [SecurityException] when fine location
      * isn't granted (also if revoked while collecting).
+     *
+     * A cancelled collector gets no more locs, so a source that then still has some gives them to [onCancelled], oldest first, before the
+     * collection ends. The first ones can be locs that the collector already got: it can't say how far it came.
      */
-    fun locs(intervalMillis: Long): Flow<Loc>
+    fun locs(intervalMillis: Long, onCancelled: suspend (List<Loc>) -> Unit = {}): Flow<Loc>
 }
 
 sealed interface LocResult {
