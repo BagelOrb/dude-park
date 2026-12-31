@@ -10,12 +10,11 @@ phone, so there are no phone-check items. Finished items are removed; the specs 
 - **Chosen:** the owner said to do it, so it goes before the others under its heading. **Postponed:** not to be started until the owner says so.
 - **Needs a decision:** the owner answers first; a proposal helps. New ideas start in the [brainstorm](docs/product/brainstorm.md).
 
-**Who works on what** (30 December 2026). Look here and at the open PRs before starting an item, and keep it up to date:
+**Who works on what** (31 December 2026). Look here and at the open PRs before starting an item, and keep it up to date:
 
 | State | Items |
 |-------|-------|
-| Being built | DP-14, DP-16, DP-17, DP-18 |
-| Chosen, starts when the one it waits for is merged | DP-25 (after DP-16), DP-20 (after DP-17) |
+| Chosen, not started | DP-20, DP-25 |
 | Waits for the owner | DP-10, DP-11, DP-27, DP-28, DP-30, DP-34, DP-37 |
 | Open, not chosen yet | DP-26, DP-29, DP-32, DP-33, DP-35, DP-36, DP-38, DP-39, DP-41 |
 | Postponed by the owner | DP-15, DP-19, DP-22, DP-23, DP-24, DP-31 |
