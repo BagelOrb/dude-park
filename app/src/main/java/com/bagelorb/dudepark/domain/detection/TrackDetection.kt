@@ -12,9 +12,12 @@ fun detectTrack(
     locs: List<Loc>,
     estimates: List<ActivityEstimate>,
     settings: DetectionSettings,
+    /** What the segmentation keeps from one run to the next. */
+    fittedBlocks: FittedBlocks = FittedBlocks(),
     /** Throws to abandon a recompute that a newer one has overtaken; called between locs. */
     checkCancelled: () -> Unit = {},
-): List<TrackPoint> = mergeStationaryPeriods(plausible(locs, settings), settings, settings.accuracyLimitMeters, estimates, checkCancelled)
+): List<TrackPoint> =
+    mergeStationaryPeriods(plausible(locs, settings), settings, settings.accuracyLimitMeters, estimates, fittedBlocks, checkCancelled)
 
 /** Every counted loc as its own point, but for the jumps: the track with merging off. */
 fun undetectedTrack(locs: List<Loc>, settings: DetectionSettings, checkCancelled: () -> Unit = {}): List<TrackPoint> =

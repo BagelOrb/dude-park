@@ -10,6 +10,7 @@ import com.bagelorb.dudepark.core.model.Loc
  *
  * With an [accuracyLimit] (null: nothing is hidden), locs without accuracy or with a worse one are not segmented and not shown,
  * but they count as evidence of movement between periods, like the [estimates] (the window's activity estimates).
+ * [fittedBlocks] holds what the segmentation keeps from one run to the next.
  * [checkCancelled] is called throughout, from several threads, and may throw to abandon the work.
  */
 fun mergeStationaryPeriods(
@@ -17,12 +18,13 @@ fun mergeStationaryPeriods(
     settings: DetectionSettings,
     accuracyLimit: Float? = null,
     estimates: List<ActivityEstimate> = emptyList(),
+    fittedBlocks: FittedBlocks = FittedBlocks(),
     checkCancelled: () -> Unit = {},
 ): List<TrackPoint> {
     val (hidden, shown) = locs.sortedBy { it.time }.partition {
         accuracyLimit != null && !(it.accuracyMeters?.let { a -> a > 0f && a <= accuracyLimit } ?: false)
     }
-    val items = segmentTrack(shown, settings, checkCancelled)
+    val items = segmentTrack(shown, settings, fittedBlocks, checkCancelled)
         .flatMap { it.toBridgeItems(settings) }
         .sortedBy { it.startTime } // stable: a Lone loc follows the Stop it lies in
     return bridgePeriods(items, hidden, estimates, settings, checkCancelled).map {

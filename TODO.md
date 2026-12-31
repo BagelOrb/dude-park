@@ -64,18 +64,6 @@ Some phones, Samsung's among them, restrict apps in the background to save batte
 
 **See:** [Keep tracking](docs/specs/keep-tracking.md)
 
-### DP-16: Make long time ranges finish while tracking
-Improvement · M · chosen · related DP-15, DP-23
-
-A week recorded without a gap of 5 minutes takes several seconds on a 4-core computer (estimated from a day), and longer on the phone. A new loc starts it over, so *Last 7 days* or *All* may never finish while tracking.
-
-- [ ] Keep the last result per block; the outcome stays exactly the same
-- [ ] Only if that isn't enough: a bounded segment length, or cutting blocks. Needs the owner's approval
-
-**Done when:** *Last 7 days* finishes and stays up to date while tracking, on a week without gaps.
-
-**See:** [Track segmentation](docs/specs/track-segmentation.md)
-
 ### DP-18: Share where a vehicle is parked
 Feature · S · chosen · related DP-37
 
@@ -302,7 +290,7 @@ A pin can be added as a guess and be linked to its tracked vehicle only one look
 ## Postponed
 
 ### DP-15: Measure the app with years of data
-Task · M · postponed by the owner · related DP-16, DP-23
+Task · M · postponed by the owner · related DP-23
 
 The log grows for ever, and several screens watch all of it: Home reads every park pin ever made, and the number of locs is counted live. Nobody knows yet when that gets slow.
 
@@ -341,7 +329,7 @@ The app keeps a full history of where you were, and offers no way to delete any 
 **See:** [Data storage](docs/design/data.md)
 
 ### DP-23: Data levels: keep the history without all raw locs
-Epic · L · postponed by the owner · related DP-15, DP-16, DP-22
+Epic · L · postponed by the owner · related DP-15, DP-22
 
 Raw data grows without a limit. The draft spec stores periods as a second level, so old raw locs can go. Not scheduled; deleting can't be undone, so the owner decides first.
 

@@ -9,6 +9,7 @@ import com.bagelorb.dudepark.core.model.TimeFilter
 import com.bagelorb.dudepark.core.settings.Settings
 import com.bagelorb.dudepark.core.settings.detectionSettingsOf
 import com.bagelorb.dudepark.core.settings.timeFilterOf
+import com.bagelorb.dudepark.domain.detection.FittedBlocks
 import java.time.Clock
 import java.time.Duration
 import kotlinx.coroutines.CoroutineScope
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -39,18 +41,22 @@ data class TrackView(
     val logIsEmpty: Boolean,
 )
 
+/** [analyseTrack], or what a test puts in its place. */
+typealias Analyse = (TrackLog, Tuning, AnalysedTrack?, FittedBlocks, () -> Unit) -> AnalysedTrack
+
 /**
  * The one route from the viewed log to the screens: the analysed track of the chosen time range, following the log, the settings and
  * an opened export. It runs on [scope] only while someone collects [view], once for all of them, and forgets everything after the
- * last one has left. A newer input cancels a run that is still going; a change of the parking marks or other settings runs
- * nothing again. The window of a time range is fixed when it is chosen (or when the first collector arrives), not every minute.
+ * last one has left. Another time range, log or setting of the analysis cancels a run that is still going; new rows of the same log wait
+ * for its end, and then one run takes them all. A change of the parking marks or other settings runs nothing again. The window of a time
+ * range is fixed when it is chosen (or when the first collector arrives), not every minute.
  */
 class TrackAnalysis(
     private val data: ViewedData,
     private val clock: Clock,
     scope: CoroutineScope,
     private val pins: ParkedPins,
-    private val analyse: (TrackLog, Tuning, AnalysedTrack?, () -> Unit) -> AnalysedTrack = ::analyseTrack,
+    private val analyse: Analyse = ::analyseTrack,
 ) {
     /** What decides which part of which log is read. */
     private data class Query(val source: Any?, val time: TimeFilter, val estimateMaxAge: Duration)
@@ -92,11 +98,18 @@ class TrackAnalysis(
             .map { tuningOf(it.settings) }
             .distinctUntilChanged()
         var previous: AnalysedTrack? = null // for a change of the classification settings or corrections alone
-        val track = combine(log, tuning, ::Pair).mapLatest { (log, tuning) ->
-            // mapLatest starts this on the thread that brings the next input: let go of it, or nothing could overtake the run.
-            yield()
-            val context = currentCoroutineContext()
-            analyse(log, tuning, previous) { context.ensureActive() }.also { previous = it }
+        val fittedBlocks = FittedBlocks() // for a log that grows
+        val track = channelFlow {
+            val newestLog = log.stateIn(this)
+            tuning.collectLatest { tuning ->
+                // collectLatest starts this on the thread that brings the next tuning: let go of it, or nothing could overtake the run.
+                yield()
+                val context = currentCoroutineContext()
+                // A run ends before the next log is taken, the newest by then, so a log that grows can't keep a long run from ending.
+                newestLog.collect { log ->
+                    send(analyse(log, tuning, previous, fittedBlocks) { context.ensureActive() }.also { previous = it })
+                }
+            }
         }
         val known = combine(
             data.parkingMarks.observeBetween(window),

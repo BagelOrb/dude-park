@@ -23,7 +23,7 @@ internal val RHO_GRID = listOf(0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.65, 0.7, 0.7
  * The settings of a fit: the two physical constants, the walking speed V (sd of a Move's velocity) and σ_p = V × reach (sd of a segment's
  * position prior), and the fewest locs of a Stop.
  */
-internal class SegmentationPriors(val walkingSpeedMetersPerMinute: Double, val positionReachMinutes: Double, val minStopLocs: Int)
+internal data class SegmentationPriors(val walkingSpeedMetersPerMinute: Double, val positionReachMinutes: Double, val minStopLocs: Int)
 
 /** A segment of one block: the locs `[first, end)`, and the velocity of a Move (metres per minute, east and north). */
 internal data class SegmentRun(
