@@ -16,7 +16,7 @@ A map over the whole screen with a sheet over its bottom, and Settings at the to
 export is open. The sheet has one of these (`HomeMode`):
 - **the answer:** the icon and name of a tracked vehicle, or of a **guess** with a question mark (*Car?*), its number plate if entered, and since when it is there or when it left;
   how far that is and **Navigate** (a `geo:` link to any maps app); for what left *Mark as parked* instead, as nothing is there to go to. Chips choose between the tracked vehicles, each where
-  it is or was last, those that are parked first, then what else is shown, and last a **+** (add a vehicle), also after a single one, which scrolls along with them; `pins.showGuesses` adds the newest guess of each transport.
+  it is or was last, in the order they were added: the newest last, and what else is shown before them. The shown one is scrolled into view. Home opens with what was parked last. After them comes a **+** (add a vehicle), also after a single one, which scrolls along with them; `pins.showGuesses` adds the newest guess of each transport.
   One without any parking, as when its only pin was deleted in the raw data, isn't there; pointing out a place puts it back when it is the only one, and *Swap vehicle* at another parking offers it. When there is nothing at all, as at the first open,
   Home offers *Add vehicle* and *Start tracking* (*Set location* when that runs already). After [damage](data.md#a-damaged-database) it instead says so there, with
   the time of the last backup copy and *Restore from backup* (`DamageNotice`); without a known copy, or with something parked, that is a banner above

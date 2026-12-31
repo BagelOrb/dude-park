@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
@@ -27,6 +29,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -129,24 +134,44 @@ private fun Answer(
     ParkingButtons(shown, corrections, onItWasHere)
 }
 
-/** The vehicles to choose from, also when there is only one: adding another is the last in the list, and scrolls along with it. */
+/**
+ * The vehicles to choose from, also when there is only one, with the one that is shown in view. The newest is the last of them.
+ * Adding another comes after it, and scrolls along.
+ */
 @Composable
 private fun Vehicles(state: HomeUiState, shown: Parking, actions: HomeSheetActions) {
     val nameWidth = Modifier.widthIn(max = CHIP_NAME_MAX)
+    val listed = state.listed
+    val addView = remember { BringIntoViewRequester() }
     Row(
         Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        state.answers.forEach { answer ->
-            FilterChip(
-                selected = answer.key == shown.key,
-                onClick = { actions.onChoose(answer) },
-                label = { Text(nameText(answer), nameWidth, overflow = TextOverflow.Ellipsis, maxLines = 1) },
-                leadingIcon = { PinBadge(answer.look(state.looks), size = 24.dp, isFaded = answer.leftMillis != null) },
-            )
+        listed.forEach { answer ->
+            key(answer.key) {
+                val isShown = answer.key == shown.key
+                val view = remember { BringIntoViewRequester() }
+                LaunchedEffect(isShown) {
+                    if (!isShown) return@LaunchedEffect
+                    // Ending right at the edge, the last one would hide that adding another comes after it.
+                    if (answer.key == listed.last().key) addView.bringIntoView()
+                    view.bringIntoView()
+                }
+                FilterChip(
+                    selected = isShown,
+                    onClick = { actions.onChoose(answer) },
+                    label = { Text(nameText(answer), nameWidth, overflow = TextOverflow.Ellipsis, maxLines = 1) },
+                    modifier = Modifier.bringIntoViewRequester(view),
+                    leadingIcon = { PinBadge(answer.look(state.looks), size = 24.dp, isFaded = answer.leftMillis != null) },
+                )
+            }
         }
-        AssistChip(onClick = actions.onAdd, label = { Icon(Icons.Filled.Add, stringResource(R.string.add_title)) })
+        AssistChip(
+            onClick = actions.onAdd,
+            label = { Icon(Icons.Filled.Add, stringResource(R.string.add_title)) },
+            modifier = Modifier.bringIntoViewRequester(addView),
+        )
     }
 }
 

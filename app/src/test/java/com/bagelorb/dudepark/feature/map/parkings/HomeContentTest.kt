@@ -497,7 +497,7 @@ class HomeContentTest {
         val host = host()
         host.shoot("home-vehicles")
 
-        assertEquals(listOf("Red car", "Van", "Car?"), host.texts().take(3))
+        assertEquals(listOf("Car?", "Red car", "Van"), host.texts().take(3))
         state = state.copy(shown = state.answers[2])
         host.idle()
         host.shoot("home-guess")

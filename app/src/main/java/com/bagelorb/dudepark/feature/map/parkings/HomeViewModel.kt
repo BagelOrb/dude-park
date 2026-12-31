@@ -78,6 +78,15 @@ data class HomeUiState(
 
     /** What is parked and what has left, and then the guesses. */
     val answers: List<Parking> get() = current?.parkings.orEmpty()
+
+    /**
+     * The [answers] as they are listed to choose from: the tracked vehicles in the order in which they were added, so that the newest is
+     * the last, and before them what isn't one of those.
+     */
+    val listed: List<Parking>
+        get() = answers.partition { it.vehicle?.isTracked == true }.let { (tracked, others) ->
+            others + tracked.sortedWith(compareBy({ it.vehicle?.createdMillis }, { it.vehicle?.id }))
+        }
 }
 
 private fun isAboutShown(mode: HomeMode, back: HomeMode): Boolean =

@@ -86,9 +86,9 @@ class TrackAnalysisTest {
     /** The logs and tunings of the runs, in order. */
     private val runs = CopyOnWriteArrayList<Pair<TrackLog, Tuning>>()
 
-    private fun analysis(source: ViewedData = data, at: Clock = clock) = testTrackAnalysis(source, at) { log, tuning, previous, check ->
+    private fun analysis(source: ViewedData = data, at: Clock = clock) = testTrackAnalysis(source, at) { log, tuning, previous, blocks, check ->
         runs += log to tuning
-        analyseTrack(log, tuning, previous, check)
+        analyseTrack(log, tuning, previous, blocks, check)
     }
 
     private val today = Instant.parse("2026-01-10T10:00:00Z")
@@ -251,11 +251,11 @@ class TrackAnalysisTest {
         /** How each run ended: "done" or "cancelled". */
         val endings = CopyOnWriteArrayList<String>()
 
-        val analyse: (TrackLog, Tuning, AnalysedTrack?, () -> Unit) -> AnalysedTrack = { log, tuning, previous, check ->
+        val analyse: Analyse = { log, tuning, previous, blocks, check ->
             runs += log to tuning
             val first = runs.size == 1
             try {
-                analyseTrack(log, tuning, previous) {
+                analyseTrack(log, tuning, previous, blocks) {
                     if (first && running.count > 0) {
                         running.countDown()
                         release.await(5, TimeUnit.SECONDS)
@@ -291,6 +291,51 @@ class TrackAnalysisTest {
     }
 
     @Test
+    fun aRunFinishesWhileLocsComeInAndTheNextTakesThemAllAtOnce() = runTest {
+        saveLocs(today, today.plusSeconds(60))
+        val heldUp = HeldUp()
+        val firstIsSeen = CountDownLatch(1)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val analysis = testTrackAnalysis(data, clock, scope) { log, tuning, previous, blocks, check ->
+            // The view holds only the newest track: without this wait, that of the second run could replace the first unseen.
+            if (runs.isNotEmpty()) firstIsSeen.await(5, TimeUnit.SECONDS)
+            heldUp.analyse(log, tuning, previous, blocks, check)
+        }
+        analysis.view.test {
+            assertNull(awaitItem())
+            assertTrue(heldUp.running.await(5, TimeUnit.SECONDS))
+
+            saveLocs(today.plusSeconds(120))
+            Thread.sleep(SETTLE_MILLIS)
+            saveLocs(today.plusSeconds(180))
+            Thread.sleep(SETTLE_MILLIS)
+            heldUp.release.countDown()
+
+            assertEquals(2, awaitItem()!!.times.size)
+            firstIsSeen.countDown()
+            assertEquals(4, awaitItem()!!.times.size)
+            assertEquals(listOf("done", "done"), heldUp.endings.toList())
+        }
+    }
+
+    @Test
+    fun aNewTimeRangeCancelsARun() = runTest {
+        saveLocs(lastWeek, today)
+        val heldUp = HeldUp()
+        heldUpAnalysis(heldUp).view.test {
+            assertNull(awaitItem())
+            assertTrue(heldUp.running.await(5, TimeUnit.SECONDS))
+
+            settings.update(TimeFilter.Today.toSettingValues())
+            Thread.sleep(SETTLE_MILLIS)
+            heldUp.release.countDown()
+
+            assertEquals(listOf(today), awaitItem()!!.times)
+            assertEquals("cancelled", heldUp.endings.first())
+        }
+    }
+
+    @Test
     fun aMarkAddedDuringARunDoesNotRestartIt() = runTest {
         saveLocs(today, today.plusSeconds(60))
         val heldUp = HeldUp()
@@ -313,12 +358,12 @@ class TrackAnalysisTest {
         saveLocs(lastWeek, today)
         val running = CountDownLatch(1)
         val release = CountDownLatch(1)
-        val analysis = testTrackAnalysis(data, clock, CoroutineScope(SupervisorJob() + Dispatchers.Default)) { log, tuning, previous, check ->
+        val analysis = testTrackAnalysis(data, clock, CoroutineScope(SupervisorJob() + Dispatchers.Default)) { log, tuning, previous, blocks, check ->
             if (log.time == TimeFilter.Today) {
                 running.countDown()
                 release.await(5, TimeUnit.SECONDS)
             }
-            analyseTrack(log, tuning, previous, check)
+            analyseTrack(log, tuning, previous, blocks, check)
         }
         analysis.view.test {
             var old = awaitItem()
