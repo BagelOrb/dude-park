@@ -1,7 +1,6 @@
 package com.bagelorb.dudepark.feature.map.parkings
 
 import android.content.Context
-import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -16,9 +15,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -80,11 +82,16 @@ internal fun vehicleEditsOf(viewModel: VehicleViewModel): VehicleEdits? {
     }
 }
 
-/** The pin's icon, faded when it has left, which with a pencil on it opens and closes the [VehicleEditor]. */
+/** The vehicle's icon, faded when it has left; with [onEdit] it is a button with a pencil on it, which opens the [VehicleEditor]. */
 @Composable
-internal fun EditablePinBadge(look: PinLook, isFaded: Boolean, isOpen: Boolean, onClick: () -> Unit) {
+internal fun VehicleBadge(look: PinLook, isFaded: Boolean, onEdit: (() -> Unit)?) {
+    if (onEdit == null) PinBadge(look, size = 56.dp, isFaded = isFaded) else EditablePinBadge(look, isFaded, onEdit)
+}
+
+@Composable
+private fun EditablePinBadge(look: PinLook, isFaded: Boolean, onClick: () -> Unit) {
     val label = stringResource(R.string.vehicle_edit)
-    val button = Modifier.semantics { contentDescription = label }.opens(isOpen, onClick)
+    val button = Modifier.semantics { contentDescription = label }
     // Not clipped to the circle, as the pencil sticks out of it and is what one aims at.
     val ripple = ripple(bounded = false, radius = 28.dp)
     Box(button.clickable(interactionSource = null, indication = ripple, role = Role.Button, onClick = onClick)) {
@@ -101,19 +108,25 @@ internal fun EditablePinBadge(look: PinLook, isFaded: Boolean, isOpen: Boolean, 
 }
 
 /**
- * The name, number plate, logo, colour and picture of the vehicle at a pin. Every choice counts at once, so [onClose] only folds this
- * away.
+ * The name, number plate, logo, colour and picture of the vehicle at a pin, below its icon as it is now. Every choice counts at once, so
+ * [onClose] only puts this away.
  */
 @Composable
 internal fun VehicleEditor(edits: VehicleEdits, onClose: () -> Unit) {
-    BackHandler(onBack = onClose)
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        NameAndPlate({ Name(edits.state.name, edits.onRename, it) }, { Plate(edits.state.plate, edits.onPlate, it) })
-        Pictures(edits)
-        Icons(edits.state.look, edits.onIcon)
-        Colors(edits.state.look, edits.onColor)
-        TextButton(onClick = onClose) { Text(stringResource(R.string.vehicle_done)) }
-    }
+    AlertDialog(
+        onDismissRequest = onClose,
+        confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.vehicle_done)) } },
+        icon = { PinBadge(edits.state.look, size = 56.dp) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Name(edits.state.name, edits.onRename, Modifier.fillMaxWidth())
+                Plate(edits.state.plate, edits.onPlate, Modifier.fillMaxWidth())
+                Pictures(edits)
+                Icons(edits.state.look, edits.onIcon)
+                Colors(edits.state.look, edits.onColor)
+            }
+        },
+    )
 }
 
 /** The [name] and the number [plate] of a vehicle next to each other, each given its part of the width. */

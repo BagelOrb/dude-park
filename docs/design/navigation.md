@@ -63,6 +63,9 @@ flowchart TD
   m_location(["Location: the vehicle's pin in the middle, address bar, detected places, Set / Cancel"])
   o_places{{"Detected places (expandable list)"}}
   o_hide_guesses{{"Hide guesses?"}}
+  o_vehicle_menu{{"Vehicle menu"}}
+  o_swap{{"Swap vehicle list"}}
+  o_delete{{"Delete this vehicle?"}}
   x_maps[["Maps app"]]
   x_location_perm[["Location permission"]]
   x_perms[["Location, notification, activity permissions"]]
@@ -72,15 +75,19 @@ flowchart TD
   m_answer -->|"Choose backup file [data was damaged, no readable copy known]"| x_backup_files
   x_backup_files -->|"a backup picked: vehicles come back"| m_answer
   m_answer -->|"✕ on the damage notice: Undo offered"| m_answer
-  m_answer -->|"drag up or arrow [something to show]"| m_details
+  m_answer -->|"drag up or tap the handle [something to show]"| m_details
   m_answer -->|"vehicle chip or map pin"| m_details
   m_answer -->|"Set location [nothing to show, while tracking]"| m_location
-  m_details -->|"Change location, next to Navigate or Mark as parked"| m_location
+  m_answer -->|"⋮ beside the name [something to show]"| o_vehicle_menu
+  m_details -->|"⋮ beside the name"| o_vehicle_menu
+  o_vehicle_menu -->|"Change location"| m_location
+  o_vehicle_menu -->|"Swap vehicle [park pin with another option]"| o_swap
+  o_vehicle_menu -->|"Delete vehicle [tracked]"| o_delete
+  o_delete -->|"Delete: Undo offered"| m_answer
   m_details -->|"vehicle chip or map pin of another"| m_details
   m_details -->|"Mark as parked [left]"| m_answer
-  m_details -->|"Remove vehicle [tracked, editor open]: Undo offered"| m_answer
   m_details -->|"Navigate [not left]"| x_maps
-  m_details -->|"drag down, arrow or back"| m_answer
+  m_details -->|"drag down, tap the handle or back"| m_answer
   m_location -->|"Set here: Undo offered"| m_answer
   m_location -->|"Cancel or back [opened from the answer]"| m_answer
   m_location -->|"Cancel or back [opened from the details]"| m_details
@@ -104,6 +111,8 @@ flowchart TD
 |------|---------|------|---------|------|
 | `m_answer` | Where is it, since when, how far? | leaves the app | 0 | `HomeScreen`, `HomeAnswer` in `HomeSheet.kt` |
 | `m_details` | How did it get there, and what can I add or correct? | `m_answer` | 1 | `ParkingAbout` in `ParkingScreen.kt` |
+| `o_vehicle_menu` | What can I do to this vehicle? | closes | 1 | `VehicleMenuButton` |
+| `o_delete` | Really stop following it? | closes, nothing deleted (also *Cancel*) | 2 | `DeleteDialog` in `VehicleMenu.kt` |
 | `m_location` | Where is it really? | where it was opened from | 2; 1 with nothing to show | `ChangeLocation.kt`, `LocationChooser.kt` |
 | `o_places` | Where did the app see something being left? | folds, stays in `m_location` | 3; 2 with nothing to show | `DetectedPlaces` in `LocationChooser.kt` |
 | `o_hide_guesses` | Keep seeing guesses? | closes, guesses kept | by itself | `HideGuessesDialog` |
@@ -119,6 +128,7 @@ flowchart TD
   g_about["All about a parking"]
   m_parking_move(["Parking: moving the pin"])
   o_editor{{"Vehicle editor"}}
+  o_vehicle_menu{{"Vehicle menu"}}
   o_swap{{"Swap vehicle list"}}
   o_photo{{"Photo, full screen"}}
   m_answer(["Home: the answer"])
@@ -131,7 +141,9 @@ flowchart TD
   s_parking --- g_about
   s_history -->|"tap a parking"| s_parking
   s_history -->|"Guesses chip [there are guesses]"| s_history
-  s_parking -->|"Change location [parking is there]: moves only this parking"| m_parking_move
+  s_parking -->|"⋮ beside the name [something to do]"| o_vehicle_menu
+  o_vehicle_menu -->|"Change location [parking is there]: moves only this parking"| m_parking_move
+  o_vehicle_menu -->|"Swap vehicle [park pin with another option]"| o_swap
   m_parking_move -->|"Set, Cancel, back or its own pin"| s_parking
   m_parking_move -->|"address bar: centres the map there"| m_parking_move
   m_parking_move -->|"drag the accuracy ring: zooms to it"| m_parking_move
@@ -140,7 +152,6 @@ flowchart TD
   s_parking -->|"Show trip / Show location [a trip is known]"| s_parking
   s_parking -->|"Navigate"| x_maps
   g_about -->|"vehicle icon [park pin]"| o_editor
-  g_about -->|"Swap vehicle, next to Navigate [park pin with another option]"| o_swap
   g_about -->|"Parking situation: choose or take [park pin or mark]"| x_picture
   g_about -->|"tap the photo"| o_photo
   o_editor -->|"choose or take picture"| x_picture
@@ -159,8 +170,8 @@ The note is edited in place. A parking of a ride end (no park pin or mark) has n
 | `s_history` | Where was it before? | Home | 1 | `HistoryScreen` |
 | `s_parking` | All about one past or present parking | `s_history` | 2 | `ParkingScreen` |
 | `m_parking_move` | Where exactly did this one stand? | `s_parking` | 3 | `ParkingScreen` |
-| `o_editor` | What is this vehicle called and like? | closes it (also *Done*, the icon) | 2 | `VehicleEditor` |
-| `o_swap` | Which vehicle was it really? | leaves the details or page (*Cancel* or the button closes it) | 2 | `VehicleSwap`, button in `ParkingButtons` |
+| `o_editor` | What is this vehicle called and like? | closes it (also *Done*) | 2 | `VehicleEditor` |
+| `o_swap` | Which vehicle was it really? | closes it (also *Cancel*) | 2 | `SwapDialog` |
 | `o_photo` | What did it look like there? | closes (also tap) | 2 | `PhotoImage` in `Details.kt` |
 
 ## Settings

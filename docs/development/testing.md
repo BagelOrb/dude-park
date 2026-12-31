@@ -105,7 +105,7 @@ script; until then the tests download it from the mirror.
 
 ## Composables
 Keep logic out of composables, so that plain tests reach it. Where a gesture or a dialog's text has to be pinned down, `ComposeHost`
-(`core/testing`) shows the composable in a Robolectric activity, reads its semantics and touches it (`ScrubberGestureTest`,
+(`core/testing`) shows the composable in a Robolectric activity, reads its semantics (`nodesOfAll` also those of a menu or dialog) and touches it (`ScrubberGestureTest`,
 `InspectDialogTest`). `host.shoot(name)` keeps a [picture](ui-shots.md) of it.
 
 ## Commands

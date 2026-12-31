@@ -22,13 +22,13 @@ The nodes are those of [Navigation](../design/navigation.md), which also has the
 |-|------|-----------|-----|
 | 1 | Find my vehicle | I see where it is and can walk there | open → `m_answer` → *Navigate* |
 | 2 | Find another of my vehicles | the same, for that one | `m_answer` → chip or pin → `m_details` |
-| 3 | Put a wrong place right | the pin is where it really is | `m_answer` → `m_details` → `m_location` → *Set here* |
-| 4 | Put a wrong vehicle right | both pins are right again | `m_details` → `o_swap` |
+| 3 | Put a wrong place right | the pin is where it really is | `m_answer` → `o_vehicle_menu` → `m_location` → *Set here* |
+| 4 | Put a wrong vehicle right | both pins are right again | `m_answer` → `o_vehicle_menu` → `o_swap` |
 | 5 | Remember the exact place | the note or photo is there when I come back | `m_details` → *Parking situation* |
 | 6 | Get tracking going again | the banner is gone | `m_answer` → `s_tracking` |
 | 7 | Add a vehicle | it is on Home with its own look | `m_answer` → `s_add` |
 | 8 | Look up where it was before | I found that day | `m_answer` → `s_history` → `s_parking` |
-| 9 | Stop following a vehicle | it is off Home, and its history is still there | `m_answer` → `m_details` → `o_editor` → bin |
+| 9 | Stop following a vehicle | it is off Home, and its history is still there | `m_answer` → `o_vehicle_menu` → `o_delete` → *Delete* |
 
 Task 1 pays for nothing: a change for any other task may not add a press, a choice or a line to read to it.
 

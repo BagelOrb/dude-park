@@ -9,7 +9,6 @@ import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.parkings.ParkingActions
 import com.bagelorb.dudepark.core.parkings.ParkingUndo
 import com.bagelorb.dudepark.core.testing.TestKind
-import com.bagelorb.dudepark.domain.parkings.Parking
 import com.bagelorb.dudepark.domain.parkings.ParkingSource
 import com.bagelorb.dudepark.domain.parkings.isGuess
 import com.bagelorb.dudepark.domain.pins.PinChanges
@@ -412,20 +411,11 @@ class HomeViewModelTest {
         assertFalse(vm.state.asksToHideGuesses)
     }
 
-    /** My red car at pin 1 and my van at pin 2, both still there. */
-    private suspend fun twoTracked() {
-        day.vehicles.add(Vehicle(0, Transport.VEHICLE, 0, "Red car"))
-        day.vehicles.add(Vehicle(0, Transport.VEHICLE, 1, "Van"))
-        val (car, van) = day.vehicles.stored
-        day.addPin(1, east = 0.0, vehicle = car)
-        day.addPin(2, east = 6_000.0, minutesAgo = 50, vehicle = van)
-    }
-
     private val HomeViewModel.shows get() = state.shown?.source to state.mode
 
     @Test
     fun removingAVehicleLeavesTheOthersAndUndoShowsItAgain() = runTest {
-        twoTracked()
+        day.twoTracked()
         val vm = watched()
         vm.choose(vm.state.answers[1])
 
@@ -447,7 +437,7 @@ class HomeViewModelTest {
 
     @Test
     fun undoingARemovalLeavesTheDetailsOfAnotherOpen() = runTest {
-        twoTracked()
+        day.twoTracked()
         val vm = watched()
         vm.outcomes.test {
             vm.remove()
@@ -481,7 +471,7 @@ class HomeViewModelTest {
 
     @Test
     fun choosingWhatIsParkedOpensItsDetails() = runTest {
-        twoTracked()
+        day.twoTracked()
         val vm = watched()
         assertEquals("where it is comes first", HomeMode.ANSWER, vm.state.mode)
 
@@ -551,7 +541,7 @@ class HomeViewModelTest {
 
     @Test
     fun theDetailsStayAtTheParkingThatGetsAnotherVehicleAndWhenThatIsUndone() = runTest {
-        twoTracked()
+        day.twoTracked()
         val vm = watched()
         vm.choose(vm.state.answers[1])
 
@@ -586,7 +576,7 @@ class HomeViewModelTest {
     /** Android may end the app while the camera app is in front. */
     @Test
     fun theDetailsAreStillOpenAfterTheAppWasEnded() = runTest {
-        twoTracked()
+        day.twoTracked()
         val saved = SavedStateHandle()
         val vm = watched(day.homeViewModel(saved))
         vm.choose(vm.state.answers[1])
@@ -598,7 +588,7 @@ class HomeViewModelTest {
 
     @Test
     fun undoingAPlaceInTheDetailsStaysWithTheVehicle() = runTest {
-        twoTracked()
+        day.twoTracked()
         val vm = watched()
         vm.choose(vm.state.answers[1])
 
@@ -697,81 +687,5 @@ class HomeViewModelTest {
         vm.setMode(HomeMode.CHANGE_LOCATION)
         assertEquals(HomeMode.DETAILS, vm.state.back)
         assertNull(vm.state.picked)
-    }
-
-    private suspend fun optionsOf(pin: Long) = day.vehicleActions.swapOptions(pin).first()
-
-    @Test
-    fun choosingAnotherVehicleInsteadSwapsThemAndStaysWithTheOneThatWasToGoElsewhere() = runTest {
-        twoTracked()
-        val vm = watched()
-        val (one, other) = vm.state.answers
-        val before = vm.state.answers.map { it.key to it.place }.toSet()
-        vm.choose(one)
-        vm.setMode(HomeMode.CHANGE_LOCATION)
-
-        vm.outcomes.test {
-            vm.chooseInstead(other, optionsOf((one.source as ParkingSource.Pin).id))
-
-            assertEquals(one.key to HomeMode.DETAILS, vm.state.shown?.key to vm.state.mode)
-            assertEquals(setOf(one.key to other.place, other.key to one.place), vm.state.answers.map { it.key to it.place }.toSet())
-            val edit = awaitItem()
-            assertEquals(ParkingEdit.Kind.SWAPPED, edit.kind)
-            vm.undo(edit)
-        }
-        assertEquals(before, vm.state.answers.map { it.key to it.place }.toSet())
-        assertEquals(one.key to HomeMode.DETAILS, vm.state.shown?.key to vm.state.mode)
-    }
-
-    @Test
-    fun afterASwapWhileChangingTheLocationTheSameVehicleIsRestoredAlsoWhenUndone() = runTest {
-        twoTracked()
-        val saved = SavedStateHandle()
-        val vm = watched(day.homeViewModel(saved))
-        val (one, other) = vm.state.answers
-        vm.choose(one)
-        vm.setMode(HomeMode.CHANGE_LOCATION)
-        var swaps = 0
-
-        vm.outcomes.test {
-            vm.chooseInstead(other, optionsOf((one.source as ParkingSource.Pin).id), onSwap = { swaps++ })
-            assertEquals(one.key, watched(day.homeViewModel(saved)).state.shown?.key)
-
-            vm.undo(awaitItem())
-        }
-        assertEquals(one.key to HomeMode.DETAILS, watched(day.homeViewModel(saved)).state.let { it.shown?.key to it.mode })
-        assertEquals(1, swaps)
-    }
-
-    @Test
-    fun choosingTheSameVehicleLeavesAsIfItsLocationWasNeverToChange() = runTest {
-        twoTracked()
-        val vm = watched()
-        vm.choose(vm.state.answers[1])
-        val before = vm.state
-        vm.setMode(HomeMode.CHANGE_LOCATION)
-        vm.pick(ride())
-
-        vm.chooseInstead(checkNotNull(vm.state.shown), optionsOf(2))
-
-        assertEquals(before, vm.state.copy(picked = null, back = before.back))
-    }
-
-    @Test
-    fun aBicycleIsNoCarToSwapWith() = runTest {
-        day.addPin(1)
-        day.addPin(2, transport = Transport.BICYCLE)
-        val vm = watched()
-        vm.choose(vm.state.answers.first { it.transport == Transport.VEHICLE })
-        vm.setMode(HomeMode.CHANGE_LOCATION)
-
-        vm.chooseInstead(vm.state.answers.first { it.transport == Transport.BICYCLE }, optionsOf(1))
-
-        assertEquals(HomeMode.CHANGE_LOCATION, vm.state.mode)
-    }
-
-    private fun ride(): Parking {
-        val source = ParkingSource.RideEnd(Transport.VEHICLE, 1_000, Place(52.1, 5.1))
-        return Parking(source, source.timeMillis, source.place, source.transport)
     }
 }
