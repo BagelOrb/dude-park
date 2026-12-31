@@ -21,12 +21,23 @@ interface ParkPinDao : VehicleLinkDao {
     @Query("UPDATE park_pins SET removed_millis = :atMillis, removed_by = :by WHERE id = :id AND removed_millis IS NULL")
     suspend fun remove(id: Long, atMillis: Long, by: String): Int
 
+    /** Marks a pin as removed by a trip, also when it was already, but not when that was [by the user][unless]. */
+    @Query(
+        "UPDATE park_pins SET removed_millis = :atMillis, removed_by = :by WHERE id = :id AND " +
+            "(removed_by IS NULL OR removed_by != :unless)",
+    )
+    suspend fun removeAgain(id: Long, atMillis: Long, by: String, unless: String)
+
     /** Takes back a removal by [by]; how many there were. */
     @Query("UPDATE park_pins SET removed_millis = NULL, removed_by = NULL WHERE id = :id AND removed_by = :by")
     suspend fun putBack(id: Long, by: String): Int
 
+    /** Takes back a removal, but not one [by the user][unless]. */
+    @Query("UPDATE park_pins SET removed_millis = NULL, removed_by = NULL WHERE id = :id AND removed_by != :unless")
+    suspend fun putBackUnless(id: Long, unless: String)
+
     /**
-     * Applies what trips change: [removed] has the time per id, [restored] the ids whose removal by a trip is taken back, [vehicles] the
+     * Applies what trips change: [removed] has the time per id, [restored] the ids whose removal is taken back, [vehicles] the
      * vehicle per id. Returns the ids of the [added] ones, in the same order.
      */
     @Transaction
@@ -36,10 +47,11 @@ interface ParkPinDao : VehicleLinkDao {
         added: List<ParkPinEntity>,
         vehicles: Map<Long, Long>,
         by: String,
+        byUser: String,
     ): List<Long> {
         vehicles.forEach { (id, vehicleId) -> setVehicle(id, vehicleId) }
-        removed.forEach { (id, atMillis) -> remove(id, atMillis, by) }
-        restored.forEach { putBack(it, by) }
+        removed.forEach { (id, atMillis) -> removeAgain(id, atMillis, by, byUser) }
+        restored.forEach { putBackUnless(it, byUser) }
         return insertAll(added)
     }
 

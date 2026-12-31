@@ -64,10 +64,12 @@ class FakeParkPinRepository(
 
     override suspend fun parkedOrSince(fromMillis: Long) = stored.filter { pin -> pin.timeMillis >= fromMillis || pin.removal.let { it == null || it.atMillis >= fromMillis } }
 
+    private val notByUser = PinRemoval.By.entries - PinRemoval.By.USER
+
     override suspend fun apply(changes: PinChanges): List<Long> {
         changes.vehicles.forEach { (id, vehicleId) -> setTrackedVehicle(id, vehicleId) }
-        changes.removed.forEach { (id, at) -> change(id, from = null, to = PinRemoval(at, PinRemoval.By.TRIP)) }
-        changes.restored.forEach { change(it, from = PinRemoval.By.TRIP, to = null) }
+        changes.removed.forEach { (id, at) -> (listOf(null) + notByUser).firstOrNull { change(id, from = it, to = PinRemoval(at, PinRemoval.By.TRIP)) } }
+        changes.restored.forEach { id -> notByUser.forEach { change(id, from = it, to = null) } }
         return changes.added.map { new ->
             val removal = new.takenMillis?.let { PinRemoval(it, PinRemoval.By.TRIP) }
             val vehicle = (vehicles.stored + stored.mapNotNull { it.vehicle }).firstOrNull { it.id == new.vehicleId }

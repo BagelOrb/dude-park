@@ -361,6 +361,8 @@
     <string name="setting_pins_handAccuracyMeters_summary">The radius that the ring around the pin starts with. Also used for a parking whose accuracy isn\'t known.</string>
     <string name="setting_pins_ringViewRatio_title">Map around the accuracy ring</string>
     <string name="setting_pins_ringViewRatio_summary">When you let go of the ring, the map shows this many times its radius.</string>
+    <string name="setting_pins_historyTrips_title">Trips on the history map</string>
+    <string name="setting_pins_historyTrips_summary">How many trips the history shows on the map at once.</string>
     <string name="setting_pins_addMapMeters_title">Width of the map to add a vehicle</string>
     <string name="setting_pins_addMapMeters_summary">How much of the surroundings you see when you add a vehicle.</string>
     <string name="setting_pins_guessDays_title">Guesses from the last</string>
@@ -696,10 +698,15 @@
     <string name="vehicle_icon">Logo</string>
     <string name="vehicle_color">Colour</string>
     <string name="vehicle_done">Done</string>
-    <string name="history_title">Parking history</string>
-    <string name="history_guesses">Guesses</string>
-    <string name="history_only_guesses">Only guesses so far.</string>
-    <string name="history_empty">Nothing parked yet.</string>
-    <string name="history_parked_now">still parked</string>
-    <string name="history_left">left %1$s</string>
+    <!-- History: trips on the map -->
+    <string name="history_title">History</string>
+    <string name="history_all">All trips</string>
+    <string name="history_unassigned">Unassigned</string>
+    <string name="history_filter">Also show</string>
+    <string name="history_walking">Walking</string>
+    <string name="history_still">Standing still</string>
+    <string name="history_empty">No trips</string>
+    <string name="history_assigned">Trip changed</string>
+    <string name="history_choose">Choose the vehicle</string>
+    <string name="history_on">%1$s · %2$s</string>
 </resources>

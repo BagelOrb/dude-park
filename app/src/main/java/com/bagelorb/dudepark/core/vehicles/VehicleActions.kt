@@ -4,9 +4,12 @@ import com.bagelorb.dudepark.core.data.ParkPinRepository
 import com.bagelorb.dudepark.core.data.VehicleRepository
 import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.Vehicle
+import com.bagelorb.dudepark.core.model.isGuess
 import com.bagelorb.dudepark.domain.pins.ParkPinRules
 import com.bagelorb.dudepark.domain.pins.StandsAt
 import com.bagelorb.dudepark.domain.pins.SwapOption
+import com.bagelorb.dudepark.domain.pins.Trip
+import com.bagelorb.dudepark.domain.pins.assignTrip
 import com.bagelorb.dudepark.domain.pins.lastPinOf
 import com.bagelorb.dudepark.domain.pins.pinsWithout
 import com.bagelorb.dudepark.domain.pins.placeVehicle
@@ -49,6 +52,9 @@ class VehicleActions(
 
     /** The tracked vehicles, also one without any parking. */
     val tracked: Flow<List<Vehicle>> = vehicles.observeAll().map { all -> all.filter { it.isTracked } }.distinctUntilChanged()
+
+    /** Those the user has ever told the app about, the removed ones among them. */
+    val known: Flow<List<Vehicle>> = vehicles.observeAll().map { all -> all.filterNot { it.isGuess } }.distinctUntilChanged()
 
     /**
      * Changes the vehicle at the pin with [pinId], wherever else it stands or stood too; does nothing when that pin is gone or the vehicle
@@ -107,6 +113,19 @@ class VehicleActions(
         val stored = vehicles.observeAll().first()
         val current = swapOptions(pins, stored, pin).firstOrNull { isSame(it, option) } ?: return@withLock null
         store(pins, stored, swapVehicle(pins, pin, current, rules(), clock.millis()))
+    }
+
+    /**
+     * The [trip] was with [vehicle], or with none that is tracked: see [assignTrip]. Returns how to take it back, or null when nothing
+     * changed.
+     */
+    suspend fun assign(trip: Trip, vehicle: Vehicle?): PinsUndo? = editing.withLock {
+        parkPins.linkVehicles(rules().reachMeters)
+        val pins = parkPins.observeAll().first()
+        val stored = vehicles.observeAll().first()
+        val current = vehicle?.let { wanted -> stored.firstOrNull { it.id == wanted.id && it.isTracked } ?: return@withLock null }
+        val changed = assignTrip(pins, trip, current, rules(), clock.millis())
+        if (changed.isEmpty()) null else store(pins, stored, changed)
     }
 
     /**

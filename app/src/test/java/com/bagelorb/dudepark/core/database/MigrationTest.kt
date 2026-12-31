@@ -42,6 +42,7 @@ class MigrationTest {
         12 to ::seedEverythingWithAPinSetByHand,
         13 to ::seedEverythingWithANumberPlate,
         14 to ::seedEverythingWithAccuracies,
+        15 to ::seedEverythingWithASaidTrip,
     )
 
     private fun seedLocs(db: SupportSQLiteDatabase) {
@@ -119,6 +120,12 @@ class MigrationTest {
         seedEverythingWithANumberPlate(db)
         db.execSQL("UPDATE park_pins SET accuracy_meters = 12.5, moved_accuracy_meters = 4 WHERE transport = 'BICYCLE'")
         db.execSQL("UPDATE parking_marks SET accuracy_meters = 8")
+    }
+
+    /** Version 15 rows: those of before, and a pin of which the user said what the trip was with. */
+    private fun seedEverythingWithASaidTrip(db: SupportSQLiteDatabase) {
+        seedEverythingWithAccuracies(db)
+        db.execSQL("UPDATE park_pins SET trip_said_millis = 1700 WHERE transport = 'BICYCLE'")
     }
 
     @Test
@@ -315,7 +322,7 @@ class MigrationTest {
         /** The columns that `park_pins` got in each version. */
         val PIN_COLUMNS_SINCE = mapOf(
             7 to listOf("vehicle_id"), 8 to listOf("kept_millis", "said_millis"), 9 to listOf("moved_lat", "moved_lon", "note"),
-            14 to listOf("accuracy_meters", "moved_accuracy_meters"),
+            14 to listOf("accuracy_meters", "moved_accuracy_meters"), 15 to listOf("trip_said_millis"),
         )
 
         const val SAMPLE_EXTRA = """{"speedAccuracy":0.5,"of a newer app":1}"""

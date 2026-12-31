@@ -12,7 +12,7 @@ Every screen but Home is in a `SubScreen`: a top bar with the title and the way 
 graphs in `app` link them.
 
 ## Home (`HomeScreen` + `HomeViewModel`)
-A map over the whole screen with a sheet over its bottom, and History and Settings at the top right. Always my own data, also while an
+A map over the whole screen with a sheet over its bottom, and Settings at the top right, with the history beside it only while there is nothing to show. Always my own data, also while an
 export is open. The sheet has one of these (`HomeMode`):
 - **the answer:** the icon and name of a tracked vehicle, or of a **guess** with a question mark (*Car?*), its number plate if entered, and since when it is there or when it left;
   how far that is and **Navigate** (a `geo:` link to any maps app); for what left *Mark as parked* instead, as nothing is there to go to. Chips choose between the tracked vehicles, each where
@@ -25,7 +25,7 @@ export is open. The sheet has one of these (`HomeMode`):
   next to *Navigate* the icon to [share](#share-sharebutton) where it is, and on the map above it the whole last trip. Lowering the sheet, the same way, or back goes to the answer, where the map shows the parking close by. So
   opening the app tells where it is, and choosing a vehicle tells all about it, without another screen;
 - **change location** (*Change location* in the [menu](#vehicle-menu-vehiclemenubutton) beside the name, *Set location* when nothing is known yet): the map has the
-  [location chooser](#location-chooser-locationchooser), which begins close up where it is parked. The chips with the `+`, *History*, *Settings* and the banner are away meanwhile. Below the map are *Set here*, *Cancel* and the detected
+  [location chooser](#location-chooser-locationchooser), which begins close up where it is parked. The chips with the `+`, *Settings* and the banner are away meanwhile. Below the map are *Set here*, *Cancel* and the detected
   places. *Set here* takes the picked place with its time; else the point under the pin, where what is still there keeps its parking and what has
   left, or a first vehicle, is parked now. Either way the answer follows, with the new place close by on the map and *Undo* in the snackbar. *Cancel* and back lead to where one came from; back first folds an open list. The pins of the vehicles
   are there to tap too: the one it is about does what *Cancel* does, and another one of its transport is swapped with it as by *Swap vehicle*, with *Undo*,
@@ -88,8 +88,8 @@ sign, moped or scooter the detected place that was picked last, also after movin
 it one moves the map.
 
 ## Parking details (`ParkingScreen` + `ParkingViewModel`)
-The same content in two places (`ParkingAbout`): in Home's sheet for what is shown there, and on a page of its own, with a small map, for one from the
-history. The page has above it what is parked there: its pin, its name (or else what its logo shows, or *Car*, *Bicycle* without one), its number plate if entered and the time, with *Navigate*, also to where something stood before, next to it the icon to [share](#share-sharebutton) where it is, and beside the name the [menu](#vehicle-menu-vehiclemenubutton).
+The same content in two places (`ParkingAbout`): in Home's sheet for what is shown there, and on a page of its own, with a small map, for where a trip in the
+history ended. The page has above it what is parked there: its pin, its name (or else what its logo shows, or *Car*, *Bicycle* without one), its number plate if entered and the time, with *Navigate*, also to where something stood before, next to it the icon to [share](#share-sharebutton) where it is, and beside the name the [menu](#vehicle-menu-vehiclemenubutton).
 Its map also has the other pins that Home has, each where it is or was last, but doesn't zoom out to them; tapping one does nothing. Where the
 vehicle of the parking itself stands now isn't on it.
 
@@ -111,7 +111,7 @@ The icon next to *Navigate* sends where the vehicle is through Android's share s
 link and the note. Not in Home's low sheet, which is only for finding it, nor for what isn't parked there now, such as an older parking from the history: somebody would be sent to where it no longer is.
 
 ### Vehicle menu (`VehicleMenuButton`)
-Right of the icon and the name is a ⋮ with what one can do to the vehicle: *Swap vehicle*, *Change location* and *Delete vehicle*, each only when it
+Right of the icon and the name is a ⋮ with what one can do to the vehicle: *History* (its [trips](#history-historyscreen--historyviewmodel), only on Home), *Swap vehicle*, *Change location* and *Delete vehicle*, each only when it
 can be done. On Home it is there in the low sheet too. What it opens is a popup over the screen, as is the editor: the sheet or page stays as it is, so
 the parking that one is looking at doesn't move away.
 
@@ -126,8 +126,13 @@ Only for a tracked vehicle, as a guess is none, and only on Home: the page of on
 where it was parked stays in the history. Then the vehicle is gone from Home, and the snackbar names it and still offers *Undo*. It leaves from where it stands, and its
 parkings keep its name, which can't be edited any more.
 
-## History (`HistoryScreen`)
-All parkings by day, newest first; each opens its details. A parking says *still parked* while its vehicle stands there, wherever the phone is, and else when it left. The chip *Guesses*, there when there are any, shows or hides them; it starts as `pins.showGuesses`.
+## History (`HistoryScreen` + `HistoryViewModel`)
+The [trips](../specs/trip-history.md) of the vehicle it was opened from, or of a guess all of them: a map, and below it a card (`HistoryCard`) that lists them, the newest first,
+with when, with what and how far. The chip on the card chooses a vehicle, *All trips* or *Unassigned*; the filter icon adds *Walking* and *Standing still*, which have a dot in
+their class colour. On the map are the `pins.historyTrips` from the first row in view on, each a line in the colour of its vehicle with the pin where it ended; the camera
+follows when the list is at rest. A tap on a row, line or pin selects a trip: the map zooms to it, the others fade, and its row unfolds with
+the vehicles it can be given to, *Unassigned* and *Parking* (the page above). A second tap or back puts the map back where the user had it. Giving it away has the *Undo* of a swap.
+A round progress sign is the last row while the log is searched further back; *No trips* when there are none.
 
 ## Tracking (`TrackingScreen` + `TrackingViewModel`)
 In Settings. `TrackingBanner` is the short form on the home screen: only there when tracking is off or something needs action; not that it is off when Home itself offers to start it.

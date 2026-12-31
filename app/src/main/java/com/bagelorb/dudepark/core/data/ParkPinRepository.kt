@@ -94,7 +94,7 @@ class RoomParkPinRepository(
             ParkPin(0, new.timeMillis, latitude, longitude, new.transport, now, removal, accuracyMeters = accuracy)
                 .toEntity().copy(vehicleId = new.vehicleId)
         }
-        return dao.change(changes.removed, changes.restored, added, changes.vehicles, PinRemoval.By.TRIP.name)
+        return dao.change(changes.removed, changes.restored, added, changes.vehicles, PinRemoval.By.TRIP.name, PinRemoval.By.USER.name)
     }
 
     override suspend fun linkVehicles(reachMeters: Double) = dao.linkVehicles { rows, stored ->

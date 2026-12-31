@@ -17,8 +17,8 @@ data class NewPin(
 )
 
 /**
- * The stored pins that go, by id with the time of the trip that takes them; those whose removal is taken back; the new ones; and the ids
- * of the tracked vehicles of stored pins that had none, by that of the pin.
+ * The stored pins that go, by id with the time of the trip that takes them; those whose removal is taken back, never one by the user;
+ * the new ones; and the ids of the tracked vehicles of stored pins that had none, by that of the pin.
  */
 data class PinChanges(
     val removed: Map<Long, Long>,
@@ -38,12 +38,15 @@ data class OpenPeriod(
     val tripsAfterMillis: Long,
     /** A removal by a trip from here on, and a pin set from here on, stand only as long as the track has the trip. */
     val decisionsSinceMillis: Long,
+    /** The user corrected the log from here on, so that what they said about trips before that makes nothing after it final. */
+    val reopenedMillis: Long? = null,
 )
 
 /**
  * What the [trips] (all of the log at hand, oldest first) change about the stored [pins], the removed ones among them. The same trips
  * give no more changes once these are stored. A trip takes the vehicle of its pin along, and leaves the tracked vehicles where it arrives
- * alone. One that took no pin leaves a guess.
+ * alone. One that took no pin leaves a guess. What was there when the user [said what a trip was with][ParkPin.tripSaidMillis] stays as it
+ * was then: they had it before them. After a change of the [log][OpenPeriod.reopenedMillis] only what they said itself stays.
  */
 fun pinChanges(
     pins: List<ParkPin>,
@@ -53,13 +56,29 @@ fun pinChanges(
 ): PinChanges {
     val perTransport = Transport.entries.map { transport ->
         val own = trips.filter { it.transport == transport }
-        TransportPins(pins.filter { it.transport == transport }, own, rules, open).changes(transport)
+        val stored = pins.filter { it.transport == transport }
+        TransportPins(stored, own, rules, open.after(saidUntil(stored), rules)).changes(transport)
     }
     return PinChanges(
         removed = perTransport.fold(emptyMap()) { all, one -> all + one.removed },
         restored = perTransport.flatMap { it.restored }.toSet(),
         added = perTransport.flatMap { it.added },
         vehicles = perTransport.fold(emptyMap()) { all, one -> all + one.vehicles },
+    )
+}
+
+/** The time of the last of the [pins] that was there when the user last said what a trip was with; null when they never did. */
+private fun saidUntil(pins: List<ParkPin>): Long? = pins.mapNotNull { it.tripSaidMillis }.maxOrNull()
+    ?.let { said -> pins.map { it.timeMillis }.filter { it <= said }.maxOrNull() }
+
+/** This period as far as it is after the parking at [atMillis], whose trip can turn out to end a little later. */
+private fun OpenPeriod.after(atMillis: Long?, rules: ParkPinRules): OpenPeriod = if (atMillis == null) {
+    this
+} else {
+    val reopened = reopenedMillis ?: Long.MAX_VALUE
+    copy(
+        tripsAfterMillis = maxOf(tripsAfterMillis, minOf(atMillis + rules.minStop.toMillis(), reopened)),
+        decisionsSinceMillis = maxOf(decisionsSinceMillis, minOf(atMillis + 1, reopened)),
     )
 }
 
@@ -80,6 +99,9 @@ private class TransportPins(
 
         val isSetByHand: Boolean get() = pin?.isSet == true
 
+        /** Whether the user said what the trip that ended here was with. */
+        val isTripSaid: Boolean get() = pin?.tripSaidMillis != null
+
         /** See [ParkPin.seenMillis]. */
         val seenMillis: Long get() = pin?.seenMillis ?: timeMillis
 
@@ -87,13 +109,28 @@ private class TransportPins(
         fun isSaidAfter(atMillis: Long): Boolean = pin?.saidMillis.let { it != null && it > atMillis }
     }
 
+    private val saidUntil = saidUntil(stored) ?: Long.MIN_VALUE
     private val parkings = stored.map { Parking(it.timeMillis, it.foundAt, it.trackedVehicle?.id, it) }
 
     /** What these did is final as a whole, also where it is dated just after the open period began. */
     private val doneTrips = trips.filter { it.endMillis <= open.tripsAfterMillis }
 
+    /** What no trip ended at any more, as when the user merged its period into another class. */
+    private val tripless = parkings.filter { parking ->
+        parking.timeMillis >= open.decisionsSinceMillis && !parking.isSetByHand && trips.none { isLeftBy(parking, it) }
+    }
+
+    /**
+     * Where a vehicle was before one of the [tripless]: that it had left there followed only from where it was next. Only once the user
+     * has said what a trip was with, and not when they removed that next one or said which trip the vehicle left with.
+     */
+    private val resumed = tripless.filter { it.vehicleId != null && it.pin?.removal?.by != PinRemoval.By.USER }.mapNotNull { next ->
+        (parkings - tripless.toSet()).filter { it.vehicleId == next.vehicleId && it.pin?.stood == true && it.timeMillis < next.timeMillis }
+            .maxByOrNull { it.timeMillis }?.takeIf { followsFrom(it.pin?.removal, next) }
+    }.toSet()
+
     /** Gone for good: no trip brings these back, or sets another in their place. */
-    private val gone = parkings.filter { parking -> parking.pin?.removal?.let(::isFinal) == true }
+    private val gone = parkings.filter { it !in resumed && it.pin?.removal?.let(::isFinal) == true }
     private val candidates = parkings - gone.toSet()
 
     /** The pins that are there, up to the trip looked at. */
@@ -106,22 +143,41 @@ private class TransportPins(
     fun changes(transport: Transport): PinChanges {
         trips.filter { it.endMillis > open.tripsAfterMillis }.forEach(::follow)
         return PinChanges(
-            removed = candidates.filter { it.pin?.removal == null && it !in here }
-                .associate { checkNotNull(it.pin).id to (takenAt[it] ?: it.timeMillis) },
-            restored = here.mapNotNull { it.pin }.filter { it.removal != null }.map { it.id }.toSet(),
-            added = new.filter { it in here || it.hasStood() }
+            removed = parkings.filter { it !in here && it.pin?.removal?.by != PinRemoval.By.USER }
+                .mapNotNull { parking -> goneAt(parking)?.let { checkNotNull(parking.pin).id to it } }.toMap(),
+            restored = here
+                .filter { it !in resumed || here.none { other -> other.vehicleId == it.vehicleId && other.timeMillis > it.timeMillis } }
+                .mapNotNull { it.pin }.filter { it.removal != null }
+                .map { it.id }.toSet(),
+            added = new.filter { it in here || checkNotNull(takenAt[it]) > it.timeMillis }
                 .map { NewPin(transport, it.timeMillis, it.place, takenAt[it], it.vehicleId ?: it.otherVehicleId) },
             vehicles = parkings.mapNotNull { parking ->
-                val pin = parking.pin?.takeIf { it.trackedVehicle == null } ?: return@mapNotNull null
+                val pin = parking.pin?.takeIf { it.trackedVehicle == null && !parking.isTripSaid } ?: return@mapNotNull null
                 parking.vehicleId?.let { pin.id to it }
             }.toMap(),
         )
     }
 
-    private fun Parking.hasStood(): Boolean = takenAt[this].let { it != null && it > timeMillis }
+    /**
+     * When [parking], which isn't there, went, if that isn't stored yet. What no trip ended at went as it came, also when a later trip
+     * had taken it: nothing stood there.
+     */
+    private fun goneAt(parking: Parking): Long? {
+        val pin = checkNotNull(parking.pin)
+        return when {
+            !pin.stood -> takenAt[parking]?.takeIf { it > pin.timeMillis }
+            parking in tripless -> pin.timeMillis.takeUnless { saidUntil == Long.MIN_VALUE && pin.removal?.by == PinRemoval.By.CORRECTION }
+            pin.removal == null -> takenAt[parking] ?: pin.timeMillis
+            else -> takenAt[parking]?.takeIf { trips.none { trip -> rules.isAtEitherEndOf(pin.removal.atMillis, trip) } }
+        }
+    }
+
+    private fun followsFrom(removal: PinRemoval?, next: Parking): Boolean = saidUntil > Long.MIN_VALUE &&
+        removal?.by == PinRemoval.By.CORRECTION && removal.atMillis < next.timeMillis &&
+        trips.none { rules.isAtStartOf(removal.atMillis, it) }
 
     private fun isFinal(removal: PinRemoval): Boolean = removal.by != PinRemoval.By.TRIP ||
-        removal.atMillis < open.decisionsSinceMillis || doneTrips.any { isAtEndOf(removal.atMillis, it) }
+        removal.atMillis < open.decisionsSinceMillis || doneTrips.any { rules.isAtEndOf(removal.atMillis, it) }
 
     private fun follow(trip: Trip) {
         val found = here.firstOrNull { it.pin == null && isLeftBy(it, trip) } ?: ownOf(trip)
@@ -146,38 +202,52 @@ private class TransportPins(
     private fun leave(trip: Trip): Parking? {
         val notTaken = correctedAt(trip)
         val notTakenIds = notTaken.mapNotNull { it.vehicleId }
-        gone.firstOrNull { isTakenAtStartOf(trip, it) && it.vehicleId !in notTakenIds }?.let { return it }
+        knownOf(gone.filter { isTakenAtStartOf(trip, it) && it.vehicleId !in notTakenIds }, trip).firstOrNull()?.let { return it }
         if (notTaken.isNotEmpty()) return null
         // The trip starts at the last loc before the ride: the user can have said something about the pin after that and then driven off.
         val leftBy = trip.startMillis + rules.minStop.toMillis()
         val removedSince = gone.filter { parking -> parking.pin?.removal.let { it != null && it.atMillis > trip.startMillis } }
         val closest = (here.filterNot { it.isSaidAfter(leftBy) || hasMovedOn(it, trip) } + removedSince)
             .filter { it.timeMillis <= trip.startMillis && metersToStart(it.standsAt, trip) <= rules.reachMeters }
+            .let { knownOf(it, trip) }
             .closest(rules.nearMeters, isTracked = { it.vehicleId != null }) { metersBetween(it.standsAt, trip.starts.first()) }
         take(trip.startMillis, saidUntil = leftBy) { it == closest }
         return closest?.takeIf { it !in gone || it.pin?.removal?.by == PinRemoval.By.USER }
     }
 
     /**
+     * Those of the [parkings] that [trip] can have left with, after what the user said: only the vehicle that they said it was with, and
+     * rather the one that it was with when they said something about another trip, but no other tracked one. One that is only
+     * [back][resumed] isn't taken by a later trip that was with another.
+     */
+    private fun knownOf(parkings: List<Parking>, trip: Trip): List<Parking> {
+        val ends = this.parkings.filter { isLeftBy(it, trip) }
+        val end = ends.filter { it.timeMillis <= saidUntil }.maxByOrNull { it.isTripSaid }
+            ?: return parkings.filterNot { it in resumed && ends.any { end -> end.vehicleId != null && end.vehicleId != it.vehicleId } }
+        val same = parkings.filter { it.vehicleId == end.vehicleId }
+        return if (end.isTripSaid || same.isNotEmpty()) same else parkings.filter { it.vehicleId == null || end.vehicleId == null }
+    }
+
+    /**
      * Whether the vehicle of [parking] stood somewhere else by the time [trip] began, so that it can't have left from here. What the user
      * said about it since the trip is about now.
      */
-    private fun hasMovedOn(parking: Parking, trip: Trip): Boolean =
-        parking.vehicleId != null && (gone + candidates + here + takenAt.keys).any {
+    private fun hasMovedOn(parking: Parking, trip: Trip): Boolean {
+        val ignored = if (parking in resumed) tripless.toSet() else emptySet()
+        return parking.vehicleId != null && (gone + candidates + here + takenAt.keys - ignored).any {
             it.vehicleId == parking.vehicleId && it.seenMillis > parking.seenMillis && it.timeMillis <= trip.startMillis &&
                 it.pin?.stood != false && !it.isSaidAfter(trip.startMillis + rules.minStop.toMillis())
         }
+    }
 
     private fun isTakenAtStartOf(trip: Trip, parking: Parking): Boolean {
         val removal = parking.pin?.removal ?: return false
-        return removal.by != PinRemoval.By.USER && parking.timeMillis <= trip.startMillis && isAtStartOf(removal.atMillis, trip)
+        return removal.by != PinRemoval.By.USER && parking.timeMillis <= trip.startMillis && rules.isAtStartOf(removal.atMillis, trip)
     }
 
     /** The pins that the user said [trip] was not with, as the app had thought. It took the pin they pointed out instead, if any. */
     private fun correctedAt(trip: Trip): List<Parking> =
-        parkings.filter { parking -> parking.pin?.keptMillis?.let { isAtStartOf(it, trip) } == true }
-
-    private fun isAtStartOf(millis: Long, trip: Trip): Boolean = Math.abs(millis - trip.startMillis) < rules.minStop.toMillis()
+        parkings.filter { parking -> parking.pin?.keptMillis?.let { rules.isAtStartOf(it, trip) } == true }
 
     /** From [place] to the nearest one the [trip] can have begun at; infinite when that is unknown. */
     private fun metersToStart(place: Place, trip: Trip): Double =
@@ -190,12 +260,13 @@ private class TransportPins(
         // A trip that may go on can have its pin already, from when tracking was stopped.
         if (!trip.ended && !isDeleted && own !in here) return
         // The end can have shifted since the user said which one it is.
-        val sameEnd = candidates.filter { isAtEndOf(it.timeMillis, trip) && (it == own || !it.isSetByHand) }
+        val sameEnd = candidates.filter { rules.isAtEndOf(it.timeMillis, trip) && (it == own || !it.isSetByHand) }
         val vehicleId = (listOfNotNull(own) + sameEnd + goneHere + left).firstNotNullOfOrNull { it.vehicleId }
         val near = standingAtEndOf(trip) - setOfNotNull(own)
-        (goneHere + listOfNotNull(own)).filter { it.vehicleId == null }.forEach { it.vehicleId = vehicleId }
+        (goneHere + listOfNotNull(own)).filter { it.vehicleId == null && !it.isTripSaid }.forEach { it.vehicleId = vehicleId }
         // Where a vehicle was before the user set it here says nothing about this trip.
         val arrivedId = vehicleId.takeUnless { own?.isSetByHand == true }
+        take(trip.endMillis) { isLeftBehind(it, trip, arrivedId) }
         take(trip.endMillis) { it in near && (it.vehicleId == null || it.vehicleId == arrivedId || isReplacedBy(trip, it)) }
         if (isDeleted) return
         if (own == null) {
@@ -208,12 +279,20 @@ private class TransportPins(
         }
     }
 
+    /**
+     * Whether the vehicle that [arrived][arrivedId] with [trip] was still thought to be at [parking], as when the user undid the merge that
+     * had put it back there. Only once they have said what a trip was with, as only then it is put back.
+     */
+    private fun isLeftBehind(parking: Parking, trip: Trip, arrivedId: Long?): Boolean = saidUntil > Long.MIN_VALUE &&
+        arrivedId != null && parking.vehicleId == arrivedId && parking.timeMillis < trip.startMillis
+
     /** What [trip] can find where it arrives, and not what the user has seen standing there since. */
     private fun standingAtEndOf(trip: Trip): List<Parking> =
-        here.filter { it.timeMillis <= trip.endMillis && isNear(it.standsAt, trip.end) && !it.isSaidAfter(trip.endMillis) }
+        here.filter { it.timeMillis <= trip.endMillis && rules.isNear(it.standsAt, trip.end) && !it.isSaidAfter(trip.endMillis) }
 
     /** An earlier look had [trip] replace the pin. Which vehicle it was may have been said since, but it is still gone. */
-    private fun isReplacedBy(trip: Trip, parking: Parking): Boolean = parking.pin?.removal?.let { isAtEndOf(it.atMillis, trip) } == true
+    private fun isReplacedBy(trip: Trip, parking: Parking): Boolean =
+        parking.pin?.removal?.let { rules.isAtEndOf(it.atMillis, trip) } == true
 
     /** Takes the pins that are [taken], and returns them. Not one the user said stands there after [saidUntil]: then it was another. */
     private fun take(atMillis: Long, saidUntil: Long = atMillis, taken: (Parking) -> Boolean): List<Parking> {
@@ -242,13 +321,18 @@ private class TransportPins(
      * For a trip before the open period the time is enough: it has its pin, even if its end now shows elsewhere. So it is for a pin that
      * the user has added something to.
      */
-    private fun isLeftBy(parking: Parking, trip: Trip): Boolean = isAtEndOf(parking.timeMillis, trip) &&
-        (trip.endMillis < open.decisionsSinceMillis || parking.pin?.hasDetails == true || isNear(parking.place, trip.end))
-
-    private fun isAtEndOf(millis: Long, trip: Trip): Boolean = Math.abs(millis - trip.endMillis) < rules.minStop.toMillis()
-
-    private fun isNear(place: Place, other: Place): Boolean = metersBetween(place, other) <= rules.nearMeters
+    private fun isLeftBy(parking: Parking, trip: Trip): Boolean = rules.isAtEndOf(parking.timeMillis, trip) &&
+        (trip.endMillis < open.decisionsSinceMillis || parking.pin?.hasDetails == true || rules.isNear(parking.place, trip.end))
 }
+
+private fun ParkPinRules.isNear(place: Place, other: Place): Boolean = metersBetween(place, other) <= nearMeters
+
+private fun ParkPinRules.isAtEitherEndOf(millis: Long, trip: Trip): Boolean =
+    isAtStartOf(millis, trip) || isAtEndOf(millis, trip)
+
+private fun ParkPinRules.isAtEndOf(millis: Long, trip: Trip): Boolean = Math.abs(millis - trip.endMillis) < minStop.toMillis()
+
+private fun ParkPinRules.isAtStartOf(millis: Long, trip: Trip): Boolean = Math.abs(millis - trip.startMillis) < minStop.toMillis()
 
 /** The closest by [meters], but a tracked vehicle rather than a guess that is less than [nearMeters] closer. */
 private fun <T> List<T>.closest(nearMeters: Double, isTracked: (T) -> Boolean, meters: (T) -> Double): T? {

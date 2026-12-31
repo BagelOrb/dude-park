@@ -114,7 +114,7 @@ data class ParkingEdit(
     /** Whether what is shown stays the vehicle, also after a swap or its undoing, instead of the parking. */
     val isAboutVehicle: Boolean = kind != Kind.SWAPPED,
 ) {
-    enum class Kind { PLACED, SWAPPED, REMOVED }
+    enum class Kind { PLACED, SWAPPED, REMOVED, ASSIGNED }
 }
 
 /**

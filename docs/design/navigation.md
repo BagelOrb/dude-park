@@ -41,8 +41,8 @@ flowchart LR
 
   x_launcher -->|"tap"| s_home
   s_home -->|"+ after the last vehicle, or Add vehicle [nothing to show yet, no backup copy to restore]"| s_add
-  s_home -->|"History button"| s_history
-  s_history -->|"tap a parking"| s_parking
+  s_home -->|"History, in the vehicle menu, or its icon on the map [nothing to show]"| s_history
+  s_history -->|"select a trip, Parking [it left a pin]"| s_parking
   s_home -->|"banner: Tracking details [off or needs action]"| s_tracking
   s_home -->|"Settings button"| s_settings
   s_settings -->|"Tracking"| s_tracking
@@ -52,7 +52,7 @@ flowchart LR
 ```
 
 ## Home
-The History and Settings buttons are there in every state of Home but `m_location`; so is the `+`, after the last vehicle, once there is
+The Settings button is there in every state of Home but `m_location`; so is the `+`, after the last vehicle, once there is
 one to show. `m_location`, `m_parking_move` and the map of `s_add` are
 the same [location chooser](ui.md#location-chooser-locationchooser).
 
@@ -126,6 +126,9 @@ flowchart TD
 flowchart TD
   m_details(["Home: details"])
   s_history["History"]
+  m_trip(["History: a trip selected"])
+  o_history_vehicles{{"Vehicles to choose from"}}
+  o_history_also{{"Walking, Standing still"}}
   s_parking["Parking (page)"]
   g_about["All about a parking"]
   m_parking_move(["Parking: moving the pin"])
@@ -142,8 +145,18 @@ flowchart TD
 
   m_details --- g_about
   s_parking --- g_about
-  s_history -->|"tap a parking"| s_parking
-  s_history -->|"Guesses chip [there are guesses]"| s_history
+  m_answer -->|"History icon [nothing to show]: all trips"| s_history
+  s_history -->|"vehicle chip"| o_history_vehicles
+  o_history_vehicles -->|"All trips, a vehicle or Unassigned"| s_history
+  s_history -->|"filter icon"| o_history_also
+  o_history_also -->|"Walking, Standing still: in place"| o_history_also
+  s_history -->|"scroll the list: other trips on the map"| s_history
+  s_history -->|"tap a row, line or pin: zooms to it"| m_trip
+  m_trip -->|"tap another one"| m_trip
+  m_trip -->|"tap it again: the map goes back"| s_history
+  m_trip -->|"a vehicle or Unassigned [trip has ended]: Undo offered"| m_trip
+  m_trip -->|"Parking [it left a pin]"| s_parking
+  o_vehicle_menu -->|"History [Home]: its trips, or all of a guess or mark"| s_history
   s_parking -->|"⋮ beside the name [something to do]"| o_vehicle_menu
   o_vehicle_menu -->|"Change location [parking is there]: moves only this parking"| m_parking_move
   o_vehicle_menu -->|"Swap vehicle [park pin with another option]"| o_swap
@@ -171,9 +184,12 @@ The note is edited in place. A parking of a ride end (no park pin or mark) has n
 | Node | Answers | Back | Presses | Code |
 |------|---------|------|---------|------|
 | `s_add` | What else do I track, and where is it? | Home | 1 | `AddVehicleScreen` |
-| `s_history` | Where was it before? | Home | 1 | `HistoryScreen` |
-| `s_parking` | All about one past or present parking | `s_history` | 2 | `ParkingScreen` |
-| `m_parking_move` | Where exactly did this one stand? | `s_parking` | 3 | `ParkingScreen` |
+| `s_history` | Where has it been? | Home | 2 | `HistoryScreen` |
+| `m_trip` | How did this trip go, and with what? | `s_history` | 3 | `EntryRow` in `HistoryCard.kt` |
+| `o_history_vehicles` | Whose trips? | closes | 3 | `VehicleFilter` in `HistoryCard.kt` |
+| `o_history_also` | What else than trips? | closes | 3 | `AlsoShown` in `HistoryCard.kt` |
+| `s_parking` | All about one past or present parking | `m_trip` | 4 | `ParkingScreen` |
+| `m_parking_move` | Where exactly did this one stand? | `s_parking` | 5 | `ParkingScreen` |
 | `o_editor` | What is this vehicle called and like? | closes it (also *Done*) | 2 | `VehicleEditor` |
 | `o_swap` | Which vehicle was it really? | closes it (also *Cancel*) | 2 | `SwapDialog` |
 | `o_photo` | What did it look like there? | closes (also tap) | 2 | `PhotoImage` in `Details.kt` |

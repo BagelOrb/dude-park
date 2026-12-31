@@ -67,6 +67,7 @@ class SettingKeysTest {
         pin(SettingKeys.PINS_CATCH_UP_HOURS, "pins.catchUpHours"),
         pin(SettingKeys.PINS_CANDIDATE_HOURS, "pins.candidateHours"),
         pin(SettingKeys.PINS_GUESS_DAYS, "pins.guessDays"),
+        pin(SettingKeys.PINS_HISTORY_TRIPS, "pins.historyTrips"),
         pin(SettingKeys.PINS_ADD_MAP_METERS, "pins.addMapMeters"),
         pin(SettingKeys.PINS_HAND_ACCURACY_METERS, "pins.handAccuracyMeters"),
         pin(SettingKeys.PINS_RING_VIEW_RATIO, "pins.ringViewRatio"),

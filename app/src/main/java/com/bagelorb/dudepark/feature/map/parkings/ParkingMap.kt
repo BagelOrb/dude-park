@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.IntSize
 import com.bagelorb.dudepark.domain.pins.metersBetween
 import com.bagelorb.dudepark.feature.map.Basemap
 import com.bagelorb.dudepark.feature.map.CameraMove
+import com.bagelorb.dudepark.feature.map.CameraPlace
 import com.bagelorb.dudepark.feature.map.CameraTarget
 import com.bagelorb.dudepark.feature.map.GeoPoint
 import com.bagelorb.dudepark.feature.map.NoStreetsIcon
@@ -34,6 +35,12 @@ interface ParkingCamera {
     fun centre(): GeoPoint
 
     fun execute(move: CameraMove)
+
+    /** Where the camera is; only right once the map [has settled][settle]. */
+    val place: CameraPlace
+
+    /** Puts the camera back at a [place]. */
+    fun restore(place: CameraPlace)
 
     /** Ends what the map is still doing by itself after a drag. */
     fun settle()
@@ -69,6 +76,23 @@ class ParkingMapState(internal var before: GeoPoint? = null, ringMeters: Float? 
 
     /** Whether the user moved or zoomed the map, or had it brought to a place, since it last went to a camera. */
     internal var isMoved = false
+
+    /** Where the user had the map before it was sent away from a target, and that target. */
+    private var kept: Pair<CameraTarget, CameraPlace>? = null
+
+    /** The next time that the map is sent to [target], it goes to where it is now instead. */
+    internal fun keepPlaceFor(target: CameraTarget?) {
+        driver?.settle()
+        kept = driver?.let { camera -> target?.let { it to camera.place } }
+    }
+
+    /** Sends the map to [target], or to where the user had it when it was last there. */
+    internal fun show(target: CameraTarget) {
+        val place = kept?.takeIf { it.first == target }?.second
+        if (place == null) driver?.execute(CameraMove.Show(target)) else driver?.restore(place)
+        if (place != null) kept = null
+        isMoved = place != null
+    }
 
     /** What is to be in view, whatever the size of the map, until the user or something else moves it. */
     internal var inView by mutableStateOf(emptyList<GeoPoint>())
@@ -148,20 +172,34 @@ class ParkingMapState(internal var before: GeoPoint? = null, ringMeters: Float? 
     }
 
     companion object {
-        val Saver = listSaver<ParkingMapState, Double>(
+        val Saver = listSaver<ParkingMapState, Any?>(
             save = { state ->
-                (state.centre() ?: state.before)?.let { listOfNotNull(it.latitude, it.longitude, state.ringMeters?.toDouble()) }.orEmpty()
+                val centre = (state.centre() ?: state.before)?.let { doubleArrayOf(it.latitude, it.longitude) }
+                listOf(centre, state.ringMeters, state.kept?.let(::packed))
             },
-            restore = { ParkingMapState(if (it.isEmpty()) null else GeoPoint(it[0], it[1]), it.getOrNull(2)?.toFloat()) },
+            // What an earlier version of the app saved can look otherwise.
+            restore = { saved ->
+                val before = (saved.getOrNull(0) as? DoubleArray)?.let { GeoPoint(it[0], it[1]) }
+                val kept = (saved.getOrNull(2) as? DoubleArray)?.let(::unpacked)
+                ParkingMapState(before, saved.getOrNull(1) as? Float).also { it.kept = kept }
+            },
         )
+
+        private fun packed(kept: Pair<CameraTarget, CameraPlace>): DoubleArray? = with(kept.second) {
+            (kept.first as? CameraTarget.Fit)
+                ?.let { doubleArrayOf(it.south, it.west, it.north, it.east, latitude, longitude, zoom, bearing, tilt) }
+        }
+
+        private fun unpacked(kept: DoubleArray): Pair<CameraTarget, CameraPlace> =
+            CameraTarget.Fit(kept[0], kept[1], kept[2], kept[3]) to CameraPlace(kept[4], kept[5], kept[6], kept[7], kept[8])
     }
 }
 
 /**
- * A map with [markers], the place the phone was last at ([me]) and the [way] of a trip. It goes to [camera] whenever that or the sheet
- * changes and is the user's in between; [coveredPx] at its bottom are under a sheet. A camera that [follows] something, such as a trip that
- * is still growing, no longer does so once the user has moved the map. While the streets are missing it goes to [cameraWithoutStreets]
- * instead, if there is one.
+ * A map with [markers], the place the phone was last at ([me]), the [way] of a trip, and any [trips]. It goes to [camera]
+ * whenever that or the sheet changes and is the user's in between; [coveredPx] at its bottom are under a sheet. A camera that [follows]
+ * something, such as a trip that is still growing, no longer does so once the user has moved the map. While the streets are missing it
+ * goes to [cameraWithoutStreets] instead, if there is one.
  */
 @Composable
 internal fun ParkingMap(
@@ -174,14 +212,16 @@ internal fun ParkingMap(
     way: List<GeoPoint> = emptyList(),
     follows: Any? = null,
     cameraWithoutStreets: CameraTarget? = null,
+    trips: List<TripLine> = emptyList(),
+    onTrip: (Int) -> Unit = {},
     onTap: (PinMarker) -> Unit = {},
 ) {
     val host = rememberMapHost()
     val currentMarkers by rememberUpdatedState(markers)
     val currentOnTap by rememberUpdatedState(onTap)
-    ParkingMapEffects(host, markers, me, way, state::onPan, state::onMove) { index ->
-        currentMarkers.getOrNull(index)?.let(currentOnTap)
-    }
+    val currentOnTrip by rememberUpdatedState(onTrip)
+    val onMarker = { index: Int -> currentMarkers.getOrNull(index)?.let(currentOnTap) ?: Unit }
+    ParkingMapEffects(host, markers, me, way, state::onPan, state::onMove, onMarker, trips) { currentOnTrip(it) }
     val driver = rememberMapCameraDriver(host)
     state.driver = driver
     LaunchedEffect(driver, state) { driver?.watchScale { state.metersPerPx = it } }
@@ -194,8 +234,7 @@ internal fun ParkingMap(
         if (camera == null) return@LaunchedEffect
         val wanted = ShownCamera(camera, coveredPx, state.returns, follows)
         cameras.next(wanted, withoutStreets, state.isMoved)?.let {
-            driver.execute(CameraMove.Show(it))
-            state.isMoved = false
+            state.show(it)
         }
     }
     var size by remember { mutableStateOf(IntSize.Zero) }

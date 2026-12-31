@@ -57,7 +57,7 @@ private fun StandsAt.isAt(other: ParkPin, nearMeters: Double): Boolean =
     other.id == pin?.id || (!isFound && other.isWithin(nearMeters, place))
 
 /** A backup knows a pin by its transport, time and place, so a new one where one has been before is a little later. */
-private fun newPin(pins: List<ParkPin>, vehicle: Vehicle, at: StandsAt, nowMillis: Long): ParkPin {
+internal fun newPin(pins: List<ParkPin>, vehicle: Vehicle, at: StandsAt, nowMillis: Long): ParkPin {
     val taken = pins.filter { it.transport == vehicle.transport }.map { it.timeMillis }.toSet()
     val timeMillis = generateSequence(at.timeMillis) { it + 1 }.first { it !in taken }
     val place = at.place

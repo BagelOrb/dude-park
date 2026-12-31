@@ -33,7 +33,7 @@ internal class BackupRows(
             yieldAll(locs.map { it.timeMillis })
             yieldAll(estimates.map { it.timeMillis })
             yieldAll(marks.map { it.createdMillis })
-            yieldAll(pins.flatMap { listOfNotNull(it.createdMillis, it.removedMillis, it.saidMillis, it.keptMillis) })
+            yieldAll(pins.flatMap { listOfNotNull(it.createdMillis, it.removedMillis, it.saidMillis, it.keptMillis, it.tripSaidMillis) })
             yieldAll(vehicles.map { it.createdMillis })
             settings?.let { yield(it.savedAt.toEpochMilli()) }
         }

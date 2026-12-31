@@ -133,7 +133,7 @@ class HomeContentTest {
                     onAdd = { calls += "add" },
                     onFind = onFind,
                 ),
-                HomeLinks({ calls += "add" }, { calls += "history" }, { calls += "settings" }, null),
+                HomeLinks({ calls += "add" }, { calls += "history $it" }, { calls += "settings" }, null),
                 snackbar,
                 state.shown?.let(::aboutOf),
                 banner = banner,
@@ -277,7 +277,7 @@ class HomeContentTest {
     fun theMenuBesideTheNameHasWhatOneCanDoToTheVehicle() {
         swap = SwapState(listOf(SwapOption.New))
         val host = host()
-        val all = listOf("Swap vehicle", "Change location", "Delete vehicle")
+        val all = listOf("History", "Swap vehicle", "Change location", "Delete vehicle")
         assertTrue("only in the menu", host.texts().none { it in all })
         assertEquals(all, host.entries())
         assertTrue("it closes", host.texts().none { it in all })
@@ -295,7 +295,7 @@ class HomeContentTest {
         val untracked = redCar.copy(name = null, color = null, isTracked = false)
         for (vehicle in listOf(null, untracked)) {
             state = stateOf(CurrentParkings(guesses = listOf(car.copy(vehicle = vehicle))))
-            assertEquals(listOf("Change location"), host().entries())
+            assertEquals(listOf("History", "Change location"), host().entries())
         }
     }
 
@@ -550,12 +550,22 @@ class HomeContentTest {
     }
 
     @Test
-    fun historyAndSettingsAreOnePressAway() {
+    fun theHistoryIsThatOfTheVehicleShown() {
+        state = stateOf(CurrentParkings(listOf(car.copy(vehicle = redCar))))
         val host = host()
-        host.press("Parking history")
-        host.press("Settings")
+        assertFalse("only in the menu", "History" in host.descriptions())
 
-        assertEquals(listOf("history", "settings"), calls.takeLast(2))
+        host.choose("History")
+        assertEquals("history ${redCar.id}", calls.last())
+
+        state = stateOf(CurrentParkings(guesses = listOf(car.copy(vehicle = null)))).copy(mode = HomeMode.DETAILS)
+        host.idle()
+        host.choose("History")
+        assertEquals("history null", calls.last())
+
+        state = stateOf(CurrentParkings())
+        host.idle()
+        assertTrue("also without a vehicle", "History" in host.descriptions())
     }
 
     @Test
@@ -599,7 +609,7 @@ class HomeContentTest {
         host.choose("Change location")
 
         assertTrue(host.descriptions().containsAll(listOf("Search", "My location")))
-        assertTrue(host.descriptions().none { it in listOf("Add vehicle", "Parking history", "Settings") })
+        assertTrue(host.descriptions().none { it in listOf("Add vehicle", "History", "Settings") })
         host.press("Cancel")
         assertTrue("Settings" in host.descriptions())
     }

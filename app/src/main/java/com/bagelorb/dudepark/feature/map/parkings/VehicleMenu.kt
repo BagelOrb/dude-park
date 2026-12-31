@@ -40,13 +40,23 @@ private val PopupSaver = Saver<MutableState<VehiclePopup?>, Boolean>(
 )
 
 /**
- * What the menu beside the name of a vehicle does: another vehicle, another place, or no longer following it; null for what can't be
- * done.
+ * What the menu beside the name of a vehicle does: its trips, another vehicle, another place, or no longer following it; null for what
+ * can't be done.
  */
-internal class VehicleActionsMenu(val onSwap: (() -> Unit)?, val onMove: (() -> Unit)?, val onDelete: (() -> Unit)?)
+internal class VehicleActionsMenu(
+    val onHistory: (() -> Unit)?,
+    val onSwap: (() -> Unit)?,
+    val onMove: (() -> Unit)?,
+    val onDelete: (() -> Unit)?,
+)
 
-/** What can be done to the vehicle of [parking], for which a [popup] opens. */
-internal fun AboutParking.menuOf(parking: Parking, popup: MutableState<VehiclePopup?>) = VehicleActionsMenu(
+/** What can be done to the vehicle of [parking], for which a [popup] opens, and [onHistory] where that leads to its trips. */
+internal fun AboutParking.menuOf(
+    parking: Parking,
+    popup: MutableState<VehiclePopup?>,
+    onHistory: (() -> Unit)? = null,
+) = VehicleActionsMenu(
+    onHistory,
     onSwap = { popup.value = VehiclePopup.SWAP }.takeIf { state.swap.options.isNotEmpty() },
     // What isn't there any more, or was never set, has no place to correct, but on Home it can be parked elsewhere.
     onMove = edits.details.onMove.takeIf { state.canMove || edits.changesWhatLeft },
@@ -57,7 +67,7 @@ internal fun AboutParking.menuOf(parking: Parking, popup: MutableState<VehiclePo
 /** The button that opens the [menu]; nothing when that would be empty. */
 @Composable
 internal fun VehicleMenuButton(menu: VehicleActionsMenu) {
-    if (menu.onSwap == null && menu.onMove == null && menu.onDelete == null) return
+    if (listOf(menu.onHistory, menu.onSwap, menu.onMove, menu.onDelete).all { it == null }) return
     var isOpen by remember { mutableStateOf(false) }
 
     @Composable
@@ -72,6 +82,7 @@ internal fun VehicleMenuButton(menu: VehicleActionsMenu) {
     Box {
         IconButton(onClick = { isOpen = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.vehicle_menu)) }
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
+            Entry(R.string.history_title, menu.onHistory)
             Entry(R.string.swap_open, menu.onSwap)
             Entry(R.string.change_location, menu.onMove)
             Entry(R.string.vehicle_delete, menu.onDelete)

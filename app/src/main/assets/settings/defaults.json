@@ -54,6 +54,7 @@
     {"key": "pins.catchUpHours", "type": "int", "unit": "h", "default": 24, "min": 1, "max": 168, "group": "pins"},
     {"key": "pins.candidateHours", "type": "int", "unit": "h", "default": 24, "min": 1, "max": 168, "group": "pins"},
     {"key": "pins.guessDays", "type": "int", "unit": "d", "default": 14, "min": 1, "max": 365, "group": "pins"},
+    {"key": "pins.historyTrips", "type": "int", "default": 10, "min": 1, "max": 100, "group": "pins"},
     {"key": "pins.addMapMeters", "type": "int", "unit": "m", "default": 5000, "min": 200, "max": 50000, "group": "pins"},
     {"key": "pins.handAccuracyMeters", "type": "int", "unit": "m", "default": 10, "min": 1, "max": 1000, "group": "pins"},
     {"key": "pins.ringViewRatio", "type": "double", "default": 4.0, "min": 2.5, "max": 20, "group": "pins"},

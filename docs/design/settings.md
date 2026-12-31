@@ -170,6 +170,7 @@ and the limits of `core.exits`, which must also work when the settings are what 
 | `pins.vehicleColor`, `pins.bicycleColor` | enum | `blue`, `green` | the colours of `PinColor` | |
 | `pins.candidateHours` | int | 24 | 1–168 | h |
 | `pins.guessDays` | int | 14 | 1–365 | d |
+| `pins.historyTrips` | int | 10 | 1–100 | |
 | `pins.addMapMeters` | int | 5000 | 200–50000 | m |
 | `pins.handAccuracyMeters` | int | 10 | 1–1000 (also of the ring itself) | m |
 | `pins.ringViewRatio` | double | 4.0 | 2.5–20 | |

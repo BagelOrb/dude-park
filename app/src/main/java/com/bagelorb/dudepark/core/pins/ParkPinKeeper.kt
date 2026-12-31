@@ -161,11 +161,12 @@ class ParkPinKeeper(
         val ridden = track.ridden()
         val unsettled = unsettledSince(ridden, rules, recent)
         // The first part of the log read may miss the beginning of what it shows.
-        val undecided = minOf(if (settled == null) unsettled else minOf(settled, unsettled), reopenedSince(changed, rules))
+        val reopened = reopenedSince(changed, rules)
+        val undecided = minOf(if (settled == null) unsettled else minOf(settled, unsettled), reopened ?: Instant.MAX)
         val known = restored.knownUntil?.let { minOf(it, now) } ?: Instant.MIN // a clock that was set back mustn't freeze them
         val decisionsSince = maxOf(undecided, from + lookback, known)
         val tripsAfter = maxOf(settled ?: if (isCut) from + lookback else from, known)
-        val open = OpenPeriod(tripsAfter.toEpochMilli(), decisionsSince.toEpochMilli())
+        val open = OpenPeriod(tripsAfter.toEpochMilli(), decisionsSince.toEpochMilli(), reopened?.toEpochMilli())
         val trips = tripsOf(ridden, rules, now, closed, isCut)
         val changes = pinChanges(pins.parkedOrSince(from.toEpochMilli()), trips, rules, open)
         // A look that is cut short once the pins are stored leaves them for the next to pass on.
@@ -180,8 +181,8 @@ class ParkPinKeeper(
     }
 
     /** From when on the pins are open again after a change of classes; a trip begins and ends only about where its class changes. */
-    private fun reopenedSince(changed: ClassChange?, rules: ParkPinRules): Instant =
-        if (changed == null) Instant.MAX else Instant.ofEpochMilli(changed.sinceMillis) - rules.minStop.multipliedBy(2)
+    private fun reopenedSince(changed: ClassChange?, rules: ParkPinRules): Instant? =
+        changed?.let { Instant.ofEpochMilli(it.sinceMillis) - rules.minStop.multipliedBy(2) }
 
     /**
      * The track since [from] and whether the log goes on before it; null when it can hold no trip: every loc is within half of

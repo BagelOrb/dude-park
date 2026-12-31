@@ -72,12 +72,14 @@ any other table of Room than the log ──▶ ChangeBackup ──▶ BackupRefr
 
 Beside it `BlindWatch` watches for a [recording that records nothing](location.md#blind).
 
-The parkings, on the home screen, the history and the details:
+The parkings, on the home screen and in the details, and the trips in the history:
 
 ```text
 own park pins, parking marks ──▶ ParkingFinder.current ──▶ HomeViewModel ──▶ HomeScreen
 own log ──▶ readTrackLog ──────▶ ParkingFinder.others, .trip
+                     └──────▶ TripHistory (a day at a time) ──▶ HistoryViewModel ──▶ HistoryScreen
 
+history ──▶ VehicleActions.assign
 screen ──▶ ParkingActions ──▶ VehicleActions ──▶ park pins, vehicles (own data only)
                  └──▶ ParkingDetails, when a parking is only moved
 details of a parking ──▶ ParkingDetails ──▶ place and note on own parking marks, park pins; parking photos

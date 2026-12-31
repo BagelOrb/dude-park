@@ -74,6 +74,7 @@ import com.bagelorb.dudepark.core.parkings.ParkingDetails
 import com.bagelorb.dudepark.core.parkings.ParkingFinder
 import com.bagelorb.dudepark.core.parkings.ParkingNotification
 import com.bagelorb.dudepark.core.parkings.StoredParkingActions
+import com.bagelorb.dudepark.core.parkings.TripHistory
 import com.bagelorb.dudepark.core.pictures.ContentPictureReader
 import com.bagelorb.dudepark.core.pictures.PictureReader
 import com.bagelorb.dudepark.core.pictures.fileAuthorityOf
@@ -238,6 +239,9 @@ class AppContainer(context: Context) {
 
     /** The parkings, always those in my own data. */
     val parkingFinder = ParkingFinder(ownData, parkPinRepository, vehicleRepository, clock, Dispatchers.Default)
+
+    /** The trips up to now, always those in my own data; made anew each time the history is opened. */
+    fun tripHistory() = TripHistory(ownData, parkPinRepository, clock, Dispatchers.Default)
 
     private val parkingNotification: ParkingNotification = SystemParkingNotification(appContext)
     private val parkingAnnouncer = ParkingAnnouncer(

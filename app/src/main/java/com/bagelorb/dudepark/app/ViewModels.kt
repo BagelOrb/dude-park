@@ -51,7 +51,8 @@ fun AppContainer.detailsViewModel(source: ParkingSource) = DetailsViewModel(sour
 fun AppContainer.vehicleViewModel(pinId: Long) =
     VehicleViewModel(pinId, parkingFinder, vehicleActions, pictureReader, settingsRepository)
 
-fun AppContainer.historyViewModel() = HistoryViewModel(parkingFinder, settingsRepository)
+/** Of the trips up to now, those of the vehicle with [vehicleId] first, if it is not null. */
+fun AppContainer.historyViewModel(vehicleId: Long?) = HistoryViewModel(tripHistory(), vehicleActions, settingsRepository, vehicleId)
 
 fun AppContainer.trackingViewModel() =
     TrackingViewModel(locRepository, activityEstimateRepository, trackingState, trackingController, locationPrerequisites)

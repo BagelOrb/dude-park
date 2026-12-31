@@ -139,6 +139,30 @@ class ParkPinRepositoryTest {
     }
 
     @Test
+    fun whatIsTakenBackIsEveryRemovalButOneByTheUser() = runBlocking {
+        add(new(1000).copy(takenMillis = 1500), new(2000), new(3000))
+        val before = pins.observeAll().first().drop(1)
+        val by = listOf(PinRemoval.By.CORRECTION, PinRemoval.By.USER)
+        val after = before.zip(by) { pin, who -> pin.copy(removal = PinRemoval(3500, who)) }
+        checkNotNull(pins.replace(before, after, setOf(1, 2, 3)))
+
+        pins.apply(PinChanges(emptyMap(), setOf(1, 2, 3), emptyList()))
+
+        assertEquals(listOf(1L, 2L), parked().map { it.id })
+    }
+
+    @Test
+    fun aTripCanTakeAPinAtAnotherTimeButNotOneThatTheUserRemoved() = runBlocking {
+        add(new(1000).copy(takenMillis = 1500), new(2000))
+        pins.remove(2)
+        val byUser = pins.observeAll().first().last().removal
+
+        pins.apply(PinChanges(mapOf(1L to 1000L, 2L to 2000L), emptySet(), emptyList()))
+
+        assertEquals(listOf(PinRemoval(1000, PinRemoval.By.TRIP), byUser), pins.observeAll().first().map { it.removal })
+    }
+
+    @Test
     fun twoUntrackedVehiclesThatTurnOutToBeOneBecomeOneRow() = runBlocking {
         add(new(1000), NewPin(Transport.VEHICLE, 2000, Place(52.9, 4.5)))
         pins.linkVehicles(500.0)

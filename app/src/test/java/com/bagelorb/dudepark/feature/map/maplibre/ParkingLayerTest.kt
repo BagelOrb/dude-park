@@ -6,7 +6,9 @@ import com.bagelorb.dudepark.core.ui.PinIcon
 import com.bagelorb.dudepark.core.ui.PinLook
 import com.bagelorb.dudepark.feature.map.GeoPoint
 import com.bagelorb.dudepark.feature.map.parkings.PinMarker
+import com.bagelorb.dudepark.feature.map.parkings.TripLine
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.experimental.categories.Category
 import org.maplibre.geojson.LineString
@@ -22,6 +24,23 @@ class ParkingLayerTest {
 
         assertEquals(listOf(5.0 to 52.0, 5.2 to 52.1), line.coordinates().map { it.longitude() to it.latitude() })
         assertEquals(0, ParkingLayer.wayFeatures(way.take(1)).features()!!.size)
+    }
+
+    @Test
+    fun eachTripIsALineOrADotInItsColourAndTheSelectedOneStandsOut() {
+        val way = listOf(GeoPoint(52.0, 5.0), GeoPoint(52.1, 5.2))
+        val trips = listOf(
+            TripLine(way, 0xFFD32F2F.toInt(), TripLine.Emphasis.FADED), TripLine(emptyList(), 0, TripLine.Emphasis.NORMAL),
+            TripLine(way.take(1), 0xFF00B894.toInt(), TripLine.Emphasis.SELECTED),
+        )
+
+        val (line, dot) = ParkingLayer.tripFeatures(trips).features()!!
+
+        assertEquals(listOf("LineString", "Point"), listOf(line, dot).map { it.geometry()!!.type() })
+        assertEquals("their place in the list", listOf(0, 2), listOf(line, dot).map { it.getNumberProperty(ParkingLayer.INDEX_PROPERTY).toInt() })
+        assertEquals("#d32f2f", line.getStringProperty(ParkingLayer.COLOR_PROPERTY))
+        fun value(name: String) = listOf(line, dot).map { it.getNumberProperty(name).toFloat() }
+        assertTrue(value(ParkingLayer.OPACITY_PROPERTY).let { it[0] < it[1] } && value(ParkingLayer.WIDTH_PROPERTY).let { it[0] < it[1] })
     }
 
     @Test

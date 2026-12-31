@@ -29,6 +29,11 @@ sealed interface PinMarker {
     data class Numbered(override val position: GeoPoint, override val accuracyMeters: Float?, val number: Int) : PinMarker
 }
 
+/** One of several trips on the map, in the [color] of its vehicle. A [way] of one place is where the phone stood still. */
+data class TripLine(val way: List<GeoPoint>, val color: Int, val emphasis: Emphasis) {
+    enum class Emphasis { NORMAL, FADED, SELECTED }
+}
+
 internal fun Place.toGeoPoint() = GeoPoint(latitude, longitude)
 
 internal fun GeoPoint.toPlace() = Place(latitude, longitude)

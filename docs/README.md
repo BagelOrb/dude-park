@@ -28,6 +28,7 @@ current: docs change in the same PR as the code they describe.
 - [Spec: Tracked vehicles](specs/tracked-vehicles.md): the vehicles the app follows; guesses look like guesses and can be off; adding one by hand; tickets T49–T52
 - [Spec: Adaptive sampling](specs/adaptive-sampling.md): fewer locs where nothing is expected to change, without losing parkings
 - [Spec: Notification after parking](specs/parking-notification.md): says where a vehicle was parked once a trip has ended; when, for which vehicles, how it follows
+- [Spec: Trip history](specs/trip-history.md): the trips of a vehicle, or all, on a map with a list; giving a trip to another vehicle
 - [Glossary](glossary.md): the words we use
 
 ## Design

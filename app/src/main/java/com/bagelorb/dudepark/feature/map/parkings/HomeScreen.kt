@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.BottomSheetScaffold
@@ -47,16 +46,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
+import com.bagelorb.dudepark.core.model.isGuess
 import com.bagelorb.dudepark.domain.parkings.Parking
 import com.bagelorb.dudepark.domain.parkings.ParkingSource
 import com.bagelorb.dudepark.feature.map.GeoPoint
@@ -67,7 +67,8 @@ import kotlinx.coroutines.flow.drop
 /** Where the home screen leads. */
 class HomeLinks(
     val onAdd: () -> Unit,
-    val onHistory: () -> Unit,
+    /** To the trips of the tracked vehicle with this id, or to all when it is null, as for a guess. */
+    val onHistory: (vehicleId: Long?) -> Unit,
     val onSettings: () -> Unit,
     /** Starts looking for where a drive or ride ends; null while the app does that already. */
     val onFind: (() -> Unit)?,
@@ -249,7 +250,7 @@ internal fun HomeContent(
     SheetFollowsMode(scaffold, state.mode, canRaise = parking != null, actions.onMode)
     LeavingMode(state.mode, state.back, actions.onMode)
     val popup = key(parking?.source) { rememberVehiclePopup() }
-    val vehicle = if (parking != null) about?.buttonsOf(parking, popup, state.mode) else null
+    val vehicle = if (parking != null) about?.buttonsOf(parking, popup, state.mode, links.onHistory) else null
     BottomSheetScaffold(
         sheetContent = {
             Column(Modifier.onSizeChanged { peekPx = it.height }, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -281,8 +282,15 @@ internal fun HomeContent(
             Column(Modifier.fillMaxWidth().statusBarsPadding().padding(8.dp)) {
                 banner()
                 Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MapButton(Icons.AutoMirrored.Filled.List, R.string.history_title, links.onHistory)
-                    MapButton(Icons.Filled.Settings, R.string.settings_title, links.onSettings)
+                    // Else it is in the menu of the vehicle.
+                    if (state.current != null && parking == null) {
+                        FilledTonalIconButton(onClick = { links.onHistory(null) }) {
+                            Icon(painterResource(R.drawable.ic_history), contentDescription = stringResource(R.string.history_title))
+                        }
+                    }
+                    FilledTonalIconButton(onClick = links.onSettings) {
+                        Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title))
+                    }
                 }
             }
         }
@@ -308,8 +316,13 @@ private fun SheetDetails(about: AboutParking, parking: Parking, popup: MutableSt
 }
 
 /** The icon is for editing only in the raised sheet: the answer is for finding it. */
-private fun AboutParking.buttonsOf(parking: Parking, popup: MutableState<VehiclePopup?>, mode: HomeMode) = VehicleButtons(
-    menuOf(parking, popup),
+private fun AboutParking.buttonsOf(
+    parking: Parking,
+    popup: MutableState<VehiclePopup?>,
+    mode: HomeMode,
+    onHistory: (Long?) -> Unit,
+) = VehicleButtons(
+    menuOf(parking, popup, onHistory = { onHistory(parking.vehicle?.takeUnless { it.isGuess }?.id) }),
     onIcon = { popup.value = VehiclePopup.EDITOR }.takeIf { mode.isRaised && edits.vehicleAt(parking) != null },
 )
 
@@ -338,11 +351,6 @@ private fun LeavingMode(mode: HomeMode, back: HomeMode, onMode: (HomeMode) -> Un
 /** The share of the screen that what is below the answer may take, so that the map stays in view above it. */
 internal const val BELOW_SHARE = 0.4f
 
-@Composable
-private fun MapButton(icon: ImageVector, description: Int, onClick: () -> Unit) {
-    FilledTonalIconButton(onClick = onClick) { Icon(icon, contentDescription = stringResource(description)) }
-}
-
 /** The sheet is up exactly while the details are shown, whether a button or the finger did it; without a parking there are none. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -365,7 +373,7 @@ private fun SheetFollowsMode(scaffold: BottomSheetScaffoldState, mode: HomeMode,
 }
 
 @Composable
-private fun ParkingEditSnackbar(
+internal fun ParkingEditSnackbar(
     outcomes: Flow<ParkingEdit>,
     snackbar: SnackbarHostState,
     onUndo: (ParkingEdit) -> Unit,
@@ -388,6 +396,7 @@ internal fun Context.outcomeText(edit: ParkingEdit): String {
     return when (edit.kind) {
         ParkingEdit.Kind.PLACED -> getString(R.string.home_corrected)
         ParkingEdit.Kind.SWAPPED -> getString(R.string.home_swapped)
+        ParkingEdit.Kind.ASSIGNED -> getString(R.string.history_assigned)
         ParkingEdit.Kind.REMOVED -> undo.removed.let { getString(R.string.home_removed, nameText(it, it?.transport)) }
     }
 }
