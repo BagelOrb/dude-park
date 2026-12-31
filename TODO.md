@@ -5,7 +5,7 @@ phone, so there are no phone-check items. Finished items are removed; the specs 
 
 - **Order** is importance: first what loses data or parkings, or keeps the app from daily use; then what makes the answer better or
   quicker; then comfort, and what only a public release needs. Move an item when that changes.
-- **Number:** an item keeps its DP number when it moves, and a number is never used again. Next free number: DP-42.
+- **Number:** an item keeps its DP number when it moves, and a number is never used again. Next free number: DP-54.
 - **Size** is a rough guess: S is one small PR, M one or two, L several.
 - **Chosen:** the owner said to do it, so it goes before the others under its heading. **Postponed:** not to be started until the owner says so.
 - **Needs a decision:** the owner answers first; a proposal helps. New ideas start in the [brainstorm](docs/product/brainstorm.md).
@@ -15,8 +15,8 @@ phone, so there are no phone-check items. Finished items are removed; the specs 
 | State | Items |
 |-------|-------|
 | Chosen, not started | DP-20, DP-25 |
-| Waits for the owner | DP-10, DP-11, DP-27, DP-28, DP-30, DP-34, DP-37 |
-| Open, not chosen yet | DP-26, DP-29, DP-32, DP-33, DP-35, DP-36, DP-38, DP-39, DP-41 |
+| Waits for the owner | DP-10, DP-11, DP-27, DP-28, DP-30, DP-34, DP-37, DP-50 |
+| Open, not chosen yet | DP-26, DP-29, DP-32, DP-33, DP-35, DP-36, DP-38, DP-39, DP-41 to DP-49, DP-51 to DP-53 |
 | Postponed by the owner | DP-15, DP-19, DP-22, DP-23, DP-24, DP-31 |
 
 ## Highest
@@ -26,7 +26,7 @@ Nothing now.
 ## High
 
 ### DP-10: Reserve a vehicle for the next trip
-Feature · M · needs a decision · related DP-20
+Feature · M · needs a decision · related DP-20, DP-45
 
 Where several vehicles stand together, such as at home, the next trip takes the closest pin, which may be the wrong vehicle. A reservation makes it take the right one.
 
@@ -87,7 +87,154 @@ Steps:
 
 **See:** [Park pins](docs/specs/park-pins.md)
 
+### DP-42: Selecting a vehicle doesn't open its card
+Improvement · S · ready · related DP-43, DP-45, DP-46
+
+Selecting another vehicle raises the sheet with its details. It should only show that vehicle; opening the card is up to the user. This reverses a [decision](docs/decisions.md) of 2026-12-29.
+
+- [ ] Selecting a vehicle, by its chip or its pin, leaves the sheet as low or as high as it was
+- [ ] Settle when the map shows the whole last trip, as that now comes with the details
+- [ ] Update the decision log and the docs
+
+**Done when:** With the card closed, selecting another vehicle shows its answer and the card stays closed.
+
+**See:** [User interface](docs/design/ui.md), [Navigation](docs/design/navigation.md)
+
+### DP-43: No flicker when the vehicle's card opens
+Bug · S · ready · related DP-42
+
+The sheet slides up smoothly, then the layout changes abruptly: some unused vertical space suddenly collapses. Probably the room for the navigation bar under the answer, which `HomeScreen` takes away at once when the sheet's mode changes; not reproduced yet.
+
+- [ ] Reproduce it, by dragging and by tapping the handle
+- [ ] Let that space shrink along with the sheet, and check what else changes at that moment: the pencil, *Share* and the map's camera
+
+**Done when:** Opening and closing the card is one smooth movement, without a jump in the layout.
+
+**See:** [User interface](docs/design/ui.md)
+
+### DP-44: Show the distance as just "350 m"
+Improvement · S · ready
+
+"350 m from where you were at 14:05" takes a line of its own. Only the distance is needed.
+
+- [ ] Shorten it to the distance alone
+- [ ] Find it a place that takes no vertical space, such as on the line of the name or the time
+
+**Done when:** The distance reads like "350 m", and the closed card is a line lower.
+
+**See:** [User interface](docs/design/ui.md)
+
+### DP-45: *Navigate* only on the opened card
+Improvement · S · ready · related DP-10, DP-42
+
+The button should not be visible while the card is closed, only when it is open. The specs now promise it on the closed card, so they change too.
+
+- [ ] Hide *Navigate* while the card is closed
+- [ ] Settle whether *Mark as parked*, which takes the same place for a vehicle that has left, goes along
+- [ ] Update the specs and the docs
+
+**Done when:** The closed card has no *Navigate*, and opening it shows the button.
+
+**See:** [Parking first](docs/specs/spot-first-ui.md), [User interface](docs/design/ui.md)
+
+### DP-46: Highlight the selected vehicle's pin
+Improvement · S · ready · related DP-42, DP-47
+
+On Home all pins look alike, so the map doesn't show which one the card is about.
+
+- [ ] Make the selected vehicle's pin stand out, such as by size or a ring, and draw it on top. Fading the others is taken: a faded pin means that the vehicle has left
+
+**Done when:** With several vehicles on the map, it is clear at a glance which one is selected.
+
+**See:** [User interface](docs/design/ui.md)
+
+### DP-47: Trips in the colour of the vehicle's pin
+Improvement · S · ready · related DP-46
+
+The trip history already does this, but Home and the page of a parking draw the trip in a fixed blue, the same as the dot for the user.
+
+- [ ] Draw the trip in the colour of the vehicle's pin on every map that shows a vehicle's trip
+
+**Done when:** A vehicle's trip and its pin have the same colour on every such map.
+
+**See:** [Trip history](docs/specs/trip-history.md), [User interface](docs/design/ui.md)
+
+### DP-48: Smooth zooming on the map
+Improvement · M · ready
+
+When the app moves or zooms the map, it jumps at once. It should be a fast, smooth movement that speeds up and slows down, perhaps zooming out a bit extra on the way when that makes it feel smoother.
+
+- [ ] Animate the moves the app makes in `MapCameraDriver`; try MapLibre's own animations first
+- [ ] Settle which moves stay instant, such as the first one at opening
+- [ ] A touch on the map stops the movement, and a new move takes over from where the map is
+- [ ] Update the docs, which say that every move is instant
+
+**Done when:** Selecting another vehicle glides the map there quickly, without a jump.
+
+**See:** [User interface](docs/design/ui.md)
+
 ## Low
+
+### DP-49: One form for adding and changing a vehicle
+Improvement · M · ready · related DP-50
+
+Adding a vehicle offers fewer choices than changing one: the colour and the picture are missing. The two screens share some parts but each has its own form and state, so they drifted apart.
+
+- [ ] One shared form with all choices: name, number plate, icon, logo, colour and picture
+- [ ] Use it for both adding and changing, and remove the separate versions
+- [ ] Save the colour and the picture with a new vehicle
+
+**Done when:** Both screens show the same choices from the same code, so a new choice appears in both.
+
+**See:** [User interface](docs/design/ui.md)
+
+### DP-50: Better icons to tell vehicles apart
+Improvement · M · needs a decision · related DP-49
+
+The icons include public transport, but nobody needs to know where they parked a bus or a train. Vehicles now differ by icon, colour, logo or picture, name and number plate.
+
+- [ ] Remove the public transport icons, also from the settings; a vehicle that already has one keeps a sensible look
+- [ ] Think through how to tell vehicles apart, such as text or initials on the pin, and two vehicles of the same kind. Propose it to the owner with pictures
+- [ ] Redo the set of icons to match. The icon also says which kind of trip moves the vehicle, so a pin with only text needs another way to say that
+
+**Done when:** No public transport icon can be chosen, and two cars can be told apart on the map without tapping them.
+
+**See:** [Park pins](docs/specs/park-pins.md), [User interface](docs/design/ui.md)
+
+### DP-51: Show the battery use in the settings
+Improvement · S · ready · related DP-53
+
+The app estimates its battery use, but the page is only reachable with developer mode on.
+
+- [ ] Make it reachable from the settings menu for everyone, still clearly as an estimate
+
+**Done when:** Without developer mode, the estimated battery use can be found from the settings menu.
+
+**See:** [Battery](docs/design/battery.md), [Navigation](docs/design/navigation.md)
+
+### DP-52: About as a menu
+Improvement · S · ready
+
+About is one long page with all its sections below each other.
+
+- [ ] Make each section a menu item that opens its own page
+- [ ] *Copy all* still covers every section
+- [ ] Update the spec, which asks for one plain overview
+
+**Done when:** About fits on one screen as a short menu, and every section is one tap away.
+
+**See:** [About overview](docs/specs/about-overview.md), [Navigation](docs/design/navigation.md)
+
+### DP-53: No "(advanced)" in the categories of *Advanced*
+Improvement · S · ready · related DP-51
+
+Three categories, such as "Battery use (advanced)", repeat the title of the page they are on.
+
+- [ ] Remove "(advanced)" from those titles, and from the settings spec
+
+**Done when:** No category on the *Advanced* page mentions "(advanced)".
+
+**See:** [Settings](docs/specs/settings.md)
 
 ### DP-26: Proper icons and a calm notification
 Bug · S · ready
