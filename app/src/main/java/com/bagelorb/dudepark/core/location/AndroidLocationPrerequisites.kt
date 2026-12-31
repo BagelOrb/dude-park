@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.core.location
 
 import android.Manifest
+import android.app.ActivityManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -31,6 +32,11 @@ class AndroidLocationPrerequisites(private val context: Context) : LocationPrere
 
     override fun backgroundLocationGranted() =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+
+    override fun backgroundRestricted(): Boolean? {
+        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) manager.isBackgroundRestricted else null
+    }
 
     override fun isLocationEnabled(): Boolean {
         val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager

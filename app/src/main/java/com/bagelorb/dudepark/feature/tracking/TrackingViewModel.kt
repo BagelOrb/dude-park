@@ -19,8 +19,11 @@ import kotlinx.coroutines.launch
 /** Why tracking can't run (or start) right now. */
 enum class TrackingProblem { PermissionDenied, ApproximateOnly, LocationOff }
 
-/** A permission that tracking works without, but not as well. */
+/** Something the user could still allow: tracking can start without it, but doesn't work as well. */
 enum class TrackingHint {
+    /** The phone restricts the app in the background, and may end tracking there. */
+    BackgroundRestricted,
+
     /** Without background location Android may not let tracking resume after it ended the app. */
     MayNotResume,
 
@@ -132,6 +135,7 @@ class TrackingViewModel(
         emptyList()
     } else {
         listOfNotNull(
+            TrackingHint.BackgroundRestricted.takeIf { prerequisites.backgroundRestricted() == true },
             TrackingHint.MayNotResume.takeUnless { prerequisites.backgroundLocationGranted() },
             TrackingHint.NotificationHidden.takeUnless { prerequisites.notificationsGranted() },
         )

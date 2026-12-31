@@ -14,7 +14,8 @@ import org.junit.experimental.categories.Category
 class AboutRowsTest {
     private val texts = AboutTexts(
         missing = "—", never = "never", none = "none", available = "available", noPlayServices = "no-play-services", notGranted = "not-granted",
-        precise = "precise", approximate = "approximate", denied = "denied", granted = "granted",
+        precise = "precise", approximate = "approximate", denied = "denied", granted = "granted", allowed = "allowed",
+        restricted = "restricted",
     )
 
     private val data = AboutData(
@@ -28,7 +29,9 @@ class AboutRowsTest {
         activityRecognition = ActivityRecognitionStatus.Available,
         maplibreVersion = "13.8.0",
         tilesHost = "tiles.openfreemap.org",
-        permissions = PermissionStates(LocationAccess.Precise, backgroundLocation = false, notifications = true, activityRecognition = true),
+        permissions = PermissionStates(
+            LocationAccess.Precise, backgroundLocation = false, notifications = true, activityRecognition = true, backgroundRestricted = false,
+        ),
         locCount = 1234,
         estimateCount = 56,
         parkingMarkCount = 3,
@@ -58,6 +61,7 @@ class AboutRowsTest {
                 R.string.about_group_permissions to listOf(
                     R.string.about_permission_location, R.string.about_permission_background_location,
                     R.string.about_permission_notifications, R.string.about_permission_activity,
+                    R.string.about_background_use,
                 ),
                 R.string.about_group_data to listOf(
                     R.string.about_locs, R.string.about_activity_estimates, R.string.about_parking_marks, R.string.about_oldest_loc,
@@ -117,6 +121,15 @@ class AboutRowsTest {
         assertEquals("denied", value(R.string.about_permission_background_location))
         assertEquals("granted", value(R.string.about_permission_notifications))
         assertEquals("granted", value(R.string.about_permission_activity))
+    }
+
+    @Test
+    fun backgroundUseIsAllowedRestrictedOrUnknown() {
+        assertEquals("allowed", value(R.string.about_background_use))
+        fun backgroundUse(restricted: Boolean?) =
+            value(R.string.about_background_use, data.copy(permissions = data.permissions.copy(backgroundRestricted = restricted)))
+        assertEquals("restricted", backgroundUse(true))
+        assertEquals("—", backgroundUse(null))
     }
 
     @Test

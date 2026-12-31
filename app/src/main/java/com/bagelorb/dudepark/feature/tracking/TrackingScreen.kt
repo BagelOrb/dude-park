@@ -170,6 +170,7 @@ internal fun blindnessText(blindness: Blindness): Int = when (blindness) {
 
 @StringRes
 private fun hintText(hint: TrackingHint): Int = when (hint) {
+    TrackingHint.BackgroundRestricted -> R.string.home_hint_background_restricted
     TrackingHint.MayNotResume -> R.string.home_hint_may_not_resume
     TrackingHint.NotificationHidden -> R.string.home_hint_notification_hidden
 }

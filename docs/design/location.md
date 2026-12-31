@@ -42,6 +42,14 @@ What this costs: [battery](battery.md).
     `NotResumed` at once in both cases.
   - The tap on that notification goes to the service: one started by a tap on a notification may use location without "Allow all the time".
   - `BOOT_COMPLETED` comes after the first unlock, so nothing is recorded between a reboot at night and that.
+- <a id="restricted"></a>**Restricted in the background:** the user, or the phone's battery saving, can set the app to *Restricted*. Then Android
+  [takes a foreground service out of the foreground](https://developer.android.com/topic/performance/background-optimization) once the
+  app isn't on the screen, and holds back `BOOT_COMPLETED`, so tracking neither lasts nor resumes. `LocationPrerequisites.backgroundRestricted()`
+  reads it (`ActivityManager.isBackgroundRestricted`, Android 9+); the tracking screen hints at it, and About shows it. The app can't lift it,
+  and Android has no documented screen for the battery use of one app, so the button opens the app's settings, which lead there.
+  - Not read: whether battery optimisation is on, as it is for nearly every app and doesn't end tracking; and the standby bucket, which
+    is about jobs and alarms.
+  - Not known: whether Samsung's lists of sleeping apps are reported this way too.
 - **Notification** (`TrackingNotifications`): Android 13+ lets the user swipe it
   away; its delete intent makes the service post it again, but never starts
   tracking (the swipe may arrive after *Stop*).
