@@ -88,25 +88,6 @@ Steps:
 
 **See:** [Park pins](docs/specs/park-pins.md)
 
-### DP-17: Stop copying the whole database every half hour
-Improvement · M · chosen · related DP-15, DP-23
-
-**Why there is a copy at all:** the database is in the app's private storage, which Android deletes with the app, and a file can get damaged. The copy in `Documents/DudePark/` survives both. It doesn't help when the phone is lost, as it never leaves the phone.
-
-**Why the whole database:** no reason was written down. It is the simple way: one file that is a complete database, which a restore can open like any other. Nearly all of it is raw locs and activity estimates that were in the last copy too. What can't be replaced (vehicles, parkings, notes) is tiny, apart from the photos.
-
-**What it costs:** a day adds about 0.2 MB, but each copy writes everything, twice: to a cache file and then to `Documents/`. After a year of non-stop tracking (80 MB, an estimate) that is up to 48 × 2 × 80 MB, over 7 GB a day.
-
-**Decided by the owner:** when the app is removed or the database gets damaged, at most a day of raw locs may be lost, but never a vehicle, parking or note.
-
-- [ ] A small copy of only the vehicles, parkings, notes, photos, corrections and settings, soon after each change, also while tracking; now an edit made while tracking waits for the next full copy
-- [ ] The full copy once a day and when tracking stops, no longer every 30 minutes and not at each restart of the app
-- [ ] Keep the two kinds apart when deleting old copies, and restore from both
-
-**Done when:** The amount written per day is measured before and after, and a restore brings back every vehicle, parking and note, and all locs but those of the last day.
-
-**See:** [Data storage](docs/design/data.md#backup-copy-and-restore)
-
 ## Low
 
 ### DP-26: Proper icons and a calm notification
@@ -286,7 +267,7 @@ A pin can be added as a guess and be linked to its tracked vehicle only one look
 ## Postponed
 
 ### DP-15: Measure the app with years of data
-Task · M · postponed by the owner · related DP-17, DP-23
+Task · M · postponed by the owner · related DP-23
 
 The log grows for ever, and several screens watch all of it: Home reads every park pin ever made, and the number of locs is counted live. Nobody knows yet when that gets slow.
 
@@ -325,7 +306,7 @@ The app keeps a full history of where you were, and offers no way to delete any 
 **See:** [Data storage](docs/design/data.md)
 
 ### DP-23: Data levels: keep the history without all raw locs
-Epic · L · postponed by the owner · related DP-15, DP-17, DP-22
+Epic · L · postponed by the owner · related DP-15, DP-22
 
 Raw data grows without a limit. The draft spec stores periods as a second level, so old raw locs can go. Not scheduled; deleting can't be undone, so the owner decides first.
 

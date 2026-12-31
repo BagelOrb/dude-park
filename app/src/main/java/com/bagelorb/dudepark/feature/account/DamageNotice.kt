@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bagelorb.dudepark.R
 import com.bagelorb.dudepark.core.backup.BackupCopy
+import com.bagelorb.dudepark.core.backup.BackupKind
 import com.bagelorb.dudepark.core.backup.RestoreResult
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -37,7 +38,7 @@ class DamageActions(val onRestore: (() -> Unit)?, val onDismiss: () -> Unit)
 /** The [DamageActions] of [viewModel] in [state], with the system's file picker for when no copy is known. */
 @Composable
 fun damageActionsOf(viewModel: DamageViewModel, state: DamageUiState?, backupAvailable: Boolean): DamageActions {
-    val picker = rememberLauncherForActivityResult(OpenBackupFile()) { viewModel.onFilePicked(it?.toString()) }
+    val picker = rememberLauncherForActivityResult(OpenBackupFile()) { picked -> viewModel.onFilesPicked(picked.map { it.toString() }) }
     val onRestore = { if (state?.asksForFile == true) picker.launch(BACKUP_MIME_TYPES) else viewModel.onRestoreClicked() }
     return DamageActions(onRestore.takeIf { backupAvailable }, viewModel::onDismiss)
 }
@@ -71,14 +72,20 @@ fun DamageBanner(state: DamageUiState, actions: DamageActions, modifier: Modifie
     }
 }
 
-/** Says why the app is empty and offers the backup, until that is restored or this is dismissed. It [is the main thing][isMain] or not. */
+/**
+ * Says why the app is empty, or what is back of it, and offers the backup, until that is restored or this is dismissed. It
+ * [is the main thing][isMain] or not.
+ */
 @Composable
 fun DamageNotice(state: DamageUiState, actions: DamageActions, modifier: Modifier = Modifier, isMain: Boolean = true) {
     Row(modifier) {
         Column(Modifier.weight(1f).padding(top = 12.dp)) {
             val style = if (isMain) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge
-            Text(stringResource(R.string.damage_text), style = style)
+            val back = state.restored
+            val title = back?.let { stringResource(R.string.damage_restored_copy, timeOf(it)) } ?: stringResource(R.string.damage_text)
+            Text(title, style = style)
             Text(copyText(state))
+            locsText(state)?.let { Text(it) }
             if (actions.onRestore != null) {
                 val label = when {
                     state.isRestoring -> R.string.data_restore_in_progress
@@ -119,6 +126,14 @@ private fun copyText(state: DamageUiState): String {
         is RestoreResult.Restored, null ->
             if (copy == null) stringResource(R.string.damage_no_copy) else stringResource(R.string.damage_copy, timeOf(copy))
     }
+}
+
+/** Up to when the locs come back, where that isn't the time of the last copy, as that is a small one. */
+@Composable
+private fun locsText(state: DamageUiState): String? {
+    if (state.failure != null || state.damage.lastCopy?.kind != BackupKind.SMALL) return null
+    val full = state.damage.copies.firstOrNull { it.kind == BackupKind.FULL } ?: return stringResource(R.string.damage_copy_no_locs)
+    return stringResource(R.string.damage_copy_locs, timeOf(full))
 }
 
 private fun timeOf(copy: BackupCopy): String =

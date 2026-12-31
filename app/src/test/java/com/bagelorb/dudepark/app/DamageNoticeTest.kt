@@ -8,7 +8,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import com.bagelorb.dudepark.core.backup.BackupCopy
+import com.bagelorb.dudepark.core.backup.BackupKind
 import com.bagelorb.dudepark.core.backup.DatabaseDamage
+import com.bagelorb.dudepark.core.backup.DatabaseRestore
 import com.bagelorb.dudepark.core.backup.RestoreResult
 import com.bagelorb.dudepark.core.testing.ComposeHost
 import com.bagelorb.dudepark.core.testing.FakeDatabaseDamageLog
@@ -45,12 +47,12 @@ import org.robolectric.annotation.GraphicsMode
 @Config(qualifiers = "w400dp-h800dp-xhdpi")
 @Category(TestKind.Screen::class)
 class DamageNoticeTest {
-    private val copy = BackupCopy("content://copy/1", Instant.parse("2026-12-30T12:50:00Z"), 1_000)
-    private val log = FakeDatabaseDamageLog(DatabaseDamage(copy))
+    private val copy = BackupCopy("content://copy/1", Instant.parse("2026-12-30T12:50:00Z"), 1_000, BackupKind.FULL)
+    private val log = FakeDatabaseDamageLog(DatabaseDamage(listOf(copy)))
     private val restore = FakeDatabaseRestore()
     private val viewModel by lazy { DamageViewModel(log, restore) }
 
-    private fun host(isInSheet: Boolean = true, backupAvailable: Boolean = true) = ComposeHost {
+    private fun host(isInSheet: Boolean = true, backupAvailable: Boolean = true, viewModel: DamageViewModel = this.viewModel) = ComposeHost {
         TestTheme {
             val state by viewModel.uiState.collectAsState()
             val actions = damageActionsOf(viewModel, state, backupAvailable)
@@ -119,7 +121,7 @@ class DamageNoticeTest {
         restore.result = RestoreResult.Unreadable
         val host = host()
 
-        viewModel.onFilePicked("content://picked/1")
+        viewModel.onFilesPicked(listOf("content://picked/1"))
         host.idle()
 
         assertTrue("This file couldn't be read as a Dude Park backup." in host.texts())
@@ -152,7 +154,7 @@ class DamageNoticeTest {
 
     @Test
     fun withoutACopyItSaysSoAndLetsOnePickAFile() {
-        log.damage.value = DatabaseDamage(null)
+        log.damage.value = DatabaseDamage(emptyList())
         val host = host(isInSheet = false)
         host.shoot("home-damaged-no-copy")
 
@@ -169,8 +171,43 @@ class DamageNoticeTest {
 
     @Test
     fun anAndroidWithoutBackupCopiesOffersNone() {
-        log.damage.value = DatabaseDamage(null)
+        log.damage.value = DatabaseDamage(emptyList())
 
         assertFalse("Choose backup file…" in host(isInSheet = false, backupAvailable = false).texts())
+    }
+
+    @Test
+    fun whenOnlyTheOlderCopyIsBackItSaysWhichAndWhichIsNot() {
+        val small = BackupCopy("content://small", Instant.parse("2026-12-30T18:00:00Z"), 10, BackupKind.SMALL)
+        log.damage.value = DatabaseDamage(listOf(small, copy))
+        val answers = object : DatabaseRestore {
+            override suspend fun restore(uri: String): RestoreResult {
+                if (uri == small.uri) return RestoreResult.Unreadable
+                log.onRestored(uri)
+                return RestoreResult.Restored(1, 0, 0, 0)
+            }
+        }
+        val host = host(viewModel = DamageViewModel(log, answers))
+
+        host.press("Restore from backup")
+        host.shoot("home-damaged-partly-restored")
+
+        assertTrue("${host.texts()}", host.texts().any { it.startsWith("Backup of ") && it.endsWith(" restored") })
+        assertTrue(host.texts().any { it.startsWith("Backup copy of ") && it.endsWith(" couldn't be read") })
+        assertFalse("The saved data was damaged, so the app started empty." in host.texts())
+    }
+
+    @Test
+    fun aSmallLastCopySaysUpToWhenTheLocsComeBack() {
+        val small = BackupCopy("content://small", Instant.parse("2026-12-30T18:00:00Z"), 10, BackupKind.SMALL)
+        log.damage.value = DatabaseDamage(listOf(small, copy))
+        val host = host()
+        host.shoot("home-damaged-two-copies")
+        assertTrue("${host.texts()}", host.texts().any { it.startsWith("Location history until ") })
+
+        log.damage.value = DatabaseDamage(listOf(small))
+        host.idle()
+
+        assertTrue("Without location history" in host.texts())
     }
 }

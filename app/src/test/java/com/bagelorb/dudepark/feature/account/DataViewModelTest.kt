@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.feature.account
 
+import com.bagelorb.dudepark.core.backup.DatabaseRestore
 import com.bagelorb.dudepark.core.backup.RestoreResult
 import com.bagelorb.dudepark.core.data.OwnData
 import com.bagelorb.dudepark.core.datasource.DataSource
@@ -303,7 +304,7 @@ class DataViewModelTest {
         val result = RestoreResult.Restored(locsAdded = 120, locsSkipped = 10, estimatesAdded = 40, estimatesSkipped = 5)
         restore.result = result
         val vm = viewModel()
-        vm.onBackupFilePicked("content://picked/1")
+        vm.onBackupFilesPicked(listOf("content://picked/1"))
         runCurrent()
 
         assertEquals(listOf("content://picked/1"), restore.restored)
@@ -314,17 +315,17 @@ class DataViewModelTest {
     fun anErrorResultIsShownToo() = runTest {
         restore.result = RestoreResult.Unreadable
         val vm = viewModel()
-        vm.onBackupFilePicked("content://picked/1")
+        vm.onBackupFilesPicked(listOf("content://picked/1"))
         runCurrent()
 
-        assertEquals(RestoreResult.Unreadable, vm.uiState.value.restoreResult)
+        assertEquals(RestoreResult.Unreadable, vm.uiState.value.restoreFailure)
     }
 
     @Test
     fun restoreIsInProgressUntilTheResultArrives() = runTest {
         restore.gate = CompletableDeferred()
         val vm = viewModel()
-        vm.onBackupFilePicked("content://picked/1")
+        vm.onBackupFilesPicked(listOf("content://picked/1"))
         runCurrent()
         assertTrue(vm.uiState.value.restoreInProgress)
 
@@ -336,7 +337,7 @@ class DataViewModelTest {
     @Test
     fun cancellingTheRestorePickerRestoresNothing() = runTest {
         val vm = viewModel()
-        vm.onBackupFilePicked(null)
+        vm.onBackupFilesPicked(emptyList())
         runCurrent()
 
         assertTrue(restore.restored.isEmpty())
@@ -353,7 +354,7 @@ class DataViewModelTest {
     }
 
     private fun TestScope.restoreAndSettle(vm: DataViewModel) {
-        vm.onBackupFilePicked("content://picked/1")
+        vm.onBackupFilesPicked(listOf("content://picked/1"))
         runCurrent()
     }
 
@@ -476,5 +477,54 @@ class DataViewModelTest {
 
         assertNull(vm.uiState.value.settingsOutcome)
         assertNull(vm.uiState.value.settingsPrompt)
+    }
+
+    /** A restore that answers by URI. */
+    private fun viewModelWith(answers: Map<String, RestoreResult>) = DataViewModel(
+        object : DatabaseRestore {
+            override suspend fun restore(uri: String) = answers.getValue(uri)
+        },
+        true, dataSource, exporter(), settings,
+    ) { _, _ -> }
+
+    private fun holding(gap: Int, savedAt: Instant) =
+        RestoreResult.Restored(1, 0, 0, 0, SettingsSnapshot("""{"version":3,"values":{"detection.maxGapMinutes":$gap}}""", savedAt), pinsAdded = 2)
+
+    @Test
+    fun severalFilesAreRestoredAsOneWithTheSettingsSavedLast() = runTest {
+        val vm = viewModelWith(mapOf("small" to holding(8, saved.plusSeconds(60)).copy(holdsLog = false), "full" to holding(9, saved)))
+
+        vm.onBackupFilesPicked(listOf("small", "full"))
+        runCurrent()
+
+        val result = checkNotNull(vm.uiState.value.restoreResult)
+        assertEquals(listOf(2, 4), listOf(result.locsAdded, result.pinsAdded))
+        assertTrue(result.holdsLog)
+        assertNull(vm.uiState.value.settingsPrompt)
+        assertEquals(8, settings.settings.value[SettingKeys.MAX_GAP_MINUTES])
+    }
+
+    @Test
+    fun oneAfterTheOtherTheSettingsSavedLastWinWithoutAsking() = runTest {
+        val vm = viewModelWith(mapOf("old" to holding(9, saved), "new" to holding(8, saved.plusSeconds(60))))
+
+        listOf("old", "new", "old").forEach {
+            vm.onBackupFilesPicked(listOf(it))
+            runCurrent()
+            assertNull(it, vm.uiState.value.settingsPrompt)
+        }
+
+        assertEquals(8, settings.settings.value[SettingKeys.MAX_GAP_MINUTES])
+    }
+
+    @Test
+    fun aFileThatCannotBeReadIsToldBesideWhatWasRestored() = runTest {
+        val vm = viewModelWith(mapOf("small" to RestoreResult.Unreadable, "full" to holding(9, saved)))
+
+        vm.onBackupFilesPicked(listOf("small", "full"))
+        runCurrent()
+
+        assertEquals(RestoreResult.Unreadable, vm.uiState.value.restoreFailure)
+        assertEquals(2, vm.uiState.value.restoreResult?.pinsAdded)
     }
 }

@@ -29,29 +29,67 @@ class BackupRefresherTest {
     private val state = FakeBackupState()
     private val refresher = BackupRefresher(backup, clock, settings, state) { _, error -> errors += error }
 
+    /** A copy of [age] ago, as the state remembers it. */
+    private fun knownCopy(age: Duration, kind: BackupKind = BackupKind.FULL) = BackupCopy("content://$kind", clock.instant() - age, 1_000, kind)
+
     @Test
-    fun theFirstSavedLocTriggersABackup() = runTest {
+    fun withoutAnyFullCopyTheFirstSavedLocTriggersOne() = runTest {
+        state.copies = listOf(knownCopy(Duration.ofMinutes(1), BackupKind.SMALL))
+
+        refresher.onLocSaved()
+
+        assertEquals(listOf(BackupKind.FULL), backup.kinds)
+    }
+
+    @Test
+    fun aRestartOfTheAppMakesNoFullCopyWithinADayOfTheLast() = runTest {
+        state.copies = listOf(knownCopy(Duration.ofHours(23)))
+
+        refresher.onLocSaved()
+
+        assertEquals(0, backup.count)
+    }
+
+    @Test
+    fun aLocADayAfterTheLastFullCopyTriggersAnother() = runTest {
+        state.copies = listOf(knownCopy(Duration.ofHours(24)))
+
         refresher.onLocSaved()
 
         assertEquals(1, backup.count)
     }
 
     @Test
-    fun locsWithinThirtyMinutesOfTheLastBackupDoNotTriggerAnother() = runTest {
-        refresher.onLocSaved()
-        clock.advance(Duration.ofMinutes(29))
+    fun aCopyFromTheFutureDoesNotHoldBackAnother() = runTest {
+        state.copies = listOf(knownCopy(Duration.ofDays(-400)))
+
         refresher.onLocSaved()
 
-        assertEquals(1, backup.count)
+        assertEquals("the clock was set back", 1, backup.count)
     }
 
     @Test
-    fun aLocThirtyMinutesAfterTheLastBackupTriggersAnother() = runTest {
-        refresher.onLocSaved()
-        clock.advance(Duration.ofMinutes(30))
+    fun changesMakeASmallCopyWhichDoesNotCountAsTheDailyOne() = runTest {
+        assertTrue(refresher.backUpChanges())
         refresher.onLocSaved()
 
-        assertEquals(2, backup.count)
+        assertEquals(listOf(BackupKind.SMALL, BackupKind.FULL), backup.kinds)
+    }
+
+    @Test
+    fun aSmallCopyThatFailsIsReported() = runTest {
+        backup.failure = IOException("disk full")
+
+        assertEquals(false, refresher.backUpChanges())
+    }
+
+    @Test
+    fun whenNothingWasWrittenTheTimeOfTheLastBackupStays() = runTest {
+        backup.isNews = false
+
+        assertTrue(refresher.backUpChanges())
+
+        assertEquals(null, state.lastBackupAt)
     }
 
     @Test
@@ -73,13 +111,17 @@ class BackupRefresherTest {
     }
 
     @Test
-    fun aFailedBackupIsNotRetriedWithEveryLoc() = runTest {
+    fun aFailedBackupIsRetriedAfterHalfAnHourAndNotWithEveryLoc() = runTest {
         backup.failure = IOException("disk full")
         refresher.onLocSaved()
+        clock.advance(Duration.ofMinutes(29))
+        refresher.onLocSaved()
+        assertEquals(1, backup.count)
+
         clock.advance(Duration.ofMinutes(1))
         refresher.onLocSaved()
 
-        assertEquals(1, backup.count)
+        assertEquals(2, backup.count)
     }
 
     @Test
@@ -98,13 +140,14 @@ class BackupRefresherTest {
 
     @Test
     fun theIntervalComesFromTheSettingsAndIsReadLive() = runTest {
+        state.copies = listOf(knownCopy(Duration.ofHours(5)))
         refresher.onLocSaved()
-        settings.set("tracking.backupIntervalMinutes", 5)
-        clock.advance(Duration.ofMinutes(5))
+        assertEquals(0, backup.count)
+        settings.set("tracking.fullBackupHours", 5)
 
         refresher.onLocSaved()
 
-        assertEquals(2, backup.count)
+        assertEquals(1, backup.count)
     }
 
     @Test
@@ -118,9 +161,10 @@ class BackupRefresherTest {
     fun aFailedBackupDoesNotChangeTheRecordedTime() = runTest {
         refresher.onLocSaved()
         backup.failure = IOException("disk full")
-        clock.advance(Duration.ofMinutes(30))
+        clock.advance(Duration.ofHours(24))
         refresher.onLocSaved()
 
+        assertEquals(2, backup.count)
         assertEquals(Instant.parse("2026-01-01T10:00:00Z"), state.lastBackupAt)
     }
 
@@ -129,16 +173,18 @@ class BackupRefresherTest {
         var running = 0
         var most = 0
         val slow = object : DatabaseBackup {
-            override suspend fun backUp() {
+            override suspend fun backUp(kind: BackupKind): Boolean {
                 running++
                 most = maxOf(most, running)
                 delay(1_000)
                 running--
+                return true
             }
         }
         val refresher = BackupRefresher(slow, clock, settings, state) { _, error -> errors += error }
 
         launch { refresher.backUpNow() }
+        launch { refresher.backUpChanges() }
         launch { refresher.onTrackingStopped() }
         advanceUntilIdle()
 

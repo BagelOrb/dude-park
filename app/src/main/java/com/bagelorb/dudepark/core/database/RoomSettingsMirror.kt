@@ -13,8 +13,8 @@ import kotlinx.coroutines.sync.withLock
  * Keeps the `settings_snapshot` row up to date. [write] only remembers the newest text (an older one still waiting is dropped:
  * conflated) and launches a drain on [scope] (give it an IO dispatcher); drains take turns under one lock (serial), so an older
  * text can never be written after a newer one. Nothing here blocks or throws into the caller; an error is passed to [log] and the
- * next [write] repairs it. The row keeps its `savedAt` when the text is the same as the one already stored, so a sync at app
- * start doesn't make unchanged settings look new.
+ * next [write] repairs it. A text that is the same as the one already stored isn't written, so a sync at app
+ * start doesn't make unchanged settings look new, nor the database changed.
  */
 class RoomSettingsMirror(
     private val dao: SettingsSnapshotDao,
@@ -40,9 +40,7 @@ class RoomSettingsMirror(
     private suspend fun drain() = lock.withLock {
         val next = pending.getAndSet(null) ?: return@withLock
         try {
-            val stored = dao.get()
-            val savedAt = if (stored?.json == next.text) stored.savedAt else next.savedAtMillis
-            dao.upsert(SettingsSnapshotEntity(json = next.text, savedAt = savedAt))
+            if (dao.get()?.json != next.text) dao.upsert(SettingsSnapshotEntity(json = next.text, savedAt = next.savedAtMillis))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

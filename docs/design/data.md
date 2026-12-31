@@ -72,32 +72,44 @@ A vehicle is always stored together with a pin. One without a name, look or numb
 and never while a pin is of it.
 
 ## Backup copy and restore
-- **Backup copy** (Android 11+; Android 7–10 get none, because `VACUUM INTO` needs SQLite 3.27 and Android 10 ships 3.22): `DatabaseSnapshot`
-  runs `VACUUM INTO` a cache file on the live database (a consistent copy,
-  also of the WAL), and `MediaStoreBackupTarget` writes it to
-  `Documents/DudePark/dudepark-backup-<date>-<time>-<install id>.db` through `MediaStore` (no
+- **Two kinds of backup copy** (Android 11+; Android 7–10 get none, because `VACUUM INTO` needs SQLite 3.27 and Android 10 ships 3.22):
+
+  | Kind | Holds | Made |
+  |------|-------|------|
+  | **Small** (`dudepark-small-…`) | Every table but the `LOG_TABLES` (locs and activity estimates), which are there but empty | `tracking.backupAfterEditSeconds` (10) after a change, also while tracking; none when it would hold what the last one does |
+  | **Full** (`dudepark-full-…`; `dudepark-backup-…` in versions before there were small ones) | The whole database | When tracking stops, after a restore of one, and while tracking when the last one is `tracking.fullBackupHours` (24) old |
+
+  So at most a day of locs can be lost, and nothing that can't be recorded again. Both kinds are complete databases of the current
+  version, so a restore reads them alike. Each says in a table of its own, `backup_copy`, which kind it is and when it was made (`CopyInfo`); Room
+  doesn't look at that table, and copies of earlier versions don't have it.
+- **Making one:** `DatabaseSnapshot` writes a cache file. For a full copy that is `VACUUM INTO` on the live database (consistent,
+  also with the WAL); for a small one it makes the tables and copies their rows, within one transaction on the live database, so writes wait
+  a moment. A new table is copied without doing anything for it. `MediaStoreBackupTarget` then writes the file to
+  `Documents/DudePark/dudepark-<kind>-<date>-<time>-<install id>.db` through `MediaStore` (no
   permission). The install id is a random UUID in private SharedPreferences;
-  the content URI, time and size of each copy are remembered there. Each backup inserts a new entry,
-  writes it completely, remembers it and only then deletes older ones of this install, so no copy is ever truncated half-way
+  the content URI, time and size of each copy are remembered there, per kind. Each backup inserts a new entry,
+  writes it completely, remembers it and only then deletes older ones of its kind and this install, so no copy is ever truncated half-way
   (a failed write deletes the partial new entry and keeps the others). Until it is complete the entry is *pending* (`IS_PENDING`): other apps
   don't see it. When the app is ended while writing, as by the restart after [damage](#a-damaged-database), nothing remembers the partial entry, and
   `MediaStore` deletes it itself after about a week. Files
   this install doesn't remember are never touched or deleted, so after reinstalls
   those of earlier installs are still there.
-- **Which copies stay** (`BackupKeeping`): the newest, and the last one of the days before, of `tracking.backupDays` (3) days with a backup
+- **Which copies stay** (`BackupKeeping`), counted for each kind by itself: the newest, and the last one of the days before, of `tracking.backupDays` (3) days with a backup
   in all. Also every copy that the new one is smaller than `tracking.backupMuchLessPercent` (50) of: something may have gone wrong with
-  the data. A small new copy is still written, so backups go on; the large one goes once a copy holds enough again.
+  the data. A new copy that holds much less is still written, so backups go on; the large one goes once a copy holds enough again.
   Versions that kept one copy didn't remember its size; it is asked from the file, and while that can't be read, the copy stays.
-- **When:** `BackupRefresher` (called by `LocationRecorder`) backs up when
-  tracking stops and, while tracking, after a saved loc if the last attempt
-  was ≥ 30 minutes ago. A failure is logged and ignored; it never stops
-  tracking. After each successful backup `BackupRefresher` writes `lastBackupAt` to the
-  persisted `BackupState`; About shows it ("never" until then; not written on Android 10 and older,
-  where there is no backup copy).
-  After a parking mark, park pin or class correction change, `EditBackup` backs up once the
-  edits have paused for `tracking.backupAfterEditSeconds` (10), unless
-  tracking is on, whose own backups cover it.
-  After a restore it backs up at once, so that new [damage](#a-damaged-database) finds a copy with everything in it.
+- **When a small one is made:** Room tells `changesBesideLog` of every write to a table that isn't one of the `LOG_TABLES`, whoever wrote it: the user, the
+  `ParkPinKeeper`, the settings. `ChangeBackup` waits a moment, so that several changes give one copy, and tries again
+  `tracking.backupRetryMinutes` (30) after a failure. It also looks once at each start of the app, for what changed just before the process ended. A
+  digest of the last small copy tells whether there is anything new. While there is nothing but settings and locs, there is no small copy: the first one after a
+  reinstall would only stand between the user and the copies to restore.
+- **When a full one is made:** `BackupRefresher`, called by `LocationRecorder` after each saved loc and at the end of a recording. It counts from the last full copy it remembers, so a restart of
+  the app makes none, and tries again `tracking.backupRetryMinutes` after a failure. After a restore with locs it makes one at once, so that new [damage](#a-damaged-database) finds a copy with everything in it.
+- A failed copy is logged and ignored; it never stops tracking. `BackupRefresher` makes one copy at a time and writes the time of each to
+  `BackupState.lastBackupAt`; About shows it, and apart from it when the last full copy was made, as only those can fail for lack of space ("never" until then; not written on Android 10 and older, where there is no backup copy).
+- **What is written:** measured on a made-up year of one loc and one estimate a minute (525,600 of each) with 1,500 pins, a full copy is 83 MB and a small one
+  0.2 MB, plus the photos: 8 MB with 20 of 0.4 MB. Each is written twice, to the cache and to `Documents/`. A full copy every 30 minutes was 8 GB a day; one full copy a day and ten small ones are 0.17 GB,
+  0.33 GB with those photos. Each time that tracking is stopped adds 0.17 GB.
 - **Restore:** *Restore from backup* in Settings › Data & storage picks a file with the
   system picker; `BackupRestorer` copies it to the cache, reads
   `PRAGMA user_version` (newer than `DudeParkDatabase.VERSION` → refused,
@@ -112,27 +124,35 @@ and never while a pin is of it.
   for a pin, the user's place if it has none itself. Label rows of the backup that the live
   table lacks (same start, end and class: already there) are copied as they are, and the result message doesn't count them. A file that
   isn't a Dude Park database gives an error message, and a failure while
-  writing into the live database (rolled back) gets its own message. Restoring several backups
-  in turn is fine.
-- **Backing up a damaged database** fails, as `VACUUM INTO` reads all of it, and leaves the copies as they are.
+  writing into the live database (rolled back) gets its own message. 
+- **Several backups, in any order** (`RestoreMerge`): after a reinstall one picks the last small and the last full copy from before, together or in turn, or older ones too. The new install makes copies of its own in the same folder, but no full one until locs are recorded or restored. What the live database has stays as described above when it is the user's own.
+  But a row that an earlier restore brought, and that hasn't changed since, is only as good as the copy it came from, so the newer of the two copies decides: a car that left since the full copy isn't parked in
+  its old place again. `RestoredRowsStore` remembers for that, in `restored-rows.txt` in the app's files, each restored vehicle, pin, mark and photo with the time of its copy and a digest. Without that file the live state stays.
+  A copy of an earlier version doesn't say when it was made; the last thing in it tells no less than that. Nothing that a copy or the user brought is deleted, so what the user deleted between the two copies does come back.
+- **Pins without their log:** a small copy can hold a parking whose drive is in no log, as the full copy is older. The `ParkPinKeeper` would take the pin away, and put the car back where it left. So
+  it leaves what the pins were up to the time of the restored small copy (`RestoredRows.pinsKnownUntil`) as it is, and a trip that ended before it adds none.
+- **A log that ends halfway a drive:** the full copy is often made while driving. Restored alone, the keeper parks the car where the log ends, which is where it was last seen. A small copy from later knows better.
+  So `RestoredLogPins` remembers which pins the keeper made out of a restored log, and which restored ones it changed by it. A newer copy that is restored afterwards corrects the second, and deletes the first if it doesn't have them (`RestoreMerge.dropWrongGuesses`). It only does so when it is surely of the phone that drove on: it has every parking
+  that the full copy brought, and was made before that one was restored here. A pin that any copy has, that the user said something about, or that follows from a class the user corrected, always stays. A restore and a look of the keeper never run at the same time.
+- **Backing up a damaged database** fails and leaves the copies as they are. Only a full copy reads all of it, so damage in the log can go unnoticed for a day.
 - **Settings in the backup:** the table `settings_snapshot` holds one row (`id` = 1, `json` = the text of `settings.json`,
   `savedAt` = epoch millis), so the snapshot carries the settings. `SettingsRepository` hands every new file text to the
   `SettingsMirror` seam; `RoomSettingsMirror` writes the row on an IO coroutine through one lock and keeps only the newest
   waiting text (serial and conflated: an older text never lands last). A mirror write never blocks or fails `apply()`; an error is
   logged and the next sync repairs it. It also syncs at app start (`AppContainer`) and, with a flush, just before each snapshot
-  (`SnapshotBackup`'s `beforeSnapshot`), so a user who never opens Settings still gets them in the backup. The row keeps its
-  `savedAt` when the text is unchanged. `imported.db` never gets or reads a row; `settings.json` stays the source of truth.
+  (`SnapshotBackup`'s `beforeSnapshot`), so a user who never opens Settings still gets them in the backup. An unchanged text isn't written, so the row keeps its
+  `savedAt` and no copy is made for it. `imported.db` never gets or reads a row; `settings.json` stays the source of truth.
   On restore, `BackupRestorer` reads the backup's row into `RestoreResult.Restored.settings` and never copies it into the live
-  database; `DataViewModel` then applies it (fresh install: no override outside `map.*`) or asks *Replace* / *Keep mine*, through
+  database; `DataViewModel` then applies it (fresh install: no override outside `map.*`; or the settings only came from a backup saved earlier) or asks *Replace* / *Keep mine*, through
   `SettingsRepository.readText` (parsed once, before any dialog) and `replaceAll`. A backup without a row (from an older version, migrated by Room to an empty table) or with unreadable
   JSON restores the data, leaves the settings alone and says so. See the [spec](../specs/settings-carry-over.md).
-- Not backed up: anything outside the database (there is none yet). A change
-  to the backup format is a database change: it follows the migration rules.
+- Not backed up: anything outside the database. A change
+  to the backup format is a database change: it follows the migration rules. A migration that reads the `LOG_TABLES` finds them empty in a small copy.
 
 ## A damaged database
 When SQLite finds the database damaged, Android's default is to delete it. `SetAsideOpenHelperFactory` replaces that for `dudepark.db`:
-1. `DatabaseDamageLog.onDamaged` stores, in one write that is on disk before anything else happens, that there was damage and which backup
-   copy was the last, and forgets the remembered copies. So no later backup deletes one from before the damage, however long it takes the user to notice.
+1. `DatabaseDamageLog.onDamaged` stores, in one write that is on disk before anything else happens, that there was damage and which small and which full backup
+   copy were the last, and forgets the remembered copies. Those of earlier damage that are still to be restored stay in that list beside them. What restores brought (`restored-rows.txt`) is forgotten too, as ids in the next database are of other rows. So no later backup deletes one from before the damage, however long it takes the user to notice.
 2. The file is renamed to `dudepark.db.corrupt`, with its `-wal`, `-journal` and `-shm`, which can hold the newest rows. A next one is
    `.corrupt2` and so on; none is ever replaced or deleted. Renaming needs no free space. When it fails, everything stays where it was.
 3. The next open makes an empty database. Damage found while opening is over with that.
@@ -142,8 +162,8 @@ When SQLite finds the database damaged, Android's default is to delete it. `SetA
    broken storage would have it restart for ever; what it does then fails until it is started again. Only the first such call in a run of the app sets anything aside, because other
    threads can report the same damage after the new database is there.
 
-`DamageNotice` on Home ([ui](ui.md#home-homescreen--homeviewmodel)) tells the user, until a backup is restored or it is dismissed. It restores the last copy from before the damage at once, and
-asks for a file when there was none or it can't be read. It leaves the settings alone: `settings.json` wasn't damaged. The files that were set aside are in the
+`DamageNotice` on Home ([ui](ui.md#home-homescreen--homeviewmodel)) tells the user, until a backup is restored or it is dismissed. It restores the last small and the last full copy from before the damage at once, and
+asks for a file when there was none or one can't be read; the notice stays until both are back. It leaves the settings alone: `settings.json` wasn't damaged. The files that were set aside are in the
 app's private storage; nothing in the app opens them.
 `imported.db` and the copy that a restore reads keep Android's default, as both can be made again.
 

@@ -41,6 +41,7 @@ class PastExitsSectionTest {
             LocationAccess.Precise, backgroundLocation = true, notifications = true, activityRecognition = true, backgroundRestricted = false,
         ),
         locCount = 1234, estimateCount = 56, parkingMarkCount = 3, oldestLoc = null, databaseSizeBytes = 4096, lastBackupAt = null,
+        lastFullBackupAt = null,
         importedFile = null,
     )
 

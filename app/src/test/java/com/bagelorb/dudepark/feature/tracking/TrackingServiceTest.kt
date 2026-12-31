@@ -16,6 +16,7 @@ import android.os.Process
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import com.bagelorb.dudepark.R
+import com.bagelorb.dudepark.core.backup.BackupKind
 import com.bagelorb.dudepark.core.backup.BackupRefresher
 import com.bagelorb.dudepark.core.backup.DatabaseBackup
 import com.bagelorb.dudepark.core.data.LocRepository
@@ -81,7 +82,10 @@ class FakeHostApplication :
     override val blindWatch = BlindWatch(trackingState, phone, MutableStateFlow(false), settings, TimeSource.Monotonic)
     override val locationRecorder by lazy {
         val backup = object : DatabaseBackup {
-            override suspend fun backUp() = mayFinish.await()
+            override suspend fun backUp(kind: BackupKind): Boolean {
+                mayFinish.await()
+                return true
+            }
         }
         val refresher = BackupRefresher(backup, TestClock(), settings, null) { _, _ -> }
         LocationRecorder(

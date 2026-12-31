@@ -63,7 +63,9 @@ fun DataScreen(viewModel: DataViewModel, onOpenBackupSettings: () -> Unit, modif
     val openLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
         viewModel.onOpenExportPicked(it?.toString())
     }
-    val restoreLauncher = rememberLauncherForActivityResult(OpenBackupFile()) { viewModel.onBackupFilePicked(it?.toString()) }
+    val restoreLauncher = rememberLauncherForActivityResult(OpenBackupFile()) { picked ->
+        viewModel.onBackupFilesPicked(picked.map { it.toString() })
+    }
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {
         viewModel.onSaveTargetPicked(it?.toString())
     }
@@ -158,6 +160,7 @@ fun DataContent(state: DataUiState, actions: DataActions, modifier: Modifier = M
                 }
                 if (state.restoreInProgress) Text(stringResource(R.string.data_restore_in_progress))
                 state.restoreResult?.let { RestoreMessage(it) }
+                state.restoreFailure?.let { RestoreMessage(it) }
                 state.settingsOutcome?.let { Text(stringResource(it.textRes())) }
             }
         }
@@ -298,19 +301,22 @@ private fun RestoreMessage(result: RestoreResult) {
 }
 
 /** What a finished restore says: what was added, and how much the phone already had. */
-internal fun restoreSummary(resources: Resources, result: RestoreResult.Restored): String =
-    resources.getString(
+internal fun restoreSummary(resources: Resources, result: RestoreResult.Restored): String {
+    val spotsSkipped = result.marksSkipped + result.pinsSkipped
+    if (!result.holdsLog) return resources.getString(R.string.data_restore_done_small, result.marksAdded + result.pinsAdded, spotsSkipped)
+    return resources.getString(
         R.string.data_restore_done, result.locsAdded, result.estimatesAdded, result.marksAdded, result.pinsAdded,
-        result.locsSkipped + result.estimatesSkipped + result.marksSkipped + result.pinsSkipped,
+        result.locsSkipped + result.estimatesSkipped + spotsSkipped,
     )
+}
 
 /** What a data export may be delivered as: `.json` files often arrive as one of the last two (see the intent filters). */
 private val EXPORT_MIME_TYPES = arrayOf("application/json", "application/octet-stream", "text/plain")
 
 internal val BACKUP_MIME_TYPES = arrayOf("application/octet-stream", "*/*")
 
-/** The system file picker, opened in `Documents/DudePark/` where the backup copies are. */
-internal class OpenBackupFile : ActivityResultContracts.OpenDocument() {
+/** The system file picker, opened in `Documents/DudePark/` where the backups are; for several files, as there are small and full ones. */
+internal class OpenBackupFile : ActivityResultContracts.OpenMultipleDocuments() {
     @SuppressLint("InlinedApi") // EXTRA_INITIAL_URI is only a string; versions before Android 8 ignore the extra
     override fun createIntent(context: Context, input: Array<String>): Intent {
         val intent = super.createIntent(context, input)

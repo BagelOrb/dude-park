@@ -2,6 +2,7 @@ package com.bagelorb.dudepark.feature.account
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.bagelorb.dudepark.core.backup.BackupKind
 import com.bagelorb.dudepark.core.backup.BackupState
 import com.bagelorb.dudepark.core.data.ActivityEstimateRepository
 import com.bagelorb.dudepark.core.data.LocRepository
@@ -50,6 +51,7 @@ class AboutViewModel(
         val activityRecognition: ActivityRecognitionStatus,
         val databaseSizeBytes: Long?,
         val lastBackupAt: Instant?,
+        val lastFullBackupAt: Instant?,
     )
 
     private data class Counts(val locs: Int, val estimates: Int, val parkingMarks: Int)
@@ -90,6 +92,7 @@ class AboutViewModel(
         }
         return Snapshot(
             permissions, environment.playServicesVersion(), activityRecognition, environment.databaseSizeBytes(), backupState.lastBackupAt,
+            backupState.copies(BackupKind.FULL).firstOrNull()?.madeAt,
         )
     }
 
@@ -111,6 +114,7 @@ class AboutViewModel(
         oldestLoc = observed.oldestLoc,
         databaseSizeBytes = snapshot.databaseSizeBytes,
         lastBackupAt = snapshot.lastBackupAt,
+        lastFullBackupAt = snapshot.lastFullBackupAt,
         importedFile = observed.importedFile,
     )
 }
