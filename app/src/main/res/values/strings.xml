@@ -619,10 +619,7 @@
     <string name="add_name">Name (optional)</string>
     <string name="add_here">Add here</string>
     <string name="add_refused">Something changed meanwhile. Try again.</string>
-    <string name="remove_vehicle">Remove vehicle</string>
-    <string name="home_removed">%1$s removed</string>
-    <string name="home_details_show">Show details</string>
-    <string name="home_details_hide">Hide details</string>
+    <string name="home_removed">%1$s deleted</string>
     <string name="change_location">Change location</string>
     <string name="set_location">Set location</string>
     <string name="detected_places">Detected places</string>
@@ -659,7 +656,7 @@
     <string name="parking_trip_show">Show trip</string>
     <string name="parking_trip_hide">Show location</string>
     <string name="swap_open">Swap vehicle</string>
-    <string name="swap_title">Choose the vehicle</string>
+    <string name="swap_title">Swap %1$s with</string>
     <string name="swap_done">Swapped.</string>
     <string name="swap_too_late">Something was parked or left since, so this can\'t be undone. Choose the right one instead.</string>
     <string name="swap_parked">Parked %1$s, %2$s from here</string>
@@ -675,6 +672,11 @@
     <string name="details_photo_choose">Choose photo</string>
     <string name="details_photo_take">Take photo</string>
     <string name="details_photo_remove">Remove photo</string>
+    <string name="vehicle_menu">Vehicle options</string>
+    <string name="vehicle_delete">Delete vehicle</string>
+    <string name="vehicle_delete_title">Delete %1$s?</string>
+    <string name="vehicle_delete_explained">Where it was parked stays in the history.</string>
+    <string name="vehicle_delete_yes">Delete</string>
     <string name="vehicle_edit">Edit vehicle</string>
     <string name="vehicle_name">Name</string>
     <string name="vehicle_plate">Number plate</string>

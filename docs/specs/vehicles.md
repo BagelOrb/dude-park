@@ -40,7 +40,7 @@ trip and lets me manage it.
 - Pictures are cut to a square and scaled to `pins.vehiclePicturePixels`, and stored in the database, so that the backup holds them.
 
 ## It was another one (T47)
-*Swap vehicle*, next to *Navigate* in the details, lists the other tracked vehicles of that transport and *New vehicle*. When it was none of them, a bus say, it is about
+*Swap vehicle*, in the menu beside the name, lists the other tracked vehicles of that transport and *New vehicle*. When it was none of them, a bus say, it is about
 where the tracked one is: *Other places* has the place it stood ([T52](tracked-vehicles.md#spots-set-by-hand-t49)).
 
 | Chosen | Effect |
