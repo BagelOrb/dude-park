@@ -15,6 +15,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -124,5 +125,20 @@ class HistoryViewModelTest {
         assertEquals(listOf(newest), onMapFrom(state.entries, 0, 1))
         assertEquals(listOf(older), onMapFrom(state.entries, 1, 1))
         assertEquals("the last ones are there to the end", listOf(newest, older), onMapFrom(state.entries, 1, 10))
+    }
+
+    @Test
+    fun comingBackLaterStillHasWhatWasFound() = runTest {
+        day.record()
+        val own = OwnData(day.locs, day.estimates, day.marks, day.settings, FakeClassCorrectionRepository())
+        val vm = HistoryViewModel(TripHistory(own, day.pins, day.clock, Dispatchers.Unconfined), day.vehicleActions, day.settings, null)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }.run {
+            cancel()
+            advanceTimeBy(10_000)
+        }
+
+        val sizes = mutableListOf<Int>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect { sizes += it.entries.size } }
+        assertEquals(setOf(2), sizes.toSet())
     }
 }

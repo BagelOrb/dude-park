@@ -75,12 +75,13 @@ internal fun HistoryCard(state: HistoryUiState, list: LazyListState, actions: Hi
                 items(state.entries, key = { it.item.key }) { entry ->
                     EntryRow(entry, state, isSelected = entry.item.key == state.filter.kept, actions)
                 }
+                // Without a key, or the list would stay with it when the first trips come in above it.
                 if (state.isLoading) {
-                    item(key = "loading") {
+                    item {
                         Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                     }
                 } else if (state.entries.isEmpty()) {
-                    item(key = "empty") { Text(stringResource(R.string.history_empty), Modifier.padding(16.dp)) }
+                    item { Text(stringResource(R.string.history_empty), Modifier.padding(16.dp)) }
                 }
             }
         }

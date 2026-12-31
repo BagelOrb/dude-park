@@ -1,5 +1,6 @@
 package com.bagelorb.dudepark.feature.map.parkings
 
+import androidx.compose.runtime.saveable.SaverScope
 import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.feature.map.CameraMove
 import com.bagelorb.dudepark.feature.map.CameraPlace
@@ -74,6 +75,23 @@ class PlacesInViewTest {
 
         map.show(overview)
         assertNotEquals("only once", byUser, camera.place)
+    }
+
+    @Test
+    fun theWayBackOutlivesTheScreen() {
+        val overview = CameraTarget.Fit(51.0, 4.0, 52.0, 5.0)
+        val byUser = CameraPlace(51.5, 4.5, 12.0, 10.0, 0.0)
+        camera.place = byUser
+        map.keepPlaceFor(overview)
+        map.show(CameraTarget.Default)
+
+        val saved = with(ParkingMapState.Saver) { SaverScope { true }.save(map) }
+        val anew = checkNotNull(ParkingMapState.Saver.restore(checkNotNull(saved)))
+        anew.driver = camera
+        assertEquals(GeoPoint(52.0, 5.0), anew.before)
+        anew.show(overview)
+
+        assertEquals(byUser, camera.place)
     }
 
     @Test

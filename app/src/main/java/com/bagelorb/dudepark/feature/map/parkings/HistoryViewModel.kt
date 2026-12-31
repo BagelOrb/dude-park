@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -65,10 +66,14 @@ class HistoryViewModel(
     /** What came of each change. */
     val outcomes: Flow<ParkingEdit> = edits
 
+    /** What was found last, for who comes back to the screen after a while. */
+    private var lastRead: Pair<HistoryFilter, HistoryPage?> = filter.value to null
+
     @OptIn(ExperimentalCoroutinesApi::class)
     private val pages: Flow<Pair<HistoryFilter, HistoryPage?>> = combine(filter, wanted, ::Pair).distinctUntilChanged()
         .flatMapLatest { (filter, wanted) -> history.read(filter, wanted).map { filter to it } }
-        .onStart<Pair<HistoryFilter, HistoryPage?>> { emit(filter.value to null) }
+        .onEach { lastRead = it }
+        .onStart<Pair<HistoryFilter, HistoryPage?>> { emit(lastRead) }
 
     val uiState: StateFlow<HistoryUiState> =
         combine(filter, pages, vehicles.known, settings.settings) { filter, (of, read), known, now ->
@@ -94,7 +99,7 @@ class HistoryViewModel(
     }
 
     /** The list is in view down to the entry at [index]: some more are looked up before the end is reached. */
-    fun onSeen(index: Int) = wanted.update { maxOf(it, index + 1 + onMap / 2) }
+    fun onSeen(index: Int) = wanted.update { maxOf(it, index + 1 + (onMap + 1) / 2) }
 
     /** Selects the entry with this [key], or none. */
     fun select(key: String?) = filter.update { it.copy(kept = key) }

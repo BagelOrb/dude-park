@@ -1,6 +1,9 @@
 package com.bagelorb.dudepark.feature.map.parkings
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -169,5 +172,46 @@ class HistoryContentTest {
 
         assertEquals(listOf(TripLine.Emphasis.SELECTED, TripLine.Emphasis.FADED), entries.take(2).map { lineOf(it, state).emphasis })
         assertEquals("the colour of the vehicle", PinColor.RED.argb, lineOf(entries[0], state).color)
+    }
+
+    /** The rows are only laid out anew when the window is drawn. */
+    private fun ComposeHost.settle() = repeat(4) {
+        idle()
+        view.draw(Canvas(Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)))
+        idle()
+    }
+
+    @Test
+    fun theNewestStayInViewWhileMoreIsFound() {
+        val found = (20 downTo 14).map { trip(it, Transport.VEHICLE, red) }
+        state = state.copy(entries = emptyList(), isLoading = true)
+        lateinit var list: LazyListState
+        val host = ComposeHost { TestTheme { HistoryContent(state, rememberLazyListState().also { list = it }, actions) {} } }
+        host.settle()
+
+        listOf(state.copy(entries = found), state.copy(entries = found, isLoading = false)).forEach {
+            state = it
+            host.settle()
+            assertEquals(0, list.firstVisibleItemIndex)
+        }
+    }
+
+    @Test
+    fun aListThatFitsTheCardLooksUpMore() {
+        state = state.copy(entries = entries.take(2))
+        val seen = mutableListOf<Int>()
+        val host = ComposeHost {
+            TestTheme {
+                val list = rememberLazyListState()
+                LookUpMore(list) { seen += it }
+                HistoryContent(state, list, actions) {}
+            }
+        }
+        host.settle()
+        assertEquals("it can't be scrolled to them", 1, seen.last())
+
+        state = state.copy(entries = entries + (2..7).reversed().map { trip(it, Transport.VEHICLE, red) })
+        host.settle()
+        assertEquals("until it can", 1, seen.last())
     }
 }

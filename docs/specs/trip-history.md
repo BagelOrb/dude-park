@@ -36,12 +36,12 @@ list of parkings, from which nothing could be done.
 ### Card and map
 - The map has the last `pins.historyTrips` (10) trips, each in the colour of its vehicle, with the pin where it ended. The card lists them, the newest first.
 - Scrolling moves the map's ten along: from the first one in view on. The lines follow at once, the camera when the list comes to rest, so it doesn't
-  jump about. Older trips are looked up shortly before the end of the list.
+  jump about. Older trips are looked up shortly before the end of the list, or at once when the list is too short to scroll.
 - The map belongs to the user after that: more trips being found doesn't move it.
 
 ### One trip
 - A tap on its row, line or pin selects it. The map zooms to it, the others fade, the row unfolds. The same tap, or back, unselects it, and the map returns
-  to exactly where it was, unless the list has been scrolled to others.
+  to exactly where it was, unless the list has been scrolled to others. Scrolling the list meanwhile leaves the camera alone.
 - The row has a chip for every tracked vehicle of its transport and *Unassigned*; the one it has is chosen. One press gives the trip to another, with *Undo*.
 - It stays in the list until it is unselected, also when it is no longer of the vehicle that is shown.
 - *Parking* leads to all about where it ended, with its note and photo, when there is a pin.
@@ -55,7 +55,7 @@ Only that trip, by the rule that the user's word never changes what another trip
 | The pin at its end | is of the new vehicle; a new pin when there was none |
 | The new vehicle was nowhere later | it stands at the end of the trip, and no longer where it was before |
 | It was somewhere later, or the user has said since where it stands | that stays, and the pin is one it has left |
-| The vehicle it was wrongly given to | is back where the trip took it from, unless it was somewhere else later |
+| The vehicle it was wrongly given to | is back where the trip took it from, or was there until it was seen somewhere else. The order in which trips are put right makes no difference |
 
 ### Time
 The log is read back a day at a time, only as far as needed for the list, and each day once. For one vehicle the days without a pin of it are skipped.

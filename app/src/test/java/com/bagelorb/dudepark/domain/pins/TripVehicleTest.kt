@@ -11,6 +11,7 @@ import com.bagelorb.dudepark.core.testing.testParkPinRules
 import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.experimental.categories.Category
 
@@ -61,7 +62,7 @@ class TripVehicleTest {
 
         assertEquals("Volvo", after[2].vehicle?.name)
         assertEquals(3L, lastPinOf(after, volvo.id)?.id)
-        assertEquals(mapOf("Volvo" to 3L), after.standing().filterKeys { it == "Volvo" })
+        assertEquals(mapOf("Volvo" to 3L, "Fiat" to 2L), after.standing())
     }
 
     @Test
@@ -73,7 +74,8 @@ class TripVehicleTest {
         val after = pins.assign(trip(50, 70, 0, 9000), fiat)
 
         assertEquals(pins[1].copy(vehicle = fiat), after[1])
-        assertEquals(pins - pins[1], after - after[1])
+        assertEquals("it was at the first place until it was seen elsewhere", PinRemoval(minutes(120) - 1, CORRECTION), after[0].removal)
+        assertEquals(pins.drop(2), after.drop(2))
         assertEquals(4L, lastPinOf(after, fiat.id)?.id)
     }
 
@@ -142,5 +144,50 @@ class TripVehicleTest {
             val changes = pinChanges(after, listOf(first, trip), testParkPinRules, open)
             assertEquals("$vehicle: $changes", true, changes.isEmpty)
         }
+    }
+
+    private val out = trip(480, 510, 0, 9000)
+    private val back = trip(1020, 1050, 9000, 0)
+
+    /** Two bus rides that the app thought were with the Volvo. */
+    private val byBus = listOf(pin(1, 10, 0, volvo, taken = 480), pin(2, 510, 9000, volvo, taken = 1020), pin(3, 1050, 0, volvo))
+
+    /** With both trips in the open period, and before it; the trip to the first pin is from before both. */
+    private fun List<ParkPin>.nextLooks() = listOf(15L, 2000L).map { since ->
+        pinChanges(this, listOf(out, back), testParkPinRules, OpenPeriod(tripsAfterMillis = minutes(5), decisionsSinceMillis = minutes(since)))
+    }
+
+    @Test
+    fun aNextLookLeavesAnOlderTripUnassigned() {
+        val after = byBus.assign(out, null, now = 2000)
+
+        assertEquals(mapOf("Volvo" to 3L), after.standing())
+        after.nextLooks().forEach { assertTrue("$it", it.isEmpty) }
+    }
+
+    @Test
+    fun twoTripsUnassignedInAnyOrderLeaveTheVehicleWhereItWas() {
+        listOf(listOf(out, back), listOf(back, out)).forEach { order ->
+            val after = byBus.assign(order[0], null, now = 2000).assign(order[1], null, now = 2010)
+
+            assertEquals(mapOf("Volvo" to 1L, null to 3L), after.standing())
+            after.nextLooks().forEach { assertTrue("$it", it.isEmpty) }
+        }
+    }
+
+    @Test
+    fun givingAnOlderTripBackIsAsBefore() {
+        val after = byBus.assign(out, null, now = 2000).assign(out, volvo, now = 2010)
+
+        assertEquals(byBus.map { it.removal?.atMillis }, after.map { it.removal?.atMillis })
+        assertEquals(byBus.map { it.vehicle }, after.map { it.vehicle })
+    }
+
+    @Test
+    fun aPlaceThatWasLeftForALaterOneOfTheWrongVehicleIsNotLeft() {
+        val trip = trip(50, 70, 0, 9000)
+        val missed = listOf(pin(1, 10, 0, volvo, taken = 100), pin(2, 120, 5000, volvo)).assign(trip, volvo).map { if (it.id == 0L) it.copy(id = 3) else it }
+
+        assertEquals(mapOf("Volvo" to 2L, "Fiat" to 3L), missed.assign(trip, fiat, now = 1100).standing())
     }
 }

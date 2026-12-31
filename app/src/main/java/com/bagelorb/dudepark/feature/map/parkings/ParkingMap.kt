@@ -172,12 +172,24 @@ class ParkingMapState(internal var before: GeoPoint? = null, ringMeters: Float? 
     }
 
     companion object {
-        val Saver = listSaver<ParkingMapState, Double>(
+        val Saver = listSaver<ParkingMapState, Any?>(
             save = { state ->
-                (state.centre() ?: state.before)?.let { listOfNotNull(it.latitude, it.longitude, state.ringMeters?.toDouble()) }.orEmpty()
+                val centre = (state.centre() ?: state.before)?.let { doubleArrayOf(it.latitude, it.longitude) }
+                listOf(centre, state.ringMeters, state.kept?.let(::packed))
             },
-            restore = { ParkingMapState(if (it.isEmpty()) null else GeoPoint(it[0], it[1]), it.getOrNull(2)?.toFloat()) },
+            restore = { (centre, ringMeters, kept) ->
+                val before = (centre as DoubleArray?)?.let { GeoPoint(it[0], it[1]) }
+                ParkingMapState(before, ringMeters as Float?).also { it.kept = (kept as DoubleArray?)?.let(::unpacked) }
+            },
         )
+
+        private fun packed(kept: Pair<CameraTarget, CameraPlace>): DoubleArray? = with(kept.second) {
+            (kept.first as? CameraTarget.Fit)
+                ?.let { doubleArrayOf(it.south, it.west, it.north, it.east, latitude, longitude, zoom, bearing, tilt) }
+        }
+
+        private fun unpacked(kept: DoubleArray): Pair<CameraTarget, CameraPlace> =
+            CameraTarget.Fit(kept[0], kept[1], kept[2], kept[3]) to CameraPlace(kept[4], kept[5], kept[6], kept[7], kept[8])
     }
 }
 

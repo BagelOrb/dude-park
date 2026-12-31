@@ -70,8 +70,8 @@ fun HistoryScreen(viewModel: HistoryViewModel, snackbar: SnackbarHostState, onPa
         val markers = pins.map { markerOf(it, state) }
         ParkingMap(
             markers, me = null, camera = selected?.let { cameraOf(it) } ?: overview, Modifier.fillMaxSize(), map,
-            // While more of them are found, a map that the user has moved stays there.
-            follows = Triple(state.filter.of, state.filter.also, shown.first to selected?.item?.key),
+            // A map that the user has moved stays there while more of them are found, and while the list goes by a selected one.
+            follows = Triple(state.filter.of, state.filter.also, selected?.item?.key ?: shown.first),
             trips = drawn.map { lineOf(it, state) },
             onTrip = { index -> drawn.getOrNull(index)?.let { onSelect(it.item.key) } },
         ) { marker -> pins.getOrNull(markers.indexOf(marker))?.let { onSelect(it.item.key) } }
@@ -85,7 +85,6 @@ private class ShownEntries(val now: List<HistoryEntry>, val settled: List<Histor
 private fun rememberShownEntries(state: HistoryUiState, list: LazyListState, onSeen: (Int) -> Unit): ShownEntries {
     var first by rememberSaveable { mutableIntStateOf(0) }
     var settled by rememberSaveable { mutableIntStateOf(0) }
-    val currentOnSeen by rememberUpdatedState(onSeen)
     LaunchedEffect(list) {
         // Only a finger takes the map along: when the list goes to a trip that was chosen on the map, that stays what it was.
         var isByFinger = false
@@ -99,11 +98,7 @@ private fun rememberShownEntries(state: HistoryUiState, list: LazyListState, onS
             }
         }
     }
-    LaunchedEffect(list) {
-        // Only what is scrolled to, or a tall screen would look up more than it is to show.
-        snapshotFlow { list.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.takeIf { list.canScrollBackward } }
-            .collect { index -> index?.let(currentOnSeen) }
-    }
+    LookUpMore(list, onSeen)
     var shownFilter by remember { mutableStateOf(state.filter.of to state.filter.also) }
     LaunchedEffect(state.filter.of, state.filter.also) {
         // Not on coming back from another screen, which leaves the list where it was.
@@ -113,8 +108,26 @@ private fun rememberShownEntries(state: HistoryUiState, list: LazyListState, onS
         first = 0
         settled = 0
     }
+    LaunchedEffect(state.entries.isEmpty()) {
+        // The list can't keep its place without them, as when the app was started anew.
+        if (state.entries.isEmpty()) {
+            first = 0
+            settled = 0
+        }
+    }
     BringIntoView(state, list)
     return ShownEntries(onMapFrom(state.entries, first, state.onMap), onMapFrom(state.entries, settled, state.onMap), settled)
+}
+
+/** Tells how far the [list] has been seen, for more to be there before its end. */
+@Composable
+internal fun LookUpMore(list: LazyListState, onSeen: (Int) -> Unit) {
+    val currentOnSeen by rememberUpdatedState(onSeen)
+    LaunchedEffect(list) {
+        // Only what is scrolled to, or what a list has that is too short to be scrolled.
+        snapshotFlow { list.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.takeIf { list.canScrollBackward || !list.canScrollForward } }
+            .collect { index -> index?.let(currentOnSeen) }
+    }
 }
 
 /** One that was chosen on the map can be out of view in the list, and what unfolds below a row can be too. */
