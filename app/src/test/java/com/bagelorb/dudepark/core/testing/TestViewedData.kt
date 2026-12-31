@@ -8,10 +8,8 @@ import com.bagelorb.dudepark.core.data.ParkingMarkRepository
 import com.bagelorb.dudepark.core.datasource.Current
 import com.bagelorb.dudepark.core.datasource.ViewedData
 import com.bagelorb.dudepark.core.settings.SettingsAccess
-import com.bagelorb.dudepark.core.track.AnalysedTrack
+import com.bagelorb.dudepark.core.track.Analyse
 import com.bagelorb.dudepark.core.track.TrackAnalysis
-import com.bagelorb.dudepark.core.track.TrackLog
-import com.bagelorb.dudepark.core.track.Tuning
 import com.bagelorb.dudepark.core.track.analyseTrack
 import java.time.Clock
 import kotlinx.coroutines.CoroutineScope
@@ -62,5 +60,5 @@ fun testTrackAnalysis(
     clock: Clock,
     scope: CoroutineScope = CoroutineScope(Dispatchers.Unconfined),
     parkPins: ParkedPins = FakeParkPinRepository(),
-    analyse: (TrackLog, Tuning, AnalysedTrack?, () -> Unit) -> AnalysedTrack = ::analyseTrack,
+    analyse: Analyse = ::analyseTrack,
 ) = TrackAnalysis(data, clock, scope, parkPins, analyse)
