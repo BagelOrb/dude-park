@@ -109,7 +109,7 @@ Vertical slices, to become tickets once the questions they depend on are answere
 **Likely**
 - **A: Periods are stored.** Level 2 as a cache of the raw log; nothing is deleted. Blocked by T43; needs question 1.
 - **B: Long ranges read level 2.** The Map and the Timeline show long time ranges from the stored periods. Blocked by A. May also ease
-  the slow *Last 7 days* and *All* ([TODO](../../TODO.md)).
+  the slow *Last 7 days* and *All* ([the shared track](../design/architecture.md#the-shared-track)).
 - **C: Raw data expires.** Raw locs and estimates older than a set age are deleted, with their periods kept. Blocked by A and B; needs questions 4, 5 and 8.
 
 **Maybe**

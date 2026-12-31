@@ -14,7 +14,8 @@ phone, so there are no phone-check items. Finished items are removed; the specs 
 
 | State | Items |
 |-------|-------|
-| Chosen, agents start on the evening of 30 December | DP-12, DP-14, DP-16, DP-17, DP-18, DP-20, DP-25 |
+| Being built | DP-14, DP-16, DP-17, DP-18 |
+| Chosen, starts when the one it waits for is merged | DP-25 (after DP-16), DP-20 (after DP-17) |
 | Waits for the owner | DP-10, DP-11, DP-27, DP-28, DP-30, DP-34, DP-37 |
 | Open, not chosen yet | DP-26, DP-29, DP-32, DP-33, DP-35, DP-36, DP-38, DP-39, DP-41 |
 | Postponed by the owner | DP-15, DP-19, DP-22, DP-23, DP-24, DP-31 |
@@ -51,19 +52,6 @@ Task · S · for the owner · related DP-32
 
 ## Medium
 
-### DP-12: Give the real reason when tracking fails
-Bug · S · chosen
-
-A wrong reason sends the user to the wrong solution.
-
-- [ ] Give a database error while saving a loc its own reason; now it shows as `LocationUnavailable`
-- [ ] Give a refused foreground start (`IllegalStateException`) its own reason; now it can show as `PermissionRevoked`
-- [ ] Clear the message when *Start* is tapped; now it stays until the next successful start, also while the permission prompt is up
-
-**Done when:** Each failure has its own text, and an old one is gone after tapping *Start*.
-
-**See:** [Location](docs/design/location.md)
-
 ### DP-14: Keep Android from putting the app to sleep
 Improvement · S · chosen
 
@@ -75,18 +63,6 @@ Some phones, Samsung's among them, restrict apps in the background to save batte
 **Done when:** On a phone that restricts the app the hint shows; after lifting the restriction it is gone.
 
 **See:** [Keep tracking](docs/specs/keep-tracking.md)
-
-### DP-16: Make long time ranges finish while tracking
-Improvement · M · chosen · related DP-15, DP-23
-
-A week recorded without a gap of 5 minutes takes several seconds on a 4-core computer (estimated from a day), and longer on the phone. A new loc starts it over, so *Last 7 days* or *All* may never finish while tracking.
-
-- [ ] Keep the last result per block; the outcome stays exactly the same
-- [ ] Only if that isn't enough: a bounded segment length, or cutting blocks. Needs the owner's approval
-
-**Done when:** *Last 7 days* finishes and stays up to date while tracking, on a week without gaps.
-
-**See:** [Track segmentation](docs/specs/track-segmentation.md)
 
 ### DP-25: Fewer false stops during a stroll
 Improvement · M · chosen · related DP-29, DP-30, DP-31
@@ -322,7 +298,7 @@ A pin can be added as a guess and be linked to its tracked vehicle only one look
 ## Postponed
 
 ### DP-15: Measure the app with years of data
-Task · M · postponed by the owner · related DP-16, DP-17, DP-23
+Task · M · postponed by the owner · related DP-17, DP-23
 
 The log grows for ever, and several screens watch all of it: Home reads every park pin ever made, and the number of locs is counted live. Nobody knows yet when that gets slow.
 
@@ -361,7 +337,7 @@ The app keeps a full history of where you were, and offers no way to delete any 
 **See:** [Data storage](docs/design/data.md)
 
 ### DP-23: Data levels: keep the history without all raw locs
-Epic · L · postponed by the owner · related DP-15, DP-16, DP-17, DP-22
+Epic · L · postponed by the owner · related DP-15, DP-17, DP-22
 
 Raw data grows without a limit. The draft spec stores periods as a second level, so old raw locs can go. Not scheduled; deleting can't be undone, so the owner decides first.
 

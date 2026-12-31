@@ -156,6 +156,8 @@ internal fun problemText(problem: TrackingProblem): Int = when (problem) {
 internal fun failureText(failure: TrackingFailure): Int = when (failure) {
     TrackingFailure.PermissionRevoked -> R.string.home_failure_permission_revoked
     TrackingFailure.LocationUnavailable -> R.string.home_failure_location_unavailable
+    TrackingFailure.StorageFailed -> R.string.home_failure_storage_failed
+    TrackingFailure.StartRefused -> R.string.home_failure_start_refused
     TrackingFailure.NotResumed -> R.string.home_failure_not_resumed
 }
 

@@ -101,6 +101,21 @@ class TrackingBannerTest {
     }
 
     @Test
+    fun eachFailureHasItsOwnText() {
+        val texts = TrackingFailure.entries.map { failure ->
+            val state = TrackingUiState(failure = failure, isLoaded = true)
+            ComposeHost {
+                TestTheme { TrackingContent(state, onStart = {}, onStop = {}, onOpenAppSettings = {}, onOpenSettings = {}) }
+            }.shoot("tracking-failure-${failure.name}")
+            val banner = ComposeHost { TestTheme { TrackingBannerContent(state, onStart = {}, onDetails = {}) } }
+            banner.shoot("tracking-banner-failure-${failure.name}")
+            textsOf(banner).first()
+        }
+
+        assertEquals(TrackingFailure.entries.size, texts.distinct().size)
+    }
+
+    @Test
     fun itOffersToStartWhenTrackingIsOff() {
         assertTrue(textsOf(TrackingUiState(isLoaded = true)).containsAll(listOf("Start tracking", "Tracking details")))
     }
