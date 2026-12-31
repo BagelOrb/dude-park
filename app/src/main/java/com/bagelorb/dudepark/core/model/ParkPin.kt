@@ -39,6 +39,8 @@ data class ParkPin(
     val isSet: Boolean = false,
     /** How accurate [latitude] and [longitude] are; null when that is not known. [movedTo] has its own. */
     val accuracyMeters: Float? = null,
+    /** When the user last said what the trip that ended here was with; null otherwise. */
+    val tripSaidMillis: Long? = null,
 ) {
     /** The [vehicle] if it is tracked; null for a guess. */
     val trackedVehicle: Vehicle? get() = vehicle?.takeIf { it.isTracked }

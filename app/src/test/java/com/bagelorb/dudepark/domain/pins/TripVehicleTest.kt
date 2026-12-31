@@ -48,7 +48,6 @@ class TripVehicleTest {
 
         assertEquals(mapOf("Volvo" to 1L, "Fiat" to 3L), after.standing())
         assertEquals(PinRemoval(minutes(50), CORRECTION), after[1].removal)
-        assertEquals("the keeper leaves it there", minutes(50), after[0].keptMillis)
         assertEquals(3L, lastPinOf(after, fiat.id)?.id)
         assertEquals(1L, lastPinOf(after, volvo.id)?.id)
     }
@@ -73,7 +72,8 @@ class TripVehicleTest {
 
         val after = pins.assign(trip(50, 70, 0, 9000), fiat)
 
-        assertEquals(pins[1].copy(vehicle = fiat), after[1])
+        assertEquals(fiat, after[1].vehicle)
+        assertEquals("who took it was the Volvo's, and the Fiat was seen elsewhere later", PinRemoval(minutes(200) - 1, CORRECTION), after[1].removal)
         assertEquals("it was at the first place until it was seen elsewhere", PinRemoval(minutes(120) - 1, CORRECTION), after[0].removal)
         assertEquals(pins.drop(2), after.drop(2))
         assertEquals(4L, lastPinOf(after, fiat.id)?.id)

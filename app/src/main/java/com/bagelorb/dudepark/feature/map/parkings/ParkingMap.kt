@@ -177,9 +177,11 @@ class ParkingMapState(internal var before: GeoPoint? = null, ringMeters: Float? 
                 val centre = (state.centre() ?: state.before)?.let { doubleArrayOf(it.latitude, it.longitude) }
                 listOf(centre, state.ringMeters, state.kept?.let(::packed))
             },
-            restore = { (centre, ringMeters, kept) ->
-                val before = (centre as DoubleArray?)?.let { GeoPoint(it[0], it[1]) }
-                ParkingMapState(before, ringMeters as Float?).also { it.kept = (kept as DoubleArray?)?.let(::unpacked) }
+            // What an earlier version of the app saved can look otherwise.
+            restore = { saved ->
+                val before = (saved.getOrNull(0) as? DoubleArray)?.let { GeoPoint(it[0], it[1]) }
+                val kept = (saved.getOrNull(2) as? DoubleArray)?.let(::unpacked)
+                ParkingMapState(before, saved.getOrNull(1) as? Float).also { it.kept = kept }
             },
         )
 

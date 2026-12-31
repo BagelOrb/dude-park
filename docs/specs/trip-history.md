@@ -9,7 +9,7 @@ list of parkings, from which nothing could be done.
 ## Out of scope
 - Days or weeks to choose from, a calendar, searching a place, statistics, sharing a trip.
 - Joining, splitting or deleting trips, or changing a drive into a bicycle ride.
-- Storing trips: they are worked out from the log each time ([DP-20](../../TODO.md) plans to store them).
+- Trips themselves in the database: they are worked out from the log each time ([DP-20](../../TODO.md) plans to store them).
 - New locs while the history is open.
 
 ## User stories
@@ -56,6 +56,8 @@ Only that trip, by the rule that the user's word never changes what another trip
 | The new vehicle was nowhere later | it stands at the end of the trip, and no longer where it was before |
 | It was somewhere later, or the user has said since where it stands | that stays, and the pin is one it has left |
 | The vehicle it was wrongly given to | is back where the trip took it from, or was there until it was seen somewhere else. The order in which trips are put right makes no difference |
+
+After that the park pin keeper leaves every trip up to then as it is (`trip_said_millis`, [data](../design/data.md#park-pins)); only later ones still move pins.
 
 ### Time
 The log is read back a day at a time, only as far as needed for the list, and each day once. For one vehicle the days without a pin of it are skipped.

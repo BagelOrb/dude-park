@@ -92,7 +92,7 @@ private fun swapTracked(pins: List<ParkPin>, tapped: ParkPin, option: SwapOption
 private const val MADE_FOR_DRIVEN = -1L
 private const val MADE_FOR_LEFT = -2L
 
-internal class VehicleSwap(private val pins: List<ParkPin>, private val reachMeters: Double, private val nowMillis: Long) {
+private class VehicleSwap(private val pins: List<ParkPin>, private val reachMeters: Double, private val nowMillis: Long) {
     private val chain = PinChain(pins, reachMeters)
 
     /** The moment differs with the [id] too: a restore knows a vehicle by it. */

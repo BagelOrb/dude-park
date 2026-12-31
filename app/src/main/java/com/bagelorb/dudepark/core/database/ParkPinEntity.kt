@@ -36,12 +36,13 @@ data class ParkPinEntity(
     @ColumnInfo(name = "accuracy_meters") val accuracyMeters: Float? = null,
     /** Of [movedLat] and [movedLon], in metres; null when unknown. */
     @ColumnInfo(name = "moved_accuracy_meters") val movedAccuracyMeters: Float? = null,
+    @ColumnInfo(name = "trip_said_millis") val tripSaidMillis: Long? = null,
 )
 
 internal fun ParkPin.toEntity() = ParkPinEntity(
     id, timeMillis, latitude, longitude, transport.name, createdMillis, removal?.atMillis, removal?.by?.name, vehicle?.id,
     keptMillis, saidMillis, movedTo?.latitude, movedTo?.longitude, note, isSet,
-    accuracyMeters, movedTo?.accuracyMeters,
+    accuracyMeters, movedTo?.accuracyMeters, tripSaidMillis,
 )
 
 /** To tell whether a trip or a swap changed the row: without what the user can add to the pin at any time. */
@@ -68,6 +69,6 @@ internal fun ParkPinEntity.toModel(vehicles: Map<Long, Vehicle>, photographed: S
     val movedTo = if (movedLat != null && movedLon != null) LatLon(movedLat, movedLon, movedAccuracyMeters) else null
     return ParkPin(
         id, timeMillis, lat, lon, Transport.valueOf(transport), createdMillis, removal, vehicle, keptMillis, saidMillis, movedTo, note,
-        hasPhoto = id in photographed, isSet = setByHand, accuracyMeters = accuracyMeters,
+        hasPhoto = id in photographed, isSet = setByHand, accuracyMeters = accuracyMeters, tripSaidMillis = tripSaidMillis,
     )
 }

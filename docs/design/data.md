@@ -37,7 +37,7 @@ keeps it complete (below).
 ## Park pins
 `park_pins(id, time_millis, lat, lon, transport, created_millis, removed_millis, removed_by, vehicle_id,
 kept_millis, said_millis, moved_lat, moved_lon, note,
-set_by_hand, accuracy_meters, moved_accuracy_meters)`: where a drive or ride ended ([spec](../specs/park-pins.md)),
+set_by_hand, accuracy_meters, moved_accuracy_meters, trip_said_millis)`: where a drive or ride ended ([spec](../specs/park-pins.md)),
 `transport` stored by name (`VEHICLE`, `BICYCLE`). `core.pins.ParkPinKeeper` adds and removes them from the log. Removing sets
 `removed_millis` and `removed_by` (`TRIP`, `USER` or `CORRECTION`) and keeps the row, so a second look at the same log doesn't add the pin again; a removal by a
 trip can be taken back by a later look, one by the user only by *Undo*. A `CORRECTION` is a trip that
@@ -55,6 +55,10 @@ from its new place. `accuracy_meters` is how accurate `lat` and `lon` are and `m
 app. No photo is larger than 1.9 MB: Android can't read a row of more than 2 MB back.
 
 `set_by_hand` is 1 for a pin that the user set, or claimed: it needs no trip that ended there.
+
+`trip_said_millis` is when the user last said, in the history, what the trip that ended here was with; `null` when they never did. The keeper
+leaves everything of that transport up to the last pin from before that moment as it is, or it would undo what they put right. A pin whose
+vehicle was elsewhere later, without a known trip that took it, went by a `CORRECTION` just before it was there.
 
 ## Vehicles
 `vehicles(id, transport, created_millis, name, icon, color, picture, is_known, plate)`: anything one parks ([spec](../specs/vehicles.md)).
@@ -205,6 +209,7 @@ KB, are also packaged in the debug APK).
 | 12 | column `set_by_hand` on `park_pins` (0 for those from before) | `AutoMigration(11, 12)` |
 | 13 | nullable column `plate` on `vehicles` | `AutoMigration(12, 13)` |
 | 14 | nullable columns `accuracy_meters` and `moved_accuracy_meters` on `park_pins`, and `accuracy_meters` on `parking_marks`; pins at the time of a loc get its accuracy, as do marks that are also still at its place | `AutoMigration(13, 14)` with `AccuracyFromLog` |
+| 15 | nullable column `trip_said_millis` on `park_pins` | `AutoMigration(14, 15)` |
 
 Which app versions and commits use which database version:
 [versions](../development/build.md#versions).

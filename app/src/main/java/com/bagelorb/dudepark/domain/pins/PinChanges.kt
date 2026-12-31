@@ -43,7 +43,8 @@ data class OpenPeriod(
 /**
  * What the [trips] (all of the log at hand, oldest first) change about the stored [pins], the removed ones among them. The same trips
  * give no more changes once these are stored. A trip takes the vehicle of its pin along, and leaves the tracked vehicles where it arrives
- * alone. One that took no pin leaves a guess.
+ * alone. One that took no pin leaves a guess. What was there when the user [said what a trip was with][ParkPin.tripSaidMillis] stays as it
+ * was then: they had it before them.
  */
 fun pinChanges(
     pins: List<ParkPin>,
@@ -53,7 +54,8 @@ fun pinChanges(
 ): PinChanges {
     val perTransport = Transport.entries.map { transport ->
         val own = trips.filter { it.transport == transport }
-        TransportPins(pins.filter { it.transport == transport }, own, rules, open).changes(transport)
+        val stored = pins.filter { it.transport == transport }
+        TransportPins(stored, own, rules, open.after(saidUntil(stored), rules)).changes(transport)
     }
     return PinChanges(
         removed = perTransport.fold(emptyMap()) { all, one -> all + one.removed },
@@ -61,6 +63,17 @@ fun pinChanges(
         added = perTransport.flatMap { it.added },
         vehicles = perTransport.fold(emptyMap()) { all, one -> all + one.vehicles },
     )
+}
+
+/** The time of the last of the [pins] that was there when the user last said what a trip was with; null when they never did. */
+private fun saidUntil(pins: List<ParkPin>): Long? = pins.mapNotNull { it.tripSaidMillis }.maxOrNull()
+    ?.let { said -> pins.map { it.timeMillis }.filter { it <= said }.maxOrNull() }
+
+/** This period as far as it is after the parking at [atMillis], whose trip can turn out to end a little later. */
+private fun OpenPeriod.after(atMillis: Long?, rules: ParkPinRules): OpenPeriod = if (atMillis == null) {
+    this
+} else {
+    OpenPeriod(maxOf(tripsAfterMillis, atMillis + rules.minStop.toMillis()), maxOf(decisionsSinceMillis, atMillis + 1))
 }
 
 /** The pins of one transport, and what its trips make of them. */

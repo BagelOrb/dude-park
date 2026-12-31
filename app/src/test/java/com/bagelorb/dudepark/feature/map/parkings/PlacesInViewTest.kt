@@ -95,6 +95,11 @@ class PlacesInViewTest {
     }
 
     @Test
+    fun whatAnEarlierVersionSavedDoesNoHarm() {
+        assertEquals(null, checkNotNull(ParkingMapState.Saver.restore(listOf(52.0, 5.0))).before)
+    }
+
+    @Test
     fun withoutPlacesTheMapStaysAsItIs() {
         map.bringInView(emptyList<GeoPoint>())
         map.zoomOutToView()
