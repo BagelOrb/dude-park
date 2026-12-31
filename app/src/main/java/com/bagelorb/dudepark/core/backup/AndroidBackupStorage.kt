@@ -40,7 +40,12 @@ class SharedPreferencesBackupState(private val prefs: SharedPreferences) :
     override fun addCopy(copy: BackupCopy, keep: (older: List<BackupCopy>) -> List<BackupCopy>): List<BackupCopy> {
         val older = copies(copy.kind)
         val kept = keep(older)
-        prefs.edit(commit = true) { putString(KEYS_COPIES.getValue(copy.kind), textOf(listOf(copy) + kept)) }
+        val full = copies(BackupKind.FULL)
+        prefs.edit(commit = true) {
+            // From here on lastBackupAt can be about a small copy, and no longer tells when the one of an earlier version was made.
+            putString(KEYS_COPIES.getValue(BackupKind.FULL), textOf(full))
+            putString(KEYS_COPIES.getValue(copy.kind), textOf(listOf(copy) + kept))
+        }
         return older.filter { dropped -> kept.none { it.uri == dropped.uri } }
     }
 
@@ -67,9 +72,10 @@ class SharedPreferencesBackupState(private val prefs: SharedPreferences) :
     @Synchronized
     override fun onDamaged(): Boolean {
         val isOnTop = _damage.value != null
-        // Damaged again before the first time was dealt with: the copies from before that one have the most.
-        val told = _damage.value?.takeIf { it.copies.isNotEmpty() }
-            ?: DatabaseDamage(newestFirst(BackupKind.entries.mapNotNull { copies(it).firstOrNull() }))
+        // Damaged again before the first time was dealt with: the copies from before that one have the most, those since have the latest.
+        val told = DatabaseDamage(
+            newestFirst(_damage.value?.copies.orEmpty() + BackupKind.entries.mapNotNull { copies(it).firstOrNull() }),
+        )
         prefs.edit(commit = true) {
             KEYS_COPIES.values.forEach { putString(it, "") }
             remove(KEY_SMALL_CONTENT)

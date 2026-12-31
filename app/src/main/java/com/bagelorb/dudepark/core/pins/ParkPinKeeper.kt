@@ -55,11 +55,7 @@ class ParkPinKeeper(
      * Gets the ids of the pins that a look has just added, once they have their vehicle; not after [startOver], as those are of the past.
      */
     private val onNewPins: suspend (ids: Set<Long>) -> Unit,
-    /**
-     * Up to when the pins are right although the log may miss why, as after restoring a backup without the log: no missing trip undoes
-     * what they were by then. Null for never.
-     */
-    private val pinsKnownUntil: () -> Instant?,
+    private val restored: RestoredPins,
     private val log: (message: String, error: Throwable) -> Unit,
 ) {
     private val running = Mutex()
@@ -119,8 +115,12 @@ class ParkPinKeeper(
 
     private suspend fun look(closed: Boolean) = running.withLock {
         val current = own.settings.settings.value
-        if (current[SettingKeys.PINS_AUTOMATIC]) attempt("Updating the park pins failed") { update(current, closed) }
-        attempt("Linking the vehicles failed") { pins.linkVehicles(parkPinRulesOf(current).reachMeters) }
+        attempt("Remembering the restored pins failed") {
+            restored.follow(clock.instant() - catchUpOf(current)) {
+                if (current[SettingKeys.PINS_AUTOMATIC]) attempt("Updating the park pins failed") { update(current, closed) }
+                attempt("Linking the vehicles failed") { pins.linkVehicles(parkPinRulesOf(current).reachMeters) }
+            }
+        }
         if (newPins.isNotEmpty()) {
             attempt("Announcing the new pins failed") { onNewPins(newPins.toSet()) }
             newPins.clear()
@@ -134,18 +134,21 @@ class ParkPinKeeper(
         }
     }
 
+    /** How far back a first look goes. */
+    private fun catchUpOf(current: Settings): Duration =
+        maxOf(Duration.ofHours(current[SettingKeys.PINS_CATCH_UP_HOURS].toLong()), parkPinRulesOf(current).lookback.multipliedBy(2))
+
     private suspend fun update(current: Settings, closed: Boolean) {
         val rules = parkPinRulesOf(current)
         val now = clock.instant()
         val lookback = rules.lookback
-        val catchUp = maxOf(Duration.ofHours(current[SettingKeys.PINS_CATCH_UP_HOURS].toLong()), lookback.multipliedBy(2))
         if (isStartingOver.getAndSet(false)) {
             settledUntil = null
             isRedoing = true
         }
         val settled = settledUntil
         val changed = classChange.get()
-        val from = maxOf(settled?.minus(lookback) ?: Instant.MIN, now - catchUp)
+        val from = maxOf(settled?.minus(lookback) ?: Instant.MIN, now - catchUpOf(current))
         val recent = now - lookback
         val (track, isCut) = trackSince(from, current, rules) ?: run {
             settledUntil = recent
@@ -156,9 +159,9 @@ class ParkPinKeeper(
         val unsettled = unsettledSince(ridden, rules, recent)
         // The first part of the log read may miss the beginning of what it shows.
         val undecided = minOf(if (settled == null) unsettled else minOf(settled, unsettled), reopenedSince(changed, rules))
-        val known = pinsKnownUntil()?.let { minOf(it, now) } ?: Instant.MIN // a clock that was set back mustn't freeze them
+        val known = restored.knownUntil?.let { minOf(it, now) } ?: Instant.MIN // a clock that was set back mustn't freeze them
         val decisionsSince = maxOf(undecided, from + lookback, known)
-        val tripsAfter = settled ?: if (isCut) from + lookback else from
+        val tripsAfter = maxOf(settled ?: if (isCut) from + lookback else from, known)
         val open = OpenPeriod(tripsAfter.toEpochMilli(), decisionsSince.toEpochMilli())
         val trips = tripsOf(ridden, rules, now, closed, isCut)
         val changes = pinChanges(pins.parkedOrSince(from.toEpochMilli()), trips, rules, open)

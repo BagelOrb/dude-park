@@ -12,6 +12,7 @@ import com.bagelorb.dudepark.core.testing.TestKind
 import com.bagelorb.dudepark.core.testing.aLoc
 import com.bagelorb.dudepark.core.testing.testParkPinKeeper
 import java.time.Duration
+import java.time.Instant
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -26,6 +27,12 @@ class RestoredPinsTest {
     private val locs = FakeLocRepository()
     private val pins = FakeParkPinRepository()
 
+    private fun known(until: Instant) = object : RestoredPins {
+        override val knownUntil = until
+
+        override suspend fun follow(since: Instant, look: suspend () -> Unit) = look()
+    }
+
     private suspend fun trackOnAfterTheRestore() {
         val whole = SimulatedLog().stay(120).drive(10)
         SimulatedLog().stay(60).locs.forEach { locs.save(it) }
@@ -34,7 +41,7 @@ class RestoredPinsTest {
         pins.addPin(ParkPin(SHOP, whole.now.toEpochMilli(), SimulatedLog.latitudeOf(0.0), SimulatedLog.longitudeOf(6000.0), Transport.VEHICLE, 0))
         val madeAt = whole.now + WAIT
         val clock = TestClock(madeAt)
-        val keeper = testParkPinKeeper(locs, FakeActivityEstimateRepository(), pins, clock = clock, pinsKnownUntil = { madeAt })
+        val keeper = testParkPinKeeper(locs, FakeActivityEstimateRepository(), pins, clock = clock, restored = known(madeAt))
         keeper.startOver()
         repeat(60) {
             clock.advance(Duration.ofMinutes(1))

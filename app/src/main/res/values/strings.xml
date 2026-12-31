@@ -65,6 +65,7 @@
     <string name="about_oldest_loc">Oldest loc</string>
     <string name="about_database_size">Database size</string>
     <string name="about_last_backup">Last backup</string>
+    <string name="about_last_full_backup">Last full backup</string>
     <string name="about_imported_file">Imported file</string>
     <string name="about_value_missing">—</string>
     <string name="about_value_never">never</string>

@@ -106,7 +106,7 @@ and never while a pin is of it.
 - **When a full one is made:** `BackupRefresher`, called by `LocationRecorder` after each saved loc and at the end of a recording. It counts from the last full copy it remembers, so a restart of
   the app makes none, and tries again `tracking.backupRetryMinutes` after a failure. After a restore with locs it makes one at once, so that new [damage](#a-damaged-database) finds a copy with everything in it.
 - A failed copy is logged and ignored; it never stops tracking. `BackupRefresher` makes one copy at a time and writes the time of each to
-  `BackupState.lastBackupAt`; About shows it ("never" until then; not written on Android 10 and older, where there is no backup copy).
+  `BackupState.lastBackupAt`; About shows it, and apart from it when the last full copy was made, as only those can fail for lack of space ("never" until then; not written on Android 10 and older, where there is no backup copy).
 - **What is written:** measured on a made-up year of one loc and one estimate a minute (525,600 of each) with 1,500 pins, a full copy is 83 MB and a small one
   0.2 MB, plus the photos: 8 MB with 20 of 0.4 MB. Each is written twice, to the cache and to `Documents/`. A full copy every 30 minutes was 8 GB a day; one full copy a day and ten small ones are 0.17 GB,
   0.33 GB with those photos. Each time that tracking is stopped adds 0.17 GB.
@@ -128,9 +128,11 @@ and never while a pin is of it.
 - **Several backups, in any order** (`RestoreMerge`): after a reinstall one picks the last small and the last full copy from before, together or in turn, or older ones too. The new install makes copies of its own in the same folder, but no full one until locs are recorded or restored. What the live database has stays as described above when it is the user's own.
   But a row that an earlier restore brought, and that hasn't changed since, is only as good as the copy it came from, so the newer of the two copies decides: a car that left since the full copy isn't parked in
   its old place again. `RestoredRowsStore` remembers for that, in `restored-rows.txt` in the app's files, each restored vehicle, pin, mark and photo with the time of its copy and a digest. Without that file the live state stays.
-  A copy of an earlier version doesn't say when it was made; the last thing in it tells no less than that. Nothing is deleted, so what the user deleted between the two copies does come back.
+  A copy of an earlier version doesn't say when it was made; the last thing in it tells no less than that. Nothing that a copy or the user brought is deleted, so what the user deleted between the two copies does come back.
 - **Pins without their log:** a small copy can hold a parking whose drive is in no log, as the full copy is older. The `ParkPinKeeper` would take the pin away, and put the car back where it left. So
-  it leaves what the pins were up to the time of the restored small copy (`RestoredRows.pinsKnownUntil`) as it is.
+  it leaves what the pins were up to the time of the restored small copy (`RestoredRows.pinsKnownUntil`) as it is, and a trip that ended before it adds none.
+- **A log that ends halfway a drive:** the full copy is often made while driving. Restored alone, the keeper parks the car where the log ends, which is where it was last seen. A small copy from later knows better.
+  So `RestoredLogPins` remembers which pins the keeper made out of a restored log, and which restored ones it changed by it. A newer copy that is restored afterwards deletes the first if it doesn't have them, unless the user said something about them, and corrects the second. A restore and a look of the keeper never run at the same time.
 - **Backing up a damaged database** fails and leaves the copies as they are. Only a full copy reads all of it, so damage in the log can go unnoticed for a day.
 - **Settings in the backup:** the table `settings_snapshot` holds one row (`id` = 1, `json` = the text of `settings.json`,
   `savedAt` = epoch millis), so the snapshot carries the settings. `SettingsRepository` hands every new file text to the
@@ -149,7 +151,7 @@ and never while a pin is of it.
 ## A damaged database
 When SQLite finds the database damaged, Android's default is to delete it. `SetAsideOpenHelperFactory` replaces that for `dudepark.db`:
 1. `DatabaseDamageLog.onDamaged` stores, in one write that is on disk before anything else happens, that there was damage and which small and which full backup
-   copy were the last, and forgets the remembered copies. So no later backup deletes one from before the damage, however long it takes the user to notice.
+   copy were the last, and forgets the remembered copies. Those of earlier damage that are still to be restored stay in that list beside them. So no later backup deletes one from before the damage, however long it takes the user to notice.
 2. The file is renamed to `dudepark.db.corrupt`, with its `-wal`, `-journal` and `-shm`, which can hold the newest rows. A next one is
    `.corrupt2` and so on; none is ever replaced or deleted. Renaming needs no free space. When it fails, everything stays where it was.
 3. The next open makes an empty database. Damage found while opening is over with that.

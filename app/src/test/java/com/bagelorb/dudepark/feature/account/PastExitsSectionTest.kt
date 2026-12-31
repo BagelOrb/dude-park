@@ -39,6 +39,7 @@ class PastExitsSectionTest {
         activityRecognition = ActivityRecognitionStatus.Available, maplibreVersion = "13.8.0", tilesHost = "tiles.example.org",
         permissions = PermissionStates(LocationAccess.Precise, backgroundLocation = true, notifications = true, activityRecognition = true),
         locCount = 1234, estimateCount = 56, parkingMarkCount = 3, oldestLoc = null, databaseSizeBytes = 4096, lastBackupAt = null,
+        lastFullBackupAt = null,
         importedFile = null,
     )
 

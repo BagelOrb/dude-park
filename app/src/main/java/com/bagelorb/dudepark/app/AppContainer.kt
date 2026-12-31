@@ -19,6 +19,7 @@ import com.bagelorb.dudepark.core.backup.DatabaseSnapshot
 import com.bagelorb.dudepark.core.backup.MediaStoreBackupEntries
 import com.bagelorb.dudepark.core.backup.MediaStoreBackupTarget
 import com.bagelorb.dudepark.core.backup.NoBackupTarget
+import com.bagelorb.dudepark.core.backup.RestoredLogPins
 import com.bagelorb.dudepark.core.backup.RestoredRowsStore
 import com.bagelorb.dudepark.core.backup.SharedPreferencesBackupState
 import com.bagelorb.dudepark.core.backup.SnapshotBackup
@@ -250,7 +251,7 @@ class AppContainer(context: Context) {
 
     private val parkPinKeeper = ParkPinKeeper(
         ownData, parkPinRepository, clock, CoroutineScope(SupervisorJob() + Dispatchers.Default),
-        onNewPins = parkingAnnouncer::announce, pinsKnownUntil = { restoredRows.current.pinsKnownUntil },
+        onNewPins = parkingAnnouncer::announce, restored = RestoredLogPins(database, restoredRows),
     ) { message, error -> Log.w("ParkPins", message, error) }.also { it.lookSoon() } // a trip may have ended while the app was gone
 
     val trackingState = TrackingState()

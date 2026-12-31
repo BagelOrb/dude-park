@@ -92,7 +92,7 @@ class SharedPreferencesBackupStateTest {
     }
 
     @Test
-    fun damageOnTopOfDamageStillPointsToTheCopyFromBeforeTheFirst() {
+    fun damageOnTopOfDamagePointsToTheCopiesFromBeforeBoth() {
         val state = SharedPreferencesBackupState.of(context)
         state.addCopy(old) { it }
         state.onDamaged()
@@ -100,8 +100,34 @@ class SharedPreferencesBackupStateTest {
 
         state.onDamaged()
 
-        assertEquals(DatabaseDamage(listOf(old)), state.damage.value)
+        assertEquals(DatabaseDamage(listOf(new, old)), state.damage.value)
         assertEquals(emptyList<BackupCopy>(), state.copies(BackupKind.FULL))
+    }
+
+    @Test
+    fun afterRestoringOneCopyNewDamageOffersTheSmallOneMadeSinceToo() {
+        val state = SharedPreferencesBackupState.of(context)
+        listOf(old, small).forEach { copy -> state.addCopy(copy) { it } }
+        state.onDamaged()
+        state.onRestored(small.uri)
+        val since = small.copy(uri = "content://since", madeAt = small.madeAt.plusSeconds(1_000_000))
+        state.addCopy(since) { it }
+
+        state.onDamaged()
+
+        assertEquals(listOf(since, old), SharedPreferencesBackupState.of(context).damage.value?.copies)
+    }
+
+    @Test
+    fun aSmallCopyDoesNotMakeTheCopyOfAnEarlierVersionLookNewer() {
+        context.getSharedPreferences("backup", Context.MODE_PRIVATE).edit()
+            .putString("file_uri", old.uri).putLong("last_backup_at", noon.toEpochMilli()).commit()
+        val state = SharedPreferencesBackupState.of(context)
+
+        state.addCopy(small) { it }
+        state.lastBackupAt = noon.plusSeconds(1_000_000)
+
+        assertEquals(listOf(noon), state.copies(BackupKind.FULL).map { it.madeAt })
     }
 
     @Test

@@ -22,6 +22,7 @@ import java.io.InputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** What happened when a backup file was restored. */
@@ -129,8 +130,10 @@ class BackupRestorer(
                 settings = backup.settingsSnapshotDao().get()?.toModel(),
             )
             return try {
-                val merge = RestoreMerge(live, rows, backup.spotPhotoDao(), info, restored.current)
-                merge.run().also { restored.save(merge.restored) }
+                restored.changing.withLock {
+                    val merge = RestoreMerge(live, rows, backup.spotPhotoDao(), info, restored.current)
+                    merge.run().also { restored.save(merge.restored) }
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

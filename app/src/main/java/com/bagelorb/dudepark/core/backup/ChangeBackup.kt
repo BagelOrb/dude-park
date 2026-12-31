@@ -6,10 +6,12 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Has a small backup copy made a short while after something changed, also while tracking. What changes during that wait is in the same
- * copy, and a later change never puts it off. [backUp] returns false when it failed; it is tried again then, for as long as it takes.
+ * copy, and a later change never puts it off. [backUp] returns false when it failed; it is tried again then, for as long as it takes, and
+ * after another change as soon as after any.
  */
 class ChangeBackup(
     scope: CoroutineScope,
@@ -25,7 +27,10 @@ class ChangeBackup(
         scope.launch {
             changes.consumeEach {
                 delay(wait().toMillis())
-                while (!backUp()) delay(retryAfter().toMillis())
+                while (!backUp()) {
+                    val changed = withTimeoutOrNull(retryAfter().toMillis()) { changes.receive() }
+                    if (changed != null) delay(wait().toMillis())
+                }
             }
         }
     }

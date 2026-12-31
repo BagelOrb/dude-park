@@ -42,6 +42,7 @@ data class AboutData(
     val oldestLoc: Instant?,
     val databaseSizeBytes: Long?,
     val lastBackupAt: Instant?,
+    val lastFullBackupAt: Instant?,
     /** The file name of the export being viewed, or null while my own data is shown. */
     val importedFile: String?,
 )
@@ -137,6 +138,7 @@ object AboutRows {
             AboutRow(R.string.about_oldest_loc, data.oldestLoc?.let { DATE.format(it.atZone(zone)) } ?: texts.missing),
             AboutRow(R.string.about_database_size, data.databaseSizeBytes?.let(::formatSize) ?: texts.missing),
             AboutRow(R.string.about_last_backup, data.lastBackupAt?.let { DATE_TIME.format(it.atZone(zone)) } ?: texts.never),
+            AboutRow(R.string.about_last_full_backup, data.lastFullBackupAt?.let { DATE_TIME.format(it.atZone(zone)) } ?: texts.never),
             AboutRow(R.string.about_imported_file, data.importedFile ?: texts.none),
         ),
     )

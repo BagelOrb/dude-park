@@ -45,24 +45,25 @@ internal class BackupRows(
  * Merges the [rows] and [photos] of one backup copy into [live]; use it once. The copy [said] what it is, or nothing if it is from an
  * earlier version. What the backup has more is added. Of what both have, the live state stays and only gets what it lacks, as it may have
  * changed since the backup; unless [before] says that it is only what an earlier restore brought. Then the state of the newer of the two
- * copies counts. Nothing is deleted.
+ * copies counts. Nothing is deleted but the pins that the keeper made out of the log of an older copy, and that this one doesn't know.
  */
 internal class RestoreMerge(
     private val live: DudeParkDatabase,
     private val rows: BackupRows,
     private val photos: SpotPhotoDao,
     said: CopyInfo?,
-    before: RestoredRows,
+    private val before: RestoredRows,
 ) {
     /** Whether the copy's time is a guess, and the copy itself can be newer. */
     private val isGuessed = said == null
     private val info = said ?: rows.guessedInfo()
     private val origins = before.origins.toMutableMap()
-    private val pinsKnownBefore = before.pinsKnownUntil
 
     /** What restores brought, this one included. */
     val restored: RestoredRows
-        get() = RestoredRows(origins, listOfNotNull(pinsKnownBefore, info.madeAt.takeIf { info.kind == BackupKind.SMALL }).maxOrNull())
+        get() = RestoredRows(origins, lastOf(before.pinsKnownUntil, BackupKind.SMALL), lastOf(before.logUntil, BackupKind.FULL))
+
+    private fun lastOf(before: Instant?, kind: BackupKind) = listOfNotNull(before, info.madeAt.takeIf { info.kind == kind }).maxOrNull()
 
     /** What a live row is, seen from this backup. */
     private enum class Standing {
@@ -140,9 +141,10 @@ internal class RestoreMerge(
      */
     private suspend fun mergePins(): Int {
         val dao = live.parkPinDao()
-        val vehiclesBefore = trackedVehicles()
+        val vehiclesBefore = live.trackedVehicles()
         val known = dao.getAll().associateByTo(mutableMapOf(), ::identityOf)
         val standings = known.values.associate { it.id to standingOf(RowKey(RowKey.Kind.PIN, it.id), digestOf(it, vehiclesBefore)) }
+        dropWrongGuesses(known.values.filter { standings[it.id] == Standing.OLDER })
         val liveVehicleIds = mergeVehicles()
         val changed = mutableSetOf<Long>()
         var added = 0
@@ -158,9 +160,24 @@ internal class RestoreMerge(
             if (here == null || standings[id] == Standing.OLDER) changed += id
             mergePhoto(SpotPhotoEntity.PIN, stored.id, id)
         }
-        val vehiclesNow = trackedVehicles()
+        val vehiclesNow = live.trackedVehicles()
         dao.getAll().filter { it.id in changed }.forEach { remember(RowKey.Kind.PIN, it.id, digestOf(it, vehiclesNow)) }
         return added
+    }
+
+    /**
+     * Deletes those of [older] that the keeper made out of the log of an older copy, as where that log ends halfway a drive. This copy was
+     * made later by the phone that drove on, so it would have such a pin if it were right.
+     */
+    private suspend fun dropWrongGuesses(older: List<ParkPinEntity>) {
+        if (isGuessed) return
+        val here = rows.pins.mapTo(mutableSetOf(), ::identityOf)
+        val wrong = older.filter { pin ->
+            RowKey(RowKey.Kind.PIN_OF_LOG, pin.id) in origins && identityOf(pin) !in here &&
+                !live.spotPhotoDao().has(SpotPhotoEntity.PIN, pin.id)
+        }
+        live.parkPinDao().delete(wrong)
+        wrong.forEach { origins -= setOf(RowKey(RowKey.Kind.PIN, it.id), RowKey(RowKey.Kind.PIN_OF_LOG, it.id)) }
     }
 
     private suspend fun complete(here: ParkPinEntity, pin: ParkPinEntity) {
@@ -212,9 +229,6 @@ internal class RestoreMerge(
         }
     }
 
-    private suspend fun trackedVehicles(): Map<Long, List<Any>> =
-        live.vehicleDao().getAll().filter { it.isTracked }.associate { it.id to identityOf(it) }
-
     /** Without the ids, as those are other ones in each database. */
     private fun digestOf(vehicle: VehicleEntity) = digestOf(
         listOf(
@@ -224,13 +238,6 @@ internal class RestoreMerge(
     )
 
     private fun digestOf(mark: ParkingMarkEntity) = digestOf(listOf(mark.copy(id = 0)))
-
-    /** Which vehicle that isn't tracked it is of is left out: that is worked out anew after each restore. */
-    private fun digestOf(pin: ParkPinEntity, tracked: Map<Long, List<Any>>) =
-        digestOf(listOf(pin.copy(id = 0, vehicleId = null), pin.vehicleId?.let(tracked::get)))
-
-    /** What makes a vehicle the same one in two databases. */
-    private fun identityOf(vehicle: VehicleEntity) = listOf(vehicle.transport, vehicle.createdMillis)
 
     /** Whether two databases have the same mark: by when it was made if it was moved since, or by what it says. */
     private fun isSame(one: ParkingMarkEntity, other: ParkingMarkEntity) = one.timeMillis == other.timeMillis &&
@@ -246,3 +253,14 @@ internal class RestoreMerge(
     /** What makes a pin the same one in two databases. */
     private fun identityOf(pin: ParkPinEntity) = listOf(pin.transport, pin.timeMillis, pin.lat, pin.lon)
 }
+
+/** What makes a vehicle the same one in two databases. */
+private fun identityOf(vehicle: VehicleEntity) = listOf(vehicle.transport, vehicle.createdMillis)
+
+/** What [digestOf] needs to know of the vehicles, by their ids. */
+internal suspend fun DudeParkDatabase.trackedVehicles(): Map<Long, List<Any>> =
+    vehicleDao().getAll().filter { it.isTracked }.associate { it.id to identityOf(it) }
+
+/** Which vehicle that isn't tracked it is of is left out: that is worked out anew after each restore. */
+internal fun digestOf(pin: ParkPinEntity, tracked: Map<Long, List<Any>>) =
+    digestOf(listOf(pin.copy(id = 0, vehicleId = null), pin.vehicleId?.let(tracked::get)))

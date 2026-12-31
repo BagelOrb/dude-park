@@ -74,4 +74,19 @@ class ChangeBackupTest {
 
         assertEquals(2, backups)
     }
+
+    @Test
+    fun aChangeAfterAFailureDoesNotWaitForTheRetry() = runTest {
+        fails = true
+        val changes = changeBackup(backgroundScope)
+        changes.onChanged()
+        advanceTimeBy(60_000)
+        assertEquals(1, backups)
+
+        fails = false
+        changes.onChanged()
+        advanceTimeBy(10_001)
+
+        assertEquals(2, backups)
+    }
 }

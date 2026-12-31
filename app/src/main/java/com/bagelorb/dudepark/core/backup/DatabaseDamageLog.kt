@@ -3,8 +3,9 @@ package com.bagelorb.dudepark.core.backup
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * The database was found damaged and set aside, so the app began an empty one; [copies] are the newest backup copies from before, at most
- * one of each kind, newest first. Together they hold all that was backed up.
+ * The database was found damaged and set aside, so the app began an empty one; [copies] are the backup copies that are still to be
+ * restored, newest first: the last one of each kind from before, for each time that it got damaged. Together they hold all that was
+ * backed up.
  */
 data class DatabaseDamage(val copies: List<BackupCopy>) {
     val lastCopy: BackupCopy? get() = copies.firstOrNull()

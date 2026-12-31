@@ -35,6 +35,7 @@ class AboutRowsTest {
         oldestLoc = Instant.parse("2026-03-05T23:30:00Z"),
         databaseSizeBytes = 1_572_864,
         lastBackupAt = Instant.parse("2026-03-06T14:02:59Z"),
+        lastFullBackupAt = Instant.parse("2026-03-05T09:30:00Z"),
         importedFile = "failure.json",
     )
 
@@ -61,7 +62,8 @@ class AboutRowsTest {
                 ),
                 R.string.about_group_data to listOf(
                     R.string.about_locs, R.string.about_activity_estimates, R.string.about_parking_marks, R.string.about_oldest_loc,
-                    R.string.about_database_size, R.string.about_last_backup, R.string.about_imported_file,
+                    R.string.about_database_size, R.string.about_last_backup, R.string.about_last_full_backup,
+                    R.string.about_imported_file,
                 ),
             ),
             rows().map { group -> group.title to group.rows.map { it.label } },
@@ -150,6 +152,7 @@ class AboutRowsTest {
     @Test
     fun lastBackupShowsDateAndTimeOrNever() {
         assertEquals("2026-03-06 14:02", value(R.string.about_last_backup))
+        assertEquals("2026-03-05 09:30", value(R.string.about_last_full_backup))
         assertEquals("never", value(R.string.about_last_backup, data.copy(lastBackupAt = null)))
     }
 
