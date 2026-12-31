@@ -3,6 +3,10 @@ package com.bagelorb.dudepark.feature.map.parkings
 import android.graphics.Bitmap
 import android.view.MotionEvent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -200,6 +204,32 @@ class ParkingContentTest {
             host.click(host.icon())
             assertTrue("$i", host.texts().containsAll(offers))
         }
+    }
+
+    @Test
+    fun onlyTheEditorIsOpenAgainAfterAndroidEndedTheApp() {
+        var isThere by mutableStateOf(true)
+        val state = ParkingUiState(car, looks = looks, ring = testRingRules, swap = SwapState(listOf(SwapOption.New)))
+        val host = ComposeHost {
+            // What goes away here is saved and brought back in the same way.
+            val holder = rememberSaveableStateHolder()
+            TestTheme { if (isThere) holder.SaveableStateProvider("page") { Content(state) } }
+        }
+        fun endAndReturn() = listOf(false, true).forEach {
+            isThere = it
+            host.idle()
+        }
+
+        host.click(host.icon())
+        endAndReturn()
+        assertTrue("behind the camera app", "Colour" in host.texts())
+
+        host.click("Done")
+        host.entries()
+        host.click("Swap vehicle")
+        assertTrue("New vehicle" in host.texts())
+        endAndReturn()
+        assertFalse("New vehicle" in host.texts())
     }
 
     @Test
