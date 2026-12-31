@@ -49,8 +49,8 @@ class CorrectedTripsTest {
         private fun pin(id: Long, time: Long, north: Int, vehicle: Vehicle) =
             ParkPin(id, minutes(time), place(north).latitude, 5.0, Transport.VEHICLE, 0, vehicle = vehicle)
 
-        private fun look(count: Int, since: Long = 30) =
-            pinChanges(pins, trips.take(count), testParkPinRules, OpenPeriod(minutes(30), minutes(since)))
+        private fun look(count: Int, since: Long = 30, reopened: Long? = null) =
+            pinChanges(pins, trips.take(count), testParkPinRules, OpenPeriod(minutes(30), minutes(since), reopened?.let(::minutes)))
 
         private fun store(changes: PinChanges) {
             val cars = where.keys.associateBy { it.id }
@@ -91,12 +91,25 @@ class CorrectedTripsTest {
             trips.indices.shuffled(random).forEach { assign(trips[it], truth[it]) }
 
             assertEquals(name, truth, trips.map(::vehicleOf))
-            if (wrong.isNotEmpty()) {
-                assertEquals(name, where.mapValues { listOf(it.value) }, where.keys.associateWith(::standing))
-            }
             if (wrong.isEmpty()) return false
+            assertRight(name)
             listOf(30L, 1500L, 90_000L).forEach { assertTrue("$name: the keeper changes it since $it", look(trips.size, it).isEmpty) }
+            assertRightAfterAMerge(name)
             return true
+        }
+
+        private fun assertRight(name: String) {
+            assertEquals(name, truth, trips.map(::vehicleOf))
+            assertEquals(name, where.mapValues { listOf(it.value) }, where.keys.associateWith(::standing))
+        }
+
+        private fun assertRightAfterAMerge(name: String) {
+            val corrected = pins
+            trips.map { it.startMillis / 60_000 - 10 }.forEach { from ->
+                store(look(trips.size, from, reopened = from))
+                assertRight("$name after a merge from $from on")
+                pins = corrected
+            }
         }
 
         /** The pin at the end of the trip that took one. */

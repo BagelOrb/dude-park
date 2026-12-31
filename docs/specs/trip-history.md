@@ -57,7 +57,7 @@ Only that trip, by the rule that the user's word never changes what another trip
 | It was somewhere later, or the user has said since where it stands | that stays, and the pin is one it has left |
 | The vehicle it was wrongly given to | is back where the trip took it from, or was there until it was seen somewhere else. The order in which trips are put right makes no difference |
 
-After that the park pin keeper leaves every trip up to then as it is (`trip_said_millis`, [data](../design/data.md#park-pins)); only later ones still move pins.
+After that the park pin keeper leaves every trip up to then as it is (`trip_said_millis`, [data](../design/data.md#park-pins)); only later ones still move pins, until the user [merges a period](park-pins.md).
 
 ### Time
 The log is read back a day at a time, only as far as needed for the list, and each day once. For one vehicle the days without a pin of it are skipped.

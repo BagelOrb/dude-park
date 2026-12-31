@@ -145,7 +145,7 @@ private class VehicleSwap(private val pins: List<ParkPin>, private val reachMete
     }
 
     /** [pin] still stands there, with the vehicle that [holder] was thought to be of. */
-    fun giveBack(pin: ParkPin, holder: ParkPin): ParkPin =
+    private fun giveBack(pin: ParkPin, holder: ParkPin): ParkPin =
         pin.copy(
             removal = null,
             vehicle = holder.trackedVehicle ?: pin.trackedVehicle ?: (holder.vehicle ?: pin.vehicle)?.copy(isTracked = true)
@@ -155,6 +155,6 @@ private class VehicleSwap(private val pins: List<ParkPin>, private val reachMete
         )
 
     /** A trip took [pin] at [atMillis], which is never before it was there. */
-    fun take(pin: ParkPin, atMillis: Long): ParkPin =
+    private fun take(pin: ParkPin, atMillis: Long): ParkPin =
         pin.copy(removal = PinRemoval(maxOf(atMillis, pin.timeMillis + 1), PinRemoval.By.CORRECTION), keptMillis = null, saidMillis = null)
 }
