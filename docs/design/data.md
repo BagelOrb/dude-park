@@ -58,7 +58,7 @@ app. No photo is larger than 1.9 MB: Android can't read a row of more than 2 MB 
 
 `trip_said_millis` is when the user last said, in the history, what the trip that ended here was with; `null` when they never did. The keeper
 leaves everything of that transport up to the last pin from before that moment as it is, or it would undo what they put right. A pin whose
-vehicle was elsewhere later, without a known trip that took it, went by a `CORRECTION` just before it was there. When that later pin goes, as its trip was merged into another class, the vehicle is back at the one before. A pin that has no trip any more is stored as removed at its own time: nothing stood there.
+vehicle was elsewhere later, without a known trip that took it, went by a `CORRECTION` just before it was there. When that later pin goes, as its trip was merged into another class, and the user has said something about a trip, the vehicle is back at the one before. A pin that has no trip any more is stored as removed at its own time: nothing stood there.
 
 ## Vehicles
 `vehicles(id, transport, created_millis, name, icon, color, picture, is_known, plate)`: anything one parks ([spec](../specs/vehicles.md)).

@@ -121,8 +121,8 @@ private class TransportPins(
     }
 
     /**
-     * Where a vehicle was before one of the [tripless]: that it had left there followed only from where it was next. Not when the user
-     * removed that one, nor when they said which trip it left with.
+     * Where a vehicle was before one of the [tripless]: that it had left there followed only from where it was next. Only once the user
+     * has said what a trip was with, and not when they removed that next one or said which trip the vehicle left with.
      */
     private val resumed = tripless.filter { it.vehicleId != null && it.pin?.removal?.by != PinRemoval.By.USER }.mapNotNull { next ->
         (parkings - tripless.toSet()).filter { it.vehicleId == next.vehicleId && it.pin?.stood == true && it.timeMillis < next.timeMillis }
@@ -172,8 +172,9 @@ private class TransportPins(
         }
     }
 
-    private fun followsFrom(removal: PinRemoval?, next: Parking): Boolean = removal?.by == PinRemoval.By.CORRECTION &&
-        removal.atMillis < next.timeMillis && trips.none { rules.isAtStartOf(removal.atMillis, it) }
+    private fun followsFrom(removal: PinRemoval?, next: Parking): Boolean = saidUntil > Long.MIN_VALUE &&
+        removal?.by == PinRemoval.By.CORRECTION && removal.atMillis < next.timeMillis &&
+        trips.none { rules.isAtStartOf(removal.atMillis, it) }
 
     private fun isFinal(removal: PinRemoval): Boolean = removal.by != PinRemoval.By.TRIP ||
         removal.atMillis < open.decisionsSinceMillis || doneTrips.any { rules.isAtEndOf(removal.atMillis, it) }
@@ -216,10 +217,13 @@ private class TransportPins(
 
     /**
      * Those of the [parkings] that [trip] can have left with, after what the user said: only the vehicle that they said it was with, and
-     * rather the one that it was with when they said something about another trip, but no other tracked one.
+     * rather the one that it was with when they said something about another trip, but no other tracked one. One that is only
+     * [back][resumed] isn't taken by a later trip that was with another.
      */
     private fun knownOf(parkings: List<Parking>, trip: Trip): List<Parking> {
-        val end = this.parkings.filter { isLeftBy(it, trip) && it.timeMillis <= saidUntil }.maxByOrNull { it.isTripSaid } ?: return parkings
+        val ends = this.parkings.filter { isLeftBy(it, trip) }
+        val end = ends.filter { it.timeMillis <= saidUntil }.maxByOrNull { it.isTripSaid }
+            ?: return parkings.filterNot { it in resumed && ends.any { end -> end.vehicleId != null && end.vehicleId != it.vehicleId } }
         val same = parkings.filter { it.vehicleId == end.vehicleId }
         return if (end.isTripSaid || same.isNotEmpty()) same else parkings.filter { it.vehicleId == null || end.vehicleId == null }
     }

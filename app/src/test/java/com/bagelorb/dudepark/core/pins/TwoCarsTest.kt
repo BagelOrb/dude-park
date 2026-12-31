@@ -20,6 +20,7 @@ import com.bagelorb.dudepark.domain.detection.distanceMeters
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.StandsAt
 import com.bagelorb.dudepark.domain.pins.SwapOption
+import com.bagelorb.dudepark.domain.pins.Trip
 import java.time.Duration
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -190,6 +191,45 @@ class TwoCarsTest {
 
         assertEquals(1, twoCars.parked.count { it.vehicle?.name == "Volvo" })
         assertEquals(1, twoCars.parked.count { it.vehicle?.name == "Fiat" })
+    }
+
+    @Test
+    fun undoingAMergeOfASwappedTripLeavesEachCarInOnePlace() = runTest {
+        comeHomeToTheFiat()
+        record { drive(10).stay(60) }
+        swap("Volvo", "Fiat")
+        val swapped = setOf("Volvo" to 6L, "Fiat" to 12L)
+        assertEquals(swapped, allAt())
+        val start = log.locs.first().time.toEpochMilli()
+
+        val merge = corrections.add(start + 89 * 60_000L, start + 101 * 60_000L, ActivityClass.BICYCLE)
+        keeper.onClassesChanged(merge.startMillis)
+        corrections.delete(merge.id)
+        keeper.onClassesChanged(merge.startMillis)
+
+        assertEquals(swapped, allAt())
+    }
+
+    @Test
+    fun aCarThatAMergePutsBackIsNotTakenByTheTripOfTheOther() = runTest {
+        comeHomeToTheFiat()
+        record { drive(10).stay(60) }
+        val wayOut = twoCars.parked.first { it.vehicle?.name == "Volvo" }
+        record { drive(10, -600.0).stay(60) }
+        val from = Place(SimulatedLog.latitudeOf(0.0), SimulatedLog.longitudeOf(6000.0))
+        val out = Place(wayOut.latitude, wayOut.longitude)
+        val trip = Trip(Transport.VEHICLE, listOf(from), wayOut.timeMillis - 600_000, out, wayOut.timeMillis, ended = true)
+        checkNotNull(swaps.assign(trip, null))
+        val volvo = twoCars.parked.first { it.vehicle?.name == "Volvo" }
+        twoCars.move(volvo.id, LatLon(volvo.latitude - 0.0009, volvo.longitude)) // 100 m, so that the Fiat is the closest
+        record { drive(10).stay(60) }
+        assertEquals(mapOf("Volvo" to 6L, "Fiat" to 12L), carsAt() - null)
+        val start = log.locs.first().time.toEpochMilli()
+
+        corrections.add(start + 159 * 60_000L, start + 171 * 60_000L, ActivityClass.BICYCLE)
+        keeper.onClassesChanged(start + 159 * 60_000L)
+
+        assertEquals(mapOf("Volvo" to 6L, "Fiat" to 12L), carsAt() - null)
     }
 
     @Test
