@@ -10,6 +10,7 @@ import com.bagelorb.dudepark.domain.pins.PinChanges
 import com.bagelorb.dudepark.domain.pins.Place
 import com.bagelorb.dudepark.domain.pins.SwapOption
 import com.bagelorb.dudepark.domain.pins.metersBetween
+import java.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
@@ -115,6 +116,31 @@ class ParkingViewModelTest {
         vm.undoSwap()
 
         assertEquals(SwapState(isTooLateToUndo = true), vm.uiState.value.swap)
+    }
+
+    @Test
+    fun onlyTheLastParkingMarkIsParkedNowThoughNothingEndedTheOneBefore() = runTest {
+        val old = checkNotNull(day.marks.add(day.clock.millis() - 7_200_000, LatLon(52.0, 5.0), null))
+        val page = watched(ParkingSource.Mark(old.id))
+        assertTrue(page.uiState.value.isParkedNow)
+
+        day.clock.advance(Duration.ofMinutes(1))
+        day.marks.add(day.clock.millis(), LatLon(52.1, 5.0), null)
+
+        assertEquals(null, page.uiState.value.parking?.leftMillis)
+        assertFalse(page.uiState.value.isParkedNow)
+    }
+
+    @Test
+    fun aVehicleThatLeftIsNotParkedNow() = runTest {
+        day.vehicles.add(Vehicle(0, Transport.VEHICLE, 0, "Volvo"))
+        day.addPin(vehicle = day.vehicles.stored.single())
+        val page = watched(ParkingSource.Pin(1))
+        assertTrue(page.uiState.value.isParkedNow)
+
+        day.pins.apply(PinChanges(mapOf(1L to day.clock.millis()), emptySet(), emptyList()))
+
+        assertFalse(page.uiState.value.isParkedNow)
     }
 
     @Test

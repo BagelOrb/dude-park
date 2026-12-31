@@ -22,7 +22,7 @@ export is open. The sheet has one of these (`HomeMode`):
   the time of the last backup copy and *Restore from backup* (`DamageNotice`); without a known copy, or with something parked, that is a banner above
   the map. *Choose backup file…* when no copy is known or it can't be read. ✕ dismisses it, with *Undo*;
 - **the details** (drag the sheet up or tap its handle, a chip or a pin on the map): below the answer all of the [parking details](#parking-details-parkingscreen--parkingviewmodel),
-  and on the map above it the whole last trip. Lowering the sheet, the same way, or back goes to the answer, where the map shows the parking close by. So
+  next to *Navigate* the icon to [share](#share-sharebutton) where it is, and on the map above it the whole last trip. Lowering the sheet, the same way, or back goes to the answer, where the map shows the parking close by. So
   opening the app tells where it is, and choosing a vehicle tells all about it, without another screen;
 - **change location** (*Change location* in the [menu](#vehicle-menu-vehiclemenubutton) beside the name, *Set location* when nothing is known yet): the map has the
   [location chooser](#location-chooser-locationchooser), which begins close up where it is parked. The chips with the `+`, *History*, *Settings* and the banner are away meanwhile. Below the map are *Set here*, *Cancel* and the detected
@@ -89,7 +89,7 @@ it one moves the map.
 
 ## Parking details (`ParkingScreen` + `ParkingViewModel`)
 The same content in two places (`ParkingAbout`): in Home's sheet for what is shown there, and on a page of its own, with a small map, for one from the
-history. The page has above it what is parked there: its pin, its name (or else what its logo shows, or *Car*, *Bicycle* without one), its number plate if entered and the time, with *Navigate*, also to where something stood before, and beside the name the [menu](#vehicle-menu-vehiclemenubutton).
+history. The page has above it what is parked there: its pin, its name (or else what its logo shows, or *Car*, *Bicycle* without one), its number plate if entered and the time, with *Navigate*, also to where something stood before, next to it the icon to [share](#share-sharebutton) where it is, and beside the name the [menu](#vehicle-menu-vehiclemenubutton).
 Its map also has the other pins that Home has, each where it is or was last, but doesn't zoom out to them; tapping one does nothing. Where the
 vehicle of the parking itself stands now isn't on it.
 
@@ -105,6 +105,10 @@ A parking can't be removed: when it is wrong, one says where the vehicle is or w
 moves the pin of this parking, without detected places, and a tap on that pin does what *Cancel* does. *Undo* puts a moved pin back. Below it, under *Parking situation*, a
 **photo** and a **note**. The photo is taken or chosen with the same icon buttons as the picture below, for a pin or a parking mark; tapping the photo shows it over the whole screen. They belong to this parking
 and stay with it in the history.
+
+### Share (`ShareButton`)
+The icon next to *Navigate* sends where the vehicle is through Android's share sheet, as text: its name, with the question mark of a guess, a Google Maps
+link and the note. Not in Home's low sheet, which is only for finding it, nor for what isn't parked there now, such as an older parking from the history: somebody would be sent to where it no longer is.
 
 ### Vehicle menu (`VehicleMenuButton`)
 Right of the icon and the name is a ⋮ with what one can do to the vehicle: *Swap vehicle*, *Change location* and *Delete vehicle*, each only when it

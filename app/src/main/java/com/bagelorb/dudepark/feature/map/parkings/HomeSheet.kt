@@ -100,7 +100,7 @@ private fun Answer(state: HomeUiState, shown: Parking, actions: HomeSheetActions
     val onItWasHere = { actions.onItWasHere(shown) }.takeIf { shown.leftMillis != null }
     val loc = state.latestLoc
     if (loc != null && onItWasHere == null) Text(distanceText(shown, loc), style = MaterialTheme.typography.bodyMedium)
-    ParkingButton(shown, onItWasHere)
+    ParkingButton(shown, canShare = state.mode == HomeMode.DETAILS, onItWasHere)
 }
 
 /**

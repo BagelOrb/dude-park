@@ -650,6 +650,7 @@
     <string name="parking_stayed_hours">stayed %1$d h %2$d min</string>
     <string name="parking_navigate">Navigate</string>
     <string name="parking_navigate_label">Parked here</string>
+    <string name="parking_share">Share</string>
     <string name="parking_no_maps_app">There is no maps app to navigate with</string>
     <string name="parking_left_at">Left: %1$s</string>
     <string name="parking_details_title">Parking</string>

@@ -39,6 +39,8 @@ data class ParkingUiState(
     val swap: SwapState = SwapState(),
     /** What Home shows, without this parking and its vehicle. */
     val others: List<Parking> = emptyList(),
+    /** Whether it is parked there now, as far as the app knows: of an older parking it needn't know that it ended. */
+    val isParkedNow: Boolean = false,
 ) {
     /** A pin that a trip took is history, and the end of a ride was never set: only what is said to stand there can be moved. */
     val canMove: Boolean get() = parking != null && parking.leftMillis == null && parking.source !is ParkingSource.RideEnd
@@ -105,14 +107,21 @@ class ParkingViewModel(
 
     private val swap = combine(swapOptions, done) { options, done -> SwapState(options, done.swap, done.isTooLateToUndo) }
 
-    private val parkingAndOthers = combine(parking, parkings.current) { parking, current ->
-        parking to current.parkings.filter { parking != null && !it.isSameAs(parking) }
+    /** The parking beside what Home shows. */
+    private class AmongCurrent(val parking: Parking?, val others: List<Parking>, val isParkedNow: Boolean)
+
+    private val amongCurrent = combine(parking, parkings.current) { parking, current ->
+        AmongCurrent(
+            parking,
+            current.parkings.filter { parking != null && !it.isSameAs(parking) },
+            current.parkings.any { it.source == parking?.source && it.leftMillis == null },
+        )
     }
 
     val uiState: StateFlow<ParkingUiState> = combine(
-        parkingAndOthers, trip, latestLoc, settings.settings, swap,
-    ) { (parking, others), trip, loc, current, swap ->
-        ParkingUiState(parking, trip, loc, pinLooksOf(current), ringRulesOf(current), swap, others)
+        amongCurrent, trip, latestLoc, settings.settings, swap,
+    ) { among, trip, loc, current, swap ->
+        ParkingUiState(among.parking, trip, loc, pinLooksOf(current), ringRulesOf(current), swap, among.others, among.isParkedNow)
     }.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
         settings.settings.value.let { ParkingUiState(looks = pinLooksOf(it), ring = ringRulesOf(it)) },

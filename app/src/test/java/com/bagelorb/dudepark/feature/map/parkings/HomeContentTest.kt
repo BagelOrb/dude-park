@@ -435,6 +435,7 @@ class HomeContentTest {
         host.raise()
         host.shoot("home-details-left")
         assertFalse("Navigate" in host.texts())
+        assertFalse("nothing is there to send somebody to", "Share" in host.descriptions())
         assertTrue("also what left can be put elsewhere", "Change location" in host.entries())
         host.lower()
         host.press("Mark as parked")
