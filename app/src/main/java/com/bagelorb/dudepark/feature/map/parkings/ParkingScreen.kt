@@ -197,17 +197,23 @@ private fun Parked(state: ParkingUiState, parking: Parking) {
     Text(agoText(parking.timeMillis), style = MaterialTheme.typography.bodyLarge)
     parking.leftMillis?.let { Text(stringResource(R.string.parking_left_at, momentText(it))) }
     state.latestLoc?.let { Text(distanceText(parking, it), style = MaterialTheme.typography.bodyMedium) }
-    ParkingButton(parking)
+    ParkingButton(parking, canShare = state.isParkedNow)
 }
 
-/** The way to [parking], or instead of that [onItWasHere] if it is given. */
+/**
+ * The way to [parking], or instead of that [onItWasHere] if it is given. Next to the way is the button to share it if that is
+ * [wanted][canShare]: not for where nothing stands any more, nor in Home's low sheet, which is only for finding it.
+ */
 @Composable
-internal fun ParkingButton(parking: Parking, onItWasHere: (() -> Unit)? = null) {
+internal fun ParkingButton(parking: Parking, canShare: Boolean, onItWasHere: (() -> Unit)? = null) {
     val context = LocalContext.current
     if (onItWasHere != null) {
         Button(onClick = onItWasHere) { Text(stringResource(R.string.home_mark_parked)) }
     } else {
-        Button(onClick = { context.navigateTo(parking) }) { Text(stringResource(R.string.parking_navigate)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Button(onClick = { context.navigateTo(parking) }) { Text(stringResource(R.string.parking_navigate)) }
+            if (canShare) ShareButton(parking)
+        }
     }
 }
 

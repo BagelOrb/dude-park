@@ -67,6 +67,7 @@ flowchart TD
   o_swap{{"Swap vehicle list"}}
   o_delete{{"Delete this vehicle?"}}
   x_maps[["Maps app"]]
+  x_share[["Share sheet"]]
   x_location_perm[["Location permission"]]
   x_perms[["Location, notification, activity permissions"]]
   x_backup_files[["System file picker"]]
@@ -87,6 +88,7 @@ flowchart TD
   m_details -->|"vehicle chip or map pin of another"| m_details
   m_details -->|"Mark as parked [left]"| m_answer
   m_details -->|"Navigate [not left]"| x_maps
+  m_details -->|"share icon next to Navigate [not left]"| x_share
   m_details -->|"drag down, tap the handle or back"| m_answer
   m_location -->|"Set here: Undo offered"| m_answer
   m_location -->|"Cancel or back [opened from the answer]"| m_answer
@@ -138,6 +140,7 @@ flowchart TD
   s_add["Add vehicle"]
   x_picture[["Photo picker or camera app"]]
   x_maps[["Maps app"]]
+  x_share[["Share sheet"]]
   x_location_perm[["Location permission"]]
 
   m_details --- g_about
@@ -164,6 +167,7 @@ flowchart TD
   s_parking -->|"my-location button [permission missing]"| x_location_perm
   s_parking -->|"Show trip / Show location [a trip is known]"| s_parking
   s_parking -->|"Navigate"| x_maps
+  s_parking -->|"share icon next to Navigate [parked there now]"| x_share
   g_about -->|"vehicle icon [park pin]"| o_editor
   g_about -->|"Parking situation: choose or take [park pin or mark]"| x_picture
   g_about -->|"tap the photo"| o_photo

@@ -82,6 +82,17 @@ class ParkingContentTest {
     }
 
     @Test
+    fun onlyWhatIsStillThereCanBeShared() {
+        fun canShare(isParkedNow: Boolean): Boolean {
+            val state = ParkingUiState(car, looks = looks, ring = testRingRules, isParkedNow = isParkedNow)
+            return "Share" in ComposeHost { TestTheme { Content(state) } }.descriptions()
+        }
+
+        assertTrue(canShare(isParkedNow = true))
+        assertFalse("somebody would be sent to where it no longer is", canShare(isParkedNow = false))
+    }
+
+    @Test
     fun theNoteAndThePhotoAreUnderOneHeadingThatNamesThemBoth() {
         val jpeg = ByteArrayOutputStream().also { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 90, it) }
         val details = DetailsUiState(photo = Picture(jpeg.toByteArray()))

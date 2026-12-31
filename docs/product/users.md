@@ -29,7 +29,8 @@ The nodes are those of [Navigation](../design/navigation.md), which also has the
 | 7 | Add a vehicle | it is on Home with its own look | `m_answer` → `s_add` |
 | 8 | Look up where it was before | I found that trip | `m_answer` → `o_vehicle_menu` → `s_history` → `m_trip` |
 | 9 | Put a missed or wrong trip right | it is of the right vehicle | `o_vehicle_menu` → `s_history` → *All trips* → `m_trip` → the vehicle |
-| 10 | Stop following a vehicle | it is off Home, and its history is still there | `m_answer` → `o_vehicle_menu` → `o_delete` → *Delete* |
+| 10 | Tell somebody else where it is | they have the place and my note in a message | `m_answer` → `m_details` → share icon → `x_share` |
+| 11 | Stop following a vehicle | it is off Home, and its history is still there | `m_answer` → `o_vehicle_menu` → `o_delete` → *Delete* |
 
 Task 1 pays for nothing: a change for any other task may not add a press, a choice or a line to read to it.
 

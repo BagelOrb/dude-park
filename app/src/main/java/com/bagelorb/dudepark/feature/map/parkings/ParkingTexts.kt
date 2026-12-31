@@ -33,14 +33,16 @@ import kotlinx.coroutines.delay
 
 /** What is parked there: the name the user gave it, or else its logo or its transport, with a question mark when that is a guess. */
 @Composable
-internal fun nameText(parking: Parking): String =
-    nameText(parking.vehicle, parking.transport).let { if (parking.isGuess) stringResource(R.string.parking_guess, it) else it }
+internal fun nameText(parking: Parking): String = LocalContext.current.nameText(parking)
 
 @Composable
 internal fun nameText(vehicle: Vehicle?, transport: Transport?): String =
     LocalContext.current.nameText(vehicle, transport)
 
 /** The same outside a screen, as are the others with a context. */
+internal fun Context.nameText(parking: Parking): String =
+    nameText(parking.vehicle, parking.transport).let { if (parking.isGuess) getString(R.string.parking_guess, it) else it }
+
 internal fun Context.nameText(vehicle: Vehicle?, transport: Transport?): String =
     vehicle?.name ?: PinIcon.find(vehicle?.icon)?.let { iconText(it) } ?: getString(kindOf(transport))
 
@@ -116,9 +118,12 @@ internal fun stayText(parking: Parking): String? = parking.stayed?.let { stayed 
     }
 }
 
-/** The place for any maps app, with [label] at the pin. Plain numbers: a maps app needn't read an exponent. */
+/** Latitude and longitude for a maps app, in plain numbers: it needn't read an exponent. */
+internal fun coordinatesOf(place: Place): String = "${formatNumber(place.latitude)},${formatNumber(place.longitude)}"
+
+/** The place for any maps app, with [label] at the pin. */
 internal fun mapsUriOf(place: Place, label: String): Uri {
-    val at = "${formatNumber(place.latitude)},${formatNumber(place.longitude)}"
+    val at = coordinatesOf(place)
     return "geo:$at?q=$at(${Uri.encode(label)})".toUri()
 }
 
