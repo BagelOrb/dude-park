@@ -107,6 +107,17 @@ class MergeAfterCorrectionTest {
     }
 
     @Test
+    fun aMergeBeforeTheCorrectionsLeavesTheCarAtHomeToo() = runTest {
+        record { stay(20).drive(10).stay(60).drive(10, -600.0).stay(60).drive(10).stay(60) }
+
+        merge(19, 31, ActivityClass.BICYCLE)
+        sayDriveTo(0.0, null)
+        sayDriveTo(6.0, null)
+
+        assertEquals(listOf(Triple(Transport.VEHICLE, 0.0, true)), parked().filter { it.third })
+    }
+
+    @Test
     fun whatTheUserSaidOfALaterTripStays() = runTest {
         record { stay(20).drive(10).stay(60).drive(10).stay(60) }
         sayDriveTo(12.0, null)

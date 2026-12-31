@@ -104,20 +104,27 @@ class CorrectedTripsTest {
          */
         private fun drive(): Boolean {
             trips.indices.forEach { store(look(it + 1)) }
-            return pins.none { pin -> pin.trackedVehicle != null && pin.removal?.let { endOf(it)?.vehicle != pin.vehicle } == true }
+            return !isMixedUp()
         }
 
-        /** The user merges a trip that was with neither car into another class, after correcting the others. Whether both could be done. */
+        private fun isMixedUp() =
+            pins.any { pin -> pin.trackedVehicle != null && pin.stood && pin.removal?.let { endOf(it)?.vehicle != pin.vehicle } == true }
+
+        /** The user merges a trip that was with neither car into another class, while correcting the others. Whether both could be done. */
         fun checkMergedAway(name: String): Boolean {
             val gone = trips.indices.filter { truth[it] == null }.randomOrNull(random)
             if (gone == null || !drive()) return false
-            trips.indices.minus(gone).shuffled(random).forEach { assign(trips[it], truth[it]) }
+            val others = trips.indices.minus(gone).shuffled(random)
+            val before = random.nextInt(others.size + 1)
+            others.take(before).forEach { assign(trips[it], truth[it]) }
             // They may have said something of this one too, right or wrong.
             if (random.nextBoolean()) assign(trips[gone], listOf(volvo, fiat, null).random(random))
-            if (pins.none { it.tripSaidMillis != null }) return false
             val from = trips[gone].startMillis / 60_000 - 10
 
             store(look(trips - trips[gone], from, reopened = from))
+            if (pins.none { it.tripSaidMillis != null } && isMixedUp()) return false
+            others.drop(before).forEach { assign(trips[it], truth[it]) }
+            if (pins.none { it.tripSaidMillis != null }) return false
             assertStanding("$name merged")
             store(look(trips, from, reopened = from))
             where.keys.forEach { assertEquals("$name undone: $it", 1, standing(it).size) }

@@ -152,6 +152,17 @@ class ParkPinRepositoryTest {
     }
 
     @Test
+    fun aTripCanTakeAPinAtAnotherTimeButNotOneThatTheUserRemoved() = runBlocking {
+        add(new(1000).copy(takenMillis = 1500), new(2000))
+        pins.remove(2)
+        val byUser = pins.observeAll().first().last().removal
+
+        pins.apply(PinChanges(mapOf(1L to 1000L, 2L to 2000L), emptySet(), emptyList()))
+
+        assertEquals(listOf(PinRemoval(1000, PinRemoval.By.TRIP), byUser), pins.observeAll().first().map { it.removal })
+    }
+
+    @Test
     fun twoUntrackedVehiclesThatTurnOutToBeOneBecomeOneRow() = runBlocking {
         add(new(1000), NewPin(Transport.VEHICLE, 2000, Place(52.9, 4.5)))
         pins.linkVehicles(500.0)
