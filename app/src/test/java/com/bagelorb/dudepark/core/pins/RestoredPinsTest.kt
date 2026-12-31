@@ -30,7 +30,9 @@ class RestoredPinsTest {
     private fun known(until: Instant) = object : RestoredPins {
         override val knownUntil = until
 
-        override suspend fun follow(since: Instant, look: suspend () -> Unit) = look()
+        override suspend fun follow(since: Instant, look: suspend () -> Boolean) {
+            look()
+        }
     }
 
     private suspend fun trackOnAfterTheRestore() {

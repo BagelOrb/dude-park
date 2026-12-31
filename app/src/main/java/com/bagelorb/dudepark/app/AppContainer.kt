@@ -136,6 +136,9 @@ class AppContainer(context: Context) {
     val placeFinder: PlaceFinder = GeocoderPlaceFinder(appContext)
 
     val backupState = SharedPreferencesBackupState.of(appContext)
+    private val restoredRows = RestoredRowsStore(File(appContext.filesDir, "restored-rows.txt")) { message, error ->
+        Log.w("Backup", message, error)
+    }
 
     /** Whether earlier damage wasn't dealt with yet at the last one. No restart then, or a broken storage would cause them for ever. */
     @Volatile
@@ -147,7 +150,10 @@ class AppContainer(context: Context) {
     private val database = Room.databaseBuilder(appContext, DudeParkDatabase::class.java, DudeParkDatabase.FILE_NAME)
         .openHelperFactory(
             SetAsideOpenHelperFactory(
-                onDamaged = { isDamagedOnTop = backupState.onDamaged() },
+                onDamaged = {
+                    isDamagedOnTop = backupState.onDamaged()
+                    restoredRows.forget()
+                },
                 onClosing = { isRestarting = !isDamagedOnTop },
                 onUnusable = { if (isRestarting) restartApp(appContext) },
             ) { message -> Log.e("Database", message) },
@@ -206,12 +212,9 @@ class AppContainer(context: Context) {
         }
     }
 
-    private val restoredRows = RestoredRowsStore(File(appContext.filesDir, "restored-rows.txt")) { message, error ->
-        Log.w("Backup", message, error)
-    }
     val databaseRestore: DatabaseRestore = BackupRestorer(
         appContext, database, ContentResolverBackupFileOpener(appContext.contentResolver), restoredRows,
-        File(appContext.cacheDir, "restore"),
+        File(appContext.cacheDir, "restore"), clock,
         log = { message, error -> Log.w("Backup", message, error) },
         onRestored = { uri, result ->
             backupState.onRestored(uri)

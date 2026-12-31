@@ -19,6 +19,7 @@ import com.bagelorb.dudepark.core.database.toModel
 import com.bagelorb.dudepark.core.settings.SettingsSnapshot
 import java.io.File
 import java.io.InputStream
+import java.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -85,6 +86,7 @@ class BackupRestorer(
     private val opener: BackupFileOpener,
     private val restored: RestoredRowsStore,
     private val cacheDir: File,
+    private val clock: Clock,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val log: (message: String, error: Throwable) -> Unit,
     /** Called with the URI after the backup's rows were added to [live]. */
@@ -131,7 +133,7 @@ class BackupRestorer(
             )
             return try {
                 restored.changing.withLock {
-                    val merge = RestoreMerge(live, rows, backup.spotPhotoDao(), info, restored.current)
+                    val merge = RestoreMerge(live, rows, backup.spotPhotoDao(), info, restored.current, clock.instant())
                     merge.run().also { restored.save(merge.restored) }
                 }
             } catch (e: CancellationException) {

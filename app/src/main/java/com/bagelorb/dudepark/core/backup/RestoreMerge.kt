@@ -45,7 +45,7 @@ internal class BackupRows(
  * Merges the [rows] and [photos] of one backup copy into [live]; use it once. The copy [said] what it is, or nothing if it is from an
  * earlier version. What the backup has more is added. Of what both have, the live state stays and only gets what it lacks, as it may have
  * changed since the backup; unless [before] says that it is only what an earlier restore brought. Then the state of the newer of the two
- * copies counts. Nothing is deleted but the pins that the keeper made out of the log of an older copy, and that this one doesn't know.
+ * copies counts. Nothing is deleted but a wrong guess of the keeper ([dropWrongGuesses]).
  */
 internal class RestoreMerge(
     private val live: DudeParkDatabase,
@@ -53,15 +53,21 @@ internal class RestoreMerge(
     private val photos: SpotPhotoDao,
     said: CopyInfo?,
     private val before: RestoredRows,
+    private val now: Instant,
 ) {
     /** Whether the copy's time is a guess, and the copy itself can be newer. */
     private val isGuessed = said == null
     private val info = said ?: rows.guessedInfo()
+    private val isFromBeforeTheLog = before.logRestoredAt?.let { info.madeAt < it } == true
     private val origins = before.origins.toMutableMap()
 
     /** What restores brought, this one included. */
     val restored: RestoredRows
-        get() = RestoredRows(origins, lastOf(before.pinsKnownUntil, BackupKind.SMALL), lastOf(before.logUntil, BackupKind.FULL))
+        get() {
+            val logUntil = lastOf(before.logUntil, BackupKind.FULL)
+            val logRestoredAt = if (logUntil == before.logUntil) before.logRestoredAt else now
+            return RestoredRows(origins, lastOf(before.pinsKnownUntil, BackupKind.SMALL), logUntil, logRestoredAt)
+        }
 
     private fun lastOf(before: Instant?, kind: BackupKind) = listOfNotNull(before, info.madeAt.takeIf { info.kind == kind }).maxOrNull()
 
@@ -85,6 +91,12 @@ internal class RestoreMerge(
             origin.asOf > info.madeAt && !isGuessed -> Standing.NEWER
             else -> Standing.OWN
         }
+    }
+
+    /** A copy that was made after the log was restored here knows no better than the keeper what that log tells. */
+    private fun standingOf(pin: ParkPinEntity, tracked: Map<Long, List<Any>>): Standing {
+        val isOfLog = RowKey(RowKey.Kind.PIN_OF_LOG, pin.id) in origins || RowKey(RowKey.Kind.PIN_CHANGED_BY_LOG, pin.id) in origins
+        return if (isOfLog && !isFromBeforeTheLog) Standing.OWN else standingOf(RowKey(RowKey.Kind.PIN, pin.id), digestOf(pin, tracked))
     }
 
     private fun remember(kind: RowKey.Kind, id: Long, digest: String) {
@@ -143,8 +155,8 @@ internal class RestoreMerge(
         val dao = live.parkPinDao()
         val vehiclesBefore = live.trackedVehicles()
         val known = dao.getAll().associateByTo(mutableMapOf(), ::identityOf)
-        val standings = known.values.associate { it.id to standingOf(RowKey(RowKey.Kind.PIN, it.id), digestOf(it, vehiclesBefore)) }
-        dropWrongGuesses(known.values.filter { standings[it.id] == Standing.OLDER })
+        val standings = known.values.associate { it.id to standingOf(it, vehiclesBefore) }
+        dropWrongGuesses(known.values.filter { standings[it.id] == Standing.OLDER }, known.values)
         val liveVehicleIds = mergeVehicles()
         val changed = mutableSetOf<Long>()
         var added = 0
@@ -157,7 +169,11 @@ internal class RestoreMerge(
                 standings[id] == Standing.OLDER -> dao.update(listOf(pin.copy(id = id)))
                 standings[id] == Standing.OWN -> complete(here, pin)
             }
-            if (here == null || standings[id] == Standing.OLDER) changed += id
+            if (here == null || standings[id] == Standing.OLDER) {
+                changed += id
+                origins -= RowKey(RowKey.Kind.PIN_CHANGED_BY_LOG, id)
+            }
+            origins -= RowKey(RowKey.Kind.PIN_OF_LOG, id) // a copy has it too, so it is no guess
             mergePhoto(SpotPhotoEntity.PIN, stored.id, id)
         }
         val vehiclesNow = live.trackedVehicles()
@@ -166,18 +182,28 @@ internal class RestoreMerge(
     }
 
     /**
-     * Deletes those of [older] that the keeper made out of the log of an older copy, as where that log ends halfway a drive. This copy was
-     * made later by the phone that drove on, so it would have such a pin if it were right.
+     * Deletes those of [older] that the keeper made out of the log of an older copy, as where that log ends halfway a drive, when this copy
+     * is of the phone that drove on: it would have such a pin if it were right. Only a copy that has every parking which the older copy
+     * brought, and that was made before that one was restored here, is surely of that phone; the word of any other deletes nothing.
      */
-    private suspend fun dropWrongGuesses(older: List<ParkPinEntity>) {
-        if (isGuessed) return
+    private suspend fun dropWrongGuesses(older: List<ParkPinEntity>, all: Collection<ParkPinEntity>) {
+        if (isGuessed || !isFromBeforeTheLog) return
         val here = rows.pins.mapTo(mutableSetOf(), ::identityOf)
         val wrong = older.filter { pin ->
-            RowKey(RowKey.Kind.PIN_OF_LOG, pin.id) in origins && identityOf(pin) !in here &&
+            val guess = origins[RowKey(RowKey.Kind.PIN_OF_LOG, pin.id)]
+            guess != null && identityOf(pin) !in here && knowsAllOf(guess.asOf, all, here) &&
                 !live.spotPhotoDao().has(SpotPhotoEntity.PIN, pin.id)
         }
         live.parkPinDao().delete(wrong)
         wrong.forEach { origins -= setOf(RowKey(RowKey.Kind.PIN, it.id), RowKey(RowKey.Kind.PIN_OF_LOG, it.id)) }
+    }
+
+    /** Whether the parkings that the copy of [asOf] brought are all [here]; false when it brought none, as that tells nothing. */
+    private fun knowsAllOf(asOf: Instant, all: Collection<ParkPinEntity>, here: Set<List<Any>>): Boolean {
+        val brought = all.filter {
+            origins[RowKey(RowKey.Kind.PIN, it.id)]?.asOf == asOf && RowKey(RowKey.Kind.PIN_OF_LOG, it.id) !in origins
+        }
+        return brought.isNotEmpty() && brought.all { identityOf(it) in here }
     }
 
     private suspend fun complete(here: ParkPinEntity, pin: ParkPinEntity) {

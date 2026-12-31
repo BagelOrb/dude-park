@@ -10,23 +10,22 @@ import kotlinx.coroutines.withContext
 
 /**
  * Remembers in [store] what the keeper made of a restored log. The log of a full copy can end halfway a drive, and then the keeper parks
- * the car there. That is no more than a guess from that copy, so a newer copy that is restored later must be able to correct it.
+ * the car there. That is no more than a guess from that copy, so a newer copy that is restored later must be able to correct it
+ * ([RestoreMerge]).
  */
 class RestoredLogPins(private val live: DudeParkDatabase, private val store: RestoredRowsStore) : RestoredPins {
     override val knownUntil: Instant? get() = store.current.pinsKnownUntil
 
-    override suspend fun follow(since: Instant, look: suspend () -> Unit) = store.changing.withLock {
+    override suspend fun follow(since: Instant, look: suspend () -> Boolean): Unit = store.changing.withLock {
         val logUntil = store.current.logUntil
         if (logUntil == null || logUntil < since) {
             look()
         } else {
             val before = live.parkPinDao().getAll().associateBy { it.id }
             val untouched = untouchedOf(before.values)
-            try {
-                look()
-            } finally {
-                withContext(NonCancellable) { remember(before, untouched, logUntil) }
-            }
+            // Of a look that was cut short nothing is remembered: then what it changed stays, as if it were the user's.
+            val isForUser = look()
+            if (!isForUser) withContext(NonCancellable) { remember(before, untouched, logUntil) }
         }
     }
 
@@ -48,7 +47,9 @@ class RestoredLogPins(private val live: DudeParkDatabase, private val store: Res
                 was == null -> logUntil.takeIf { pin.isFromTripUntil(it) }?.also {
                     origins[RowKey(RowKey.Kind.PIN_OF_LOG, pin.id)] = RowOrigin(it, digest = "-")
                 }
-                pin != was && pin.isDecidedOtherwiseThan(was, logUntil) -> untouched[pin.id]?.asOf
+                pin != was && pin.isDecidedOtherwiseThan(was, logUntil) -> untouched[pin.id]?.asOf?.also {
+                    origins[RowKey(RowKey.Kind.PIN_CHANGED_BY_LOG, pin.id)] = RowOrigin(it, digest = "-")
+                }
                 else -> null
             }
             if (asOf != null) origins[RowKey(RowKey.Kind.PIN, pin.id)] = RowOrigin(asOf, digestOf(pin, tracked))

@@ -117,8 +117,10 @@ class ParkPinKeeper(
         val current = own.settings.settings.value
         attempt("Remembering the restored pins failed") {
             restored.follow(clock.instant() - catchUpOf(current)) {
-                if (current[SettingKeys.PINS_AUTOMATIC]) attempt("Updating the park pins failed") { update(current, closed) }
+                var isForUser = false
+                if (current[SettingKeys.PINS_AUTOMATIC]) attempt("Updating the park pins failed") { isForUser = update(current, closed) }
                 attempt("Linking the vehicles failed") { pins.linkVehicles(parkPinRulesOf(current).reachMeters) }
+                isForUser
             }
         }
         if (newPins.isNotEmpty()) {
@@ -138,7 +140,8 @@ class ParkPinKeeper(
     private fun catchUpOf(current: Settings): Duration =
         maxOf(Duration.ofHours(current[SettingKeys.PINS_CATCH_UP_HOURS].toLong()), parkPinRulesOf(current).lookback.multipliedBy(2))
 
-    private suspend fun update(current: Settings, closed: Boolean) {
+    /** Returns whether the user changed classes since the last look. */
+    private suspend fun update(current: Settings, closed: Boolean): Boolean {
         val rules = parkPinRulesOf(current)
         val now = clock.instant()
         val lookback = rules.lookback
@@ -153,7 +156,7 @@ class ParkPinKeeper(
         val (track, isCut) = trackSince(from, current, rules) ?: run {
             settledUntil = recent
             isRedoing = false
-            return
+            return changed != null
         }
         val ridden = track.ridden()
         val unsettled = unsettledSince(ridden, rules, recent)
@@ -173,6 +176,7 @@ class ParkPinKeeper(
         }
         settledUntil = maxOf(settled ?: unsettled, unsettled) // final stays final
         classChange.compareAndSet(changed, null) // one made during this look is left for the next
+        return changed != null
     }
 
     /** From when on the pins are open again after a change of classes; a trip begins and ends only about where its class changes. */

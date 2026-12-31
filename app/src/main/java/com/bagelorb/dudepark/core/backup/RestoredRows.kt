@@ -15,8 +15,11 @@ data class RowKey(val kind: Kind, val id: Long) {
         PIN_PHOTO,
         MARK_PHOTO,
 
-        /** Beside [PIN], for one that was in no copy: the keeper made it out of a restored log. */
+        /** Beside [PIN], as long as the pin was in no copy: the keeper made it out of a restored log. */
         PIN_OF_LOG,
+
+        /** Beside [PIN], for one that a copy brought and that the keeper then changed by a restored log. */
+        PIN_CHANGED_BY_LOG,
     }
 }
 
@@ -33,6 +36,8 @@ data class RestoredRows(
     val pinsKnownUntil: Instant? = null,
     /** When the newest restored full copy was made, so its log ends there. Null when none was restored. */
     val logUntil: Instant? = null,
+    /** When that copy was restored here. */
+    val logRestoredAt: Instant? = null,
 )
 
 /** Remembers the [RestoredRows] in [file], one line each. When it can't be read, no row counts as restored: then the live ones stay. */
@@ -48,7 +53,7 @@ class RestoredRowsStore(private val file: File, private val log: (message: Strin
     /** A failure is logged: the restore itself is done by then. */
     fun save(rows: RestoredRows) {
         known = rows
-        val lines = listOf("${rows.pinsKnownUntil?.toEpochMilli()} ${rows.logUntil?.toEpochMilli()}") +
+        val lines = listOf(listOf(rows.pinsKnownUntil, rows.logUntil, rows.logRestoredAt).joinToString(" ") { "${it?.toEpochMilli()}" }) +
             rows.origins.map { (key, origin) -> "${key.kind} ${key.id} ${origin.asOf.toEpochMilli()} ${origin.digest}" }
         try {
             val new = File(file.path + ".new")
@@ -59,6 +64,9 @@ class RestoredRowsStore(private val file: File, private val log: (message: Strin
         }
     }
 
+    /** The database was set aside: in the next one the same ids are of other rows. */
+    fun forget() = save(RestoredRows())
+
     private fun read(): RestoredRows {
         val lines = try {
             if (file.exists()) file.readLines() else return RestoredRows()
@@ -67,7 +75,7 @@ class RestoredRowsStore(private val file: File, private val log: (message: Strin
             return RestoredRows()
         }
         val times = lines.firstOrNull().orEmpty().split(" ").map { it.toLongOrNull()?.let(Instant::ofEpochMilli) }
-        return RestoredRows(lines.drop(1).mapNotNull(::originOf).toMap(), times.getOrNull(0), times.getOrNull(1))
+        return RestoredRows(lines.drop(1).mapNotNull(::originOf).toMap(), times.getOrNull(0), times.getOrNull(1), times.getOrNull(2))
     }
 
     private fun originOf(line: String): Pair<RowKey, RowOrigin>? {

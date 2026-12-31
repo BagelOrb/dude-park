@@ -132,7 +132,8 @@ and never while a pin is of it.
 - **Pins without their log:** a small copy can hold a parking whose drive is in no log, as the full copy is older. The `ParkPinKeeper` would take the pin away, and put the car back where it left. So
   it leaves what the pins were up to the time of the restored small copy (`RestoredRows.pinsKnownUntil`) as it is, and a trip that ended before it adds none.
 - **A log that ends halfway a drive:** the full copy is often made while driving. Restored alone, the keeper parks the car where the log ends, which is where it was last seen. A small copy from later knows better.
-  So `RestoredLogPins` remembers which pins the keeper made out of a restored log, and which restored ones it changed by it. A newer copy that is restored afterwards deletes the first if it doesn't have them, unless the user said something about them, and corrects the second. A restore and a look of the keeper never run at the same time.
+  So `RestoredLogPins` remembers which pins the keeper made out of a restored log, and which restored ones it changed by it. A newer copy that is restored afterwards corrects the second, and deletes the first if it doesn't have them (`RestoreMerge.dropWrongGuesses`). It only does so when it is surely of the phone that drove on: it has every parking
+  that the full copy brought, and was made before that one was restored here. A pin that any copy has, that the user said something about, or that follows from a class the user corrected, always stays. A restore and a look of the keeper never run at the same time.
 - **Backing up a damaged database** fails and leaves the copies as they are. Only a full copy reads all of it, so damage in the log can go unnoticed for a day.
 - **Settings in the backup:** the table `settings_snapshot` holds one row (`id` = 1, `json` = the text of `settings.json`,
   `savedAt` = epoch millis), so the snapshot carries the settings. `SettingsRepository` hands every new file text to the
@@ -151,7 +152,7 @@ and never while a pin is of it.
 ## A damaged database
 When SQLite finds the database damaged, Android's default is to delete it. `SetAsideOpenHelperFactory` replaces that for `dudepark.db`:
 1. `DatabaseDamageLog.onDamaged` stores, in one write that is on disk before anything else happens, that there was damage and which small and which full backup
-   copy were the last, and forgets the remembered copies. Those of earlier damage that are still to be restored stay in that list beside them. So no later backup deletes one from before the damage, however long it takes the user to notice.
+   copy were the last, and forgets the remembered copies. Those of earlier damage that are still to be restored stay in that list beside them. What restores brought (`restored-rows.txt`) is forgotten too, as ids in the next database are of other rows. So no later backup deletes one from before the damage, however long it takes the user to notice.
 2. The file is renamed to `dudepark.db.corrupt`, with its `-wal`, `-journal` and `-shm`, which can hold the newest rows. A next one is
    `.corrupt2` and so on; none is ever replaced or deleted. Renaming needs no free space. When it fails, everything stays where it was.
 3. The next open makes an empty database. Damage found while opening is over with that.

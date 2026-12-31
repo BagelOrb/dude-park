@@ -70,8 +70,9 @@ class RestoredLogPinsTest {
         live.close()
     }
 
-    private fun copy(name: String, kind: BackupKind) {
-        val taken = checkNotNull(DatabaseSnapshot(old, File(context.cacheDir, "log-pins.db"), clock).take(kind))
+    private fun copy(name: String, kind: BackupKind, of: DudeParkDatabase = old) {
+        clock.advance(Duration.ofSeconds(1))
+        val taken = checkNotNull(DatabaseSnapshot(of, File(context.cacheDir, "log-pins.db"), clock).take(kind))
         files[name] = taken.file.copyTo(File(context.cacheDir, "log-pins-$name.db"), overwrite = true)
     }
 
@@ -101,7 +102,8 @@ class RestoredLogPinsTest {
 
     /** Has the keeper look when the restore is over; [onTrackingStopped] is the look that can be waited for. */
     private suspend fun restore(vararg names: String) = names.forEach { name ->
-        testBackupRestorer(context, live, { files.getValue(it).inputStream() }, cacheDir, restored = store).restore(name)
+        clock.advance(Duration.ofSeconds(1))
+        testBackupRestorer(context, live, { files.getValue(it).inputStream() }, cacheDir, restored = store, clock = clock).restore(name)
         keeper.startOver()
         keeper.onTrackingStopped()
     }
@@ -168,6 +170,94 @@ class RestoredLogPinsTest {
 
         assertEquals(listOf("left it unlocked", "really here", null).toSet(), live.parkPinDao().getAll().map { it.note }.toSet())
         assertEquals(3, live.parkPinDao().getAll().size)
+    }
+
+    /** The full copy is made when the car stands at work already, but its pin isn't stored yet. */
+    private suspend fun parkJustBeforeTheFullCopy() {
+        val volvo = old.vehicleDao().insert(VehicleEntity(0, "VEHICLE", 1, "Volvo", null, null, null, true, null))
+        val log = SimulatedLog()
+        val home = ParkPinEntity(
+            0, log.now.toEpochMilli(), SimulatedLog.latitudeOf(0.0), SimulatedLog.longitudeOf(0.0), "VEHICLE", 0, null, null, volvo,
+        )
+        old.parkPinDao().insertAll(listOf(home))
+        record(old, log.stay(120).drive(18).stay(30))
+        copy("full", BackupKind.FULL)
+        keeperOf(old).onTrackingStopped()
+        old.pinDetailsDao().setNote(2, "level 3")
+        copy("small", BackupKind.SMALL)
+    }
+
+    private fun copyOfANewInstall() = runBlocking {
+        val fresh = database()
+        fresh.vehicleDao().insert(VehicleEntity(0, "BICYCLE", 5, "Bike", null, null, null, true, null))
+        clock.advance(Duration.ofHours(1))
+        copy("fresh", BackupKind.SMALL, of = fresh)
+        fresh.close()
+    }
+
+    @Test
+    fun aCopyThatKnowsNothingOfTheDriveDeletesNoParking() = runBlocking {
+        parkJustBeforeTheFullCopy()
+        copyOfANewInstall()
+        restore("full", "small", "fresh")
+
+        assertEquals(listOf(null, "level 3"), live.parkPinDao().getAll().map { it.note })
+        assertEquals(listOf(0L to false, 11L to true), live.parkings())
+    }
+
+    @Test
+    fun whatTheUserSaidAfterTheFullCopyCountsMoreThanTheHalfDrive() = runBlocking {
+        driveToWork()
+        old.parkPinDao().run { update(listOf(getAll().first().copy(removedMillis = null, removedBy = null, keptMillis = clock.millis()))) }
+        copy("small", BackupKind.SMALL)
+        restore("full", "small")
+
+        assertEquals(listOf(0L to true, 11L to true), live.parkings())
+    }
+
+    @Test
+    fun norDoesItDeleteAParkingThatOnlyTheLogTellsOf() = runBlocking {
+        parkJustBeforeTheFullCopy()
+        copyOfANewInstall()
+        restore("full", "fresh")
+
+        assertEquals(listOf(0L to false, 11L to true), live.parkings())
+    }
+
+    @Test
+    fun aCopyMadeHereAfterTheRestoreDeletesNoneEither() = runBlocking {
+        parkJustBeforeTheFullCopy()
+        testBackupRestorer(context, live, { files.getValue(it).inputStream() }, cacheDir, restored = store, clock = clock).restore("full")
+        copy("here", BackupKind.SMALL, of = live)
+        keeper.onTrackingStopped()
+        restore("here")
+
+        assertEquals(listOf(0L to false, 11L to true), live.parkings())
+    }
+
+    @Test
+    fun afterDamageTheIdsAreOfOtherParkings() = runBlocking {
+        driveToWork()
+        restore("full")
+        live.close()
+        live = database()
+        store.forget()
+        keeper = keeperOf(live)
+
+        assertEquals("also after a restart", RestoredRows(), RestoredRowsStore(rowsFile) { _, error -> throw AssertionError(error) }.current)
+        restore("small", "full")
+        assertEquals(listOf(0L to false, 11L to true), live.parkings())
+    }
+
+    @Test
+    fun aParkingThatFollowsFromWhatTheUserSaidAboutTheLogStays() = runBlocking {
+        driveToWork()
+        testBackupRestorer(context, live, { files.getValue(it).inputStream() }, cacheDir, restored = store, clock = clock).restore("full")
+        keeper.onClassesChanged(0)
+        keeper.onTrackingStopped()
+        restore("small")
+
+        assertEquals(listOf(0L to false, 5L to true, 11L to true), live.parkings())
     }
 
     @Test
