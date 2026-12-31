@@ -102,8 +102,14 @@ The parkings, the tracking screen and About read the own repositories directly, 
 ## The shared track
 `AppContainer` holds one `TrackAnalysis` over the `DataSource`, so the Map and the Timeline always show the same track.
 - A change of the log, the time range, the export or a setting detection depends on (`detection.*`, and the switches
-  *Merge stationary periods* and *Hide inaccurate locs*) runs `analyseTrack` again, off the main thread, and cancels a
-  run still going. A class correction only classifies the detected track again. A parking mark or any other setting runs nothing.
+  *Merge stationary periods* and *Hide inaccurate locs*) runs `analyseTrack` again, off the main thread.
+- Another time range, export or setting cancels a run still going. New rows of the same log don't: they wait for its end and one run
+  takes them all. So a run longer than the time between two locs still finishes while tracking, and the track follows it by at most two runs.
+- `FittedBlocks` keeps the segments of each block from one run to the next, so a new loc only fits its own block again. That block
+  is always fitted whole: a loc more changes the median interval, on which the correlation of all its locs depends. A gapless week
+  is one block of about 10 000 locs and takes about 10 s on a 4-core computer; with a gap every night, a new loc
+  takes from 0.01 s in the morning to 0.2 s at the end of the day.
+- A class correction only classifies the detected track again, after a run still going. A parking mark or any other setting runs nothing.
 - A `TrackView` is consistent: its settings, its log and its track belong together. `ViewedData.current` holds whose log is
   viewed and its settings in one value, and a mismatched pair is held back. So a ViewModel doesn't combine
   `settings.settings` into screen data itself; only the Timeline's range chip uses it, before the first track.

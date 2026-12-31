@@ -1,6 +1,6 @@
 # Spec: Statistical track segmentation
 
-**Status:** T18 built (see [Built (T18)](#built-t18)); [Less merging (T25)](#less-merging-t25) built (see [Built (T25)](#built-t25)); T19 postponed by the owner · **Tickets:** T18 [#41](https://github.com/BagelOrb/dude-park/issues/41), T25 [#73](https://github.com/BagelOrb/dude-park/issues/73), T19 [#42](https://github.com/BagelOrb/dude-park/issues/42)
+**Status:** T18 built (see [Built (T18)](#built-t18)); [Less merging (T25)](#less-merging-t25) built (see [Built (T25)](#built-t25)); what is kept between runs over a growing log: [architecture](../design/architecture.md#the-shared-track); T19 postponed by the owner · **Tickets:** T18 [#41](https://github.com/BagelOrb/dude-park/issues/41), T25 [#73](https://github.com/BagelOrb/dude-park/issues/73), T19 [#42](https://github.com/BagelOrb/dude-park/issues/42)
 
 ## Goal
 Find the most likely explanation of the GPS track as a sequence of **stops**

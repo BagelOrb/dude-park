@@ -17,6 +17,7 @@ import com.bagelorb.dudepark.domain.classification.ClassificationSettings
 import com.bagelorb.dudepark.domain.classification.PointEvidence
 import com.bagelorb.dudepark.domain.classification.classifyActivity
 import com.bagelorb.dudepark.domain.detection.DetectionSettings
+import com.bagelorb.dudepark.domain.detection.FittedBlocks
 import com.bagelorb.dudepark.domain.detection.TrackPiece
 import com.bagelorb.dudepark.domain.detection.TrackPoint
 import com.bagelorb.dudepark.domain.detection.activityClass
@@ -82,15 +83,22 @@ class AnalysedTrack(
 /**
  * Runs the detection and the classification over [log]; [checkCancelled] throws to abandon a run that a newer one has overtaken.
  * The track that [previous] found is taken over, and only classified again, when it is of the same locs, estimates and detection settings.
+ * Otherwise the detection fits only the blocks that [fittedBlocks] doesn't hold from the runs before.
  */
-fun analyseTrack(log: TrackLog, tuning: Tuning, previous: AnalysedTrack? = null, checkCancelled: () -> Unit = {}): AnalysedTrack {
+fun analyseTrack(
+    log: TrackLog,
+    tuning: Tuning,
+    previous: AnalysedTrack? = null,
+    fittedBlocks: FittedBlocks = FittedBlocks(),
+    checkCancelled: () -> Unit = {},
+): AnalysedTrack {
     val found = previous?.takeIf {
         it.log.locs === log.locs && it.log.estimates === log.estimates &&
             it.tuning.detection == tuning.detection && it.tuning.mergeStationary == tuning.mergeStationary
     }
     val track = when {
         found != null -> found.points.map { it.point }
-        tuning.mergeStationary -> detectTrack(log.locs, log.estimates, tuning.detection, checkCancelled)
+        tuning.mergeStationary -> detectTrack(log.locs, log.estimates, tuning.detection, fittedBlocks, checkCancelled)
         else -> undetectedTrack(log.locs, tuning.detection, checkCancelled)
     }
     return classifyTrack(log, tuning, track, checkCancelled)

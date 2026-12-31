@@ -15,6 +15,8 @@ from driving to walking: that's where the car was parked).
 - Pruning: once the database gets too big, delete the points that are unlikely
   to be candidates (picked up in the draft spec [data levels](../specs/data-levels.md))
 - Export data
+- A quicker track for a week without gaps: each new loc now takes a whole run (10 s on a 4-core computer, longer on the phone). Skipping
+  the segments whose likelihood is certain to round to nothing could make it several times quicker, with the same outcome
 
 ## Map and places
 - View locations on a map
