@@ -2,10 +2,13 @@ package com.bagelorb.dudepark.feature.map.parkings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -26,31 +29,36 @@ import com.bagelorb.dudepark.domain.pins.standsAt
 /** Saying that a parking is of another vehicle, and taking that back. */
 class SwapEdits(val onSwap: (SwapOption) -> Unit, val onUndo: () -> Unit)
 
-/**
- * For when the app took the wrong one of two that stood close together: while [isOpen] the list of what it can be instead, which
- * [onClose] puts away, and after a choice the way back. The button that opens it is one of the [ParkingButtons].
- */
+/** The way back after a choice in the [SwapDialog], where no snackbar has that. */
 @Composable
-internal fun VehicleSwap(state: ParkingUiState, parking: Parking, edits: SwapEdits, isOpen: Boolean, onClose: () -> Unit) {
-    if (state.swap.undo != null) {
+internal fun SwapOutcome(swap: SwapState, onUndo: () -> Unit) {
+    if (swap.undo != null) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.swap_done))
-            TextButton(onClick = edits.onUndo) { Text(stringResource(R.string.map_edit_undo)) }
+            TextButton(onClick = onUndo) { Text(stringResource(R.string.map_edit_undo)) }
         }
     }
-    if (state.swap.isTooLateToUndo) Text(stringResource(R.string.swap_too_late))
-    if (state.swap.options.isEmpty() || !isOpen) return
-    SwapOptions(state, parking) { option ->
-        onClose()
-        option?.let(edits.onSwap)
-    }
+    if (swap.isTooLateToUndo) Text(stringResource(R.string.swap_too_late))
 }
 
-/** [onChosen] gets null when it was the right one after all. */
+/** For when the app took the wrong one of two that stood close together: what the vehicle of [parking] can be instead. */
 @Composable
-internal fun SwapOptions(state: ParkingUiState, parking: Parking, onChosen: (SwapOption?) -> Unit) {
+internal fun SwapDialog(state: ParkingUiState, parking: Parking, onSwap: (SwapOption) -> Unit, onClose: () -> Unit) {
+    val onChosen = { option: SwapOption ->
+        onClose()
+        onSwap(option)
+    }
+    AlertDialog(
+        onDismissRequest = onClose,
+        confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.settings_cancel)) } },
+        title = { Text(stringResource(R.string.swap_title, nameText(parking))) },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) { SwapOptions(state, parking, onChosen) } },
+    )
+}
+
+@Composable
+private fun SwapOptions(state: ParkingUiState, parking: Parking, onChosen: (SwapOption) -> Unit) {
     val transport = parking.transport ?: return
-    Text(stringResource(R.string.swap_title), style = MaterialTheme.typography.titleMedium)
     state.swap.options.forEach { option ->
         val vehicle = vehicleOf(option)
         ListItem(
@@ -61,7 +69,6 @@ internal fun SwapOptions(state: ParkingUiState, parking: Parking, onChosen: (Swa
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         )
     }
-    TextButton(onClick = { onChosen(null) }) { Text(stringResource(R.string.settings_cancel)) }
 }
 
 private fun vehicleOf(option: SwapOption): Vehicle? = when (option) {

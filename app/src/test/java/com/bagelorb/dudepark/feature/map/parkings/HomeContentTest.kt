@@ -145,12 +145,29 @@ class HomeContentTest {
         }
     }
 
-    private fun ComposeHost.texts() = nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+    private fun ComposeHost.texts() = nodesOfAll().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
 
-    private fun ComposeHost.descriptions() = nodes().flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+    private fun ComposeHost.descriptions() = nodesOfAll().flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+
+    /** What dragging the sheet up does. */
+    private fun ComposeHost.raise() {
+        enter(HomeMode.DETAILS)
+        idle()
+    }
+
+    private fun ComposeHost.lower() {
+        enter(HomeMode.ANSWER)
+        idle()
+    }
+
+    /** Presses an entry of the menu beside the name. */
+    private fun ComposeHost.choose(entry: String) {
+        press("Vehicle options")
+        press(entry)
+    }
 
     private fun ComposeHost.press(label: String) {
-        val node = nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } || node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().contains(label) }
+        val node = nodesOfAll().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } || node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().contains(label) }
         generateSequence(node) { it.parent }.first { it.config.contains(SemanticsActions.OnClick) }.config[SemanticsActions.OnClick].action!!.invoke()
         idle()
     }
@@ -162,8 +179,8 @@ class HomeContentTest {
         assertTrue("Red car" in host.texts())
         assertFalse("Other places" in host.texts())
 
-        host.press("Show details")
-        host.press("Change location")
+        host.raise()
+        host.choose("Change location")
         host.shoot("home-change")
         assertEquals(HomeMode.CHANGE_LOCATION, state.mode)
         assertTrue(host.texts().containsAll(listOf("Set here", "Cancel", "Detected places", "1")))
@@ -185,8 +202,8 @@ class HomeContentTest {
     @Test
     fun leavingWithTheListUnfoldedDoesNotKeepThePlacesInView() {
         val host = host()
-        host.press("Show details")
-        host.press("Change location")
+        host.raise()
+        host.choose("Change location")
         host.press("Show detected places")
         assertEquals(1, map.inView.size)
 
@@ -198,8 +215,8 @@ class HomeContentTest {
     @Test
     fun placesThatAreLookedForAgainWhileTheListIsOpenDoNotZoomTheMapAgain() {
         val host = host()
-        host.press("Show details")
-        host.press("Change location")
+        host.raise()
+        host.choose("Change location")
         host.press("Show detected places")
         state = state.copy(others = null)
         host.idle()
@@ -216,8 +233,8 @@ class HomeContentTest {
     fun theDetectedPlacesRowSaysThatItSearchesOrFoundNothing() {
         found = null
         val host = host()
-        host.press("Show details")
-        host.press("Change location")
+        host.raise()
+        host.choose("Change location")
         assertTrue(host.texts().containsAll(listOf("Detected places", "Searching…")))
 
         state = state.copy(others = emptyList())
@@ -232,115 +249,123 @@ class HomeContentTest {
         val host = host()
         assertFalse("Details" in host.texts())
 
-        host.press("Show details")
+        host.raise()
         host.shoot("home-details")
 
         assertEquals(HomeMode.DETAILS, state.mode)
-        assertTrue("Change location" in host.texts())
+        assertTrue("Parking situation" in host.texts())
         assertTrue(host.texts().none { "trip" in it || "11.1 km" in it })
         assertEquals("said once", 1, host.texts().count { it == "Navigate" })
         assertFalse("the sheet does that", "Show location" in host.texts())
-        host.press("Hide details")
+        host.lower()
         assertEquals(HomeMode.ANSWER, state.mode)
     }
 
     private fun ComposeHost.boundsOf(text: String) =
         nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == text } }.boundsInWindow
 
-    @Test
-    fun whatPutsAWrongParkingRightIsNextToNavigateOnlyInTheRaisedSheet() {
-        swap = SwapState(listOf(SwapOption.New))
-        val corrections = listOf("Swap vehicle", "Change location")
-        val host = host()
-        assertTrue("in the way of finding it", host.texts().none { it in corrections })
-
-        host.press("Show details")
-        render(host.view) // the sheet finds its place when it is drawn
-        host.shoot("home-details-swap")
-
-        val row = (listOf("Navigate") + corrections).map { host.boundsOf(it) }
-        assertEquals("next to it", row[0].center.y, row[1].center.y, 1f)
-        assertEquals("in this order, on more rows with large text", row, row.sortedWith(compareBy({ it.center.y.toInt() }, { it.left })))
-        assertTrue("above the details", row.all { it.bottom < host.boundsOf("Parking situation").top })
-        corrections.forEach { label -> assertEquals("once", 1, host.texts().count { it == label }) }
+    /** The entries of the menu beside the name, which it opens and closes. */
+    private fun ComposeHost.entries(): List<String> {
+        val before = texts()
+        press("Vehicle options")
+        val entries = texts().drop(before.size)
+        back()
+        return entries
     }
 
     @Test
-    fun theListToSwapWithOpensRightBelowTheButtonsAndTheButtonOrAChoiceClosesIt() {
+    fun theMenuBesideTheNameHasWhatOneCanDoToTheVehicle() {
         swap = SwapState(listOf(SwapOption.New))
         val host = host()
-        host.press("Show details")
-        host.press("Swap vehicle")
-        host.shoot("home-swap")
-        assertTrue(host.boundsOf("Choose the vehicle").top < host.boundsOf("Parking situation").top)
+        val all = listOf("History", "Swap vehicle", "Change location", "Delete vehicle")
+        assertTrue("only in the menu", host.texts().none { it in all })
+        assertEquals(all, host.entries())
+        assertTrue("it closes", host.texts().none { it in all })
+        assertTrue("the sheet is dragged", host.descriptions().none { "details" in it })
 
-        host.press("Swap vehicle")
+        host.raise()
+        assertTrue("only in the menu", host.texts().none { it in all })
+        assertEquals("the same", all, host.entries())
+        host.press("Vehicle options")
+        host.shoot("home-menu")
+    }
+
+    @Test
+    fun aGuessIsNoVehicleToDelete() {
+        val untracked = redCar.copy(name = null, color = null, isTracked = false)
+        for (vehicle in listOf(null, untracked)) {
+            state = stateOf(CurrentParkings(guesses = listOf(car.copy(vehicle = vehicle))))
+            assertEquals(listOf("History", "Change location"), host().entries())
+        }
+    }
+
+    @Test
+    fun deletingAVehicleAsksFirst() {
+        val host = host()
+        host.choose("Delete vehicle")
+        host.shoot("home-delete")
+        assertTrue("Delete Red car?" in host.texts())
+        assertFalse("remove" in calls)
+
+        host.press("Cancel")
+        assertFalse("Delete Red car?" in host.texts())
+        assertFalse("remove" in calls)
+
+        host.choose("Delete vehicle")
+        host.press("Delete")
+        assertEquals("remove", calls.last())
+        assertFalse("Delete Red car?" in host.texts())
+    }
+
+    @Test
+    fun aLongNameLeavesRoomForTheMenu() {
+        val long = redCar.copy(name = "The old red station wagon of my grandparents", plate = "AB-123-C")
+        state = stateOf(CurrentParkings(listOf(car.copy(vehicle = long))))
+        val host = host()
+        render(host.view) // the sheet finds its place when it is drawn
+        host.shoot("home-long-name")
+
+        val menu = host.nodes().first { "Vehicle options" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }.boundsInWindow
+        assertTrue("$menu", menu.width >= 48 && menu.right <= host.view.width)
+    }
+
+    @Test
+    fun theListToSwapWithIsAPopupThatCancelOrAChoiceCloses() {
+        swap = SwapState(listOf(SwapOption.New))
+        val host = host()
+        host.raise()
+        val under = host.nodes().size
+        host.choose("Swap vehicle")
+        host.shoot("home-swap")
+        assertTrue("says which one it is about", host.texts().containsAll(listOf("Swap Red car with", "New vehicle")))
+        assertEquals("the sheet stays as it is", under, host.nodes().size)
+
+        host.press("Cancel")
         assertFalse("New vehicle" in host.texts())
 
-        host.press("Swap vehicle")
-        host.press("Change location")
-        host.press("Cancel")
-        assertFalse("moving it ends choosing", "New vehicle" in host.texts())
-
-        host.press("Swap vehicle")
+        host.choose("Swap vehicle")
         host.press("New vehicle")
         assertEquals("swap", calls.last())
         assertFalse("New vehicle" in host.texts())
     }
 
     @Test
-    @Config(qualifiers = "w360dp-h800dp-xhdpi")
-    fun onANarrowPhoneTheButtonsWrapAndTheSheetStillGoesDownToTheAnswer() {
-        swap = SwapState(listOf(SwapOption.New))
-        val host = host()
-        fun navigateBottom(): Float {
-            render(host.view)
-            return host.boundsOf("Navigate").bottom
-        }
-        val low = navigateBottom()
-        host.press("Show details")
-        render(host.view)
-        host.shoot("home-details-narrow")
-        assertTrue(listOf("Swap vehicle", "Change location").all { host.boundsOf(it).right <= host.view.width })
-
-        host.press("Hide details")
-        host.idle()
-
-        assertEquals(low, navigateBottom())
-    }
-
-    @Test
-    @Config(qualifiers = "w400dp-h400dp-xhdpi") // low, so that there is something to scroll
-    fun theListToSwapWithComesIntoViewWhenTheDetailsWereScrolled() {
-        swap = SwapState(listOf(SwapOption.New))
-        val host = host()
-        fun scroll() = host.nodes().first { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }.config
-        host.press("Show details")
-        scroll()[SemanticsActions.ScrollBy].action!!.invoke(0f, 200f)
-        host.idle()
-        assertTrue(scroll()[SemanticsProperties.VerticalScrollAxisRange].value() > 0f)
-
-        host.press("Swap vehicle")
-
-        assertEquals(0f, scroll()[SemanticsProperties.VerticalScrollAxisRange].value())
-    }
-
-    @Test
-    fun theIconIsEditedInTheRaisedSheetOnlyAndBackClosesTheEditorFirst() {
+    fun theIconIsEditedFromTheRaisedSheetInAPopupWhichBackCloses() {
         val host = host()
         assertFalse("the answer is for finding it", "Edit vehicle" in host.descriptions())
         fun nameLeft(): Float {
             render(host.view) // the sheet is placed when it is drawn
-            return host.nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Red car" } }.boundsInWindow.left
+            return host.boundsOf("Red car").left
         }
         val left = nameLeft()
 
-        host.press("Show details")
+        host.raise()
         assertEquals("nothing shifts when the pencil comes", left, nameLeft())
+        val under = host.nodes().size
         host.press("Edit vehicle")
         host.shoot("home-vehicle")
-        assertEquals(HomeMode.DETAILS, state.mode)
         assertTrue("Colour" in host.texts())
+        assertEquals("the sheet stays as it is", under, host.nodes().size)
 
         host.back()
         assertEquals(HomeMode.DETAILS to false, state.mode to ("Colour" in host.texts()))
@@ -351,13 +376,13 @@ class HomeContentTest {
     @Test
     fun theLocationIsChangedUnderTheLoweredSheetAndBackOrCancelLeadToWhereOneCameFrom() {
         val host = host()
-        host.press("Show details")
-        host.press("Change location")
+        host.raise()
+        host.choose("Change location")
         assertFalse("Change location" in host.texts())
         host.back()
         assertEquals(HomeMode.DETAILS, state.mode)
 
-        host.press("Change location")
+        host.choose("Change location")
         host.press("Cancel")
         assertEquals(HomeMode.DETAILS, state.mode)
     }
@@ -407,11 +432,11 @@ class HomeContentTest {
         host.shoot("home-left")
         assertTrue(host.texts().any { it.startsWith("Left: ") })
         assertTrue("no way to where it no longer is", host.texts().none { it == "Navigate" || "from where" in it })
-        host.press("Show details")
+        host.raise()
         host.shoot("home-details-left")
         assertFalse("Navigate" in host.texts())
-        assertTrue("also what left can be put elsewhere", "Change location" in host.texts())
-        host.press("Hide details")
+        assertTrue("also what left can be put elsewhere", "Change location" in host.entries())
+        host.lower()
         host.press("Mark as parked")
         assertEquals("was ${car.timeMillis}", calls.last())
     }
@@ -513,70 +538,28 @@ class HomeContentTest {
     }
 
     @Test
-    fun aTrackedVehicleIsRemovedBesideItsNameWhileItIsEdited() {
-        val host = host()
-        assertFalse("the answer is only about where it is", "Remove vehicle" in host.descriptions())
-
-        host.press("Show details")
-        assertFalse("nor would it be clear beside the parking", "Remove vehicle" in host.descriptions())
-
-        host.press("Edit vehicle")
-        host.press("Remove vehicle")
-        assertEquals("remove", calls.last())
-
-        host.press("Change location")
-        assertFalse("Remove vehicle" in host.descriptions())
-    }
-
-    @Test
-    fun aGuessIsNoVehicleToRemove() {
-        val untracked = redCar.copy(name = null, color = null, isTracked = false)
-        for (vehicle in listOf(null, untracked)) {
-            state = stateOf(CurrentParkings(guesses = listOf(car.copy(vehicle = vehicle))))
-            val host = host()
-            host.press("Show details")
-            host.press("Edit vehicle")
-            assertFalse("Remove vehicle" in host.descriptions())
-        }
-    }
-
-    @Test
-    fun aLongNameLeavesRoomToRemoveTheVehicle() {
-        val long = redCar.copy(name = "The old red station wagon of my grandparents", plate = "AB-123-C")
-        state = stateOf(CurrentParkings(listOf(car.copy(vehicle = long))))
-        val host = host()
-        host.press("Show details")
-        host.press("Edit vehicle")
-        host.shoot("home-vehicle-long")
-
-        val bin = host.nodes().first { "Remove vehicle" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
-        assertTrue("${bin.boundsInWindow}", bin.boundsInWindow.width >= 48 && bin.boundsInWindow.right <= host.view.width)
-    }
-
-    @Test
-    fun theSnackbarSaysWhichVehicleWasRemoved() {
+    fun theSnackbarSaysWhichVehicleWasDeleted() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         fun said(vehicle: Vehicle) =
             context.outcomeText(ParkingEdit(ParkingUndo.Removed(PinsUndo(emptyList(), emptyList(), emptyList(), emptySet(), vehicle)), ParkingEdit.Kind.REMOVED))
 
-        assertEquals("Red car removed", said(redCar))
-        assertEquals("Van removed", said(redCar.copy(name = null, icon = "van")))
+        assertEquals("Red car deleted", said(redCar))
+        assertEquals("Van deleted", said(redCar.copy(name = null, icon = "van")))
         assertEquals("That edit isn't possible", context.outcomeText(ParkingEdit(null, ParkingEdit.Kind.REMOVED)))
     }
 
     @Test
-    fun theHistoryIsInTheDetailsAndOfTheVehicleShown() {
+    fun theHistoryIsThatOfTheVehicleShown() {
         state = stateOf(CurrentParkings(listOf(car.copy(vehicle = redCar))))
         val host = host()
-        assertFalse("not in the way of the answer", "History" in host.descriptions())
+        assertFalse("only in the menu", "History" in host.descriptions())
 
-        host.press("Show details")
-        host.press("History")
+        host.choose("History")
         assertEquals("history ${redCar.id}", calls.last())
 
         state = stateOf(CurrentParkings(guesses = listOf(car.copy(vehicle = null)))).copy(mode = HomeMode.DETAILS)
         host.idle()
-        host.press("History")
+        host.choose("History")
         assertEquals("history null", calls.last())
 
         state = stateOf(CurrentParkings())
@@ -620,9 +603,9 @@ class HomeContentTest {
     fun theAddressBarIsThereInsteadOfWhatLeadsElsewhereWhileTheLocationIsChanged() {
         val host = host()
         assertFalse("Address or place" in host.texts())
-        host.press("Show details")
+        host.raise()
 
-        host.press("Change location")
+        host.choose("Change location")
 
         assertTrue(host.descriptions().containsAll(listOf("Search", "My location")))
         assertTrue(host.descriptions().none { it in listOf("Add vehicle", "History", "Settings") })
@@ -633,8 +616,8 @@ class HomeContentTest {
     @Test
     fun draggingTheMapLetsGoOfThePickedPlace() {
         val host = host()
-        host.press("Show details")
-        host.press("Change location")
+        host.raise()
+        host.choose("Change location")
         state = state.copy(picked = ride)
         host.idle()
 
@@ -722,7 +705,7 @@ class HomeContentTest {
         val host = host()
         val bars = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, 96)).build()
         ViewCompat.dispatchApplyWindowInsets(host.view, bars)
-        host.press("Show details")
+        host.raise()
 
         MainScope().launch { snackbar.showSnackbar("Vehicle swapped", "Undo", duration = SnackbarDuration.Indefinite) }
         host.idle()
@@ -742,11 +725,11 @@ class HomeContentTest {
             .first { it.config.contains(SemanticsActions.OnClick) }.boundsInWindow.bottom
         fun detailsTop() = host.nodes().first { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }.boundsInWindow.top
 
-        host.press("Show details")
+        host.raise()
         render(host.view) // the sheet is placed where it is raised to when it is drawn
-        assertTrue("${detailsTop() - bottomOf("Change location")}", detailsTop() - bottomOf("Change location") < bar)
+        assertTrue("${detailsTop() - bottomOf("Navigate")}", detailsTop() - bottomOf("Navigate") < bar)
 
-        host.press("Hide details")
+        host.lower()
         render(host.view)
         assertTrue("${bottomOf("Navigate")}", bottomOf("Navigate") <= host.view.height - bar)
     }
@@ -774,15 +757,24 @@ class HomeContentTest {
     }
 
     @Test
+    fun aTapOnTheHandleRaisesAndLowersTheSheet() {
+        val host = host()
+        host.press("Drag handle")
+        assertEquals(HomeMode.DETAILS, state.mode)
+        host.press("Drag handle")
+        assertEquals(HomeMode.ANSWER, state.mode)
+    }
+
+    @Test
     fun loweringTheSheetEndsTypingTheNote() {
         val host = host()
         fun focused() = host.nodes().any { it.config.getOrNull(SemanticsProperties.Focused) == true && it.config.contains(SemanticsActions.SetText) }
-        host.press("Show details")
+        host.raise()
         host.nodes().first { it.config.contains(SemanticsActions.SetText) }.config[SemanticsActions.RequestFocus].action!!.invoke()
         host.idle()
         assertTrue(focused())
 
-        host.press("Hide details")
+        host.lower()
 
         assertFalse(focused())
     }

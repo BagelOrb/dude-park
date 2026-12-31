@@ -22,13 +22,13 @@ list of parkings, from which nothing could be done.
 ## Ways considered
 | | Way | Presses to put a missed trip right, from Home | Why (not) |
 |-|-----|-----|-----|
-| A | **A map above a list of its own, opened from the vehicle** | details, history, *All trips* (2), the trip, the vehicle: 6 | The list tells when, the map where; each leads to the other. Chosen |
+| A | **A map above a list of its own, opened from the vehicle** | the menu, history, *All trips* (2), the trip, the vehicle: 6 | The list tells when, the map where; each leads to the other. Chosen |
 | B | The history as another state of Home's sheet | the same | Home's map, sheet and back would do two jobs, which puts finding the vehicle at risk |
 | C | Only the map, with a slider for the time | more: a slider is hard to aim | Nothing says which trip is which; that is what the raw data already are |
 
 ## Behaviour
 ### Which trips
-- Opened from a vehicle's details (raised sheet) with the clock icon; it then has only the trips of that vehicle, or all when it is a guess. With no vehicle on Home the icon is on the map there. The chip on
+- Opened with *History* in the menu beside the vehicle's name; it then has only the trips of that vehicle, or all when it is a guess. With no vehicle on Home a clock icon on the map there opens it. The chip on
   the card chooses: *All trips*, a vehicle (removed ones too, faded), or *Unassigned*.
 - Trips are drives and bicycle rides. The filter icon beside it adds *Walking* and *Standing still*, both off at first, whichever vehicle is chosen.
 - A trip is of the vehicle whose park pin it left at its end. A guess, or no pin, is *Unassigned*.

@@ -189,7 +189,7 @@ private fun AssignChips(entry: HistoryEntry, transport: Transport, state: Histor
     val current = entry.vehicle
     val choices = state.vehicles.filter { it.transport == transport && (it.isTracked || it.id == current?.id) }
     // The chip above the list looks the same, but only chooses what is listed.
-    Text(stringResource(R.string.swap_title), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.labelLarge)
+    Text(stringResource(R.string.history_choose), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.labelLarge)
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
         choices.forEach { vehicle ->
             val isCurrent = vehicle.id == current?.id

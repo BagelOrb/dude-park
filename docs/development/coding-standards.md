@@ -30,7 +30,8 @@ The owner's taste, for every new or changed screen:
   has a content description for screen readers.
 - **No full sentences to say what the app shows or knows.** The icon, the name and the look of the pin say it: *Red car*,
   not "You said your red car is here". An explanation is for a dialog, an error, an empty screen or a setting's summary.
-- **Edit in place.** Something is changed where it is shown, by tapping it, not on a separate screen or tab.
+- **Edit in place.** Something is changed where it is shown, by tapping it, not on a separate screen or tab. What takes more than one
+  field opens in a popup over it: a card or sheet doesn't unfold a form.
 
 How the screens apply this is in [user interface](../design/ui.md); how to decide what is easy to use, in [UX](../design/ux.md).
 
