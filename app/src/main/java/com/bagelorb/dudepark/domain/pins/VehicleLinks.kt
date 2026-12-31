@@ -29,8 +29,11 @@ fun vehicleLinks(pins: List<ParkPin>, vehicles: List<Vehicle>, reachMeters: Doub
     }
 
 private class Group(val pins: List<ParkPin>, val vehicle: Vehicle?) {
+    /** Whether the user said that the trip of a pin was with none of the tracked vehicles; a restore forgets which one it was then. */
+    private val isSaidToBeNone: Boolean get() = vehicle?.isTracked != true && pins.any { it.tripSaidMillis != null }
+
     fun canJoin(other: Group): Boolean =
-        this !== other && vehicle?.isFormer != true && other.vehicle?.isFormer != true &&
+        this !== other && !isSaidToBeNone && !other.isSaidToBeNone && vehicle?.isFormer != true && other.vehicle?.isFormer != true &&
             (vehicle == null || other.vehicle == null || (!vehicle.isTracked && !other.vehicle.isTracked))
 }
 

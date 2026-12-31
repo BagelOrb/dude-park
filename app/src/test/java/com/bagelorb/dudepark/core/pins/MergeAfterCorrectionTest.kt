@@ -95,6 +95,18 @@ class MergeAfterCorrectionTest {
     }
 
     @Test
+    fun theWayBackMergedIntoBicycleAfterAnUnassignedWayOutLeavesTheCarAtHome() = runTest {
+        record { stay(20).drive(10).stay(60).drive(10, -600.0).stay(60) }
+        sayDriveTo(6.0, null)
+        val home = Triple(Transport.VEHICLE, 0.0, true)
+        assertEquals(home, parked().last())
+
+        merge(89, 100, ActivityClass.BICYCLE)
+
+        assertEquals(listOf(home), parked().filter { it.third })
+    }
+
+    @Test
     fun whatTheUserSaidOfALaterTripStays() = runTest {
         record { stay(20).drive(10).stay(60).drive(10).stay(60) }
         sayDriveTo(12.0, null)

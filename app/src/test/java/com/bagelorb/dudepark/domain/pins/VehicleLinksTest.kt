@@ -45,6 +45,15 @@ class VehicleLinksTest {
     }
 
     @Test
+    fun aPinOfWhichTheUserSaidThatItIsOfNoneIsNotConnected() {
+        val said = pin(2, 70, 9000, taken = 90).copy(tripSaidMillis = 200)
+
+        val links = linksOf(pin(1, 10, 0, volvo, taken = 50), said, pin(3, 110, 0, fiat))
+
+        assertEquals(listOf(0L to setOf(2L)), links.map { it.vehicle.id to it.pinIds })
+    }
+
+    @Test
     fun whatNoTripConnectsIsOfAnotherVehicle() {
         val links = linksOf(pin(1, 10, 0), pin(2, 70, 9000))
 

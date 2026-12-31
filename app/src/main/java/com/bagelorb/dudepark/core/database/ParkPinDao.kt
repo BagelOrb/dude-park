@@ -26,7 +26,7 @@ interface ParkPinDao : VehicleLinkDao {
     suspend fun putBack(id: Long, by: String): Int
 
     /**
-     * Applies what trips change: [removed] has the time per id, [restored] the ids whose removal by a trip is taken back, [vehicles] the
+     * Applies what trips change: [removed] has the time per id, [restored] the ids whose removal is taken back, [vehicles] the
      * vehicle per id. Returns the ids of the [added] ones, in the same order.
      */
     @Transaction
@@ -36,10 +36,11 @@ interface ParkPinDao : VehicleLinkDao {
         added: List<ParkPinEntity>,
         vehicles: Map<Long, Long>,
         by: String,
+        restoredBy: List<String>,
     ): List<Long> {
         vehicles.forEach { (id, vehicleId) -> setVehicle(id, vehicleId) }
         removed.forEach { (id, atMillis) -> remove(id, atMillis, by) }
-        restored.forEach { putBack(it, by) }
+        restored.forEach { id -> restoredBy.forEach { putBack(id, it) } }
         return insertAll(added)
     }
 

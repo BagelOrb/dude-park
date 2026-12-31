@@ -49,8 +49,10 @@ class CorrectedTripsTest {
         private fun pin(id: Long, time: Long, north: Int, vehicle: Vehicle) =
             ParkPin(id, minutes(time), place(north).latitude, 5.0, Transport.VEHICLE, 0, vehicle = vehicle)
 
-        private fun look(count: Int, since: Long = 30, reopened: Long? = null) =
-            pinChanges(pins, trips.take(count), testParkPinRules, OpenPeriod(minutes(30), minutes(since), reopened?.let(::minutes)))
+        private fun look(count: Int, since: Long = 30, reopened: Long? = null) = look(trips.take(count), since, reopened)
+
+        private fun look(trips: List<Trip>, since: Long, reopened: Long?) =
+            pinChanges(pins, trips, testParkPinRules, OpenPeriod(minutes(30), minutes(since), reopened?.let(::minutes)))
 
         private fun store(changes: PinChanges) {
             val cars = where.keys.associateBy { it.id }
@@ -82,9 +84,7 @@ class CorrectedTripsTest {
 
         /** Whether there was something wrong to put right. */
         fun check(name: String): Boolean {
-            trips.indices.forEach { store(look(it + 1)) }
-            // Between two cars side by side the keeper can take one for a trip and later the other: such a start isn't the user's doing.
-            if (pins.any { pin -> pin.trackedVehicle != null && pin.removal?.let { endOf(it)?.vehicle != pin.vehicle } == true }) return false
+            if (!drive()) return false
             val wrong = trips.indices.shuffled(random).filter { vehicleOf(trips[it]) != truth[it] }
             // The user can be mistaken at first too.
             wrong.filter { random.nextInt(4) == 0 }.forEach { assign(trips[it], listOf(volvo, fiat, null).random(random)) }
@@ -98,10 +98,41 @@ class CorrectedTripsTest {
             return true
         }
 
+        /**
+         * Whether the pins that the app makes of the trips are a start: between two cars side by side it can take one for a trip and later
+         * the other, which isn't the user's doing.
+         */
+        private fun drive(): Boolean {
+            trips.indices.forEach { store(look(it + 1)) }
+            return pins.none { pin -> pin.trackedVehicle != null && pin.removal?.let { endOf(it)?.vehicle != pin.vehicle } == true }
+        }
+
+        /** The user merges a trip that was with neither car into another class, after correcting the others. Whether both could be done. */
+        fun checkMergedAway(name: String): Boolean {
+            val gone = trips.indices.filter { truth[it] == null }.randomOrNull(random)
+            if (gone == null || !drive()) return false
+            trips.indices.minus(gone).shuffled(random).forEach { assign(trips[it], truth[it]) }
+            // They may have said something of this one too, right or wrong.
+            if (random.nextBoolean()) assign(trips[gone], listOf(volvo, fiat, null).random(random))
+            if (pins.none { it.tripSaidMillis != null }) return false
+            val from = trips[gone].startMillis / 60_000 - 10
+
+            store(look(trips - trips[gone], from, reopened = from))
+            assertStanding("$name merged")
+            store(look(trips, from, reopened = from))
+            where.keys.forEach { assertEquals("$name undone: $it", 1, standing(it).size) }
+            assign(trips[gone], null)
+            assertRight("$name undone and corrected")
+            return true
+        }
+
         private fun assertRight(name: String) {
             assertEquals(name, truth, trips.map(::vehicleOf))
-            assertEquals(name, where.mapValues { listOf(it.value) }, where.keys.associateWith(::standing))
+            assertStanding(name)
         }
+
+        private fun assertStanding(name: String) =
+            assertEquals(name, where.mapValues { listOf(it.value) }, where.keys.associateWith(::standing))
 
         private fun assertRightAfterAMerge(name: String) {
             val corrected = pins
@@ -125,6 +156,12 @@ class CorrectedTripsTest {
     fun everyCarIsWhereItReallyIsAndTheKeeperLeavesItThere() {
         val checked = (0 until RUNS).count { seed -> Days(seed).check("seed $seed") }
         assertTrue("$checked", checked > RUNS / 2)
+    }
+
+    @Test
+    fun aTripMergedAwayAfterCorrectingTheOthersLeavesEveryCarWhereItReallyIs() {
+        val checked = (0 until RUNS).count { seed -> Days(seed).checkMergedAway("seed $seed") }
+        assertTrue("$checked", checked > RUNS / 3)
     }
 
     private companion object {
