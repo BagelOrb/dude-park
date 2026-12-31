@@ -3,9 +3,11 @@ package com.bagelorb.dudepark.core.testing
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.inspector.WindowInspector
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.BroadcastFrameClock
@@ -74,11 +76,22 @@ class ComposeHost(content: @Composable () -> Unit) {
         }
     }
 
-    /** The system's back. */
+    /** The system's back, which is for what is open on top. */
     fun back() {
-        activity.onBackPressedDispatcher.onBackPressed()
+        val top = windows().last()
+        if (top == view) {
+            activity.onBackPressedDispatcher.onBackPressed()
+        } else {
+            listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP).forEach { top.dispatchKeyEvent(KeyEvent(it, KeyEvent.KEYCODE_BACK)) }
+        }
         idle()
     }
+
+    /** This window and what is open over it, such as a menu or a dialog, in that order. */
+    fun windows(): List<View> = WindowInspector.getGlobalWindowViews().let { all -> all.drop(all.indexOf(view)) }
+
+    /** The semantics nodes of all [windows]. */
+    fun nodesOfAll(): List<SemanticsNode> = windows().flatMap { nodes(it) }
 
     /** The semantics nodes below [root], which is this window's view or a dialog's. */
     fun nodes(root: View = view): List<SemanticsNode> = composeRoots(root).flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false) }

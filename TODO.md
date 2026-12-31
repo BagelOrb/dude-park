@@ -64,17 +64,6 @@ Some phones, Samsung's among them, restrict apps in the background to save batte
 
 **See:** [Keep tracking](docs/specs/keep-tracking.md)
 
-### DP-18: Share where a vehicle is parked
-Feature · S · chosen · related DP-37
-
-"Where did you leave the car?" now takes a screenshot or a phone call. Only the data export can be shared.
-
-- [ ] A share icon next to *Navigate*: the vehicle's name, a map link and the note, through Android's share sheet
-
-**Done when:** The shared text opens the right place in a maps app on another phone.
-
-**See:** [Brainstorm](docs/product/brainstorm.md)
-
 ### DP-25: Fewer false stops during a stroll
 Improvement · M · chosen · related DP-29, DP-30, DP-31
 
@@ -239,7 +228,7 @@ Without a network the marker shows, but on an empty basemap unless MapLibre stil
 **See:** [User interface](docs/design/ui.md), [Brainstorm](docs/product/brainstorm.md)
 
 ### DP-37: Share vehicles with the household
-Epic · L · needs a decision · related DP-18
+Epic · L · needs a decision
 
 When someone else moves the car, the app still shows the old place. What would be shared is the vehicles and where they stand, not anyone's location log.
 
@@ -348,7 +337,7 @@ Raw data grows without a limit. The draft spec stores periods as a second level,
 **See:** [Data levels](docs/specs/data-levels.md)
 
 ### DP-24: Help with everything around parking
-Epic · L · postponed by the owner · related DP-10, DP-18, DP-36, DP-37
+Epic · L · postponed by the owner · related DP-10, DP-36, DP-37
 
 The app knows when and where you parked, and could help with more than finding the way back. These are ideas for later; each gets its own ticket and spec when it is picked up.
 

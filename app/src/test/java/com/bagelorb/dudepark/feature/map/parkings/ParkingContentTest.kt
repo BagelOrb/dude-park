@@ -2,8 +2,11 @@ package com.bagelorb.dudepark.feature.map.parkings
 
 import android.graphics.Bitmap
 import android.view.MotionEvent
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -20,7 +23,6 @@ import com.bagelorb.dudepark.core.testing.shoot
 import com.bagelorb.dudepark.core.ui.PinColor
 import com.bagelorb.dudepark.core.ui.PinIcon
 import com.bagelorb.dudepark.core.ui.PinLook
-import com.bagelorb.dudepark.core.vehicles.PinsUndo
 import com.bagelorb.dudepark.domain.parkings.LastTrip
 import com.bagelorb.dudepark.domain.parkings.Parking
 import com.bagelorb.dudepark.domain.parkings.ParkingSource
@@ -67,16 +69,27 @@ class ParkingContentTest {
 
     @Test
     fun onlyWhatIsStoredCanGetANoteAndAPhotoAndOnlyWhatIsThereCanBeMoved() {
-        val offers = listOf("Change location", "Take photo")
+        val offers = listOf("Take photo", "Change location")
         fun offered(parking: Parking): List<String> {
             val host = ComposeHost { TestTheme { Content(ParkingUiState(parking, looks = looks, ring = testRingRules)) } }
-            assertTrue("an icon", offers.last() !in host.texts())
-            return (host.texts() + host.descriptions()).filter { it in offers }
+            assertTrue("an icon", offers.first() !in host.texts())
+            return (host.descriptions() + host.entries()).filter { it in offers }
         }
 
         assertEquals(offers, offered(car))
         assertEquals(listOf("Take photo"), offered(car.copy(leftMillis = parkedAt + 1)))
         assertEquals(emptyList<String>(), offered(car.copy(source = ParkingSource.RideEnd(Transport.VEHICLE, parkedAt, car.place))))
+    }
+
+    @Test
+    fun onlyWhatIsStillThereCanBeShared() {
+        fun canShare(isParkedNow: Boolean): Boolean {
+            val state = ParkingUiState(car, looks = looks, ring = testRingRules, isParkedNow = isParkedNow)
+            return "Share" in ComposeHost { TestTheme { Content(state) } }.descriptions()
+        }
+
+        assertTrue(canShare(isParkedNow = true))
+        assertFalse("somebody would be sent to where it no longer is", canShare(isParkedNow = false))
     }
 
     @Test
@@ -101,7 +114,7 @@ class ParkingContentTest {
 
         val texts = textsOf("parking-trip") { Content(ParkingUiState(volvo, TripSearch.Done(trip), looks = looks, ring = testRingRules)) }
 
-        assertTrue(texts.containsAll(listOf("Volvo", "Show trip", "Change location")))
+        assertTrue(texts.containsAll(listOf("Volvo", "Show trip")))
         assertTrue("$texts", texts.none { it == "Last trip" || "11.1 km" in it })
         assertFalse("a wrong parking is corrected, not removed", "Remove spot" in texts)
         assertTrue("Detection settings" !in texts)
@@ -124,49 +137,67 @@ class ParkingContentTest {
         val van = SwapOption.Unparked(Vehicle(3, Transport.VEHICLE, 0, icon = "van", color = "purple"))
         val left = fiat.copy(id = 4, removal = PinRemoval(parkedAt, PinRemoval.By.TRIP), vehicle = null)
         val state = ParkingUiState(car, looks = looks, ring = testRingRules, swap = SwapState(listOf(SwapOption.Other(fiat), SwapOption.Other(left), van, SwapOption.New)))
-        assertTrue("Swap vehicle" in textsOf("parking-swap") { Content(state) })
-        assertTrue("Swap vehicle" !in detailsOf(ParkingUiState(car, looks = looks, ring = testRingRules)))
-
-        val texts = textsOf("swap") { Column { SwapOptions(state, car) {} } }
+        fun hostOf(state: ParkingUiState) = ComposeHost { TestTheme { Content(state) } }
+        val host = hostOf(state)
+        host.shoot("parking")
+        assertEquals(listOf("Swap vehicle", "Change location"), host.entries())
+        val before = host.nodes().size
+        host.click("Swap vehicle")
+        host.shoot("parking-swap")
+        assertEquals("the page stays as it is", before, host.nodes().size)
+        val texts = host.nodes(host.windows().last()).flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
 
         val names = listOf("Fiat", "Car", "Van", "New vehicle")
         assertEquals(names, texts.filter { it in names })
         assertTrue(texts[texts.indexOf("Fiat") + 1].endsWith("111 m from here"))
         assertTrue(texts[texts.indexOf("Car") + 1].startsWith("Under way since"))
         assertEquals("Cancel", texts.last())
+
+        assertEquals("a parking can't be deleted", listOf("Change location"), hostOf(ParkingUiState(car, looks = looks, ring = testRingRules)).entries())
     }
 
-    private fun ComposeHost.icon() = nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.ContentDescription) == listOf("Edit vehicle") }
+    private fun ComposeHost.icon() = button("Edit vehicle")
 
-    private fun ComposeHost.descriptions() = nodes().flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+    private fun ComposeHost.descriptions() = nodesOfAll().flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
 
-    private fun ComposeHost.texts() = nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+    private fun ComposeHost.texts() = nodesOfAll().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
 
     private fun ComposeHost.click(node: SemanticsNode?) {
         checkNotNull(node?.config?.getOrNull(SemanticsActions.OnClick)?.action).invoke()
         idle()
     }
 
+    private fun ComposeHost.button(label: String) =
+        nodesOfAll().firstOrNull { it.config.getOrNull(SemanticsProperties.ContentDescription) == listOf(label) }
+            ?.let { node -> generateSequence(node) { it.parent }.first { it.config.contains(SemanticsActions.OnClick) } }
+
+    /** The entries of the menu beside the name, which stays open; none when there is no menu. */
+    private fun ComposeHost.entries(): List<String> {
+        val before = texts()
+        click(button("Vehicle options") ?: return emptyList())
+        return texts().drop(before.size)
+    }
+
     private fun ComposeHost.click(text: String) = click(
-        nodes().first { node ->
+        nodesOfAll().first { node ->
             node.config.getOrNull(SemanticsActions.OnClick) != null &&
                 node.children.any { child -> child.config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true }
         },
     )
 
     @Test
-    fun theIconOpensTheNameLogoColourAndPictureRightThere() {
+    fun theIconOpensTheNameLogoColourAndPictureInAPopup() {
         val offers = listOf("Name", "Number plate", "Picture", "Logo", "Colour")
         val host = ComposeHost { TestTheme { Content(ParkingUiState(car, looks = looks, ring = testRingRules)) } }
         assertTrue(host.texts().none { it in offers })
 
         host.click(host.icon())
         host.shoot("vehicle")
-        assertTrue(host.texts().containsAll(offers + "Change location"))
+        assertTrue(host.texts().containsAll(offers))
         assertTrue("icons", host.texts().none { "picture" in it })
         assertEquals(listOf("Choose picture", "Take picture"), host.descriptions().filter { "picture" in it })
 
-        val closes = listOf<() -> Unit>({ host.click(host.icon()) }, { host.click("Done") }, { host.back() })
+        val closes = listOf<() -> Unit>({ host.click("Done") }, { host.back() })
         for ((i, close) in closes.withIndex()) {
             close()
             assertTrue("$i", host.texts().none { it in offers })
@@ -176,50 +207,41 @@ class ParkingContentTest {
     }
 
     @Test
-    fun theWholePencilIsPartOfTheButtonWhichTellsWhetherItIsOpen() {
+    fun onlyTheEditorIsOpenAgainAfterAndroidEndedTheApp() {
+        var isThere by mutableStateOf(true)
+        val state = ParkingUiState(car, looks = looks, ring = testRingRules, swap = SwapState(listOf(SwapOption.New)))
+        val host = ComposeHost {
+            // What goes away here is saved and brought back in the same way.
+            val holder = rememberSaveableStateHolder()
+            TestTheme { if (isThere) holder.SaveableStateProvider("page") { Content(state) } }
+        }
+        fun endAndReturn() = listOf(false, true).forEach {
+            isThere = it
+            host.idle()
+        }
+
+        host.click(host.icon())
+        endAndReturn()
+        assertTrue("behind the camera app", "Colour" in host.texts())
+
+        host.click("Done")
+        host.entries()
+        host.click("Swap vehicle")
+        assertTrue("New vehicle" in host.texts())
+        endAndReturn()
+        assertFalse("New vehicle" in host.texts())
+    }
+
+    @Test
+    fun theWholePencilIsPartOfTheButton() {
         val host = ComposeHost { TestTheme { Content(ParkingUiState(car, looks = looks, ring = testRingRules)) } }
         val corner = checkNotNull(host.icon()).boundsInWindow.bottomRight
-        assertTrue(checkNotNull(host.icon()).config.contains(SemanticsActions.Expand))
 
         host.touch(MotionEvent.ACTION_DOWN, corner.x - 6, corner.y - 6)
         host.touch(MotionEvent.ACTION_UP, corner.x - 6, corner.y - 6)
 
         assertTrue("Colour" in host.texts())
-        assertTrue(checkNotNull(host.icon()).config.contains(SemanticsActions.Collapse))
     }
-
-    @Test
-    fun undoingASwapClosesTheNameOfTheOneItWas() {
-        val vehicle = Vehicle(1, Transport.VEHICLE, 0, "Volvo")
-        val undo = PinsUndo(emptyList(), emptyList(), listOf(vehicle), emptySet())
-        val host = ComposeHost { TestTheme { Content(ParkingUiState(car, looks = looks, ring = testRingRules, swap = SwapState(undo = undo))) } }
-        host.click(host.icon())
-
-        host.click("Undo")
-
-        assertTrue("Colour" !in host.texts())
-    }
-
-    @Test
-    fun onlyOneOfTheEditorAndTheListToSwapWithIsOpen() {
-        val state = ParkingUiState(car, looks = looks, ring = testRingRules, swap = SwapState(listOf(SwapOption.New)))
-        val host = ComposeHost { TestTheme { Content(state) } }
-        fun open() = host.texts().filter { it == "Colour" || it == "New vehicle" }
-        fun swapButton() = host.nodes().first { it.config.contains(SemanticsActions.OnClick) && it.hasText("Swap vehicle") }.config
-
-        host.click(host.icon())
-        assertTrue("says that it opens something", swapButton().contains(SemanticsActions.Expand))
-        host.click("Swap vehicle")
-        host.shoot("parking-swap-open")
-        assertEquals(listOf("New vehicle"), open())
-        assertTrue(swapButton().contains(SemanticsActions.Collapse))
-
-        host.click(host.icon())
-        assertEquals(listOf("Colour"), open())
-    }
-
-    private fun SemanticsNode.hasText(text: String): Boolean =
-        config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true || children.any { it.hasText(text) }
 
     @Test
     fun onlyAPinHasANameAndAPinToChoose() {

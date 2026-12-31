@@ -46,11 +46,14 @@ fun TestTheme(content: @Composable () -> Unit) {
 
 /**
  * Keeps what the screen shows now, when `scripts/ui-shots.py` runs the test: `name.png`, the same with numbered elements, and a
- * `name.uitree.json` that tells of each number what it says, does and where it is.
+ * `name.uitree.json` that tells of each number what it says, does and where it is. A menu or dialog that is open is what gets the
+ * picture, without the other two.
  */
 @OptIn(ExperimentalRoborazziApi::class)
 fun ComposeHost.shoot(name: String) {
     val folder = folder ?: return
+    val top = windows().last()
+    if (top != view) return shoot(name, render(top))
     render(view) // a sheet finds its place when it is drawn; the numbers have to be where the picture shows the elements
     idle()
     val options = RoborazziOptions(taskType = RoborazziTaskType.Record, uiTreeDumpOptions = UiTreeDumpOptions())

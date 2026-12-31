@@ -19,7 +19,7 @@ So an icon button without a text label is fine here, although the general rules 
   only then an explanation. A screen that needs explaining is redesigned.
 - **Same thing, same place, same word.** Look for a component and a label that do it already before making one.
 - **Show what happened.** Everything one does shows a result at once. What takes longer says so; what fails says what one can do.
-- **Undo rather than ask.** A question beforehand is for what can't be undone.
+- **Undo rather than ask.** A question beforehand is for what can't be undone, and for deleting a vehicle, which the owner wants asked.
 - **Every state is designed:** nothing yet, loading, not allowed, no GPS or network, unsure, one, many, long text.
 
 ## Deciding

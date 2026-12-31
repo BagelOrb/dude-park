@@ -20,6 +20,9 @@ import com.bagelorb.dudepark.core.testing.SimulatedLog
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.testSettingsRepository
 import com.bagelorb.dudepark.core.vehicles.VehicleActions
+import com.bagelorb.dudepark.domain.parkings.Parking
+import com.bagelorb.dudepark.domain.parkings.ParkingSource
+import com.bagelorb.dudepark.domain.pins.Place
 import java.time.Duration
 import kotlinx.coroutines.Dispatchers
 
@@ -61,7 +64,22 @@ internal class ParkingDay(start: java.time.Instant = java.time.Instant.parse("20
 
     fun homeViewModel(saved: SavedStateHandle = SavedStateHandle()) =
         HomeViewModel(finder, actions, vehicleActions, locs.observeLatest(), settings, clock, saved)
+
+    /** A red car, whose parking is the newest, and a van. */
+    suspend fun twoTracked() {
+        vehicles.add(Vehicle(0, Transport.VEHICLE, 0, "Red car"))
+        vehicles.add(Vehicle(0, Transport.VEHICLE, 1, "Van"))
+        val (car, van) = vehicles.stored
+        addPin(1, east = 0.0, vehicle = car)
+        addPin(2, east = 6_000.0, minutesAgo = 50, vehicle = van)
+    }
 }
 
 /** The rules by default: a ring starts at 10 m, and the map becomes four times its radius wide. */
 internal val testRingRules = ringRulesOf(testSettingsRepository().settings.value)
+
+/** A place where a ride ended. */
+internal fun ride(): Parking {
+    val source = ParkingSource.RideEnd(Transport.VEHICLE, 1_000, Place(52.1, 5.1))
+    return Parking(source, source.timeMillis, source.place, source.transport)
+}

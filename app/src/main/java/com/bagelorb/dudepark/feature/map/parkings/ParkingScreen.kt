@@ -10,24 +10,25 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bagelorb.dudepark.R
-import com.bagelorb.dudepark.core.ui.PinBadge
 import com.bagelorb.dudepark.core.ui.PinLook
 import com.bagelorb.dudepark.domain.parkings.Parking
 import com.bagelorb.dudepark.domain.parkings.ParkingSource
@@ -147,12 +148,12 @@ internal fun ParkingContent(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val parking = state.parking ?: return@Column
-        val editor = rememberOpenEditor()
-        val onIcon = { editor.toggle(ParkingEditor.VEHICLE) }
-        PinAndName(state, parking, editor.current == ParkingEditor.VEHICLE, onIcon.takeIf { edits.vehicleAt(parking) != null })
+        val popup = rememberVehiclePopup()
         val about = AboutParking(state, details, edits)
-        Parked(state, parking, about.corrections(editor))
-        ParkingAbout(about, parking, editor, tripOnMap)
+        val onIcon = { popup.value = VehiclePopup.EDITOR }
+        PinAndName(state, parking, about.menuOf(parking, popup), onIcon.takeIf { edits.vehicleAt(parking) != null })
+        Parked(state, parking)
+        ParkingAbout(about, parking, popup, tripOnMap)
     }
 }
 
@@ -163,46 +164,57 @@ class AboutParking(val state: ParkingUiState, val details: DetailsUiState, val e
 internal fun ParkingEdits.vehicleAt(parking: Parking): VehicleEdits? = vehicle?.takeIf { parking.source is ParkingSource.Pin }
 
 /**
- * All about [parking] but what it is, since when and the [ParkingButtons], which stand above it: what the [editor] has open, and what
- * the user adds. Its trip is only on the map: without [tripOnMap] the map decides by itself how much of it.
+ * All about [parking] but what it is, since when and the way to it, which stand above this: what the user adds, and the [popup] that is
+ * open over it. Its trip is only on the map: without [tripOnMap] the map decides by itself how much of it.
  */
 @Composable
-internal fun ParkingAbout(about: AboutParking, parking: Parking, editor: OpenEditor, tripOnMap: TripOnMap?) {
+internal fun ParkingAbout(about: AboutParking, parking: Parking, popup: MutableState<VehiclePopup?>, tripOnMap: TripOnMap?) {
     val (state, edits) = about.state to about.edits
+    VehiclePopups(about, parking, popup)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        val onUndo = {
-            editor.close() // it has the name of the one it was
-            edits.swaps.onUndo()
-        }
-        VehicleSwap(state, parking, SwapEdits(edits.swaps.onSwap, onUndo), editor.current == ParkingEditor.SWAP, editor::close)
-        val vehicle = edits.vehicleAt(parking)
-        if (vehicle != null && editor.current == ParkingEditor.VEHICLE) VehicleEditor(vehicle, editor::close)
+        SwapOutcome(state.swap, edits.swaps.onUndo)
         if (tripOnMap != null && state.way.isNotEmpty()) TripOnMapButton(tripOnMap)
         if (parking.source !is ParkingSource.RideEnd) Details(about.details, parking, edits.details)
     }
 }
 
-/** What stands there. Its icon is a button when there is something to do [onIcon], which [isOpen] or not. */
+/** What stands there, with the [menu] of what can be done to it. Its icon is a button when there is something to do [onIcon]. */
 @Composable
-private fun PinAndName(state: ParkingUiState, parking: Parking, isOpen: Boolean, onIcon: (() -> Unit)?) {
+private fun PinAndName(state: ParkingUiState, parking: Parking, menu: VehicleActionsMenu, onIcon: (() -> Unit)?) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        val look = parking.look(state.looks)
-        val isLeft = parking.leftMillis != null
-        if (onIcon == null) PinBadge(look, size = 56.dp, isFaded = isLeft) else EditablePinBadge(look, isLeft, isOpen, onIcon)
-        Column {
+        VehicleBadge(parking.look(state.looks), isFaded = parking.leftMillis != null, onIcon)
+        Column(Modifier.weight(1f)) {
             Text(nameText(parking), style = MaterialTheme.typography.titleLarge)
             PlateText(parking)
         }
+        VehicleMenuButton(menu)
     }
 }
 
-/** Since when it stands there, how far that is, the way to it and its [corrections]. */
+/** Since when it stands there, how far that is and the way to it. */
 @Composable
-private fun Parked(state: ParkingUiState, parking: Parking, corrections: ParkingCorrections) {
+private fun Parked(state: ParkingUiState, parking: Parking) {
     Text(agoText(parking.timeMillis), style = MaterialTheme.typography.bodyLarge)
     parking.leftMillis?.let { Text(stringResource(R.string.parking_left_at, momentText(it))) }
     state.latestLoc?.let { Text(distanceText(parking, it), style = MaterialTheme.typography.bodyMedium) }
-    ParkingButtons(parking, corrections)
+    ParkingButton(parking, canShare = state.isParkedNow)
+}
+
+/**
+ * The way to [parking], or instead of that [onItWasHere] if it is given. Next to the way is the button to share it if that is
+ * [wanted][canShare]: not for where nothing stands any more, nor in Home's low sheet, which is only for finding it.
+ */
+@Composable
+internal fun ParkingButton(parking: Parking, canShare: Boolean, onItWasHere: (() -> Unit)? = null) {
+    val context = LocalContext.current
+    if (onItWasHere != null) {
+        Button(onClick = onItWasHere) { Text(stringResource(R.string.home_mark_parked)) }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Button(onClick = { context.navigateTo(parking) }) { Text(stringResource(R.string.parking_navigate)) }
+            if (canShare) ShareButton(parking)
+        }
+    }
 }
 
 /** Goes between all of the trip on the map and only where it is parked. */
