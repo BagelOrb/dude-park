@@ -85,10 +85,10 @@ class TrackingState {
         dismissFailure()
     }
 
-    /** Tracking is (or stays) off because of [reason]. */
+    /** Tracking is (or stays) off because of [reason], which is there before anybody can see that it is off. */
     internal fun fail(reason: TrackingFailure) {
-        _isTracking.value = false
         lastFailure = reason
         _failure.value = reason
+        _isTracking.value = false
     }
 }

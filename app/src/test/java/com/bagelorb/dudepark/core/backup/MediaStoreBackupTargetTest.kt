@@ -4,11 +4,13 @@ import com.bagelorb.dudepark.core.testing.FakeBackupEntries
 import com.bagelorb.dudepark.core.testing.FakeBackupState
 import com.bagelorb.dudepark.core.testing.TestClock
 import com.bagelorb.dudepark.core.testing.TestKind
-import java.io.File
 import java.io.IOException
 import java.time.Duration
+import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.experimental.categories.Category
@@ -23,24 +25,26 @@ class MediaStoreBackupTargetTest {
     private val state = FakeBackupState(installId = "abc")
     private val clock = TestClock()
     private var keeping = BackupKeeping(days = 3, muchLessPercent = 50)
-    private val target = MediaStoreBackupTarget(entries, state, clock) { keeping }
+    private val target = MediaStoreBackupTarget(entries, state, { ZoneOffset.UTC }) { keeping }
 
-    private fun snapshot(text: String): File = folder.newFile().apply { writeText(text) }
+    /** A small one has its text as its content. */
+    private fun snapshot(text: String, kind: BackupKind = BackupKind.FULL) =
+        Snapshot(folder.newFile().apply { writeText(text) }, kind, clock.instant(), text.takeIf { kind == BackupKind.SMALL })
 
     /** What the copies that still exist hold, oldest first. */
     private fun texts() = entries.contents.values.map { it.toString(Charsets.UTF_8) }
 
-    private fun writeAfter(wait: Duration, text: String) {
+    private fun writeAfter(wait: Duration, text: String, kind: BackupKind = BackupKind.FULL) {
         clock.advance(wait)
-        target.write(snapshot(text))
+        target.write(snapshot(text, kind))
     }
 
     @Test
     fun aCopyIsNamedAfterItsTimeAndTheInstallAndRemembered() {
         target.write(snapshot("one"))
 
-        assertEquals(listOf("dudepark-backup-2026-01-01-1000-abc.db"), entries.createdNames)
-        assertEquals(listOf(BackupCopy("content://fake/1", clock.instant(), 3)), state.copies)
+        assertEquals(listOf("dudepark-full-2026-01-01-1000-abc.db"), entries.createdNames)
+        assertEquals(listOf(BackupCopy("content://fake/1", clock.instant(), 3, BackupKind.FULL)), state.copies)
         assertEquals(listOf("one"), texts())
     }
 
@@ -145,7 +149,7 @@ class MediaStoreBackupTargetTest {
 
     @Test
     fun aRememberedCopyThatIsAlreadyGoneIsNoProblem() {
-        state.copies = listOf(BackupCopy("content://fake/old", clock.instant(), 3))
+        state.copies = listOf(BackupCopy("content://fake/old", clock.instant(), 3, BackupKind.FULL))
         target.write(snapshot("one"))
 
         assertEquals(listOf("content://fake/1"), state.copies.map { it.uri })
@@ -159,5 +163,56 @@ class MediaStoreBackupTargetTest {
         repeat(5) { writeAfter(Duration.ofDays(1), "after $it") }
 
         assertEquals("before", texts().first())
+    }
+
+    @Test
+    fun smallCopiesNeverPushOutAFullOneNorTheOtherWayAround() {
+        val small = BackupKind.SMALL
+        writeAfter(Duration.ZERO, "all of the 1st")
+        writeAfter(Duration.ofHours(1), "s1", small)
+        writeAfter(Duration.ofHours(1), "s2", small)
+        writeAfter(Duration.ofDays(1), "all of the 2nd")
+        writeAfter(Duration.ofHours(1), "s3", small)
+        writeAfter(Duration.ofHours(1), "s4", small)
+        repeat(5) { writeAfter(Duration.ofDays(1), "later $it", small) }
+
+        assertEquals(listOf("all of the 1st", "all of the 2nd", "later 2", "later 3", "later 4"), texts())
+        assertTrue(entries.createdNames[1].startsWith("dudepark-small-2026-01-01-1100-"))
+    }
+
+    @Test
+    fun fullCopiesReplaceEachOtherAlsoWithSmallOnesBetween() {
+        writeAfter(Duration.ZERO, "a full one")
+        writeAfter(Duration.ofMinutes(1), "s", BackupKind.SMALL)
+        writeAfter(Duration.ofMinutes(1), "a full one more")
+
+        assertEquals(listOf("s", "a full one more"), texts())
+    }
+
+    @Test
+    fun aSmallCopyOfWhatTheLastOneHoldsIsNotWritten() {
+        assertTrue(target.write(snapshot("same", BackupKind.SMALL)))
+        clock.advance(Duration.ofDays(1))
+
+        assertFalse(target.write(snapshot("same", BackupKind.SMALL)))
+        assertTrue(target.write(snapshot("other", BackupKind.SMALL)))
+        assertTrue("back as it was before", target.write(snapshot("same", BackupKind.SMALL)))
+    }
+
+    @Test
+    fun aSmallCopyThatTheUserDeletedIsWrittenAgain() {
+        target.write(snapshot("same", BackupKind.SMALL))
+        entries.contents.clear()
+
+        assertTrue(target.write(snapshot("same", BackupKind.SMALL)))
+    }
+
+    @Test
+    fun aSmallCopyThatFailedIsNotTakenForWritten() {
+        entries.failWrites = true
+        assertThrows(IOException::class.java) { target.write(snapshot("same", BackupKind.SMALL)) }
+        entries.failWrites = false
+
+        assertTrue(target.write(snapshot("same", BackupKind.SMALL)))
     }
 }

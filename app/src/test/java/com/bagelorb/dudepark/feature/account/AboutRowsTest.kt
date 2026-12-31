@@ -14,7 +14,8 @@ import org.junit.experimental.categories.Category
 class AboutRowsTest {
     private val texts = AboutTexts(
         missing = "—", never = "never", none = "none", available = "available", noPlayServices = "no-play-services", notGranted = "not-granted",
-        precise = "precise", approximate = "approximate", denied = "denied", granted = "granted",
+        precise = "precise", approximate = "approximate", denied = "denied", granted = "granted", allowed = "allowed",
+        restricted = "restricted",
     )
 
     private val data = AboutData(
@@ -28,13 +29,16 @@ class AboutRowsTest {
         activityRecognition = ActivityRecognitionStatus.Available,
         maplibreVersion = "13.8.0",
         tilesHost = "tiles.openfreemap.org",
-        permissions = PermissionStates(LocationAccess.Precise, backgroundLocation = false, notifications = true, activityRecognition = true),
+        permissions = PermissionStates(
+            LocationAccess.Precise, backgroundLocation = false, notifications = true, activityRecognition = true, backgroundRestricted = false,
+        ),
         locCount = 1234,
         estimateCount = 56,
         parkingMarkCount = 3,
         oldestLoc = Instant.parse("2026-03-05T23:30:00Z"),
         databaseSizeBytes = 1_572_864,
         lastBackupAt = Instant.parse("2026-03-06T14:02:59Z"),
+        lastFullBackupAt = Instant.parse("2026-03-05T09:30:00Z"),
         importedFile = "failure.json",
     )
 
@@ -58,10 +62,12 @@ class AboutRowsTest {
                 R.string.about_group_permissions to listOf(
                     R.string.about_permission_location, R.string.about_permission_background_location,
                     R.string.about_permission_notifications, R.string.about_permission_activity,
+                    R.string.about_background_use,
                 ),
                 R.string.about_group_data to listOf(
                     R.string.about_locs, R.string.about_activity_estimates, R.string.about_parking_marks, R.string.about_oldest_loc,
-                    R.string.about_database_size, R.string.about_last_backup, R.string.about_imported_file,
+                    R.string.about_database_size, R.string.about_last_backup, R.string.about_last_full_backup,
+                    R.string.about_imported_file,
                 ),
             ),
             rows().map { group -> group.title to group.rows.map { it.label } },
@@ -120,6 +126,15 @@ class AboutRowsTest {
     }
 
     @Test
+    fun backgroundUseIsAllowedRestrictedOrUnknown() {
+        assertEquals("allowed", value(R.string.about_background_use))
+        fun backgroundUse(restricted: Boolean?) =
+            value(R.string.about_background_use, data.copy(permissions = data.permissions.copy(backgroundRestricted = restricted)))
+        assertEquals("restricted", backgroundUse(true))
+        assertEquals("—", backgroundUse(null))
+    }
+
+    @Test
     fun dataRowsShowCountsDateAndSize() {
         assertEquals("1234", value(R.string.about_locs))
         assertEquals("56", value(R.string.about_activity_estimates))
@@ -150,6 +165,7 @@ class AboutRowsTest {
     @Test
     fun lastBackupShowsDateAndTimeOrNever() {
         assertEquals("2026-03-06 14:02", value(R.string.about_last_backup))
+        assertEquals("2026-03-05 09:30", value(R.string.about_last_full_backup))
         assertEquals("never", value(R.string.about_last_backup, data.copy(lastBackupAt = null)))
     }
 

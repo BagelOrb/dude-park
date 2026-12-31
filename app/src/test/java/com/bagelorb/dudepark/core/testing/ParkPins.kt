@@ -11,12 +11,14 @@ import com.bagelorb.dudepark.core.model.ParkPin
 import com.bagelorb.dudepark.core.model.PinRemoval
 import com.bagelorb.dudepark.core.model.Vehicle
 import com.bagelorb.dudepark.core.pins.ParkPinKeeper
+import com.bagelorb.dudepark.core.pins.RestoredPins
 import com.bagelorb.dudepark.core.settings.SettingsRepository
 import com.bagelorb.dudepark.core.settings.parkPinRulesOf
 import com.bagelorb.dudepark.domain.pins.ParkPinRules
 import com.bagelorb.dudepark.domain.pins.PinChanges
 import com.bagelorb.dudepark.domain.pins.vehicleLinks
 import java.time.Clock
+import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -149,8 +151,9 @@ fun testParkPinKeeper(
     marks: ParkingMarkRepository = NoParkingMarks,
     corrections: ClassCorrectionRepository = FakeClassCorrectionRepository(),
     onNewPins: suspend (Set<Long>) -> Unit = {},
+    restored: RestoredPins = RestoredPins.None,
     log: (String, Throwable) -> Unit = { message, error -> throw AssertionError(message, error) },
-) = ParkPinKeeper(OwnData(locs, estimates, marks, settings, corrections), pins, clock, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), Dispatchers.Unconfined, onNewPins, log)
+) = ParkPinKeeper(OwnData(locs, estimates, marks, settings, corrections), pins, clock, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), Dispatchers.Unconfined, onNewPins, restored, log)
 
 private fun ParkPin.withDetailsOf(stored: ParkPin, expected: ParkPin) = copy(
     movedTo = if (stored.movedTo == expected.movedTo) movedTo else stored.movedTo,

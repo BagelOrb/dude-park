@@ -12,12 +12,14 @@ import java.util.Locale
 /**
  * The current state of the permissions the app uses. Notifications are always true below Android 13,
  * activity recognition below Android 10 and background location below Android 10, where no runtime permission exists.
+ * Not a permission, but lifted in the same place: whether the phone restricts the app in the background, null when unknown.
  */
 data class PermissionStates(
     val location: LocationAccess,
     val backgroundLocation: Boolean,
     val notifications: Boolean,
     val activityRecognition: Boolean,
+    val backgroundRestricted: Boolean?,
 )
 
 /** Whether activity estimates can be delivered; when not, the one reason. Without Play services is reported first. */
@@ -42,6 +44,7 @@ data class AboutData(
     val oldestLoc: Instant?,
     val databaseSizeBytes: Long?,
     val lastBackupAt: Instant?,
+    val lastFullBackupAt: Instant?,
     /** The file name of the export being viewed, or null while my own data is shown. */
     val importedFile: String?,
 )
@@ -58,6 +61,8 @@ data class AboutTexts(
     val approximate: String,
     val denied: String,
     val granted: String,
+    val allowed: String,
+    val restricted: String,
 )
 
 data class AboutRow(@param:StringRes val label: Int, val value: String)
@@ -124,6 +129,14 @@ object AboutRows {
                 AboutRow(R.string.about_permission_background_location, granted(permissions.backgroundLocation)),
                 AboutRow(R.string.about_permission_notifications, granted(permissions.notifications)),
                 AboutRow(R.string.about_permission_activity, granted(permissions.activityRecognition)),
+                AboutRow(
+                    R.string.about_background_use,
+                    when (permissions.backgroundRestricted) {
+                        true -> texts.restricted
+                        false -> texts.allowed
+                        null -> texts.missing
+                    },
+                ),
             ),
         )
     }
@@ -137,6 +150,7 @@ object AboutRows {
             AboutRow(R.string.about_oldest_loc, data.oldestLoc?.let { DATE.format(it.atZone(zone)) } ?: texts.missing),
             AboutRow(R.string.about_database_size, data.databaseSizeBytes?.let(::formatSize) ?: texts.missing),
             AboutRow(R.string.about_last_backup, data.lastBackupAt?.let { DATE_TIME.format(it.atZone(zone)) } ?: texts.never),
+            AboutRow(R.string.about_last_full_backup, data.lastFullBackupAt?.let { DATE_TIME.format(it.atZone(zone)) } ?: texts.never),
             AboutRow(R.string.about_imported_file, data.importedFile ?: texts.none),
         ),
     )

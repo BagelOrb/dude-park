@@ -7,7 +7,7 @@ import com.bagelorb.dudepark.core.settings.SettingsSnapshot
 import java.time.Instant
 
 /** The one row (`id` = 1) that mirrors `settings.json` so a backup of the database carries the settings. */
-@Entity(tableName = "settings_snapshot")
+@Entity(tableName = SETTINGS_TABLE)
 data class SettingsSnapshotEntity(
     @PrimaryKey val id: Int = ROW_ID,
     val json: String,

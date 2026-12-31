@@ -20,7 +20,8 @@ object SettingKeys {
     val STILL_MINUTES = SettingKey<Int>("tracking.stillMinutes")
     val NO_LOCS_MINUTES = SettingKey<Int>("tracking.noLocsMinutes")
     val STILL_CONFIDENCE_PERCENT = SettingKey<Int>("tracking.stillConfidencePercent")
-    val BACKUP_INTERVAL_MINUTES = SettingKey<Int>("tracking.backupIntervalMinutes")
+    val FULL_BACKUP_HOURS = SettingKey<Int>("tracking.fullBackupHours")
+    val BACKUP_RETRY_MINUTES = SettingKey<Int>("tracking.backupRetryMinutes")
     val GPS_SEARCH_TIMEOUT_SECONDS = SettingKey<Int>("tracking.gpsSearchTimeoutSeconds")
 
     val BACKUP_AFTER_EDIT_SECONDS = SettingKey<Int>("tracking.backupAfterEditSeconds")

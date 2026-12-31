@@ -35,7 +35,7 @@ class SettingsPageTest {
 
     @Test
     fun theBackupHasItsOwnPageAndDeveloperModeIsAdvanced() {
-        val ofBackup = setOf("backupIntervalMinutes", "backupAfterEditSeconds", "backupDays", "backupMuchLessPercent").map { "tracking.$it" }
+        val ofBackup = setOf("fullBackupHours", "backupRetryMinutes", "backupAfterEditSeconds", "backupDays", "backupMuchLessPercent").map { "tracking.$it" }
         assertEquals(ofBackup.toSet(), keysOn(SettingsPage.BACKUP).toSet())
         assertEquals(listOf("app.developerMode"), keysOn(SettingsPage.ADVANCED).filter { it.startsWith("app.") })
         assertEquals(emptyList<String>(), keysOn(SettingsPage.PARKING).filterNot { it.startsWith("pins.") })

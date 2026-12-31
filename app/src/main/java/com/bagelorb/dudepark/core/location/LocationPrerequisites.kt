@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.Flow
 
 enum class LocationAccess { None, ApproximateOnly, Precise }
 
-/** What has to be in place before tracking can start: permissions and the system's location switch. */
+/** What has to be in place for tracking: permissions, the system's location switch and no restriction in the background. */
 interface LocationPrerequisites {
     fun locationAccess(): LocationAccess
 
@@ -19,6 +19,12 @@ interface LocationPrerequisites {
      * after Android ended the app.
      */
     fun backgroundLocationGranted(): Boolean
+
+    /**
+     * Whether the phone restricts the app in the background, by the user's choice or that of the phone's battery saving; null
+     * below Android 9, which can't tell. Android then ends tracking once the app isn't on the screen any more.
+     */
+    fun backgroundRestricted(): Boolean?
 
     /** Whether location is switched on in the system settings. */
     fun isLocationEnabled(): Boolean

@@ -1,6 +1,7 @@
 package com.bagelorb.dudepark.feature.tracking
 
 import android.database.sqlite.SQLiteException
+import com.bagelorb.dudepark.core.backup.BackupKind
 import com.bagelorb.dudepark.core.backup.BackupRefresher
 import com.bagelorb.dudepark.core.backup.DatabaseBackup
 import com.bagelorb.dudepark.core.data.LocRepository
@@ -114,8 +115,9 @@ class LocationRecorderTest {
         val pins = FakeParkPinRepository()
         val pinsAtBackup = mutableListOf<Int>()
         val lateBackup = object : DatabaseBackup {
-            override suspend fun backUp() {
+            override suspend fun backUp(kind: BackupKind): Boolean {
                 pinsAtBackup += pins.parked.size
+                return true
             }
         }
         val refresher = BackupRefresher(lateBackup, clock, settings, null) { _, error -> throw AssertionError(error) }

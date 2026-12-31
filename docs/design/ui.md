@@ -19,8 +19,8 @@ export is open. The sheet has one of these (`HomeMode`):
   it is or was last, in the order they were added: the newest last, and what else is shown before them. The shown one is scrolled into view. Home opens with what was parked last. After them comes a **+** (add a vehicle), also after a single one, which scrolls along with them; `pins.showGuesses` adds the newest guess of each transport.
   One without any parking, as when its only pin was deleted in the raw data, isn't there; pointing out a place puts it back when it is the only one, and *Swap vehicle* at another parking offers it. When there is nothing at all, as at the first open,
   Home offers *Add vehicle* and *Start tracking* (*Set location* when that runs already). After [damage](data.md#a-damaged-database) it instead says so there, with
-  the time of the last backup copy and *Restore from backup* (`DamageNotice`); without a known copy, or with something parked, that is a banner above
-  the map. *Choose backup file…* when no copy is known or it can't be read. ✕ dismisses it, with *Undo*;
+  the time of the last backup copy, up to when it has the location history if that is earlier, and *Restore from backup* (`DamageNotice`); without a known copy, or with something parked, that is a banner above
+  the map. *Choose backup file…* when no copy is known or one can't be read; what is back by then is said instead of the damage. ✕ dismisses it, with *Undo*;
 - **the details** (drag the sheet up or tap its handle, a chip or a pin on the map): below the answer all of the [parking details](#parking-details-parkingscreen--parkingviewmodel),
   next to *Navigate* the icon to [share](#share-sharebutton) where it is, and on the map above it the whole last trip. Lowering the sheet, the same way, or back goes to the answer, where the map shows the parking close by. So
   opening the app tells where it is, and choosing a vehicle tells all about it, without another screen;
@@ -144,7 +144,7 @@ no line when there is none, or when it only says *Tilting* or *Unknown*) and **R
 denied or only approximate, location switched off in the system (re-checked
 each time the screen resumes), tracking stopped by itself or couldn't start ([why](location.md), until *Start* is tapped), the activity
 recognition permission missing, or, once precise location is allowed, a hint
-that background location or notifications aren't, with an **Open app settings** button. Start asks for fine + coarse location and, on
+that the phone [restricts the app in the background](location.md#restricted) or that background location or notifications aren't allowed, with one **Open app settings** button for all. Start asks for fine + coarse location and, on
 Android 13+, notifications, and on Android 10+ activity recognition (optional:
 tracking starts without it). The tracking notification has a title and a Stop
 action; tapping it brings the app forward, as its launcher icon does. Swiped
@@ -375,10 +375,10 @@ all settings.
     when saving worked or failed.
   - **Open export…** (`OpenDocument`) opens a file someone else exported (see *Viewing an export* below); a refused file shows
     why in red under the entries (not an export, newer format, damaged, could not be read) and changes nothing.
-  - **Restore from backup** (moved here from About): opens the system file picker (starting in `Documents/DudePark/`); afterwards
+  - **Restore from backup** (moved here from About): opens the system file picker (starting in `Documents/DudePark/`), where several files can be picked, as there are small and full copies; afterwards
     a message says e.g. "Restored 120 locs and 40 activity estimates (15 already present)", or why the file was refused (newer
-    database version, not a Dude Park backup). If the backup carries settings, a fresh install (no override outside `map.*`) gets
-    them applied; otherwise a dialog asks *Replace* / *Keep mine* ("saved <date>"). A backup without usable settings says so.
+    database version, not a Dude Park backup). After only small copies it says that the location history is in the full ones. If the backup carries settings, a fresh install (no override outside `map.*`) gets
+    them applied; otherwise a dialog asks *Replace* / *Keep mine* ("saved <date>"), unless they are the same or mine only came from another backup: then those saved last count. A backup without usable settings says so.
   - While an export is open, a first row says "Viewing <file>" with **Close export**.
 - **About** (`AboutScreen` + `AboutViewModel`): a plain overview of
   `label   value` rows in four groups, with no explanatory text. **App**:
@@ -387,7 +387,7 @@ all settings.
   (API level), Google Play services version, activity recognition
   (`available`, `no-play-services` or `not-granted`), MapLibre version, map
   tiles host. **Permissions**: location (precise / approximate / denied),
-  background location, notifications, physical activity. **Data**: locs,
+  background location, notifications, physical activity, and background use (allowed / [restricted](location.md#restricted)). **Data**: locs,
   activity estimates, oldest loc date, database size, last backup (or
   "never"), imported file (the name of the export being viewed, or "none") and Parking marks (count). A value that can't be read shows "—". The pure `AboutRows`
   builder turns `AboutData` into the rows; values are selectable and *Copy

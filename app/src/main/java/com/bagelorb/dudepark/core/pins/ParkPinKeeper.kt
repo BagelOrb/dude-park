@@ -55,6 +55,7 @@ class ParkPinKeeper(
      * Gets the ids of the pins that a look has just added, once they have their vehicle; not after [startOver], as those are of the past.
      */
     private val onNewPins: suspend (ids: Set<Long>) -> Unit,
+    private val restored: RestoredPins,
     private val log: (message: String, error: Throwable) -> Unit,
 ) {
     private val running = Mutex()
@@ -114,8 +115,14 @@ class ParkPinKeeper(
 
     private suspend fun look(closed: Boolean) = running.withLock {
         val current = own.settings.settings.value
-        if (current[SettingKeys.PINS_AUTOMATIC]) attempt("Updating the park pins failed") { update(current, closed) }
-        attempt("Linking the vehicles failed") { pins.linkVehicles(parkPinRulesOf(current).reachMeters) }
+        attempt("Remembering the restored pins failed") {
+            restored.follow(clock.instant() - catchUpOf(current)) {
+                var isForUser = false
+                if (current[SettingKeys.PINS_AUTOMATIC]) attempt("Updating the park pins failed") { isForUser = update(current, closed) }
+                attempt("Linking the vehicles failed") { pins.linkVehicles(parkPinRulesOf(current).reachMeters) }
+                isForUser
+            }
+        }
         if (newPins.isNotEmpty()) {
             attempt("Announcing the new pins failed") { onNewPins(newPins.toSet()) }
             newPins.clear()
@@ -129,31 +136,36 @@ class ParkPinKeeper(
         }
     }
 
-    private suspend fun update(current: Settings, closed: Boolean) {
+    /** How far back a first look goes. */
+    private fun catchUpOf(current: Settings): Duration =
+        maxOf(Duration.ofHours(current[SettingKeys.PINS_CATCH_UP_HOURS].toLong()), parkPinRulesOf(current).lookback.multipliedBy(2))
+
+    /** Returns whether the user changed classes since the last look. */
+    private suspend fun update(current: Settings, closed: Boolean): Boolean {
         val rules = parkPinRulesOf(current)
         val now = clock.instant()
         val lookback = rules.lookback
-        val catchUp = maxOf(Duration.ofHours(current[SettingKeys.PINS_CATCH_UP_HOURS].toLong()), lookback.multipliedBy(2))
         if (isStartingOver.getAndSet(false)) {
             settledUntil = null
             isRedoing = true
         }
         val settled = settledUntil
         val changed = classChange.get()
-        val from = maxOf(settled?.minus(lookback) ?: Instant.MIN, now - catchUp)
+        val from = maxOf(settled?.minus(lookback) ?: Instant.MIN, now - catchUpOf(current))
         val recent = now - lookback
         val (track, isCut) = trackSince(from, current, rules) ?: run {
             settledUntil = recent
             isRedoing = false
-            return
+            return changed != null
         }
         val ridden = track.ridden()
         val unsettled = unsettledSince(ridden, rules, recent)
         // The first part of the log read may miss the beginning of what it shows.
         val reopened = reopenedSince(changed, rules)
         val undecided = minOf(if (settled == null) unsettled else minOf(settled, unsettled), reopened ?: Instant.MAX)
-        val decisionsSince = maxOf(undecided, from + lookback)
-        val tripsAfter = settled ?: if (isCut) from + lookback else from
+        val known = restored.knownUntil?.let { minOf(it, now) } ?: Instant.MIN // a clock that was set back mustn't freeze them
+        val decisionsSince = maxOf(undecided, from + lookback, known)
+        val tripsAfter = maxOf(settled ?: if (isCut) from + lookback else from, known)
         val open = OpenPeriod(tripsAfter.toEpochMilli(), decisionsSince.toEpochMilli(), reopened?.toEpochMilli())
         val trips = tripsOf(ridden, rules, now, closed, isCut)
         val changes = pinChanges(pins.parkedOrSince(from.toEpochMilli()), trips, rules, open)
@@ -165,6 +177,7 @@ class ParkPinKeeper(
         }
         settledUntil = maxOf(settled ?: unsettled, unsettled) // final stays final
         classChange.compareAndSet(changed, null) // one made during this look is left for the next
+        return changed != null
     }
 
     /** From when on the pins are open again after a change of classes; a trip begins and ends only about where its class changes. */

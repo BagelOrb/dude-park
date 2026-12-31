@@ -37,8 +37,11 @@ class PastExitsSectionTest {
         version = AppVersion(name = "0.2-abc1234", code = 123456, databaseVersion = 2, commit = "abc1234"), settingsVersion = 1,
         installId = "0a1b2c3d", deviceModel = "Pixel 9", androidRelease = "15", apiLevel = 35, playServicesVersion = "24.30.12",
         activityRecognition = ActivityRecognitionStatus.Available, maplibreVersion = "13.8.0", tilesHost = "tiles.example.org",
-        permissions = PermissionStates(LocationAccess.Precise, backgroundLocation = true, notifications = true, activityRecognition = true),
+        permissions = PermissionStates(
+            LocationAccess.Precise, backgroundLocation = true, notifications = true, activityRecognition = true, backgroundRestricted = false,
+        ),
         locCount = 1234, estimateCount = 56, parkingMarkCount = 3, oldestLoc = null, databaseSizeBytes = 4096, lastBackupAt = null,
+        lastFullBackupAt = null,
         importedFile = null,
     )
 
